@@ -9,7 +9,7 @@ regardless of which FY "today" resolves to.
 from domain.income_tax.itr_engine import (
     ITREngine, ITRComputeRequest, Deductions80C, Deductions80D, Donation80G, HRADetails,
     LIMIT_80C_PAISE, LIMIT_80TTA_PAISE, LIMIT_80TTB_PAISE,
-    LIMIT_24B_PAISE, LIMIT_80CCD2_GOVT_PERCENT, LIMIT_80CCD2_OTHER_PERCENT,
+    LIMIT_24B_PAISE, LIMIT_80CCD2_GOVT_PERCENT, LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT, LIMIT_80CCD2_OTHER_PERCENT,
 )
 from domain.income_tax.statutory_rates import RATES_BY_FY
 
@@ -296,14 +296,24 @@ class TestSection80CCD2:
         )
         assert engine.compute(r).deduction_80ccd2_paise == 1 * L
 
-    def test_capped_at_10_percent_for_non_government_employee(self):
+    def test_capped_at_10_percent_for_non_government_employee_in_the_old_regime(self):
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=True,
+            gross_salary_paise=10 * L, use_new_regime=False,
             is_government_employee=False,
             employer_nps_80ccd2_paise=5 * L,  # way over any plausible cap
         )
         result = engine.compute(r)
         assert result.deduction_80ccd2_paise == 10 * L * LIMIT_80CCD2_OTHER_PERCENT // 100
+
+    def test_capped_at_14_percent_for_non_government_employee_in_the_new_regime(self):
+        """The proviso to §80CCD(2), from FY 2024-25 (s.124(2) of the 2025 Act)."""
+        r = req(
+            gross_salary_paise=10 * L, use_new_regime=True,
+            is_government_employee=False,
+            employer_nps_80ccd2_paise=5 * L,
+        )
+        result = engine.compute(r)
+        assert result.deduction_80ccd2_paise == 10 * L * LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT // 100
 
     def test_capped_at_14_percent_for_government_employee(self):
         r = req(
@@ -324,7 +334,7 @@ class TestSection80CCD2:
             employer_nps_80ccd2_paise=5 * L,
         )
         result = engine.compute(r)
-        assert result.deduction_80ccd2_paise == 8 * L * LIMIT_80CCD2_OTHER_PERCENT // 100
+        assert result.deduction_80ccd2_paise == 8 * L * LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT // 100
 
     def test_included_in_new_regime_total_deductions(self):
         """80CCD(2) must actually reduce taxable income under the new

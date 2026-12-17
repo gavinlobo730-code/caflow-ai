@@ -394,10 +394,9 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
   /** IT-20. WHAT THE SERVER SAID, on the second screen that computes.
    *
    *  `itr_engine` raises a sentence wherever an unverified conservative
-   *  choice actually costs the client something — §80CCD(2)'s 10% cap for a
-   *  non-government employee on the new regime is the one IT-20 names, raised
-   *  only where the employer's contribution exceeds it, because anywhere else
-   *  the two percentages agree and a warning would be noise.
+   *  choice actually costs the client something. IT-20 named §80CCD(2)'s 10%
+   *  cap on the new regime, which went when the proviso giving 14% from FY
+   *  2024-25 was read (17-12-2026); the rule stands for every other warning.
    *
    *  The computation tab has rendered these since IT-05. This planner read
    *  `deductions.*` and dropped `warnings` on the floor, so a CA planning a

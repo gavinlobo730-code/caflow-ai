@@ -170,6 +170,27 @@ def test_a_turnover_over_the_ceiling_is_refused_with_the_reason():
     assert res["data"]["reasons"], "an ineligible scheme must say why"
 
 
+def test_a_year_not_held_says_its_figures_are_another_years():
+    """§44AD, §44ADA and §44AE answer a year the registry does not hold with the
+    latest verified year's limits. The answer names the year used and says so
+    in words; a held year says nothing (POST-A-732)."""
+    for call, body in (
+        (it.compute_presumptive_44ad, it.Compute44ADRequest(
+            fy="2022-23", assessee_kind="individual", turnover_paise=50_00_000_00)),
+        (it.compute_presumptive_44ada, it.Compute44ADARequest(
+            fy="2022-23", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
+        (it.compute_presumptive_44ae, it.Compute44AERequest(
+            fy="2022-23", vehicles=[it.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
+                                                          months_owned=12)])),
+    ):
+        data = call(body, CALLER)["data"]
+        assert data["rates_verified"] is False and data["fy"] != "2022-23"
+        assert "2022-23" in data["rate_gap"] and "No section 44AD" in data["rate_gap"]
+    held = it.compute_presumptive_44ada(it.Compute44ADARequest(
+        fy="2025-26", assessee_kind="individual", gross_receipts_paise=40_00_000_00), CALLER)["data"]
+    assert held["rates_verified"] is True and held["rate_gap"] is None and held["fy"] == "2025-26"
+
+
 # ─────────────────────────── field placements ──────────────────────────
 
 def _placements(form="ITR-1", **kw):

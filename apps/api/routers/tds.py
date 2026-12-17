@@ -17,7 +17,7 @@ from core.authz import assert_client_access
 from domain.tds import TDSComputer
 from domain.tds import deductor as tds_deductor
 from core.observability import capture_soft_failure
-from domain.tds.section_rates import tds_rates_for
+from domain.tds.section_rates import fy_rate_gap, rates_are_verified, tds_rates_for
 from domain.tds.tds_computer import is_company_pan, has_pan as pan_on_file
 from repositories.tds_repository import tds_repo
 from models.fy import FYLabel, OptionalFYLabel
@@ -346,7 +346,10 @@ def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "
         "data": {
             "section": resolution.section,
             "fy": rates.fy,
-            "rates_verified": rates.verified,
+            # Asked of the year REQUESTED: for a year not held, `rates` is
+            # another year's table and its own flag says verified (POST-A-732).
+            "rates_verified": rates_are_verified(req.fy),
+            "rate_gap": fy_rate_gap(req.fy),
             "payment_amount_paise": req.payment_amount_paise,
             # What the payment was TESTED against: the section's own limit, or
             # the class's where one applied (TDS-30).
@@ -434,7 +437,7 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
     return {
         "success": True,
         "data": {
-            "fy": rates.fy, "rates_verified": rates.verified, "sections": sections,
+            "fy": rates.fy, "rates_verified": rates_are_verified(fy), "rate_gap": fy_rate_gap(fy), "sections": sections,
             # The sections a CHALLAN may be recorded under (`domain/tds/section_labels`): the parents above, and §195, which the
             # resident registry does not hold. A challan names the section a CA would type, not the limb of a bill.
             "challan_sections": challan_sections(rates.fy),

@@ -74,7 +74,7 @@ from typing import Optional
 from domain.tds.section_195_rates import (
     NATURE_BUSINESS_PROFITS_NO_PE, PAYEE_AOP_BOI, PAYEE_CLASS_LABELS,
     PAYEE_FIRM_LLP, PAYEE_FOREIGN_COMPANY, PAYEE_INDIVIDUAL_HUF, PAYEE_UNKNOWN,
-    RULE_37BC_NATURES, FY195Rates, rates_for,
+    RULE_37BC_NATURES, FY195Rates, rates_are_verified, rates_for,
 )
 
 # Refusal codes, so a caller can branch without matching on prose.
@@ -237,7 +237,10 @@ def resolve_section_195(
     for the order of the questions, which is the substance of this function.
     """
     rates = rates_for(fy)
-    meta = {"fy": rates.fy, "rates_verified": rates.verified}
+    # `fy` is the year whose rates were USED; `rates_verified` is asked of the
+    # year requested, because for a year not held `rates` is another year's
+    # table and its own flag says verified (POST-A-732).
+    meta = {"fy": rates.fy, "rates_verified": rates_are_verified(fy)}
     key = (nature or "").strip().lower()
 
     if not key:

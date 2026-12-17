@@ -291,10 +291,10 @@ GAP_MESSAGES: dict[str, str] = {
         "deducted, and that is correct. Check the figure against the payee's "
         "year before filing the quarter.",
     GAP_195_RATES_UNVERIFIED:
-        "The section 195 rates for this financial year were reconciled against "
-        "s.115A and Part II of the First Schedule but have NOT been confirmed "
-        "line by line against the Finance Act. Check the rate before paying the "
-        "challan.",
+        "No section 195 rates read against this financial year's Finance Act "
+        "are held, so the rates of the latest year read were used, and they are "
+        "not this year's law. Check the rate against this year's Finance Act "
+        "before paying the challan.",
     GAP_RESIDENT_RATES_UNVERIFIED:
         "The TDS rates and thresholds for this bill's financial year have not "
         "been confirmed against that year's Finance Act — for a year the "

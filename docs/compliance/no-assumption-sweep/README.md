@@ -1,0 +1,141 @@
+# The no-assumption sweep: the first list (17-12-2026)
+
+POST-A-732, the owner's rule of 15-12-2026: nothing the product computes or tells a CA, and nothing a ledger
+line states, may rest on a figure, rate, date or legal reading that no primary source confirms. The item's
+own words: "The first list, the product's places and the ledger's lines together, goes to the owner before
+any change." **This is that list.** It went to the owner on 17-12-2026; what has changed since is in the last
+section.
+
+## How it was made
+
+Three read-only passes on 17-12-2026 (IST):
+
+- **The product's code:** every rate or statutory registry and its verified mark, every place that answers
+  for a year, class or state it does not hold, every comment graded `[S]` or `[U]` or worded "reported",
+  "unconfirmed" or "from memory", and a sample of the rule sentences a screen shows.
+- **The records:** `docs/compliance/00` to `10`, the readings of 15-12-2026, every design record and
+  CLAUDE.md.
+- **The ledger:** every open line in `docs/open-items/` and the questions in the owner's list.
+
+Each point was checked against the primary texts stored in `docs/compliance/sources/`. The detailed tables
+are in this folder: [code.md](code.md), [records.md](records.md) and [ledger.md](ledger.md). **They are a
+first pass**: before anything changes on a row, the row's source is read again and the change is made from
+the text. Three findings were re-read by hand while this list was being put together, and all three held:
+the §80CCD(2) proviso, the omission of Rule 26's provisos (the notification and CBIC's consolidated rules
+agree) and the Rs 25,000 PF ceiling the payroll code already holds.
+
+| pass | what was found |
+|---|---|
+| code | 40 registry rows, 16 places that answer for something not held, 52 graded comments, 18 rule sentences sampled (a sample, not a sweep) |
+| records | 195 statements: 64 a stored text now confirms (46 fully, 18 in part), 14 a stored text contradicts, 4 contradicted only by rulings read but not stored, 37 left open, 76 with no stored source |
+| ledger | 102 lines (93 ledger lines, 9 owner-list questions): 41 a stored text settles, 31 in part, 29 with no stored source, 1 not checked |
+
+## 1. What the product gets wrong today, by a text already stored
+
+These come first because a figure a CA sees is wrong or is presented as more certain than it is.
+
+1. **The employer's pension contribution, §80CCD(2).** Under the new regime the engine allows 10 per cent of
+   salary for a private-sector employee and warns that 14 per cent is "not verified". The stored section has
+   the proviso substituting fourteen per cent where income is taxed under §115BAC(1A), inserted by the
+   Finance (No. 2) Act 2024 with effect from 1-4-2025, so from tax year 2024-25. The allowance is too low
+   (code.md P3-1).
+2. **Answers that use another year's figures and do not say so.**
+   - The three presumptive-income calculators (§44AD, §44ADA, §44AE) answer for any year with FY 2026-27
+     limits and say nothing.
+   - The TDS amount calculator, the section list and the 26Q warnings, and the §195 resolution: for a year
+     the registry does not hold, they use FY 2026-27 figures and report them as verified, because they read
+     that year's flag.
+   - MAT for an earlier year would be computed at FY 2026-27's 14 per cent with no credit, covered only by
+     the income-tax engine's general warning.
+   - Payroll's PF and ESI rates for a year not held are taken from FY 2026-27 without a word; the tax-audit
+     exclusion for presumptive declarers does the same for FY 2023-24 and 2024-25 (the figures happen to
+     match).
+
+   The screens offer only years that are held, so these are reached mainly by a direct request; the rule is
+   broken all the same (code.md Part 2).
+3. **Professional tax.** Tamil Nadu's slabs are marked "pending CA confirmation" in the code while the code
+   calls them verified, applies them without a word and lets them override slabs a firm records. West
+   Bengal's slabs name no source. Only Maharashtra's notification is stored (code.md P3-41).
+4. **Chapter VI-A limits** (§80C, §80D, §80TTA and §80TTB, §24(b), §71(3A)) are held once, not by year, and
+   carry no verified mark. The house-property and salary worksheets mark themselves unverified in a field no
+   screen shows. The stored 1961 Act can confirm most of them (code.md P1-35, P1-27).
+5. **The cost inflation index for 2001-02 to 2024-25** (24 years) was checked only against secondary
+   publishers. The base notification is not stored and nothing on screen says so (code.md P1-6).
+6. **ESI's wage base.** ESIC's circular of 11-12-2025, stored, applies the Code's §2(88) wage definition to
+   ESI from 21-11-2025. The product still computes ESI on gross pay. The circular settles which definition
+   applies; how the exclusions and the one-half rule then work for ESI is still to be read (records.md X15).
+7. **Three readings that rulings point the other way on, read on 15-12-2026 but not stored:** whether
+   surcharge and cess go on top of §206AA's 20 per cent floor (the code adds them), whether §201(1A)'s months
+   run from the date of deduction (the code counts calendar months), and whether §80GG reaches a HUF (the code
+   allows individuals only). The rulings are to be stored and read before the code changes either way.
+
+## 2. Records a stored text contradicts
+
+Correcting these changes no figure but stops a wrong statement being built on. Detail in records.md, rows X1
+to X15.
+
+- **Rule 26:** a company or LLP is not required by the rule to sign GST returns with a DSC. All the provisos
+  of Rule 26(1) were omitted from 01-11-2021 (Notification 32/2021-CT); the records still call it a DSC rule.
+- **GSTR-3B Table 3.2** is locked from the November 2025 period (advisory 640), not July 2025.
+- **The three-year bar on returns** applies on the portal from the July 2025 period (advisory 607), not
+  September.
+- **E-invoicing below Rs 500 crore** can go through an ERP and direct API access, not only a GSP; the e-way
+  bill API test is about 10,000 transactions a month per GSTIN, not a turnover line.
+- **GSP eligibility** asks for no ISO 27001 certificate.
+- **§400(2) of the 2025 Act** is a power to remove difficulties and says nothing about treaties.
+- **MCA:** Rule 8(4) accepts a class II or class III DSC; the records say class 3 is mandatory.
+- **DPDP Act:** a transfer abroad is restricted "by notification", not "by order"; the words "where a breach
+  occurs" are not in the penalty Schedule.
+- **ERI:** there are three types and the bank guarantee applies to all three.
+- **AMT** is switched off for §115BAC by §115JC(5), not §115JEE (the effect is right, the citation is not).
+- **E-way bill validity:** the 20 km slab also covers a multimodal shipment with a leg by ship.
+
+## 3. Labels that still say unverified although the text is stored
+
+These need a re-grade, and some an unverified flag turned off once the row is re-read: the GSTR-8 rate
+(shown on screen), the IRN thresholds (the browser's copy), the July 2025 GSTR-3B lock, the ITC-04 cadence,
+payroll's EDLI and administration charges, §195 for FY 2025-26; and in the records the CMP-08 rates, the IFF
+cap, the e-way bill validity slabs, the §44AB thresholds, the loss carry-forward periods and the §54 caps.
+
+## 4. Ledger lines to rewrite
+
+- **A stale marker beside its own answer:** POST-B-109, POST-A-067 with S18, POST-B-145 with S9, POST-C-129,
+  POST-C-042 (calls Notification 15/2024-CT unreachable; it is stored), POST-B-251, POST-C-150.
+- **A line a later reading contradicts:** POST-C-181 (DSC under Rule 26), POST-B-161 (cites the old pension
+  scheme's paragraph), POST-C-125 and POST-B-161 (state the Rs 15,000 PF ceiling, which is Rs 25,000 from
+  17-09-2026).
+- **Professional tax and labour welfare fund lines** rest on search fragments; only Maharashtra is stored.
+- **The DPDP Rules 2025 and CERT-In's Directions are not stored**, so every line resting on them names no
+  source.
+
+## 5. Texts to fetch
+
+Most of the open rows wait on a text that is not stored: the DPDP Rules 2025; CERT-In's Directions of 2022;
+the treaty texts behind §90(2) (the §195 module rests on them); the §393 payment-code table and Protean's
+statement file specification; the base cost inflation index notification of 2017 and each later one; each
+levying state's professional-tax and labour welfare fund notifications; Notification 78/2020-CT; and the
+rulings of 15-12-2026. Each is fetched where the network allows and otherwise asked of the owner by its exact
+name.
+
+## 6. The order the changes would take
+
+Once the owner has seen this list, each step as its own batch, every row re-read from its text first:
+
+1. The product's wrong figures in section 1 that a stored text settles (§80CCD(2), the silent
+   substitutions, the professional-tax labels, the Chapter VI-A limits).
+2. The records corrected (section 2) and re-graded (section 3).
+3. The ledger lines rewritten (section 4).
+4. The texts fetched (section 5), then the open rows read area by area; where no text settles a point, the
+   screen says so and the CA supplies the figure or chooses the reading.
+
+## What has changed since (kept up to date as each batch lands)
+
+- **17-12-2026, the first batch of step 1:**
+  - §80CCD(2) allows 14 per cent of salary under the new regime from FY 2024-25 (10 per cent before), and the
+    warning that said 14 per cent was unverified is gone;
+  - the TDS amount calculator, the section list, the 26Q warnings and the §195 resolution ask whether the year
+    REQUESTED is held, so another year's figures are no longer called verified, and the calculator and the
+    list carry the sentence saying so;
+  - the §195 gap sentence no longer calls a substituted year "reconciled";
+  - the three presumptive-income calculators name the year whose limits they used and say, in words, when it
+    is not the year asked.

@@ -115,6 +115,29 @@ def limits_for(fy: Optional[str] = None) -> PresumptiveLimits:
     return LIMITS_BY_FY.get(fy, LIMITS_BY_FY[LATEST_VERIFIED_FY])
 
 
+def limits_gap(fy: Optional[str] = None) -> Optional[str]:
+    """The sentence saying this year's figures are not held, or None.
+
+    `limits_for` answers a year it does not hold with the latest verified
+    year's limits and rates, which are not that year's law. An answer built on
+    them must say so (POST-A-732); it is asked of the year REQUESTED, never of
+    the table used.
+    """
+    from domain.income_tax.statutory_rates import current_fy
+    key = fy or current_fy()
+    entry = LIMITS_BY_FY.get(key)
+    if entry is None:
+        return (f"No section 44AD, 44ADA or 44AE figures are held for FY {key}. "
+                f"FY {LATEST_VERIFIED_FY}'s turnover limits and rates were used, "
+                f"and they are not that year's law. Check them against that "
+                f"year's Finance Act before relying on this answer.")
+    if not entry.verified:
+        return (f"The section 44AD, 44ADA and 44AE figures for FY {key} were "
+                f"carried forward and have not been read against that year's "
+                f"Finance Act. Check them before relying on this answer.")
+    return None
+
+
 @dataclass(frozen=True)
 class PresumptiveResult:
     """What a scheme produces, and why."""
