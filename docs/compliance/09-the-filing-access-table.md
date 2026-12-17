@@ -56,6 +56,32 @@ under POST-C-214, with every correction in POST-A-733). It replaces nothing: `08
 
 The build follows the credits reset (POST-A-476).
 
+## What the upload packs must say (read 16-12-2026)
+
+The corrections read for the TDS, PF ECR, ESI and MCA walk-throughs before they were retired. They were items (24) to
+(41) of POST-A-733, moved here when that item closed on 17-12-2026, because the upload packs that replace those
+walk-throughs (POST-A-476) must say the same things. Kept verbatim, with the item numbers, so a pack can be checked
+against them. The engine half of (39) is POST-A-734 (4).
+
+- (24) for a quarter from April 2026 cite the 2025 Act (s.397(3)(b) for the statement, s.427 for the Rs 200 a day fee, capped at the tax and paid first), not s.200(3), s.234E and Rule 31A, which govern earlier quarters;
+- (25) replace "cannot be withdrawn or revised" with the correction statement: under s.397(3)(f) of the 2025 Act within two years from the end of the tax year in which the statement was due, which reaches statements due under s.200 of the 1961 Act too (FAQ 11), filed for an old-Act period in the old forms (FAQ 12);
+- (26) add the cap on the fee (s.234E(2), s.427(2)(a));
+- (27) add that a small deductor (not a government office or company, not audited under s.44AB, under twenty deductee records) may still furnish on paper (Rule 31A(3)(iii)), and the "TIN-FC counter" is in no source read (Form 27A is Rule 31A(3)(i)(c));
+- (28) "the Income Tax Department publishes no filing API for TDS statements" conflicts with the CPC-TDS lead in POST-C-171 and stays hedged until that is settled.
+- (29) the upload sequence: keep what Protean and Rule 31A confirm (the RPU or other software prepares the statement, the FVU validates it and generates Form 27A, and it is furnished electronically under DSC or electronic verification, or at a TIN-FC with the signed Form 27A for a provisional receipt), and stop asserting the CSI file from e-Pay Tax, the upload under the TAN login on the e-filing portal and the token under View Filed Forms until a source confirms them; "TRACES is post-filing only" likewise rests on no source read. PF ECR, checked 16-12-2026:
+- (30) a Supplementary return is, in EPFO's FAQs (5 and 13), for employees missed in the Regular return, not "members registered after that month's Regular was approved";
+- (31) add FAQ 24's transition: for four months a Regular return could cover a subset of active members with the rest added by Supplementary returns, after which a month's Regular return needs every active member of the month four months earlier filed;
+- (32) "EPFO publishes no API for ECR upload" is a claim of absence no source states: say the channel EPFO's circular, FAQs and manual describe is the establishment login on the unified portal. ESI, checked 16-12-2026 so far:
+- (33) cite the Code on Social Security and the Social Security (Central) Rules 2026 where the walk-through cites the "ESI (Central) Rules 1950", and say that the old regulations continue only until replaced (s.164(2)(a));
+- (34) add rule 19(2)'s three-year exemption from the employer's share for an employee with a disability, and stop citing "Rule 50" for a Rs 25,000 disability ceiling until a source is read (POST-B-145);
+- (35) "ESIC publishes no API" is a claim of absence no source states: say the channel ESIC describes is the employer's login on its portal.
+- (36) add ESIC's Rs 176 rule: an employee on an average daily wage up to Rs 176 pays no contribution and the employer still pays its share;
+- (37) the mid-period coverage rule, said to come from the old Act, and the portal facts (the 17-digit employer code, the 19-digit challan, no DSC or OTP in the monthly flow, the zero-contribution declaration) rest on no source read: hedge them until ESIC's regulations or its portal manual are read (POST-C-175). MCA, checked 16-12-2026 so far:
+- (38) the late-filing sentence's figure is right (the Fees Rules' Table of Fees, item I.D, charges Rs 100 a day, uncapped, for s.92 and s.137 forms) but it cites s.137(3) and s.92(5), which are PENALTIES (Rs 10,000 plus Rs 100 a day, capped at Rs 2 lakh for the company and Rs 50,000 for an officer): cite the Fees Rules read with s.92(4) and s.137(1) for the fee, and state the penalty apart;
+- (39) a One Person Company's AOC-4 is due within 180 days of the year end (third proviso to s.137(1)), not thirty days from an AGM it need not hold: neither the walk-through nor domain/compliance_engine.py has this, so the engine's AOC-4 date needs the OPC branch too.
+- (40) "AOC-4 XBRL applies to listed and specified large companies": Accounts Rule 12(2) leaves the classes to a Central Government notification (the XBRL Rules 2015, not read), so say that;
+- (41) who may certify AOC-4 and the portal facts (V3 web forms since FY 2022-23, the DIN-linked Class 3 DSC, "no OTP alternative", the SRN under My Applications and pending payment) rest on no source read: keep the walk-through's own "confirm against the form" wording and drop the rest until the forms' instruction kits are read.
+
 ## What this table does not settle
 
 Every SEPT cell. In order of what would change the most: NIC's e-invoice and e-way production terms (POST-C-174), the

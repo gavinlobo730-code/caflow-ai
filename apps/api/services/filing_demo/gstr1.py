@@ -4,7 +4,9 @@ THE REAL CHANNEL THIS MIMICS
     gst.gov.in → Returns Dashboard → GSTR-1 → the saved statement's summary →
     an acknowledgement that filing freezes the statement → the Rule 59
     declaration and the authorised signatory → FILE WITH DSC / FILE WITH EVC →
-    emSigner or an OTP to the signatory's registered mobile and email → ARN.
+    select the certificate and SIGN, or the OTP sent to the signatory's
+    registered mobile and email → the success message and the ARN on screen
+    (GSTN's GSTR-1 manual, part J, stored in docs/compliance/sources/gstn-faqs/).
 
     There is no payment step: GSTR-1 declares outward supplies; the tax is
     paid with GSTR-3B. That asymmetry is itself worth showing — a CA coming
@@ -28,9 +30,11 @@ THE REAL CHANNEL THIS MIMICS
     period's amendment tables. The freeze warning below says so, because
     "revise it later" is the answer a CA will otherwise assume.
 
-    Software may not transmit this today: GSTN's filing APIs are reachable
-    only through a GST Suvidha Provider (a commercial registration, not a
-    coding step). The demo says so in real_channel.
+    Software may not transmit this today. As far as has been confirmed,
+    software reaches GSTN's return APIs through a GST Suvidha Provider (the
+    portal lists GSPs; the filing access table, docs/compliance/09); whether
+    any other route exists is the GST route research (POST-C-171,
+    POST-B-247), so the demo hedges it in real_channel (POST-A-733 (14)).
 """
 from __future__ import annotations
 from core.brand import PRODUCT_NAME
@@ -81,7 +85,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "will not open it while the PRECEDING period's GSTR-3B is "
             "unfiled (CGST Rule 59(6)) — and that period's own GSTR-3B "
             "cannot be filed until this statement is (CGST Act §39(10)), so "
-            "one missed month stops the next in both directions.",
+            "one missed month stops the next in both directions. A NIL "
+            "statement (no entry in any table) may instead be furnished by "
+            "SMS from the registered mobile number and verified by an OTP to "
+            "it (CGST Rule 67A); the portal's Returns Dashboard says so too.",
             [
                 {"label": "Taxable value", "paise": taxable},
                 {"label": "IGST", "paise": igst},
@@ -113,9 +120,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "Once filed, GSTR-1 for this period cannot be revised. Before "
             "this period's GSTR-3B is filed the correction route is FORM "
             "GSTR-1A, which amends the current period and closes the moment "
-            "GSTR-3B is filed — and since GSTR-3B's outward tables are now "
-            "auto-populated and non-editable, that is the only route that "
-            "still reaches this period's liability. After that, a correction "
+            "GSTR-3B is filed — and since GSTR-3B's liability auto-populated "
+            "from GSTR-1, GSTR-1A and IFF is non-editable from the July 2025 "
+            "tax period (GSTN advisory 606 of 07-06-2025), that is the only "
+            "route that still reaches this period's liability. After that, a correction "
             "is declared in a LATER period's amendment tables (CGST Act "
             "§37(3)), subject to the correction window."
             + common.THREE_YEAR_BAR
@@ -134,11 +142,13 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
              "note": "OTP to the authorised signatory's registered mobile and email"},
+            # GSTN's GSTR-1 manual (part J 2.1): PROCEED, select the certificate, SIGN. The "Class 3 via emSigner" and the "companies
+            # and LLPs are generally expected to use DSC" sentences rested on no source read; Notification 32/2021-Central Tax omitted
+            # every proviso to Rule 26 from 01-11-2021, the company-DSC one included (POST-A-733 (2), POST-A-728 (4)).
             {"key": "dsc", "label": "File with DSC", "otp": False,
-             "note": "Class 3 digital signature via emSigner. Companies and "
-                     "LLPs are generally expected to use DSC rather than "
-                     "EVC; confirm the current requirement for this "
-                     "registration on the GST portal"},
+             "note": "Select the signatory's registered digital signature "
+                     "certificate and sign; the portal asks for nothing more "
+                     "(GSTN's GSTR-1 manual)"},
         ]),
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
@@ -159,8 +169,13 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "GSTN",
             "Acknowledgement Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
-            f"GSTR-1 for {period} — on the real portal, the statement status "
-            "would now read Filed and this ARN would arrive by SMS and email.",
+            # The manual: "The success message is displayed and ARN is displayed. Status of the GSTR-1 return changes to 'Filed'", and
+            # "notification through e-mail and SMS is sent to the Authorized Signatory". It does not say that notice carries the ARN
+            # (POST-A-733 (1)).
+            f"GSTR-1 for {period} — on the real portal a success message and "
+            "the ARN are displayed, the statement's status changes to Filed, "
+            "and a notice goes by email and SMS to the authorised signatory "
+            "(GSTN's GSTR-1 manual).",
             [
                 "Nothing was filed.",
                 "To file for real: download the GSTN JSON, upload and sign it "
@@ -176,20 +191,26 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         return_id,
         {
             "how": "Filed on gst.gov.in with the taxpayer's DSC or EVC. "
-                   "GSTN's filing APIs are reachable only through a GST "
-                   "Suvidha Provider (GSP).",
+                   "As far as has been confirmed, software reaches GSTN's "
+                   "return APIs through a GST Suvidha Provider (GSP), which "
+                   "the portal lists; whether any other route exists is "
+                   "still being confirmed.",
             "software_permitted": False,
-            "note": "Software filing needs GSP registration — a commercial "
-                    "and compliance step, not a coding one. Until then, "
+            "note": "Software filing needs an arrangement with a GSP: GSP "
+                    "empanelment closed with its fifth batch on 25-07-2024, "
+                    "so a new provider's route is a contract under one "
+                    "(gstn.org.in, read 16-12-2026) — a commercial and "
+                    "compliance step, not a coding one. Until then, "
                     f"{PRODUCT_NAME} prepares and the CA uploads.",
         },
-        # What changes when this is real. GSP registration is the whole gate:
-        # GSTN publishes no direct filing endpoint, so the software has to
-        # reach the return APIs through a GST Suvidha Provider. Nothing about
+        # What changes when this is real. Access to GSTN's return APIs is the
+        # whole gate, through a GST Suvidha Provider as far as has been
+        # confirmed (POST-A-733 (14): "no direct endpoint" rests on no source
+        # read and is hedged until the GST route research settles it). Nothing about
         # the SIGNATURE changes — it stays the taxpayer's, on the portal.
-        "One registration changes this screen: a GST Suvidha Provider (GSP), "
-        "through which GSTN's return APIs are reached — there is no direct "
-        "public endpoint, so no amount of code substitutes for it. On the day "
+        "One arrangement changes this screen: access to GSTN's return APIs, "
+        "which as far as has been confirmed is reached through a GST Suvidha "
+        "Provider (GSP) — no amount of code substitutes for it. On the day "
         "it is in place these same stages stay, and the last one stops being "
         f"a specimen: {PRODUCT_NAME} files the statement and records the real "
         "ARN itself, instead of the CA re-keying the figures on gst.gov.in. "

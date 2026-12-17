@@ -6,8 +6,12 @@ THE REAL CHANNEL THIS MIMICS
     4 eligible ITC, 5.1 interest and late fee) → PROCEED TO PAYMENT, which is
     Table 6.1: set the liability off against the electronic credit ledger and
     pay whatever is left in cash → PROCEED TO FILE → the declaration and the
-    authorised signatory → FILE WITH DSC / FILE WITH EVC → emSigner or an OTP
-    to the signatory's registered mobile and email → ARN.
+    authorised signatory → FILE GSTR-3B WITH DSC / WITH EVC → select the
+    certificate and SIGN, or the OTP sent to the signatory's registered mobile
+    and email → the success message, and the status Filed (GSTN's GSTR-3B
+    manual, stored in docs/compliance/sources/gstn-faqs/). Where the TAX
+    LIABILITY BREAKUP, AS APPLICABLE table has auto-populated values it is
+    saved before the declaration (manual step 24).
 
     THE PAYMENT STEP IS WHY THIS FLOW EXISTS. GSTR-1 declares outward supplies
     and pays nothing; GSTR-3B is where the liability is discharged (CGST Act
@@ -17,9 +21,11 @@ THE REAL CHANNEL THIS MIMICS
     all. Flattening that into a single "net tax" figure hides the decision,
     which is exactly what a CA comes to this walk-through to see.
 
-    Software may not transmit this today: GSTN's filing APIs are reachable only
-    through a GST Suvidha Provider (a commercial registration, not a coding
-    step). The demo says so in real_channel.
+    Software may not transmit this today. As far as has been confirmed,
+    software reaches GSTN's return APIs through a GST Suvidha Provider (the
+    filing access table, docs/compliance/09); whether any other route exists
+    is the GST route research (POST-C-171, POST-B-247), so real_channel
+    hedges it (POST-A-733 (14)).
 
 WHERE TABLE 4 ACTUALLY COMES FROM — IMS
     A walk-through that opens on the saved return skips the step a recipient's
@@ -250,21 +256,24 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "ledger discharge it — and the credit for it comes back in Table "
         "4(A)(3). "
         # GSTN advisory 606 of 07-06-2025, live from the JULY 2025 tax period,
-        # and Table 3.2 from the NOVEMBER 2025 period (GSTN news 640 of
-        # 05-12-2025); both read on 30-11-2026. This sentence used to put 3.2
-        # in the July lock. Worth stating on the screen rather than in a
-        # comment: a CA who last filed before it still expects to be able to
-        # type over these boxes, and the answer to "the figure is wrong" is
-        # now GSTR-1A, not this table. The advisory says "auto populated
-        # liability" and lists no rows; the rows named are the ones the portal
-        # fills from GSTR-1.
-        "ON THE PORTAL THESE ROWS ARE NOT EDITABLE. Rows (a), (b), (c) and (e) "
-        "are auto-populated from the period's GSTR-1 / GSTR-1A / IFF and "
-        "locked from the July 2025 tax period (GSTN advisory 606 of "
-        "07-06-2025), and Table 3.2 from the November 2025 period (GSTN "
-        "advisory of 05-12-2025). A wrong outward figure is corrected by "
-        "filing GSTR-1A for the same period BEFORE this return — not by "
-        "editing it here.",
+        # and Table 3.2 from the NOVEMBER 2025 period (GSTN advisory 640 of
+        # 05-12-2025); both stored in docs/compliance/sources/gstn-advisories/.
+        # Worth stating on the screen rather than in a comment: a CA who last
+        # filed before it still expects to be able to type over these boxes,
+        # and the answer to "the figure is wrong" is now GSTR-1A, not this
+        # table. The advisory locks the liability "auto-populated based on the
+        # outward supplies declared in GSTR-1/ GSTR-1A/ IFF", which the manual
+        # (7.3) says is rows (a), (b), (c) and (e); row (d) is auto-drafted
+        # from GSTR-2B and no advisory read locks it, so the note no longer
+        # says "these rows" of all five (POST-A-733 (5)).
+        "ON THE PORTAL ROWS (a), (b), (c) AND (e) ARE NOT EDITABLE: they are "
+        "auto-populated from the period's GSTR-1 / GSTR-1A / IFF and locked "
+        "from the July 2025 tax period (GSTN advisory 606 of 07-06-2025), and "
+        "Table 3.2 from the November 2025 period (GSTN advisory 640 of "
+        "05-12-2025). A wrong outward figure is corrected by filing GSTR-1A "
+        "for the same period BEFORE this return — not by editing it here. "
+        "Row (d) is auto-populated from GSTR-2B (GSTN's GSTR-3B manual), and "
+        "no advisory read locks it.",
         ["", "Taxable value", "IGST", "CGST", "SGST"],
         [
             [{"text": "(a) Outward taxable supplies (other than zero rated, "
@@ -303,10 +312,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # docs/compliance/sources/gstn-faqs/ims-faqs.txt; each sentence below that
     # says what IMS or GSTR-2B does names the question it comes from, and
     # tests/test_filing_demo_gstr3b.py checks every cited question exists and
-    # says it. The one statement that rests on a notice not stored here (the
-    # credit-note window from the October 2025 tax period, GSTN news 624, read
-    # on 30-11-2026 while the portal's news pages still answered) says so and
-    # keeps "confirm on the portal".
+    # says it. The Pending window from the October 2025 tax period is GSTN
+    # advisory 624 of 23-09-2025, stored in docs/compliance/sources/
+    # gstn-advisories/ since 16-12-2026, and is stated as the advisory states
+    # it, in place of FAQ 11's list (POST-A-733 (12)).
     #
     # The trade press says "IMS became mandatory on 01-10-2025" and that "from
     # 01-04-2026 silence is deemed REJECTION". The FAQs say no action is deemed
@@ -346,13 +355,19 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
              {"text": "Neither accepted nor rejected: it reaches neither "
                       "GSTR-2B nor this return, and stays on the dashboard "
                       "until it is accepted or rejected or the time limit in "
-                      "section 16(4) of the CGST Act passes (Q14, Q21). A "
-                      "credit note cannot be kept Pending in the four cases "
-                      "Q11 lists. From the October 2025 tax period GSTN "
-                      "allows a credit note to stay Pending for one tax "
-                      "period only (GSTN news 624, read on 30 November 2026 "
-                      "and not stored here), so confirm on the portal before "
-                      "relying on a later period for one."}],
+                      "section 16(4) of the CGST Act passes (Q14, Q21). From "
+                      "the October 2025 tax period four kinds of record may "
+                      "be kept Pending for ONE tax period only (a month, or "
+                      "a quarter for a quarterly taxpayer): a credit note or "
+                      "its upward amendment; a downward amendment of a "
+                      "credit note whose original was rejected; a downward "
+                      "amendment of an invoice or debit note whose original "
+                      "was accepted and whose GSTR-3B is filed; and an "
+                      "e-commerce document's downward amendment on the same "
+                      "terms. The period counts from the one in which the "
+                      "supplier communicated the record, for records filed "
+                      "after the change was rolled out (GSTN advisory 624 of "
+                      "23-09-2025)."}],
             [{"text": "No action"},
              {"text": "Silence is not neutral: a record with no action is "
                       "deemed accepted when GSTR-2B is generated (Q10, Q14), "
@@ -416,12 +431,16 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         interest_note,
         ["", "In this return", "Who fills it on the portal"],
         [
+            # GSTN's GSTR-3B manual, step 12: interest is computed and auto-populated by the portal from the tax-period-wise breakup
+            # and "can be edited by the taxpayer", a reduction beyond the allowed limit disabling CONFIRM; late fee is "auto calculated
+            # by the system based on the date of filing and the due date". "Not editable" was in no source read (POST-A-733 (7), (8)).
             [{"text": "Interest (CGST Act §50)"}, {"paise": 0},
-             {"text": "Declared by the taxpayer; the portal offers a "
-                      "system-computed figure alongside"}],
+             {"text": "Computed and filled in by the portal; the taxpayer "
+                      "may change it, and a reduction beyond the limit the "
+                      "portal allows is refused (GSTN's GSTR-3B manual)"}],
             [{"text": "Late fee (CGST Act §47)"}, {"paise": 0},
-             {"text": "Computed by the portal itself from the due date and "
-                      "not editable"}],
+             {"text": "Computed by the portal from the due date and the date "
+                      "of filing (GSTN's GSTR-3B manual)"}],
         ],
     ))
 
@@ -505,8 +524,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "not available. Cross-utilisation: §49(5)(a) requires IGST credit to "
         "be used against IGST first, and Rule 88A (inserted by Notification "
         "16/2019-Central Tax under §49B, w.e.f. 29-03-2019) then allows the "
-        "balance against CGST and SGST in ANY order and ANY proportion — "
-        "which is why the portal offers a set-off preference on this screen. "
+        "balance against CGST and SGST \"in any order\". The portal fills in "
+        "the credit to be used with the use it computes under these rules, "
+        "and the taxpayer may change it (GSTN's GSTR-3B manual). Its offset "
+        "can be used once for a tax period and never in part: the whole "
+        "liability is offered for set-off at once. "
         "The split shown here is the one the saved working computed "
         "(domain/gst/gstr3b_computer.py), not a rule this walk-through "
         "re-derives; on the portal the taxpayer may choose a different "
@@ -543,6 +565,29 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         freeze += ", and only while the correction window is open."
     freeze += common.THREE_YEAR_BAR
 
+    # (9) GSTN's GSTR-3B manual, step 24 and part B: where the TAX LIABILITY BREAKUP, AS APPLICABLE table has auto-populated values
+    # its values (system-computed or changed) are SAVED before the verification checkbox and Proceed to File are enabled; where it
+    # has none, opening it is not mandatory. A walk-through that went from payment straight to the declaration skipped a step the
+    # portal will not let a CA skip (POST-A-733 (9)).
+    stages.append(common.table_stage(
+        "Tax liability breakup, as applicable",
+        "After payment, and before the declaration. The portal's TAX "
+        "LIABILITY BREAKUP, AS APPLICABLE table splits this return's tax by "
+        "the tax period it belongs to, and the portal computes interest on "
+        "the positive figures in it (GSTN's GSTR-3B manual, step 24).",
+        ["When the breakup table", "What the portal asks"],
+        [
+            [{"text": "has auto-populated values"},
+             {"text": "Save the breakup, as computed or as changed; until it "
+                      "is saved the declaration checkbox and Proceed to File "
+                      "stay disabled. Only positive figures may be entered "
+                      "for an earlier period."}],
+            [{"text": "has none"},
+             {"text": "Proceed to File directly; opening the breakup is not "
+                      "required."}],
+        ],
+    ))
+
     stages += [
         common.warning_stage(freeze),
         common.declaration_stage(
@@ -565,11 +610,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
              "note": "OTP to the authorised signatory's registered mobile and email"},
+            # GSTN's GSTR-3B manual, step 25.1: PROCEED, select the certificate, SIGN (POST-A-733 (13), POST-A-728 (4)).
             {"key": "dsc", "label": "File with DSC", "otp": False,
-             "note": "Class 3 digital signature via emSigner. Companies and "
-                     "LLPs are generally expected to use DSC rather than "
-                     "EVC; confirm the current requirement for this "
-                     "registration on the GST portal"},
+             "note": "Select the signatory's registered digital signature "
+                     "certificate and sign; the portal asks for nothing more "
+                     "(GSTN's GSTR-3B manual)"},
         ]),
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
@@ -591,9 +636,13 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "GSTN",
             "Acknowledgement Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
-            f"GSTR-3B for {period} — on the real portal, the return status "
-            "would now read Filed, this ARN would arrive by SMS and email, "
-            "and the electronic cash and credit ledgers would be debited.",
+            # The manual: "The success message is displayed" and "The status of Form GSTR-3B is changed to Filed"; the ledgers are
+            # debited at MAKE PAYMENT/POST CREDIT TO LEDGER, before filing. "This ARN would arrive by SMS and email" was in no source
+            # read (POST-A-733 (11)).
+            f"GSTR-3B for {period} — on the real portal a success message is "
+            "displayed and the return's status changes to Filed; the "
+            "electronic cash and credit ledgers were debited at the payment "
+            "step before it (GSTN's GSTR-3B manual).",
             [
                 "Nothing was filed. No tax was paid and no ledger moved.",
                 "To file for real: pay any cash balance by challan (PMT-06), "
@@ -612,11 +661,16 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         {
             "how": "Filed on gst.gov.in with the taxpayer's DSC or EVC, after "
                    "the cash portion of the liability is paid by challan "
-                   "(PMT-06). GSTN's filing APIs are reachable only through a "
-                   "GST Suvidha Provider (GSP).",
+                   "(PMT-06). As far as has been confirmed, software reaches "
+                   "GSTN's return APIs through a GST Suvidha Provider (GSP), "
+                   "which the portal lists; whether any other route exists is "
+                   "still being confirmed.",
             "software_permitted": False,
-            "note": "Software filing needs GSP registration — a commercial "
-                    "and compliance step, not a coding one. Until then, "
+            "note": "Software filing needs an arrangement with a GSP: GSP "
+                    "empanelment closed with its fifth batch on 25-07-2024, "
+                    "so a new provider's route is a contract under one "
+                    "(gstn.org.in, read 16-12-2026) — a commercial and "
+                    "compliance step, not a coding one. Until then, "
                     f"{PRODUCT_NAME} prepares and the CA files.",
         },
         # What changes when this is real. Two things stay put and it is worth
@@ -624,15 +678,15 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         # "filing from the software" means the software does everything: the
         # CASH leg is still a challan the taxpayer pays from their own bank,
         # and the SIGNATURE is still the taxpayer's on the portal.
-        "One registration changes this screen: a GST Suvidha Provider (GSP), "
-        "through which GSTN's return APIs are reached — there is no direct "
-        "public endpoint. On the day it is in place these same stages stay "
+        "One arrangement changes this screen: access to GSTN's return APIs, "
+        "which as far as has been confirmed is reached through a GST Suvidha "
+        "Provider (GSP). On the day it is in place these same stages stay "
         f"and the last one stops being a specimen: {PRODUCT_NAME} files the "
         "return and records the real ARN itself. Two steps do NOT move. The "
         "cash in Table 6.1 is still paid by the taxpayer's own challan "
         "(PMT-06) before the return can be filed, and the return is still "
         "signed by the taxpayer's DSC or EVC on gst.gov.in — this app will "
-        "not hold either. So the day GSP arrives, the CA stops re-keying "
+        "not hold either. So the day that access arrives, the CA stops re-keying "
         "figures into the portal and keeps doing exactly the two things that "
         "are theirs to do.",
         stages,

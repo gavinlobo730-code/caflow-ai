@@ -89,10 +89,13 @@ class FilingPosture:
 POSTURE = FilingPosture(
     badge="DEMO",
     headline="Demonstration — no return is being filed",
+    # "and no filing status changes" was true until POST-A-649 gave the walk-through a last step that may record the return as filed
+    # here, under its SIM-NOT-FILED reference; the banner now says which step changes a status and that nothing else does (17-12-2026).
     body=(
         "A step-by-step walk-through of the real submission sequence. No data "
-        f"leaves {PRODUCT_NAME}, no government system is contacted, and no filing "
-        "status changes."
+        f"leaves {PRODUCT_NAME} and no government system is contacted. No status "
+        "changes unless you choose, at the end, to record the return as filed "
+        "here, under a reference that says it was not filed."
     ),
     roadmap=(
         f"{PRODUCT_NAME} prepares the return and you submit it on the authority's "
@@ -102,7 +105,9 @@ POSTURE = FilingPosture(
     ),
     disclaimer=(
         "DEMONSTRATION — nothing was transmitted to any government system and "
-        f"nothing has been filed. No stored status has changed. {PRODUCT_NAME} "
+        "nothing has been filed. Walking through changes no stored status; only "
+        "the record step at the end does, under a reference that says it was not "
+        f"filed. {PRODUCT_NAME} "
         "prepares this return; submission happens on the authority's own "
         f"portal. Direct submission from within {PRODUCT_NAME} is planned and "
         "requires a registration with the relevant authority."

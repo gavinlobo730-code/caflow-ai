@@ -3,13 +3,15 @@ framework rules and to its own statutory specifics.
 
 What is particular to ITR among the demo flows:
   - software_permitted is TRUE — an e-Return Intermediary genuinely can
-    transmit an ITR through the department's ERI APIs today, and the demo
-    must teach that truthfully (PracticeSync is simply not a registered ERI
-    yet);
+    transmit an ITR through the department's ERI APIs today (the portal's ERI
+    API specification is stored), and the demo must teach that truthfully
+    (PracticeSync is simply not a registered ERI yet);
   - verification is IT Act §140 — the taxpayer's (or karta's, managing
     director's, partner's, authorised signatory's), never the firm's;
-  - e-verification within 30 days of transmission or the return is treated
-    as never filed (CBDT Notification 05/2022) — carried by a warning stage;
+  - verification within 30 days of transmission, or the date of verification
+    becomes the date of filing with the consequences of late filing (CBDT
+    Notification 05/2022, para 6(ii); "never filed" was Circular 3/2009's
+    rule, POST-A-733 (21)) — carried by a warning stage;
   - PracticeSync emits no ITR JSON, and a whole STAGE says exactly why —
     the Department's schemas are held and every field path is verified, and
     what is missing is the SW######## software-provider id (a registration)
@@ -21,6 +23,8 @@ What is particular to ITR among the demo flows:
     'filed' in domain/income_tax/itr_workflow.py's state machine.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
@@ -111,13 +115,25 @@ def test_signature_methods_route_the_otp_stage_correctly():
 
 
 def test_the_warning_carries_the_30_day_everification_clock():
-    # CBDT Notification 05/2022 — 30 days from transmission, or the return
-    # is treated as never having been filed.
+    # CBDT Notification 05/2022, stored and read: 30 days from transmission (para 4); later, the date of verification is the
+    # date of furnishing and the consequences of late filing follow (para 6(ii)); the ITR-V by Speed Post only, to CPC
+    # Bengaluru, the dispatch date counting (paras 7 and 8). The notification recites "never submitted" as Circular 3/2009's
+    # rule and replaces it, so the warning must not say it (POST-A-733 (21)).
+    notification = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+                             / "cbdt-notification-05-2022-systems-e-verification-30-days.txt").read_text(encoding="utf-8").split())
+    assert ("the date of e-verification/ITR-V submission shall be treated as the date of furnishing the return of income "
+            "and all consequences of late filing of return under the Act shall follow") in notification
+    assert "should be sent by speed post only to Centralised Processing Centre" in notification
     out = itr.build(_db(), FIRM, CLIENT, {"filing_id": "F1"})
     warning = next(s for s in out["stages"] if s["kind"] == "warning")
     assert "30" in warning["text"]
-    assert "never having been filed" in warning["text"]
-    assert "CPC" in warning["text"], "the postal ITR-V route is real too"
+    assert "never" not in warning["text"]
+    assert "date the return was furnished" in warning["text"]
+    assert "consequences of filing late" in warning["text"]
+    assert "Speed Post" in warning["text"] and "CPC" in warning["text"]
+    assert "dispatch" in warning["text"]
+    truth = next(s for s in out["stages"] if s["kind"] == "result")["truth"]
+    assert not any("never filed" in t for t in truth)
 
 
 def test_the_declaration_is_the_forms_own_wording():
@@ -177,8 +193,14 @@ def test_the_return_file_stage_names_what_the_portal_would_reject_for():
     states = {r[0]["text"]: r[1]["text"] for r in stage["rows"]}
     provider_row = next(n for n in needs if "SW########" in n)
     assert "NOT HELD" in states[provider_row]
-    assert "e-Return Intermediary" in states[provider_row], (
-        "the id comes with ERI registration — the gate, named")
+    # The portal's manual for the Third Party Software Utility Developer registration: on approval the Software Provider Id
+    # and a Secret Key are emailed. Not ERI registration (POST-A-733 (19)).
+    manual = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+              / "efiling-third-party-software-utility-developer-manual.txt").read_text(encoding="utf-8")
+    assert "Software Provider Id" in manual and "Secret Key" in manual
+    assert "Third Party Software Utility Developer" in states[provider_row], (
+        "the id comes with the software developer registration — the gate, named")
+    assert "e-Return Intermediary" not in states[provider_row]
 
 
 def test_the_return_file_stage_reports_the_schema_as_actually_held():
@@ -235,14 +257,24 @@ def test_the_140a_line_is_absent_on_a_refund():
 
 def test_the_flow_says_what_changes_when_filing_is_real():
     """ITR is the ONE flow where software may transmit, so this note is the
-    one a CA will read hardest. It has to name the ERI registration, the
-    SW######## id it carries, and the whitelisted-static-IP condition — which
-    is a hosting problem this API's Singapore region does not currently
-    meet — rather than implying the gate is code."""
+    one a CA will read hardest. It names the two registrations, what the
+    portal's ERI page asks for a Type 2 or 3 ERI (an undertaking, a bank
+    guarantee, an audit report, the Registrar's approval) and that the rest
+    is still being confirmed. The four "serial gates" it used to name (a
+    Rs 1 crore net worth, an ISA/CISA certificate, UAT, four Indian static
+    IPs) are in no source read (POST-A-733 (23))."""
+    help_page = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+                          / "efiling-eri-registration-help.txt").read_text(encoding="utf-8").split())
+    assert "For Type 2 and 3 ERI Undertaking Bank Guarantee Audit Report" in help_page
     note = itr.build(_db(), FIRM, CLIENT, {"filing_id": "F1"})["when_this_is_real"]
     assert "e-Return Intermediary" in note
+    assert "Third Party Software Utility Developer" in note
     assert "SW########" in note
-    assert "static IP" in note
+    for asked in ("undertaking", "bank guarantee", "audit report", "Registrar"):
+        assert asked in note
+    assert "still being confirmed" in note
+    for unread in ("static IP", "crore", "ISA", "UAT"):
+        assert unread not in note
     assert "§140" in note, "verification stays the taxpayer's either way"
 
 

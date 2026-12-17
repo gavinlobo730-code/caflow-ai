@@ -56,7 +56,7 @@ export async function fetchFilingDemoCapabilities(): Promise<{ enabled: boolean;
  *   - a declaration gates progress until ticked and a signatory is chosen,
  *     exactly as the portals keep their file buttons disabled;
  *   - a signature method with otp=true routes through the otp stage (EVC,
- *     Aadhaar OTP); one with otp=false (DSC/emSigner) skips it;
+ *     Aadhaar OTP); one with otp=false (a digital signature) skips it;
  *   - the transmit stage plays its steps on a timer and advances itself.
  *
  * THE OTP STAGE HAS NO INPUT, DELIBERATELY. It used to take six digits and
