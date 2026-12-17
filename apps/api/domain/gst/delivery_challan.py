@@ -190,6 +190,16 @@ def particulars(*, challan_no: str, challan_date: str,
     The GSTIN clauses are qualified "IF REGISTERED", so an unregistered
     consignee is not a gap; and quantity may be PROVISIONAL, which is the
     whole reason Rule 55(1)(a) exists.
+
+    WHAT "IF REGISTERED" QUALIFIES (POST-A-420, read 17-12-2026 from the stored
+    Rules): clauses (ii) and (iii) list "name, address and Goods and Services
+    Tax Identification Number ... , if registered". A GSTIN or UIN exists only
+    for a registered person, while every consigner and consignee has a name and
+    an address, and a challan that names nobody does not say whose goods move.
+    So "if registered" is read as qualifying the GSTIN or UIN alone: the name
+    AND the address are required on every challan, and the GSTIN or UIN where
+    the party is registered. Until then ANY ONE of the three passed. The label
+    says the reading, so the CA sees what the product decided and why.
     """
     rows = list(lines or [])
     is_supply = reason in REASONS_THAT_ARE_A_SUPPLY
@@ -197,10 +207,12 @@ def particulars(*, challan_no: str, challan_date: str,
         Particular("55(1)(i)", "Date and number of the delivery challan",
                    f"{challan_no} dated {challan_date}"
                    if challan_no and challan_date else None),
-        Particular("55(1)(ii)", "Name, address and GSTIN of the consigner, if registered",
+        Particular("55(1)(ii)", "Name, address and GSTIN of the consigner, if registered "
+                   "(read as: the name and the address always, the GSTIN if registered)",
                    _party(consigner_name, consigner_address, consigner_gstin)),
         Particular("55(1)(iii)",
-                   "Name, address and GSTIN or UIN of the consignee, if registered",
+                   "Name, address and GSTIN or UIN of the consignee, if registered "
+                   "(read as: the name and the address always, the GSTIN or UIN if registered)",
                    _party(consignee_name, consignee_address, consignee_gstin)),
         Particular("55(1)(iv)", "HSN code and description of goods",
                    _hsn_summary(rows)),
@@ -231,8 +243,12 @@ def missing_particulars(rows: list) -> list[str]:
 
 
 def _party(name, address, gstin) -> Optional[str]:
+    """The party's particulars, or None when the name or the address is missing: both are required on every challan, and the
+    GSTIN or UIN is added where it is recorded ("if registered" qualifies it alone, POST-A-420)."""
+    if not (name or "").strip() or not (address or "").strip():
+        return None
     bits = [b for b in (name, address, gstin) if (b or "").strip()]
-    return ", ".join(str(b).strip() for b in bits) or None
+    return ", ".join(str(b).strip() for b in bits)
 
 
 def _hsn_summary(rows: list) -> Optional[str]:

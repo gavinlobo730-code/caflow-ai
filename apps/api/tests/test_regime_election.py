@@ -237,3 +237,59 @@ def test_an_empty_history_is_different_from_no_history():
                                     financial_year_end=FYE)
     assert checked.history_unknown is False
     assert not_checked.history_unknown is True
+
+
+# ── From tax year 2026-27: the Income-tax Act 2025, s.202(4) with rule 136 (POST-A-725) ──────────────────────────────────
+
+FYE_2025_ACT = 2027   # tax year 2026-27 ends 31 March 2027
+_SRC = __import__("pathlib").Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+
+
+def _flat(name: str) -> str:
+    return " ".join((_SRC / name).read_text(encoding="utf-8").split())
+
+
+def test_rule_136_and_section_202_4_say_what_the_fork_rests_on():
+    rules, act = _flat("income-tax-rules-2026-pages-101-200.txt"), _flat("income-tax-act-2025.txt")
+    assert ("for any tax year shall be in the return of income to be furnished under section 263(1) for such tax year" in rules)
+    assert "202(4) Individual or Hindu undivided family" in rules
+    assert "may be withdrawn only once for a tax year other than the tax year for which it was exercised" in act
+    assert ("any election or declaration made, or option exercised, by an assessee under any provision of the repealed "
+            "Income-tax Act and in force immediately before the commencement of this Act shall be deemed") in act
+
+
+def test_business_income_from_tax_year_2026_27_exercises_the_option_in_the_return_by_its_due_date():
+    from domain.income_tax.regime_election import evaluate_election
+    r = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=FYE_2025_ACT, prior_elections=[])
+    assert r.route == "in_the_return_by_due_date" and r.form_10iea_required is False
+    assert r.regime == "old" and r.election_is_available is True
+    assert r.due_date == form_10iea_due_date(FYE_2025_ACT)
+    text = " ".join(r.reasons)
+    assert "rule 136" in text and "s.202(4)(a)" in text and "carries no option" in text
+    assert "Form 10-IEA belongs to the 1961 Act" in text and "s.536(2)(f)" in text
+    assert "withdrawn only ONCE" in text
+
+
+def test_a_withdrawal_still_closes_it_from_tax_year_2026_27_and_ceasing_business_reopens_it():
+    from domain.income_tax.regime_election import PriorElection, evaluate_election
+    spent = [PriorElection(fy="2024-25", action="withdrew")]
+    r = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=FYE_2025_ACT,
+                          prior_elections=spent)
+    assert r.regime == "new" and r.election_is_available is False and "s.202(4)(a)(iv)" in " ".join(r.reasons)
+    r = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=FYE_2025_ACT,
+                          prior_elections=spent, business_income_ceased=True)
+    assert r.regime == "old" and r.route == "in_the_return" and "s.202(4)(b)" in " ".join(r.reasons)
+
+
+def test_no_business_income_from_tax_year_2026_27_is_the_return_under_section_202_4_b():
+    from domain.income_tax.regime_election import evaluate_election
+    r = evaluate_election(wants_old_regime=True, has_business_income=False, financial_year_end=FYE_2025_ACT)
+    assert r.route == "in_the_return" and r.due_date is None and "s.202(4)(b)" in " ".join(r.reasons)
+    r = evaluate_election(wants_old_regime=False, has_business_income=True, financial_year_end=FYE_2025_ACT)
+    assert r.regime == "new" and "s.202(1) of the Income-tax Act 2025" in " ".join(r.reasons)
+
+
+def test_tax_year_2025_26_still_asks_form_10iea():
+    from domain.income_tax.regime_election import evaluate_election
+    r = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=FYE, prior_elections=[])
+    assert r.route == "form_10iea" and r.form_10iea_required is True

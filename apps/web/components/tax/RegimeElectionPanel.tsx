@@ -27,7 +27,7 @@ import { objectWithLists } from "@/lib/api/shape";
 interface Election {
   financial_year: string;
   regime: "old" | "new";
-  route: "form_10iea" | "in_the_return";
+  route: "form_10iea" | "in_the_return" | "in_the_return_by_due_date";
   form_10iea_required: boolean;
   due_date: string | null;
   election_is_available: boolean;
@@ -88,9 +88,11 @@ export default function RegimeElectionPanel({
       <p className="text-2xs font-semibold">
         {data.form_10iea_required
           ? `Form 10-IEA is required${data.due_date ? `, on or before ${data.due_date}` : ""}`
-          : data.route === "in_the_return"
-            ? "The election is made in the return itself — no separate form"
-            : "No election is needed for the new regime"}
+          : data.route === "in_the_return_by_due_date" && data.regime === "old"
+            ? `The option is made in the return itself${data.due_date ? `, furnished on or before ${data.due_date}` : ""}`
+            : data.route === "in_the_return"
+              ? "The election is made in the return itself — no separate form"
+              : "No election is needed for the new regime"}
       </p>
       {data.reasons.map((r, i) => (
         <p key={i} className="text-2xs leading-snug">{r}</p>
@@ -101,7 +103,7 @@ export default function RegimeElectionPanel({
           answer — the server says the history is unknown rather than assuming
           the option is still there, which is the direction that would tell a
           CA the old regime is open when the client spent it years ago. */}
-      {data.route === "form_10iea" && (
+      {(data.route === "form_10iea" || data.route === "in_the_return_by_due_date") && (
         <div className="pt-1 space-y-1">
           <label className="text-3xs block opacity-80">
             Earlier years, if you know them — this decides whether the option is still available

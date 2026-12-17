@@ -113,9 +113,18 @@ def test_a_challan_dated_after_today_is_not_issued_and_one_dated_today_is(db):
 def test_a_challan_that_lacks_a_rule_55_particular_is_not_issued_and_the_sentence_names_the_clause(db):
     no_consigner = _draft(db, "JW/4")
     detail = _refused(db, no_consigner, 422, consigner=None)
-    assert detail == dc.issue_needs_the_particulars_sentence("JW/4", ["55(1)(ii) Name, address and GSTIN of the consigner, if registered"])
+    assert detail == dc.issue_needs_the_particulars_sentence("JW/4", [
+        "55(1)(ii) Name, address and GSTIN of the consigner, if registered "
+        "(read as: the name and the address always, the GSTIN if registered)"])
     no_consignee = _draft(db, "JW/5", consignee_name=None, consignee_gstin=None, consignee_address=None)
     assert "55(1)(iii)" in _refused(db, no_consignee, 422)
+    # POST-A-420: a name and a GSTIN without an address is no longer enough, and nor is an address without a name.
+    no_address = _draft(db, "JW/8", consignee_address=None)
+    assert "55(1)(iii)" in _refused(db, no_address, 422)
+    no_name = _draft(db, "JW/9", consignee_name=None)
+    assert "55(1)(iii)" in _refused(db, no_name, 422)
+    address_without_name = dict(CONSIGNER, legal_name=None)
+    assert "55(1)(ii)" in _refused(db, _draft(db, "JW/10"), 422, consigner=address_without_name)
     no_hsn = _draft(db, "JW/6", with_line=False)
     itc._line(db, no_hsn, hsn_sac="")
     assert "55(1)(iv)" in _refused(db, no_hsn, 422)
@@ -574,7 +583,7 @@ def test_an_inter_state_challan_is_issued_with_the_place_of_supply_the_form_send
 # Since POST-A-416 the number, the date, the consignee and the inter-State flag are the issued document's and are not amended at all (a 409); what issuing asked of a job-work challan's kind of goods
 # and place of supply is still asked of what stays open (a 422).
 @pytest.mark.parametrize("patch,code,words", [
-    ({"consignee_name": "", "consignee_gstin": "", "consignee_address": ""}, 409, "its consignee's name and consignee's GSTIN cannot be changed"),   # the fixture holds no address, so a blank over it is no change
+    ({"consignee_name": "", "consignee_gstin": "", "consignee_address": ""}, 409, "its consignee's name, consignee's GSTIN and consignee's address cannot be changed"),   # the fixture holds an address since POST-A-420
     ({"document_date": "2027-01-01"}, 409, "its date cannot be changed"),
     ({"document_no": "JW/99"}, 409, "its number cannot be changed"),
     ({"is_inter_state": True, "place_of_supply": ""}, 409, "its inter-State flag cannot be changed"),
