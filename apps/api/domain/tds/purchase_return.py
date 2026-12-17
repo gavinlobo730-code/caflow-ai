@@ -36,14 +36,15 @@ There are two lawful answers and the statute does not pick between them:
   • Once deposited, the tax is the deductee's: §199 gives them credit for tax
     deducted and paid on their behalf, and §200 required the deductor to pay
     it over. On that reading the deduction stands and the deductor carries an
-    EXCESS DEPOSIT to set against a later liability.
+    EXCESS DEPOSIT, refundable to the deductor in Form 26B only where no certificate went to the deductee and the deductee has
+    not used the credit (`REFUND_ONLY_WHERE`, POST-A-726 (4)).
 
 ONLY ONE OF THOSE FACTS ACTUALLY DECIDES, AND IT IS NOT THE NOTE'S DATE. The
 question is whether the tax has been PAID OVER. Until it has, the deductor can
 still deposit the smaller figure the smaller aggregate calls for. Once it has,
 §200 discharged the duty and §199 vested the credit in the deductee, and the
-deductor's remedy is an excess deposit to set against a later liability — which
-is what an OLTAS/TRACES carry-forward is for.
+deductor's remedy, where no certificate has gone and the credit is unused, is a refund of the excess in Form 26B
+(`REFUND_ONLY_WHERE`).
 
 Whether the note PREDATES the challan is a hindsight observation about what the
 deductor could have avoided, not a different legal answer: the money has gone
@@ -105,6 +106,22 @@ def _rupees(paise: int) -> str:
     return rupee_text(p) if p % 100 else rupee_whole_text(p)
 
 
+#: When tax already paid over may come back to the deductor (POST-A-726 (4)): CBDT Circular 7/2007, read in full as reproduced in
+#: the Delhi High Court's Sun Pharmaceutical Industries Ltd v. ITO (W.P.(C) 8444/2018, 31-01-2025), refunds an amount deposited
+#: that is no longer tax only after an undertaking that no s.203 certificate was issued and where the deductee has not used the
+#: credit; the e-filing portal's help (Tax payments, Q30) names Form 26B, "within stipulated time of 2 years from the end of the
+#: financial year in which tax was deductible", and rule 219(6) of the Income-tax Rules 2026 puts the claim for a 2025-Act tax year
+#: in Form No. 139 (read 18-12-2026). The circular covers s.195; the residents' one (2/2011) is not read.
+REFUND_ONLY_WHERE = (
+    "it is refundable to the deductor only where no TDS certificate has gone to the deductee for it and the deductee has not "
+    "used the credit: the claim is in Form 26B for a year under the 1961 Act, which the e-filing portal says is made within two "
+    "years from the end of the financial year in which the tax was deductible, and in Form No. 139 for a tax year from 2026-27 "
+    "(rule 219(6) of the Income-tax Rules 2026, whose time limit is not read here) (CBDT Circular 7/2007, as the Delhi High "
+    "Court read it in Sun Pharmaceutical Industries v. ITO, 31-01-2025, sets those conditions for payments to non-residents; the "
+    "residents' circular, 2/2011, is not read here). Whether a certificate went or the credit was used is not recorded here"
+)
+
+
 #: The tax has not gone, as far as the challan register shows. The deductor can
 #: still deposit the smaller figure the smaller aggregate calls for — s.194J(1)
 #: and its neighbours charge on "the aggregate of the amounts of such sums
@@ -112,7 +129,7 @@ def _rupees(paise: int) -> str:
 DEPOSIT_NOT_MADE = "not_deposited"
 #: The tax has gone. s.200 discharged the duty and s.199 vested the credit in
 #: the deductee, so the deduction stands and the deductor carries an excess
-#: deposit to set against a later liability.
+#: deposit, refundable only on the conditions `REFUND_ONLY_WHERE` names.
 DEPOSIT_MADE = "deposited"
 #: Nothing here can tell: a challan was matched to the deduction but is dated
 #: before the tax was deducted (so it is not counted, and the deduction is not
@@ -287,16 +304,16 @@ def credit_moved_after_deduction(
         outcome = (
             f"The tax was paid over on {position.last_paid_on}, so section 200 discharged "
             f"the duty and section 199 gives the deductee credit for it. The "
-            f"deduction STANDS and is not reduced; the deductor carries an excess "
-            f"deposit of the tax on {_rupees(credited - net)} "
-            f"to set against a later liability. Nothing here adjusts the register."
+            f"deduction STANDS and is not reduced. The tax on {_rupees(credited - net)} is an excess "
+            f"deposit, and {REFUND_ONLY_WHERE}. Nothing here adjusts the register."
         )
     elif state == DEPOSIT_PARTLY:
         gone = position.deposited_paise
         outcome = (
             f"The tax is only partly paid over: {_rupees(gone)} of the {_rupees(withheld)} withheld went "
             f"by {position.last_paid_on} and {_rupees(withheld - gone)} has not. Neither answer fits the deduction as "
-            f"a whole: for tax already paid over the deduction stands and the difference is an excess deposit, for tax "
+            f"a whole: for tax already paid over the deduction stands and the difference is an excess deposit, refundable "
+            f"only where no certificate went for it and the credit was not used (Form 26B, or Form No. 139 from tax year 2026-27), for tax "
             f"not yet paid over it may be recomputed on {_rupees(net)} before the challan goes, and this deduction is "
             f"part of each. How the two combine is a CA's decision and is not settled by the books. "
             f"Nothing here adjusts the register."
@@ -311,7 +328,8 @@ def credit_moved_after_deduction(
             f"Which answer applies cannot be told from the books — {why}. Record "
             f"the challan that paid it, with its date, in the challan register: before the tax was paid over "
             f"the deduction may be recomputed on {_rupees(net)}, after it the deduction stands and the "
-            f"difference is an excess deposit. Nothing here adjusts the register."
+            f"difference is an excess deposit, refundable only where no certificate went for it and the credit was not used "
+            f"(Form 26B, or Form No. 139 from tax year 2026-27). Nothing here adjusts the register."
         )
 
     sentence = (

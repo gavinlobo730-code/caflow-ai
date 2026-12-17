@@ -151,16 +151,36 @@ def test_the_re_availment_limb_is_stated_because_it_decides_the_BOX():
     assert "4(B)(1)" in rule.RE_AVAILMENT
 
 
-def test_the_interest_is_NOT_computed_and_says_why():
-    """Rule 37A makes the unreversed credit payable 'along with interest
-    payable under section 50', and §50(1)'s 18% is settled — but the date it
-    runs FROM is not stated, and `domain/gst/late_filing.py` already records
-    that the same silence in Rule 37 is why that report shows two readings.
-    A single figure here would be a third answer to an open question."""
-    r = _report()
-    assert rule.NOT_COMPUTED in r["caveats"]
-    assert not any("interest_paise" in s for s in r["suppliers"])
-    assert "interest_paise" not in r["totals"]
+def test_no_interest_is_shown_until_30_november_has_passed():
+    """A reversal made by 30 November carries no interest: the proviso to Rule 37A(1) charges it only on an amount "not reversed ...
+    on or before the 30th day of November" (POST-A-726 (10))."""
+    r = _report(as_of=date(2026, 11, 30))
+    assert all(s["interest_if_unreversed_paise"] is None for s in r["suppliers"])
+    assert r["totals"]["interest_if_unreversed_paise"] is None
+    assert rule.INTEREST_FROM_1_DECEMBER in r["caveats"]
+
+
+def test_after_30_november_each_supplier_shows_section_50_1_interest_from_1_december():
+    """18% a year from 1 December to the report's date, rounded up (the module's direction for interest): Acme Tools' Rs 1,100 of
+    credit (110000 paise) for 31 days (1 to 31 December) is 110000 x 1800 x 31 / (10000 x 365) = 1681.6..., so 1682 paise."""
+    r = _report(as_of=date(2026, 12, 31))
+    acme = next(s for s in r["suppliers"] if s["vendor_name"] == "Acme Tools")
+    beta = next(s for s in r["suppliers"] if s["vendor_name"] == "Beta Traders")
+    assert acme["total_paise"] == 110000 and acme["interest_if_unreversed_paise"] == 1682
+    # Beta Traders: 21000 paise x 1800 x 31 / 3650000 = 321.04..., so 322 paise
+    assert beta["interest_if_unreversed_paise"] == 322
+    assert r["totals"]["interest_if_unreversed_paise"] == 1682 + 322
+    # 1 December is the first day of interest
+    one_day = _report(as_of=date(2026, 12, 1))
+    assert next(s for s in one_day["suppliers"] if s["vendor_name"] == "Acme Tools")["interest_if_unreversed_paise"] == 55
+
+
+def test_the_interest_names_its_persuasive_source_and_quotes_the_rule_as_written():
+    c = rule.INTEREST_FROM_1_DECEMBER
+    assert "payable by the said person along with interest thereon under section 50" in c
+    assert "48th meeting, para 3.2(iv)" in c and "para 8.6.6" in c and "persuasive, not a notification or a circular" in c
+    assert "section 50(1) at 18%" in c and "1 December" in c
+    assert "only if the supplier did not file and the credit is still not reversed" in c
 
 
 def test_nothing_is_posted_and_the_report_says_so():

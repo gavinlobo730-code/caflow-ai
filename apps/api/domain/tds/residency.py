@@ -316,9 +316,11 @@ GAP_MESSAGES: dict[str, str] = {
         "section charges the aggregate of the sums credited or paid, while tax "
         "already deducted and paid over is the deductee's under s.199 — so a "
         "note in the same quarter and before the challan normally reduces the "
-        "deduction, and one after it leaves an excess deposit to set against a "
-        "later liability. The software adjusts neither: it does not record when "
-        "the challan went. Decide which applies before the quarter is filed.",
+        "deduction, and after it the deduction stands, the difference being an "
+        "excess deposit refundable in Form 26B (Form No. 139 from tax year "
+        "2026-27) only where no TDS certificate went to the deductee and the "
+        "deductee has not used the credit. The software "
+        "adjusts neither. Decide which applies before the quarter is filed.",
     GAP_FORM_15CA_NOT_RECORDED:
         "No Form 15CA acknowledgement is recorded against this remittance. "
         "Rule 37BB with s.195(6) wants it before the money leaves, and Part D "

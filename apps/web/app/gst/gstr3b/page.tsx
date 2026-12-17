@@ -1045,6 +1045,9 @@ export default function GSTR3BPage() {
                             <th className="py-1">GSTIN</th>
                             <th className="py-1">Documents</th>
                             <th className="py-1 text-right">Credit at risk</th>
+                            {rule37a.recipient_deadline_passed && (
+                              <th className="py-1 text-right">Interest if not reversed</th>
+                            )}
                           </tr>
                         </thead>
                         <tbody>
@@ -1059,6 +1062,11 @@ export default function GSTR3BPage() {
                               <td className="py-1 text-right tabular-nums">
                                 {r(s.total_paise)}
                               </td>
+                              {rule37a.recipient_deadline_passed && (
+                                <td className="py-1 text-right tabular-nums">
+                                  {s.interest_if_unreversed_paise == null ? "—" : r(s.interest_if_unreversed_paise)}
+                                </td>
+                              )}
                             </tr>
                           ))}
                         </tbody>
@@ -1071,6 +1079,12 @@ export default function GSTR3BPage() {
                             <td className="py-1 text-right tabular-nums">
                               {r(rule37a.totals.total_paise)}
                             </td>
+                            {rule37a.recipient_deadline_passed && (
+                              <td className="py-1 text-right tabular-nums">
+                                {rule37a.totals.interest_if_unreversed_paise == null
+                                  ? "—" : r(rule37a.totals.interest_if_unreversed_paise)}
+                              </td>
+                            )}
                           </tr>
                         </tfoot>
                       </table>

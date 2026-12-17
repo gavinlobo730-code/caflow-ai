@@ -819,6 +819,9 @@ export interface Rule37ASupplier {
    *  carries no 3B status at all. The server never guesses it and the screen
    *  must not fill it in. */
   supplier_filed_gstr3b: null;
+  /** Section 50(1) from 1 December to the report's date, once the client's 30 November deadline has passed; null before. Owed only
+   *  if the supplier did not file and the credit is still not reversed (the report's caveat says so and names its source). */
+  interest_if_unreversed_paise: number | null;
 }
 
 export interface Rule37AReport {
@@ -836,6 +839,7 @@ export interface Rule37AReport {
   totals: {
     igst_paise: number; cgst_paise: number; sgst_paise: number;
     cess_paise: number; total_paise: number;
+    interest_if_unreversed_paise?: number | null;
     supplier_count: number; bill_count: number;
   };
   gaps: string[];

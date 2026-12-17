@@ -40,16 +40,26 @@ WHAT IS NARROWED, AND HOW
     credit is not available at all), and reporting it here would tell the CA
     to chase the wrong thing.
 
-⚠️ GRADING. The rule's text, both dates and the re-availment limb are
-`[S]`-graded — written from knowledge, because this environment's proxy
-refuses every `.gov.in`. Each is pinned by a test so a later change is
-deliberate.
+GRADING. The rule's text, both dates and the re-availment limb are read: the CGST Rules as consolidated, Rule 37A
+(`docs/compliance/sources/gst-notifications/`, part-1.txt lines 1606 to 1620), with Notification 12/2024-Central Tax adding ", as
+amended in FORM GSTR-1A if any," after "FORM GSTR-1" (readings of 15-12-2026, POST-C-060). Each is pinned by a test.
+
+THE INTEREST (POST-A-726 (10))
+    The proviso: where the credit "is not reversed ... on or before the 30th day of November ..., such amount shall be payable by the
+    said person along with interest thereon under section 50". So a reversal made by 30 November carries no interest. When the
+    reversal is late the rule does not state the day interest runs from; the GST Council's Law Committee recorded the intent, "the
+    interest liability arises only if reversal is done after that" (agenda of the 48th meeting, Volume 1, para 3.2(iv), approved in
+    the minutes, para 8.6.6). That is persuasive, not a notification or a circular, and it is named on the report. The figure is
+    section 50(1)'s 18% from 1 December, the reasoning `late_filing.interest_on_rule_37_reversal` gives for Rule 37: the credit was
+    validly availed, and section 50(3) charges credit wrongly availed AND utilised.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
+
+from domain.gst.late_filing import interest_on_rule_37a_unreversed
 
 #: Notification 26/2022-CT. The supplier's own deadline: file the GSTR-3B for
 #: the period by 30 September following the end of the FY in which the
@@ -81,16 +91,17 @@ RE_AVAILMENT = (
     "back — and not an absolute reversal under 4(B)(1)."
 )
 
-#: What is deliberately NOT computed, and why.
-NOT_COMPUTED = (
-    "The interest under s.50 is not computed here. Rule 37A makes the "
-    "unreversed credit 'payable ... along with interest payable under section "
-    "50', and s.50(1)'s 18% is settled — but the DATE it runs from is not "
-    "stated in the rule, and `domain/gst/late_filing.py` already records that "
-    "the same silence in Rule 37 is why that report shows two readings rather "
-    "than one. A single figure here would be a third answer to a question the "
-    "Act leaves open."
+#: How the interest each supplier's row shows is worked out, and on what authority (POST-A-726 (10)).
+INTEREST_FROM_1_DECEMBER = (
+    "Where the credit is not reversed by 30 November, the rule makes it \"payable by the said person along with interest thereon "
+    "under section 50\"; a reversal made by 30 November carries none. The rule does not state the day interest runs from. The "
+    "figure shown for each supplier once 30 November has passed is section 50(1) at 18% a year (Notification 13/2017-Central "
+    "Tax) from 1 December to the date of this report, as the GST Council's Law Committee recorded the intent: \"the interest "
+    "liability arises only if reversal is done after that\" (agenda of the 48th meeting, para 3.2(iv), approved in the minutes, "
+    "para 8.6.6). That is persuasive, not a notification or a circular. The figure is owed only if the supplier did not file and "
+    "the credit is still not reversed."
 )
+
 
 #: A reversal under this rule is NOT posted from here, for the reason
 #: `services/itc_register_service.py` records for Rule 37: the CA raises the
@@ -139,6 +150,8 @@ class SupplierExposure:
     cgst_paise: int
     sgst_paise: int
     cess_paise: int
+    #: Section 50(1) from 1 December to the report's date, once 30 November has passed; None before (INTEREST_FROM_1_DECEMBER).
+    interest_if_unreversed_paise: Optional[int] = None
 
     @property
     def total_paise(self) -> int:
@@ -156,6 +169,7 @@ class SupplierExposure:
             "sgst_paise": self.sgst_paise,
             "cess_paise": self.cess_paise,
             "total_paise": self.total_paise,
+            "interest_if_unreversed_paise": self.interest_if_unreversed_paise,
             # NEVER a verdict. Whether this supplier filed is the one fact
             # nobody here holds.
             "supplier_filed_gstr3b": None,
@@ -217,7 +231,7 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
     out.recipient_deadline = rec.isoformat()
     out.supplier_deadline_passed = as_of > sup
     out.recipient_deadline_passed = as_of > rec
-    out.caveats = [SUPPLIER_FILING_NOT_HELD, RE_AVAILMENT, NOT_COMPUTED,
+    out.caveats = [SUPPLIER_FILING_NOT_HELD, RE_AVAILMENT, INTEREST_FROM_1_DECEMBER,
                    POSTS_NOTHING]
 
     by_vendor: dict = {}
@@ -243,7 +257,11 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
             vendor_gstin=v.get("gstin"),
             bill_count=acc["bill_count"],
             igst_paise=acc["igst"], cgst_paise=acc["cgst"],
-            sgst_paise=acc["sgst"], cess_paise=acc["cess"]))
+            sgst_paise=acc["sgst"], cess_paise=acc["cess"],
+            interest_if_unreversed_paise=(
+                interest_on_rule_37a_unreversed(
+                    credit_paise=acc["igst"] + acc["cgst"] + acc["sgst"] + acc["cess"], deadline=rec, to_date=as_of).interest_paise
+                if out.recipient_deadline_passed else None)))
         if not v.get("gstin"):
             out.gaps.append(
                 f"{rows[-1].vendor_name}: no GSTIN recorded, so the supplier's "
@@ -259,6 +277,8 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
         "sgst_paise": sum(r.sgst_paise for r in rows),
         "cess_paise": sum(r.cess_paise for r in rows),
         "total_paise": sum(r.total_paise for r in rows),
+        "interest_if_unreversed_paise": (sum(r.interest_if_unreversed_paise or 0 for r in rows)
+                                         if out.recipient_deadline_passed else None),
         "supplier_count": len(rows),
         "bill_count": sum(r.bill_count for r in rows),
     }

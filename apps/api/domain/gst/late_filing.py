@@ -349,6 +349,22 @@ def interest_on_rule_37_reversal(
     )
 
 
+def interest_on_rule_37a_unreversed(*, credit_paise: int, deadline: date, to_date: date) -> InterestCharge:
+    """Section 50(1) on a Rule 37A credit not reversed by its deadline (30 November after the year of availment), from the day after
+    the deadline to `to_date` (POST-A-726 (10)).
+
+    The proviso to Rule 37A(1) makes the unreversed amount "payable by the said person along with interest thereon under section 50"
+    and states no start; the GST Council's Law Committee recorded that "the interest liability arises only if reversal is done after"
+    30 November (48th meeting agenda, para 3.2(iv); minutes para 8.6.6), persuasive and named by the caller
+    (`domain/gst/rule_37a.INTEREST_FROM_1_DECEMBER`). The rate is section 50(1)'s 18%, for the reason given for Rule 37 above."""
+    return _charge(
+        section="50(1)", base_paise=credit_paise, rate_bps=SECTION_50_1_RATE_BPS,
+        days=days_late(deadline, to_date), caveats=[],
+        basis=("Section 50(1) at 18% per annum (Notification 13/2017-Central Tax), on the credit CGST Rule 37A requires to be paid "
+               "back, from the day after the 30 November deadline."),
+    )
+
+
 def interest_on_rule_42_true_up(*, further_reversal_paise: int, financial_year_end: date, paid_on: date) -> InterestCharge:
     """Section 50(1) on the further reversal Rule 42(2)(a) asks for after the year (POST-B-093).
 

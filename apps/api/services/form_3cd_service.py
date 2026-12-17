@@ -21,6 +21,7 @@ so this is the FIRST caller rather than a new migration.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Optional
 
 from core.db_paging import fetch_all
@@ -242,7 +243,14 @@ def _clause_34(db, firm_id: str, client_id: str,
     salary_rows = [r for r in rows if deposit_due.is_salary(str(r.get("section") or ""))]
     rows = [r for r in rows if not deposit_due.is_salary(str(r.get("section") or ""))]
     challans = [c for c in challans if not deposit_due.is_salary(str(c.get("section") or ""))]
-    covered, warnings = _deposits_by_deduction(rows, challans, fy_label)
+    # NOT DEPOSITED IS MEASURED AT THE DATE OF THE AUDIT (POST-A-726 (5)): the ICAI Guidance Note on Tax Audit under Section 44AB
+    # (Revised 2023), para 68.12, tells the auditor to verify tax deducted but not paid "till the date of the audit", so a challan
+    # paid late but by that date is a deposit here (its lateness is clause 34(c)'s), and one paid after it is not. The date is the
+    # audit date recorded on the client's tax audit for the year; with none recorded the clause is measured as at today and says so.
+    measured_at, measured_basis = _clause_34_measure_date(db, firm_id, client_id, financial_year)
+    by_then = [c for c in challans if _paid_by(c, measured_at)]
+    after = len(challans) - len(by_then)
+    covered, warnings = _deposits_by_deduction(rows, by_then, fy_label)
     quarters_with_a_challan = {c.get("quarter") for c in challans}
 
     from domain.tds import challan_mapping
@@ -276,7 +284,8 @@ def _clause_34(db, firm_id: str, client_id: str,
 
     value = {"tan": tan, "by_section": list(by_section.values()),
              "challans_read": len(challans), "salary_rows_left_out": len(salary_rows),
-             "register_warnings": warnings}
+             "register_warnings": warnings, "measured_at": measured_at.isoformat(), "measured_at_basis": measured_basis,
+             "challans_paid_after_the_measure_date": after}
     return value, (
         "tds_deductions, grouped by section for the financial year — a "
         "SIMPLIFIED summary (total payment, total tax deducted, total "
@@ -287,11 +296,13 @@ def _clause_34(db, firm_id: str, client_id: str,
         + ". NOT DEPOSITED is the tax the register does not cover in a quarter for which at least one challan is recorded; "
         "the tax of a quarter for which NO challan is recorded is shown apart as NOT RECORDED, because the books cannot say "
         "whether it was deposited (a deposit made outside this product, or recorded under another quarter, would change "
-        "it): record the challan to have it counted. A challan number typed on a deduction is not read. Whether a deposit "
-        "was made on time is not judged here, and a challan paid on any date counts, including one dated before the "
-        "deduction (the worksheet judges the date and §201(1A)/§206C(7) interest is in domain/tds/interest.py); whether "
-        "this clause counts only deposits made by a stated date is a reading nobody has confirmed from the form's own "
-        "text (ledger POST-C-207). Where a row carries surcharge or cess (section 195) the register covers tax, surcharge "
+        "it): record the challan to have it counted. A challan number typed on a deduction is not read. NOT DEPOSITED is "
+        f"measured at {measured_at.isoformat()}, {measured_basis}: the ICAI Guidance Note on Tax Audit under Section 44AB "
+        "(Revised 2023), para 68.12, has the auditor verify tax deducted but not paid \"till the date of the audit\", so a "
+        "challan paid late but by that date counts as deposited and one paid after it does not"
+        + (f" ({after} challan(s) of the year are dated after it and are not counted)" if after else "")
+        + ". Whether a deposit was made on time is clause 34(c)'s, and is not judged here (the worksheet judges the date and "
+        "§201(1A)/§206C(7) interest is in domain/tds/interest.py). Where a row carries surcharge or cess (section 195) the register covers tax, surcharge "
         "and cess together and the tax column is the tax alone, so the split for that section is approximate. Salary tax "
         "(section 192) is deposited from payroll and matched in the 24Q, and is not in this summary. "
         "`register_warnings` lists a challan that paid more than its quarter and section deducted (which is also what a "
@@ -302,6 +313,31 @@ def _clause_34(db, firm_id: str, client_id: str,
         "per-line comparison against domain/tds/section_rates.py this "
         "summary does not attempt; "
         "TAN is read from client_statutory_identity.")
+
+
+def _clause_34_measure_date(db, firm_id: str, client_id: str, financial_year: str) -> tuple[date, str]:
+    """The day clause 34's "not deposited" is measured at, and why that day: the audit date recorded on the client's tax audit for
+    the year (`tax_audits.audit_date`), or today where none is recorded (POST-A-726 (5))."""
+    from core.ist_clock import ist_today
+    rows = (privileged_for(db).table("tax_audits").select("audit_date").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("financial_year", financial_year).limit(1).execute().data) or []
+    raw = str((rows[0] if rows else {}).get("audit_date") or "")[:10]
+    try:
+        return date.fromisoformat(raw), "the audit date recorded on the tax audit"
+    except ValueError:
+        # No date: the column is a DATE and always reads back as ISO text, so this is an absent value, and today is used and said.
+        return ist_today(), "today, because no audit date is recorded on the tax audit for the year"
+
+
+def _paid_by(challan: dict, day: date) -> bool:
+    """Whether a challan was paid on or before `day`. A challan with no payment date is counted, as it always was: the register
+    cannot say it was late, and leaving it out would report a deposit default nobody can see."""
+    raw = str(challan.get("payment_date") or "")[:10]
+    try:
+        return date.fromisoformat(raw) <= day
+    except ValueError:
+        # No usable payment date: counted (see above), so no default is reported that the register cannot show.
+        return True
 
 
 def _clause_44(db, firm_id: str, client_id: str,
