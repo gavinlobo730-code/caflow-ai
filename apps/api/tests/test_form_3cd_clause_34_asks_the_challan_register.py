@@ -290,3 +290,51 @@ def test_the_module_still_exposes_the_helper_the_clause_uses():
 @pytest.mark.parametrize("section", ["192", "SEC192", "s192", " 192 ", "Sec 192"])
 def test_the_salary_spellings_are_the_one_definition_the_worksheet_uses(section):
     assert deposit_due.is_salary(section)
+
+
+# ── Not deposited is measured at the date of the audit (POST-A-726 (5)) ──────────────────────────────────────────────
+
+def clause_with_audit(deductions, challans, audit_date):
+    db = FakeDB()
+    db.seed("client_statutory_identity", {"firm_id": FIRM, "client_id": CLIENT, "tan": "MUMB12345A"})
+    db.seed("tax_audits", {"firm_id": FIRM, "client_id": CLIENT, "financial_year": FY, "audit_date": audit_date})
+    for d in deductions:
+        db.seed("tds_deductions", d)
+    for c in challans:
+        db.seed("tds_challans", c)
+    value, note = _clause_34(db, FIRM, CLIENT, FY)
+    return value, note, {r["section"]: r for r in value["by_section"]}
+
+
+def test_a_challan_paid_after_the_audit_date_is_not_a_deposit_here():
+    """The ICAI Guidance Note on Tax Audit (Revised 2023), para 68.12: tax deducted but not paid "till the date of the audit" is
+    reported, so a challan dated after the recorded audit date covers nothing in this clause."""
+    value, note, rows = clause_with_audit([ded()], [chl(paid_on="2026-10-01")], "2026-09-20")
+    assert rows["194C"]["tax_deducted_not_deposited_paise"] == 10_000_00
+    assert value["measured_at"] == "2026-09-20" and value["challans_paid_after_the_measure_date"] == 1
+    assert "the audit date recorded on the tax audit" in note and "para 68.12" in note and "till the date of the audit" in note
+
+
+def test_a_challan_paid_late_but_by_the_audit_date_is_a_deposit_and_its_lateness_is_34c():
+    value, note, rows = clause_with_audit([ded()], [chl(paid_on="2025-08-30")], "2026-09-20")
+    assert not_covered(rows["194C"]) == 0
+    assert value["challans_paid_after_the_measure_date"] == 0
+    assert "clause 34(c)" in note
+
+
+def test_with_no_audit_date_the_clause_is_measured_as_at_today_and_says_so():
+    from core.ist_clock import ist_today
+    value, note, _rows = clause([ded()], [chl()])
+    assert value["measured_at"] == ist_today().isoformat()
+    assert value["measured_at_basis"] == "today, because no audit date is recorded on the tax audit for the year"
+    assert "no audit date is recorded" in note
+
+
+def test_another_clients_audit_date_does_not_measure_this_one():
+    db = FakeDB()
+    db.seed("tax_audits", {"firm_id": FIRM, "client_id": OTHER_CLIENT, "financial_year": FY, "audit_date": "2025-06-01"})
+    db.seed("tds_deductions", ded())
+    db.seed("tds_challans", chl(paid_on="2025-06-07"))
+    value, _note = _clause_34(db, FIRM, CLIENT, FY)
+    assert value["measured_at"] != "2025-06-01"
+    assert sum(not_covered(r) for r in value["by_section"]) == 0

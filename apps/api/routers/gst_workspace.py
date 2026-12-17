@@ -2698,7 +2698,7 @@ def rule37a_supplier_not_filed(
             "recipient_deadline_passed": False,
             "suppliers": [], "totals": {}, "gaps": [],
             "caveats": [_r.SUPPLIER_FILING_NOT_HELD, _r.RE_AVAILMENT,
-                        _r.NOT_COMPUTED, _r.POSTS_NOTHING],
+                        _r.INTEREST_FROM_1_DECEMBER, _r.POSTS_NOTHING],
             "ca_review_required": True,
         })
     from core.supabase_client import get_supabase
