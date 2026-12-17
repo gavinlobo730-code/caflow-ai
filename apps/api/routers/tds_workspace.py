@@ -272,6 +272,18 @@ class CreateChallanRequest(BaseModel):
     def _known_minor_head(cls, v: str) -> str:
         return (v or "200").strip()
 
+    @field_validator("amount_paise")
+    @classmethod
+    def _a_challan_is_whole_rupees(cls, v: int) -> int:
+        """POST-A-726 (6): the Department's statement format (Form 26Q v7.8 field 27; Form 140 field F) says of the challan amount
+        "No fractional portion is allowed in this field (value should be integer)", with "'1000.50' will not be allowed". A challan
+        is paid and recorded in whole rupees; the deductee figures it covers carry paise."""
+        if v % 100:
+            raise ValueError(
+                "A challan amount is in whole rupees: the statement format allows no fraction (1000.50 will not be allowed). "
+                "Enter the amount printed on the counterfoil.")
+        return v
+
     @field_validator("bsr_code", "challan_no", "section")
     @classmethod
     def _a_challan_is_known_by_these(cls, v, info):

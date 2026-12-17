@@ -39,7 +39,8 @@ THE ORDER OF THE QUESTIONS IS THE WHOLE THING
        include surcharge under Part II of the First Schedule and the 4% health
        and education cess. Omitting them under-deducts on every foreign
        payment, and under-deduction disallows the WHOLE expenditure under
-       s.40(a)(i).
+       s.40(a)(i). The s.206AA floor is the exception: its 20% is a final rate
+       with neither added (POST-A-726 (2), ITAT rulings named at step 4).
 
     6. ...BUT NOT ON A TREATY RATE, AND THE COMPARISON IS OF TOTALS. A DTAA
        rate is a CEILING on the tax, so surcharge and cess sit inside it rather
@@ -364,18 +365,24 @@ def resolve_section_195(
             citation = ("s.206AA — no PAN on file. Rule 37BC relief needs the "
                         "payee's name, email, phone, address, TRC and country "
                         "TIN, and this nature to be interest, royalty, fees "
-                        "for technical services or capital gains.")
+                        "for technical services or capital gains. The 20% is the "
+                        "final rate, with no surcharge or cess added (ITAT Delhi, "
+                        "Computer Sciences Corporation India v. ITO, 18-11-2016; "
+                        "ITAT Bangalore, DCIT v. Mphasis, 27-11-2019).")
 
     # 4. Surcharge and cess. s.195 withholds at the rates IN FORCE, which
     #    include both — unlike the resident 194 series, which does not.
     #
-    #    APPLIED ON TOP OF THE s.206AA FLOOR TOO, and that is a decision rather
-    #    than an oversight. There is authority that s.206AA prescribes a flat
-    #    20% not to be grossed up by surcharge and cess. It is contested, and
-    #    this module takes the conservative side for the reason section_rates.py
-    #    already gives: the tool should over-flag rather than silently
-    #    under-deduct, and a CA reviews every figure before the challan. A CA
-    #    taking the other view lowers the withholding themselves.
+    #    NOT ON THE s.206AA FLOOR (POST-A-726 (2), reversing the owner decision
+    #    of 2026-09-09 under his rule of 15-12-2026 that a point is built as the
+    #    source found says). s.206AA(1)(iii) prescribes deduction "at the rate of
+    #    twenty per cent", and ITAT Delhi held that "the prescribed final rate
+    #    of tax" with "no mention of charging any further surcharge or education
+    #    cess on the same" (Computer Sciences Corporation India v. ITO,
+    #    18-11-2016, para 10), quoting CBDT Circular 17/2014 para 4.8.1 for the
+    #    same in salary TDS; ITAT Bangalore followed it (DCIT v. Mphasis,
+    #    27-11-2019). No contrary ruling was found. The 2025 Act's
+    #    s.397(2)(b)(i)(C) keeps the bare "20%".
     #    AND NOT ON A TREATY RATE. A DTAA rate is a CEILING on the tax, not a
     #    base to be grossed up: the agreement's own "Taxes covered" article
     #    brings surcharge and cess inside the tax it caps, so adding them on
@@ -392,11 +399,9 @@ def resolve_section_195(
     #    deductor nothing. Owner decision of 2026-09-09; see
     #    docs/compliance/03-income-tax-and-tds.md.
     #
-    #    Keyed on `basis`, NOT on `treaty_rate_bps is not None`. Where no PAN is
-    #    held and Rule 37BC does not relieve, the block above overwrites basis
-    #    with "206aa_floor" — and that branch must keep surcharge and cess
-    #    exactly as the paragraph above says.
-    if basis == "treaty":
+    #    Keyed on `basis`: a treaty rate and the s.206AA floor each carry
+    #    neither, for their own reasons, and every other rate carries both.
+    if basis in ("treaty", "206aa_floor"):
         base_tax = amount_paise * rate_bps // 10000
         surcharge = 0
         cess = 0

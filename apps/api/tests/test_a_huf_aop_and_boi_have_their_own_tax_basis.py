@@ -147,14 +147,14 @@ EXPECTED_REACH = {
     "s80dd": ("individual", "huf"),
     "s80ddb": ("individual", "huf"),
     "s80u": ("individual",),
-    "s80gg": ("individual",),
+    "s80gg": ("individual", "huf"),
     "basic_exemption_absorption": ("individual", "huf"),
 }
 
 
 def test_the_reach_table_is_pinned_row_for_row():
     assert {k: v[1] for k, v in relief_reach.RELIEF_REACH.items()} == EXPECTED_REACH
-    assert relief_reach.REACH_VERIFIED is False
+    assert relief_reach.REACH_VERIFIED is True
 
 
 def test_an_unknown_relief_or_kind_is_refused_not_granted():
@@ -232,7 +232,6 @@ def test_a_huf_gets_the_standard_deduction_of_nobody_because_it_has_no_salary():
 @pytest.mark.parametrize("claim,section", [
     ({"chapter_vi_a": ChapterVIAClaims(education_loan_interest_paise=rs(50_000))}, "§80E"),
     ({"chapter_vi_a": ChapterVIAClaims(assessee_is_disabled=True)}, "§80U"),
-    ({"chapter_vi_a": ChapterVIAClaims(rent_paid_paise=rs(120_000))}, "§80GG"),
     ({"nps_80ccd1b_paise": rs(50_000)}, "§80CCD(1B)"),
     ({"employer_nps_80ccd2_paise": rs(50_000)}, "§80CCD(2)"),
     ({"hra": HRADetails(basic_salary_paise=rs(500_000), hra_received_paise=rs(100_000),
@@ -244,6 +243,23 @@ def test_an_individuals_alone_relief_is_refused_on_a_huf_with_the_sections_words
     assert r.validation_errors, f"{section} was silently accepted for a HUF"
     assert any(section in e for e in r.validation_errors), r.validation_errors
     assert r.total_tax_paise == 0, "nothing is computed on a refused claim"
+
+
+def test_a_huf_may_claim_section_80gg():
+    """POST-A-726 (12): §80GG says "an assessee"; ITAT Bangalore allowed it to a
+    HUF (K.R. Madhusudhan (HUF), 09-01-2024), and the AY 2026-27 validation
+    rules do not bar it. Rs 1,20,000 of rent on Rs 10 lakh: the deduction is the
+    least of Rs 60,000, 25% of total income and rent over 10% of it, here
+    Rs 20,000, and the claim is not refused."""
+    r = run(assessee_kind="huf", other_income_paise=rs(1_000_000), use_new_regime=False,
+            chapter_vi_a=ChapterVIAClaims(rent_paid_paise=rs(120_000)))
+    assert not r.validation_errors
+    assert any(line["section"] == "80GG" and line["allowed_paise"] == rs(20_000)
+               for line in r.chapter_vi_a_lines), r.chapter_vi_a_lines
+    aop = run(assessee_kind="aop", other_income_paise=rs(1_000_000), use_new_regime=False,
+              aop_shares_determinate=True, aop_any_member_over_exemption=False,
+              chapter_vi_a=ChapterVIAClaims(rent_paid_paise=rs(120_000)))
+    assert any("§80GG" in e for e in aop.validation_errors), "an association is still refused"
 
 
 def test_what_a_huf_does_get_is_the_same_as_an_individuals():
@@ -396,8 +412,8 @@ def test_an_association_at_the_top_rate_refuses_a_capital_gain_rather_than_choos
     assert r.total_tax_paise == 0
 
 
-def test_every_167b_constant_is_unverified_and_the_caveats_name_what_is_left_out():
-    assert aop_boi.VERIFIED is False
+def test_every_167b_constant_is_read_and_the_caveats_name_what_is_left_out():
+    assert aop_boi.VERIFIED is True
     text = " ".join(aop_boi.CAVEATS)
     assert "§2(29C)" in text and "surcharge" in text and "§86" in text
 

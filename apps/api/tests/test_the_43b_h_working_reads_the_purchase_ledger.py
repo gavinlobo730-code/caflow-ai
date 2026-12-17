@@ -353,17 +353,16 @@ def test_the_working_carries_the_section_16_debt_as_well_as_the_deferral():
         "which §43B(h) already computed as 2025-05-16")
 
 
-def test_without_a_bank_rate_the_charge_is_refused_and_the_working_survives():
-    """A screen showing nothing until a rate is typed reads as broken, and a
-    nil charge would read as 'nothing is owed'. Neither is true. This bill's
-    delay spans changes in the RBI Bank Rate, so the table does not answer it
-    (POST-A-596)."""
+def test_without_a_bank_rate_the_table_charges_each_rest_and_says_how():
+    """This bill's delay spans changes in the RBI Bank Rate. With no rate typed
+    each monthly rest is charged at three times the rate in force on its last
+    day, as the Calcutta and Gauhati High Courts held (POST-A-726 (15)); no one
+    rate stands for the year, and the reason says how it was charged."""
     out = svc.for_financial_year(_store(), FIRM, CLIENT, FY)
     interest = out["msmed_interest"]
-    assert interest["interest_paise"] is None
+    assert interest["interest_paise"] is not None and interest["interest_paise"] > 0
     assert interest["charged_rate_bps"] is None
-    assert interest["gaps"], "the refusal names what to go and look up"
-    assert interest["amounts"][0]["months"] >= 0, "the working is intact"
+    assert "rate in force on its last day" in interest["amounts"][0]["reason"]
 
 
 def test_a_supplied_bank_rate_is_tripled_and_charged():

@@ -172,7 +172,9 @@ def test_one_challan_per_section_with_tax_outstanding_for_exactly_that_amount_on
     w = _run(api)
     challans = api.sent("POST", "/api/tds-workspace/challans")
     assert [(b["section"], b["amount_paise"], b["challan_date"]) for b in challans] == [
-        ("194C", 6_027_66, "2025-08-07"), ("194J", 14_852_50, "2025-08-07")], "nothing for a section with nothing owed"
+        ("194C", 6_028_00, "2025-08-07"), ("194J", 14_853_00, "2025-08-07")], (
+        "nothing for a section with nothing owed; each challan is whole rupees, rounded up from the exact paise owed "
+        "(the statement format, POST-A-726 (6))")
     assert w["tds_challans"] == 2
     assert all(b["client_id"] == "cid" and b["financial_year"] == FY and b["quarter"] == "Q2" and b["minor_head"] == "200"
                for b in challans), "the quarter is the DEDUCTION month's"
@@ -222,7 +224,7 @@ def test_salary_tax_is_deposited_from_the_payroll_run_under_section_192_on_that_
     _run(api, SUNRISE)
     challans = [(b["section"], b["amount_paise"], b["challan_date"], b["quarter"])
                 for b in api.sent("POST", "/api/tds-workspace/challans")]
-    assert challans == [("192", 15_010_66, "2025-06-07", "Q1"), ("192", 15_010_66, "2025-07-07", "Q1")], (
+    assert challans == [("192", 15_011_00, "2025-06-07", "Q1"), ("192", 15_011_00, "2025-07-07", "Q1")], (
         "a draft run and a run under review withheld nothing yet, and a run with no tax needs no challan")
 
 

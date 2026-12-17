@@ -201,33 +201,18 @@ def test_the_revised_answer_names_the_limb_this_product_cannot_see():
 
 # ── s. 139(8A): the updated return ───────────────────────────────────────────
 
-def test_the_updated_window_reports_both_readings():
-    """TWO DATES, NOT ONE. The Finance Act 2025 took the window from 24 months
-    to 48; what it did to an assessment year whose 24-month window had already
-    closed could not be read here. Reporting only the longer date would tell a
-    CA a window is open that may have shut — the direction that costs a
-    filing — and only the shorter would refuse work the Act now allows."""
+def test_the_updated_window_is_forty_eight_months_for_every_year_it_reaches():
+    """POST-A-726 (14): the e-filing portal released the updated-return
+    utilities for AY 2021-22 and 2022-23 "as per Finance Act, 2025" after their
+    24-month windows had closed, so the 48 months applies to them too. One date,
+    with the source named."""
     w = RT.updated_return_window("2026-27", as_at=date(2026, 9, 13))
-    # AY 2026-27 ends 31-03-2027.
-    assert w.closes_on == "2031-03-31"
-    assert w.alternative_closes_on == "2029-03-31"
-
-
-def test_where_the_two_readings_disagree_the_answer_is_neither_open_nor_shut():
-    """AY 2022-23 ended 31-03-2023: 24 months closed 31-03-2025 and 48 months
-    closes 31-03-2027. Today falls between them, so `is_open` is None and the
-    disagreement is NAMED rather than resolved silently."""
-    w = RT.updated_return_window("2022-23", as_at=date(2026, 9, 13))
-    assert w.is_open is None
-    assert w.closes_on == "2027-03-31"
-    assert w.alternative_closes_on == "2025-03-31"
-    assert any("disagree" in g for g in w.gaps)
-
-
-def test_where_the_two_readings_agree_the_answer_is_definite():
-    w = RT.updated_return_window("2026-27", as_at=date(2026, 9, 13))
+    assert w.closes_on == "2031-03-31" and w.alternative_closes_on is None
     assert w.is_open is True and not w.gaps
-    shut = RT.updated_return_window("2022-23", as_at=date(2040, 1, 1))
+    ay22 = RT.updated_return_window("2022-23", as_at=date(2026, 9, 13))
+    assert (ay22.is_open, ay22.closes_on, ay22.alternative_closes_on) == (True, "2027-03-31", None)
+    assert any("29-07-2025" in c and "Finance Act, 2025" in c for c in ay22.caveats)
+    shut = RT.updated_return_window("2022-23", as_at=date(2027, 4, 1))
     assert shut.is_open is False and not shut.gaps
 
 
@@ -474,7 +459,8 @@ def test_the_endpoint_serves_the_kinds_and_their_windows():
     assert set(kinds) == set(RT.RETURN_TYPES)
     assert kinds["original"]["window"] is None
     assert kinds["revised"]["window"]["closes_on"] == "2027-03-31"
-    assert kinds["updated"]["window"]["alternative_closes_on"] == "2029-03-31"
+    assert kinds["updated"]["window"]["closes_on"] == "2031-03-31"
+    assert kinds["updated"]["window"]["alternative_closes_on"] is None
     assert kinds["revised"]["needs_the_earlier_receipt"] is True
     assert kinds["original"]["needs_the_earlier_receipt"] is False
 

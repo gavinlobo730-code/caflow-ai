@@ -618,6 +618,8 @@ export interface DepositDueSection {
   deposited_paise: number;
   outstanding_paise: number;
   interest_paise: number;
+  /** The same interest counted in 30-day periods, as the tribunals read s.201(1A) (POST-A-726 (3)). */
+  interest_by_rulings_paise?: number;
   payable_paise: number;
   late_row_count: number;
   earliest_deduction_date: string | null;
@@ -638,10 +640,13 @@ export interface DepositDueWorksheet {
     deposited_paise: number;
     outstanding_paise: number;
     interest_paise: number;
+    interest_by_rulings_paise?: number;
     payable_paise: number;
     late_row_count: number;
   };
   covers: string;
+  /** Why the 30-day figure is shown beside the calendar one, with the rulings (POST-A-726 (3)). */
+  interest_by_rulings_note?: string;
   statutory_gaps: { kind: string; message: string; deductees: string[] }[];
 }
 

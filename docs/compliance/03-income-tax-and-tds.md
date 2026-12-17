@@ -566,23 +566,19 @@ professional position.
    file, and not applied.
 2. A treaty-basis resolution carries **no surcharge and no cess**.
 
-### The asymmetry with §206AA, which points the other way on purpose
+### §206AA's floor carries no surcharge or cess either (POST-A-726 (2))
 
-`domain/tds/section_195.py` applies surcharge and cess **on top of** the
-§206AA 20% no-PAN floor, and that is a recorded conservative decision. The two
-choices look contradictory and are not:
-
-- Over-deducting under **§206AA** is conservative because the deductor's
-  exposure is one-sided — under-deduction disallows the **whole** expenditure
-  under §40(a)(i), and the excess is the payee's to reclaim.
-- Over-deducting under **§90(2)** is not conservative at all. It takes money
-  from the **payee**, on a rate the assessee is entitled to **by statute**, and
-  costs the deductor nothing. The supplier can recover it only by filing an
-  Indian return.
-
-So the suppression is keyed on the resolution's `basis`, never on "is a treaty
-rate present": where no PAN is held and Rule 37BC does not relieve, the basis
-becomes `206aa_floor` and that branch keeps surcharge and cess.
+`domain/tds/section_195.py` used to add surcharge and cess **on top of** the
+§206AA 20% no-PAN floor, as a conservative decision of 9 September 2026. The
+owner's rule of 15 December 2026 replaced that decision: a point the Act leaves
+open is built as the source found says. §206AA(1)(iii) says "at the rate of
+twenty per cent"; ITAT Delhi held that "the prescribed final rate of tax", with
+"no mention of charging any further surcharge or education cess on the same"
+(*Computer Sciences Corporation India Pvt Ltd v. ITO (IT)*, ITA 4549/Del/2016,
+18-11-2016, para 10, quoting CBDT Circular 17/2014 para 4.8.1 on salary TDS),
+and ITAT Bangalore followed it (*DCIT v. Mphasis Ltd*, 27-11-2019). No contrary
+ruling was found. So a `206aa_floor` resolution, like a `treaty` one, carries
+neither, and its citation names the rulings.
 
 ### What is still unverified
 
