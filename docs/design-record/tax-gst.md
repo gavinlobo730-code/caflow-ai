@@ -59,7 +59,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   written anyway because these two columns have already drifted apart once.
   **No `SET NOT NULL`**: merging applies this to production with no review step
   in front of it, and one unbackfillable row would abort the deploy and block
-  every later migration behind it.
+  every later migration behind it. **Migration 841 (17-12-2026, POST-B-314)
+  then SET NOT NULL** once a read-only look at production found none of its 13
+  GSTR-3B returns without a GSTIN; it back-fills once more and refuses in words
+  before the ALTER, so the two columns are the same shape now.
   **`files_gstr1_and_3b` exists so no caller tests the type by name** — a
   composition dealer files CMP-08 and GSTR-4 under §10, an ISD files GSTR-6, a
   §51 deductor GSTR-7 and a §52 operator GSTR-8, and `OTHER_RETURN_FORMS` holds

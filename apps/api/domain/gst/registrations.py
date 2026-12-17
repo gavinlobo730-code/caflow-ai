@@ -35,7 +35,8 @@ presents the union in one shape and nothing else has to know the difference.
 WHAT THIS MODULE DOES NOT DO. It reads nothing and writes nothing. Which
 registration a RETURN belongs to is `gstr1_returns.gstin` /
 `gstr3b_returns.gstin` — columns that existed from migration 036 and were
-simply never varied, because the unique key forbade it.
+simply never varied, because the unique key forbade it. (The GSTR-3B one was
+added by migration 234 and is NOT NULL since 841, as the GSTR-1 one is.)
 """
 from __future__ import annotations
 
