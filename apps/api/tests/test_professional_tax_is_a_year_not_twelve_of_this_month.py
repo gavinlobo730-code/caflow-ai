@@ -4,8 +4,10 @@ The §16(iii) professional-tax deduction in the §192 projection.
 IT Act §16(iii) allows a deduction for "any sum paid by the assessee on account
 of a tax on employments within the meaning of clause (2) of article 276 of the
 Constitution". It is the YEAR's professional tax — what will actually be paid —
-and only Karnataka and West Bengal of the four states this codebase models levy
-the same amount in every month of it.
+and neither state this codebase models levies the same amount in every month of
+it (both charge more in February). Tamil Nadu, whose half-yearly levy first
+showed the defect below, and West Bengal were modelled until 17-12-2026, when
+the sweep found no text behind their amounts (POST-A-732).
 
 WHAT WAS WRONG, AND WHY IT SURVIVED A ROUND OF FIXES
     routers/payroll.py projected the deduction as `pt * months_in_year`, this
@@ -19,7 +21,6 @@ WHAT WAS WRONG, AND WHY IT SURVIVED A ROUND OF FIXES
 Every figure here is arrived at from the state Act and the FY 2025-26 rates,
 not read back off the implementation.
 """
-import pytest
 
 from routers.payroll import _annual_pt_paise, _compute_slip, _compute_pt
 
@@ -36,40 +37,30 @@ def _pt_year(state, gross_paise, *, run_month, months=12, gender=None,
     )
 
 
-# ── Tamil Nadu: a half-yearly levy, in two of the twelve months ──────────────
+# ── Tamil Nadu and West Bengal are not computed: nil, and a reported gap ─────
 
-def test_tamil_nadu_is_two_half_years_not_twelve_months():
-    """TN Municipal Laws (Second Amendment) Act 1998 — the levy is half-yearly,
-    remitted by 30 Sep and 31 Mar, and _compute_pt_tn deducts the whole
-    half-yearly amount in September and March and nil in the other ten months.
-
-    At ₹50,000 a month the half-year is ₹3,00,000, which is the top band, so
-    each half-year is ₹1,250 and the year is ₹2,500.
-    """
-    assert _compute_pt(50_000 * 100, "TN", month=9) == 1_250 * 100
-    assert _compute_pt(50_000 * 100, "TN", month=3) == 1_250 * 100
-    assert _compute_pt(50_000 * 100, "TN", month=10) == 0
-
-    # THE REGRESSION. `pt * 12` in September was 1_250_00 * 12 = ₹15,000 — six
-    # times the real liability — and ₹0 in each of the ten months either side.
-    assert _pt_year("TN", 50_000 * 100, run_month=9) == 2_500 * 100
-    assert _pt_year("TN", 50_000 * 100, run_month=3) == 2_500 * 100
-    assert _pt_year("TN", 50_000 * 100, run_month=10) == 2_500 * 100
-    # And it is the same figure in every month of the year, which is the whole
-    # point: the employee's withholding must not move because of which month
-    # the run happens to be in.
-    assert len({_pt_year("TN", 50_000 * 100, run_month=m) for m in range(1, 13)}) == 1
+def test_tamil_nadu_and_west_bengal_deduct_nothing_and_say_so():
+    """Neither state's amounts rest on a stored text (Tamil Nadu's were marked
+    pending confirmation in the code; India Code holds only West Bengal's 1979
+    Act as enacted). Each is a levying state whose slabs a firm records."""
+    from domain.payroll import professional_tax as pt
+    from routers.payroll import _statutory_gaps
+    for code in ("TN", "WB"):
+        assert code not in pt.MODELLED_STATES and code in pt.LEVYING_STATES
+        assert _compute_pt(50_000 * 100, code, month=9) == 0
+        assert _pt_year(code, 50_000 * 100, run_month=9) == 0
+        gaps = _statutory_gaps({"name": "Asha", "pt_applicable": True, "pt_state": code})
+        assert any("NOTHING has been deducted" in g for g in gaps), gaps
 
 
-def test_a_tamil_nadu_joiner_is_charged_only_the_half_year_they_were_here_for():
+def test_a_joiner_is_charged_only_the_months_they_were_here_for():
     """months_employed_in_fy counts inclusively from the joining month to March,
-    so an October joiner's employed months are Oct-Mar — which contains the
-    March half-year and not the September one."""
-    assert _pt_year("TN", 50_000 * 100, run_month=10, months=6) == 1_250 * 100
-    # A January joiner (Jan, Feb, Mar) still meets the March remittance.
-    assert _pt_year("TN", 50_000 * 100, run_month=1, months=3) == 1_250 * 100
+    so an October joiner's employed months are Oct-Mar, February included."""
+    assert _pt_year("MH", 50_000 * 100, run_month=10, months=6) == 5 * 200_00 + 300_00
+    # A January joiner (Jan, Feb, Mar).
+    assert _pt_year("MH", 50_000 * 100, run_month=1, months=3) == 2 * 200_00 + 300_00
     # Somebody whose joining date falls after this year ends owes nothing.
-    assert _pt_year("TN", 50_000 * 100, run_month=1, months=0) == 0
+    assert _pt_year("MH", 50_000 * 100, run_month=1, months=0) == 0
 
 
 # ── Maharashtra: eleven months at ₹200 and February at ₹300 ─────────────────
@@ -93,17 +84,7 @@ def test_a_maharashtra_woman_under_the_ceiling_is_exempt_all_year():
     assert _pt_year("MH", 20_000 * 100, run_month=2, gender="male") == 200_00 * 11 + 300_00
 
 
-# ── The flat-slab states are unchanged, which is the control ────────────────
-
-@pytest.mark.parametrize("state,monthly", [("WB", 200_00)])
-def test_a_flat_monthly_state_is_exactly_twelve_times_the_month(state, monthly):
-    """West Bengal IS a plain monthly slab, so summing the months has to give
-    what multiplying gave. If this moved, the fix broke the state that was
-    right. (Karnataka was flat until 31-03-2025; its own tests follow.)"""
-    assert _compute_pt(50_000 * 100, state, month=7) == monthly
-    assert _pt_year(state, 50_000 * 100, run_month=7) == monthly * 12
-    assert _pt_year(state, 50_000 * 100, run_month=7, months=6) == monthly * 6
-
+# ── A state this file does not model ─────────────────────────────────────────
 
 def test_an_unmodelled_state_still_deducts_nothing_and_projects_nothing():
     """An unset or unrecognised state returns 0 rather than falling back to any
@@ -121,28 +102,28 @@ def test_the_bonus_month_does_not_project_its_slab_across_the_year():
     month at the recurring gross. Projecting the bonus month's slab across the
     year would overstate a §16(iii) deduction, and overstating a deduction
     under-withholds, which §192(1) makes the employer answerable for."""
-    # West Bengal: ₹9,000 recurring is nil; ₹9,000 + a ₹40,000 bonus is ₹200.
-    assert _compute_pt(9_000 * 100, "WB", month=7) == 0
-    assert _compute_pt(49_000 * 100, "WB", month=7) == 200_00
-    year = _pt_year("WB", 9_000 * 100, run_month=7, run_month_gross_paise=49_000 * 100)
+    # Karnataka: ₹20,000 recurring is nil; ₹20,000 + a ₹40,000 bonus is ₹200.
+    assert _compute_pt(20_000 * 100, "KA", month=7) == 0
+    assert _compute_pt(60_000 * 100, "KA", month=7) == 200_00
+    year = _pt_year("KA", 20_000 * 100, run_month=7, run_month_gross_paise=60_000 * 100)
     assert year == 200_00, "one month at the bonus slab, eleven at nil"
 
 
 # ── End to end, through the slip the payroll run actually produces ──────────
 
-def _tn_employee():
-    # ₹50,000 basic, no HRA/DA, so gross is ₹50,000 and the half-year is the
-    # top TN band.
+def _mh_employee():
+    # ₹50,000 basic, no HRA/DA, so gross is ₹50,000: the top Maharashtra tier,
+    # ₹300 in February and ₹200 in the other months.
     return {"id": "e", "basic_paise": 50_000 * 100, "hra_percent": 0,
             "da_percent": 0, "pf_applicable": False, "esi_applicable": False,
-            "pt_applicable": True, "pt_state": "TN"}
+            "pt_applicable": True, "pt_state": "MH"}
 
 
 def test_the_withholding_no_longer_moves_with_the_month_of_the_run():
-    """THE MEASUREMENT PAY-17 NAMED. An old-regime Tamil Nadu employee at
-    ₹50,000: the §16(iii) deduction was ₹15,000 in September and ₹0 in the flat
-    months, so the same employee's monthly TDS was ₹1,690 in September and
-    ₹1,950 in the others — a difference with no cause in their pay.
+    """THE MEASUREMENT PAY-17 NAMED, on a Maharashtra employee at ₹50,000:
+    `pt * 12` claimed ₹3,600 of §16(iii) in February and ₹2,400 in the other
+    months, so the same pay was withheld differently by month (the Tamil Nadu
+    case PAY-17 first measured moved six-fold).
 
     The deduction only bites on the OLD regime: §115BAC(2) allows §16(ia) and
     nothing else from section 16, so a new-regime employee gets no §16(iii) at
@@ -151,7 +132,7 @@ def test_the_withholding_no_longer_moves_with_the_month_of_the_run():
     from domain.payroll import declarations as D
     old = D.Declaration(employee_id="e", fy=FY, regime="old")
 
-    tds = {m: _compute_slip(_tn_employee(), fy=FY, pt_month=m,
+    tds = {m: _compute_slip(_mh_employee(), fy=FY, pt_month=m,
                             months_employed_in_fy=12,
                             declaration=old)["tds_paise"]
            for m in range(1, 13)}
@@ -159,14 +140,14 @@ def test_the_withholding_no_longer_moves_with_the_month_of_the_run():
         f"the same pay withheld differently by month of run: {tds}")
 
 
-def test_the_september_slip_still_deducts_the_half_year_from_the_payslip():
-    """The projection changed; the DEDUCTION did not. TN professional tax is
-    still taken in September and March and not in the other ten months — that
-    is the remittance cycle, and §16(iii) allows what is actually paid."""
-    sep = _compute_slip(_tn_employee(), fy=FY, pt_month=9, months_employed_in_fy=12)
-    oct_ = _compute_slip(_tn_employee(), fy=FY, pt_month=10, months_employed_in_fy=12)
-    assert sep["pt_paise"] == 1_250 * 100
-    assert oct_["pt_paise"] == 0
+def test_the_february_slip_still_deducts_the_february_amount():
+    """The projection changed; the DEDUCTION did not. Maharashtra's ₹300 is
+    still taken in February and ₹200 in the other months, and §16(iii) allows
+    what is actually paid."""
+    feb = _compute_slip(_mh_employee(), fy=FY, pt_month=2, months_employed_in_fy=12)
+    oct_ = _compute_slip(_mh_employee(), fy=FY, pt_month=10, months_employed_in_fy=12)
+    assert feb["pt_paise"] == 300_00
+    assert oct_["pt_paise"] == 200_00
 
 
 # ── Karnataka: a February differential from 01-04-2025 (Act 33 of 2025) ─────

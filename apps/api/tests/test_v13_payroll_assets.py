@@ -92,19 +92,13 @@ class TestPT:
         assert _compute_pt(3000000, "KA") == 20000    # ₹30,000
         assert _compute_pt(10000000, "KA") == 20000   # ₹1,00,000
 
-    def test_pt_west_bengal(self):
-        """West Bengal (Act 1979, Schedule): 5-tier monthly slab on monthly gross;
-        annual maximum ₹2,400. Boundaries are inclusive of the upper rupee
-        (e.g. ₹15,000 → ₹110, ₹15,000.01 → ₹130)."""
-        assert _compute_pt(1000000, "WB") == 0       # ₹10,000        → Nil
-        assert _compute_pt(1000001, "WB") == 11000   # ₹10,000.01     → ₹110
-        assert _compute_pt(1500000, "WB") == 11000   # ₹15,000        → ₹110
-        assert _compute_pt(1500001, "WB") == 13000   # ₹15,000.01     → ₹130
-        assert _compute_pt(2500000, "WB") == 13000   # ₹25,000        → ₹130
-        assert _compute_pt(2500001, "WB") == 15000   # ₹25,000.01     → ₹150
-        assert _compute_pt(4000000, "WB") == 15000   # ₹40,000        → ₹150
-        assert _compute_pt(4000001, "WB") == 20000   # ₹40,000.01     → ₹200
-        assert _compute_pt(10000000, "WB") == 20000  # ₹1,00,000      → ₹200
+    def test_pt_west_bengal_and_tamil_nadu_are_not_computed(self):
+        """Neither state's amounts rest on a stored text (POST-A-732, 17-12-2026),
+        so neither is computed here: nil, and the run names the gap. A firm
+        records their slabs in Settings."""
+        for code in ("WB", "TN"):
+            for m in (2, 3, 7, 9, None):
+                assert _compute_pt(5000000, code, month=m) == 0
 
     def test_pt_maharashtra_base_slab(self):
         """Maharashtra base/men's slab (Act 1975, Sch. I): ≤₹7,500 Nil, ₹7,501–
@@ -132,33 +126,14 @@ class TestPT:
         assert _compute_pt(2500100, "MH", gender="female") == 20000   # ₹25,001 → ₹200
         assert _compute_pt(3000000, "MH", gender="female", month=2) == 30000  # Feb → ₹300
 
-    def test_pt_tamil_nadu_only_sep_and_mar(self):
-        """TN PT is a half-yearly levy — nil every month except the remittance
-        months September (9) and March (3); nil too when no month is supplied."""
-        for m in (1, 2, 4, 5, 6, 7, 8, 10, 11, 12):
-            assert _compute_pt(5000000, "TN", month=m) == 0
-        assert _compute_pt(5000000, "TN") == 0
-
-    def test_pt_tamil_nadu_half_yearly_slab(self):
-        """In Sep/Mar the whole half-yearly amount is deducted, keyed on half-yearly
-        income ≈ 6 × monthly gross (Greater Chennai Corp schedule)."""
-        assert _compute_pt(350000, "TN", month=9) == 0        # ₹3,500 → ₹21,000/6mo → Nil
-        assert _compute_pt(350100, "TN", month=9) == 13500    # just over → ₹135
-        assert _compute_pt(400000, "TN", month=3) == 13500    # ₹4,000  → ₹24,000 → ₹135
-        assert _compute_pt(600000, "TN", month=9) == 31500    # ₹6,000  → ₹36,000 → ₹315
-        assert _compute_pt(900000, "TN", month=9) == 69000    # ₹9,000  → ₹54,000 → ₹690
-        assert _compute_pt(1200000, "TN", month=9) == 102500  # ₹12,000 → ₹72,000 → ₹1,025
-        assert _compute_pt(1500000, "TN", month=9) == 125000  # ₹15,000 → ₹90,000 → ₹1,250
-
-    def test_pt_ka_wb_ignore_gender_and_only_ka_feels_february(self):
-        """WB is a plain monthly slab and KA has no gender rule, so gender never
-        changes either. KA's February is ₹300 from 01-04-2025 (Karnataka Act 33
-        of 2025); before that it was the flat ₹200."""
+    def test_pt_ka_ignores_gender_and_feels_february(self):
+        """KA has no gender rule, so gender never changes it. KA's February is
+        ₹300 from 01-04-2025 (Karnataka Act 33 of 2025); before that it was the
+        flat ₹200."""
         from datetime import date
         assert _compute_pt(3000000, "KA", month=2, gender="female", on=date(2026, 2, 28)) == 30000
         assert _compute_pt(3000000, "KA", month=2, gender="female", on=date(2025, 2, 28)) == 20000
         assert _compute_pt(3000000, "KA", month=7, gender="female", on=date(2025, 7, 31)) == 20000
-        assert _compute_pt(1200000, "WB", month=2, gender="female") == 11000
 
     def test_pt_unrecognised_state_is_zero_not_karnataka(self):
         """An unknown state code must not silently fall back to Karnataka's

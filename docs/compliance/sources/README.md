@@ -424,11 +424,20 @@ carrying on a business, and neither makes it have income under the Income-tax Ac
 whose audit is unknown keep 31 July, the earliest date, and are not given a proprietorship's
 31 August; `services/compliance_obligation_service.py` says why beside `_CARRIES_ON_BUSINESS`.
 
-### `state-professional-tax/` — Maharashtra
+### `state-professional-tax/` — Maharashtra, Karnataka and West Bengal
 Fetched by the owner from `mahagst.gov.in` on the evening of **05-12-2026** (IST). The
 two rate schedules are text. **The Profession Tax (Amendment) Rules 2026 of 28-02-2026
 are kept as the PDF**, the one exception to the text-only rule here, because the Marathi
 font in it does not extract to text and it has to be read from the page images.
+
+**Added on 17-12-2026 (IST)**, fetched by Claude from India Code's search interface
+(`indiacode.gov.in/server/api/...`) for the no-assumption sweep (POST-A-732);
+`SHA256SUMS-2026-12-17.txt` records each PDF as served (India Code watermarks its copies).
+
+| File | What it is, and what it settled |
+|---|---|
+| `karnataka-pt-act-1976-as-amended-to-act-22-of-2026.txt` | the Karnataka Act in English, as amended through Act 22 of 2026. Schedule entry 1: salary or wage of Rs 25,000 a month and above pays Rs 200 a month, except February, which pays Rs 300 (Act 33 of 2025, from 01-04-2025). It confirms the product's Karnataka slab |
+| `west-bengal-pt-act-1979-as-enacted.txt` | the West Bengal Act as first enacted (Act 6 of 1979): entry 1 runs from nil at Rs 500 a month to Rs 250 a year above Rs 2,000. It is the only West Bengal text India Code holds; today's slabs come from later amending Acts that are not stored, so the product does not compute West Bengal |
 
 ### `gstn-faqs/` — GSTN's tutorial site
 Fetched by Claude on **08-12-2026** (IST) from `tutorial.gst.gov.in`, which answers where

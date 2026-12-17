@@ -1256,10 +1256,10 @@ contribution. Both take the direction that is safe for the person who would
 otherwise carry the liability, which is why they differ.
 
 **Partly a gap: professional tax and the Labour Welfare Fund.** PT slabs are
-still bare literals in `routers/payroll.py`, covering **Maharashtra, Tamil Nadu,
-Karnataka and West Bengal** — four of the twenty-two states
-`domain/payroll/professional_tax.py` records as levying it. LWF has no amounts
-at all.
+bare literals in `routers/payroll.py` for **Maharashtra and Karnataka** only,
+read off stored texts — two of the twenty-two states
+`domain/payroll/professional_tax.py` records as levying it (TN and WB left on
+17-12-2026: no text). LWF has no amounts.
 
 ⚠️ **That count of twenty-two is `[S]`-graded and probably one or two too high.**
 The 7 September 2026 research pass found Odisha reported as having repealed its

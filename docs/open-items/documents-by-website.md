@@ -53,7 +53,7 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | The current PT slabs of Maharashtra, Tamil Nadu, Karnataka and West Bengal, with their dates | POST-C-124 |
+| **First** | The current PT slabs of Tamil Nadu and West Bengal, and any Maharashtra change after 2024, with their dates (Karnataka's Act is stored, 17-12-2026) | POST-C-124 |
 | **First** | Each state's professional tax notification with its due dates, starting with Maharashtra | POST-C-129 |
 |  | The PT slabs of the other 18 states that levy it | POST-C-134 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |

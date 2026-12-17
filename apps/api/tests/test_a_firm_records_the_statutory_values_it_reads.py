@@ -210,10 +210,11 @@ def test_each_conflicting_state_is_named_once():
     assert len(msgs) == 2
 
 
-def test_the_four_modelled_states_are_the_ones_the_code_verifies():
-    """If a fifth state is modelled in code, this file's premise moves with it
-    rather than silently going stale."""
-    assert MODELLED_STATES == frozenset({"MH", "TN", "KA", "WB"})
+def test_the_modelled_states_are_the_ones_the_code_verifies():
+    """If another state is modelled in code, this file's premise moves with it
+    rather than silently going stale. Tamil Nadu and West Bengal left on
+    17-12-2026 (POST-A-732): no text stands behind their amounts."""
+    assert MODELLED_STATES == frozenset({"MH", "KA"})
 
 
 # ── the endpoints, in mock mode ──────────────────────────────────────────────
@@ -255,7 +256,7 @@ def test_the_screen_reads_who_levies_and_who_is_modelled_from_the_api(mock_mode)
     """So the Settings screen can say "eighteen states levy this, you have
     recorded three" without holding its own copy of who levies what."""
     got = pr.get_statutory_values(current_user=USER)["data"]
-    assert set(got["pt_modelled_states"]) == {"MH", "TN", "KA", "WB"}
+    assert set(got["pt_modelled_states"]) == {"MH", "KA"}
     assert "GJ" in got["pt_levying_states"] and "DL" not in got["pt_levying_states"]
 
 

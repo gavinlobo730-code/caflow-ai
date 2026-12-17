@@ -38,9 +38,17 @@ from domain.money_sentence import rupee_whole_text
 
 
 # ── Constants (all paise) ─────────────────────────────────────────────────────
-# Chapter VI-A deduction limits are stable across recent Finance Acts (unlike
-# the slabs/rebate/surcharge in statutory_rates.py) — kept here rather than
-# FY-versioned unless a specific limit is found to have changed.
+# Chapter VI-A deduction limits, kept here rather than FY-versioned because the
+# two years the rate registry holds give the same figures. Each was read on
+# 17-12-2026 (POST-A-732) off the 1961 Act as amended
+# (docs/compliance/sources/income-tax/ita-1961-pages-*, ita-1961-s80CCD.txt)
+# for FY 2025-26 and off the Income-tax Act 2025 for FY 2026-27:
+#   §80C ₹1,50,000 (2025 Act s.123); §80CCD(1B) ₹50,000 (s.124(3));
+#   §80D ₹25,000 / ₹50,000 senior, check-up ₹5,000 within (s.126);
+#   §80TTA ₹10,000 and §80TTB ₹50,000 (the interest deductions under s.153);
+#   §24(b) ₹2,00,000 (s.22(2)(a)); §71(3A) ₹2,00,000 (s.109(1)(b)).
+# A year before FY 2025-26 is POST-A-721's, and a limit found to change gets
+# its own year table.
 
 # IT Act Section 80C — aggregate limit
 LIMIT_80C_PAISE: int = 150_000 * 100
@@ -92,10 +100,10 @@ LIMIT_80D_SELF_SENIOR_PAISE: int = 50_000 * 100
 LIMIT_80D_PARENTS_PAISE: int = 25_000 * 100
 LIMIT_80D_PARENTS_SENIOR_PAISE: int = 50_000 * 100
 
-# §80D's PREVENTIVE HEALTH CHECK-UP sub-limit (IT-32). ₹5,000, and it is a
-# SUB-limit rather than an addition: the check-up is allowed WITHIN the ₹25,000
-# or ₹50,000 above, not on top of it. Reading it as extra over-claims by up to
-# ₹5,000 per person on a deduction every salaried return carries.
+# §80D's PREVENTIVE HEALTH CHECK-UP sub-limit (IT-32). ₹5,000 in the AGGREGATE of
+# the assessee's side and the parents' side (§80D(2A); 2025 Act s.126(3)), and it
+# is a SUB-limit rather than an addition: the check-up is allowed WITHIN the
+# ₹25,000 or ₹50,000 above, not on top of it.
 #
 # It is deliberately NOT a separate DeductionLine: it does not change the
 # section's ceiling, only what may be counted towards it, so a reader looking
@@ -154,13 +162,14 @@ class Deductions80C:
 class Deductions80D:
     """IT Act Section 80D — health insurance, and TWO ROUTES THAT ARE NOT IT.
 
-    ⚠️ Every figure here is `[S]`-graded; each is pinned exactly by
+    Every figure here was read off §80D and the 2025 Act's s.126 on
+    17-12-2026; each is pinned exactly by
     `tests/test_a_chapter_vi_a_deduction_has_its_own_section.py`.
 
     THE PREVENTIVE HEALTH CHECK-UP IS INSIDE THE CEILING, NOT ON TOP OF IT.
-    ₹5,000 of the ₹25,000 (or ₹50,000) may be spent on a check-up, and it is
-    the one part of §80D that may be paid in cash. Adding it to the ceiling
-    rather than counting it within over-claims by up to ₹5,000 a head.
+    ₹5,000 may be spent on check-ups, for the assessee's side and the parents'
+    side TOGETHER (§80D(2A)), and it is the one part of §80D that may be paid
+    in cash. It counts within each side's ceiling, never above it.
 
     AND A SENIOR CITIZEN WITH NO POLICY MAY CLAIM THE MEDICAL EXPENDITURE
     ITSELF (IT-32). Where no insurance is in force on a senior citizen, actual
@@ -187,29 +196,40 @@ class Deductions80D:
     self_family_medical_paise: int = 0
     parents_medical_paise: int = 0
 
-    def _side_paise(self, premium: int, preventive: int, medical: int,
-                    is_senior: bool, limit: int) -> int:
-        # The check-up is counted WITHIN the ceiling, and only up to ₹5,000.
-        counted = premium + min(preventive, LIMIT_80D_PREVENTIVE_PAISE)
+    @staticmethod
+    def _side_without_checkup(premium: int, medical: int, is_senior: bool,
+                              limit: int) -> int:
         # Medical expenditure only where the person is a SENIOR and NO policy
         # is in force on them. Both conditions, because the section allows it
         # in place of a premium and not beside one.
-        if is_senior and premium == 0:
-            counted += medical
+        counted = premium + (medical if is_senior and premium == 0 else 0)
         return min(counted, limit)
 
     def eligible_paise(self) -> int:
         self_limit = LIMIT_80D_SELF_SENIOR_PAISE if self.self_family_is_senior else LIMIT_80D_SELF_PAISE
         parents_limit = LIMIT_80D_PARENTS_SENIOR_PAISE if self.parents_is_senior else LIMIT_80D_PARENTS_PAISE
-        return (
-            self._side_paise(self.self_family_premium_paise,
-                             self.self_family_preventive_paise,
-                             self.self_family_medical_paise,
-                             self.self_family_is_senior, self_limit)
-            + self._side_paise(self.parents_premium_paise,
-                               self.parents_preventive_paise,
-                               self.parents_medical_paise,
-                               self.parents_is_senior, parents_limit))
+        self_side = self._side_without_checkup(
+            self.self_family_premium_paise, self.self_family_medical_paise,
+            self.self_family_is_senior, self_limit)
+        parents_side = self._side_without_checkup(
+            self.parents_premium_paise, self.parents_medical_paise,
+            self.parents_is_senior, parents_limit)
+        # THE CHECK-UP IS ₹5,000 FOR BOTH SIDES TOGETHER. §80D(2A): where the
+        # amounts in clauses (a) and (b) of sub-section (2) are paid on account
+        # of preventive health check-up, the deduction "shall be allowed to the
+        # extent it does not exceed in the aggregate five thousand rupees"; the
+        # 2025 Act's s.126(3) says "up to ₹ 5000 in aggregate" of (2)(a) or
+        # (2)(b) (both read 17-12-2026, and found by the readings of 15-12-2026).
+        # It was capped at ₹5,000 on EACH side, which over-claimed up to ₹5,000.
+        # Each side's check-up still counts only within that side's own ceiling,
+        # and the ₹5,000 is the most the two together may add: the text sets
+        # the aggregate and leaves no order between the sides, so the larger
+        # total the caps permit is the one allowed.
+        checkup = min(
+            LIMIT_80D_PREVENTIVE_PAISE,
+            min(self.self_family_preventive_paise, self_limit - self_side)
+            + min(self.parents_preventive_paise, parents_limit - parents_side))
+        return self_side + parents_side + checkup
 
 
 # IT Act Section 80G(4) — the qualifying limit. Donations in the "subject to
@@ -1069,8 +1089,8 @@ class ITREngine:
             result.chapter_vi_a_paise = chvia.total_allowed_paise
             deductions += chvia.total_allowed_paise
             result.warnings.extend(chvia.gaps)
-            # The caveats travel too: every figure in that module is
-            # `[S]`-graded, and a working that does not say so reads as checked.
+            # The caveats travel too: the certificates a claim rests on and
+            # what the module refuses to compute are the CA's to see.
             result.warnings.extend(chvia.caveats)
 
             adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)

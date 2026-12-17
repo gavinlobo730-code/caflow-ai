@@ -287,19 +287,6 @@ _KA_TOP_TAX          = 200_00
 _KA_TOP_TAX_FEBRUARY = 300_00
 _KA_FEBRUARY_FROM    = date(2025, 4, 1)
 
-# West Bengal: The West Bengal State Tax on Professions, Trades, Callings and
-# Employments Act, 1979, Schedule (salary & wage earners). A 5-tier monthly
-# slab on monthly gross (annual maximum ₹2,400). The old single-tier table
-# (flat ₹200 above ₹10,000) over-withheld everyone earning ₹10,001–₹40,000,
-# who owe ₹110/₹130/₹150 — not ₹200.
-_PT_SLABS_WB = [
-    (0,         10000_00,  0),        # ≤ ₹10,000 → Nil
-    (10000_01,  15000_00, 110_00),    # ₹10,001–₹15,000 → ₹110
-    (15000_01,  25000_00, 130_00),    # ₹15,001–₹25,000 → ₹130
-    (25000_01,  40000_00, 150_00),    # ₹25,001–₹40,000 → ₹150
-    (40000_01,  None,     200_00),    # > ₹40,000     → ₹200
-]
-
 # Maharashtra: Maharashtra State Tax on Professions, Trades, Callings and
 # Employments Act, 1975, Schedule I (salary & wage earners). Unlike KA/WB it is
 # NOT a plain monthly-gross slab — two statutory twists are handled in
@@ -318,44 +305,7 @@ _MH_TOP_TAX          = 200_00      # >₹10,000, 11 months
 _MH_TOP_TAX_FEBRUARY = 300_00      # >₹10,000, February only
 _MH_WOMEN_EXEMPT_MAX = 25000_00    # women ≤ this → Nil (w.e.f. 01-Apr-2023)
 
-# Tamil Nadu: TN Municipal Laws (Second Amendment) Act 1998 / Greater Chennai
-# Corporation profession-tax schedule. TN is levied HALF-YEARLY on HALF-YEARLY
-# income (each band below is a 6-month figure and a 6-month tax), remitted by
-# 30 Sep (Apr–Sep) and 31 Mar (Oct–Mar). We therefore deduct the whole
-# half-yearly amount in the September (month 9) and March (month 3) payroll
-# runs and nil otherwise — this is common payroll practice, matches the
-# remittance cycle, and reconciles to the exact liability with no paise drift.
-# Half-yearly income is approximated as 6 × the run-month gross (the slip engine
-# is stateless per month, so it cannot sum the half-year's actual earnings).
-#
-# ⚠️ AMOUNTS PENDING CA CONFIRMATION: these are the long-standing Greater Chennai
-# Corporation half-yearly amounts. A revision was notified for H2 FY2024-25
-# (reported middle-band amounts ₹180 / ₹425 / ₹930) but public reporting is
-# inconsistent and local bodies outside Chennai differ. Confirm the current
-# local-body amounts before relying on TN withholding; they are isolated here
-# for a one-line swap. Thresholds are HALF-YEARLY rupees.
-_PT_SLABS_TN_HALF_YEARLY = [
-    (0,          21000_00,   0),        # ≤ ₹21,000 (6-mo) → Nil
-    (21000_01,   30000_00,  135_00),    # ₹21,001–₹30,000 → ₹135
-    (30000_01,   45000_00,  315_00),    # ₹30,001–₹45,000 → ₹315
-    (45000_01,   60000_00,  690_00),    # ₹45,001–₹60,000 → ₹690
-    (60000_01,   75000_00, 1025_00),    # ₹60,001–₹75,000 → ₹1,025
-    (75000_01,   None,     1250_00),    # > ₹75,000       → ₹1,250
-]
-
-# States whose PT is a plain monthly-gross → monthly-tax slab.
-_PT_SLABS_BY_STATE = {
-    "WB": _PT_SLABS_WB,
-}
-
 _FEMALE_TOKENS = {"f", "female", "woman", "women", "w"}
-
-
-def _slab_lookup(slabs, amount_paise: int) -> int:
-    for low, high, tax in slabs:
-        if amount_paise >= low and (high is None or amount_paise <= high):
-            return tax
-    return 0
 
 
 def _compute_pt_mh(gross_paise: int, month: Optional[int], gender: Optional[str]) -> int:
@@ -384,16 +334,9 @@ def _compute_pt_ka(gross_paise: int, month: Optional[int], on: Optional[date]) -
     return _KA_TOP_TAX
 
 
-def _compute_pt_tn(gross_paise: int, month: Optional[int]) -> int:
-    """Tamil Nadu PT — half-yearly levy deducted in Sep (month 9) and Mar (month
-    3) only; nil in the other months. Half-yearly income ≈ 6 × monthly gross."""
-    if month not in (9, 3):
-        return 0
-    return _slab_lookup(_PT_SLABS_TN_HALF_YEARLY, gross_paise * 6)
-
-
-#: The states whose slabs are in this file, verified against the state Act and
-#: pinned by tests. For these the code wins over anything a firm records — see
+#: The states whose slabs are in this file, read off the state's own text
+#: (stored under docs/compliance/sources/state-professional-tax/) and pinned by
+#: tests. For these the code wins over anything a firm records — see
 #: firm_rates.slabs_recorded_against_a_modelled_state for why the disagreement
 #: is reported rather than resolved either way in silence.
 _PT_MODELLED_STATES = pt_domain.MODELLED_STATES
@@ -405,21 +348,18 @@ def _compute_pt(gross_paise: int, state: Optional[str] = None,
                 on: Optional[date] = None) -> int:
     """Professional Tax for the run month in paise. IT Act §16(iii) — PT actually
     paid is deductible from salary income; the PT liability itself is fixed by
-    the employee's state. WB is a plain monthly slab; MH, KA and TN have their
-    own rules (MH and, from 01-04-2025, KA charge more in February; MH exempts
-    women up to ₹25,000; TN is half-yearly) and take the payroll `month`
-    (1-12), for KA the run date `on`, and for MH the employee `gender`. An unset
+    the employee's state. MH and KA have their own rules (MH and, from
+    01-04-2025, KA charge more in February; MH exempts women up to ₹25,000)
+    and take the payroll `month` (1-12), for KA the run date `on`, and for MH
+    the employee `gender`. Every other levying state is the firm's recorded
+    slabs or a reported gap. An unset
     or unrecognised state returns 0 rather than falling back to any one state's
     rate — the CA must set pt_state explicitly for PT to be withheld."""
     code = (state or "").strip().upper()
     if code == "MH":
         return _compute_pt_mh(gross_paise, month, gender)
-    if code == "TN":
-        return _compute_pt_tn(gross_paise, month)
     if code == "KA":
         return _compute_pt_ka(gross_paise, month, on)
-    if code in _PT_SLABS_BY_STATE:
-        return _slab_lookup(_PT_SLABS_BY_STATE[code], gross_paise)
 
     # Not modelled here. The firm's own reading of the state notification, if it
     # has recorded one and it covers every wage (migration 327). Anything less
@@ -442,23 +382,20 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
                      firm_slabs: Optional[list[dict]], on: Optional[date],
                      run_month: Optional[int], months_employed_in_fy: int) -> int:
     """The YEAR's professional tax, for the §16(iii) deduction in the §192
-    projection. Summed MONTH BY MONTH, because two of the four modelled states
-    do not levy the same amount every month.
+    projection. Summed MONTH BY MONTH, because a state may not levy the same
+    amount every month (both modelled states charge more in February).
 
     What this replaced was `pt * months_in_year` — this month's professional tax
     times the months employed — and for a full-year employee that is bit-for-bit
     `pt * 12`, which is why the earlier change from `* 12` to `* months_in_year`
     looked like a fix and was not. It is only right where the levy is a flat
-    monthly slab, which is West Bengal (and Karnataka before 01-04-2025). It is
-    wrong for the others, in both directions:
+    monthly slab (Karnataka before 01-04-2025, or a firm's recorded slab). It is
+    wrong otherwise, in both directions:
 
-      * TAMIL NADU is a HALF-YEARLY levy, deducted in September and March and
-        nil in the other ten months (_compute_pt_tn). So `pt * 12` in September
-        claimed **₹15,000** of §16(iii) against a real annual ₹2,500 for an
-        employee on ₹50,000 — six times the deduction, understating the tax —
-        and **₹0** in each of the ten months either side, which overstates it.
-        The same employee's withholding therefore moved between ₹1,690 and
-        ₹1,950 a month with nothing about their pay having changed.
+      * A HALF-YEARLY levy (Tamil Nadu's, when this file still computed it) is
+        deducted in two months and nil in ten, so `pt * 12` in a deduction
+        month claimed six times the year's §16(iii) and in the other months
+        nothing at all.
       * MAHARASHTRA charges ₹300 in February and ₹200 in the other eleven
         months, so that the year totals the ₹2,500 cap (_compute_pt_mh).
         `pt * 12` gives ₹3,600 in February and ₹2,400 in every other month.
@@ -466,8 +403,8 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
 
     WHICH months: `months_employed_in_fy` counts inclusively from the joining
     month to March, so the months employed are the LAST n of the April-to-March
-    order — which is what makes an October joiner's Tamil Nadu liability the
-    March half-year alone, and not the September one they were not here for.
+    order — so an October joiner's year is October to March, February
+    included, and not the months before they joined.
 
     WHICH gross: the run month is taken at its actual gross (one-time earnings
     included, as the state Acts levy on "salary or wage" without the EPF and
@@ -1698,7 +1635,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     FY doesn't pick up a later year's rates; defaults to today's FY if omitted.
     `pt_month` is the calendar month (1-12) of the payroll run — required for the
     states whose Professional Tax depends on the month (Maharashtra's February
-    differential, Tamil Nadu's Sep/Mar half-yearly deduction).
+    and Karnataka's February differential).
 
     `firm_pt_slabs` are the slabs THIS FIRM recorded off a state notification
     (migration 327), used only for states this file does not model, and only
