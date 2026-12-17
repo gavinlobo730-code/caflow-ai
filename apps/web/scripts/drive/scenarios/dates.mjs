@@ -919,6 +919,18 @@ async function openClientMcaDirector(env) {
   await page.getByLabel("Full Name", { exact: true }).fill("Asha Rao");
 }
 
+/** A client's MCA page, Directors tab, one director with no KYC due date and its "Record KYC due date" form open (POST-A-735). */
+async function openClientMcaDirectorKycDate(env) {
+  const { page, stub } = env;
+  stub.route({ method: "PATCH", re: /mca-workspace\/directors\/md-1$/, reply: (_req, raw) => ok({ id: "md-1", ...JSON.parse(raw) }) });
+  await atClientMca(env);
+  env.made.directors.push({ id: "md-1", client_id: CLIENT_ID, din: "01234567", director_name: "Asha Rao", designation: "Director",
+    date_of_appointment: "2025-04-01", kyc_status: "pending", kyc_due_date: null });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Directors", exact: true }).click();
+  await page.getByRole("button", { name: "Record KYC due date", exact: true }).first().click();
+}
+
 /** A client's TDS compliance page, Challans tab, "+ New Challan" open on a number, a BSR code, a section, an amount and a year: only the date is left. The list answers
  *  with the challans the form has recorded; `env.challanAnswer` is what the door says about the compliance calendar (`compliance_obligations`). */
 async function openClientTdsChallan(env) {
@@ -2615,6 +2627,18 @@ const EDITORS = [
     id: "client-mca-director-appointment", title: "A client's MCA > Directors > Add Director: the date of appointment", open: openClientMcaDirector,
     fields: [{ box: (p) => p.locator("#mca-director-appointment"), label: "Date of appointment", key: "date_of_appointment", full: "01/04/2025", iso: "2025-04-01" }],
     save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /mca-workspace\/directors$/,
+  },
+  // POST-A-735 (17-12-2026): a director's next DIR-3 KYC due date is the CA's, recorded on Add Director or on the director's row.
+  {
+    id: "client-mca-director-kyc-due", title: "A client's MCA > Directors > Add Director: the next DIR-3 KYC due date", open: openClientMcaDirector,
+    fields: [{ box: (p) => p.locator("#mca-director-kyc-due"), label: "Next DIR-3 KYC due on", key: "kyc_due_date", full: "30/06/2029", iso: "2029-06-30" }],
+    save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /mca-workspace\/directors$/,
+  },
+  {
+    id: "client-mca-director-kyc-due-fix", title: "A client's MCA > Directors > Record KYC due date: the next DIR-3 KYC due date", open: openClientMcaDirectorKycDate,
+    cleared: "Enter the date the director's next DIR-3 KYC is due.",
+    fields: [{ box: (p) => p.locator("#mca-director-kyc-due-fix"), label: "Next DIR-3 KYC due on", key: "kyc_due_date", full: "30/06/2029", iso: "2029-06-30" }],
+    save: (p) => p.getByRole("button", { name: "Save date", exact: true }), write: /mca-workspace\/directors\/md-1$/,
   },
   {
     id: "client-tds-challan-date", shortForm: "15/01/2026", title: "A client's TDS > Challans > New Challan: the date on the challan", open: openClientTdsChallan,

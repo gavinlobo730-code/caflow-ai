@@ -123,7 +123,23 @@ def _option_is_spent(prior: list[PriorElection]) -> bool:
     return any(p.action == "withdrew" for p in prior)
 
 
-def evaluate_election(
+def evaluate_election(**kwargs) -> RegimeElectionResult:
+    """`_evaluate_election`'s answer, with one more reason where a recorded extension moved this year's RETURN date (POST-A-718).
+
+    Rule 21AGA ties Form 10-IEA to the s.139(1) date, and CBDT Circular No. 07/2026 extends the AY 2026-27 return of a company or
+    an audited assessee to 21-11-2026 without saying whether the form's date moves with it. The product does not choose: the
+    rule's date stays the one this answer is judged by (the earlier, stricter one), and the reason says so in words, so a CA
+    whose form was filed between the two dates is told why it reads late rather than being told nothing."""
+    from dataclasses import replace
+    from domain.compliance.due_date_extensions import return_date_extended_note
+    result = _evaluate_election(**kwargs)
+    if result.due_date is None:
+        return result
+    note = return_date_extended_note(kwargs["financial_year_end"], result.due_date, "the date for Form 10-IEA")
+    return replace(result, reasons=(*result.reasons, note)) if note else result
+
+
+def _evaluate_election(
     *,
     wants_old_regime: bool,
     has_business_income: bool,

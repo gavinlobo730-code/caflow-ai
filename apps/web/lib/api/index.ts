@@ -1357,6 +1357,8 @@ export interface TaxAuditApplicability {
   form_type: string | null;
   report_due_date: string | null;
   return_due_date: string | null;
+  /** Which of the two dates a recorded CBDT extension moved, from what and by which notification; null where neither moved. */
+  due_dates_extension_note?: string | null;
 }
 
 /** GET /api/income-tax/form-3cd — the 44-clause statement of particulars
@@ -5688,6 +5690,8 @@ export const api = {
       cash_payments_paise?: number;
       total_payments_paise?: number;
       is_company?: boolean;
+      /** Whether profits are declared on the presumptive basis; omitted means not stated (POST-A-720). */
+      declares_presumptive?: boolean;
     }) => {
       const p = new URLSearchParams({
         nature: q.nature,
@@ -5698,6 +5702,7 @@ export const api = {
       if (q.cash_payments_paise != null) p.set("cash_payments_paise", String(q.cash_payments_paise));
       if (q.total_payments_paise != null) p.set("total_payments_paise", String(q.total_payments_paise));
       if (q.is_company) p.set("is_company", "true");
+      if (q.declares_presumptive != null) p.set("declares_presumptive", String(q.declares_presumptive));
       return request<ApiResp<TaxAuditApplicability>>(
         `/api/income-tax/tax-audit/applicability?${p.toString()}`);
     },

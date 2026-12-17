@@ -44,7 +44,7 @@ from services.compliance_engine import MCA_AGM_OFFSET_DAYS
 # The ROC dates in force, a recorded extension included (POST-A-624).
 from domain.compliance.dates_in_force import mca_for_agm
 from models.fy import OptionalFYLabel
-from models.iso_date import OptionalIsoDate, a_real_date
+from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 
 router = APIRouter(prefix="/api/mca-workspace", tags=["mca_workspace"])
 _logger = logging.getLogger("caflow.mca_workspace")
@@ -123,6 +123,11 @@ class CreateDirectorRequest(BaseModel):
     pan: Optional[str] = None
     email: Optional[str] = None
     kyc_status: str = Field(default="pending", description="active, pending, expired")
+    #: The day this director's next DIR-3 KYC falls due, as the CA records it (POST-A-735). Nothing computes it: Rule 12A as
+    #: substituted by G.S.R. 943(E) (in force 31-03-2026) asks for Form No. DIR-3 KYC Web by 30 June after every third consecutive
+    #: financial year, and within thirty days of a change in mobile number, email or residential address, and the notification has
+    #: no transition provision saying from which year the three are counted. `mca_directors.kyc_due_date` is a nullable DATE (038).
+    kyc_due_date: OptionalIsoDate = None
 
     @field_validator("date_of_appointment", mode="before")
     @classmethod
@@ -137,6 +142,8 @@ class UpdateDirectorRequest(BaseModel):
     kyc_status: Optional[str] = None
     date_of_cessation: Optional[str] = None
     designation: Optional[str] = None
+    #: The next DIR-3 KYC due date the CA records (POST-A-735, see CreateDirectorRequest.kyc_due_date). An edit that leaves it out keeps it.
+    kyc_due_date: PatchIsoDate = None
 
     @field_validator("date_of_cessation")
     @classmethod
@@ -470,6 +477,7 @@ def create_director(
             "pan": pan,
             "email": body.email,
             "kyc_status": body.kyc_status,
+            "kyc_due_date": body.kyc_due_date,
             "date_of_cessation": None,
             "created_at": datetime.utcnow().isoformat(),
         }
@@ -507,7 +515,7 @@ def update_director(
     body: UpdateDirectorRequest,
     current_user: dict = Depends(rbac("mca", "write")),
 ):
-    """Update director KYC status or cessation date."""
+    """Update a director's KYC status, next KYC due date, designation or cessation date."""
     try:
         firm_id = current_user["firm_id"]
         updates = {k: v for k, v in body.model_dump().items() if v is not None}

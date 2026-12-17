@@ -739,6 +739,9 @@ def tax_audit_applicability(
     cash_payments_paise: Optional[int] = Query(None, ge=0),
     total_payments_paise: Optional[int] = Query(None, ge=0),
     is_company: bool = Query(False),
+    declares_presumptive: Optional[bool] = Query(
+        None, description="Whether profits are declared on the presumptive basis (s.44AD(1)/s.44ADA(1); from FY 2026-27 "
+                          "s.58(2)/s.61(2) of the 2025 Act). Omit when not known: the answer then says what it would change"),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """Whether §44AB requires a tax audit, on the facts stated.
@@ -769,6 +772,7 @@ def tax_audit_applicability(
             cash_payments_paise=cash_payments_paise,
             total_payments_paise=total_payments_paise,
             is_company=is_company,
+            declares_presumptive=declares_presumptive,
         )
     except ValueError as e:
         return api_response(False, None, str(e))
@@ -782,9 +786,11 @@ def tax_audit_applicability(
         fye = fy_end_year(result.financial_year)
         data["report_due_date"] = dates_in_force.tax_audit_report(fye).isoformat()
         data["return_due_date"] = dates_in_force.itr(fye, is_audit=True).isoformat()
+        data["due_dates_extension_note"] = dates_in_force.tax_audit_extended_note(fye)
     else:
         data["report_due_date"] = None
         data["return_due_date"] = None
+        data["due_dates_extension_note"] = None
     return api_response(True, data)
 
 

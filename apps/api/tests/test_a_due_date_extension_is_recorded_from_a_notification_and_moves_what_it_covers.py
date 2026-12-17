@@ -95,9 +95,13 @@ def test_every_entry_the_repository_holds_is_one_the_calendar_can_apply_and_cite
     _check(entry)
 
 
-def test_the_table_ships_empty_and_the_entry_check_refuses_an_entry_with_no_stored_notification():
-    """No extension notification has been read for a period the product holds, so there is none; the check above is real."""
-    assert R.EXTENSIONS == ()
+def test_the_table_holds_circular_07_2026_and_the_entry_check_refuses_an_entry_with_no_stored_notification():
+    """The table held nothing until CBDT Circular No. 07/2026 was read (POST-A-718): the AY 2026-27 return of the persons in Sl. No. 2
+    of the Table in Explanation 2 to s.139(1), 31-10-2026 -> 21-11-2026, and the s.44AB audit report with it, 30-09-2026 ->
+    21-10-2026. Each names the date it extends FROM, so a 31 July or 31 August return is not moved. The check above is real."""
+    held = {(e.obligation_type, e.covers_from, e.extends_from, e.extended_due_date, e.also_moves) for e in R.EXTENSIONS}
+    assert held == {("ITR", date(2025, 4, 1), date(2026, 10, 31), date(2026, 11, 21), frozenset()),
+                    ("TAX_AUDIT", date(2025, 4, 1), date(2026, 9, 30), date(2026, 10, 21), frozenset())}, held
     with pytest.raises(AssertionError):
         _check(_ext(source="docs/compliance/sources/no-such-notification.txt"))
     with pytest.raises(AssertionError):
@@ -169,10 +173,58 @@ def test_the_sync_records_what_the_repository_holds_and_withdraws_what_it_no_lon
     assert sorted(moved) == ["GSTR1", "GSTR3B"]
 
 
+def test_the_sync_writes_the_date_an_extension_extends_from_and_treats_a_different_one_as_a_different_entry(monkeypatch):
+    e = _ext(obligation_type="ITR", covers_from=date(2025, 4, 1), covers_to=date(2025, 4, 1),
+             extended_due_date=date(2026, 11, 21), extends_from=date(2026, 10, 31))
+    same_but_unqualified = {"id": "e-0", "obligation_type": "ITR", "covers_from": "2025-04-01", "covers_to": "2025-04-01",
+                            "state_codes": None, "extended_due_date": "2026-11-21", "notification": e.notification,
+                            "extends_from": None}
+    db = _Db([same_but_unqualified])
+    monkeypatch.setattr(X, "_db", lambda: db)
+    monkeypatch.setattr(X, "apply", lambda *a, **k: 0)
+    monkeypatch.setattr(R, "EXTENSIONS", (e,))
+    assert X.sync_from_repository("now") == {"recorded": 1, "withdrawn": 1, "moved": 0}
+    (row,) = db.t.inserted
+    assert row["extends_from"] == "2026-10-31"
+
+
+def test_the_on_the_spot_rule_moves_only_the_date_an_extension_extends_from():
+    """Circular 07/2026 as held: the 31 October return of AY 2026-27 moves, a 31 July, 31 August or 30 November one does not, and
+    neither does the next year's; the audit report's 30 September moves to 21 October."""
+    fy = date(2025, 4, 1)
+    assert R.in_force("ITR", fy, date(2026, 10, 31)) == date(2026, 11, 21)
+    for rule in (date(2026, 7, 31), date(2026, 8, 31), date(2026, 11, 30)):
+        assert R.in_force("ITR", fy, rule) == rule, rule
+    assert R.in_force("ITR", date(2026, 4, 1), date(2027, 10, 31)) == date(2027, 10, 31)
+    assert R.in_force("TAX_AUDIT", fy, date(2026, 9, 30)) == date(2026, 10, 21)
+    for clock in (R.CLOCK_LATE_FEE, R.CLOCK_INTEREST):
+        assert R.in_force("ITR", fy, date(2026, 10, 31), clock=clock) == date(2026, 10, 31), "the circular moves no charge"
+
+
+def test_a_reader_that_keeps_the_rules_date_says_the_return_date_was_extended():
+    note = R.return_date_extended_note(2026, date(2026, 10, 31), "the date for Form 10-IEA")
+    assert note and "Circular No. 07/2026" in note and "21-11-2026" in note and "31-10-2026 is used here" in note
+    assert R.return_date_extended_note(2026, date(2026, 8, 31), "the date for Form 10-IEA") is None
+    assert R.return_date_extended_note(2027, date(2027, 10, 31), "the date for Form 10-IEA") is None
+
+
+def test_form_10iea_and_the_capital_gains_deposit_keep_the_rules_date_and_say_why():
+    from domain.income_tax.regime_election import evaluate_election
+    late = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=2026,
+                             form_10iea_filed_on=date(2026, 11, 10), is_audit=True)
+    assert late.due_date == date(2026, 10, 31) and late.election_is_available is False
+    assert any("does not say whether the date for Form 10-IEA moves with it" in r for r in late.reasons), late.reasons
+    unaudited = evaluate_election(wants_old_regime=True, has_business_income=True, financial_year_end=2026,
+                                  form_10iea_filed_on=date(2026, 8, 1))
+    assert not any("Circular" in r for r in unaudited.reasons)
+    src = inspect.getsource(__import__("services.capital_gain_exemption_service", fromlist=["x"]).exemption_for_entry)
+    assert "return_date_extended_note(" in src and "gaps=[*result.gaps, note]" in src
+
+
 def test_a_second_sync_changes_nothing_and_mock_mode_does_nothing(monkeypatch):
     e = _ext()
     live = {"id": "e-1", "obligation_type": e.obligation_type, "covers_from": "2026-10-01", "covers_to": "2026-10-01",
-            "state_codes": None, "extended_due_date": "2026-11-30", "notification": e.notification}
+            "state_codes": None, "extended_due_date": "2026-11-30", "notification": e.notification, "extends_from": None}
     db = _Db([live])
     monkeypatch.setattr(X, "_db", lambda: db)
     monkeypatch.setattr(X, "apply", lambda *a, **k: pytest.fail("nothing to move"))

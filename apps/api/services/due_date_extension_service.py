@@ -78,7 +78,7 @@ def listing(*, include_withdrawn: bool) -> list[dict]:
         return []
     q = db.table("due_date_extensions").select(
         "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification, notification_date, "
-        "read_from, recorded_by_email, recorded_at, withdrawn_at, withdrawn_by_email, withdrawn_reason")
+        "read_from, recorded_by_email, recorded_at, withdrawn_at, withdrawn_by_email, withdrawn_reason, extends_from")
     if not include_withdrawn:
         q = q.is_("withdrawn_at", None)
     return list((q.order("recorded_at", desc=True).order("id").limit(500).execute().data) or [])
@@ -99,9 +99,10 @@ def apply_for_client(firm_id: str, client_id: str) -> int:
     return apply(None, firm_id=firm_id, client_id=client_id)
 
 
-def _key(obligation_type: str, covers_from: str, covers_to: str, states, extended: str, notification: str) -> tuple:
+def _key(obligation_type: str, covers_from: str, covers_to: str, states, extended: str, notification: str,
+         extends_from: Optional[str] = None) -> tuple:
     return (obligation_type, str(covers_from)[:10], str(covers_to)[:10], tuple(sorted(states)) if states else None,
-            str(extended)[:10], " ".join(notification.split()))
+            str(extended)[:10], " ".join(notification.split()), str(extends_from)[:10] if extends_from else None)
 
 
 def sync_from_repository(when: str) -> dict:
@@ -114,12 +115,13 @@ def sync_from_repository(when: str) -> dict:
     if db is None:
         return {"recorded": 0, "withdrawn": 0, "moved": 0}
     wanted = {_key(e.obligation_type, e.covers_from.isoformat(), e.covers_to.isoformat(), e.state_codes,
-                   e.extended_due_date.isoformat(), e.notification): e for e in EXTENSIONS}
+                   e.extended_due_date.isoformat(), e.notification,
+                   e.extends_from.isoformat() if e.extends_from else None): e for e in EXTENSIONS}
     live = (db.table("due_date_extensions").select(
-        "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification")
+        "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification, extends_from")
         .is_("withdrawn_at", None).limit(1000).execute().data) or []
     have = {_key(r["obligation_type"], r["covers_from"], r["covers_to"], r.get("state_codes"), r["extended_due_date"],
-                 r["notification"]): r for r in live}
+                 r["notification"], r.get("extends_from")): r for r in live}
     touched: set[str] = set()
     recorded = withdrawn = 0
     for key, e in wanted.items():
@@ -131,6 +133,7 @@ def sync_from_repository(when: str) -> dict:
             "extended_due_date": e.extended_due_date.isoformat(), "notification": e.notification,
             "notification_date": e.notification_date.isoformat(),
             "read_from": f"{e.source}, read {e.read_on.isoformat()}", "recorded_by_email": RECORDED_BY,
+            "extends_from": e.extends_from.isoformat() if e.extends_from else None,
         }).execute()
         recorded += 1
         touched.add(e.obligation_type)

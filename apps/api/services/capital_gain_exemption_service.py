@@ -169,7 +169,7 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
     except Exception:  # noqa: BLE001 — an unreadable client is a NAMED gap
         _logger.warning("capital-gain exemption: could not read client %s", client_id)
 
-    return rex.compute_exemption(
+    result = rex.compute_exemption(
         gain_paise=gain,
         # The register holds no transfer-expenditure column, so the full value
         # of the consideration stands in for the net. The engine says so on
@@ -185,3 +185,15 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
         return_due_date_is_decided=decided,
         net_consideration_is_gross=True,
     )
+    # The deposit is tied to "the due date ... under sub-section (1) of section 139", and a recorded extension of this year's
+    # RETURN date (CBDT Circular No. 07/2026) does not say whether it moves too, so the rule's date stays and the answer says
+    # why (POST-A-718).
+    if due_date is not None:
+        from dataclasses import replace
+        from domain.compliance.due_date_extensions import return_date_extended_note
+        fy = fy_for_date(transfer_date)
+        note = return_date_extended_note(int(fy[:4]) + 1, due_date,
+                                         "the date by which an unused gain must be deposited in the Capital Gains Accounts Scheme")
+        if note:
+            result = replace(result, gaps=[*result.gaps, note])
+    return result

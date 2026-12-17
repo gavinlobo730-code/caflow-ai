@@ -190,23 +190,31 @@ def test_every_answer_names_the_three_limbs_it_does_not_test():
         assert len(a.limbs_not_tested) == 3
 
 
-def test_only_the_year_read_against_the_acts_text_claims_to_be_verified():
-    """FY 2025-26 was read against §44AB as amended to 2026 (POST-A-628, 12-12-2026); FY 2026-27 is the 2025 Act's s. 63,
-    not read here, so it stays unverified and its answers say so."""
+def test_every_held_year_was_read_against_the_acts_text_and_claims_to_be_verified():
+    """FY 2025-26 was read against §44AB as amended to 2026 (POST-A-628, 12-12-2026); FY 2019-20 to 2024-25 against the Finance
+    Acts 2020 and 2021 that set their figures, and FY 2026-27 against the 2025 Act's s. 63 (POST-A-720, 17-12-2026)."""
     from pathlib import Path
-    text = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
-            / "ita-1961-s44AB.txt").read_text(encoding="utf-8")
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    text = (src / "ita-1961-s44AB.txt").read_text(encoding="utf-8")
     assert "one crore rupees" in text and "ten crore rupees" in text and "fifty lakh rupees" in text
     assert "five per cent" in text
-    assert ta.LATEST_VERIFIED_FY == "2025-26"
-    t = ta.THRESHOLDS_BY_FY["2025-26"]
-    assert t.verified and (t.business_limit_paise, t.business_enhanced_limit_paise, t.profession_limit_paise,
-                           t.enhanced_limit_cash_percent) == (1 * CRORE, 10 * CRORE, 50 * 100_000_00, 5)
-    assert not ta.THRESHOLDS_BY_FY["2026-27"].verified
+    assert "five crore rupees" in (src / "finance-act-2020-s23-section-44AB.txt").read_text(encoding="utf-8")
+    fa21 = (src / "finance-act-2021-s13-section-44AB.txt").read_text(encoding="utf-8")
+    assert "ten crore rupees" in fa21 and "account payee" in fa21
+    assert ta.LATEST_VERIFIED_FY == "2026-27"
+    for fy, t in ta.THRESHOLDS_BY_FY.items():
+        assert t.verified, fy
+        assert (t.business_limit_paise, t.profession_limit_paise, t.enhanced_limit_cash_percent) == (
+            1 * CRORE, 50 * 100_000_00, 5), fy
+        assert t.business_enhanced_limit_paise == (5 if fy == "2019-20" else 10) * CRORE, fy
+        assert t.non_account_payee_is_cash is (fy != "2019-20"), fy
 
 
-def test_an_unverified_year_says_so_on_the_answer():
-    a = ta.answer(nature="business", turnover_paise=2 * CRORE, financial_year=FY)
+def test_an_unverified_year_says_so_on_the_answer(monkeypatch):
+    """No held year is unverified today; the sentence is still what a year added before it is read must carry."""
+    unread = ta.TaxAuditThresholds(**{**ta.THRESHOLDS_BY_FY["2026-27"].__dict__, "fy": "2027-28", "verified": False})
+    monkeypatch.setitem(ta.THRESHOLDS_BY_FY, "2027-28", unread)
+    a = ta.answer(nature="business", turnover_paise=2 * CRORE, financial_year="2027-28")
     assert any("not been confirmed" in c for c in a.caveats)
 
 
@@ -306,13 +314,26 @@ def test_the_endpoint_carries_the_proviso_through():
     assert d["required"] is False
 
 
-def test_the_two_report_dates_are_the_ones_compliance_engine_gives():
+def test_the_two_report_dates_are_the_dates_in_force_a_recorded_extension_included():
     """DERIVED, not restated — a CBDT extension of the §139(1) date has to
-    move the report date with it, which is why compliance_engine owns both."""
-    from services import compliance_engine as ce
+    move the report date with it, which is why compliance_engine owns both
+    and `dates_in_force` applies a recorded extension on top. For FY 2025-26
+    that is CBDT Circular No. 07/2026 (POST-A-718): the report from 30-09-2026
+    to 21-10-2026 and the return from 31-10-2026 to 21-11-2026."""
+    from datetime import date
+    from domain import compliance_engine as ce
+    from domain.compliance import dates_in_force
     r = _client().get("/api/income-tax/tax-audit/applicability",
                       params={"nature": "business", "turnover_paise": 5 * CRORE,
                               "financial_year": "2025-26"})
     d = r.json()["data"]
-    assert d["report_due_date"] == ce.tax_audit_report_due_date(2026).isoformat()
-    assert d["return_due_date"] == ce.itr_due_date(2026, is_audit=True).isoformat()
+    assert d["report_due_date"] == dates_in_force.tax_audit_report(2026).isoformat() == "2026-10-21"
+    assert d["return_due_date"] == dates_in_force.itr(2026, is_audit=True).isoformat() == "2026-11-21"
+    assert ce.tax_audit_report_due_date(2026) == date(2026, 9, 30)
+    assert ce.itr_due_date(2026, is_audit=True) == date(2026, 10, 31)
+    # The dialog that shows the moved dates says they moved, from what and by which circular.
+    assert d["due_dates_extension_note"] == (
+        "Extended by CBDT Circular No. 07/2026: the report from 30 Sep 2026; the return from 31 Oct 2026.")
+    later = _client().get("/api/income-tax/tax-audit/applicability",
+                          params={"nature": "business", "turnover_paise": 5 * CRORE, "financial_year": "2026-27"}).json()["data"]
+    assert later["report_due_date"] == "2027-09-30" and later["due_dates_extension_note"] is None

@@ -14,9 +14,11 @@ due-date-calculation consolidations:
     endpoint (all three) -- now both read compliance_engine.MCA_AGM_OFFSET_DAYS
     via compliance_engine.mca_due_date().
 
-DIR-3 KYC (30 Sep annually) has no backend implementation at all today (only
-independent frontend copies) -- out of scope for this consolidation pass,
-which only touches due dates that already existed in the backend.
+DIR-3 KYC has no computed due date anywhere, by decision (POST-A-735): Rule 12A
+as substituted by G.S.R. 943(E) from 31-03-2026 asks for it by 30 June after
+every third consecutive financial year and within 30 days of a change in
+contact details, and does not say from which year the three are counted, so a
+director's KYC due date is the one the CA records on the director.
 """
 from datetime import date
 

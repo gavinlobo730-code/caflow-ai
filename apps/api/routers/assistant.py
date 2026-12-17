@@ -204,7 +204,12 @@ ADVANCE TAX (IT Act Sections 208 and 211), cumulative:
 MCA / COMPANIES ACT 2013:
 - AOC-4 financial statements: within 30 days of the AGM
 - MGT-7 / 7A annual return: within 60 days of the AGM
-- DIR-3 KYC: 30 September annually
+- DIR-3 KYC (Rule 12A of the Companies (Appointment and Qualification of Directors) \
+Rules, as substituted from 31 March 2026): Form DIR-3 KYC Web by 30 June after every \
+third consecutive financial year, and within 30 days of a change in the director's \
+mobile number, email or residential address. It is no longer yearly. The amendment \
+does not say from which year the three are counted, so never state a director's next \
+KYC year: say it is the date recorded on the director.
 - ADT-1 auditor appointment: within 15 days of the AGM
 
 RULES:

@@ -76,9 +76,39 @@ def itr_resolved(resolved: dict, financial_year_end: int, state_code: Optional[s
                      f"notification.".strip()}
 
 
+def itr_extended_from(financial_year_end: int, shown: date, **kind) -> str:
+    """" (extended from <the rule's date> by CBDT <notification>)" where a recorded extension moved the s.139(1) date `shown` for this
+    year and kind (`itr`'s keywords), else "" (POST-A-718): a date shown that is not the one the section states says why."""
+    rule = ce.itr_due_date(financial_year_end, **kind)
+    if shown == rule:
+        return ""
+    from domain.compliance.due_date_extensions import extended_by
+    number = extended_by("ITR", date(financial_year_end - 1, 4, 1), shown)
+    return f" (extended from {rule.strftime('%d %b %Y')} by CBDT {number})"
+
+
 def tax_audit_report(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
     return in_force("TAX_AUDIT", date(financial_year_end - 1, 4, 1), ce.tax_audit_report_due_date(financial_year_end),
                     state_code, clock=clock)
+
+
+def tax_audit_extended_note(financial_year_end: int) -> Optional[str]:
+    """Which of the year's two audit dates (the s.44AB report and the s.139(1) return where audit applies) a recorded extension moved,
+    from what and by which notification, or None where neither moved (POST-A-718): a screen that shows an extended date says so."""
+    from domain.compliance.due_date_extensions import extended_by
+    start = date(financial_year_end - 1, 4, 1)
+    moved = []
+    report, rule_report = tax_audit_report(financial_year_end), ce.tax_audit_report_due_date(financial_year_end)
+    if report != rule_report:
+        moved.append(("the report", rule_report, extended_by("TAX_AUDIT", start, report)))
+    ret, rule_return = itr(financial_year_end, is_audit=True), ce.itr_due_date(financial_year_end, is_audit=True)
+    if ret != rule_return:
+        moved.append(("the return", rule_return, extended_by("ITR", start, ret)))
+    if not moved:
+        return None
+    if len({by for _, _, by in moved}) == 1:
+        return f"Extended by CBDT {moved[0][2]}: " + "; ".join(f"{what} from {_date_text(was)}" for what, was, _ in moved) + "."
+    return "Extended: " + "; ".join(f"{what} from {_date_text(was)} by CBDT {by}" for what, was, by in moved) + "."
 
 
 def tds_quarter_start(quarter: str, financial_year_end: int) -> date:

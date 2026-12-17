@@ -22,7 +22,26 @@ is a question of each notification's own words: the GST record-keeping period (`
 from the due date of the annual return), the Form 10-IEA date (`domain/income_tax/regime_election`) and the capital-gains
 deposit deadline (`services/capital_gain_exemption_service`). Read those against the text when an extension is added.
 
-IT IS EMPTY ON PURPOSE. No extension notification has been read for a period the product holds; the table ships with none.
+WHAT IS HELD (POST-A-718, read 15-12-2026 IST from the circulars the owner downloaded):
+  * CBDT Circular No. 07/2026 of 28-09-2026 moves the AY 2026-27 return of the persons in Sl. No. 2 of the Table in Explanation 2
+    to s.139(1) (a company, an assessee whose accounts must be audited, a partner of such a firm, where s.92E does not apply)
+    "from 31.10.2026 to 21.11.2026", and with it, by clause (ii) of the Explanation to s.44AB, the audit report's specified date to
+    21-10-2026. It says nothing of interest or a fee, so `also_moves` is empty and s.234A interest and the s.234F fee are still
+    charged from the rule's date. Each entry names the date it extends FROM (`extends_from`), because s.139(1) gives other persons
+    other dates and the circular moves only this one: without it the entry would also have moved every 31 July and 31 August return
+    (migration 838). The audit report's 30-09-2026 is the date Explanation (ii) to s.44AB gives for a 31 October return (one month
+    prior; `compliance_engine.tax_audit_report_due_date`).
+  * CBDT Circular No. 2/2026 (March 2026) moves the s.203 TDS certificate for the quarter ending 31-12-2025 to 31-03-2026. It is NOT
+    an entry: the calendar keeps no obligation for issuing a TDS certificate (EXTENDABLE_OBLIGATION_TYPES) and nothing in the
+    product dates one, so there is nothing for it to move. Its stored text is a scan whose number and day are smudged.
+
+THE THREE READERS THAT KEEP THE RULE'S DATE, READ AGAINST CIRCULAR 07/2026's WORDS. The circular extends "the due date for
+furnishing Return of Income" and, "consequently", the audit report's specified date. It names nothing else. The GST record-keeping
+period is a GST date and is not touched by an income-tax circular. Form 10-IEA (s.115BAC(6), Rule 21AGA) and the capital-gains
+deposit (s.54(2) and its siblings) are each tied to "the due date ... under sub-section (1) of section 139"; whether a circular
+under s.119 that extends the RETURN's date also moves those is a reading the circular does not settle, so the product does not
+choose: both keep the rule's date, the earlier and stricter one, and say beside it that the return's date was extended and that
+the circular does not say whether this date moves with it (`return_date_extended_note`).
 """
 from __future__ import annotations
 
@@ -55,10 +74,27 @@ class Extension:
     read_on: date                  # the day it was read
     also_moves: frozenset[str]     # of CHARGED_CLOCKS: what the notification's text says the extension also moves
     state_codes: Optional[tuple[str, ...]] = None
+    #: The due date the notification extends FROM, where its text names one (or a date the statute defines by reference to it):
+    #: the extension then reaches only an obligation whose rule date is this date. None: every obligation it covers (POST-A-718).
+    extends_from: Optional[date] = None
 
+
+_CIRCULAR_07_2026 = "Circular No. 07/2026, F. No. 225/128/2026/ITA-II, dated 28-09-2026, Central Board of Direct Taxes"
+_CIRCULAR_07_2026_SOURCE = "docs/compliance/sources/income-tax/cbdt-circular-07-2026.txt"
 
 #: The extensions in force, oldest first. Shrinks only by withdrawal, which is a commit that says why.
-EXTENSIONS: tuple[Extension, ...] = ()
+EXTENSIONS: tuple[Extension, ...] = (
+    # AY 2026-27 (FY 2025-26, whose obligations start on 01-04-2025): the Sl. No. 2 return, 31-10-2026 -> 21-11-2026.
+    Extension(obligation_type="ITR", covers_from=date(2025, 4, 1), covers_to=date(2025, 4, 1),
+              extended_due_date=date(2026, 11, 21), notification=_CIRCULAR_07_2026, notification_date=date(2026, 9, 28),
+              source=_CIRCULAR_07_2026_SOURCE, read_on=date(2026, 12, 15), also_moves=frozenset(),
+              extends_from=date(2026, 10, 31)),
+    # ...and "consequently" the s.44AB specified date, one month before it: 30-09-2026 -> 21-10-2026.
+    Extension(obligation_type="TAX_AUDIT", covers_from=date(2025, 4, 1), covers_to=date(2025, 4, 1),
+              extended_due_date=date(2026, 10, 21), notification=_CIRCULAR_07_2026, notification_date=date(2026, 9, 28),
+              source=_CIRCULAR_07_2026_SOURCE, read_on=date(2026, 12, 15), also_moves=frozenset(),
+              extends_from=date(2026, 9, 30)),
+)
 
 #: What the database row records as who entered it, for every row this table writes.
 RECORDED_BY = "repository"
@@ -77,7 +113,8 @@ def in_force(obligation_type: str, period_start: date, rule_date: date, state_co
     The rule of `public.apply_due_date_extensions` (migration 803), stated here for a date worked out on the spot rather than read
     from the calendar: an extension reaches an obligation of its own type whose period starts inside the extension's span, in a
     state it names (or anywhere where it names none; a state-limited extension does not reach an obligation whose state is not
-    known), and only where it is LATER than the rule's date; of those, the latest wins.
+    known), whose rule date is the date it extends from where it names one (`extends_from`, migration 838), and only where it is
+    LATER than the rule's date; of those, the latest wins.
     `tests/test_the_date_the_law_now_sets_is_one_rule_pg.py` holds the two to the same answers.
 
     `period_start` is the obligation's own period start, as the calendar's generator writes it: the month for a monthly return or
@@ -94,7 +131,36 @@ def in_force(obligation_type: str, period_start: date, rule_date: date, state_co
             continue
         if e.state_codes is not None and (state_code is None or state_code not in e.state_codes):
             continue
+        if e.extends_from is not None and e.extends_from != rule_date:
+            continue
         if e.extended_due_date > best:
             best = e.extended_due_date
     return best
 
+
+
+def extended_by(obligation_type: str, period_start: date, moved: date,
+                extensions: Optional[tuple[Extension, ...]] = None) -> str:
+    """The number of the notification that moved an obligation to `moved` ("Circular No. 07/2026"), for a sentence that says a date
+    shown is an extended one. Asked only after `in_force` returned a date later than the rule's, so an entry always matches."""
+    covering = next(e for e in (EXTENSIONS if extensions is None else extensions)
+                    if e.obligation_type == obligation_type and e.extended_due_date == moved
+                    and e.covers_from <= period_start <= e.covers_to)
+    return covering.notification.split(",")[0].strip()
+
+
+def return_date_extended_note(financial_year_end: int, rule_date: date, what: str,
+                              extensions: Optional[tuple[Extension, ...]] = None) -> Optional[str]:
+    """The sentence a reader that is tied to the s.139(1) date but keeps the rule's date shows beside it, or None (POST-A-718).
+
+    Form 10-IEA and the capital-gains deposit are each due by "the due date ... under sub-section (1) of section 139". Where a
+    recorded extension moved the RETURN's date for this year and this rule date, whether this date moves with it is a reading the
+    notification does not settle, so the reader keeps the rule's date (the earlier, stricter one) and says so in these words
+    rather than choosing silently. `what` names the date, in a person's words ("the date for Form 10-IEA")."""
+    moved = in_force("ITR", date(financial_year_end - 1, 4, 1), rule_date, extensions=extensions)
+    if moved == rule_date:
+        return None
+    number = extended_by("ITR", date(financial_year_end - 1, 4, 1), moved, extensions)
+    return (f"CBDT {number} extended this year's return date from {rule_date.strftime('%d-%m-%Y')} to "
+            f"{moved.strftime('%d-%m-%Y')}. It does not say whether {what} moves with it, so {rule_date.strftime('%d-%m-%Y')} "
+            f"is used here; decide whether the extension reaches it before relying on the later date.")

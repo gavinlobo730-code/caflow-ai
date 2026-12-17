@@ -382,7 +382,10 @@ def test_the_endpoint_answers_for_a_named_client(api, a_client):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["success"] is True
-    assert body["data"]["due_date"] == "2026-10-31"
+    # 31-10-2026 under s.139(1), extended to 21-11-2026 by CBDT Circular No. 07/2026 (POST-A-718); the rule's date stays beside it.
+    assert body["data"]["due_date"] == "2026-11-21"
+    assert body["data"]["rule_due_date"] == "2026-10-31"
+    assert "Extended from" in body["data"]["basis"]
     assert body["data"]["decided"] is True
     assert body["data"]["entity_type"] == "Private Limited"
     assert body["data"]["statutory_gaps"] == []
