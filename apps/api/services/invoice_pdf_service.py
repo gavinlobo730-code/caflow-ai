@@ -19,8 +19,8 @@ fails — while the same invoice was reported to GSTR-1 under the CLIENT's GSTIN
 (`_client_gstin` in routers/gst.py), so the printed document and the filed
 return disagreed about who made the supply.
 
-The two documents are separated here. The fee invoice keeps its layout, its SAC
-998211 default and its synthetic engagement row; it changes in exactly two
+The two documents are separated here. The fee invoice keeps its layout, the SAC
+the retired fee engine printed and its synthetic engagement row; it changes in exactly two
 ways, both shared with the fix and neither a behaviour it relied on: the party
 blocks now print the city/state/pincode the rows already carried (Rule 46(a),
 (e)), and the printed tax rate is derived rather than the constant 18 — which
@@ -79,13 +79,16 @@ from domain.branding.invoice_layout import DEFAULT_LAYOUT, InvoiceLayout, layout
 
 logger = logging.getLogger("caflow.services")
 
-# SAC 998211 is "legal and accounting services" — the PRACTICE's own supply.
-# It is the default only on the practice's fee invoice. It is never printed on
-# a client's sales invoice: what the client sells is not what the CA sells.
+# THE CODE THE RETIRED FEE ENGINE PRINTED on every fee invoice it raised (`fee_invoices`, read-only history since POST-B-193).
+# A reprint reproduces the document as it was issued, so it prints the same code; that page says the bills are a record and
+# nothing there is changed. GSTN's HSN and SAC master names 998211 "Legal advisory and representation services concerning
+# criminal law", which is why the practice now bills on the sales engine under the code a Partner chooses for each billing
+# schedule (POST-A-606, `domain/billing/practice_sac.py`). It is never printed on a client's sales invoice: what the client sells
+# is not what the CA sells, and nothing else may use it.
 from core.ist_clock import ist_day_iso
 from domain.reporting.pdf_money import rupees_paise
 
-SAC_CODE = "998211"
+RETIRED_FEE_ENGINE_SAC = "998211"
 
 
 def _paise_to_rupee_str(paise: int) -> str:
@@ -964,9 +967,9 @@ def build_invoice_pdf(invoice: dict, firm: dict, client: dict,
         branding=branding,
         layout=layout,
         line_detail=False,
-        # The practice's own supply genuinely is SAC 998211 (legal and
-        # accounting services), so it remains this document's default.
-        hsn_sac_fallback=SAC_CODE,
+        # A reprint of a bill the retired fee engine raised prints the code it
+        # printed then (see RETIRED_FEE_ENGINE_SAC above).
+        hsn_sac_fallback=RETIRED_FEE_ENGINE_SAC,
         fallback_line_label=label,
         # Unchanged document: the same particulars are missing here when they
         # are missing, and naming them belongs with a fix to THIS document.

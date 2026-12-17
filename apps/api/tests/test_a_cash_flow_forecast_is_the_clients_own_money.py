@@ -5,8 +5,8 @@ arithmetic over four PostgREST reads, and three things about it were wrong in
 kind rather than in detail:
 
   · ITS ONLY INFLOW WAS `fee_invoices` — the PRACTICE'S OWN FEE NOTES to that
-    client (migration 014: `engagement_id` to `fee_engagements`, GST on SAC
-    998211, which is accounting services). A client turning over crores was
+    client (migration 014: `engagement_id` to `fee_engagements`, GST under the
+    one code that engine printed). A client turning over crores was
     shown a forecast whose entire income was the fee they pay their
     accountant; their own `client_sales_invoices` never appeared.
   · ITS OPENING BALANCE WAS TYPED BY THE USER, and every closing figure on a

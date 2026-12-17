@@ -1,8 +1,10 @@
 "use client";
 
 /**
- * CA Firm Fee Billing — Track fee engagements, invoices, outstanding and receipts
- * GST on CA services: 18% under SAC 998211 (Accounting and bookkeeping services)
+ * Earlier fee bills: the fee engagements, invoices and receipts recorded before billing moved to My practice, read only.
+ * Those bills were printed under SAC 998211, the one code the earlier fee billing put on every line. GSTN's HSN and SAC master
+ * gives 998211 to legal advice on criminal law, so the screen says that and does not call it an accounting code; a new fee bill
+ * carries the code a Partner chooses on its billing schedule (POST-A-606).
  * All monetary values stored and calculated in integer paise (1 INR = 100 paise)
  */
 
@@ -444,7 +446,11 @@ export default function BillingPage() {
       {tab === "invoices" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-ps-label">GST @ 18% applied on CA services — SAC 998211</p>
+            <p className="text-xs text-ps-label">
+              These bills were printed under SAC 998211, the one code the earlier fee billing used for every line. GSTN&apos;s HSN and
+              SAC master gives that code to legal advice on criminal law. New fee bills carry the code a Partner chooses on each
+              billing schedule in My practice.
+            </p>
           </div>
           {loading ? (
             <TableSkeleton cols={8} rows={3} />

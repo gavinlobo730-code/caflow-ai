@@ -16,6 +16,9 @@
  *
  * NO RATE OF GST IS ASSUMED. The box starts from the rate recorded against the chosen service in the practice's own
  * catalogue, when one is; otherwise it starts empty, and the draft cannot be made until a rate is typed.
+ *
+ * NOR IS A SERVICE CODE (POST-A-606). The SAC the lines carry is chosen from the server's list (`/api/billing/sac-options`) and
+ * starts as "Choose a code"; the draft cannot be made until one is chosen.
  */
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
@@ -28,6 +31,8 @@ import { formatDate } from "@/lib/dates/format";
 import { formatDuration } from "@/lib/data/timeTracking";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { practiceSalesHref } from "@/lib/invoices/workspaceNav";
+import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
+import { readSacOptions, type SacOptions } from "@/lib/billing/practiceSac";
 import { gstRateToPercent } from "@/lib/invoices/gst";
 import {
   GROUPINGS, GROUPING_LABELS, billableIds, gstPercentTyped, readMade, readPreview, readServices, readUnbilledEntries,
@@ -48,6 +53,10 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
   const [grouping, setGrouping] = useState<Grouping>("by_task");
   const [serviceId, setServiceId] = useState("");
   const [gst, setGst] = useState("");
+  // The codes the Partner chooses the lines' SAC from (null until read; `sacUnread` when they could not be), and the one chosen.
+  const [sac, setSac] = useState<SacOptions | null>(null);
+  const [sacUnread, setSacUnread] = useState(false);
+  const [sacCode, setSacCode] = useState("");
   const [preview, setPreview] = useState<{ forKey: string; lines: TimeInvoicePreview } | null>(null);
   const [previewProblem, setPreviewProblem] = useState<string | null>(null);
   // Two flags, because they hold different things: while the DRAFT is being made the dialog cannot be closed (a person who
@@ -56,7 +65,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [made, setMade] = useState<TimeInvoiceMade | null>(null);
-  const groupingId = useId(), serviceBoxId = useId(), gstId = useId();
+  const groupingId = useId(), serviceBoxId = useId(), gstId = useId(), sacId = useId();
 
   useEffect(() => {
     let live = true;
@@ -71,6 +80,13 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
         const list = options.success ? readServices(options.data) : null;
         setServices(list);
         if (list && list.length === 1) choose(list[0]);
+        try {
+          const codes = await api.billing.sacOptions();
+          const readCodes = codes.success ? readSacOptions(codes.data) : null;
+          if (live) { setSac(readCodes); setSacUnread(readCodes === null); }
+        } catch {
+          if (live) setSacUnread(true);       // said beside the box: the codes could not be read, so no draft can be made
+        }
       } catch (e) {
         if (live) setLoadProblem(failureSentence(e, "This client's unbilled time could not be read.", "read"));
       }
@@ -117,10 +133,10 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
   const rate = gstPercentTyped(gst);
 
   async function create() {
-    if (creating || ids.length === 0 || !serviceId || rate === null) return;
+    if (creating || ids.length === 0 || !serviceId || !sacCode || rate === null) return;
     setCreating(true); setProblem(null);
     try {
-      const res = await api.billing.createTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping, service_id: serviceId, gst_rate_percent: rate });
+      const res = await api.billing.createTimeInvoice({ client_id: clientId, entry_ids: ids, group_by: grouping, service_id: serviceId, gst_rate_percent: rate, sac_code: sacCode });
       const done = res.success ? readMade(res.data) : null;
       if (!done) throw new Error(res.error ?? "The draft invoice could not be made.");
       setMade(done);
@@ -145,7 +161,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
       ) : (
         <>
           <Button variant="outline" onClick={onClose} disabled={creating}>Cancel</Button>
-          <Button onClick={create} disabled={creating || previewing || !work || ids.length === 0 || !serviceId || rate === null || !shown}>
+          <Button onClick={create} disabled={creating || previewing || !work || ids.length === 0 || !serviceId || !sacCode || rate === null || !shown}>
             {creating ? "Making the draft…" : "Make the draft invoice"}
           </Button>
         </>
@@ -197,7 +213,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor={groupingId} className="block text-xs font-medium text-ps-label mb-1">On the invoice</label>
                 <select id={groupingId} value={grouping} onChange={(e) => setGrouping(e.target.value as Grouping)} className="w-full border rounded-lg px-2 py-1.5 text-sm">
@@ -222,6 +238,18 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                 <input id={gstId} inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value)}
                   aria-invalid={gst.trim() !== "" && rate === null} className="w-full border rounded-lg px-2 py-1.5 text-sm" />
                 {gst.trim() !== "" && rate === null && <p className="text-2xs text-state-problem mt-1">Enter the rate as a number between 0 and 100.</p>}
+              </div>
+              <div>
+                <label htmlFor={sacId} className="block text-xs font-medium text-ps-label mb-1">Service code (SAC)</label>
+                {sac ? (
+                  <PracticeSacSelect id={sacId} options={sac.options} value={sacCode} onChange={setSacCode}
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm bg-white" />
+                ) : sacUnread ? (
+                  <p className="text-xs text-state-problem">The service codes could not be read, so the draft cannot be made.</p>
+                ) : (
+                  <LoadingRegion label="Reading the service codes"><SkeletonText lines={1} /></LoadingRegion>
+                )}
+                <p className="text-2xs text-ps-hint mt-1">For the kind of service this time was; the product does not choose it.</p>
               </div>
             </div>
 

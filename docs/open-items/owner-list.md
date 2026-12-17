@@ -1045,7 +1045,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** the correction of the code (and, if it is one code per kind, a code on each billing schedule). Nothing else waits on it.
 - **Ledger:** POST-A-606
 
-- **Answered 14-12-2026 (IST):** GSTN's HSN and SAC master (`sources/gst-hsn-sac/`) names 998211 as legal advice on criminal law; 998221 is auditing, 998222 accounting and bookkeeping, 998231 and 998232 tax preparation. Decided under the owner's rule of 14-12-2026: a code per kind of service on each billing schedule. POST-A-606 is Claude's to build, raised to high because the wrong code is on every practice invoice.
+- **Answered 14-12-2026 (IST):** GSTN's HSN and SAC master (`sources/gst-hsn-sac/`) names 998211 as legal advice on criminal law; 998221 is auditing, 998222 accounting and bookkeeping, 998231 and 998232 tax preparation. Decided under the owner's rule of 14-12-2026: a code per kind of service on each billing schedule. POST-A-606 is Claude's to build, raised to high because the wrong code is on every practice invoice. **Built on 17-12-2026 (POST-A-606):** each billing schedule and each time bill carries the code a Partner chooses from the six (auditing, accounting and bookkeeping, payroll, corporate tax, individual tax, other tax work), with no default; a schedule made before this shows that its code needs choosing and makes no draft until one is chosen. Work none of the six describes, such as company-law filings, is not given one: which code it takes is still the CA's answer.
 
 ### S53. May an advance received under one GST registration be adjusted against an invoice issued under another registration of the same client?
 

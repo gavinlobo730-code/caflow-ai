@@ -10,7 +10,9 @@
  *      the draft carries the ticked ids, the layout, the service and the rate, and nothing worked out; the dialog then
  *      says a draft was made and links to it;
  *   2. the draft cannot be made without a rate of GST (a service with none recorded leaves the box empty), a rate that is
- *      not a number is refused in words and unsent, and a refusal from the server is shown in the server's words.
+ *      not a number is refused in words and unsent, and a refusal from the server is shown in the server's words;
+ *   3. (POST-A-606) nor without a service code: the box starts at "Choose a code", offers the server's codes, and the
+ *      request carries the one chosen.
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -25,6 +27,9 @@ const UNBILLED = /\/api\/billing\/unbilled-work(\?.*)?$/;
 const SERVICES = /\/api\/billing\/service-options$/;
 const PREVIEW = /\/api\/billing\/time-invoices\/preview$/;
 const CREATE = /\/api\/billing\/time-invoices$/;
+const CODES = /\/api\/billing\/sac-options$/;
+const SAC_OPTIONS = [{ code: "998222", description: "Accounting and bookkeeping services" },
+  { code: "998232", description: "Individual tax preparation and planning services" }];
 
 const entry = (id, minutes, value, over = {}) => ({ id, day: "2026-11-10", user_id: "u-1", user_name: "Asha Rao", task_id: "t-1",
   task_title: "GST returns", description: `Work ${id}`, minutes, rate_paise: 150000, value_paise: value, blocked: null, ...over });
@@ -43,6 +48,8 @@ function serve(env, { services, refuse: refusal } = {}) {
     priced_minutes: 110, total_minutes: 140, no_rate: { count: 1, minutes: 30, by_client: {}, entries: [] } }) });
   env.stub.route({ method: "GET", re: SERVICES, reply: () => ok({ internal_client_id: "c-practice",
     services: services ?? [{ id: "svc-fees", name: "Professional fees", hsn_sac: "998211", default_rate_paise: null, gst_rate_bps: 1800 }] }) });
+  env.stub.route({ method: "GET", re: CODES, reply: () => ok({ options: SAC_OPTIONS,
+    needs_a_code: "This billing schedule has no service code (SAC) yet, so no draft invoice is made from it." }) });
   env.stub.route({ method: "POST", re: PREVIEW, reply: (req, body) => {
     const sent = JSON.parse(body);
     seen.previews.push(sent);
@@ -99,9 +106,17 @@ export const scenarios = [
       // One service in the practice's catalogue: it is chosen, and the GST box starts from the rate recorded against it.
       assert.equal(await dialog.getByLabel(/Billed as/).inputValue(), "svc-fees");
       assert.equal(await dialog.getByLabel("GST rate (%)").inputValue(), "18");
+      // No code is chosen for the person (POST-A-606): the box starts empty, offers the server's codes, and nothing is made without one.
+      const codeBox = dialog.getByLabel("Service code (SAC)");
+      assert.equal(await codeBox.inputValue(), "");
+      assert.deepEqual(await codeBox.locator("option").allInnerTexts(),
+        ["Choose a code", "998222 · Accounting and bookkeeping services", "998232 · Individual tax preparation and planning services"]);
+      assert.equal(await dialog.getByRole("button", { name: "Make the draft invoice" }).isDisabled(), true, "a draft can be made with no code");
+      await codeBox.selectOption("998222");
       await dialog.getByRole("button", { name: "Make the draft invoice" }).click();
       await dialog.locator("[data-bill-time-made]").waitFor();
-      assert.deepEqual(seen.created, [{ client_id: env.clientId, entry_ids: ["e-1", "e-2"], group_by: "single", service_id: "svc-fees", gst_rate_percent: 18 }]);
+      assert.deepEqual(seen.created, [{ client_id: env.clientId, entry_ids: ["e-1", "e-2"], group_by: "single", service_id: "svc-fees",
+        gst_rate_percent: 18, sac_code: "998222" }]);
       assert.match(await dialog.locator("[data-bill-time-made]").innerText(), /A draft invoice was made for ₹2,750\.00 before GST, billing 2 time entries/);
       const link = dialog.getByRole("link", { name: "Open the draft invoice" });
       assert.match(await link.getAttribute("href"), /\/clients\/c-practice\/.*invoice=inv-77/);
@@ -130,6 +145,8 @@ export const scenarios = [
       assert.equal(await make.isDisabled(), true);
       assert.equal(seen.created.length, 0);
       await dialog.getByLabel("GST rate (%)").fill("5");
+      assert.equal(await make.isDisabled(), true, "a draft can be made with no service code");
+      await dialog.getByLabel("Service code (SAC)").selectOption("998232");
       await make.click();
       await dialog.getByRole("alert").filter({ hasText: "billed by somebody else a moment ago" }).waitFor();
       assert.equal(seen.created.at(-1).gst_rate_percent, 5);

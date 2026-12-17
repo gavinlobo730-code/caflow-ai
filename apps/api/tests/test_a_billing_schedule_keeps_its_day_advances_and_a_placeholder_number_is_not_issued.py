@@ -40,7 +40,7 @@ def _clean():
 def _schedule(cadence="monthly", next_run_date="2026-10-31"):
     return billing.create_schedule("F1", {
         "client_id": "PRACTICE_CLIENT_1", "arrangement": "retainer", "cadence": cadence, "amount_paise": 100000,
-        "gst_rate": 18.0, "next_run_date": next_run_date, "service_id": "SVC-1"}, created_by="p")
+        "gst_rate": 18.0, "next_run_date": next_run_date, "service_id": "SVC-1", "sac_code": "998222"}, created_by="p")
 
 
 # ── the cadence keeps its day ─────────────────────────────────────────────────────────────────────────────────────────

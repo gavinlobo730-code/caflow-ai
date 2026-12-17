@@ -37,15 +37,15 @@ from services.internal_client_service import get_internal_client_id
 from services.numbering import draft_placeholder_invoice_no
 from core.ist_clock import ist_today
 from domain import recurrence
-from domain.billing import time_rate
+from domain.billing import practice_sac, time_rate
 from core import db_provider
 from core.db_provider import privileged_for
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.billing")
 
-# SAC for services rendered by Chartered Accountants (CGST — professional fees).
-CA_SERVICE_SAC = "998211"
+# The SAC on a fee line is the one a Partner chose for the schedule (`billing_schedules.sac_code`, POST-A-606); there is no
+# constant. `domain/billing/practice_sac.py` holds the codes and says why there is no default.
 
 # In-memory stores (mock mode only) — mirrors the convention in sales_invoices.py.
 MOCK_BILLING_SCHEDULES: list[dict] = []
@@ -268,13 +268,19 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
             _advance_schedule(firm_id, schedule, cadence)
         return {"invoice": existing, "period": period, "created": False, "idempotent": True}
 
+    # No code, no draft: the code is the Partner's choice for the kind of service billed, and a draft under a guessed one would
+    # carry it into GSTR-1 (POST-A-606). Asked before the customer link, which is a write.
+    sac_code = (schedule.get("sac_code") or "").strip()
+    if practice_sac.sac_problem(sac_code):
+        raise HTTPException(status_code=409, detail=practice_sac.NEEDS_A_CODE)
+
     internal_id = internal_id or "mock-internal"
     customer_id = ensure_customer_link(firm_id, schedule["client_id"], internal_id)
 
     line = SalesInvoiceLineIn(
         service_catalogue_id=schedule["service_id"],
         description=schedule.get("description") or "Professional fees",
-        hsn_sac=CA_SERVICE_SAC, quantity=1,
+        hsn_sac=sac_code, quantity=1,
         rate_paise=int(schedule["amount_paise"]),
         gst_rate_percent=float(schedule.get("gst_rate", 18) or 0),
         is_service=True,
@@ -339,6 +345,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         "client_id": data["client_id"],
         "arrangement": data["arrangement"],
         "service_id": data.get("service_id"),
+        "sac_code": data.get("sac_code"),
         "amount_paise": int(data["amount_paise"]),
         "gst_rate": float(data.get("gst_rate", 18) or 0),
         "cadence": data["cadence"],
@@ -369,6 +376,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         "client_id": payload["client_id"],
         "arrangement": payload["arrangement"],
         "service_id": payload["service_id"],
+        "sac_code": payload["sac_code"],
         "amount_paise": payload["amount_paise"],
         "gst_rate": payload["gst_rate"],
         "cadence": payload["cadence"],
@@ -407,7 +415,7 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
     # silently. `test_every_updatable_field_is_a_column_the_create_path_writes`
     # holds this list to the columns create_schedule actually writes.
     editable = ("arrangement", "cadence", "amount_paise", "gst_rate",
-                "service_id", "next_run_date", "is_active")
+                "service_id", "sac_code", "next_run_date", "is_active")
     fields = {k: data[k] for k in editable if k in data and data[k] is not None}
     if "amount_paise" in fields:
         fields["amount_paise"] = int(fields["amount_paise"])
@@ -472,6 +480,8 @@ def preview_due(firm_id: str, as_of: Optional[str] = None) -> list[dict]:
                 "schedule_id": s["id"], "client_id": s["client_id"],
                 "cadence": s.get("cadence"), "amount_paise": s.get("amount_paise"),
                 "period": period, "already_generated": bool(existing),
+                # No draft is made for it until a Partner chooses its code (POST-A-606).
+                "needs_code": not existing and bool(practice_sac.sac_problem(s.get("sac_code"))),
             })
     return due
 
@@ -612,15 +622,22 @@ def run_due(firm_id: str, current_user: dict, as_of: Optional[str] = None) -> di
     """Generate drafts for all due schedules. Idempotent: already-generated
     schedules are skipped (counted separately)."""
     as_of = as_of or _today_iso()
-    generated, skipped = [], []
+    generated, skipped, needs_code = [], [], []
     for s in list_schedules(firm_id, active_only=True):
         nrd = s.get("next_run_date")
         if not (nrd and nrd <= as_of):
+            continue
+        period = period_for(s.get("cadence", "monthly"), nrd)
+        if practice_sac.sac_problem(s.get("sac_code")) and not _find_generated(firm_id, s["id"], period):
+            # Named, not skipped in silence, and NOT advanced: the schedule stays due, so the period is billed once a Partner chooses
+            # its code (POST-A-606).
+            needs_code.append({"schedule_id": s["id"], "client_id": s.get("client_id"), "period": period,
+                               "reason": practice_sac.NEEDS_A_CODE})
             continue
         result = generate_for_schedule(firm_id, s, current_user)
         (generated if result["created"] else skipped).append({
             "schedule_id": s["id"], "period": result["period"],
             "invoice_id": result["invoice"].get("id"),
         })
-    return {"generated": generated, "skipped": skipped,
-            "generated_count": len(generated), "skipped_count": len(skipped)}
+    return {"generated": generated, "skipped": skipped, "needs_code": needs_code,
+            "generated_count": len(generated), "skipped_count": len(skipped), "needs_code_count": len(needs_code)}

@@ -417,13 +417,25 @@ live site.
 
 ## 4. The billing lifecycle: schedule, draft, issue, receipt
 
+**The code on a fee line is the one a Partner chose** (POST-A-606, migration 840). Every fee
+line used to carry SAC 998211, which GSTN's HSN and SAC master
+(`docs/compliance/sources/gst-hsn-sac/sac-master.csv`) gives to legal advice on criminal law.
+`domain/billing/practice_sac.py` holds the six codes a CA's kinds of service take (auditing
+998221, accounting and bookkeeping 998222, payroll 998223, corporate tax 998231, individual tax
+998232, other tax work 998239), served by `GET /api/billing/sac-options`; a schedule and a time
+bill each carry one, with no default, and a schedule made before 840 has none and makes no draft
+until a Partner chooses it on Billing Schedules or in the retainer's Edit. A reprint of a bill
+from the retired fee tables still prints 998211, because it must match the bill as issued.
+Held by `test_a_fee_invoice_carries_the_service_code_a_partner_chose.py`.
+
 The billing service owns **no ledger and no GST logic**. It turns a schedule into a draft
 by calling the sales engine (`routers.sales_invoices.create_invoice`) and leaves the rest
 to the engine's own issue, receipt and posting paths (`apps/api/services/billing_service.py`).
 
 ```
 billing_schedules  (Partner; arrangement retainer | one_time | package;
-                    cadence monthly | quarterly | annual | one_time; service_id mandatory, 206)
+                    cadence monthly | quarterly | annual | one_time; service_id mandatory, 206;
+                    sac_code chosen by a Partner, no default, 840)
    |   POST /api/billing/schedules/{schedule_id}/generate     one schedule
    |   POST /api/billing/run                                  every schedule due
    v
@@ -435,10 +447,13 @@ an invoice already exists for (schedule, period)?  -- yes -->  return it: create
                                                                advances (a failed advance after
                                                                an earlier run is finished here)
    v
+the schedule has a code?  -- no -->  409 with the sentence a screen shows; the run names it in
+   | yes                             `needs_code` and does NOT advance it (POST-A-606)
+   v
 ensure_customer_link()    G3: the client's ONE customer in the practice's books
    v
 create_invoice            the sales engine: GST, insert  ->  DRAFT, number DRAFT-xxxxxxxxxx
-   |                      (refused at issue until a person replaces it), line at SAC 998211,
+   |                      (refused at issue until a person replaces it), line at the schedule's SAC,
    |                      NO journal
    v
 _stamp_billing_fields     billing_schedule_id, billing_period, source = 'billing'
@@ -532,7 +547,8 @@ client's unbilled entries (`GET /api/billing/unbilled-work/entries`), sees the l
 would carry (`POST /api/billing/time-invoices/preview`) and makes ONE draft sales invoice in
 the practice's own books (`POST /api/billing/time-invoices`). `time_billing_service.create_draft()`
 resolves the client's customer the way a schedule does (`billing_service.ensure_customer_link()`),
-creates the draft with the sales engine's own create function under SAC 998211, and then marks
+creates the draft with the sales engine's own create function under the SAC the Partner chose on
+the request (POST-A-606; there is no default), and then marks
 the entries in a claim that takes only entries still unbilled; if the claim took fewer than
 were asked for, the draft is deleted (which releases what was taken: the link is `ON DELETE
 SET NULL`) and the request is refused, so an hour is billed once. A line is the SUM of its
