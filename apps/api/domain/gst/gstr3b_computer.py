@@ -1401,8 +1401,9 @@ def _set_off(result: GSTR3BResult, opening_credit: "Optional[CreditBalance]") ->
     # Rule 88A. Each is a separate rule and the whole answer needs all of them:
     #
     #   §49A + Rule 88A   IGST credit is exhausted FIRST — against IGST, then
-    #                     towards CGST or SGST "in any order and in any
-    #                     proportion" — before CGST or SGST credit may be used
+    #                     towards CGST or SGST "in any order" (the rule's own
+    #                     words; it says nothing of proportion, POST-A-728
+    #                     (5)) — before CGST or SGST credit may be used
     #                     towards any liability at all.
     #   §49(5)(b)         CGST credit: first towards CGST, THEN towards IGST.
     #   §49(5)(c)         SGST credit: first towards SGST, THEN towards IGST.
@@ -1449,7 +1450,9 @@ def _set_off(result: GSTR3BResult, opening_credit: "Optional[CreditBalance]") ->
     avail_igst -= used
 
     # 2. IGST credit -> CGST and SGST liability. §49(5)(a) second limb with
-    #    Rule 88A ("in any order and in any proportion"). Split as evenly as
+    #    Rule 88A ("in any order"; the rule's text gives no proportion, so the
+    #    even split is this engine's choice and not the rule's, POST-A-728
+    #    (5)). Split as evenly as
     #    the two remaining liabilities allow — the long-standing behaviour —
     #    and then let whatever one head cannot absorb fall to the other. A
     #    half that exceeds one head's liability is not a reason to leave IGST

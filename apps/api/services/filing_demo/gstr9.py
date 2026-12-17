@@ -4,10 +4,13 @@ THE REAL CHANNEL THIS MIMICS
     gst.gov.in → Returns Dashboard → Annual Return → select FY → FORM GSTR-9
     (CGST Act §44 with Rule 80(1)) → tables auto-populated from the year's
     filed GSTR-1 and GSTR-3B → Compute Liabilities → preview → the
-    verification declaration and the authorised signatory → FILE WITH DSC /
-    FILE WITH EVC → emSigner or an OTP to the signatory's registered mobile
-    and email → ARN. The portal opens GSTR-9 only after EVERY GSTR-1 and
-    GSTR-3B of the FY is filed, and once filed GSTR-9 cannot be revised.
+    verification declaration and the authorised signatory → FILE GSTR-9 →
+    FILE WITH DSC / FILE WITH EVC → select the certificate and SIGN, or the
+    OTP sent to the signatory's registered mobile and email → the success
+    message and the ARN (GSTN's GSTR-9 manual and FAQs, stored in
+    docs/compliance/sources/gstn-faqs/). The portal opens GSTR-9 only after
+    EVERY GSTR-1 and GSTR-3B of the FY is filed, and once filed GSTR-9 cannot
+    be revised.
 
     The moment this demo exists to teach: furnishing the annual return CLOSES
     the §37(3)/§39(9)/§16(4) correction window for that FY EARLY. The window
@@ -17,9 +20,10 @@ THE REAL CHANNEL THIS MIMICS
     year's corrections four months ahead of the statutory outer limit, so the
     warning stage runs every time, not only when something is missing.
 
-    Software may not transmit this today: GSTN's filing APIs are reachable
-    only through a GST Suvidha Provider (a commercial registration, not a
-    coding step). The demo says so in real_channel.
+    Software may not transmit this today. As far as has been confirmed,
+    software reaches GSTN's return APIs through a GST Suvidha Provider (the
+    filing access table, docs/compliance/09); whether any other route exists
+    is the GST route research, so real_channel hedges it (POST-A-733 (14)).
 
 ref: {"return_id": <gstr1_returns.id of the GSTR-9 draft>}. GSTR-9 drafts
 live in the gstr1_returns store with return_type='gstr9' and
@@ -191,6 +195,26 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "the financial year is filed.",
             ["Month", "GSTR-1", "GSTR-3B"], month_rows,
         ),
+        # (17) GSTN's GSTR-9 manual, step 9: the portal asks first whether a NIL annual return is to be filed, and lists when one
+        # may be (POST-A-733 (17)). The option is pre-filled No where GSTR-1 and GSTR-3B data are auto-populated.
+        common.table_stage(
+            "The portal's first question: a nil annual return?",
+            "Before any table, the portal asks whether a nil annual return "
+            "is to be filed for the year (GSTN's GSTR-9 manual, step 9). It "
+            "is pre-filled No where the year's GSTR-1 and GSTR-3B "
+            "figures are auto-populated. A nil return, answered Yes, goes "
+            "straight to Compute Liabilities and filing. The manual allows "
+            "it only where, in the year, the taxpayer has:",
+            ["Condition", ""],
+            [
+                [{"text": "made no outward supply"}, {"text": "and"}],
+                [{"text": "received no goods or services"}, {"text": "and"}],
+                [{"text": "no other liability to report"}, {"text": "and"}],
+                [{"text": "claimed no credit"}, {"text": "and"}],
+                [{"text": "claimed no refund"}, {"text": "and"}],
+                [{"text": "received no order creating a demand"}, {"text": "and no late fee is due"}],
+            ],
+        ),
     ]
 
     missing_g1 = summary["missing_gstr1"]
@@ -210,6 +234,34 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "every monthly return of the year is filed. This demo continues "
             "so the rest of the ceremony can be shown.",
         ))
+
+    # (15) GSTN's GSTR-9 manual, parts E to G and step 25, and FAQs 36 and 37: Compute Liabilities works out any late fee; FILE
+    # GSTR-9 is enabled only once no additional cash is needed for the late fee, the Preview Draft GSTR-9 PDF has been opened and
+    # the declaration and signatory are chosen; a late return cannot be filed without paying the late fee; and any further tax the
+    # return shows is paid AFTER filing through DRC-03, from the electronic cash ledger only (POST-A-733 (15)).
+    stages.append(common.table_stage(
+        "Compute liabilities, pay any late fee, preview",
+        "What the portal asks before FILE GSTR-9 is enabled, and what "
+        "happens to any tax the return shows (GSTN's GSTR-9 manual and "
+        "FAQs).",
+        ["Step", "On the portal"],
+        [
+            [{"text": "Compute Liabilities"},
+             {"text": "Works out any late fee for filing after the due date; "
+                      "the late fee tile then opens."}],
+            [{"text": "Late fee"},
+             {"text": "Paid in cash before filing: a late GSTR-9 cannot be "
+                      "filed without it (FAQ 36), and FILE GSTR-9 stays "
+                      "disabled while additional cash is needed for it."}],
+            [{"text": "Preview Draft GSTR-9 (PDF)"},
+             {"text": "Must be opened before FILE GSTR-9 is enabled (manual "
+                      "step 25)."}],
+            [{"text": "Any further tax the return shows"},
+             {"text": "Paid after filing, through Form DRC-03, from the "
+                      "electronic cash ledger only; the portal offers the "
+                      "link once the return is filed (FAQ 37)."}],
+        ],
+    ))
 
     stages += [
         # THE warning. CGST Act §37(3), §39(9) and §16(4), each amended by
@@ -246,11 +298,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             {"key": "evc", "label": "File with EVC", "otp": True,
              "note": "OTP to the authorised signatory's registered mobile "
                      "and email"},
+            # GSTN's GSTR-9 manual, step 28.1: select the certificate and SIGN (POST-A-733, POST-A-728 (4)).
             {"key": "dsc", "label": "File with DSC", "otp": False,
-             "note": "Class 3 digital signature via emSigner. Companies and "
-                     "LLPs are generally expected to use DSC rather than "
-                     "EVC; confirm the current requirement for this "
-                     "registration on the GST portal"},
+             "note": "Select the signatory's registered digital signature "
+                     "certificate and sign; the portal asks for nothing more "
+                     "(GSTN's GSTR-9 manual)"},
         ]),
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
@@ -271,8 +323,12 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "GSTN",
             "Acknowledgement Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
-            f"GSTR-9 for FY {fy} — on the real portal, the return status "
-            "would now read Filed and this ARN would arrive by SMS and email.",
+            # The manual, step 29 and after: the success message and the ARN are displayed, the status changes to Filed, and "an SMS
+            # and an email is sent to the taxpayer"; it does not say they carry the ARN (POST-A-733 (16)).
+            f"GSTR-9 for FY {fy} — on the real portal a success message and "
+            "the ARN are displayed, the return's status changes to Filed, and "
+            "an SMS and an email are sent to the taxpayer's registered mobile "
+            "and email (GSTN's GSTR-9 manual).",
             [
                 "Nothing was filed. The §37(3)/§39(9) correction window for "
                 f"FY {fy} is untouched and still runs to its statutory limit.",
@@ -289,23 +345,27 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         return_id,
         {
             "how": "Filed on gst.gov.in with the taxpayer's DSC or EVC. "
-                   "GSTN's filing APIs are reachable only through a GST "
-                   "Suvidha Provider (GSP).",
+                   "As far as has been confirmed, software reaches GSTN's "
+                   "return APIs through a GST Suvidha Provider (GSP), which "
+                   "the portal lists; whether any other route exists is "
+                   "still being confirmed.",
             "software_permitted": False,
-            "note": "Software filing needs GSP registration — a commercial "
-                    "and compliance step, not a coding one. Until then, "
+            "note": "Software filing needs an arrangement with a GSP: GSP "
+                    "empanelment closed with its fifth batch on 25-07-2024, "
+                    "so a new provider's route is a contract under one "
+                    "(gstn.org.in, read 16-12-2026) — a commercial and "
+                    "compliance step, not a coding one. Until then, "
                     f"{PRODUCT_NAME} prepares and the CA files on the portal.",
         },
         # What changes when this is real — and the honest half is that GSTR-9
         # is the LEAST changed by it. The work in an annual return is the
         # reconciliation, not the upload, and no registration shortens that.
-        "One registration changes this screen: a GST Suvidha Provider (GSP), "
-        "through which GSTN's return APIs are reached. Say plainly what it "
-        "would and would not buy here — GSTR-9 is one upload a year, so the "
-        "saving is a few minutes, and the work is the reconciliation that "
-        "comes before it. What a GSP would genuinely change is the reverse "
-        "direction: pulling the year's filed figures back from GSTN to check "
-        "against the books, instead of the CA reading them off the portal. "
+        # "GSTR-9 is one upload a year, so the saving is a few minutes" was an estimate no source supports, and "what a GSP would
+        # change" rested on the same unconfirmed route; both went (POST-A-733 (18), (14)).
+        "One arrangement changes this screen: access to GSTN's return APIs, "
+        "which as far as has been confirmed is reached through a GST Suvidha "
+        "Provider (GSP). It would not change where the work is: in an annual "
+        "return that is the reconciliation that comes before the upload. "
         "The declaration and the DSC or EVC stay the taxpayer's, on "
         "gst.gov.in.",
         stages,

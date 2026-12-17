@@ -70,8 +70,9 @@ def filing_simulation_enabled() -> bool:
 
 # ── Specimen references ──────────────────────────────────────────────────────
 #
-# Each mimics the real authority's format, deterministically from a seed (the
-# record id), so a demo replays identically and needs no clock or randomness.
+# Each is an ILLUSTRATION of the authority's reference, made deterministically from a seed (the record id), so a demo replays
+# identically and needs no clock or randomness. Its shape is not claimed to be the authority's: no stored source gives the
+# length of an e-filing acknowledgement number, for one, and the note said "real format" until POST-A-733 (22).
 # Every one of these is display-only: the envelope carries the honest
 # SIM-NOT-FILED reference alongside, and the result stage carries the
 # specimen note. A specimen without its note is a bug the framework tests
@@ -102,12 +103,13 @@ def specimen_gstn_arn(gstin: str, period: str, seed: str) -> str:
 
 
 def specimen_itr_ack(seed: str) -> str:
-    """e-filing acknowledgement number: 15 digits."""
+    """An illustrative e-filing acknowledgement number. Its length is not from a source read (POST-A-733 (22)), so nothing
+    the walk-through says names one."""
     return _digits(seed, 15)
 
 
-SPECIMEN_NOTE = ("SPECIMEN — real {authority} format, but not issued by "
-                 "{authority}. Nothing was filed.")
+SPECIMEN_NOTE = ("SPECIMEN — an illustration, not issued by {authority}. "
+                 "Nothing was filed.")
 
 
 def honest_reference(flow: str, seed: str) -> str:
@@ -151,7 +153,7 @@ def declaration_stage(text: str, signatory_label: str, signatory_options: list,
 
 def signature_stage(methods: list) -> dict:
     """methods: [{"key","label","note","otp": bool}]. otp=True routes through
-    the otp stage (EVC, Aadhaar OTP); otp=False skips it (DSC/emSigner)."""
+    the otp stage (EVC, Aadhaar OTP); otp=False skips it (a digital signature)."""
     return {"kind": "signature", "methods": methods}
 
 

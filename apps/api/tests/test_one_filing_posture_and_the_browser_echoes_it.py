@@ -306,3 +306,16 @@ def test_the_posture_never_says_anything_was_filed():
     assert "nothing has been filed" in text or "no return is being filed" in text
     for lie in ("successfully filed", "submitted to", "has been submitted"):
         assert lie not in text, f"the posture says {lie!r}"
+
+
+def test_the_posture_names_the_one_step_that_changes_a_status():
+    """The walk-through's last step may record the return as filed here, under
+    the SIM-NOT-FILED reference (POST-A-649). The banner said "no filing status
+    changes" and the disclaimer "No stored status has changed", both written
+    before that step existed; found and fixed 17-12-2026. The banner may not
+    promise that nothing changes, and it names the step that does."""
+    body, disclaimer = POSTURE.body, POSTURE.disclaimer
+    assert "no filing status changes" not in body.lower()
+    assert "No stored status has changed" not in disclaimer
+    for text in (body, disclaimer):
+        assert "record" in text and "not filed" in text, text

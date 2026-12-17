@@ -166,7 +166,9 @@ class TestNoCrossUtilisationBetweenCGSTAndSGST:
 
 class TestExcessIGSTCreditIsNotStranded:
     """Rule 88A lets the balance of integrated-tax credit go against central
-    OR State tax "in any order and in any proportion". The engine halves it —
+    OR State tax "in any order"; the rule's text says nothing of proportion,
+    so the even split is the engine's choice (POST-A-728 (5)). The engine
+    halves it —
     the split the Table 6.1 walk-through is written against — but half of it
     landing on a head with a smaller liability must not leave the rest idle
     while the other head is still payable.

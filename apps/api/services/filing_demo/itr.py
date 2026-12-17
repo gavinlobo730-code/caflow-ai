@@ -1,25 +1,32 @@
 """ITR filing demo — the e-filing portal walk-through.
 
 THE REAL CHANNEL THIS MIMICS
-    incometax.gov.in → e-File → Income Tax Returns → File Income Tax Return →
-    the prepared return's computation summary → the §140 verification
-    declaration and the signatory's capacity → e-Verify with Aadhaar OTP or
-    EVC, or sign with DSC → transmission → the 15-digit e-filing
-    acknowledgement number and the ITR-V.
+    incometax.gov.in → the prepared return's computation summary → the §140
+    verification declaration and the signatory's capacity → e-Verify with
+    Aadhaar OTP or EVC, or sign with DSC, in the manner Rule 12(3) allows the
+    taxpayer → transmission → the e-filing acknowledgement number and the
+    ITR-V. The portal's menu path and the acknowledgement number's length are
+    in no source read, so neither is stated (POST-A-733 (22)).
 
     ITR is the ONE filing in this package that software genuinely CAN
     transmit in India today: an e-Return Intermediary (ERI) registered with
     the Income Tax Department files on the taxpayer's behalf through the
-    department's ERI APIs. real_channel says so — software_permitted is True
+    department's ERI APIs (the e-filing portal's ERI API specification v1.1,
+    stored in docs/compliance/sources/income-tax/). real_channel says so —
+    software_permitted is True
     here and nowhere else. PracticeSync is not yet a registered ERI, which is
     exactly why this is a demo.
 
     Verification (IT Act §140): the return is verified by the taxpayer —
     self, karta for an HUF, managing director for a company, partner for a
-    firm, or an authorised signatory — never by the CA's firm. E-verification
-    must happen within 30 days of transmission or the return is treated as
-    never having been filed (CBDT Notification 05/2022, in force 01-08-2022);
-    the warning stage carries that clock.
+    firm, or an authorised signatory — never by the CA's firm. E-verification,
+    or the signed ITR-V sent by Speed Post to CPC Bengaluru, is due within 30
+    days of transmission; verified later, the date of verification is the date
+    the return is furnished and all the consequences of late filing follow
+    (CBDT Notification 05/2022, paras 4, 6(ii), 7 and 8, in force
+    01-08-2022). "Treated as never filed" was Circular 3/2009's rule, which
+    that notification recites and replaces (POST-A-733 (21)); the warning
+    stage carries the clock.
 
 THE RETURN FILE, AND THE STAGE THAT EXISTS TO SHOW WHAT IS MISSING
     Most Indian CAs do not fill an ITR in the browser: their software emits
@@ -36,11 +43,14 @@ THE RETURN FILE, AND THE STAGE THAT EXISTS TO SHOW WHAT IS MISSING
     things are genuinely missing and both are named:
 
       SW########. Every schema requires CreationInfo.SWCreatedBy and
-      CreationInfo.JSONCreatedBy to match a software-provider id the
-      Department issues to registered providers, and REJECTS a file without
-      one whatever else it contains. itr_json.software_provider_id() reads it
-      from ITR_SOFTWARE_PROVIDER_ID and returns None until one is issued.
-      This is the same shape as GSP for GST: a registration, not code.
+      CreationInfo.JSONCreatedBy to match a software-provider id, and
+      REJECTS a file without one whatever else it contains. The id comes from
+      the Third Party Software Utility Developer registration on the e-filing
+      portal: on the Department's approval it is emailed with a secret key
+      (the portal's manual for that registration, stored beside the ERI
+      sources) — not from ERI registration (POST-A-733 (19)).
+      itr_json.software_provider_id() reads it from ITR_SOFTWARE_PROVIDER_ID
+      and returns None until one is issued. A registration, not code.
 
       A WHOLE RETURN. ITRPayload carries the tax figures. A file the portal
       accepts also needs PersonalInfo, FilingStatus, Verification and bank
@@ -93,11 +103,12 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
                           "stop a file being produced.")
     else:
         provider_state = (
-            "NOT HELD. The Department issues this to registered software "
-            "providers; a file whose CreationInfo does not carry one is "
-            "rejected at upload whatever else it contains. It comes with "
-            "e-Return Intermediary registration — a commercial and "
-            "compliance step, not a coding one.")
+            "NOT HELD. A file whose CreationInfo does not carry one is "
+            "rejected at upload whatever else it contains. It comes from the "
+            "Third Party Software Utility Developer registration on the "
+            "e-filing portal: once the Department approves it, the id is "
+            "emailed with a secret key (the portal's manual for that "
+            "registration) — a compliance step, not a coding one.")
 
     return common.table_stage(
         "The return file — what is ready, and what is not",
@@ -291,15 +302,18 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         # PracticeSync is entitled to the answer before the ceremony, not
         # buried in a transmit step nobody reads.
         _return_file_stage(itr_form, str(ay)),
-        # IT Act §140 read with CBDT Notification 05/2022 (from 01-08-2022):
-        # e-verification, or the signed ITR-V reaching CPC Bengaluru, within
-        # 30 days of transmission — or the return is treated as never filed.
+        # CBDT Notification 05/2022 (Directorate of Systems, under Rule 14 of the CPR Scheme 2011, from 01-08-2022), read
+        # 16-12-2026: para 4, thirty days from transmission to e-verify or submit the ITR-V; para 6(ii), verified later, the date
+        # of verification is the date of furnishing and the consequences of late filing follow; paras 7 and 8, the ITR-V goes by
+        # Speed Post only to CPC Bengaluru and the date of dispatch counts. "Never filed" was Circular 3/2009 (POST-A-733 (21)).
         common.warning_stage(
-            "After transmission, the return must be e-verified within 30 "
-            "days — Aadhaar OTP, EVC, DSC, or the signed ITR-V reaching CPC "
-            "Bengaluru by post. A return not verified in time is treated as "
-            "never having been filed (CBDT Notification 05/2022), and a "
-            "fresh return would then attract late-filing consequences."
+            "After transmission, the return must be verified within 30 "
+            "days: e-verified, or the signed ITR-V sent by Speed Post, and "
+            "only by Speed Post, to CPC Bengaluru, where the date of "
+            "dispatch counts. Verified after the 30 days, the date of "
+            "verification is treated as the date the return was furnished, "
+            "and all the consequences of filing late follow (CBDT "
+            "Notification 05/2022, paras 4 to 8)."
         ),
         common.declaration_stage(
             # The ITR verification block's own wording, verbatim (the name
@@ -328,14 +342,21 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
              "otp": True,
              "note": "OTP to the mobile number linked with the signatory's "
                      "Aadhaar"},
+            # The e-filing portal's home page names the ways to verify (the owner's screenshot of 16-12-2026, POST-A-733's
+            # addendum): Aadhaar OTP, net banking, bank or demat account, digital signature, or the ITR-V.
             {"key": "evc", "label": "e-Verify with EVC", "otp": True,
-             "note": "Electronic Verification Code via net banking, a "
-                     "pre-validated bank account, or a demat account"},
+             "note": "An electronic verification code, through net banking, "
+                     "a pre-validated bank account or a demat account (the "
+                     "e-filing portal's home page)"},
+            # Income-tax Rules 1962, Rule 12(3), the Table, read 17-12-2026 (POST-A-733 (20), POST-A-728 (4)).
             {"key": "dsc", "label": "Verify with DSC", "otp": False,
-             "note": "Digital signature via emBridge. Companies and returns "
-                     "that need an audit are generally expected to verify "
-                     "with DSC; confirm the current requirement on the "
-                     "income-tax e-filing portal"},
+             "note": "Digital signature. Rule 12(3) of the Income-tax Rules "
+                     "says who must use it: a company always; a firm, LLP or "
+                     "other ITR-5 filer whose accounts are audited under "
+                     "section 44AB; a political party filing ITR-7. An "
+                     "audited individual or HUF may use a digital signature "
+                     "or an EVC, and most others a digital signature, an EVC "
+                     "or the ITR-V"},
         ]),
         common.otp_stage(
             "An OTP would now be sent to the signatory's registered mobile "
@@ -368,14 +389,15 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "Income Tax Department",
             "e-Filing Acknowledgement Number",
             common.specimen_itr_ack(filing_id),
-            f"{itr_form} for AY {ay} — on the real portal, this 15-digit "
-            "acknowledgement number would arrive with the ITR-V, and "
-            "e-verification would close out the 30-day clock.",
+            f"{itr_form} for AY {ay} — on the real portal an acknowledgement "
+            "number is issued with the ITR-V, and verification within 30 "
+            "days keeps the date of transmission as the date of filing.",
             [
                 "Nothing was filed.",
                 "On a real filing, the ITR-V acknowledgement is generated "
-                "at transmission and e-verification must follow within 30 "
-                "days, or the return is treated as never filed.",
+                "at transmission and verification must follow within 30 "
+                "days; verified later, the date of verification becomes the "
+                "date of filing (CBDT Notification 05/2022, para 6(ii)).",
                 "To file for real: prepare and upload the return on "
                 "incometax.gov.in, e-verify it, then enter the "
                 "acknowledgement number here with Record Acknowledgement.",
@@ -402,19 +424,19 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         # What changes when this is real. ITR is the flow where the answer is
         # longest, because it is the only one where software is genuinely
         # permitted — so the gate is worth naming precisely rather than as
-        # "registration". The four serial requirements below are recorded
-        # against the compliance marker in domain/income_tax/itr_json.py.
-        "Two registrations, and one of them has a deployment cost. A "
-        "Type-2 e-Return Intermediary registration with the Income Tax "
-        "Department is what lets software file at all, and it carries the "
-        "SW######## software-provider id that every ITR JSON must name in "
-        "CreationInfo — without it a file is rejected at upload however "
-        "correct the figures are. ERI registration runs through four serial "
-        "gates: a net worth of ₹1 crore or an application through a CA firm, "
-        "an ISA/CISA due-diligence certificate, certification on the "
-        "Department's UAT environment, and production access limited to four "
-        "whitelisted INDIAN static IPs — the last is a hosting problem, not "
-        "a coding one, since this API runs in Singapore. On the day it is "
+        # "registration". What the ERI page asks is the portal's own list (efiling-eri-registration-help.txt); the four
+        # "serial gates" the close used to name (a Rs 1 crore net worth, an ISA/CISA certificate, UAT certification, four
+        # Indian static IPs) are in no source read and went to the ERI route research (POST-A-733 (23)).
+        "Two registrations. The Third Party Software Utility Developer "
+        "registration on the e-filing portal gives the SW######## "
+        "software-provider id that every ITR JSON must name in CreationInfo, "
+        "emailed with a secret key once the Department approves it; without "
+        "it a file is rejected at upload however correct the figures are. "
+        "An e-Return Intermediary registration is what lets software file "
+        "for a taxpayer: for a Type 2 or Type 3 ERI the portal asks for an "
+        "undertaking, a bank guarantee and an audit report, and the "
+        "application waits for the Registrar's approval. What else it "
+        "takes is still being confirmed. On the day both are "
         f"done, {PRODUCT_NAME} produces the return file and transmits it, and "
         "the CA stops re-keying the computation into an offline utility. "
         "What does NOT change: verification stays the taxpayer's under §140, "

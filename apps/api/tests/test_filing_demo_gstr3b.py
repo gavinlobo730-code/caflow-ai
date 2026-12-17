@@ -167,8 +167,9 @@ def test_envelope_is_honest():
 # ── The portal's sequence, payment stage included ───────────────────────────
 
 def test_follows_the_portal_sequence_including_the_payment_stage():
-    """summary → 3.1 → IMS → 4 → 5.1 → 6.1 → freeze warning → declaration →
-    signature → otp → transmit → result.
+    """summary → 3.1 → IMS → 4 → 5.1 → 6.1 → tax liability breakup → freeze
+    warning → declaration → signature → otp → transmit → result. The breakup
+    is the manual's step 24, shown once the tax is paid (POST-A-733 (9)).
 
     Four of the five tables are the form's own order, and the last of them is
     the payment step. GSTR-1's flow has no equivalent: it declares supplies
@@ -178,8 +179,8 @@ def test_follows_the_portal_sequence_including_the_payment_stage():
     out = _build()
     kinds = [s["kind"] for s in out["stages"]]
     assert kinds == ["summary", "table", "table", "table", "table", "table",
-                     "warning", "declaration", "signature", "otp", "transmit",
-                     "result"]
+                     "table", "warning", "declaration", "signature", "otp",
+                     "transmit", "result"]
     titles = [s["title"] for s in out["stages"] if s.get("title")]
     assert titles == [
         f"GSTR-3B · {PERIOD}",
@@ -191,6 +192,7 @@ def test_follows_the_portal_sequence_including_the_payment_stage():
         "Table 4 — Eligible ITC",
         "Table 5.1 — Interest and late fee",
         "Table 6.1 — Payment of tax",
+        "Tax liability breakup, as applicable",
     ]
 
 
@@ -221,8 +223,12 @@ CITATION = re.compile(
     r"\bRule\s+\d|\bNotification\s+\d|\b\d+/20\d\d\b|§\s*\d|\bsection\s+\d+(?:\(\d+\))?|"
     r"\bwith effect from\b|\bsubstituted\b|\b\d{2}-\d{2}-\d{4}\b",
     re.IGNORECASE)
-# Read in the FAQs themselves (Q14, Q21: "the timeline prescribed in Section 16(4) of CGST Act").
-CITATIONS_THE_FAQS_MAKE = {"section 16(4)"}
+# Read in the FAQs themselves (Q14, Q21: "the timeline prescribed in Section 16(4) of CGST Act"), and the date of GSTN's
+# advisory 624, which is stored and read (docs/compliance/sources/gstn-advisories/, POST-A-733 (12)); a test below holds the
+# stored file to that date, so the allowance cannot outlive the source.
+CITATIONS_THE_FAQS_MAKE = {"section 16(4)", "23-09-2025"}
+ADVISORY_624 = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gstn-advisories"
+                / "advisory-624-ims-pending-for-one-tax-period-and-itc-reduction-2025-09-23.txt")
 
 
 def _hedged(text: str) -> bool:
@@ -305,6 +311,19 @@ def test_the_ims_stage_cites_only_what_the_faqs_themselves_name():
     force are still unread here."""
     ims = _stage(_build(), "Before Table 4")
     assert {c.lower() for c in _citations(_ims_units(ims))} <= CITATIONS_THE_FAQS_MAKE
+
+
+def test_the_advisory_the_pending_row_cites_is_stored_and_says_so():
+    """(12) The one-period Pending rule is advisory 624's, and the row states
+    its four record kinds. The stored text must hold them, or the row is a
+    citation with nothing behind it."""
+    text = " ".join(ADVISORY_624.read_text(encoding="utf-8").split())
+    assert "one tax period" in text.lower()
+    row = next(r[1]["text"] for r in _stage(_build(), "Before Table 4")["rows"]
+               if r[0]["text"].lower().startswith("pending")
+               or "neither accepted nor rejected" in r[1]["text"].lower())
+    assert "advisory 624 of 23-09-2025" in row
+    assert "ONE tax period" in row
 
 
 def test_the_ims_detectors_catch_the_copy_that_was_removed():
@@ -636,7 +655,7 @@ def test_a_return_saved_without_its_working_still_walks_through():
                      itc_claimed_paise=0, net_tax_paise=0))
     kinds = [s["kind"] for s in out["stages"]]
     assert kinds[0] == "summary" and kinds[-1] == "result"
-    assert kinds.count("table") == 5, "the payment stage survives an empty working"
+    assert kinds.count("table") == 6, "the payment stage survives an empty working"
     assert "nothing is invented" in out["stages"][0]["note"]
     footer = _stage(out, "Table 6.1")["footer"]
     assert [c.get("paise") for c in footer[1:]] == [0, 0, 0, 0]
@@ -667,7 +686,9 @@ def test_signature_methods_evc_takes_otp_dsc_does_not():
     assert methods["evc"]["otp"] is True
     assert "registered mobile" in methods["evc"]["note"]
     assert methods["dsc"]["otp"] is False
-    assert "emSigner" in methods["dsc"]["note"]
+    # GSTN's GSTR-3B manual, step 25.1: select the certificate and sign; no utility is named (POST-A-733 (13)).
+    assert "certificate" in methods["dsc"]["note"] and "sign" in methods["dsc"]["note"]
+    assert "GSTR-3B manual" in methods["dsc"]["note"]
     assert [s["kind"] for s in out["stages"]].count("otp") == 1, (
         "one otp stage for the EVC route; the wizard skips it for DSC")
 
@@ -765,9 +786,10 @@ def test_the_setoff_note_states_the_rule_that_actually_governs():
 
     First the law: §49(5)(a) fixes only that IGST credit goes against IGST
     first. Rule 88A (Notification 16/2019-Central Tax under §49B, w.e.f.
-    29-03-2019) then allows the balance against CGST and SGST in any order and
-    any proportion — which is exactly why the portal asks the taxpayer for a
-    set-off preference. "Then CGST, then SGST" was the pre-2019 rule.
+    29-03-2019) then allows the balance against CGST and SGST "in any order".
+    The rule's text says nothing of proportion, so the note quotes the order
+    and claims no proportion (POST-A-733 (10), POST-A-728 (5)). "Then CGST,
+    then SGST" was the pre-2019 rule.
 
     Second the honesty: the figures beside the note come from the saved
     working, and domain/gst/gstr3b_computer.py splits excess IGST credit
@@ -779,7 +801,12 @@ def test_the_setoff_note_states_the_rule_that_actually_governs():
     note = _stage(_build(), "Table 6.1")["note"]
 
     assert "Rule 88A" in note
-    assert "any order" in note.lower() and "any proportion" in note.lower()
+    rule = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+                     / "cgst-rules-consolidated-to-2022-12-26-part-2.txt").read_text(encoding="utf-8").split())
+    assert "as the case may be, in any order:" in rule, "the stored Rule 88A says 'in any order'"
+    assert "proportion" not in rule[rule.index("Rule 88A."):rule.index("Rule 88A.") + 900]
+    assert '"in any order"' in note
+    assert "proportion" not in note.lower(), "the rule's text gives no proportion"
     assert "then CGST, then SGST" not in note, (
         "the strict sequential order was superseded by Rule 88A in 2019; "
         "stating it teaches a CA a rule neither the portal nor this engine "

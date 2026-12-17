@@ -23,6 +23,8 @@ into GSTR1Tab's list as monthly returns with an 'FY2025-26' period.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 import routers.gst_workspace as gw
@@ -115,15 +117,18 @@ def test_envelope_is_honest():
 # ── The portal's sequence ───────────────────────────────────────────────────
 
 def test_follows_the_portal_sequence_with_months_missing():
-    """summary → the annual-return package (9 and 9C) → month table →
-    precondition warning (months missing) → correction-window warning →
-    declaration → signature → otp → transmit → result. No payment stage:
-    GSTR-9 liabilities are paid through DRC-03, a separate ceremony this
-    walk-through does not pretend to include."""
+    """summary → the annual-return package (9 and 9C) → month table → the nil
+    question (manual step 9) → precondition warning (months missing) →
+    compute liabilities, late fee and preview (manual step 25, FAQs 36-37) →
+    correction-window warning → declaration → signature → otp → transmit →
+    result. No payment stage for further tax: the GSTR-9 FAQs (37) put it
+    after filing, through DRC-03, and the walk-through says so rather than
+    pretending to include it."""
     out = _build()
     kinds = [s["kind"] for s in out["stages"]]
-    assert kinds == ["summary", "table", "table", "warning", "warning",
-                     "declaration", "signature", "otp", "transmit", "result"]
+    assert kinds == ["summary", "table", "table", "table", "warning", "table",
+                     "warning", "declaration", "signature", "otp", "transmit",
+                     "result"]
 
 
 def test_all_filed_drops_the_precondition_but_never_the_window_warning():
@@ -132,8 +137,8 @@ def test_all_filed_drops_the_precondition_but_never_the_window_warning():
     warning is conditional."""
     out = _build(_db(all_filed=True))
     kinds = [s["kind"] for s in out["stages"]]
-    assert kinds == ["summary", "table", "table", "warning", "declaration",
-                     "signature", "otp", "transmit", "result"]
+    assert kinds == ["summary", "table", "table", "table", "table", "warning",
+                     "declaration", "signature", "otp", "transmit", "result"]
     warning = next(s for s in out["stages"] if s["kind"] == "warning")
     assert "whichever is EARLIER" in warning["text"]
     assert "30 November 2026" in warning["text"], (
@@ -418,3 +423,74 @@ def test_the_filter_can_also_select_the_annual_drafts():
     out = gw.list_returns(client_id=CLIENT, return_type="gstr9",
                           limit=50, offset=0, current_user=USER)
     assert [r["id"] for r in out["data"]["gstr1"]] == ["A1"]
+
+
+# ── POST-A-733 (15)-(18): what GSTN's GSTR-9 manual and FAQs say ────────────
+
+_REPO = Path(__file__).resolve().parents[3]
+
+
+def _stage(out: dict, title_part: str) -> dict:
+    return next(s for s in out["stages"] if title_part in (s.get("title") or ""))
+
+
+GSTR9_MANUAL = (_REPO / "docs/compliance/sources/gstn-faqs/gstr-9-manual.txt")
+GSTR9_FAQS = (_REPO / "docs/compliance/sources/gstn-faqs/gstr-9-faqs.txt")
+
+
+def _flat(path) -> str:
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def test_the_nil_question_lists_the_manuals_own_conditions():
+    """(17) The portal asks first whether a nil return is to be filed, and the
+    manual's step 9 says when one may be. The walk-through lists the
+    conditions and claims none the manual does not."""
+    manual = _flat(GSTR9_MANUAL)
+    assert "Nil annual return can be filed by you for a particular financial year, if you have" in manual
+    stage = _stage(_build(), "nil annual return")
+    cells = " ".join(r[0]["text"] for r in stage["rows"])
+    for words in ("outward supply", "received no goods or services",
+                  "claimed no credit", "claimed no refund", "demand"):
+        assert words in cells
+    assert "late fee" in stage["rows"][-1][1]["text"]
+
+
+def test_the_late_fee_and_the_preview_come_before_file_and_drc03_after():
+    """(15) Manual step 25: FILE GSTR-9 is enabled only when no additional
+    cash is needed for the late fee and the draft PDF has been previewed.
+    FAQ 36: a late return cannot be filed without the fee. FAQ 37: further
+    tax is paid after filing through DRC-03, from the cash ledger only."""
+    manual, faqs = _flat(GSTR9_MANUAL), _flat(GSTR9_FAQS)
+    assert "Preview Draft GSTR-9 PDF" in manual
+    assert "DRC-03" in faqs
+    stage = _stage(_build(), "Compute liabilities")
+    rows = {r[0]["text"]: r[1]["text"] for r in stage["rows"]}
+    assert "FAQ 36" in rows["Late fee"]
+    assert "manual step 25" in rows["Preview Draft GSTR-9 (PDF)"]
+    further = rows["Any further tax the return shows"]
+    assert "after filing" in further and "DRC-03" in further
+    assert "electronic cash ledger only" in further and "FAQ 37" in further
+
+
+def test_the_result_says_what_the_manual_says_happens_and_no_more():
+    """(16) A success message and the ARN are displayed and the status changes
+    to Filed; an SMS and an email go to the taxpayer. The manual does not say
+    the ARN arrives by SMS, so the result does not say it either."""
+    manual = _flat(GSTR9_MANUAL)
+    assert "An SMS and an email is sent to the taxpayer" in manual
+    result = next(s for s in _build()["stages"] if s["kind"] == "result")
+    text = result["filed_line"]
+    assert "success message" in text and "Filed" in text
+    assert "ARN would arrive by SMS" not in text
+
+
+def test_the_gsp_route_is_hedged_and_the_minutes_estimate_is_gone():
+    """(14)/(18) The GSP route is stated as far as it is confirmed, and the
+    'saving is a few minutes' estimate, which no source supports, is gone."""
+    out = _build()
+    assert "as far as has been confirmed" in out["when_this_is_real"]
+    assert "few minutes" not in out["when_this_is_real"]
+    channel = out["real_channel"]
+    assert "still being confirmed" in channel["how"]
+    assert "25-07-2024" in channel["note"]

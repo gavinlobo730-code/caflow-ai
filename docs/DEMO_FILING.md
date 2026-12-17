@@ -46,7 +46,9 @@ easy to skip are IN them:
 | `itr` | **Why no return file comes out.** The Department's schemas are held and every field path verified; what is missing is the `SW########` provider id and the non-computed half of a return. Read out of `domain/income_tax/itr_json.py`, not restated. |
 
 Every flow also carries a **"what changes when this is real"** note: the
-registration that gates real transmission (a GSP, an ERI's `SW########`) and
+registration that gates real transmission (an arrangement with a GSP; for an ITR, the
+`SW########` id from the Third Party Software Utility Developer registration and
+ERI registration, two different things, POST-A-733) and
 what the CA will do differently the day it arrives. `common.envelope()` will not
 build without one, so no walk-through can show a capability and stay silent about
 its gate.
