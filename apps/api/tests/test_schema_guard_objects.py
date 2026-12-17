@@ -12,11 +12,11 @@ WHAT IS PINNED, AND WHAT IS DELIBERATELY NOT
     * The watch only moves the verdict TOWARDS healthy: it ends at the first clean answer and is never started
       by a clean boot, so it cannot newly turn a healthy instance's /health into a 503 hours after it booted.
     * A table or function the code names and the database lacks is REPORTED (`schema_objects` on /health) and is
-      NOT YET a 503 (OBJECT_DRIFT_FAILS_HEALTH is False), because the function half is unmeasured against
-      production. The flip is tested in both positions so it is one line when somebody makes it.
+      a 503 since 17-12-2026 (OBJECT_DRIFT_FAILS_HEALTH is True, POST-B-075), when production's /health was read
+      with both halves checked and nothing missing. The switch is tested in both positions, so turning it off
+      again is one line.
     * Every table the code names exists in the last production snapshot or is created by a migration after it.
-      That is the measurement the "not yet a 503" decision rests on, held as a test so it is re-measured every
-      time a table is added.
+      That measurement is held as a test so it is re-measured every time a table is added.
 """
 from __future__ import annotations
 
@@ -255,15 +255,21 @@ def test_overloads_are_one_name_on_both_sides():
     assert live_functions(db) == {"f", "g"}
 
 
-# ── /health: reports, and does not yet gate ────────────────────────────────────
+# ── /health: reports, and gates ────────────────────────────────────────────────
 
 def _health():
     return TestClient(main_module.app).get("/health")
 
 
-def test_object_drift_is_not_yet_a_reason_to_refuse_traffic():
-    """Pinned, with the reason, so the flip is a decision and not a drift."""
-    assert schema_guard.OBJECT_DRIFT_FAILS_HEALTH is False
+def test_object_drift_is_a_reason_to_refuse_traffic_since_production_was_read():
+    """Pinned, with the reason, so the switch is a decision and not a drift: production's /health was read
+    on 17-12-2026 with both halves checked and nothing missing (POST-B-075), and the switch went on."""
+    assert schema_guard.OBJECT_DRIFT_FAILS_HEALTH is True
+
+
+def test_with_the_switch_off_object_drift_is_reported_and_not_a_503(monkeypatch):
+    """The off position still does what it did, so turning it off again is a one-line rollback."""
+    monkeypatch.setattr(schema_guard, "OBJECT_DRIFT_FAILS_HEALTH", False)
     with schema_guard._OBJECTS_LOCK:
         schema_guard._OBJECTS.update({"tables_checked": True, "functions_checked": True,
                                       "missing_tables": ["a_table"], "missing_functions": ["a_fn"]})
