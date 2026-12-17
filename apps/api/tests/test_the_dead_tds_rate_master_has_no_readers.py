@@ -48,6 +48,9 @@ _ALLOWED_SUFFIXES = (
     # privileges and reads nothing in the table
     "migrations/558_two_reference_tables_are_closed_to_the_signed_in_role_in_every_database.sql",
     "migrations/558_two_reference_tables_are_closed_to_the_signed_in_role_in_every_database_rollback.sql",
+    # drops the table (POST-B-306) and its rollback brings it back empty; neither reads it
+    "migrations/842_four_retired_tables_are_dropped.sql",
+    "migrations/842_four_retired_tables_are_dropped_rollback.sql",
     "tests/test_the_dead_tds_rate_master_has_no_readers.py",
     # names the table to check that migration 558 closed it to the signed-in role (POST-A-355); it reads the table's privileges and
     # nothing in it

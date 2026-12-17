@@ -118,8 +118,6 @@ late_interest_charges	read
 leads	read
 ledger_balances	write
 login_events	read
-msme_payments	write
-msme_vendors	write
 nightly_exception_results	read
 notifications	write
 onboarding_checklist_steps	write
@@ -169,7 +167,6 @@ scheduler_runs	read
 self_assessment_challans	read
 stock_count_lines	read
 stock_count_sessions	read
-suppliers	write
 tally_migration_items	write
 tally_migration_jobs	write
 task_dependencies	read
@@ -183,7 +180,6 @@ tax_notices	write
 tds_certificates	read
 tds_deductions	read
 tds_lower_deduction_certificates	read
-tds_section_limits	read
 time_entries	read
 user_capacity	read
 user_notification_preferences	write

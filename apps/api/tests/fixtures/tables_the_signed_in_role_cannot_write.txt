@@ -240,7 +240,6 @@ tds_challans
 tds_deductions
 tds_lower_deduction_certificates
 tds_returns
-tds_section_limits
 team_members
 time_entries
 user_capacity

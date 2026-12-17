@@ -326,10 +326,11 @@ GUARDED = [
     # migration 260
     "chart_of_accounts", "clients", "customers", "tasks", "documents",
     "fee_invoices", "fee_engagements", "mca_filings", "firms",
-    # migration 261 (compliance_calendar was here until migration 804 dropped the table, POST-B-326)
+    # migration 261 (compliance_calendar was here until migration 804 dropped the table, POST-B-326; suppliers and msme_payments
+    # until migration 842 dropped them, POST-B-306)
     "attendance", "leave_balances", "it_notices",
     "tax_audits", "tax_planning_records", "shared_reports", "scheduled_reports",
-    "client_documents", "document_requests", "suppliers", "msme_payments",
+    "client_documents", "document_requests",
     "client_timeline_events",
     # migration 345 — the TDS register. Executive+ to insert or amend (the tier
     # every write route in routers/tds_workspace.py already enforces via

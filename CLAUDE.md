@@ -990,17 +990,10 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   the deductor, 400 = against a demand; the company / non-company split is the
   MAJOR head 0020/0021, which migration 037's inline comment had backwards).
 
-- **`public.tds_section_limits` is NOT the TDS rate master and nothing may read
-  it.** Migration 037 seeded it once with pre-Finance-Act-2025 thresholds and
-  pre-2024 rates, and its ₹1,00,000 aggregate §194C row has never existed in
-  any database (`section` is the primary key, both 194C rows went in under
-  `ON CONFLICT DO NOTHING`). It is the one table whose name reads like the
-  authority. Migration 371 makes it say so in the database and
-  `tests/test_the_dead_tds_rate_master_has_no_readers.py` holds the other half.
-  Do NOT correct the figures in place — `domain/tds/section_rates.py` is the
-  FY-versioned authority and a second one in SQL is what the posting-kernel
-  rule exists to prevent. A DROP is the right end state and needs the
-  production-fixture refresh in `docs/schema-drift.md`.
+- **`public.tds_section_limits` is DROPPED (migration 842, POST-B-306)**: it read
+  like the TDS rate master and never was (037 seeded it once with stale figures).
+  `domain/tds/section_rates.py` is the FY-versioned authority; a rate table in SQL
+  beside it is what the posting-kernel rule exists to prevent.
 
 - **A capital LOSS does not relieve other income** (§71(3), §74), and **§80G has
   a ceiling** (§80G(4): 10% of adjusted gross total income, where adjusted GTI

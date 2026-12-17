@@ -59,8 +59,13 @@ def _held(pg_template, tables: list[str]) -> list[str]:
 
 
 def test_the_two_reference_tables_production_closed_are_on_the_list_and_closed_by_a_migration(pg_template):
-    assert {"hsn_master", "tds_section_limits"} <= set(CLOSED), "the list lost a table migration 558 closes"
-    assert _held(pg_template, ["hsn_master", "tds_section_limits"]) == []
+    """Migration 558 closed two reference tables; the second, tds_section_limits, was dropped by migration 842 (POST-B-306), so it
+    leaves the list and must not exist."""
+    assert "hsn_master" in set(CLOSED), "the list lost a table migration 558 closes"
+    assert _held(pg_template, ["hsn_master"]) == []
+    assert "tds_section_limits" not in set(CLOSED), "a dropped table is not a table the role cannot write"
+    assert _rows(pg_template, "select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+                              "where n.nspname = 'public' and c.relname = 'tds_section_limits'") == []
 
 
 def test_the_list_is_mostly_tables_the_migrations_create(pg_template):

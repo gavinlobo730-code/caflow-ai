@@ -21,8 +21,8 @@ WHAT THIS DOES INSTEAD
     which holds the rule. Nothing is typed twice and nothing drifts: correct a
     bill and the disallowance changes with it.
 
-    `public.msme_payments` is NOT read and NOT written. Dropping it is a
-    migration and an owner decision; leaving it unread is neither.
+    `public.msme_payments` is gone: unread and unwritten since this module
+    replaced it, and dropped by migration 842 (17-12-2026, POST-B-306).
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This computes a working for the
     # tax computation. It writes nothing and files nothing.
