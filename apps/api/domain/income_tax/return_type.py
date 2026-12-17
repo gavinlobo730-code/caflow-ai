@@ -14,9 +14,11 @@ WHAT IS CERTAIN AND WHAT IS NOT, stated once here rather than trusted anywhere
 downstream. The three KINDS and what each requires of the document are settled
 law and are enforced. The REVISED return's window from AY 2026-27 was read on
 05-12-2026 from the Finance Act 2026 (`[P]`, its text is in
-`docs/compliance/sources/income-tax/`); the rule before it, the UPDATED
-return's window and §140B's additional-tax bands are graded `[S]`, read from
-knowledge and not confirmed against the bare Act. Every answer carries the caveat, and
+`docs/compliance/sources/income-tax/`). §140B's additional-tax bands and
+§140B(3A) were read against the stored Act on 15-12-2026 (POST-A-719). The
+rule before 1-3-2026 and the UPDATED return's window are graded `[S]` here;
+the readings of 15-12-2026 confirmed both, and the one open point (whether the
+48-month window reaches AY 2022-23) is POST-A-726's. Every answer carries the caveat, and
 where the reading changes the answer BOTH readings are given rather than one
 picked silently — the shape `domain/gst/late_filing.interest_on_rule_37_reversal`
 already uses for its two Rule 37 clocks.
@@ -400,13 +402,12 @@ class AdditionalTaxBand:
     percent: int
 
 
-#: ⚠️ EVERY ENTRY IS `verified=False`, and the whole table is `[S]`.
-#:
-#: §140B(3) charges additional income-tax on an updated return at a percentage
-#: of "the aggregate of tax and interest payable". The Finance Act 2022 set 25%
-#: within 12 months of the end of the AY and 50% within 24; the Finance Act
-#: 2025, extending the window to 48 months, is reported as adding 60% within 36
-#: and 70% within 48. The 60/70 pair is the least certain part of this module.
+#: READ 15-12-2026 against the stored Act (POST-A-719): §140B(3) charges
+#: additional income-tax on an updated return at a percentage of "the
+#: aggregate of tax and interest payable": 25% within 12 months of the end of
+#: the AY and 50% within 24 (Finance Act 2022), and 60% within 36 and 70% within
+#: 48, clauses (iii) and (iv) inserted by Act 7 of 2025 with effect from
+#: 1-4-2025.
 #:
 #: Keyed by ASSESSMENT year, not financial year, because §140B is measured from
 #: the end of the assessment year — the one place in this codebase where the AY
@@ -431,9 +432,9 @@ ADDITIONAL_TAX_BANDS_BY_AY["2020-21"] = (
     AdditionalTaxBand(24, 50),
 )
 
-#: No year has been confirmed against a Finance Act. Deliberately `None` rather
-#: than a year, the same statement `tax_audit.LATEST_VERIFIED_FY` makes.
-LATEST_VERIFIED_AY: Optional[str] = None
+#: The band table was read against the stored Act on 15-12-2026 (POST-A-719);
+#: AY 2027-28 is the last assessment year it holds.
+LATEST_VERIFIED_AY: Optional[str] = "2027-28"
 
 
 @dataclass(frozen=True)
@@ -475,8 +476,16 @@ def months_from_ay_end(assessment_year: str, furnished_on: date) -> int:
         return 0
     return (furnished_on.year - end.year) * 12 + (furnished_on.month - end.month)
 
+#: §140B(3A) and the proviso to §139(8A) that lets an updated return answer a
+#: §148 notice, both inserted by the Finance Act 2026 with effect from
+#: 1-3-2026 (its ss.5 and 6, stored, read 15-12-2026, POST-A-719).
+SECTION_140B_3A_FROM = date(2026, 3, 1)
+SECTION_140B_3A_PERCENT = 10
+
+
 def additional_tax(assessment_year: str, furnished_on: date,
-                   tax_paise: int, interest_paise: int) -> AdditionalTaxResult:
+                   tax_paise: int, interest_paise: int,
+                   after_section_148_notice: Optional[bool] = None) -> AdditionalTaxResult:
     """§140B(3) additional income-tax, or a refusal naming what is missing.
 
     THE BASE IS TAX PLUS INTEREST, not tax alone — §140B(3) says "aggregate of
@@ -518,24 +527,40 @@ def additional_tax(assessment_year: str, furnished_on: date,
         )
 
     base = max(int(tax_paise), 0) + max(int(interest_paise), 0)
+    # §140B(3A): an updated return filed in pursuance of a §148 notice, within
+    # the period the notice specifies, pays "a further sum of ten per cent. of
+    # the aggregate of tax and interest payable". Only from 1-3-2026. Whether
+    # the return answers such a notice is a fact the caller states; unstated,
+    # the further 10% is not charged and the question is named.
+    in_force = furnished_on >= SECTION_140B_3A_FROM
+    percent = band.percent + (SECTION_140B_3A_PERCENT if in_force and after_section_148_notice is True else 0)
     # ROUNDED UP. This is a sum the assessee OWES; understating it leaves a
     # residual demand with its own interest running, which is the same
     # direction ESI takes and the opposite of the GST discount.
-    charge = -((-base * band.percent) // 100)
+    charge = -((-base * percent) // 100)
+    caveats = [
+        f"s. 140B(3): {band.percent}% of the aggregate of tax and interest, "
+        f"for an updated return furnished within {band.within_months} "
+        f"months of the end of AY {label} (read 15-12-2026 against the stored "
+        f"Act, POST-A-719). Tax includes surcharge and cess (the Explanation "
+        f"to s. 140B(3)).",
+        "The base excludes any tax already paid — s. 140B(2) gives credit "
+        "for advance tax, TDS, TCS and self-assessment tax, and that "
+        "credit is the caller's to apply. What is computed here is the "
+        "additional tax on the aggregate it is given.",
+    ]
+    if in_force and after_section_148_notice is True:
+        caveats.append(
+            "s. 140B(3A): this updated return answers a notice under s. 148, so a "
+            f"further {SECTION_140B_3A_PERCENT}% of the aggregate is added.")
+    elif in_force and after_section_148_notice is None:
+        caveats.append(
+            "s. 140B(3A): if this updated return is filed in answer to a notice "
+            f"under s. 148, a further {SECTION_140B_3A_PERCENT}% of the aggregate is "
+            "payable. Whether it is has not been stated, so it is not added.")
     return AdditionalTaxResult(
         assessment_year=label, furnished_on=furnished_on.isoformat(),
-        months_from_ay_end=months, percent=band.percent,
+        months_from_ay_end=months, percent=percent,
         base_paise=base, additional_tax_paise=charge,
-        caveats=(
-            f"s. 140B(3): {band.percent}% of the aggregate of tax and interest, "
-            f"for an updated return furnished within {band.within_months} "
-            f"months of the end of AY {label}. [S] — the 25/50 pair is the "
-            f"Finance Act 2022's and the 60/70 pair the Finance Act 2025's, "
-            f"neither confirmed against the bare Act here. Every band in this "
-            f"table is verified=False.",
-            "The base excludes any tax already paid — s. 140B(2) gives credit "
-            "for advance tax, TDS, TCS and self-assessment tax, and that "
-            "credit is the caller's to apply. What is computed here is the "
-            "additional tax on the aggregate it is given.",
-        ),
+        caveats=tuple(caveats),
     )

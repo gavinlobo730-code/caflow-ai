@@ -398,10 +398,10 @@ def test_property_ltcg_indexation_wins_for_long_holding_with_high_cii_ratio():
     assert r.tax_with_indexation_percent == 20.0
 
 
-# ── The fifth proviso to Section 112(1) is not open to everyone ─────────────
+# ── The second proviso to Section 112(1)(a) is not open to everyone ─────────────
 
 def test_grandfathered_indexation_option_is_refused_to_a_company_or_llp():
-    """The fifth proviso to Section 112(1) caps the tax at 20% with
+    """The second proviso to Section 112(1)(a) caps the tax at 20% with
     indexation only for a RESIDENT INDIVIDUAL or HUF. A company, an LLP, a
     firm and a non-resident pay the flat 12.5%. The option used to be handed
     to every caller because nothing recorded who the assessee was."""
