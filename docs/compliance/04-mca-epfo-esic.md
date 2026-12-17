@@ -427,9 +427,14 @@ What did change:
 >   outstanding month is named, not a four-month window: the launch relaxation
 >   has already moved once, and encoding it would err in the only direction that
 >   matters. A month that needs both a Supplementary and a Revised gets **both**
->   — picking one silently drops the other — and the module says outright that it
->   does not know which order EPFO wants them in, because none of the circulars
->   seen ranks them.
+>   — picking one silently drops the other. The launch circular of 26-09-2025
+>   ranks neither, so either may go first; what it does state is encoded
+>   (POST-A-730, read 15-12-2026): a Revised is accepted only while no other
+>   return for the month is in process (5(iii)), a downward revision only before
+>   the payment process is begun (5(i)), and a member already on a submitted
+>   return is not listed for another. 5(iii)'s payment condition and 5(ii)'s
+>   "no such restriction" for an upward revision are not reconciled by the
+>   circular, so the CA is shown both.
 > - **Submitted is not approved.** Only an approved Regular clears a month, since
 >   the portal blocks a later month unless the earlier one is filed *and*
 >   validated.

@@ -76,9 +76,11 @@ WHAT CHANGES FOR AN ELECTED MEMBER, AND WHAT DELIBERATELY DOES NOT
 
 NOT MODELLED, AND NAMED RATHER THAN GUESSED  (see NOT_MODELLED)
 
-    The higher-pension option under para 11(3) of the 1995 Pension Scheme (replaced on 29-06-2026; its 2026 counterpart has not
-    been read for this) and the Supreme Court's 2022 judgment is a different thing — a joint option exercised with EPFO, with its
-    own validation and its own contribution — and is REFUSED here. EPS wages stay at the ceiling for every member.
+    The higher-pension option under para 11(3) of the 1995 Pension Scheme (replaced on 29-06-2026) and the Supreme Court's 2022
+    judgment is a different thing — a joint option exercised with EPFO, with its own validation and its own contribution — and is
+    REFUSED here. Its 2026 counterpart is para 4(2), second proviso, of the Employees' Pension Scheme 2026 (stored, read
+    15-12-2026): for a member who exercised that joint option and is found eligible, the employer contributes nine and forty-nine
+    hundredths per cent on wages above Rs 15,000. EPS wages stay at the ceiling for every member here.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits anything.
 """
@@ -132,9 +134,10 @@ SCREEN_NOTICE = (
 NOT_MODELLED: tuple[str, ...] = (
     "The higher-pension option under the Employees' Pension Scheme (para 11(3) "
     "of the 1995 scheme, replaced on 29-06-2026, as the Supreme Court read it "
-    "in 2022; the 2026 scheme's counterpart has not been read) is a different "
-    "joint option exercised with EPFO, with its own validation. EPS wages stay "
-    "at the ceiling for every member, elected or not.",
+    "in 2022; para 4(2), second proviso, of the 2026 scheme, which gives such a "
+    "member an employer contribution of 9.49% on wages above Rs 15,000) is a "
+    "different joint option exercised with EPFO, with its own validation. EPS "
+    "wages stay at the ceiling for every member, elected or not.",
     "Contribution on an amount the employer picks between the ceiling and "
     "actual wages. The election here is all or nothing: the whole PF wage.",
     "Whether the portal asks for an officer's allowance or any document for "

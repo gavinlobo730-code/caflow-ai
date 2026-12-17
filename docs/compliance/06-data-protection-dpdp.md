@@ -432,7 +432,7 @@ that end on three different days:
 | Duty | Measured from | Released |
 |---|---|---|
 | Companies Act s. 128(5) | the eight FYs immediately preceding | **31-03-2029** |
-| Income-tax Rule 6F(5) | six years from the end of the **assessment** year | **31-03-2028** |
+| Income-tax r. 46(9) of the 2026 Rules (r. 6F(5) of the 1962 Rules before tax year 2026-27) | seven tax years from the end of the tax year; six years from the end of the **assessment** year (the same day) | **31-03-2028** |
 | CGST s. 36 | 72 months from the **annual-return due date** | **31-12-2027** |
 
 **GST is the trap.** Seventy-two months runs from the GSTR-9 due date
@@ -449,12 +449,12 @@ when the last duty lapses.
 
 | Category | Holds | Duties | Whose duty |
 |---|---|---|---|
-| **books_of_account** | a proprietor's or partner's name, PAN and bank details on the documents making up the ledger | Companies Act s. 128(5); IT Rule 6F(5); CGST s. 36 | client |
+| **books_of_account** | a proprietor's or partner's name, PAN and bank details on the documents making up the ledger | Companies Act s. 128(5); IT r. 46(9) (r. 6F(5) before 2026-27); CGST s. 36 | client |
 | **gst_returns** | GSTIN, and a proprietor's PAN within it | CGST s. 36; Companies Act s. 128(5) | client |
-| **payroll** | PAN, UAN, ESIC number, date of birth, bank account, salary, Form 12BB — **the highest-exposure personal data in the product** | IT Rule 6F(5); Companies Act s. 128(5); **EPF ⚠**; **ESI ⚠** | client (as employer) |
-| **tds_records** | the deductee's PAN and amounts against it | IT Rule 6F(5); Companies Act s. 128(5) | client |
-| **income_tax_records** | an individual assessee's whole return | IT Rule 6F(5) | client |
-| **bank_data** | the client's account number and IFSC, and — in every narration — the name, UPI handle or reference of the **counterparty**, who is usually a stranger to the engagement | Companies Act s. 128(5); IT Rule 6F(5); CGST s. 36 | client |
+| **payroll** | PAN, UAN, ESIC number, date of birth, bank account, salary, Form 12BB — **the highest-exposure personal data in the product** | IT r. 46(9) (r. 6F(5) before 2026-27); Companies Act s. 128(5); **EPF ⚠**; **ESI ⚠** | client (as employer) |
+| **tds_records** | the deductee's PAN and amounts against it | IT r. 46(9) (r. 6F(5) before 2026-27); Companies Act s. 128(5) | client |
+| **income_tax_records** | an individual assessee's whole return | IT r. 46(9) (r. 6F(5) before 2026-27) | client |
+| **bank_data** | the client's account number and IFSC, and — in every narration — the name, UPI handle or reference of the **counterparty**, who is usually a stranger to the engagement | Companies Act s. 128(5); IT r. 46(9) (r. 6F(5) before 2026-27); CGST s. 36 | client |
 | **client_onboarding** | PAN, GSTIN, identity documents, engagement record | PMLA s. 12 — 5 years | **firm** |
 | **access_logs** | who read or changed what, and when | DPDP r. 6 — ≥ 1 year, a **floor** not a ceiling | **platform** |
 | **support_correspondence** | whatever a person wrote to the firm | none identified | — |
@@ -874,13 +874,14 @@ category with no written position.
 |---|---|
 | **Companies Act s. 128(5)** | **expressly.** The subsection requires the books *"together with the **vouchers relevant to any entry** in such books of account"* kept for eight financial years, and s. 2(12) defines "books and papers" to include vouchers, writings and documents in electronic form. A statement is the voucher for every receipt and payment posted off it. |
 | **CGST s. 36** | as the "other records" a registered person keeps under s. 35(1), with the "relevant documents" of Rule 56. |
-| **IT Rule 6F(5)** | **weakest of the three.** r. 6F(2) enumerates the cash book, journal, ledger and original bills and receipts, and **does not name a bank statement.** |
+| **IT r. 46(9) (2026 Rules); r. 6F(5) (1962 Rules) before tax year 2026-27** | **weakest of the three.** r. 6F binds only the professions its sub-rule (1) lists, and r. 6F(2) enumerates the cash book, journal, ledger and original bills and receipts and **does not name a bank statement.** From tax year 2026-27 r. 46(9) keeps the books and documents of r. 46(1), which every person keeping books under s. 62(1)(b) of the 2025 Act maintains (read 15-12-2026, POST-A-730). |
 
-Rule 6F is listed anyway because the statement supports entries that *are*
-enumerated, and because **it changes no outcome**: the Companies Act period is
-the longest of the three, so it is the one the decision returns. If it were ever
-the only rule over this category it would need reading properly first, and the
-module docstring says so.
+The income-tax rule is listed anyway because the statement supports entries
+that *are* enumerated, and because **it changes no outcome**: the Companies Act
+period is the longest of the three, so it is the one the decision returns. For a
+client outside 6F(1)'s professions no income-tax rule set a period before tax
+year 2026-27, and the date held is at most a quarter beyond the GST one, the safe
+direction for erasure.
 
 ### What was built
 

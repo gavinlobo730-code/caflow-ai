@@ -40,7 +40,7 @@ For FY 2020-21, the same books are held under three duties that end on three
 different days:
 
     Companies Act s. 128(5)   eight FYs preceding      31-03-2029
-    Income-tax Rule 6F(5)     6 yrs from AY end        31-03-2028
+    Income-tax r. 46(9)/6F(5) 6 yrs from AY end        31-03-2028
     CGST s. 36                72 mths from GSTR-9 due  31-12-2027
 
 The GST one is the trap: 72 months runs from the DUE DATE OF THE ANNUAL RETURN
@@ -107,13 +107,16 @@ same words:
     and payment posted off it.
   * CGST s. 36 reaches it as the "other records" a registered person keeps under
     s. 35(1) with the "relevant documents" of Rule 56.
-  * Income-tax Rule 6F(5) is the WEAKEST of the three here: r. 6F(2) enumerates
-    the cash book, journal, ledger and original bills and receipts, and does not
-    name a bank statement. It is listed because the statement is the support for
-    entries that are enumerated, and because it changes no outcome — the
-    Companies Act period is the longest of the three, so it is the one the
-    decision returns. If it were the only rule, it would need reading properly
-    before being relied on.
+  * The income-tax rule is the WEAKEST of the three here. Before tax year
+    2026-27 it is Rule 6F of the 1962 Rules, which reaches only the professions
+    6F(1) lists, and whose 6F(2) enumerates the cash book, journal, ledger and
+    original bills and receipts without naming a bank statement. From tax year
+    2026-27 it is r. 46(9) of the Income-tax Rules 2026, over the books and
+    documents of r. 46(1), which every person keeping books under s. 62(1)(b) of
+    the 2025 Act keeps (read 15-12-2026, POST-A-730). It is listed because the
+    statement is the support for entries that are enumerated, and because it
+    changes no outcome: the Companies Act period is the longest of the three, so
+    it is the one the decision returns.
 
 What is NOT in this category is `bank_matching_rules` and
 `bank_statement_column_mappings`. They are the firm's own configuration, not a
@@ -155,8 +158,10 @@ DUTY_CLIENT = "client"      # the accounting entity whose books these are
 DUTY_FIRM = "firm"          # the CA firm, in its own right
 DUTY_PLATFORM = "platform"  # PracticeSync
 
-#: Confidence in the period, on the docs/compliance/00 scale. Nothing here is
-#: "primary": no source could be fetched directly from this environment.
+#: Confidence in the period, on the docs/compliance/00 scale. "primary" only
+#: where the provision's own text is stored under docs/compliance/sources and
+#: named in the rule's `sources`; a test holds every such path to a real file.
+PRIMARY = "primary"             # read from the stored primary text named in `sources`
 CORROBORATED = "corroborated"   # several independent sources agree on the number
 SECONDARY = "secondary"         # one commentary source, uncontradicted
 NOT_ESTABLISHED = "not-established"  # the duty is real; the period is not written here
@@ -211,6 +216,9 @@ class Rule:
     period_words: str       # how the statute itself puts it
     confidence: str
     note: str = ""
+    #: The stored primary texts the period was read from, as repository paths.
+    #: Required for `PRIMARY` and empty otherwise.
+    sources: tuple[str, ...] = ()
 
     @property
     def period_established(self) -> bool:
@@ -272,17 +280,31 @@ _RULES: tuple[Rule, ...] = (
     ),
     Rule(
         key="income_tax_books",
-        statute="Income-tax Rules 1962",
-        provision="r. 6F(5)",
+        statute="Income-tax Rules 2026 and 1962",
+        provision="r. 46(9) (2026 Rules); r. 6F(5) (1962 Rules) before tax year 2026-27",
         duty_holder=DUTY_CLIENT,
         anchor=Anchor.ASSESSMENT_YEAR_END,
         years=6,
-        period_words="six years from the end of the relevant assessment year",
-        confidence=CORROBORATED,
-        note=("Where an assessment is reopened under s. 147 within the s. 149 "
-              "window, the books kept at the time of reopening must be held "
-              "until that assessment is complete. Not modelled: it depends on a "
-              "notice this product does not hold."),
+        period_words=("seven tax years from the end of the relevant tax year "
+                      "(r. 46(9)), and before that six years from the end of "
+                      "the relevant assessment year (r. 6F(5)): the same last day"),
+        confidence=PRIMARY,
+        sources=(
+            "docs/compliance/sources/income-tax/income-tax-rules-2026-pages-001-100.txt",
+            "docs/compliance/sources/income-tax/income-tax-rules-1962-part-1.txt",
+        ),
+        note=("Before tax year 2026-27, Rule 6F of the 1962 Rules binds only the "
+              "professions its sub-rule (1) lists (legal, medical, engineering, "
+              "architecture, accountancy, technical consultancy, interior "
+              "decoration, authorised representative, film artist). For any other "
+              "client no income-tax rule set a period for those years, and this "
+              "date holds the books at most a quarter beyond the GST date, which "
+              "is the safe direction for erasure. From tax year 2026-27, r. 46(9) "
+              "reaches every person keeping books under s. 62(1)(b) of the "
+              "Income-tax Act 2025. Where an assessment is reopened (r. 46(10); "
+              "the proviso to r. 6F(5)), the books kept at the reopening are held "
+              "until it is complete. Not modelled: it depends on a notice this "
+              "product does not hold."),
     ),
     Rule(
         key="gst_records",
@@ -293,11 +315,19 @@ _RULES: tuple[Rule, ...] = (
         years=6,
         period_words=("seventy-two months from the due date of furnishing the "
                       "annual return for the year"),
-        confidence=CORROBORATED,
+        confidence=PRIMARY,
+        sources=(
+            "docs/compliance/sources/gst-acts/cgst-act-2017-consolidated-to-2022-09-28.txt",
+            "docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt",
+        ),
         note=("Where an appeal, revision or investigation is pending, one year "
               "after its final disposal or the seventy-two months, WHICHEVER IS "
               "LATER. Not modelled: this product does not know about a pending "
-              "appeal."),
+              "appeal. The due date is the 31 December Rule 80(1) sets for the "
+              "annual return; a client that Notification 15/2025-Central Tax "
+              "exempts from filing it (turnover up to Rs 2 crore, from FY "
+              "2024-25) still has that date counted, because s. 36 names no "
+              "other and the Act does not say what replaces it."),
     ),
     Rule(
         key="pmla_kyc",
@@ -690,6 +720,7 @@ def position() -> list[dict]:
                     "period": RULES[k].period_words,
                     "period_established": RULES[k].period_established,
                     "confidence": RULES[k].confidence,
+                    "sources": list(RULES[k].sources),
                     "note": RULES[k].note,
                 }
                 for k in category.rules
