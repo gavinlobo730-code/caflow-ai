@@ -1,13 +1,13 @@
-"""Two more doors that read payroll under the caller's own sign-in, held to the same rule (migration 485).
+"""A door that read payroll under the caller's own sign-in, held to the same rule (migration 485).
 
 Migration 485 shows payroll rows to a person only when they hold `payroll:read`, and shows everyone else NOTHING and no
 error. A door that reads payroll for such a person must refuse or say it could not look; it must never report an
 empty answer as a true one.
 
-  * THE FILING WALK-THROUGHS. `/api/filing-demo/capabilities` offers a flow and `/preview` builds it only for a person
-    who may read the flow's module, judged by `can_user` (the per-person grid) and not by the role alone: a Manager a
-    Partner has blocked from payroll is refused the PF and ESI walk-throughs in the same words as an Executive, instead
-    of meeting "run not found".
+  * THE FILING WALK-THROUGHS were the second door here: the PF and ESI ones read payroll. They were retired on
+    17-12-2026 (POST-A-476), and the rule they were held to (a walk-through is offered and built only for a person the
+    per-person grid lets read its module) is held for the GST and income-tax walk-throughs in
+    test_filing_demo_framework.py.
   * THE BANK-ACCOUNT DELETE CHECK. It asks whether a payroll run was paid from the account. Read through the caller's
     sign-in, an Executive would get an empty answer and the account would be offered for deletion although it paid
     payroll. The one fact is read through the service client, scoped to the firm.
@@ -18,10 +18,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import routers.banking as rb
-import routers.filing_demo as rfd
 from core.auth import get_current_user
 from main import app
-from services import filing_demo
 from tests.e2e_harness import FakeDB
 
 FIRM = "FIRM-A"
@@ -38,45 +36,6 @@ def _as(role: str, overrides=None):
 def _clean():
     yield
     app.dependency_overrides.pop(get_current_user, None)
-
-
-@pytest.fixture
-def flows(monkeypatch):
-    """The payroll walk-throughs replaced by a recorder: what is under test is who is let in, not the script."""
-    built: list[str] = []
-    for name in ("pf", "esi"):
-        monkeypatch.setitem(filing_demo.FLOWS, name,
-                            (lambda *a, _n=name, **k: built.append(_n) or {"stages": [], "flow": _n}, "payroll"))
-    monkeypatch.setattr(rfd, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
-    return built
-
-
-def _preview(flow: str):
-    return client.post(f"/api/filing-demo/{flow}/preview", json={"client_id": CLIENT, "ref": {"run_id": "R1"}}).json()
-
-
-def test_a_manager_is_offered_and_built_the_payroll_walk_throughs(flows):
-    _as("Manager")
-    assert {"pf", "esi"} <= set(client.get("/api/filing-demo/capabilities").json()["data"]["flows"])
-    assert _preview("pf")["success"] is True and flows == ["pf"]
-
-
-def test_an_executive_is_neither_offered_nor_built_them(flows):
-    _as("Executive")
-    assert not {"pf", "esi"} & set(client.get("/api/filing-demo/capabilities").json()["data"]["flows"])
-    body = _preview("pf")
-    assert body["success"] is False and "do not have access" in body["error"] and flows == []
-
-
-def test_the_per_person_grid_decides_not_the_role_alone(flows):
-    """A Manager blocked from payroll:read is refused; an Executive granted it is let in (can_user, not can)."""
-    _as("Manager", {"payroll:read": False})
-    assert "pf" not in client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
-    assert _preview("esi")["success"] is False and flows == []
-    _as("Executive", {"payroll:read": True})
-    assert "pf" in client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
-    assert _preview("pf")["success"] is True and flows == ["pf"]
 
 
 # ── the bank-account delete check ────────────────────────────────────────────

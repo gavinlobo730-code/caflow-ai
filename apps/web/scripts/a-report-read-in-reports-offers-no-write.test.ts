@@ -38,12 +38,13 @@ test("Reports draws TDS, the 26AS reconciliation and the saved computations read
   assert.match(read("components/reports/ReadOnlyHere.tsx"), /<ReadOnlyView\.Provider value=\{true\}>\{children\}<\/ReadOnlyView\.Provider>/);
 });
 
-test("a write the batch found ungated asks what its route asks, and a read-only TDS offers no demo filing", () => {
+test("a write the batch found ungated asks what its route asks, and the TDS screen offers no demo filing at all", () => {
   const recon = read("components/tax/Form26ASRecon.tsx");
   assert.match(recon, /const mayCompute = usePermissions\(\)\.can\("income_tax", "compute"\);/);
   assert.match(recon, /\{mayCompute && <div className="flex gap-3">/, "Upload and Run Reconciliation are drawn without their gate");
   const tds = read("components/tds/TdsWorkspace.tsx");
-  assert.match(tds, /r\.status === "ca_approved" && demoFlows\.includes\("tds"\) && !readOnly &&/);
+  // The TDS walk-through was retired on 16-12-2026 (POST-A-476): no software can file a TDS statement, so no view offers one, read only or not.
+  assert.doesNotMatch(tds, /FilingDemoWizard|demoFlows|fetchFilingDemoCapabilities/, "the TDS screen still offers a filing walk-through");
   assert.match(tds, /const permissionsRead = permissionsResolved && !readOnly;/, "a read-only view would say a button is held back");
 });
 

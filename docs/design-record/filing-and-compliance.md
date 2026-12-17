@@ -25,10 +25,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   and names what grants it. **The wizard carries no roadmap voice of its own** (COMING-016/017,
   9-10-2026): where software may transmit it renders the served `posture.roadmap`,
   where it may not it says only that no public API lets software transmit, and the
-  PF ECR and ESI walk-throughs say the file IS produced today from a finalised run
+  PF ECR and ESI walk-throughs said the file IS produced today from a finalised run
   (`build_ecr`, `build_esic_return`) with the upload, verification and payment left
-  to whoever holds the login; a guard fails the product's own future tense
-  ("PracticeSync will") in a flow whose file is built.
+  to whoever holds the login. Those two, with the TDS and MCA ones, were retired on
+  17-12-2026 (POST-A-476, the owner's decision of 16-12-2026): where no route exists
+  no simulation is shown, and the walk-throughs left are GSTR-1, 3B and 9 and the ITR.
 
 ## From CLAUDE.md section: Not built yet — known, deliberate, and not to be quietly started
 

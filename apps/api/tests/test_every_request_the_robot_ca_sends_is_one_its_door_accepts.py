@@ -113,6 +113,12 @@ class _Product:
                 out.append({"id": f"ob-AT-{due}", "obligation_type": "ADVANCE_TAX", "status": "Not Started",
                             "period_start": due, "due_date": due})
             want = (params or {}).get("compliance_type")
+            if want == "Payroll":
+                # The PF deposit deadlines, due on the fifteenth of the month after the wage month.
+                return {"obligations": [{"id": f"ob-EPF-{m}", "obligation_type": "EPF_DEPOSIT", "status": "Not Started",
+                                         "period_start": f"{y}-{m:02d}-01",
+                                         "due_date": f"{y + (m == 12)}-{m % 12 + 1:02d}-15"}
+                                        for y, m in ((2025, 10), (2025, 11), (2025, 12), (2026, 1))]}
             if want == "Income Tax":
                 return {"obligations": [o for o in out if o["obligation_type"] == "ADVANCE_TAX"]}
             return {"obligations": [o for o in out if want != "TDS" or o["obligation_type"].startswith("TDS")]}
@@ -288,10 +294,12 @@ def test_every_write_is_to_its_own_company(night):
         # The firm's own records, and a computation that writes nothing and takes no client (the advance-tax schedule).
         if path in ("/api/clients", "/api/firm-hsn-library/", "/api/income-tax/advance-tax/compute"):
             continue
-        named = body.get("client_id") or (re.search(r"client_id=([^&]+)", path) or [None, None])[1]
+        named = (body.get("client_id") or (re.search(r"client_id=([^&]+)", path) or [None, None])[1]
+                 or (re.search(r"^/api/payroll/clients/([^/]+)/", path) or [None, None])[1])
         if named is not None and named != own:
             elsewhere.append(f"{method} {path}")
-        if named is None and not re.search(r"/(issue|receive|post|match-multi|reconcile|complete|finalize|disburse|link-payment)$", path) \
+        # A record of a run, a filing or a deadline the robot read from its own company names that record, not the client.
+        if named is None and not re.search(r"/(issue|receive|post|match-multi|reconcile|complete|finalize|disburse|link-payment|ecr/filed|mark-filed)$", path) \
                 and "/api/banking/transactions/" not in path and not re.search(r"/api/(gst-workspace/gstr(1|3b)|tds-workspace/returns)/[^/]+/status$", path):
             elsewhere.append(f"{method} {path} names no client")
     assert not elsewhere, elsewhere[:10]
@@ -371,8 +379,25 @@ def test_each_months_payroll_interest_deposits_and_returns_are_done_in_their_ord
     assert pays == ["2025-11-01", "2025-12-01", "2026-01-01", "2026-02-02"], "the first working day: 1 February 2026 is a Sunday"
     challan_days = sorted({b["challan_date"] for m, path, b in product.writes if path == "/api/tds-workspace/challans"})
     assert challan_days == ["2025-11-07", "2025-12-06", "2026-01-07"], "the seventh, or the working day before a Sunday"
-    tds_records = [b["filed_date"] for m, path, b in product.writes if path == "/api/filing-demo/tds/record"]
-    assert tds_records == ["2026-01-31", "2026-01-31"]
+    # The statements, the PF returns and the ESI payments are recorded through each module's own door, under the
+    # SIM-NOT-FILED reference: their walk-throughs were retired on 17-12-2026 (POST-A-476), and no path reaches them.
+    filed = [b for m, path, b in product.writes
+             if m == "PATCH" and path.startswith("/api/tds-workspace/returns/") and b.get("status") == "filed"]
+    assert [b["filing_date"] for b in filed] == ["2026-01-31", "2026-01-31"]
+    assert all(b["prn"].startswith("SIM-NOT-FILED-TDS-") and b["ca_approved"] is True for b in filed)
+    ecr = [(path, b) for m, path, b in product.writes if path.endswith("/ecr/filed")]
+    assert [b["submitted_on"] for _, b in ecr] == ["2025-11-15", "2025-12-15", "2026-01-15"]
+    assert all(b["return_file_id"].startswith("SIM-NOT-FILED-PF-") and b["status"] == "approved" for _, b in ecr)
+    closed = [(path, b) for m, path, b in product.writes if path.endswith("/mark-filed")]
+    assert [path for path, _ in closed] == [f"/api/compliance/obligations/ob-EPF-{m}/mark-filed" for m in (10, 11, 12)], \
+        "each month's PF deposit deadline is closed, by the calendar's own mark-filed, once"
+    assert [b["acknowledgement_no"] for _, b in closed] == [b["return_file_id"] for _, b in ecr]
+    esi = [b for m, path, b in product.writes if path.endswith("/remittances")]
+    assert [(b["scheme"], b["wage_month"], b["paid_on"]) for b in esi] == [
+        ("esic", "2025-10", "2025-11-15"), ("esic", "2025-11", "2025-12-15"), ("esic", "2025-12", "2026-01-15")]
+    assert all(b["challan_number"].startswith("SIM-NOT-FILED-ESI-") and b["submitted_on"] == b["paid_on"] for b in esi)
+    assert not any(path.startswith(("/api/filing-demo/tds", "/api/filing-demo/pf", "/api/filing-demo/esi"))
+                   for m, path, b in product.writes)
 
 
 def test_a_salary_line_is_tied_to_payrolls_own_payment_and_a_deposit_is_posted_to_its_liability(night):
@@ -527,8 +552,14 @@ def test_the_agm_dates_the_forms_and_each_is_walked_through_and_recorded_on_its_
     assert agm == [{"last_agm_date": days["agm"].isoformat()}]
     made = {b["form_type"]: b["due_date"] for m, p, b in product.writes if p == "/api/mca-workspace/filings"}
     assert made == {"ADT-1": "2026-10-10", "AOC-4": "2026-10-25", "MGT-7": "2026-11-24"}
-    recorded = [b["filed_date"] for m, p, b in product.writes if p == "/api/filing-demo/mca/record"]
-    assert recorded == [days["ADT-1"].isoformat(), days["AOC-4"].isoformat(), days["MGT-7"].isoformat()]
+    # Recorded through the MCA tracker's own completion, under the SIM-NOT-FILED reference: the MCA walk-through was retired on
+    # 17-12-2026 (POST-A-476), and no path reaches it.
+    completed = [b for m, p, b in product.writes if m == "PUT" and p.startswith("/api/mca-workspace/filings/")
+                 and p.endswith("/complete")]
+    assert [b["filing_date"] for b in completed] == [days["ADT-1"].isoformat(), days["AOC-4"].isoformat(),
+                                                     days["MGT-7"].isoformat()]
+    assert all(b["status"] == "filed" and b["srn"].startswith("SIM-NOT-FILED-MCA-") for b in completed)
+    assert not any(p.startswith("/api/filing-demo/mca") for m, p, b in product.writes)
 
 
 def test_the_self_assessment_tax_is_the_balance_and_the_return_is_recorded_after_its_reviews(year):
@@ -566,3 +597,14 @@ def test_every_account_the_robot_makes_asks_for_a_free_code():
     for f in root.glob("*.py"):
         for m in re.finditer(r'"code":\s*([^,}]+)', f.read_text(encoding="utf-8")):
             assert m.group(1).startswith("free_account_code("), f"{f.name}: an account code is not asked of the firm's chart"
+
+
+def test_the_robots_filing_reference_is_the_walk_throughs_own():
+    """The robot records the retired flows' filings under the walk-through's honest reference (POST-A-476), written out in its own
+    module because the nightly job may not import the app. The two must be one spelling, or a recorded filing would read differently
+    from one the walk-through records."""
+    from scripts.robot_ca.reference import honest_reference as robots
+    from services.filing_demo.common import honest_reference as servers
+    for flow, seed in [("tds", "1a2b3c4d5e6f"), ("pf", "run-0001-abcdef"), ("esi", "x"), ("mca", "00000000-1111"), ("gstr1", "abc")]:
+        assert robots(flow, seed) == servers(flow, seed)
+    assert robots("tds", "1a2b3c4d5e6f").startswith("SIM-NOT-FILED-TDS-")

@@ -54,6 +54,10 @@ def test_a_statement_with_deductees_is_saved_approved_and_recorded():
     paths = [c[1] for c in p.api.calls]
     assert "/api/tds-workspace/returns" in paths and any(x.endswith("/status") for x in paths)
     assert p.done["tds_statements"] == 1
-    # The statement is recorded, and only then are its quarter's certificates read and recorded (POST-A-691).
-    recorded = paths.index("/api/filing-demo/tds/record")
+    # The statement is recorded as filed through its own status (the TDS walk-through that recorded it was retired on
+    # 17-12-2026, POST-A-476), and only then are its quarter's certificates read and recorded (POST-A-691).
+    statuses = [i for i, c in enumerate(p.api.calls) if c[0] == "PATCH" and c[1].endswith("/status")]
+    recorded = statuses[-1]
+    assert len(statuses) == 2, "approved, then recorded as filed"
     assert paths[recorded + 1:] == ["/api/tds-workspace/deductions", "/api/tds-workspace/certificates"]
+    assert not any("filing-demo" in x for x in paths)

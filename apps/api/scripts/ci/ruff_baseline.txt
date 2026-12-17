@@ -90,7 +90,6 @@ services/bank_exception_service.py :: C901 :: _matched_documents :: 18
 services/bank_posting_service.py :: C901 :: BankPostingService._plan :: 18
 services/bank_posting_service.py :: C901 :: BankPostingService.match_and_settle_multi :: 18
 services/bank_reconciliation_pdf_service.py :: PLR0915 :: build_reconciliation_pdf :: 79
-services/filing_demo/mca.py :: C901 :: build :: 16
 services/intelligence_service.py :: C901 :: compute_compliance_risk :: 17
 services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 35
 services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 137

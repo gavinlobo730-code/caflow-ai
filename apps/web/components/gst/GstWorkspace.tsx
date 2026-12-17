@@ -778,7 +778,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                   {r.status === "ca_approved" && !readOnly && demoFlows.includes("gstr1") && (
                     <button onClick={() => setDemo({ id: r.id as string })}
                       className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                      File (demo)
+                      Walk through the portal (demo)
                     </button>
                   )}
                   {/* The real thing: the CA filed on gst.gov.in and records
@@ -1525,7 +1525,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   {r.status === "ca_approved" && !readOnly && demoFlows.includes("gstr3b") && (
                     <button onClick={() => setDemo({ id: r.id as string })}
                       className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                      File (demo)
+                      Walk through the portal (demo)
                     </button>
                   )}
                   {/* The real thing. The CA files on gst.gov.in and records the

@@ -152,7 +152,7 @@ class Books:
                     raise SystemExit("robot: the product did not keep the company's incorporation date; stopping")
 
     def _board(self, cid: str) -> None:
-        """The company's directors, each once, by DIN (the MCA forms are signed by one, and the walk-through asks for them)."""
+        """The company's directors, each once, by DIN (the MCA forms are signed by one)."""
         self.api.doing = "recording the company's directors"
         companies = rows(self.api.get("/api/mca-workspace/companies", {"client_id": cid}), "companies")
         held = {str(d.get("din")) for d in rows(self.api.get("/api/mca-workspace/directors", {"client_id": cid}), "directors")}

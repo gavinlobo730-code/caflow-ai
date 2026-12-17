@@ -137,7 +137,7 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
           {!readOnly && demoFlows.includes("gstr9") && (
             <button onClick={() => setDemo({ id: draft.id as string })}
               className="text-xs px-3 py-1.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-              File (demo)
+              Walk through the portal (demo)
             </button>
           )}
         </div>

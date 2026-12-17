@@ -7,17 +7,14 @@ THE FAULT THIS ANSWERS
     `payroll:read` (Manager and above, or a per-person grant), so an Executive who may compute TDS but not read
     payroll would not have been refused: they would have been handed a statement built from NO rows, with the
     reconciliation line saying no tax had been withheld. An empty answer worded as a true one. The route now needs
-    both permissions, and the 24Q filing walk-through, which can compute the same figures when a saved return has
-    none, is told whether the caller may read payroll and says so instead of showing an empty quarter.
+    both permissions. (The 24Q filing walk-through, which could compute the same figures and was told whether the
+    caller may read payroll, was retired on 17-12-2026 with the other TDS walk-throughs, POST-A-476.)
 
 WHAT IS ASSERTED
     * an Executive is refused (403, naming payroll) and the build is never started;
     * a Manager is let through and the build runs;
     * the permission is the PER-PERSON one: an Executive granted `payroll:read` is let through, a Manager refused
-      it is not (the grid the database also asks);
-    * the 24Q walk-through for a caller who may not read payroll does not run the from-books fallback and says
-      why; the same walk-through for a caller who may does run it (the negative control); a 26Q walk-through
-      does not care, because 26Q is built from purchase bills.
+      it is not (the grid the database also asks).
 """
 from __future__ import annotations
 
@@ -30,8 +27,6 @@ import routers.tds as rt
 from core.auth import get_current_user
 from main import app
 from services import tds_return_service
-from services.filing_demo import tds_return
-from tests.e2e_harness import FakeDB
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
@@ -86,58 +81,3 @@ def test_the_permission_is_the_per_person_one(built):
     _as("Manager", {"payroll:read": False})
     assert client.post("/api/tds/24q/from-books", json=BODY).status_code == 403
     assert len(built) == 1
-
-
-# ── the walk-through ─────────────────────────────────────────────────────────
-
-def _db(form: str) -> FakeDB:
-    db = FakeDB()
-    db.seed("tds_returns", {
-        "id": "T1", "firm_id": FIRM, "client_id": CLIENT, "return_type": form,
-        "financial_year": "2025-26", "quarter": "Q2", "status": "ca_approved",
-        "total_deductions_paise": 0, "total_deposits_paise": 0, "deductee_count": 0})
-    return db
-
-
-def _summary_note(out: dict) -> str:
-    return next(s for s in out["stages"] if s["kind"] == "summary")["note"]
-
-
-@pytest.fixture
-def fallback(monkeypatch):
-    calls: list[str] = []
-
-    def _books(name):
-        def _f(*a, **k):
-            calls.append(name)
-            return {"total_tds_deducted_paise": 7_00_000, "total_tds_deposited_paise": 7_00_000,
-                    "deductee_count": 3}
-        return _f
-
-    monkeypatch.setattr(tds_return_service, "tds_24q_from_books", _books("24Q"))
-    monkeypatch.setattr(tds_return_service, "tds_26q_from_books", _books("26Q"))
-    return calls
-
-
-def test_a_24q_walk_through_without_payroll_access_does_not_compute_and_says_so(fallback):
-    out = tds_return.build(_db("24Q"), FIRM, CLIENT, {"return_id": "T1"}, payroll_readable=False)
-    assert fallback == []
-    note = _summary_note(out)
-    assert "needs access to payroll" in note and "not computed" in note
-    assert "zeros are real" not in note, "an unknown must not be worded as a true nil"
-    figures = {f["label"]: f for f in next(s for s in out["stages"] if s["kind"] == "summary")["figures"]}
-    for label in ("TDS deducted", "TDS deposited", "Deductees"):
-        assert figures[label] == {"label": label, "text": "Not computed"}, (
-            f"{label} is shown as a value although nobody computed it: {figures[label]}")
-
-
-def test_the_same_walk_through_with_payroll_access_computes_the_quarter(fallback):
-    """The negative control: the refusal above is the access, not an accident of the fixture."""
-    out = tds_return.build(_db("24Q"), FIRM, CLIENT, {"return_id": "T1"}, payroll_readable=True)
-    assert fallback == ["24Q"]
-    assert "computed from the posted books" in _summary_note(out)
-
-
-def test_a_26q_walk_through_does_not_care(fallback):
-    tds_return.build(_db("26Q"), FIRM, CLIENT, {"return_id": "T1"}, payroll_readable=False)
-    assert fallback == ["26Q"]

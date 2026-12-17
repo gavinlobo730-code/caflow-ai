@@ -9,8 +9,10 @@ ON DAYS A CA WOULD CHOOSE, FROM THE PRODUCT'S OWN FIGURES. For a year that ended
             for it posted as a year-end adjustment dated 31 March, the statements, and the engagement taken through review and
             approval to locked, which closes the year;
   25 Sep    the AGM, recorded on the company (POST-A-664), which dates its AOC-4 and MGT-7;
-  ADT-1 on 5 October, AOC-4 on 20 October and MGT-7 on 20 November, each created, walked through and recorded (POST-A-649),
-            with the due dates the product's own MCA calendar gives for the AGM;
+  ADT-1 on 5 October, AOC-4 on 20 October and MGT-7 on 20 November, each created and recorded as filed through the MCA
+            tracker's own completion, under the SIM-NOT-FILED reference (the MCA walk-through that recorded them was retired on
+            17-12-2026, POST-A-476: no software can file an MCA form), with the due dates the product's own MCA calendar gives
+            for the AGM;
   12 Oct    the self-assessment tax: the engine's tax less the advance tax paid, by challan, recorded and posted from the bank;
   15 Oct    the return of income (ITR-6): the computation saved and marked reviewed, the return created, taken through its
             reviews, walked through and recorded.
@@ -28,6 +30,7 @@ from datetime import date
 from scripts.robot_ca import company as co
 from scripts.robot_ca.api import free_account_code, id_of, rows
 from scripts.robot_ca.payroll import BSR_CODE, challan_serial, on_or_before
+from scripts.robot_ca.reference import honest_reference
 from scripts.robot_ca.tax import fy_of
 
 CURRENT_TAX = "Current Tax"
@@ -235,11 +238,9 @@ class YearEnd:
         fid = str(filing["id"])
         if filing.get("status") != "in_progress":
             self.api.patch(f"/api/mca-workspace/filings/{fid}/status", {"status": "in_progress"})
-        ref = {"client_id": self.client, "ref": {"filing_id": fid}}
-        self.api.doing = f"walking the {form} through the MCA portal's steps"
-        self.api.post("/api/filing-demo/mca/preview", ref)
-        self.api.doing = f"recording the {form} as filed (a simulation) on {d}"
-        self.api.post("/api/filing-demo/mca/record", {**ref, "filed_date": d.isoformat()})
+        self.api.doing = f"recording the {form} as filed (nothing is sent to the MCA portal) on {d}"
+        self.api.put(f"/api/mca-workspace/filings/{fid}/complete", {
+            "status": "filed", "ca_approved": True, "srn": honest_reference("mca", fid), "filing_date": d.isoformat()})
         self.done["mca_forms"] += 1
 
     # ── the tax and the return ────────────────────────────────────────────────────────────────────────────────────────────

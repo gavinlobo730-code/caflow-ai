@@ -361,10 +361,11 @@ function DeadlinesContent() {
   // off left this button simulating filings and persisting demo references.
   //
   // The capability is not lost. The shared framework (services/filing_demo/ +
-  // components/FilingDemoWizard) offers it on the five screens where the return
-  // actually lives — GST, TDS, MCA, payroll and tax filing — each gated on
-  // fetchFilingDemoCapabilities, portal-faithful, and honest about what it did
-  // not do. A deadline row is not a return, so there is nothing here for the
+  // components/FilingDemoWizard) offers it on the screens where the return
+  // actually lives — GST and tax filing, the returns software could file (the
+  // TDS, MCA and payroll ones were retired on 17-12-2026, POST-A-476) — each
+  // gated on fetchFilingDemoCapabilities, portal-faithful, and honest about
+  // what it did not do. A deadline row is not a return, so there is nothing here for the
   // wizard to walk through; the CA opens the client and demos it there.
   //
   // Do not add one back. Two demos of one filing drift, and each needs its own

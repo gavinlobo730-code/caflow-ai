@@ -20,7 +20,6 @@
 import assert from "node:assert/strict";
 import { until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
-import { CLIENT_ROW, FAKE_USERS_ROW } from "../fixtures.mjs";
 
 export const group = "import-and-walkthrough-dialogs";
 
@@ -52,10 +51,25 @@ async function atVendors(env, bulk) {
   return opener;
 }
 
-const filing = (id, form, status) => ({
-  id, firm_id: FAKE_USERS_ROW.firm_id, client_id: CLIENT_ROW.id, client_name: "Acme Traders", company_cin: "U12345MH2020PTC123456",
-  form_type: form, period: "FY 2024-25", due_date: "2025-10-30", filed_date: null, srn: null, status, notes: null,
-});
+// The walk-through is opened on an approved GSTR-1 on a client's GST screen: since 17-12-2026 there is one only for a return software
+// could file (POST-A-476), and the MCA filing it used to be opened on has none.
+const GSTIN = "27AAACA1111A1Z1";
+async function atAnApprovedGstr1(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "write", "approve", "compute"] } }) });
+  stub.route({ method: "GET", re: /api\/gst-workspace\/returns\?/, reply: () => ok({
+    gstr1: [{ id: "g1-appr", gstin: GSTIN, period: "082026", status: "ca_approved", arn: null, total_taxable_paise: 1000000 }], gstr3b: [] }) });
+  stub.route({ method: "GET", re: /client-gst-registrations\/kinds$/, reply: () => ok({
+    registration_types: [{ value: "regular", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, other_return_form: null }],
+    composition_categories: [], filing_frequencies: ["monthly", "quarterly"], composition_rates_verified: false }) });
+  stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([
+    { id: null, gstin: GSTIN, state_code: "27", registration_type: "regular", filing_frequency: "monthly", is_primary: true, trade_name: null,
+      effective_from: null, effective_to: null, label: "Maharashtra (primary)", files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false }]) });
+  stub.route({ method: "GET", re: /filing-demo\/capabilities$/, reply: () => ok({ enabled: true, flows: ["gstr1"] }) });
+  stub.route({ method: "POST", re: /filing-demo\/gstr1\/preview$/, ...refuse("This specimen is not part of the drive.", 422) });
+  await page.goto(env.at("/compliance/gst/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "GSTR-1", exact: true }).click();
+}
 
 export const scenarios = [
   {
@@ -107,17 +121,13 @@ export const scenarios = [
   },
   {
     id: "the-filing-walk-through-is-a-named-dialog-whose-banner-and-footer-stay-on-its-edges",
-    title: "MCA > Filings > File (demo): a named modal dialog; scrolled to its end, the banner that says what it is stays on the dialog's top edge and the footer on its bottom edge; Escape closes it and gives focus back",
+    title: "a client's GST > GSTR-1 > Walk through the portal (demo): a named modal dialog; scrolled to its end, the banner that says what it is stays on the dialog's top edge and the footer on its bottom edge; Escape closes it and gives focus back",
     async run(env) {
-      const { page, stub } = env;
-      stub.setTable("mca_filings", [filing("m-aoc", "AOC-4", "not_started")]);
-      stub.route({ method: "GET", re: /filing-demo\/capabilities$/, reply: () => ok({ enabled: true, flows: ["mca"] }) });
-      stub.route({ method: "POST", re: /filing-demo\/mca\/preview$/, ...refuse("This specimen is not part of the drive.", 422) });
+      const { page } = env;
       // A short window, so the dialog's body scrolls even with nothing but the refusal in it.
       await page.setViewportSize({ width: 1100, height: 240 });
-      await page.goto(`${env.base}/mca/`, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: "Filings", exact: true }).click();
-      const opener = page.getByRole("button", { name: "File (demo)" }).first();
+      await atAnApprovedGstr1(env);
+      const opener = page.getByRole("button", { name: "Walk through the portal (demo)" }).first();
       await opener.waitFor();
       await opener.focus();
       await opener.click();
@@ -125,10 +135,10 @@ export const scenarios = [
       await dialog.waitFor();
       assert.equal(await dialog.getAttribute("aria-modal"), "true", "the walk-through does not say it is modal");
       // The script is refused on purpose: the dialog then holds its banner, one sentence of refusal and its footer, and nothing loads later.
-      await dialog.locator("p.text-red-600").waitFor({ timeout: 8000 });
+      await dialog.locator("p.text-state-problem").waitFor({ timeout: 8000 });
       const edges = await dialog.evaluate((panel) => {
         panel.scrollTop = panel.scrollHeight;
-        const banner = panel.querySelector(".bg-amber-100");
+        const banner = panel.querySelector(".bg-state-attention-hover");
         const footer = panel.lastElementChild;
         const p = panel.getBoundingClientRect(), b = banner.getBoundingClientRect(), f = footer.getBoundingClientRect();
         return { scrolls: panel.scrollHeight > panel.clientHeight + 1, scrolled: panel.scrollTop, bannerTop: b.top - p.top, footerBottom: p.bottom - f.bottom, bannerText: banner.textContent ?? "" };
@@ -140,7 +150,7 @@ export const scenarios = [
       assert.ok(edges.bannerText.trim().length > 20, "the banner says nothing");
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
-      assert.equal(await focusIsOn(opener), true, "focus did not return to File (demo)");
+      assert.equal(await focusIsOn(opener), true, "focus did not return to Walk through the portal (demo)");
     },
   },
 ];
