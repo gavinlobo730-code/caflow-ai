@@ -174,3 +174,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   this environment), so the 24 older indices stay as they are and now SAY so: an indexed figure that rests on a
   year other than 2025-26 or 2026-27 carries a sentence naming the year as not read off its notification, shown
   beside the indexed cost on the calculator and the register's preview. The texts stay on section 5's list.
+- **17-12-2026, step 3 begun (ledger lines):** the ten lines the ledger table names as contradicting a later
+  reading or keeping a stale marker beside their own answer carry a dated sweep note naming the stored text that
+  settles or contradicts them: POST-C-181, POST-B-161, POST-C-125, POST-C-042, POST-B-109, POST-A-067, POST-B-145,
+  POST-B-251, POST-C-150 and POST-C-129; owner list S18 is marked answered (advisory 543). The other flagged lines
+  in `ledger.md` follow in later batches.
