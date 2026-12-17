@@ -1,9 +1,12 @@
 """
 TODO(compliance): docs/compliance/04-mca-epfo-esic.md
-    (1) The Rs 500 A/c-2 minimum was set when the admin charge was 0.65%.
-        Neither this module nor the Sept 2026 research has a primary source
-        confirming it survived the cut to 0.50% on 01-06-2018. Both assert
-        Rs 500 — that is agreement, not verification.
+    (1) The administrative charge: S.O. 2011(E) of 21-05-2018 (stored,
+        docs/compliance/sources/labour-codes/) fixes 0.50% of pay from
+        01-06-2018 with a minimum of Rs 500 a month per establishment (Rs 75
+        for a non-functional one with no contributory member), read
+        15-12-2026 and confirmed to 28-06-2026. Whether it carries past the
+        EPF Scheme 2026 (para 29(1): the Central Government fixes the
+        percentage) is open: POST-A-523, POST-A-726 and owner list S49.
 
     (2) THE PF WAGE BASE MOVED ON 21-11-2025, AND IS NOW HANDLED. The Code on
         Social Security subsumed the EPF Act and adopts its own definition of wages
@@ -56,7 +59,9 @@ employee's own 12% is never split — all of it is EPF.
 Two further employer costs sit OUTSIDE the 12% and are not deducted from anyone:
 
     EDLI   0.5% of PF wages up to the notified ceiling (at most 75 at Rs 15,000,
-           125 at Rs 25,000); the rate is "as notified" (owner list S49)
+           125 at Rs 25,000); the rate is S.O. 3581(E) of 01-07-2026, "one-half
+           per cent of the wages", from the EDLI Scheme 2026's commencement
+           (29-06-2026), read 07-12-2026 (stored)
     admin  0.5% of PF wages, subject to a MINIMUM PER ESTABLISHMENT of 500 a
            month, which is why it cannot be finally settled on one payslip;
            per-employee 0.5% is computed here and the floor is applied when the
@@ -223,9 +228,11 @@ _FY_2025_26 = PayrollRates(
 # 06-12-2026, POST-A-626, docs/compliance/sources/labour-codes/), and the
 # pension share's "eight and thirty-three hundredths per cent." in the
 # Employees' Pension Scheme, 2026, para 4(1) (19-11-2026, owner list D11f). The
-# wage ceiling is the notification table above. NOT read, and so not claimed:
-# the EDLI and administrative charges (each "as notified"; owner list S49) and
-# ESI's Rs 21,000 coverage limit (not in the Central Rules read). It is a SEPARATE
+# wage ceiling is the notification table above. The EDLI rate is read (S.O.
+# 3581(E), one-half per cent from 29-06-2026). NOT read, and so not claimed: the
+# administrative charge under the EPF Scheme 2026 (para 29(1); the 2018 figures
+# are confirmed to 28-06-2026: POST-A-523, POST-A-726, owner list S49) and ESI's
+# Rs 21,000 coverage limit (not in the Central Rules read). It is a SEPARATE
 # entry rather than a fallback so that the coverage command reports the year as
 # present, and so that changing one year cannot silently move another.
 _FY_2026_27 = PayrollRates(

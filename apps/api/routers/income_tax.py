@@ -1001,6 +1001,7 @@ def _cg_response(r) -> dict:
         # notification — and now says which it is.
         "indexation_is_estimated": r.indexation_is_estimated,
         "indexation_note": r.indexation_note,
+        "index_source_note": r.index_source_note,
         # IT-19 / IT-28. The cost §48 was actually computed on — the actual
         # cost, or the §55(2)(ac) deemed cost where the substitution ran — and
         # the two lists that are NOT interchangeable: `gaps` are facts nobody
