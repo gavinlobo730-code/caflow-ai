@@ -306,7 +306,7 @@ export default function TimeTrackingPage() {
               <Plus size={14} /> Manual Entry
             </Button>
             {!isRunning && (
-              <Button size="sm" onClick={() => setShowStart(true)} className="gap-1.5 bg-state-ready hover:bg-state-ready/90">
+              <Button size="sm" onClick={() => setShowStart(true)} className="gap-1.5 bg-state-ready text-white hover:bg-state-ready/90">
                 <Play size={14} /> Start Timer
               </Button>
             )}
@@ -656,7 +656,7 @@ export default function TimeTrackingPage() {
                 size="sm"
                 onClick={handleStartTimer}
                 disabled={starting}
-                className="bg-state-ready hover:bg-state-ready/90 gap-1.5"
+                className="bg-state-ready text-white hover:bg-state-ready/90 gap-1.5"
               >
                 {starting ? <Loader2 className="animate-spin" size={13} /> : <Play size={13} />}
                 Start

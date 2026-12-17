@@ -1027,7 +1027,8 @@ export function openStockLocations(how) {
     stub.route({ method: "GET", re: /api\/inventory\/transfer-preview\?/, reply: () => ok({ is_supply: false, reason: "Both godowns are in the same state, so this is not a supply." }) });
     stub.route({ method: "POST", re: /api\/inventory\/transfer$/, reply: () => ok({ id: "tr-1" }) });
     stub.route({ method: "POST", re: /api\/inventory\/batches$/, reply: () => ok({ id: "b-1" }) });
-    await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
+    // The inventory page shows one section at a time beside the list of them since POST-A-681 (11-12-2026): the godowns and lots are ?tab=locations.
+    await page.goto(env.at("/inventory/?tab=locations"), { waitUntil: "networkidle" });
     if (how === "transfer") {
       const panel = transferPanel(page);
       await panel.waitFor();
@@ -1056,7 +1057,8 @@ export async function openProductionRun(env) {
   stub.route({ method: "GET", re: /api\/bills-of-materials\?/, reply: () => ok({ recipes: [], has_more: false, limit: 100, max_limit: 500 }) });
   stub.route({ method: "GET", re: /api\/accounting\/accounts\?/, reply: () => ok([{ id: "a1", account_name: "Factory wages", account_type: "Expense", is_active: true }]) });
   stub.route({ method: "POST", re: /api\/production-runs$/, reply: () => ok({ id: "pr-1", voucher_no: "PRD-0001" }) });
-  await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
+  // One section at a time since POST-A-681: production runs are ?tab=production.
+  await page.goto(env.at("/inventory/?tab=production"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "New run", exact: true }).click();
   const dialog = productionDialog(page);
   await dialog.waitFor();

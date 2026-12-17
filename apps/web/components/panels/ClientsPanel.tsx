@@ -65,7 +65,7 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
         >
           <Search size={12} className="shrink-0" />
           <span className="flex-1 text-left">Search clients...</span>
-          <kbd className="text-3xs text-white/50 font-mono">⌘K</kbd>
+          <kbd className="text-3xs text-white/70 font-mono">⌘K</kbd>
         </button>
       </div>
 

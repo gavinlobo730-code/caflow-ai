@@ -46,14 +46,14 @@ export function NextDuePanel({ clientId, area }: { clientId: string; area: "gst"
           <SkeletonText lines={3} />
         </LoadingRegion>
       ) : rows.length === 0 ? (
-        <p className="mt-2 text-sm text-ps-muted">{data.sentence}</p>
+        <p className="mt-2 text-sm text-ps-label">{data.sentence}</p>
       ) : (
         <ul className="mt-2 divide-y divide-ps-border">
           {rows.map((r) => (
             <li key={r.obligation_type} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="min-w-0">
                 <span className="font-medium text-ps-ink">{r.name}</span>
-                {r.period_label ? <span className="text-ps-muted"> · {r.period_label}</span> : null}
+                {r.period_label ? <span className="text-ps-label"> · {r.period_label}</span> : null}
               </span>
               <span className={r.overdue ? "shrink-0 font-medium text-state-problem" : "shrink-0 text-ps-ink"}>
                 {r.overdue ? `Overdue since ${formatDate(r.due_date)}` : `Due ${formatDate(r.due_date)}`}
