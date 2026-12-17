@@ -722,6 +722,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S18. E-invoice: does the 30-day reporting limit reach credit and debit notes?
 
+- **ANSWERED (sweep of 17-12-2026, POST-A-732):** yes. GSTN advisory 543 (stored, read 14-12-2026 under POST-A-067), para 3: "This restriction would apply to all document types (Invoices/Credit Notes/Debit Notes) for which an IRN is to be generated." The text below is kept as asked.
 - **Question:** Does the IRP's 30-day limit on reporting an invoice (for a taxpayer with turnover of Rs 10 crore and over, from 01-04-2025) also apply to credit and debit notes, and from when? The ledger's source is a research summary, not the notification.
 - **Needed:** The notification or the IRP's advisory that sets the limit, and the e-invoice schema's treatment of document types CRN and DBN.
 - **Who can supply it:** Claude once the government sites are reachable (section 1); a practising CA for the reading.
