@@ -1,11 +1,24 @@
 """Chapter VI-A — the deductions a CA claims BY SECTION, each with its own limit.
 
-⚠️ EVERY FIGURE, WINDOW AND CONDITION HERE IS `[S]`-GRADED. Direct egress is
-refused at this environment's proxy, so none of it was read off the Act or a
-Finance Act; each constant is pinned EXACTLY by
+EVERY FIGURE AND WINDOW HERE WAS READ OFF BOTH ACTS ON 17-12-2026 (POST-A-732).
+Until then each was graded `[S]` and every answer said it had not been read.
+The 1961 Act as amended (docs/compliance/sources/income-tax/ita-1961-pages-*)
+and the Income-tax Act 2025 (income-tax-act-2025.txt, for FY 2026-27 onwards)
+give the same figures, section by section:
+
+    §80DD  ₹75,000, ₹1,25,000 severe      2025 Act s.127
+    §80DDB ₹40,000, ₹1,00,000 senior      s.128
+    §80E   initial year + 7 succeeding    s.129
+    §80EE  ₹50,000, sanctioned 1-4-2016 to 31-3-2017       s.130
+    §80EEA ₹1,50,000, sanctioned 1-4-2019 to 31-3-2022     s.131
+    §80GG  ₹5,000 a month, 25%, rent over 10%              s.134
+    §80U   ₹75,000, ₹1,25,000 severe      s.154
+
+Each constant is still pinned EXACTLY by
 `tests/test_a_chapter_vi_a_deduction_has_its_own_section.py`, so a later
-correction is a deliberate edit with a failing test in front of it. `VERIFIED`
-is False and every answer carries that.
+correction is a deliberate edit with a failing test in front of it. What the
+texts leave to facts these books do not hold (the certificates, §80GG's
+residence condition, §80JJAA) is named on the answer, below.
 
 WHAT WAS WRONG (IT-32)
 
@@ -62,14 +75,8 @@ from datetime import date
 from typing import Optional
 from domain.money_sentence import rupee_text, rupee_whole_text
 
-#: No year in this module has been confirmed against a Finance Act from here.
-VERIFIED = False
-
-UNVERIFIED_NOTE = (
-    "Every limit in this working is recorded from knowledge and has not been "
-    "read off the Act. Check the figures against the Finance Act before "
-    "filing."
-)
+#: Every figure here was read off the 1961 Act and the 2025 Act (17-12-2026).
+VERIFIED = True
 
 # ── §80E — interest on a loan for higher education ────────────────────────────
 #: NO monetary limit. The whole interest is allowed; only the PERIOD is capped.
@@ -276,7 +283,6 @@ def compute(claims: ChapterVIAClaims) -> ChapterVIAResult:
     after the rest of Chapter VI-A — the same two-step §80G already takes.
     """
     out = ChapterVIAResult()
-    out.caveats.append(UNVERIFIED_NOTE)
     out.caveats.append(SECTION_80JJAA_NOT_COMPUTED)
 
     # ── §80E ────────────────────────────────────────────────────────────────

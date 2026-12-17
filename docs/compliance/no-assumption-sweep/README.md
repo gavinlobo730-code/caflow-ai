@@ -139,3 +139,9 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   - the §195 gap sentence no longer calls a substituted year "reconciled";
   - the three presumptive-income calculators name the year whose limits they used and say, in words, when it
     is not the year asked.
+- **17-12-2026, the second batch of step 1:** every Chapter VI-A figure the income-tax engine uses was read off
+  both Acts: §80C, §80CCD(1B), §80D with its check-up sub-limit, §80TTA, §80TTB, §24(b) and §71(3A) in the
+  engine, and §80DD, §80DDB, §80E, §80EE, §80EEA, §80GG and §80U in the deductions module (the 1961 Act as
+  amended for FY 2025-26, the 2025 Act's ss.22, 109, 123, 124, 126 to 131, 134, 153 and 154 for FY 2026-27).
+  All matched; the module is marked read and its answers no longer say the limits were "recorded from
+  knowledge".

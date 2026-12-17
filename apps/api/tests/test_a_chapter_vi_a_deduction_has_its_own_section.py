@@ -42,13 +42,15 @@ from domain.income_tax.itr_engine import (
     LIMIT_80D_SELF_SENIOR_PAISE)
 
 
-# ── every [S] figure, pinned exactly ─────────────────────────────────────────
+# ── every figure, read off both Acts and pinned exactly ─────────────────────
 
-def test_nothing_here_claims_to_be_verified():
-    assert c.VERIFIED is False
-    # The note is read by a CA on the working: it says the one fact and the one instruction, and nothing about how the code is tested.
-    assert "not been read off the Act" in c.UNVERIFIED_NOTE
-    assert "Check the figures against the Finance Act before filing" in c.UNVERIFIED_NOTE
+def test_the_figures_are_read_and_no_answer_says_otherwise():
+    """Read off the 1961 Act and the 2025 Act on 17-12-2026 (POST-A-732). The
+    note that every limit was "recorded from knowledge" is gone with the gap."""
+    assert c.VERIFIED is True
+    assert not hasattr(c, "UNVERIFIED_NOTE")
+    out = c.compute(c.ChapterVIAClaims(education_loan_interest_paise=10_000_00))
+    assert not any("knowledge" in x or "not been read" in x for x in out.caveats)
 
 
 @pytest.mark.parametrize("name, expected", [

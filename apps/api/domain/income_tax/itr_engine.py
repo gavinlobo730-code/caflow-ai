@@ -38,9 +38,17 @@ from domain.money_sentence import rupee_whole_text
 
 
 # ── Constants (all paise) ─────────────────────────────────────────────────────
-# Chapter VI-A deduction limits are stable across recent Finance Acts (unlike
-# the slabs/rebate/surcharge in statutory_rates.py) — kept here rather than
-# FY-versioned unless a specific limit is found to have changed.
+# Chapter VI-A deduction limits, kept here rather than FY-versioned because the
+# two years the rate registry holds give the same figures. Each was read on
+# 17-12-2026 (POST-A-732) off the 1961 Act as amended
+# (docs/compliance/sources/income-tax/ita-1961-pages-*, ita-1961-s80CCD.txt)
+# for FY 2025-26 and off the Income-tax Act 2025 for FY 2026-27:
+#   §80C ₹1,50,000 (2025 Act s.123); §80CCD(1B) ₹50,000 (s.124(3));
+#   §80D ₹25,000 / ₹50,000 senior, check-up ₹5,000 within (s.126);
+#   §80TTA ₹10,000 and §80TTB ₹50,000 (the interest deductions under s.153);
+#   §24(b) ₹2,00,000 (s.22(2)(a)); §71(3A) ₹2,00,000 (s.109(1)(b)).
+# A year before FY 2025-26 is POST-A-721's, and a limit found to change gets
+# its own year table.
 
 # IT Act Section 80C — aggregate limit
 LIMIT_80C_PAISE: int = 150_000 * 100
@@ -154,7 +162,8 @@ class Deductions80C:
 class Deductions80D:
     """IT Act Section 80D — health insurance, and TWO ROUTES THAT ARE NOT IT.
 
-    ⚠️ Every figure here is `[S]`-graded; each is pinned exactly by
+    Every figure here was read off §80D and the 2025 Act's s.126 on
+    17-12-2026; each is pinned exactly by
     `tests/test_a_chapter_vi_a_deduction_has_its_own_section.py`.
 
     THE PREVENTIVE HEALTH CHECK-UP IS INSIDE THE CEILING, NOT ON TOP OF IT.
@@ -1069,8 +1078,8 @@ class ITREngine:
             result.chapter_vi_a_paise = chvia.total_allowed_paise
             deductions += chvia.total_allowed_paise
             result.warnings.extend(chvia.gaps)
-            # The caveats travel too: every figure in that module is
-            # `[S]`-graded, and a working that does not say so reads as checked.
+            # The caveats travel too: the certificates a claim rests on and
+            # what the module refuses to compute are the CA's to see.
             result.warnings.extend(chvia.caveats)
 
             adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)
