@@ -21,7 +21,7 @@ from typing import Optional
 from core.ist_clock import assessment_year_for
 from domain.income_tax.statutory_rates import (
     FYTaxRates, apply_rebate_87a, apply_surcharge_with_marginal_relief,
-    cess_paise, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
+    cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
 )
 from domain.income_tax import aop_boi
 from domain.income_tax.aop_boi import is_aop_or_boi
@@ -54,20 +54,37 @@ LIMIT_80CCD1B_PAISE: int = 50_000 * 100
 # disallowance) — unlike every other limit in this file, which applies to
 # old-regime filers only.
 #
-# PENDING STATUTORY VERIFICATION (R3.10): Budget 2024/Finance Act 2024 is
-# understood to have raised the new-regime cap for NON-government
-# employees from 10% to 14% of salary, matching what government employees
-# already had — but that specific change is not independently confirmed
-# against the Act's own text from anything in this repository (no prior
-# implementation of this section existed anywhere to port a verified
-# baseline from, unlike R3.1b's capital-gains rates). The long-established,
-# not-in-question 10%/14% government-vs-other split is used here in BOTH
-# regimes until the newer regime-dependent enhancement for non-government
-# employees is confirmed — the conservative direction (a filer may be
-# entitled to a slightly larger 80CCD(2) deduction under the new regime
-# than this computes), never the dangerous one (over-claiming a deduction).
+# The cap is 14% where the government employs and 10% where anyone else does
+# (§80CCD(2)(a) and (b)). For an assessee taxed under §115BAC(1A) the proviso
+# substitutes fourteen for ten, so a private employer's contribution is also
+# capped at 14% under the new regime. The proviso was inserted by Act 15 of 2024
+# (the Finance (No. 2) Act 2024) with effect from 1-4-2025, i.e. from AY 2025-26
+# and FY 2024-25 (docs/compliance/sources/income-tax/ita-1961-s80CCD.txt, the
+# proviso and its footnote 89, read 17-12-2026). The Income-tax Act 2025 carries
+# it as s.124(2), for income chargeable under s.202(1) (income-tax-act-2025.txt,
+# s.124). Before FY 2024-25 the new regime's private-employer cap is 10%.
 LIMIT_80CCD2_GOVT_PERCENT: int = 14
 LIMIT_80CCD2_OTHER_PERCENT: int = 10
+LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT: int = 14
+#: The end year of the first financial year the proviso reaches (FY 2024-25).
+LIMIT_80CCD2_NEW_REGIME_FROM_FY_END: int = 2025
+
+
+def section_80ccd2_cap_percent(*, is_government_employee: bool, use_new_regime: bool,
+                               fy: Optional[str]) -> int:
+    """§80CCD(2)'s cap, as a percentage of salary, for this employee and year.
+
+    `fy` is the year computed ("2025-26"); None means the current financial
+    year. The year is the one ASKED, never a substitute the rate registry chose,
+    because the proviso's commencement is a fact about the year itself.
+    """
+    if is_government_employee:
+        return LIMIT_80CCD2_GOVT_PERCENT
+    if use_new_regime:
+        label = fy or current_fy()
+        if int(label[:4]) + 1 >= LIMIT_80CCD2_NEW_REGIME_FROM_FY_END:
+            return LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT
+    return LIMIT_80CCD2_OTHER_PERCENT
 
 # IT Act Section 80D limits
 LIMIT_80D_SELF_PAISE: int = 25_000 * 100
@@ -912,47 +929,17 @@ class ITREngine:
         deductions = 0
         head_reliefs = 0
 
-        # 80CCD(2) — employer NPS, deductible under BOTH regimes (see the
-        # LIMIT_80CCD2_* constants' docstring for the government/other cap
-        # split and its verification status).
-        cap_percent = (LIMIT_80CCD2_GOVT_PERCENT if req.is_government_employee
-                       else LIMIT_80CCD2_OTHER_PERCENT)
+        # 80CCD(2) — employer NPS, deductible under BOTH regimes; the cap is
+        # section_80ccd2_cap_percent's (the government/other split and the
+        # §115BAC(1A) proviso, with the year it began).
+        cap_percent = section_80ccd2_cap_percent(
+            is_government_employee=req.is_government_employee,
+            use_new_regime=req.use_new_regime, fy=req.fy)
         salary_base_80ccd2 = (req.salary_for_80ccd2_paise if req.salary_for_80ccd2_paise is not None
                               else req.gross_salary_paise)
         d80ccd2 = min(req.employer_nps_80ccd2_paise, salary_base_80ccd2 * cap_percent // 100)
         result.deduction_80ccd2_paise = d80ccd2
         deductions += d80ccd2
-
-        # SAY SO WHEN THE UNVERIFIED CONSERVATIVE CHOICE ACTUALLY COSTS
-        # SOMETHING. The 10% above is the pre-2024 figure and the LIMIT_80CCD2_*
-        # docstring explains why it is still used in both regimes: the
-        # Budget 2024 enhancement to 14% for a NON-government employee under
-        # §115BAC(1A) could not be confirmed against the Act's text from this
-        # environment (egress is refused at the proxy), and under-claiming is
-        # the safe direction. Safe is not the same as invisible. Until now the
-        # engine simply computed the smaller figure and said nothing, so a CA
-        # who knows the 14% number saw a deduction they could not account for
-        # and no reason for it.
-        #
-        # Raised only where it BITES — a non-government employee, on the new
-        # regime, whose employer contribution exceeds 10% of salary. Anywhere
-        # else the two percentages give the same answer and a warning would be
-        # noise.
-        if (req.use_new_regime and not req.is_government_employee
-                and req.employer_nps_80ccd2_paise > salary_base_80ccd2 * cap_percent // 100):
-            at_stake = (min(req.employer_nps_80ccd2_paise,
-                            salary_base_80ccd2 * LIMIT_80CCD2_GOVT_PERCENT // 100)
-                        - d80ccd2)
-            if at_stake > 0:
-                result.warnings.append(
-                    f"§80CCD(2) is allowed here at {cap_percent}% of salary. The "
-                    f"Finance (No. 2) Act 2024 is understood to have raised this "
-                    f"to {LIMIT_80CCD2_GOVT_PERCENT}% for an employee taxed under "
-                    f"§115BAC(1A), which would allow a further "
-                    f"{rupee_whole_text(at_stake)} — but that amendment is not verified "
-                    f"against the Act's own text from this deployment, so the "
-                    f"lower figure is used. Check the current §80CCD(2) proviso "
-                    f"before filing.")
 
         if not req.use_new_regime:
             # 80C

@@ -507,6 +507,9 @@ def test_the_resolution_reports_which_year_it_priced_on():
     r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2024-25",
                             payee_class="foreign_company")
     assert r.fy == LATEST_VERIFIED_FY != "2024-25"
+    # ... and it does not call those figures verified: the flag is asked of the
+    # year requested, never of the year whose table was used (POST-A-732).
+    assert r.rates_verified is False
 
 
 # ── Saying so where the money moves ─────────────────────────────────────────

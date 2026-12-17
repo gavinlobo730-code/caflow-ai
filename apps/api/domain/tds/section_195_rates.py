@@ -456,7 +456,7 @@ ALL_NATURES = tuple(_FY_2025_26.natures)
 
 def rates_are_verified(fy: str | None = None) -> bool:
     """Whether somebody has confirmed this year's figures against the Finance
-    Act. True for FY 2026-27 alone (06-12-2026) — see the module docstring.
+    Act. True for FY 2025-26 and FY 2026-27, both read (POST-A-722).
 
     Exists so callers do not each reach into `.verified` and so a caller CANNOT
     accidentally ask about the year it fell back to: rates_for() substitutes

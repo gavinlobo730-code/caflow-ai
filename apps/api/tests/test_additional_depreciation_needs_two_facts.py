@@ -351,11 +351,11 @@ def test_neither_screen_spells_the_rate():
 # ── IT-20: the engine's warnings reach BOTH screens that compute ─────────────
 #
 # `itr_engine` raises a sentence wherever an unverified conservative choice
-# actually costs the client something. §80CCD(2) is the one IT-20 names: the
-# 10% cap is the pre-2024 figure, the Finance (No. 2) Act 2024's 14% for a
-# non-government employee under §115BAC(1A) could not be confirmed from this
-# environment, and under-claiming is the safe direction — but safe is not the
-# same as invisible.
+# actually costs the client something. §80CCD(2) was the one IT-20 named: the
+# engine held 10% under the new regime until the proviso giving 14% from FY
+# 2024-25 was read (17-12-2026), and said so where the difference bit. The
+# sentence is gone with the gap; the rule below, that both screens render
+# whatever the engine says, stands for every other warning.
 #
 # The computation tab has rendered `warnings` since IT-05. The deductions
 # PLANNER read `deductions.*` and dropped them, so a CA planning a salary
@@ -363,13 +363,16 @@ def test_neither_screen_spells_the_rate():
 # this repository keeps finding: one screen tells the truth and its twin does
 # not.
 
-def test_the_engine_still_raises_the_80ccd2_sentence_where_it_bites():
+def test_the_80ccd2_sentence_is_gone_because_the_proviso_is_read():
+    """14% of salary is allowed under the new regime from FY 2024-25, so there
+    is no smaller figure left to explain."""
     from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
     r = itr_engine.compute(ITRComputeRequest(
         fy="2025-26", gross_salary_paise=20_00_000_00,
         employer_nps_80ccd2_paise=2_80_000_00,   # 14% of salary
         is_government_employee=False, use_new_regime=True))
-    assert any("80CCD(2)" in w for w in r.warnings), r.warnings
+    assert r.deduction_80ccd2_paise == 2_80_000_00
+    assert not any("80CCD(2)" in w for w in r.warnings), r.warnings
 
 
 def test_it_is_silent_where_the_two_percentages_agree():

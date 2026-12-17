@@ -25,7 +25,7 @@ from typing import Optional
 
 from domain.tds.section_rates import (
     LATEST_VERIFIED_TDS_FY, THRESHOLD_CLASS_ORDINARY, TDSSectionRule,
-    class_thresholds_in_force, no_pan_floor_bps, quarter_dates, tds_rates_for,
+    class_thresholds_in_force, fy_rate_gap, no_pan_floor_bps, quarter_dates, tds_rates_for,
 )
 from domain.money_sentence import rupee_text
 
@@ -735,12 +735,12 @@ class TDSComputer:
     def _warnings_26q(self, payload: TDS26QPayload) -> list[str]:
         warnings: list[str] = []
         rates = tds_rates_for(payload.financial_year)
-        if not rates.verified:
-            warnings.append(
-                f"FY {rates.fy} TDS thresholds/rates are carried forward from FY "
-                f"{LATEST_VERIFIED_TDS_FY}, pending verification against that year's "
-                f"Finance Act — confirm before filing (see domain/tds/section_rates.py)"
-            )
+        # Asked of the year the statement is FOR, never of `rates`: for a year
+        # the registry does not hold, `rates` is another year's table and its
+        # own flag says verified (POST-A-732).
+        gap = fy_rate_gap(payload.financial_year)
+        if gap:
+            warnings.append(gap)
         for d in payload.deductees:
             rule = rates.sections.get(d.section)
             threshold = rule.single_threshold_paise if rule else 0

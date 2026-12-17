@@ -1859,9 +1859,16 @@ class Compute44AERequest(BaseModel):
     declared_income_paise: Optional[int] = Field(default=None, ge=0)
 
 
-def _presumptive_payload(r) -> dict:
+def _presumptive_payload(r, fy: Optional[str]) -> dict:
+    from domain.income_tax.presumptive import limits_for, limits_gap
+    gap = limits_gap(fy)
     return {
         "section": r.section,
+        # The year whose limits were USED, and whether they are the year
+        # asked's own (POST-A-732): for a year not held they are not.
+        "fy": limits_for(fy).fy,
+        "rates_verified": gap is None,
+        "rate_gap": gap,
         "eligible": r.eligible,
         "presumptive_income_paise": r.presumptive_income_paise,
         "declared_income_paise": r.declared_income_paise,
@@ -1887,7 +1894,7 @@ def compute_presumptive_44ad(
         cash_receipts_paise=req.cash_receipts_paise,
         declared_income_paise=req.declared_income_paise,
         fy=req.fy,
-    )))
+    ), req.fy))
 
 
 @router.post("/presumptive/44ada")
@@ -1904,7 +1911,7 @@ def compute_presumptive_44ada(
         cash_receipts_paise=req.cash_receipts_paise,
         declared_income_paise=req.declared_income_paise,
         fy=req.fy,
-    )))
+    ), req.fy))
 
 
 @router.post("/presumptive/44ae")
@@ -1920,7 +1927,7 @@ def compute_presumptive_44ae(
                   for v in req.vehicles],
         declared_income_paise=req.declared_income_paise,
         fy=req.fy,
-    )))
+    ), req.fy))
 
 
 # ── "This figure goes in this field" (IT-17) ─────────────────────────────────

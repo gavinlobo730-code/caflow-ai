@@ -29,6 +29,16 @@ Measured on the engine before the fix, for one employee on ₹30,00,000 gross wi
 ₹40,560 under-withheld for the year, per employee, and §192(1) makes the
 EMPLOYER answerable for a correct deduction.
 
+Those figures are at the 10% the engine then applied under the new regime. The
+proviso to §80CCD(2) gives 14% there from FY 2024-25 (read 17-12-2026), so the
+same employee now measures:
+
+    cap on gross     (14% of 30,00,000) = ₹4,20,000  -> ₹2,50,000 allowed
+    cap on basic+DA  (14% of 12,00,000) = ₹1,68,000  -> ₹1,68,000 allowed
+    tax                                   ₹3,97,800 vs ₹4,23,384
+
+₹25,584 under-withheld on the wrong base.
+
 WHY IT SURVIVED, WHICH IS THE REUSABLE PART
 
 Payroll holds no employer-side NPS figure at all — nothing anywhere passes
@@ -42,7 +52,7 @@ from __future__ import annotations
 
 from domain.income_tax.itr_engine import (
     ITREngine, ITRComputeRequest,
-    LIMIT_80CCD2_OTHER_PERCENT, LIMIT_80CCD2_GOVT_PERCENT,
+    LIMIT_80CCD2_GOVT_PERCENT, LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT, LIMIT_80CCD2_OTHER_PERCENT,
 )
 
 FY = "2025-26"
@@ -62,7 +72,7 @@ def _compute(base, nps=NPS, govt=False, gross=GROSS):
 
 def test_the_cap_is_a_percentage_of_the_salary_base_it_is_given():
     r = _compute(BASIC_DA)
-    assert r.deduction_80ccd2_paise == BASIC_DA * LIMIT_80CCD2_OTHER_PERCENT // 100
+    assert r.deduction_80ccd2_paise == BASIC_DA * LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT // 100
 
 
 def test_a_government_employee_gets_the_wider_percentage():
@@ -86,14 +96,14 @@ def test_gross_gives_a_bigger_cap_than_salary_and_that_is_the_defect():
     assert on_gross > on_salary, (
         "if gross no longer exceeds basic+DA this fixture stopped exercising "
         "the defect — pick an employee whose allowances are a real share of pay")
-    assert on_gross == NPS and on_salary == BASIC_DA * LIMIT_80CCD2_OTHER_PERCENT // 100
+    assert on_gross == NPS and on_salary == BASIC_DA * LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT // 100
 
 
 def test_the_wrong_base_under_withholds_and_the_employer_answers_for_it():
     correct = _compute(BASIC_DA).total_tax_paise
     wrong = _compute(None).total_tax_paise
     assert wrong < correct, "the fallback to gross cuts the tax, which is the harm"
-    assert correct - wrong == 40_560 * 100, (
+    assert correct - wrong == 25_584 * 100, (
         "the figure in this module's docstring — if it moves, the docstring is "
         "now wrong and says something specific that is false")
 

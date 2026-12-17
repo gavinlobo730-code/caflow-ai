@@ -11,7 +11,7 @@ rather than the diff that invalidated it.
   IT-08   §111A/§112/§112A basic-exemption absorption, missing entirely
   IT-26   §10(13A) and §24(b) reported as Chapter VI-A deductions
   IT-32   an uncapped catch-all that escapes §80CCE, with no way into §80C
-  IT-20   §80CCD(2) at 10% where the new regime may allow 14%, silently
+  IT-20   §80CCD(2) at 10% where the new regime allows 14% (the proviso, read 17-12-2026)
   PAY-07  §17(2) perquisites that never reach monthly §192
   PAY-08  a payroll reversal that leaves the loan written down
 
@@ -280,29 +280,40 @@ def test_no_such_warning_where_nothing_is_claimed_through_it():
     assert not any("other deductions" in w for w in r.warnings)
 
 
-# ── IT-20: the conservative §80CCD(2) choice stops being silent ──────────────
+# ── IT-20: §80CCD(2) is 14% under the new regime from FY 2024-25 ─────────────
 
-def test_the_10_percent_choice_says_what_it_might_be_costing():
-    """The Finance (No. 2) Act 2024 is understood to have raised §80CCD(2) to
-    14% for an employee taxed under §115BAC(1A). That amendment cannot be
-    verified against the Act's text from this deployment (egress is refused at
-    the proxy), so the engine keeps 10% — the direction that cannot over-claim.
-    It now says so, with the amount at stake, instead of quietly computing the
-    smaller figure.
+def test_the_new_regime_allows_14_percent_of_salary_from_fy_2024_25():
+    """The proviso to §80CCD(2), inserted by the Finance (No. 2) Act 2024 with
+    effect from 1-4-2025, substitutes fourteen for ten per cent where income is
+    chargeable under §115BAC(1A); the 2025 Act carries it as s.124(2). It was
+    held at 10% with a warning while the text was unread.
 
-    ₹12,00,000 of salary, ₹1,68,000 of employer NPS: 10% allows ₹1,20,000 and
-    14% would allow ₹1,68,000, so ₹48,000 is at stake.
+    ₹12,00,000 of salary, ₹1,68,000 of employer NPS: all of it is allowed, and
+    there is nothing left to warn about.
     """
     r = compute(gross_salary_paise=2_000_000 * R,
                 salary_for_80ccd2_paise=1_200_000 * R,
                 employer_nps_80ccd2_paise=168_000 * R)
+    assert r.deduction_80ccd2_paise == 168_000 * R
+    assert not any("§80CCD(2)" in w for w in r.warnings)
+
+
+def test_before_fy_2024_25_the_new_regime_stays_at_10_percent():
+    r = ITREngine().compute(ITRComputeRequest(
+        fy="2023-24", gross_salary_paise=2_000_000 * R,
+        salary_for_80ccd2_paise=1_200_000 * R, employer_nps_80ccd2_paise=168_000 * R))
     assert r.deduction_80ccd2_paise == 120_000 * R
-    assert any("₹48,000" in w and "§80CCD(2)" in w for w in r.warnings)
+
+
+def test_the_old_regime_stays_at_10_percent_for_a_private_employer():
+    r = compute(gross_salary_paise=2_000_000 * R, use_new_regime=False,
+                salary_for_80ccd2_paise=1_200_000 * R,
+                employer_nps_80ccd2_paise=168_000 * R)
+    assert r.deduction_80ccd2_paise == 120_000 * R
 
 
 def test_a_government_employee_gets_14_percent_and_no_warning():
-    """The 14%/10% government split is the long-established one and is not in
-    question — only the new regime's enhancement for everybody else is."""
+    """The government employer's 14% is §80CCD(2)(a), in either regime."""
     r = compute(gross_salary_paise=2_000_000 * R, is_government_employee=True,
                 salary_for_80ccd2_paise=1_200_000 * R,
                 employer_nps_80ccd2_paise=168_000 * R)
