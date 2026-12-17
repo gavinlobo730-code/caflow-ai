@@ -241,14 +241,20 @@ def test_equity_ltcg_from_23_jul_2024_is_12_5_percent_over_1_25_lakh():
     assert r.tax_liability_paise == round((3 * L - 125_000_00) * 125 / 1000)
 
 
-def test_equity_ltcg_exemption_switches_exactly_on_23_jul_2024():
-    """A gain of ₹1,10,000 is fully exempt from 23-07-2024 and taxable
-    before it — the clearest single number separating the two ceilings."""
+def test_equity_ltcg_exemption_is_one_lakh_twenty_five_for_all_of_fy_2024_25():
+    """§112A(2)(i) as substituted by Act 15 of 2024 w.r.e.f. 23-07-2024 (stored):
+    ten per cent before 23-07-2024 and twelve and one-half after, over ONE limit
+    of ₹1,25,000 that "shall apply on aggregate" of both. A gain of ₹1,10,000 is
+    therefore exempt on 22-07-2024 too; only an earlier year (FY 2023-24) keeps
+    ₹1,00,000. The engine had the switch on 23-07-2024 (POST-A-732)."""
     gain = int(1.1 * L)
     before = compute_capital_gains("equity", date(2020, 1, 1), BEFORE, 1 * L, 1 * L + gain)
     on = compute_capital_gains("equity", date(2020, 1, 1), ON_OR_AFTER, 1 * L, 1 * L + gain)
-    assert before.tax_liability_paise == round((gain - 100_000_00) * 10 / 100)
-    assert on.tax_liability_paise == 0
+    earlier_year = compute_capital_gains("equity", date(2020, 1, 1), date(2024, 3, 31), 1 * L, 1 * L + gain)
+    assert BEFORE >= date(2024, 4, 1)
+    assert before.tax_liability_paise == 0 and before.tax_rate_percent == 10.0
+    assert on.tax_liability_paise == 0 and on.tax_rate_percent == 12.5
+    assert earlier_year.tax_liability_paise == round((gain - 100_000_00) * 10 / 100)
 
 
 # ── Section 50AA — debt mutual funds ─────────────────────────────────────────

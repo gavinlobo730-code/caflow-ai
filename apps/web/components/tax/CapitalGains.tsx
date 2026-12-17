@@ -24,7 +24,8 @@
  *   where s.54 takes the lower of two amounts, s.54EC's Rs 50 lakh spans two
  *   financial years, and s.54B is the one section a short-term gain reaches.
  * Finance (No. 2) Act 2024, for transfers made ON OR AFTER 23-07-2024: s.111A
- *   15% -> 20%; s.112A 10%/Rs 1,00,000 -> 12.5%/Rs 1,25,000; s.112 20%-with-
+ *   15% -> 20%; s.112A 10% -> 12.5%, over one Rs 1,25,000 limit on the year's
+ *   aggregate for all of FY 2024-25 (Rs 1,00,000 for an earlier year); s.112 20%-with-
  *   indexation -> 12.5%-without. THE HOLDING PERIODS CHANGED TOO — s.2(42A)
  *   went to 12/24 months, and a non-property, non-listed asset needed 36
  *   months before that date. An earlier version of this header said "holding
