@@ -96,70 +96,68 @@ checklist arguably defeats. `[S — actively disputed]`
 
 ## 5. The obligations, and the two worth starting now
 
-**Rule 3 — Notice.** A **standalone** notice, not buried in terms, in plain
-language, with an **itemised list** of data collected, the specific purposes, and
-**direct links** to withdraw consent, exercise rights and complain. `[S]`
+_The Rules 2025 (G.S.R. 846(E) of 13-11-2025) were stored and read on 17-12-2026 (POST-A-732,
+`sources/dpdp/dpdp-rules-2025-gsr-846e-2025-11-13.txt`); every rule below is quoted from them. Rule 1(4): rules
+3, 5 to 16, 22 and 23 come into force eighteen months after publication, on **13-05-2027**; rule 4 one year
+after; rules 1, 2 and 17 to 21 on publication. This section used to summarise them from secondary sources and
+named obligations the text does not contain (see Rule 6)._ `[P]`
 
-**Rule 6 — Security safeguards.** The most directly actionable, and it carries a
-hard number. **Verified 2026-09-04** `[S]`:
+**Rule 3 — Notice.** The notice must "be presented and be understandable independently of any other
+information" the fiduciary makes available; give "in clear and plain language" at the minimum "an itemised
+description of such personal data" and the specified purposes; and give the link and means to withdraw consent
+("with the ease of doing so being comparable to that with which such consent was given"), to exercise rights,
+and to complain to the Board.
 
-- **encryption in transit and at rest** (or obfuscation, masking, tokenisation);
-- **access control on a need-to-know basis**, and authentication controls
-  including **multi-factor authentication**;
-- monitoring and **logging of personal-data access**, with **logs retained at
-  least one year**;
-- **regular security vulnerability assessments**;
-- documented **incident response procedures**;
-- business continuity and backup;
-- **contractual flow-down of equivalent safeguards to processors**.
+**Rule 6 — Security safeguards.** Rule 6(1) requires "reasonable security safeguards to prevent personal data
+breach, which shall include, at the minimum":
 
-> The detail matters: this is not "have good security". It names MFA, need-to-know
-> access, vulnerability assessment and a one-year access log as specific
-> obligations — each of which is a discrete engineering task with a lead time.
+- (a) "encryption, obfuscation, masking or the use of virtual tokens";
+- (b) "appropriate measures to control access to the computer resources";
+- (c) "visibility on the accessing of such personal data, through appropriate logs, monitoring and review";
+- (d) continued processing if data is compromised, "such as by way of data-backups";
+- (e) retaining "such logs and personal data for a period of one year, unless compliance with any law ...
+  requires otherwise";
+- (f) "appropriate provision in the contract" with a Data Processor; and
+- (g) "appropriate technical and organisational measures".
 
-**Rule 7 — Breach notification, two stages:** `[S]`
+> **Corrected 17-12-2026.** This record said Rule 6 "names MFA, need-to-know access, vulnerability assessment
+> and a one-year access log as specific obligations" and called that verified. The Rule names none of MFA,
+> need-to-know access, vulnerability assessments or incident-response procedures. Multi-factor authentication
+> is one way to meet (b); it is not a named duty. The one-year figure is real, in (e) and in Rule 8(3).
 
-1. To the Board **without delay** on becoming aware.
-2. To the Board **within 72 hours** — updated description, remedial measures,
-   findings on cause.
-3. To **affected principals without delay**, in plain language.
+**Rule 7 — Breach notification.** To each affected Data Principal "without delay", with the nature and timing
+of the breach, its likely consequences, the mitigation, the safety measures she may take and a contact (7(1)).
+To the Board: "without delay" a description, then "within seventy-two hours of becoming aware" (or longer if the
+Board allows in writing) the updated details, the facts and reasons, the mitigation, findings on who caused it,
+remedial measures and a report on the intimations to the people affected (7(2)).
 
 > **The clock starts on awareness, not on finishing the investigation.**
-> Penalty for notification failure: up to **₹200 crore**.
+> Penalty for notification failure: up to **₹200 crore** (the Act's Schedule, item 2).
 
-**Rule 8 — Retention and erasure.** Erase on withdrawal or when the purpose is
-served. A **three-year inactivity** limit with **48-hour advance notice** applies
-to specified classes in the Third Schedule (e-commerce, social media, online
-gaming above user thresholds).
+**Rule 8 — Retention and erasure.** A fiduciary of a class in the Third Schedule erases data after the period
+there unless the person returns or another law needs it (8(1)), telling her "at least forty-eight hours before"
+(8(2)); the Third Schedule's classes are large e-commerce entities, online gaming intermediaries and social
+media intermediaries (by registered users in India), which a CA practice platform is not. And every fiduciary
+keeps the personal data, "associated traffic data and other logs of the processing for a minimum period of one
+year from the date of such processing" for the Seventh Schedule's purposes, then erases them unless another law
+requires more (8(3)).
 
-> A CA practice platform is **almost certainly not** in those classes `[U —
-> confirm against the Third Schedule]`, and it would collide with statutory
-> retention (Companies Act, IT Act, GST) if it were. **DPDP does not override a
-> retention duty imposed by another law** — but the interaction needs a written
-> position per data category.
+> **DPDP does not override a retention duty imposed by another law** (8(1) and 8(3) both say so), but the
+> interaction needs a written position per data category.
 
-**Rule 13 — Significant Data Fiduciary.** Annual **DPIA** and independent audit;
-**algorithmic due diligence** (the AI copilot is in scope of the concept); an
-**India-based DPO answerable to the Board of Directors**; and **targeted
-localisation** the Government may specify. Designation is **by Central Government
-notification**, not self-assessment, on volume/sensitivity and risk criteria.
-`[S]` ⚠️ Numbering moved between draft and final Rules — SDF was Rule 12 in the
-draft, **Rule 13** in the final. Much published commentary still uses the draft
-numbering.
+**Rule 13 — Significant Data Fiduciary.** A yearly Data Protection Impact Assessment and audit, due diligence on
+algorithmic software, and measures the Government may specify; designation is by Central Government
+notification under s.10 of the Act. A single-country CA SaaS is an unlikely SDF.
 
-A single-country CA SaaS is an unlikely SDF. A platform holding payroll for a
-large share of India's SMEs is a **less unlikely** one over time.
+**Rule 14 — Data principal rights.** Publish "prominently" on the website or app the means of making a rights
+request and the particulars needed to identify the person (14(1)); she requests through those means (14(2));
+publish the period for responding to grievances, "within a reasonable period not exceeding ninety days" (14(3),
+which settles the "90 days" this record could not corroborate); and allow nomination (14(4)).
 
-**Rule 14 — Data principal rights.** Access, correction, erasure, grievance
-redressal, nomination; the means of exercising them must be **published**.
-⚠️ A "90 days" grievance cap appeared once and could not be corroborated. `[U]`
-
-**Rule 15 — Cross-border transfer.** **Permissive default with a negative list** —
-transfer abroad is permitted unless the Government restricts it: s.16(1) of the
-Act (stored) says the Central Government "may, by notification, restrict the
-transfer ... to such country or territory outside India as may be so notified"
-(by notification, not by order; corrected 17-12-2026). The Rules' own text is not
-stored. `[P]` for the Act, `[S]` for the Rules.
+**Rule 15 — Cross-border transfer.** Personal data "may be transferred outside the territory of India subject
+to the restriction that the Data Fiduciary shall meet such requirements as the Central Government may, by general
+or special order, specify" for making it available to a foreign State or its agencies. Separately, s.16(1) of the
+Act lets the Government, "by notification", restrict transfer to a notified country. Both are stored. `[P]`
 
 > **Directly relevant to this deployment.** Postgres is in Mumbai, but `apps/api`
 > runs on **Render in Singapore**, and Groq and Gemini calls leave India
@@ -181,11 +179,12 @@ Fiduciary's s.10 obligations. **All monetary — no criminal sanction.** `[P]`
 
 ### The two items worth starting now
 
-1. **Rule 6** — encryption/tokenisation, MFA, access logging and the processor
-   flow-down clauses. **See §5a: two of these are in a different state than this
-   list assumed.**
-2. **Rules 8 and 14** — tag every row with the **consent, purpose and retention
-   expiry** that justifies it.
+1. **Rule 6** — encryption or masking, access control (MFA is one way to meet it; the Rule does not name
+   it), access logging kept a year, and the processor contract clauses. **See §5a: two of these are in a
+   different state than this list assumed.**
+2. **Rules 8 and 14** — keep the one-year logs Rule 8(3) requires and publish the rights request and
+   grievance period Rule 14 requires. Tagging every row with its consent, purpose and retention expiry is a
+   design choice to meet them, not a requirement the Rules state (read 17-12-2026).
 
 > On (2): *"If every record knows which consent and purpose it belongs to,
 > expiring or deleting data on consent revocation or retention lapse becomes a
@@ -242,7 +241,8 @@ Not a gap to fill — a switch to throw, plus a scope decision.
   (`require_platform_admin_mfa`) genuinely enforces aal2 today, but that is for
   destructive platform operations, not for the data.
 
-So Rule 6's MFA obligation is a configuration and coverage question:
+So MFA, one way of meeting Rule 6(1)(b)'s "appropriate measures to control access" (the Rule does not name
+it), is a configuration and coverage question:
 turn it on, decide the roles, and decide whether the surface that holds
 **employee PAN, UAN, ESIC number, salary and bank account** should be behind it.
 Per §2 that is the highest-exposure surface in the product.

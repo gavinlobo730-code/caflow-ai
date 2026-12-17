@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (17 December 2026, IST), fetched by Claude
+eabc7d05e013144615d78ddc0e8b9c9aac1920e814f4fad38ce6560951f5aa08  2492944  dpdp-rules-2025-gsr-846e-2025-11-13.txt  (from 53450e6e5dc0bfa85ebd78686cadad39.pdf, meity.gov.in)
