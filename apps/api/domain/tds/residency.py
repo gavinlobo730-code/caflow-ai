@@ -59,7 +59,8 @@ WHERE THE RATE ITSELF LIVES
 
     This module routes and classifies. It does NOT compute the s.195 rate —
     domain/tds/section_195.py does, on the registry in section_195_rates.py,
-    and those hold the Act side only. The treaty rate is recorded per vendor by
+    and those hold the Act side only (FY 2025-26 and FY 2026-27, each read
+    against its Finance Act; POST-A-722). The treaty rate is recorded per vendor by
     the CA who read the agreement, because nature of income x ninety-odd
     treaties x surcharge band is exactly the shape of statutory data CLAUDE.md
     says must not be written from memory.
@@ -143,9 +144,18 @@ RESIDENT_ONLY_SECTIONS: dict[str, str] = {
     "194J(B)": "s.194J(b) — clause (b) of 's.194J(1): to a resident any sum by "
                "way of fees for professional services': professional fees or "
                "royalty",
+    "194J(BA)": "s.194J(ba) — clause (ba) of 's.194J(1): to a resident any sum "
+                "by way of ... any remuneration or fees or commission by "
+                "whatever name called ... to a director of a company'",
     "194K":  "s.194K — 'to a resident any income in respect of units'",
     "194LA": "s.194LA — 'to a resident any sum ... compensation on compulsory acquisition'",
     "194Q":  "s.194Q(1) — 'to any resident ... for purchase of goods'",
+    # The three register-only sections (POST-A-591, POST-A-722), read 17-12-2026. They were held from FY 2026-27 and classified in
+    # neither list, which the classification test did not see because it reads FY 2025-26's registry; both years hold them now.
+    "194R":  "s.194R(1) — 'providing to a resident, any benefit or perquisite'",
+    "194O":  "s.194O (s.194-O(1) with Explanation (c)) — an 'e-commerce participant' is 'a person resident in India selling "
+             "goods or providing services'",
+    "194S":  "s.194S(1) — 'paying to any resident any sum by way of consideration for transfer of a virtual digital asset'",
 }
 
 # In the registry and NOT resident-only: s.194B charges "to any person", so a
@@ -418,84 +428,23 @@ SECTION_192_SALARY = "192"
 #: s.194M later is a one-line change beside the reason rather than a new branch.
 _PROPERTY_SECTIONS = frozenset({"194IA", "194-IA", "194IB", "194-IB"})
 
-#: A SECTION WHOSE ROUTING IS FINE AND WHOSE FIGURE IS NOT (TDS-23).
+#: THE THREE THE REGISTRY HOLDS THAT A SUPPLIER MAY NEVER CARRY (POST-A-591, POST-A-722).
 #:
-#: §194R — a benefit or perquisite arising from business or profession, 10%,
-#: with a ₹20,000 threshold — is reported on Form 26Q against a resident, so
-#: unlike the property sections above it has nowhere wrong to go. It is
-#: withheld from the registry for two DIFFERENT reasons, and both are said to
-#: the CA rather than hidden behind "no rate held":
-#:
-#:   * ⚠️ The Finance Act 2025 rationalised a long list of TDS thresholds and
-#:     whether §194R's ₹20,000 was among them could not be confirmed here —
-#:     egress is refused at this environment's proxy. FY 2025-26 in
-#:     `section_rates.py` is marked `verified=True`, and dropping an
-#:     unconfirmed figure into a verified year weakens what that flag asserts
-#:     about every OTHER section in it. Same call as
-#:     `late_filing.LATE_FEE_RATES`, which holds the statutory figure so
-#:     nobody has to look it up and still refuses to compute with it.
-#:
-#:   * The benefit is frequently IN KIND, and §194R(1)'s proviso requires the
-#:     tax to be paid before it is released. A purchase-bill line carries a
-#:     money amount; nothing here holds the value of a car, a trip or a
-#:     product given away, so even a confirmed rate would be applied to a base
-#:     the ledger does not have.
-#:
-#: Named as DATA rather than tested inline, so confirming a figure is one line
-#: here and one line in the registry. It started as a set holding §194R alone
-#: and became a dict when two more sections needed their own sentence: what a
-#: CA has to go and do differs per section, and one shared paragraph would have
-#: said the wrong thing about two of the three.
-_SECTIONS_WITH_NO_FIGURE_AND_THE_REASON: dict[str, str] = {
-    "194R": (
-        "Section 194R is 10% on a benefit or perquisite from business or "
-        "profession, with a ₹20,000 threshold — but whether the Finance Act "
-        "2025's threshold rationalisation moved that figure has not been "
-        "confirmed against the Act, and it is not written in from memory into "
-        "a year this software calls verified. The benefit is also often in "
-        "KIND, and no bill line here carries the value of one."
-    ),
-    # §194O — an e-commerce OPERATOR withholding on what it facilitates.
-    # Unlike §194N below, a client that IS an operator genuinely deducts under
-    # it, so the routing is fine: a resident participant, Form 26Q. Two things
-    # are missing and both are said.
-    "194O": (
-        "Section 194O is deducted by an e-commerce OPERATOR on the gross "
-        "amount of the sale of goods or services it facilitates for an "
-        "e-commerce participant — so the base is the PARTICIPANT'S sale, not "
-        "a bill the operator receives, and nothing in the purchase ledger "
-        "holds it. Its rate was also reduced by the Finance (No. 2) Act 2024 "
-        "part-way through FY 2024-25, and which figure applies to which "
-        "period has not been confirmed against the Act here."
-    ),
-    # §194S — transfer of a virtual digital asset.
-    "194S": (
-        "Section 194S is deducted on the transfer of a VIRTUAL DIGITAL ASSET, "
-        "which is not a document this software holds — there is no VDA "
-        "transfer to compute on. Its rate and its two thresholds (one for a "
-        "specified person, one for everybody else) have not been confirmed "
-        "against the Act here either, and section 194S(2) requires the tax to "
-        "be paid before the consideration is released where that "
-        "consideration is itself in kind or another virtual digital asset, "
-        "which no bill line can represent."
-    ),
-}
-
-#: THE THREE THE REGISTRY HOLDS FROM FY 2026-27 THAT A SUPPLIER MAY NEVER CARRY (POST-A-591).
-#:
-#: Read from the Income-tax Act 2025 s. 393(1) Table Sl. No. 8(iv), (v) and (vi). Each is computed on the TDS register, where a CA
-#: records the deduction with its own base, and refused on a supplier because the base is not a bill the client receives. In a year
-#: whose figures were not read (FY 2025-26 under the 1961 Act), `_SECTIONS_WITH_NO_FIGURE_AND_THE_REASON` above answers instead.
+#: Read from the 1961 Act's ss.194R, 194-O and 194S for FY 2025-26 (17-12-2026) and from the Income-tax Act 2025 s. 393(1) Table Sl.
+#: No. 8(iv), (v) and (vi) for FY 2026-27 onwards. Each is computed on the TDS register, where a CA records the deduction with its own
+#: base, and refused on a supplier because the base is not a bill the client receives. They were refused in every year before FY
+#: 2026-27 with a sentence that their figures had not been read (TDS-23); both years are read now, so that sentence is gone, and the
+#: words below name the section by its 1961 number with the 2025 Act's serial beside it.
 _REGISTER_ONLY_AND_WHY: dict[str, str] = {
-    "194R": ("Section 194R (Sl. No. 8(iv) of the 2025 Act's table) is deducted on a BENEFIT OR PERQUISITE your client gives a resident, "
-             "often in kind, not on a bill it receives, so a supplier cannot carry it. Record it on the TDS screen, where it is "
-             "computed at 10% once the year's value for that person passes ₹20,000."),
-    "194O": ("Section 194O (Sl. No. 8(v)) is deducted by an e-commerce OPERATOR on the gross amount of a participant's sale it "
-             "facilitates, not on a bill the operator receives, so a supplier cannot carry it. Record it on the TDS screen, where it "
-             "is computed at 0.1%."),
-    "194S": ("Section 194S (Sl. No. 8(vi)) is deducted on the consideration for transferring a VIRTUAL DIGITAL ASSET, which is not a "
-             "bill, so a supplier cannot carry it. Record it on the TDS screen, where it is computed at 1% once the year's "
-             "consideration passes ₹10,000."),
+    "194R": ("Section 194R (Sl. No. 8(iv) of the 2025 Act's table from FY 2026-27) is deducted on a BENEFIT OR PERQUISITE your client "
+             "gives a resident, often in kind, not on a bill it receives, so a supplier cannot carry it. Record it on the TDS screen, "
+             "where it is computed at 10% once the year's value for that person passes ₹20,000."),
+    "194O": ("Section 194-O (Sl. No. 8(v) from FY 2026-27) is deducted by an e-commerce OPERATOR on the gross amount of a "
+             "participant's sale it facilitates, not on a bill the operator receives, so a supplier cannot carry it. Record it on the "
+             "TDS screen, where it is computed at 0.1%."),
+    "194S": ("Section 194S (Sl. No. 8(vi) from FY 2026-27) is deducted on the consideration for transferring a VIRTUAL DIGITAL ASSET, "
+             "which is not a bill, so a supplier cannot carry it. Record it on the TDS screen, where it is computed at 1% once the "
+             "year's consideration passes ₹10,000."),
 }
 
 #: A SECTION WHERE THE CLIENT IS THE DEDUCTEE, NOT THE DEDUCTOR (TDS-23).
@@ -554,8 +503,8 @@ def deduction_section_refusal(section: Optional[str],
     """Why the engine cannot withhold under this section at all, or None.
 
     `on` says where the deduction is recorded: "bill" (a supplier's section, a purchase bill, the supplier screen's dropdown) or
-    "register" (a deduction typed on the TDS screen). They differ for the three sections whose base is not a bill (POST-A-591):
-    held from FY 2026-27 and computed on the register, refused on a supplier.
+    "register" (a deduction typed on the TDS screen). They differ for the three sections whose base is not a bill (POST-A-591,
+    POST-A-722): held from FY 2025-26 and computed on the register, refused on a supplier.
 
     A COMPANION TO section_refusal ABOVE, AND A DIFFERENT QUESTION. That one
     asks whether the section fits the PAYEE; this asks whether the engine can
@@ -639,7 +588,7 @@ def deduction_section_refusal(section: Optional[str],
         )
 
     if code in tds_rates_for(fy).sections:
-        # POST-A-591: held for the year and computed on the TDS register, but never a supplier's section: the base is not a bill.
+        # POST-A-591, POST-A-722: held for the year and computed on the TDS register, but never a supplier's section: the base is not a bill.
         if on == "bill" and code in _REGISTER_ONLY_AND_WHY:
             return _REGISTER_ONLY_AND_WHY[code]
         return None
@@ -647,23 +596,15 @@ def deduction_section_refusal(section: Optional[str],
     # s.192 and s.206C are excluded from the suggestion for the same reason
     # they are refused above: offering either would answer one refusal with
     # another. s.192's failure is silent and s.206C's is on the wrong return.
-    known = ", ".join(sorted(set(tds_rates_for(fy).sections)
-                             - {SECTION_192_SALARY, SECTION_206C_TCS}))
+    # On a bill the three register-only sections are left out too (POST-A-722): offering a supplier a section its save refuses for
+    # its base answers one refusal with another, as s.192 would.
+    held_out = {SECTION_192_SALARY, SECTION_206C_TCS} | (set(_REGISTER_ONLY_AND_WHY) if on == "bill" else set())
+    known = ", ".join(sorted(set(tds_rates_for(fy).sections) - held_out))
     why = (
         f"This software holds no rate or threshold for section {code}, so it "
         f"cannot work out what to withhold on a bill for this vendor. The "
         f"sections it can compute are: {known}. "
     )
-    reason = _SECTIONS_WITH_NO_FIGURE_AND_THE_REASON.get(code)
-    if reason:
-        # NOT the property case: each of these goes on 26Q perfectly well. What
-        # is missing is a figure nobody has read off the Act, and a base the
-        # ledger does not hold. Saying WHICH is what lets a CA act on it.
-        return why + reason + (
-            f" Deduct under section {code} outside the bill, and record the "
-            f"challan on the TDS workspace."
-        )
-
     if code in _PROPERTY_SECTIONS:
         # Named, because these two are the ones a CA reaches for first and a
         # rate alone would not fix them. Only what this repository proves is

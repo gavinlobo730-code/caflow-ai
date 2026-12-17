@@ -13,8 +13,10 @@ the new table on a fact no rate difference had exposed — s.194A by the payee's
 age and the payer's kind (1020/1021/1022), s.194J's professional-fee limb
 between an ordinary professional fee and a director's remuneration sharing one
 citation but two different codes (1027 vs 1028). Recording either would be
-the exact guess this module exists to refuse, so both stay named gaps and are
-tested as such below, not silently omitted from this file's coverage.
+the exact guess this module exists to refuse, so both stayed named gaps. A
+director's fee has had its own key since POST-A-722 (194J(BA), 1028); the
+professional-fee limb still holds a royalty whose code is not recorded, so it
+stays a named gap and is tested as such below.
 """
 import pytest
 
@@ -49,6 +51,9 @@ CONFIRMED = {
     ("194J(A)", None): ("1026", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
                                 "6(iii).D(a): technical services / cinema "
                                 "royalty / call-centre operator"),
+    ("194J(BA)", None): ("1028", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
+                                 "6(iii).D(b): a director's remuneration or "
+                                 "commission, its own key since POST-A-722"),
     ("194LA", None): ("1012", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
                               "3(iii): 'Payment of Compensation on "
                               "Acquisition of Certain Immovable Property'"),
@@ -86,7 +91,7 @@ def test_every_confirmed_entry_is_inside_the_stated_range():
 
 
 def test_the_confirmed_table_matches_the_module_constant_exactly():
-    """The test file and the module must name the SAME fourteen sections —
+    """The test file and the module must name the SAME fifteen sections —
     a mismatch either way means one of them silently drifted."""
     module_keys = set(v._PAYMENT_CODES_CONFIRMED) | {"194C"}
     test_keys = {s for (s, _r) in CONFIRMED}
@@ -119,9 +124,9 @@ def test_194c_with_an_unrecognised_rate_is_a_named_gap():
 @pytest.mark.parametrize("section", [
     "194A",     # splits by payee age AND payer kind (1020/1021/1022) — no
                 # single rate in this registry distinguishes them
-    "194J(B)",  # professional fee (1027) vs a director's fee (1028) share
-                # one Sl. No. 6(iii).D(b) citation and 194J(B) cannot tell
-                # them apart
+    "194J(B)",  # professional fee (1027) vs a royalty other than a film's
+                # (code not recorded) share one Sl. No. 6(iii).D(b) citation
+                # and 194J(B) cannot tell them apart
     "194K",     # absent from every annexure this pass read
     "206C",     # TCS — reported on a different statement (27EQ/143), whose
                 # own table this pass did not open

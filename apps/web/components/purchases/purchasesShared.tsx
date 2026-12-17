@@ -117,6 +117,8 @@ export const TDS_SECTION_NAMES: Record<string, string> = {
   "194I(B)": "Rent — land, building, furniture or fittings",
   "194J(A)": "Fees for technical services (from FY 2026-27, also a call-centre operator)",
   "194J(B)": "Professional fees or royalty",
+  // s.194J(1)(ba), a director's remuneration, fees or commission: its own key since POST-A-722, because the Act gives it no limit.
+  "194J(BA)": "Director's remuneration, fees or commission",
 };
 
 export interface CurrencyOption {

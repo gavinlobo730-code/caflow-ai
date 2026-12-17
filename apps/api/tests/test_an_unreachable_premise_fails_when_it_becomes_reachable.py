@@ -163,8 +163,8 @@ PREMISES: dict[str, Premise] = {
     "higher_rate_206ab_unused": Premise(
         claim=("TDSValidator.is_higher_rate_applicable has no production caller."),
         held_down=("TDS-24: the financial-year parameter that answers the ordinary "
-                   "rate from FY 2025-26 (SECTION_206AB_OMITTED_FROM_FY, graded [S] "
-                   "and unconfirmed) 'changes no live figure' only because nothing "
+                   "rate from FY 2025-26 (SECTION_206AB_OMITTED_FROM_FY, read in the "
+                   "Finance Act 2025's s.71) 'changes no live figure' only because nothing "
                    "calls it; tds_computer's header says the same. The first caller "
                    "makes that constant decide real withholding."),
         kind="symbol",

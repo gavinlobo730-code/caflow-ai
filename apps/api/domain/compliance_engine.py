@@ -417,6 +417,30 @@ def tds_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, TDS_DEPOSIT_DAY)
 
 
+#: The first financial year tax COLLECTED in March is due by 30 April: the Income-tax Rules 2026, rule 218(2)(a), "on or before 30th
+#: April, where the income or amount is credited or paid, or debited or received in the month of March", which covers collection
+#: under Chapter XIX-B. Before it the 1962 Rules' rule 37CA(2) governs: "within one week from the last day of the month in which the
+#: collection is made", with no March exception. Read 17-12-2026 (POST-A-722; income-tax-rules-1962-part-4.txt,
+#: income-tax-rules-2026-pages-201-300.txt).
+TCS_MARCH_ON_30_APRIL_FROM_FY: int = 2026
+
+
+def tcs_deposit_due_date(period_year: int, period_month: int) -> date:
+    """TCS collected in a month by a collector that is not an office of the Government.
+
+    Up to FY 2025-26, rule 37CA(2): one week from the last day of the month, so the seventh of the next month, March included (7
+    April). From FY 2026-27, rule 218(2): 30 April for March and the seventh otherwise, the same as tax deducted. NO CALLER TODAY:
+    the product computes no TCS (a s.206C row is refused on a supplier and on the register, `domain/tds/residency.py`), and this is
+    the date the first TCS obligation must take, so that it does not take `tds_deposit_due_date`'s 30 April for an earlier March.
+    """
+    fy_start = period_year if period_month >= 4 else period_year - 1
+    if period_month == 3 and fy_start >= TCS_MARCH_ON_30_APRIL_FROM_FY:
+        month, day = TDS_MARCH_DEPOSIT_MONTH_DAY
+        return nth_of_month(period_year, month, day)
+    y, m = next_month(period_year, period_month)
+    return nth_of_month(y, m, TDS_DEPOSIT_DAY)
+
+
 def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]:
     """Every statutory deposit arising from one month's payroll, soonest first.
 

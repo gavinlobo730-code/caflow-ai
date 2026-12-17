@@ -1125,14 +1125,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       <option value="aop_boi">Association of persons / body of individuals</option>
                       <option value="firm_llp">Firm or LLP</option>
                       <option value="co_operative">Co-operative society</option>
-                      <option value="individual_huf_s202">Individual or HUF taxed under section 202 (the new regime)</option>
-                      <option value="aop_boi_s202">Association of persons / body of individuals taxed under section 202</option>
+                      <option value="individual_huf_s202">Individual or HUF on the new regime (s.115BAC(1A) or s.202)</option>
+                      <option value="aop_boi_s202">AOP / BOI on the new regime (s.115BAC(1A) or s.202)</option>
                       <option value="aop_of_companies">Association of persons of companies only</option>
                     </select>
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      From FY 2026-27 every class has its ladder. For FY 2025-26 a firm or LLP, a co-operative and the
-                      three finer classes are recordable but not rateable: this software does not hold that year&apos;s
-                      Part II ladder for them, and will say so rather than guess.
+                      &ldquo;On the new regime&rdquo; is a payee taxed under s.115BAC(1A) up to FY 2025-26 or s.202 from FY 2026-27, whose
+                      surcharge stops at 25%. Every class has its ladder for FY 2025-26 and FY 2026-27.
                     </p>
                   </div>
                   <div>
@@ -1218,8 +1217,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   acknowledgement on the BILL — 15CA is per remittance, so a vendor paid four
                   times in a year needs four of them, and the field is in the bill editor rather
                   than here. Rates here are the
-                  Act side only and have not been confirmed line by line against the Finance
-                  Act — check them for the year you are withholding in. Where a treaty rate is
+                  Act side only: Part II of the Finance Act for FY 2025-26 and FY 2026-27, read
+                  line by line; a bill in any other year is flagged on the TDS register as resting
+                  on rates not read for that year. Where a treaty rate is
                   recorded it is applied as a CEILING on the whole tax: no surcharge and no cess
                   are added to it.
                 </p>

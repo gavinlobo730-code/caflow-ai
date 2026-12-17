@@ -38,14 +38,11 @@ class TDSValidator:
         return base_rate
 
     #: The first financial year §206AB does not reach. The Finance Act 2025
-    #: OMITTED §206AB and §206CCA with effect from 01-04-2025, so a payment on
-    #: or after that date carries no higher rate for a non-filer.
-    #:
-    #: ⚠️ UNCONFIRMED FROM ANY SOURCE IN THIS REPOSITORY OR REACHABLE FROM IT.
-    #: Direct egress is refused at this environment's proxy, so the omission
-    #: rests on my own reading and not on a page anybody opened. It is written
-    #: as a named constant rather than buried in a branch so that confirming or
-    #: correcting it is a one-line change.
+    #: OMITTED §206AB (its s.71, "Section 206AB of the Income-tax Act shall be
+    #: omitted") and §206CCA (its s.73), and its s.1(2)(a) brings ss.2 to 91 into
+    #: force on 01-04-2025, so a payment on or after that date carries no higher
+    #: rate for a non-filer. Read 17-12-2026 in
+    #: docs/compliance/sources/income-tax/finance-act-2025.txt (POST-A-722).
     SECTION_206AB_OMITTED_FROM_FY = "2025-26"
 
     @staticmethod

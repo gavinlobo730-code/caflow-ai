@@ -68,6 +68,17 @@ TWO LIMBS, TWO RATES, TWO CLOCKS — AND COLLAPSING THEM IS THE EASY ERROR
     do. Same reasoning as the ESI round-up — take the direction that is safe
     for whoever would otherwise carry the shortfall.
 
+THE TAX IS ROUNDED DOWN TO A MULTIPLE OF ₹100 BEFORE THE INTEREST (POST-A-722)
+
+    Rule 119A(c) of the 1962 Rules, and rule 269(c) of the 2026 Rules in the
+    same words: "the amount of tax, penalty or other sum in respect of which
+    such interest is to be calculated shall be rounded off to the nearest
+    multiple of one hundred rupees and for this purpose any fraction of one
+    hundred rupees shall be ignored". Read 17-12-2026. So ₹3,650 of tax is
+    charged as ₹3,600, and `Interest.rounded_base_paise` carries the figure
+    the rate was applied to beside the tax itself. Tax under ₹100 rounds to
+    nil and carries no interest, which is what the rule says.
+
 WHAT THIS MODULE REFUSES
 
     Tax that was never deducted at all. §201(1A)(i) runs "to the date on which
@@ -127,12 +138,15 @@ class Interest:
     from_date: Optional[date]
     to_date: Optional[date]
     reason: str
+    #: The tax the rate was applied to: `base_paise` rounded down to a multiple of ₹100 (Rule 119A(c); rule 269(c)).
+    rounded_base_paise: int = 0
 
     def as_dict(self) -> dict:
         return {
             "limb": self.limb,
             "applies": self.applies,
             "base_paise": self.base_paise,
+            "rounded_base_paise": self.rounded_base_paise,
             "months": self.months,
             "rate_bps_per_month": self.rate_bps_per_month,
             "interest_paise": self.interest_paise,
@@ -142,10 +156,20 @@ class Interest:
         }
 
 
+#: Rule 119A(c) / rule 269(c): the tax is taken to the multiple of ₹100 below it, in paise.
+ROUND_TAX_TO_PAISE: int = 100_00
+
+
+def rounded_tax(base_paise: int) -> int:
+    """The tax interest is charged on: rounded down to a multiple of ₹100, "any fraction of one hundred rupees shall be ignored"
+    (Rule 119A(c) of the 1962 Rules; rule 269(c) of the 2026 Rules)."""
+    return max(0, int(base_paise)) // ROUND_TAX_TO_PAISE * ROUND_TAX_TO_PAISE
+
+
 def _charge(base_paise: int, bps: int, months: int) -> int:
-    """base × rate × months, in integer paise. Floors — the residue is a
+    """rounded tax × rate × months, in integer paise. Floors — the residue is a
     fraction of a paisa, and the alternative is a float in a tax figure."""
-    return max(0, int(base_paise)) * bps * months // 10_000
+    return rounded_tax(base_paise) * bps * months // 10_000
 
 
 def interest_on_late_deposit(
@@ -201,7 +225,8 @@ def interest_on_late_deposit(
                 f"{due_date.isoformat()}, paid over {end.isoformat()}. "
                 f"§201(1A)(ii) charges 1.5% for every month or part of a "
                 f"month from the date of DEDUCTION — {months} month(s) here, "
-                "counted by calendar month."),
+                "counted by calendar month" + _rounding_said(tax_paise) + "."),
+        rounded_base_paise=rounded_tax(tax_paise),
     )
 
 
@@ -250,8 +275,20 @@ def interest_on_late_deduction(
         reason=(f"Tax fell due to be deducted on {deductible_on.isoformat()} "
                 f"and was deducted on {deducted_on.isoformat()}. §201(1A)(i) "
                 f"charges 1% for every month or part of a month over that "
-                f"period — {months} month(s), counted by calendar month."),
+                f"period — {months} month(s), counted by calendar month"
+                + _rounding_said(tax_paise) + "."),
+        rounded_base_paise=rounded_tax(tax_paise),
     )
+
+
+def _rounding_said(tax_paise: int) -> str:
+    """The clause a reason adds where the tax was not already a multiple of ₹100."""
+    rounded = rounded_tax(tax_paise)
+    if rounded == max(0, int(tax_paise)):
+        return ""
+    from domain.money_sentence import rupee_text
+    return (f", on the tax rounded down to {rupee_text(rounded)} (Rule 119A(c) of the 1962 Rules; rule 269(c) of the 2026 "
+            "Rules)")
 
 
 @dataclass(frozen=True)

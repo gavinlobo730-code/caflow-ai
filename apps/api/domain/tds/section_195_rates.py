@@ -17,9 +17,8 @@ VERIFICATION STATUS — read before withholding real tax on this
 
     Same convention as domain/income_tax/statutory_rates.py, and it matters
     more here. FY 2026-27 was read against the Finance Act 2026 and the
-    Income-tax Act 2025 on 06-12-2026 and is the one verified year; FY 2025-26
-    is this module's author's reconciliation against a training-confirmed
-    Finance Act, never read line by line. `RATES_BY_FY[fy].verified` is
+    Income-tax Act 2025 on 06-12-2026, and FY 2025-26 against the Finance Act
+    2025's Part II on 17-12-2026 (POST-A-722). `RATES_BY_FY[fy].verified` is
     False for any entry carried forward on the standard "no change announced"
     assumption. A firm withholding on a verified=False year MUST confirm the
     figures against that year's Finance Act first.
@@ -156,8 +155,9 @@ PAYEE_CLASS_LABELS: dict[str, str] = {
     PAYEE_AOP_BOI: "Association of persons / body of individuals",
     PAYEE_CO_OPERATIVE: "Co-operative society",
     PAYEE_UNKNOWN: "Not established",
-    PAYEE_INDIVIDUAL_HUF_S202: "Individual or HUF taxed under section 202 (the new regime)",
-    PAYEE_AOP_BOI_S202: "Association of persons / body of individuals taxed under section 202",
+    # "On the new regime": taxed under s.115BAC(1A) up to FY 2025-26, under s.202 of the 2025 Act from FY 2026-27 (POST-A-722).
+    PAYEE_INDIVIDUAL_HUF_S202: "Individual or HUF on the new regime (s.115BAC(1A) or s.202)",
+    PAYEE_AOP_BOI_S202: "AOP / BOI on the new regime (s.115BAC(1A) or s.202)",
     PAYEE_AOP_OF_COMPANIES: "Association of persons of companies only",
 }
 
@@ -187,14 +187,14 @@ class FY195Rates:
     # Part II First Schedule, PER PAYEE CLASS. Using the wrong ladder is a large
     # error: a foreign company's top surcharge is 5%, an individual's is 37%.
     #
-    # A DICT, AND DELIBERATELY INCOMPLETE. It used to be two fields selected by
+    # A DICT, AND ALLOWED TO BE INCOMPLETE. It used to be two fields selected by
     # one boolean, which forced every payee into one of two buckets — so a
     # foreign FIRM or LLP (PAN 4th character F) took the foreign-company ladder
     # and its 2%/5% bands, and so did an AOP, a trust, and a payee with no PAN
-    # at all. A class with NO ENTRY here is refused rather than defaulted:
-    # firm_llp and co_operative are absent because Part II's ladders for them
-    # are not held, and inventing one would withhold a wrong figure that is
-    # remitted to the Government and discovered by the supplier.
+    # at all. A class with NO ENTRY here is refused rather than defaulted: a
+    # ladder nobody has read is not invented, because a wrong figure is
+    # remitted to the Government and discovered by the supplier. Both years
+    # held today carry every class but "unknown" (POST-A-722).
     #
     # Adding a ladder later is a pure data change of the same kind as flipping
     # `verified`.
@@ -205,57 +205,87 @@ class FY195Rates:
     cess_percent: int
     section_206aa_floor_bps: int
     # The natures whose surcharge stops at `capital_gains_surcharge_cap_percent`.
-    # FY 2025-26 holds the three capital-gains natures, as this file always did.
-    # FY 2026-27 adds dividend, because Part II of the Finance Act 2026 caps the
-    # surcharge on "dividend income or capital gains under sections 196, 197 and
-    # 198" at 15% (its surcharge table, Sl. No. 1(vi) and 2(v)).
+    # The default is the three capital-gains natures. Both years held add
+    # dividend: Part II of the Finance Act 2026 caps "dividend income or capital
+    # gains under sections 196, 197 and 198" at 15% (its surcharge table, Sl.
+    # No. 1(vi) and 2(v)), and the Finance Act 2025's first proviso to (i)(a)
+    # caps "dividend or income under ... sections 111A, 112 and 112A".
     surcharge_capped_natures: frozenset[str] = frozenset(
         {"stcg_111a", "ltcg_112", "ltcg_112a"})
 
 
-# ── FY 2025-26 ───────────────────────────────────────────────────────────────
-# verified=False: the figures below are this author's best reconciliation and
-# have NOT been confirmed line by line against the Finance Act 2025's Part II
-# First Schedule. That is a deliberate refusal to overstate — see the module
-# docstring. Confirming them is a pure data change: flip verified to True.
+# ── FY 2025-26 — VERIFIED against the Finance Act 2025 (POST-A-722) ─────────
+#
+# Read on 17-12-2026 in docs/compliance/sources/income-tax/finance-act-2025.txt:
+# Part II of the First Schedule ("RATES FOR DEDUCTION OF TAX AT SOURCE IN CERTAIN
+# CASES"), which s.195 applies through "the rates in force", and s.194LC of the
+# 1961 Act (ita-1961-pages-0701-0800.txt) for its 5%.
+#
+#   interest on foreign-currency borrowing, royalty, fees for technical
+#   services: 20% (1(b)(i)(F) to (I); 1(b)(ii)(A) to (D); 2(b)(iv) to
+#   (vii)(B))
+#   interest under s.194LC: 5% (s.194LC(1); the 4% and 9% provisos for a bond
+#   listed only in an IFSC are not a nature here)
+#   dividend: 20% (1(b)(i)(N); 1(b)(ii)(M); 2(b)(xiii)), 10% only for the
+#   dividend of the proviso to s.115A(1)(a)(A), which is not a nature here
+#   long-term gains under s.112(1)(c)(iii) and s.112A: 12.5% (1(b)(ii)(I) to
+#   (K); 2(b)(ix) to (xi)); short-term gains under s.111A: 20% ((H); (viii))
+#   any other income: 30%, and 35% for a foreign company (1(b)(ii)(N);
+#   2(b)(xiv))
+#
+# The surcharge paragraph of Part II gives the ladders, the same in shape as FY
+# 2026-27's. (i)(a): an individual, HUF, AOP (other than one of companies
+# alone), BOI or artificial juridical person, 10% above Rs 50 lakh, 15% above
+# Rs 1 crore, 25% above Rs 2 crore and 37% above Rs 5 crore, with the first
+# proviso capping dividend and capital gains under ss.111A, 112 and 112A at 15%
+# and the second capping a person taxed under s.115BAC(1A) at 25%. (i)(b): a
+# co-operative society, 7% above Rs 1 crore and 12% above Rs 10 crore. (i)(c):
+# an AOP of companies alone, 10% above Rs 50 lakh and 15% above Rs 1 crore.
+# (i)(d): a firm, 12% above Rs 1 crore. (ii): a foreign company, 2% above Rs 1
+# crore and 5% above Rs 10 crore. The cess is 4% of tax and surcharge (Finance
+# Act 2025 s.2(12), whose first proviso lifts it only where the payee is
+# resident).
 
 _FY_2025_26 = FY195Rates(
     fy="2025-26",
-    verified=False,
+    verified=True,
     natures={
         NATURE_ROYALTY: NatureRule(
-            2000, "s.115A(1)(b) — royalty from Government or an Indian concern"),
+            2000, "Finance Act 2025 First Schedule Part II 1(b)(i)(G)-(H), 1(b)(ii)(B)-(C), "
+                  "2(b)(v)-(vi)(B) — royalty"),
         NATURE_FTS: NatureRule(
-            2000, "s.115A(1)(b) — fees for technical services"),
+            2000, "Finance Act 2025 First Schedule Part II 1(b)(i)(I), 1(b)(ii)(D), "
+                  "2(b)(vii)(B) — fees for technical services"),
         NATURE_INTEREST: NatureRule(
-            2000, "s.115A(1)(a) — interest from Government or an Indian concern"),
+            2000, "Finance Act 2025 First Schedule Part II 1(b)(i)(F), 1(b)(ii)(A), 2(b)(iv) — "
+                  "interest on foreign-currency borrowing"),
         NATURE_INTEREST_194LC: NatureRule(
-            500, "s.194LC — concessional rate on approved foreign-currency "
+            500, "s.194LC(1) — concessional rate on approved foreign-currency "
                  "borrowing and long-term bonds"),
         NATURE_DIVIDEND: NatureRule(
-            2000, "s.115A(1)(a)(i) — dividend other than u/s 115-O"),
+            2000, "Finance Act 2025 First Schedule Part II 1(b)(i)(N), 1(b)(ii)(M), 2(b)(xiii) — "
+                  "dividend"),
         NATURE_LTCG_112: NatureRule(
-            1250, "s.112 — long-term capital gains"),
+            1250, "Finance Act 2025 First Schedule Part II 1(b)(ii)(I), (K); 2(b)(ix), (xi) — "
+                  "long-term capital gains (s.112)"),
         NATURE_LTCG_112A: NatureRule(
-            1250, "s.112A — LTCG on listed equity, above the s.112A threshold"),
+            1250, "Finance Act 2025 First Schedule Part II 1(b)(ii)(J), 2(b)(x) — long-term "
+                  "capital gains under s.112A exceeding Rs 1,25,000"),
         NATURE_STCG_111A: NatureRule(
-            2000, "s.111A — short-term capital gains on listed equity"),
+            2000, "Finance Act 2025 First Schedule Part II 1(b)(ii)(H), 2(b)(viii) — "
+                  "short-term capital gains under s.111A"),
         NATURE_BUSINESS_PROFITS_NO_PE: NatureRule(
             0, "GE India Technology Centre (P) Ltd v. CIT (2010) 327 ITR 456 — "
                "s.195 reaches only a sum CHARGEABLE under the Act, and business "
                "profits of a non-resident with no permanent establishment in "
                "India are not chargeable here"),
         NATURE_OTHER_SUMS: NatureRule(
-            3000, "Part II First Schedule — sums chargeable at the rates in "
-                  "force, non-corporate payee",
+            3000, "Finance Act 2025 First Schedule Part II 1(b)(ii)(N) — the whole of the "
+                  "other income, non-corporate payee; 2(b)(xiv) 35% for a foreign company",
             company_rate_bps=3500),
     },
     surcharge_by_class={
-        # The ladder this file has always called "non-corporate". It is the one
-        # Part II gives an individual and a HUF; an AOP/BOI is grouped with
-        # them here because that is the reconciliation this file already made
-        # when there were only two buckets, and narrowing it would be a NEW
-        # statutory claim rather than a preserved one.
+        # (i)(a): every individual, HUF, AOP (other than one of companies alone) and BOI.
         PAYEE_INDIVIDUAL_HUF: (
             SurchargeBand(50_00_000_00, 10),
             SurchargeBand(1_00_00_000_00, 15),
@@ -268,20 +298,45 @@ _FY_2025_26 = FY195Rates(
             SurchargeBand(2_00_00_000_00, 25),
             SurchargeBand(5_00_00_000_00, 37),
         ),
+        # (i)(a), second proviso: a person whose income is chargeable under s.115BAC(1A) stops at 25%. The class is the one FY
+        # 2026-27 calls "taxed under s. 202", because s.202 of the 2025 Act is what s.115BAC(1A) became.
+        PAYEE_INDIVIDUAL_HUF_S202: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
+            SurchargeBand(2_00_00_000_00, 25),
+        ),
+        PAYEE_AOP_BOI_S202: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
+            SurchargeBand(2_00_00_000_00, 25),
+        ),
+        # (i)(b): a co-operative society.
+        PAYEE_CO_OPERATIVE: (
+            SurchargeBand(1_00_00_000_00, 7),
+            SurchargeBand(10_00_00_000_00, 12),
+        ),
+        # (i)(c): an AOP of companies alone.
+        PAYEE_AOP_OF_COMPANIES: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
+        ),
+        # (i)(d): a firm. An LLP is a firm for the Act (s.2(23)(i)).
+        PAYEE_FIRM_LLP: (
+            SurchargeBand(1_00_00_000_00, 12),
+        ),
+        # (ii): a company other than a domestic company.
         PAYEE_FOREIGN_COMPANY: (
             SurchargeBand(1_00_00_000_00, 2),
             SurchargeBand(10_00_00_000_00, 5),
         ),
-        # PAYEE_FIRM_LLP and PAYEE_CO_OPERATIVE are ABSENT ON PURPOSE — see the
-        # field's comment. The nearest figure in this repo is
-        # domain/income_tax/entity_rates.py's firm surcharge of 12% above
-        # Rs 1 crore, and that is PART I (surcharge on a firm's total income),
-        # a different provision from Part II (rates for deduction at source).
-        # They must not be treated as one.
     },
     capital_gains_surcharge_cap_percent=15,
     cess_percent=4,
     section_206aa_floor_bps=2000,
+    # (i)(a), first proviso: "income by way of dividend or income under the provisions of sections 111A, 112 and 112A" is capped
+    # at 15%, so dividend is capped this year as well (it was missing until POST-A-722).
+    surcharge_capped_natures=frozenset(
+        {NATURE_STCG_111A, NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_DIVIDEND}),
 )
 
 # ── FY 2026-27 — VERIFIED against the Income-tax Act 2025 and the Finance Act 2026 ──
@@ -389,9 +444,8 @@ RATES_BY_FY: dict[str, FY195Rates] = {
     "2026-27": _FY_2026_27,
 }
 
-# FY 2026-27 is the first year read against its primary text (see its entry).
-# FY 2025-26 stays unverified: the Finance Act 2025's Part II is not among the
-# sources read here.
+# Both years are read against their primary text (see each entry): FY 2026-27 on
+# 06-12-2026, FY 2025-26 on 17-12-2026 (POST-A-722).
 LATEST_VERIFIED_FY = "2026-27"
 
 # Every nature the registry can price. The migration's CHECK constraint and the

@@ -59,7 +59,10 @@ def test_the_classes_are_recordable_and_named():
         "aop_of_companies"
 
 
-@pytest.mark.parametrize("payee", [PAYEE_INDIVIDUAL_HUF_S202, PAYEE_AOP_BOI_S202, PAYEE_AOP_OF_COMPANIES])
-def test_a_year_whose_part_ii_is_not_held_refuses_the_finer_classes(payee):
-    r = resolve_section_195(amount_paise=3 * CRORE, nature="other_sums", payee_class=payee, fy="2025-26")
-    assert r.applies is False and r.refusal, "FY 2025-26 gave a finer class a ladder nobody read"
+@pytest.mark.parametrize("payee,top", [(PAYEE_INDIVIDUAL_HUF_S202, 25), (PAYEE_AOP_BOI_S202, 25), (PAYEE_AOP_OF_COMPANIES, 15)])
+def test_fy_2025_26_gives_the_finer_classes_the_finance_act_2025_ladders(payee, top):
+    """POST-A-722: the Finance Act 2025's Part II surcharge paragraph, (i)(a) second proviso (a person taxed under s.115BAC(1A),
+    the 2025 Act's s.202, stops at 25%) and (i)(c) (an AOP of companies alone, 15% above Rs 1 crore). Refused until it was read."""
+    r = resolve_section_195(amount_paise=6 * CRORE, nature="other_sums", payee_class=payee, fy="2025-26")
+    assert r.applies is True and r.refusal is None
+    assert r.surcharge_paise == r.base_tax_paise * top // 100

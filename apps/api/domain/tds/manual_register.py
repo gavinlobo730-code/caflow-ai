@@ -102,20 +102,20 @@ def prior_manual_aggregate(
     if not (firm_id and client_id and section and pan):
         return 0, 0
     start, end = fy_bounds(on)
-    # BY PARENT SECTION, for the same reason routers/purchase_bills.py is:
-    # s.194I and s.194J have limbs with their own rate, and the FY aggregate
-    # the statute's proviso speaks of is the SECTION's. Filtered in Python
-    # because a prefix match would also catch s.194IA, which is a different
-    # section entirely.
-    from domain.tds.section_rates import parent_of
-    parent = parent_of(section)
+    # BY SECTION, for the same reason services/vendor_tds.py is: s.194I and
+    # s.194J have limbs with their own rate, and the FY aggregate the statute's
+    # proviso speaks of is the SECTION's, narrowed for s.194J by
+    # `aggregate_counts` (POST-A-722). Filtered in Python because a prefix match
+    # would also catch s.194IA, which is a different section entirely.
+    from domain.tds.section_rates import aggregate_counts
+    label = fy_label(on)
     from core.db_paging import fetch_all
     rows = fetch_all(lambda: (db.table("tds_deductions")
                               .select("id, payment_amount_paise, tds_paise, purchase_bill_id, purchase_payment_id, vendor_id, section")
                               .eq("firm_id", firm_id).eq("client_id", client_id)
                               .eq("deductee_pan", pan)
                               .gte("transaction_date", start).lte("transaction_date", end)))
-    rows = [r for r in rows if parent_of(r.get("section") or "") == parent]
+    rows = [r for r in rows if aggregate_counts(section, r.get("section") or "", label)]
     # ONLY TYPED ROWS THAT NAME NO SUPPLIER (POST-A-078). A row a bill or an advance wrote is that document's, and a typed row that names a
     # supplier is in that supplier's year (services/vendor_tds.aggregate_so_far); counting either here would count it twice. Before
     # 15-11-2026 this asked `purchase_bill_id` alone, so an advance's register row was counted into a payee's typed total.
@@ -147,8 +147,8 @@ def same_name_without_a_pan(
     if not (firm_id and client_id and section and key):
         return 0, 0, 0
     start, end = fy_bounds(on)
-    from domain.tds.section_rates import parent_of
-    parent = parent_of(section)
+    from domain.tds.section_rates import aggregate_counts
+    label = fy_label(on)
     from core.db_paging import fetch_all
     rows = fetch_all(lambda: (db.table("tds_deductions")
                               .select("id, deductee_name, deductee_pan, payment_amount_paise, tds_paise, purchase_bill_id, "
@@ -157,7 +157,7 @@ def same_name_without_a_pan(
                               .gte("transaction_date", start).lte("transaction_date", end)))
     same = [r for r in rows
             if r.get("id") != exclude_id and not written_by_a_document(r) and not r.get("vendor_id")
-            and usable_pan_key(r.get("deductee_pan")) is None and parent_of(r.get("section") or "") == parent
+            and usable_pan_key(r.get("deductee_pan")) is None and aggregate_counts(section, r.get("section") or "", label)
             and same_name_key(r.get("deductee_name")) == key]
     return (len(same), sum(int(r.get("payment_amount_paise") or 0) for r in same),
             sum(int(r.get("tds_paise") or 0) for r in same))

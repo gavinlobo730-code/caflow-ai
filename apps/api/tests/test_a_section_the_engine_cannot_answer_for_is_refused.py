@@ -73,7 +73,8 @@ FILEABLE_STATEMENTS = {"24Q", "26Q", "27Q", "27EQ"}
 #   was stamped 26Q by return_type_for, which routes on residency and never
 #   sees the section.
 VENDOR_INELIGIBLE = {SECTION_192_SALARY, "206C"}
-#: POST-A-591: held from FY 2026-27 and computed on the TDS register; a supplier never carries them, because their base is not a bill.
+#: POST-A-591, POST-A-722: held from FY 2025-26 and computed on the TDS register; a supplier never carries them, because their base is
+#: not a bill.
 REGISTER_ONLY = {"194R", "194O", "194S"}
 
 FYS = ("2025-26", "2026-27")
@@ -229,7 +230,7 @@ def test_a_section_outside_the_registry_is_refused_with_a_usable_sentence(fy):
     # compute. What it is NOT is unconditional: a NON-RESIDENT partner is still
     # refused, by `residency.section_refusal`, which is a different question
     # and a different function. See the test below.
-    for section in ("194IA", "194M", "194ZZ") + (("194R",) if fy < "2026-27" else ()):
+    for section in ("194IA", "194M", "194ZZ"):
         message = deduction_section_refusal(section, fy)
         assert message, f"{section} is not in the registry and must be refused"
         assert section in message, "the CA must be told WHICH section"
@@ -263,22 +264,6 @@ def test_a_firm_paying_its_own_partner_is_computed_not_refused(fy):
     # to hold — an FY 2024-25 entry added later for a belated 26Q must not
     # silently acquire a section that did not exist.
     assert SECTION_194T_FIRST_FY == "2025-26"
-
-
-@pytest.mark.parametrize("fy", FYS)
-def test_a_benefit_in_kind_is_refused_with_its_two_reasons(fy):
-    if fy >= "2026-27":
-        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
-    """s.194R stays out, and the refusal says WHY rather than only that a rate
-    is missing — the same distinction the property sections get. Its routing is
-    fine (26Q, resident); what is missing is a threshold nobody has read off
-    the Finance Act 2025, and a base the ledger does not hold because the
-    benefit is often in kind."""
-    message = deduction_section_refusal("194R", fy)
-    assert message
-    assert "not been confirmed" in message or "has not been confirmed" in message
-    assert "KIND" in message or "kind" in message
-    assert "outside the bill" in message, "the CA must be told what to do instead"
 
 
 def test_a_property_section_says_it_cannot_be_FILED_not_merely_that_a_rate_is_missing():
@@ -489,65 +474,50 @@ def test_a_cash_withdrawal_says_the_CLIENT_is_the_deductee(fy):
 
 
 @pytest.mark.parametrize("fy", FYS)
-def test_an_e_commerce_operator_is_refused_on_its_BASE_not_only_its_rate(fy):
-    if fy >= "2026-27":
-        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
-    """§194O routes fine — a resident participant, Form 26Q — so unlike the
-    property sections it has nowhere wrong to go. What is missing is the base:
-    the gross amount of the PARTICIPANT'S sale, which is not a bill the
-    operator receives and is in no purchase ledger."""
-    message = deduction_section_refusal("194O", fy)
-    assert message
-    assert "participant" in message.lower()
-    assert "outside the bill" in message
+@pytest.mark.parametrize("code", ["194N", "194O", "194R", "194S"])
+def test_none_of_them_is_offered_to_a_supplier_as_a_section_that_can_be_computed(code, fy):
+    """The refusal lists what the engine CAN do on a bill. Naming a section there that a supplier's save then refuses would answer
+    one refusal with another — the reason §192 and §206C are already excluded from that list. The three register-only sections were
+    offered there until POST-A-722."""
+    message = deduction_section_refusal("194ZZ", fy) or ""
+    assert code not in message.split("The sections it can compute are:")[1].split(".")[0]
+    assert "194J" in message
 
 
-@pytest.mark.parametrize("fy", FYS)
-def test_a_virtual_digital_asset_is_refused_with_its_own_reason(fy):
-    if fy >= "2026-27":
-        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
-    message = deduction_section_refusal("194S", fy)
-    assert message
-    assert "virtual digital asset" in message.lower()
-    assert "194S(2)" in message, (
-        "consideration in kind is what makes even a confirmed rate unusable")
-
-
-@pytest.mark.parametrize("code", ["194N", "194O", "194S"])
-def test_none_of_the_three_is_offered_as_a_section_that_can_be_computed(code):
-    """The refusal lists what the engine CAN do. Naming a section there that it
-    then refuses would answer one refusal with another — the reason §192 and
-    §206C are already excluded from that list."""
-    # Asked of the year whose figures were not read (FY 2025-26): from FY 2026-27, 194O and 194S are held for the register, and the
-    # list a supplier's refusal offers excludes them for another reason (their base is not a bill), held below.
-    message = deduction_section_refusal("194ZZ", "2025-26") or ""
-    assert code not in message
-
-
-def test_each_refused_section_says_something_DIFFERENT():
-    """One shared paragraph would say the wrong thing about two of the three.
-    Asserted on the answers rather than on the data, so moving a reason into
-    the dict or out of it cannot make this vacuous."""
+def test_each_register_only_section_says_something_DIFFERENT():
+    """One shared paragraph would say the wrong thing about two of the three."""
     answers = {c: deduction_section_refusal(c) for c in ("194R", "194O", "194S")}
     assert all(answers.values())
     assert len(set(answers.values())) == 3
 
 
-# ── POST-A-591: 194R, 194O and 194S from FY 2026-27, on the register and never on a supplier ─────────────────────────────
+# ── POST-A-591, POST-A-722: 194R, 194O and 194S, on the register and never on a supplier ────────────────────────────────
 
-@pytest.mark.parametrize("code,rate_bps,threshold", [("194R", 1000, 20_000_00), ("194O", 10, 0), ("194S", 100, 10_000_00)])
-def test_the_three_are_held_from_fy_2026_27_at_the_acts_figures(code, rate_bps, threshold):
-    rule = tds_rates_for("2026-27").sections[code]
+@pytest.mark.parametrize("fy", FYS)
+@pytest.mark.parametrize("code,rate_bps,threshold,no_pan", [
+    ("194R", 1000, 20_000_00, None), ("194O", 10, 0, 500), ("194S", 100, 10_000_00, None)])
+def test_the_three_are_held_in_both_years_at_the_acts_figures(code, rate_bps, threshold, no_pan, fy):
+    """FY 2026-27 from the 2025 Act's s. 393(1) Table Sl. No. 8(iv)-(vi) (POST-A-591); FY 2025-26 from the 1961 Act's s.194R(1) and
+    its second proviso, s.194-O(1) with the first proviso to s.206AA, and s.194S(1) and (3)(b) (POST-A-722)."""
+    rule = tds_rates_for(fy).sections[code]
     assert (rule.individual_rate_bps, rule.company_rate_bps, rule.single_threshold_paise) == (rate_bps, rate_bps, threshold)
+    assert rule.no_pan_rate_bps == no_pan
     assert rule.register_note and not rule.rate_gap, "each says what the engine does not know, in its own field and not as a limb gap"
-    assert code not in tds_rates_for("2025-26").sections, "FY 2025-26 is the 1961 Act's, whose figures were not read"
 
 
+@pytest.mark.parametrize("code", ["194R", "194O", "194S"])
+def test_the_fy_2025_26_notes_cite_the_1961_act_and_the_fy_2026_27_notes_the_2025_act(code):
+    old, new = tds_rates_for("2025-26").sections[code].register_note, tds_rates_for("2026-27").sections[code].register_note
+    assert "Sl. No." not in old and "Sl. No." in new
+    assert old != new
+
+
+@pytest.mark.parametrize("fy", FYS)
 @pytest.mark.parametrize("code", sorted(REGISTER_ONLY))
-def test_on_a_supplier_they_are_refused_for_their_base_and_on_the_register_they_are_computed(code):
-    on_bill = deduction_section_refusal(code, "2026-27")
+def test_on_a_supplier_they_are_refused_for_their_base_and_on_the_register_they_are_computed(code, fy):
+    on_bill = deduction_section_refusal(code, fy)
     assert on_bill and "TDS screen" in on_bill and "supplier cannot carry it" in on_bill
-    assert deduction_section_refusal(code, "2026-27", on="register") is None
+    assert deduction_section_refusal(code, fy, on="register") is None
     with pytest.raises(ValidationError):
         VendorIn(client_id="c", name="V", tds_applicable=True, tds_section=code)
 

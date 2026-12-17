@@ -140,9 +140,8 @@ def test_206ab_does_not_reach_a_year_after_the_omission():
 
 
 def test_the_omission_year_is_a_named_constant_not_a_buried_branch():
-    """It is UNCONFIRMED — egress is refused at this environment's proxy, so
-    it rests on a reading nobody could check against a published page.
-    Correcting it must be a one-line change."""
+    """Read in the Finance Act 2025 (its s.71, in force on 01-04-2025 by its
+    s.1(2)(a); POST-A-722), and kept a named constant so a change is one line."""
     assert TDSValidator.SECTION_206AB_OMITTED_FROM_FY == "2025-26"
 
 

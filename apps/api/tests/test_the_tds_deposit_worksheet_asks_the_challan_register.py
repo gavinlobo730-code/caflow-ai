@@ -328,13 +328,13 @@ def test_the_live_worksheet_for_a_later_month_reads_from_the_start_of_its_quarte
 # ── 6. the review's findings, each pinned ───────────────────────────────────
 
 def test_a_deduction_paid_by_two_challans_bears_interest_on_the_part_that_was_paid_late():
-    """₹100 deducted on 20 April, ₹60 paid by the 7 May due date and the other ₹40 on 20 August. The statement names the
-    first challan for the row; the interest cannot: the ₹40 was late by April to August, five part-months at 1.5%, ₹3.00."""
-    rows = [_row("d1", "194C", "2025-04-20", 100_00)]
-    challans = [_challan("C-A", "194C", "2025-05-07", 60_00), _challan("C-B", "194C", "2025-08-20", 40_00)]
+    """₹10,000 deducted on 20 April, ₹6,000 paid by the 7 May due date and the other ₹4,000 on 20 August. The statement names the
+    first challan for the row; the interest cannot: the ₹4,000 was late by April to August, five part-months at 1.5%, ₹300."""
+    rows = [_row("d1", "194C", "2025-04-20", 10_000_00)]
+    challans = [_challan("C-A", "194C", "2025-05-07", 6_000_00), _challan("C-B", "194C", "2025-08-20", 4_000_00)]
     line = _line(_sheet(rows, challans, month="2025-04", due=date(2025, 5, 7)), "194C")
-    assert (line.deposited_paise, line.outstanding_paise) == (100_00, 0)
-    assert line.interest_paise == 3_00 and line.late_row_count == 1
+    assert (line.deposited_paise, line.outstanding_paise) == (10_000_00, 0)
+    assert line.interest_paise == 300_00 and line.late_row_count == 1
 
 
 def test_a_challan_dated_before_the_deduction_is_not_counted_and_the_sheet_says_why():

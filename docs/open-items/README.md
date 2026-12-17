@@ -81,7 +81,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **All together the ledger holds 487 items**: 427 active (the table above) and 60 set aside in the three groups.
 
-**NEW FINDINGS: 66 open** (6 before the demo, 60 after; 9 `high` priority; 2 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 66 open** (6 before the demo, 60 after; 8 `high` priority; 2 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
 **BEFORE THE DEMO (the list to start from).** 28 open items are before the demo (22 of the backlog, 6 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **1 Claude can do alone**, 19 are Claude's own builds waiting on the owner for a reading or a working session, 3 wait on a document the owner sends, 0 need the owner to decide first and 8 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 

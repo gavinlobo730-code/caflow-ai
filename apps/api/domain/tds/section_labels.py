@@ -30,10 +30,14 @@ SECTION_LABELS: dict[str, str] = {
     "194H":  "Commission / brokerage",
     "194I":  "Rent",
     "194J":  "Professional / technical fees",
+    # A clause with a name of its own (POST-A-722): s.194J(1)(ba), a director's remuneration, fees or commission, is not a professional or
+    # technical fee, and the parent's name would say it is. A challan still names the parent (`challan_sections` lists parents only).
+    "194J(BA)": "Director's remuneration, fees or commission",
     "194K":  "Income from units",
     "194LA": "Compensation on immovable property",
     "194Q":  "Purchase of goods",
-    # POST-A-591: held from FY 2026-27, recorded on the TDS register (the 2025 Act's s. 393(1) Table Sl. No. 8(iv), (v), (vi)).
+    # Recorded on the TDS register: held from FY 2025-26 under the 1961 Act's ss.194R, 194-O and 194S (POST-A-722), and from FY 2026-27
+    # under the 2025 Act's s. 393(1) Table Sl. No. 8(iv), (v), (vi) (POST-A-591).
     "194R":  "Benefit or perquisite of a business or profession",
     "194O":  "E-commerce operator's payment to a participant",
     "194S":  "Transfer of a virtual digital asset",

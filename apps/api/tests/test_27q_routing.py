@@ -512,22 +512,30 @@ def test_a_bill_refuses_when_the_payee_class_is_not_established():
 def test_the_recorded_class_beats_the_one_derived_from_the_pan():
     """A PAN whose 4th character is C reads as a foreign company and computes.
     Recording something else must change the answer — here to a refusal, which
-    is the unambiguous way to show the recorded value was read at all."""
+    is the unambiguous way to show the recorded value was read at all. Every
+    class but "unknown" has a ladder in both years held since POST-A-722, so
+    "unknown" is the recorded value that refuses."""
     assert _refusal({**_NR, "pan": "AAGCP7788R",
                      "non_resident_payee_class": None}) is None, (
         "the PAN's 4th character C is a foreign company, which has a ladder")
     detail = _refusal({**_NR, "pan": "AAGCP7788R",
-                       "non_resident_payee_class": "firm_llp"})
-    assert detail and "Firm or LLP" in detail, (
+                       "non_resident_payee_class": "unknown"})
+    assert detail and "not been established" in detail, (
         "the recorded class must win over the derived one, the same precedence "
         "a per-vendor treaty rate has over the firm's country table")
 
 
-def test_a_class_whose_ladder_is_not_held_refuses_rather_than_borrowing_one():
-    """firm_llp is recordable — it is a true statement about the supplier — and
-    not rateable, because Part II's ladder for it is not in
-    section_195_rates.py. Refusing is the honest answer; borrowing the
-    foreign-company ladder is exactly the defect."""
+def test_a_class_whose_ladder_is_not_held_refuses_rather_than_borrowing_one(monkeypatch):
+    """A class is recordable — it is a true statement about the supplier — and
+    not rateable in a year whose Part II ladder for it is not held. Refusing is
+    the honest answer; borrowing the foreign-company ladder is exactly the
+    defect. Both years held carry every ladder since POST-A-722, so the year is
+    made to lack the firm's here."""
+    from dataclasses import replace
+    from domain.tds import section_195_rates as r195
+    year = r195.RATES_BY_FY["2025-26"]
+    monkeypatch.setitem(r195.RATES_BY_FY, "2025-26", replace(
+        year, surcharge_by_class={k: v for k, v in year.surcharge_by_class.items() if k != "firm_llp"}))
     detail = _refusal({**_NR, "pan": "AAGFA7788R",
                        "non_resident_payee_class": "firm_llp"})
     assert detail and "does not hold Part II" in detail

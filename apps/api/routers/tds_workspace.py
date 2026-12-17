@@ -810,7 +810,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     from datetime import date as _date
     from domain.tds.tds_computer import TDSComputer, is_company_pan, has_pan
     from domain.tds.residency import deduction_section_refusal, is_non_resident
-    from domain.tds.section_rates import tds_rates_for, rates_are_verified as resident_rates_are_verified
+    from domain.tds.section_rates import aggregate_note, tds_rates_for, rates_are_verified as resident_rates_are_verified
     from services.tds_register_service import fy_quarter
 
     section = (body.get("section") or "").upper().strip()
@@ -1007,6 +1007,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         "aggregate_tested": aggregate_tested,
         # What the bill path's resolver says about this charge (the certificate, the class, the year), or None where no supplier was named.
         "why": why,
+        # How a s.194J year was counted for a payee with no supplier but a PAN (POST-A-722); a supplier's `why` already says it.
+        "aggregate_note": (aggregate_note(section, fy) if supplier is None and has_key and aggregate_tested else None),
         "shortfall_paise": shortfall,
         "supplier": ({"id": supplier.get("id"), "name": supplier.get("name")} if supplier is not None else None),
         "supplier_note": supplier_note,

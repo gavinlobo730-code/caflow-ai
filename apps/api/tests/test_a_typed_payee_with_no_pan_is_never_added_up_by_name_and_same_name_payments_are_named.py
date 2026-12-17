@@ -10,8 +10,8 @@ THE DECISION, AND WHAT IS HELD
     * a NAME IS NEVER A KEY: two payees can share a name and one payee can be typed under two spellings, so the charge stays the
       first-payment charge (adding up by name would push a stranger's payments over another's threshold, the wrong deduction and wrong
       credit `usable_pan_key` exists to stop);
-    * the year's earlier typed payments under the same name (case and spacing folded), the same parent section, with no supplier and no
-      usable PAN, are named in a sentence with their count, taxable value and tax withheld, and with the two ways to make the year add up;
+    * the year's earlier typed payments under the same name (case and spacing folded), the same parent section (in FY 2025-26 the
+      same head of s.194J, POST-A-722), with no supplier and no usable PAN, are named in a sentence with their count, taxable value and tax withheld, and with the two ways to make the year add up;
     * a bill's or an advance's row, a row that names a supplier, a row with a real PAN, another section, another year, another client and
       the row being corrected are not counted; a payee with a key is not asked this at all.
 """
@@ -74,12 +74,21 @@ def test_what_is_not_the_same_typed_payee_is_not_counted(label, over):
     assert _ask(db) == (0, 0, 0), label
 
 
-def test_the_limbs_of_a_section_are_one_section_and_the_row_being_corrected_is_left_out():
+def test_the_heads_of_194j_follow_the_years_rule_and_the_row_being_corrected_is_left_out():
+    """FY 2025-26: proviso (B) to s.194J(1) gives each head its own ₹50,000, so a technical fee (194J(A)) and a professional fee
+    (194J(B)) are not one year (POST-A-722). FY 2026-27: the 2025 Act's s.393(1) Table Sl. 6(iii) gives the section one threshold,
+    so they are."""
     db = FakeDB()
     _row(db, section="194J(b)")
     mine = _row(db, section="194J(a)")
-    assert _ask(db, section="194J(a)")[0] == 2
-    assert _ask(db, section="194J(a)", exclude_id=mine["id"])[0] == 1
+    assert _ask(db, section="194J(a)")[0] == 1
+    assert _ask(db, section="194J(a)", exclude_id=mine["id"])[0] == 0
+
+    db = FakeDB()
+    _row(db, section="194J(b)", transaction_date="2026-05-10")
+    mine = _row(db, section="194J(a)", transaction_date="2026-05-11")
+    assert _ask(db, section="194J(a)", on=date(2026, 6, 15))[0] == 2
+    assert _ask(db, section="194J(a)", on=date(2026, 6, 15), exclude_id=mine["id"])[0] == 1
 
 
 def test_a_blank_name_asks_nothing():

@@ -972,8 +972,8 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   ordinary rate for a later year. Not deleted: §206AB governs a period up to
   31-03-2025 indefinitely, including a belated or revised return filed today —
   the same fork shape as the TDS vocabulary. Omitting the FY means current law.
-  ⚠️ The omission is `[S]`-graded — egress is refused at this environment's
-  proxy — so it is a named constant, `SECTION_206AB_OMITTED_FROM_FY`.
+  The omission is read (the Act's s.71, in force by its s.1(2)(a); POST-A-722)
+  and kept a named constant, `SECTION_206AB_OMITTED_FROM_FY`.
 - **What is due for deposit this month is `domain/tds/deposit_due.py`, and it
   is the NON-SALARY side only.** `GET /api/tds-workspace/deposit-due` groups
   `tds_deductions` by section for one DEDUCTION month into a challan-281
@@ -1189,7 +1189,7 @@ a guess to a verified figure.**
 | `domain/income_tax/presumptive.py` | §44AD, §44ADA, §44AE turnover limits and deemed rates | Finance Act |
 | `domain/income_tax/minimum_tax.py` | MAT §115JB, AMT §115JC rates and thresholds | Finance Act |
 | `domain/tds/section_rates.py` | TDS rates AND per-section thresholds (`LATEST_VERIFIED_TDS_FY`) | Finance Act, and mid-year CBDT notifications |
-| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2026-27 is read and verified; FY 2025-26 was reconciled only |
+| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2025-26 and FY 2026-27 are read and verified (POST-A-722) |
 | `domain/income_tax/capital_gains_engine.py` | `CII_BY_FY` + `LATEST_CII_FY` | one CBDT notification, usually around June |
 | `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds, the proviso's ₹10 crore limb, the presumptive declarer's exclusion (FY 2019-20 to 2026-27 read 17-12-2026) | Finance Act |
 
