@@ -145,3 +145,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   amended for FY 2025-26, the 2025 Act's ss.22, 109, 123, 124, 126 to 131, 134, 153 and 154 for FY 2026-27).
   All matched; the module is marked read and its answers no longer say the limits were "recorded from
   knowledge".
+- **17-12-2026, the third batch of step 1:** professional tax. Karnataka's Act as amended through Act 22 of 2026
+  was fetched from India Code and stored; it matches the product's slab. Tamil Nadu's amounts (marked "pending
+  CA confirmation" in the code) and West Bengal's (India Code holds only the 1979 Act as enacted, also stored)
+  rest on no text, so the two states are no longer computed: a run deducts nothing there, names the gap and
+  uses the slabs a firm records in Settings. The employee form's labels say so.

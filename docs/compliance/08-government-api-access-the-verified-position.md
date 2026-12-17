@@ -849,9 +849,10 @@ PT is administered **per state**, which means any API would be twenty-two
 separate integrations, not one.
 
 **Where we actually are, which neither document states:** `routers/payroll.py`
-holds PT slabs for **four** states — Maharashtra, Tamil Nadu, Karnataka, West
-Bengal — of the **twenty-two** that `domain/payroll/professional_tax.py` records
-as levying it. The gap is not silent: creating a payroll run returns
+holds PT slabs for **two** states, Maharashtra and Karnataka, each read off a
+stored text, of the **twenty-two** that `domain/payroll/professional_tax.py`
+records as levying it. Tamil Nadu and West Bengal were held too until 17-12-2026,
+when the no-assumption sweep found no text behind their amounts (POST-A-732). The gap is not silent: creating a payroll run returns
 `statutory_gaps` naming every employee whose state levies a deduction the run did
 not compute.
 

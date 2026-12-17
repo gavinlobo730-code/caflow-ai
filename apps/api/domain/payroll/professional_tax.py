@@ -4,9 +4,10 @@ Professional tax: which states levy it, which are modelled, and which are not.
 THE BUG THIS EXISTS TO CLOSE
 
 _compute_pt looked its state code up in a dict of slab tables and returned 0 for
-anything it did not find. Four states are modelled — Maharashtra, Tamil Nadu,
-Karnataka, West Bengal — so an employee whose pt_state is "GJ", "TG", "KL" or a
-dozen others was silently deducted NOTHING, on a payroll run the CA had
+anything it did not find. Four states were modelled then — Maharashtra, Tamil
+Nadu, Karnataka, West Bengal (two since 17-12-2026; see MODELLED_STATES) — so an
+employee whose pt_state is "GJ", "TG", "KL" or a dozen others was silently
+deducted NOTHING, on a payroll run the CA had
 explicitly marked pt_applicable.
 
 That is the same shape as every other fault found in this codebase this week: a
@@ -66,9 +67,15 @@ NON_LEVYING_STATES: dict[str, str] = {
     "AR": "Arunachal Pradesh",
 }
 
-# Verified against the state Act and covered by tests. Everything else in
-# LEVYING_STATES is a gap, deliberately.
-MODELLED_STATES = frozenset({"MH", "TN", "KA", "WB"})
+# Read off the state's own text and covered by tests: Maharashtra's schedules
+# and Karnataka's Act as amended are stored under
+# docs/compliance/sources/state-professional-tax/. Everything else in
+# LEVYING_STATES is a gap, deliberately. Tamil Nadu and West Bengal were here
+# until 17-12-2026 (POST-A-732): Tamil Nadu's amounts were marked "pending CA
+# confirmation" in the code itself, and West Bengal's had no text behind them
+# (India Code holds only the 1979 Act as enacted). They are levying states
+# whose slabs a firm records in Settings until their texts are read.
+MODELLED_STATES = frozenset({"MH", "KA"})
 
 
 @dataclass(frozen=True)
