@@ -271,8 +271,8 @@ def test_no_claim_produces_no_line():
 # ── §80D's two missing routes ────────────────────────────────────────────────
 
 def test_the_preventive_check_up_is_inside_the_ceiling_not_on_top():
-    """Reading it as an addition over-claims by up to Rs 5,000 a head, on a
-    deduction every salaried return carries."""
+    """Reading it as an addition over-claims on a deduction every salaried
+    return carries."""
     assert LIMIT_80D_PREVENTIVE_PAISE == 5_000_00
     at_cap = Deductions80D(self_family_premium_paise=LIMIT_80D_SELF_PAISE,
                            self_family_preventive_paise=5_000_00)
@@ -287,6 +287,28 @@ def test_the_check_up_is_itself_capped_at_five_thousand():
     d = Deductions80D(self_family_premium_paise=0,
                       self_family_preventive_paise=12_000_00)
     assert d.eligible_paise() == LIMIT_80D_PREVENTIVE_PAISE
+
+
+def test_the_check_up_is_five_thousand_for_both_sides_together():
+    """§80D(2A): check-ups under clauses (a) and (b) are allowed "to the extent
+    it does not exceed in the aggregate five thousand rupees"; the 2025 Act's
+    s.126(3) says "up to ₹ 5000 in aggregate". It was ₹5,000 on each side, an
+    over-claim of up to ₹5,000 (read 17-12-2026, POST-A-732)."""
+    both = Deductions80D(self_family_preventive_paise=5_000_00,
+                         parents_preventive_paise=5_000_00)
+    assert both.eligible_paise() == 5_000_00
+    # Premiums still count on each side; only the check-ups share ₹5,000.
+    with_premiums = Deductions80D(self_family_premium_paise=10_000_00,
+                                  self_family_preventive_paise=3_000_00,
+                                  parents_premium_paise=10_000_00,
+                                  parents_preventive_paise=3_000_00)
+    assert with_premiums.eligible_paise() == 25_000_00
+    # A side already at its ceiling has no room for a check-up, so the other
+    # side's check-up takes the ₹5,000.
+    one_full = Deductions80D(self_family_premium_paise=LIMIT_80D_SELF_PAISE,
+                             self_family_preventive_paise=5_000_00,
+                             parents_preventive_paise=5_000_00)
+    assert one_full.eligible_paise() == LIMIT_80D_SELF_PAISE + 5_000_00
 
 
 def test_an_uninsured_senior_may_claim_the_medical_expenditure():

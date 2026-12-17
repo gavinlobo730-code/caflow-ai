@@ -143,8 +143,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   both Acts: §80C, §80CCD(1B), §80D with its check-up sub-limit, §80TTA, §80TTB, §24(b) and §71(3A) in the
   engine, and §80DD, §80DDB, §80E, §80EE, §80EEA, §80GG and §80U in the deductions module (the 1961 Act as
   amended for FY 2025-26, the 2025 Act's ss.22, 109, 123, 124, 126 to 131, 134, 153 and 154 for FY 2026-27).
-  All matched; the module is marked read and its answers no longer say the limits were "recorded from
-  knowledge".
+  Every figure matched; the module is marked read and its answers no longer say the limits were "recorded
+  from knowledge". One RULE did not: the preventive health check-up's ₹5,000 is for the assessee's side and
+  the parents' side together (§80D(2A); 2025 Act s.126(3)), and the engine allowed ₹5,000 on each side, an
+  over-claim of up to ₹5,000. It is fixed in the same change.
 - **17-12-2026, the third batch of step 1:** professional tax. Karnataka's Act as amended through Act 22 of 2026
   was fetched from India Code and stored; it matches the product's slab. Tamil Nadu's amounts (marked "pending
   CA confirmation" in the code) and West Bengal's (India Code holds only the 1979 Act as enacted, also stored)
