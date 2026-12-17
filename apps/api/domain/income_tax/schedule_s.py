@@ -62,9 +62,10 @@ NOT MODELLED, AND NAMED ON EVERY ANSWER (`NOT_MODELLED`)
     a limit this worksheet does not apply — the CA keys the EXEMPT amount);
     §89 relief for arrears; and foreign-employer salary.
 
-⚠️ EVERY SECTION'S WORDING IS `[S]`-GRADED. Egress is refused here, so the Act
-was not read: `VERIFIED` is False, and `tests/test_a_salary_worksheet_...` pins
-each constant exactly.
+READ 15-12-2026 against the stored Act and Rules (POST-A-719): §16(ia) in both
+Acts, §17(2)(vi), the four retirement exemptions that survive §115BAC(2), and
+§10(14) with Rule 2BB(3), which split the official-duty allowance. `VERIFIED`
+is True, and `tests/test_a_salary_worksheet_...` pins each constant exactly.
 
 All amounts are integer paise.
 """
@@ -77,7 +78,7 @@ from core.ist_clock import normalise_fy_label
 from domain.income_tax.statutory_rates import rates_for
 from domain.money_sentence import rupee_whole_text
 
-VERIFIED = False
+VERIFIED = True
 
 #: The perquisite kinds as Form 16 groups them. The value is the TAXABLE value
 #: the employer stated.
@@ -92,16 +93,29 @@ PERQUISITE_KINDS: dict[str, str] = {
 }
 
 #: §10 exemptions: key -> (label, still allowed under §115BAC(2)).
-#: `[S]`-graded. The retirement benefits survive the new regime and the
-#: allowances do not, with official-duty allowances the exception among the
-#: allowances.
+#: Read 15-12-2026 (POST-A-719): §115BAC(2)(i) withdraws §10(5), §10(13A) and
+#: §10(14) "(other than those as may be prescribed for this purpose)", and
+#: Rule 2BB(3) prescribes only Rule 2BB(1)(a) to (c) (travel on tour or
+#: transfer, the daily allowance on tour or transfer, conveyance in the
+#: performance of duties) and serial 11 of the Rule 2BB(2) table (the transport
+#: allowance of an employee with a disability). So the official-duty allowances
+#: are split: (d) to (f), a helper, academic or research pursuits and uniform,
+#: do not survive. The retirement benefits are not §10(14) and survive. The
+#: unsplit key stays for rows saved before the split; it is not allowed under
+#: the new regime until the CA says which kind it is.
 EXEMPTION_KINDS: dict[str, tuple[str, bool]] = {
     "gratuity_10_10": ("Gratuity — §10(10)", True),
     "leave_encashment_10_10aa": ("Leave encashment on retirement — §10(10AA)", True),
     "commuted_pension_10_10a": ("Commuted pension — §10(10A)", True),
     "vrs_10_10c": ("Voluntary retirement — §10(10C)", True),
+    "travel_daily_conveyance_10_14_i":
+        ("Travel on tour or transfer, daily or conveyance allowance — §10(14)(i), Rule 2BB(1)(a) to (c)", True),
+    "helper_research_uniform_10_14_i":
+        ("Helper, academic or research, or uniform allowance — §10(14)(i), Rule 2BB(1)(d) to (f)", False),
+    "disabled_transport_10_14_ii":
+        ("Transport allowance of an employee with a disability — §10(14)(ii), Rule 2BB(2) serial 11", True),
     "official_duty_allowance_10_14_i":
-        ("Allowance for expenses of official duty — §10(14)(i)", True),
+        ("Official-duty allowance — §10(14)(i), kind not stated", False),
     "lta_10_5": ("Leave travel concession — §10(5)", False),
     "education_hostel_10_14_ii":
         ("Children's education and hostel allowance — §10(14)(ii)", False),
@@ -321,6 +335,11 @@ def compute(employers: list[Employer], *, fy: str, use_new_regime: bool,
                 r.workings.append(
                     f"{label} is not allowed under §115BAC(2): "
                     f"{rupee_whole_text(line.amount_paise)} is not deducted.")
+                if line.kind == "official_duty_allowance_10_14_i":
+                    out.gaps.append(
+                        f"{emp.name}: an official-duty allowance is keyed without its kind. Under the new regime Rule 2BB(3) "
+                        "keeps only travel on tour or transfer, the daily allowance on tour or transfer and conveyance; a "
+                        "helper, academic or research, or uniform allowance is not exempt. Choose which it is.")
             else:
                 r.exemptions_allowed_paise += line.amount_paise
         # An exemption cannot exceed the salary it exempts: a larger one is an

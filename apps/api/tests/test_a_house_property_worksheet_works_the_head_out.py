@@ -154,6 +154,7 @@ def sop(interest, **kw):
     kw.setdefault("loan_purpose", hp.PURPOSE_ACQUIRE_OR_CONSTRUCT)
     kw.setdefault("loan_taken_on", date(2015, 6, 1))
     kw.setdefault("completed_on", date(2018, 3, 1))
+    kw.setdefault("lender_certificate", True)
     return P(kw.pop("key", "s"), kw.pop("name", "Home"), hp.USE_SELF_OCCUPIED,
              interest_paise=rs(interest), **kw)
 
@@ -175,6 +176,7 @@ def test_municipal_tax_is_not_deducted_on_a_self_occupied_house():
     (dict(loan_purpose=hp.PURPOSE_REPAIR_OR_RECONSTRUCT), "repair"),
     (dict(loan_taken_on=date(1998, 12, 1)), "before 1-4-1999"),
     (dict(completed_on=date(2021, 4, 1)), "after"),
+    (dict(lender_certificate=False), "certificate"),
 ])
 def test_the_lower_cap_applies_where_a_condition_for_the_higher_one_fails(facts, why):
     """Borrowed 1-6-2015 -> the window ends 31-3-2021 (five years from the end
@@ -194,7 +196,39 @@ def test_missing_loan_facts_take_the_lower_cap_and_say_which_are_missing():
     gap = " ".join(res.gaps)
     assert "what the loan was for" in gap and "the date the loan was taken" in gap
     assert "the date the house was completed" in gap
+    assert "whether the lender's certificate of the interest is held" in gap
     assert "cannot understate income" in gap
+
+
+def test_the_lenders_certificate_is_a_condition_of_the_higher_cap():
+    """The third proviso to §24(b): "no deduction shall be made under the second
+    proviso unless the assessee furnishes a certificate" from the lender; the
+    2025 Act's s.22(2)(a)(ii) the same (POST-A-719). Not stated is named."""
+    unknown = run([sop(250_000, lender_certificate=None)])
+    assert rupees(unknown.properties[0].interest_allowed_paise) == 30_000
+    assert any("lender's certificate" in g for g in unknown.gaps)
+    held = run([sop(250_000, lender_certificate=True)])
+    assert rupees(held.properties[0].interest_allowed_paise) == 200_000
+
+
+def test_the_2025_act_drops_the_1999_borrowing_date_from_tax_year_2026_27():
+    """s.22(2)(a) of the Income-tax Act 2025 sets no 1-4-1999 condition; the
+    1961 Act's second proviso to §24(b) did (POST-A-719)."""
+    old_loan = dict(loan_taken_on=date(1998, 12, 1), completed_on=date(2001, 3, 1))
+    under_1961 = run([sop(250_000, **old_loan)], fy="2025-26")
+    under_2025 = run([sop(250_000, **old_loan)], fy="2026-27")
+    assert rupees(under_1961.properties[0].interest_allowed_paise) == 30_000
+    assert rupees(under_2025.properties[0].interest_allowed_paise) == 200_000
+
+
+def test_the_rule_4_sentence_names_the_rules_own_conditions():
+    """Rule 4(c) is about the TENANT occupying another property of the owner,
+    not the owner occupying this one (read 15-12-2026)."""
+    p = P("a", "Shop", hp.USE_LET_OUT, municipal_value_paise=rs(300_000),
+          rent_receivable_paise=rs(300_000), unrealised_rent_paise=rs(50_000))
+    gap = " ".join(run([p]).gaps)
+    assert "not occupying any other property of the owner" in gap
+    assert "not occupied by the owner" not in gap
 
 
 def test_the_cap_is_shared_across_both_self_occupied_houses():
@@ -342,7 +376,7 @@ def test_a_loss_is_reported_as_a_loss_and_the_set_off_rule_is_left_to_the_engine
 
 def test_what_is_not_modelled_is_named_on_every_answer():
     d = run([LET_OUT]).to_dict()
-    assert d["verified"] is False
+    assert d["verified"] is True, "read against the stored Act on 15-12-2026 (POST-A-719)"
     assert any("§25A" in c for c in d["not_modelled"])
 
 
@@ -394,7 +428,7 @@ PAYLOAD = {"properties": [
      "interest_paise": rs(100_000)},
     {"key": "s", "name": "Home", "use": "self_occupied", "interest_paise": rs(250_000),
      "loan_purpose": "acquire_construct", "loan_taken_on": "2015-06-01",
-     "completed_on": "2018-03-01"},
+     "completed_on": "2018-03-01", "lender_certificate": True},
 ]}
 
 

@@ -35,6 +35,7 @@ interface Row {
   rent: string; unrealised: string; rule4: "" | "yes" | "no"; vacant: boolean;
   municipalTax: string; interest: string; preConstruction: string;
   completionFy: string; loanTakenOn: string; completedOn: string; loanPurpose: string;
+  lenderCertificate: "" | "yes" | "no";
 }
 
 let _seq = 0;
@@ -44,7 +45,7 @@ function newRow(over: Partial<Row> = {}): Row {
     key: `p${Date.now().toString(36)}${_seq}`, name: "", use: "let_out", sharePct: "100",
     municipalValue: "", fairRent: "", standardRent: "", rent: "", unrealised: "",
     rule4: "", vacant: false, municipalTax: "", interest: "", preConstruction: "",
-    completionFy: "", loanTakenOn: "", completedOn: "", loanPurpose: "", ...over,
+    completionFy: "", loanTakenOn: "", completedOn: "", loanPurpose: "", lenderCertificate: "", ...over,
   };
 }
 
@@ -71,6 +72,7 @@ function rowsFrom(payload: unknown): Row[] {
       preConstruction: boxText("pre_construction_interest_paise"),
       completionFy: str("completion_fy"), loanTakenOn: str("loan_taken_on"),
       completedOn: str("completed_on"), loanPurpose: str("loan_purpose"),
+      lenderCertificate: o.lender_certificate === true ? "yes" : o.lender_certificate === false ? "no" : "",
     } as Partial<Row>);
   });
 }
@@ -102,6 +104,7 @@ function payloadFrom(rows: Row[]): { payload?: Record<string, unknown>; error?: 
       loan_taken_on: r.loanTakenOn || null,
       completed_on: r.completedOn || null,
       loan_purpose: r.loanPurpose || null,
+      lender_certificate: r.lenderCertificate === "" ? null : r.lenderCertificate === "yes",
     };
     for (const [field, text, what] of fields) {
       const v = amount(text, what);
@@ -309,6 +312,15 @@ export function HousePropertyWorksheet({
                     <DateInput key={`${loadSeq}:done:${r.key}`} className={input} value={r.completedOn} aria-label="House completed on"
                       onChange={v => set(r.key, { completedOn: v })}
                       onStateChange={dates.watch(`done-${r.key}`, "House completed on")} />
+                  </div>
+                  <div>
+                    <label className="text-3xs text-ps-label block mb-1">Lender&apos;s interest certificate held</label>
+                    <select aria-label="Lender's interest certificate held" className={input} value={r.lenderCertificate}
+                      onChange={e => set(r.key, { lenderCertificate: e.target.value as Row["lenderCertificate"] })}>
+                      <option value="">Not stated</option>
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
                   </div>
                 </>
               )}

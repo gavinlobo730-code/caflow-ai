@@ -20,7 +20,7 @@ from typing import Optional
 
 from core.ist_clock import assessment_year_for
 from domain.income_tax.statutory_rates import (
-    FYTaxRates, apply_rebate_87a, apply_surcharge_with_marginal_relief,
+    FYTaxRates, apply_surcharge_with_marginal_relief,
     cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
 )
 from domain.income_tax import aop_boi
@@ -394,6 +394,53 @@ class HRADetails:
         return min(self.hra_received_paise, min(half_basic, rent_minus_ten))
 
 
+#: Said when an employer NPS contribution is entered with no salary to cap it against (POST-A-719).
+SECTION_80CCD2_SALARY_GAP = (
+    "§80CCD(2) was not allowed: its limit is a percentage of the employee's salary, which the Act defines as basic pay plus "
+    "dearness allowance where the terms of employment count it, and excluding every other allowance and perquisite. Enter that "
+    "salary figure to allow the employer's NPS contribution; the gross salary is not used, because it includes the allowances "
+    "the Act leaves out.")
+
+#: §87A opens "An assessee, being an individual resident in India" (stored text, read 15-12-2026, POST-A-719).
+NON_RESIDENT_NO_87A = ("No §87A rebate: §87A reaches \"an assessee, being an individual resident in India\", and this client is "
+                       "recorded as not resident in India for the year.")
+#: The Finance Act's higher exemption at sixty and eighty is for "every individual, being a resident in India" (Finance Act 2025,
+#: s.2 provisos and Part I Paragraph A items (II) and (III), read 15-12-2026, POST-A-719).
+NON_RESIDENT_SENIOR_SLAB = ("The higher exemption at sixty and at eighty is for \"every individual, being a resident in India\", "
+                            "and this client is recorded as not resident, so the general slabs were used.")
+
+
+def _deduction_80ccd2(req, result) -> int:
+    """§80CCD(2): the employer's NPS contribution up to the year's and regime's percentage of salary. With no salary figure nothing
+    is allowed and the gap is named, never the gross (POST-A-719)."""
+    cap_percent = section_80ccd2_cap_percent(
+        is_government_employee=req.is_government_employee, use_new_regime=req.use_new_regime, fy=req.fy)
+    if req.salary_for_80ccd2_paise is None:
+        if req.employer_nps_80ccd2_paise > 0:
+            result.warnings.append(SECTION_80CCD2_SALARY_GAP)
+        return 0
+    return min(req.employer_nps_80ccd2_paise, req.salary_for_80ccd2_paise * cap_percent // 100)
+
+
+def rebate_87a_paise(total_income_paise: int, *, slab_tax: int, other_tax: int, rule, cap_at_slab_tax: bool) -> int:
+    """The s.87A deduction, from the income-tax on total income less the s.112A tax.
+
+    `slab_tax` is the tax at the slab rates; `other_tax` the tax on s.111A and s.112 gains (s.112A(6) takes the s.112A tax out, so
+    it is never passed). At or under the threshold the deduction is the lower of that tax and the cap; above it, only where the rule
+    grants marginal relief, it is the amount by which that tax exceeds the income above the threshold (the first proviso's clause
+    (b)). `cap_at_slab_tax` is the second proviso of the new regime: the deduction never exceeds the slab tax. With no special-rate
+    tax this is exactly `statutory_rates.apply_rebate_87a`, which a test asserts.
+    """
+    tax_on_total = slab_tax + other_tax
+    if total_income_paise <= rule.threshold_paise:
+        deduction = min(tax_on_total, rule.max_rebate_paise)
+    elif rule.marginal_relief:
+        deduction = max(0, tax_on_total - (total_income_paise - rule.threshold_paise))
+    else:
+        deduction = 0
+    return min(deduction, slab_tax) if cap_at_slab_tax else deduction
+
+
 def _assessment_year_for(fy: str | None) -> str | None:
     """The assessment year an FY is assessed in — FY 2025-26 -> AY 2026-27.
 
@@ -517,9 +564,12 @@ class ITRComputeRequest:
     s80c: Deductions80C = field(default_factory=Deductions80C)
     nps_80ccd1b_paise: int = 0
     # Section 80CCD(2) — employer's NPS contribution. Available under both
-    # regimes. `salary_for_80ccd2_paise` is "salary" (basic + DA) the cap is
-    # computed against; if not supplied, gross_salary_paise is used as an
-    # approximation (exact only when allowances are a small share of gross).
+    # regimes. `salary_for_80ccd2_paise` is the "salary" the cap is a
+    # percentage of: Explanation (ii) to s.80CCD (2025 Act s.124(13)(b)) counts
+    # dearness allowance "if the terms of employment so provide, but excludes
+    # all other allowances and perquisites". Not supplied, nothing is allowed
+    # and the gap is named: gross salary carries exactly the allowances the
+    # Explanation excludes, so it would over-allow (POST-A-719).
     employer_nps_80ccd2_paise: int = 0
     is_government_employee: bool = False
     salary_for_80ccd2_paise: Optional[int] = None
@@ -788,9 +838,10 @@ class ITREngine:
                     + " The general slabs were used.")
                 req = dataclasses.replace(req, is_senior_citizen=False,
                                           is_very_senior_citizen=False)
-        result.rebate_87a_applies = gets_87a
-        if not gets_87a:
-            result.entity_workings.append(why_not("rebate_87a", req.assessee_kind))
+        req = self._apply_residence(req, result, gets_87a)
+        if result.validation_errors:
+            return result
+        gets_87a = result.rebate_87a_applies
 
         # 1. Standard deduction on salary (IT Act Section 16(ia)). F17 fix:
         # this used to apply the NEW regime's ₹75,000 to both regimes — the
@@ -952,12 +1003,7 @@ class ITREngine:
         # 80CCD(2) — employer NPS, deductible under BOTH regimes; the cap is
         # section_80ccd2_cap_percent's (the government/other split and the
         # §115BAC(1A) proviso, with the year it began).
-        cap_percent = section_80ccd2_cap_percent(
-            is_government_employee=req.is_government_employee,
-            use_new_regime=req.use_new_regime, fy=req.fy)
-        salary_base_80ccd2 = (req.salary_for_80ccd2_paise if req.salary_for_80ccd2_paise is not None
-                              else req.gross_salary_paise)
-        d80ccd2 = min(req.employer_nps_80ccd2_paise, salary_base_80ccd2 * cap_percent // 100)
+        d80ccd2 = _deduction_80ccd2(req, result)
         result.deduction_80ccd2_paise = d80ccd2
         deductions += d80ccd2
 
@@ -1200,27 +1246,43 @@ class ITREngine:
         ]
         result.exempt_income_reported_paise = max(0, req.exempt_income_paise)
 
-        # 6. Rebate u/s 87A — reduces slab tax only, never special-rate CG tax.
-        # Pre-existing, deliberately conservative position: the CBDT's own ITR
-        # utility has historically disallowed an 87A rebate claim against
-        # 111A/112A income, a contested point across rulings — not revisited
-        # here, since F17 only asked for correct MARGINAL RELIEF, not a
-        # change to what the rebate applies against.
-        # F17 fix: previously a cliff in BOTH regimes — now marginal relief
-        # applies above the threshold, but only under the new regime, where
-        # the 115BAC(1A) proviso grants it. The old regime's rebate is a
-        # statutory hard cliff (crossing ₹5,00,000 by ₹1 forfeits the whole
-        # ₹12,500) — encoded on the RebateRule as data, not a code branch.
+        # 6. Rebate u/s 87A, from the income-tax ON TOTAL INCOME (POST-A-719,
+        # read 15-12-2026 from the stored s.87A and s.112A(6)):
+        #   * s.87A gives the deduction "from the amount of income-tax ... on
+        #     his total income", which includes the tax on s.111A and s.112
+        #     gains; only s.112A(6) carves its own gains out ("from the
+        #     income-tax on the total income as reduced by tax payable on such
+        #     capital gains"). So under the OLD regime the ₹12,500 may reduce
+        #     s.111A and s.112 tax. This engine used to reduce slab tax only,
+        #     which over-taxed: ₹3 lakh of slab income and ₹1.5 lakh of s.111A
+        #     gain owe ₹32,500 before the rebate, and the rebate is ₹12,500,
+        #     not ₹2,500.
+        #   * Under the NEW regime the first proviso's clause (b) compares
+        #     "the income-tax payable on such total income" with the income
+        #     above ₹12 lakh, and the second proviso (from AY 2026-27; 2025
+        #     Act s.156(3)) caps the deduction at "the amount of income-tax
+        #     payable as per the rates provided in sub-section (1A) of section
+        #     115BAC", the slab tax. So the cap keeps the rebate off the
+        #     special-rate tax, and the comparison counts it.
+        # The old regime's rebate is a hard cliff (crossing ₹5,00,000 by ₹1
+        # forfeits it); the new regime's has marginal relief. Both are data on
+        # the RebateRule, not a code branch. A HUF, an AOP, a BOI and a
+        # non-resident never get it (see `gets_87a`).
         rebate_rule = rates.new_regime_rebate if req.use_new_regime else rates.old_regime_rebate
-        # §87A reaches "an assessee, being an individual resident in India" — a
-        # HUF, an AOP and a BOI never get it (TDS-INCOME-TAX-16).
-        rebate = (tax - apply_rebate_87a(taxable_income, tax, rebate_rule)
+        rebate = (rebate_87a_paise(taxable_income, slab_tax=tax,
+                                   other_tax=stcg_tax + ltcg_other_tax,
+                                   rule=rebate_rule,
+                                   cap_at_slab_tax=req.use_new_regime)
                   if gets_87a else 0)
         result.rebate_87a_paise = rebate
-        ordinary_tax_after_rebate = max(0, tax - rebate)
+        # The rebate comes off the slab tax first and only the rest off the
+        # s.111A and s.112 tax (old regime only; the new regime's cap keeps it
+        # within the slab tax).
+        rebate_on_gains = max(0, rebate - tax)
+        ordinary_tax_after_rebate = tax - (rebate - rebate_on_gains)
         capital_gains_tax = stcg_tax + ltcg_tax + ltcg_other_tax  # Sections 111A + 112A + 112
         result.capital_gains_tax_paise = capital_gains_tax
-        result.tax_before_cess_paise = ordinary_tax_after_rebate + capital_gains_tax
+        result.tax_before_cess_paise = ordinary_tax_after_rebate + capital_gains_tax - rebate_on_gains
 
         # 7. Surcharge (IT Act Section 2(29C)). F17 fixes:
         #  (a) marginal relief on the slab-tax component, so crossing a
@@ -1249,7 +1311,7 @@ class ITREngine:
         )
         cg_rate, _ = resolve_surcharge_bracket(
             taxable_income, rates.surcharge_brackets, rates.capital_gains_surcharge_cap_percent)
-        cg_surcharge = capital_gains_tax * cg_rate // 100
+        cg_surcharge = (capital_gains_tax - rebate_on_gains) * cg_rate // 100
         surcharge = ordinary_surcharge + cg_surcharge
         result.surcharge_paise = surcharge
 
@@ -1334,6 +1396,43 @@ class ITREngine:
         return result
 
     # ── A HUF, an AOP or a BOI on the slab path (TDS-INCOME-TAX-16) ────────────
+
+    def _apply_residence(self, req: ITRComputeRequest, result: "ITRComputeResult", gets_87a: bool) -> ITRComputeRequest:
+        """What a non-resident does not get (POST-A-719): the claims for residents only are refused into `validation_errors`, the
+        senior slabs fall back to the general ones with a warning, and the s.87A rebate is withheld with its reason. Returns the
+        request the rest of the computation runs on, and sets `result.rebate_87a_applies`."""
+        if not req.is_resident:
+            refusals = self._screen_non_resident(req)
+            if refusals:
+                result.validation_errors.extend(refusals)
+                return req
+            if req.is_senior_citizen or req.is_very_senior_citizen:
+                result.warnings.append(NON_RESIDENT_SENIOR_SLAB)
+                req = dataclasses.replace(req, is_senior_citizen=False, is_very_senior_citizen=False)
+        result.rebate_87a_applies = gets_87a and req.is_resident
+        if not gets_87a:
+            result.entity_workings.append(why_not("rebate_87a", req.assessee_kind))
+        elif not req.is_resident:
+            result.entity_workings.append(NON_RESIDENT_NO_87A)
+        return req
+
+    def _screen_non_resident(self, req: ITRComputeRequest) -> list[str]:
+        """Refusals for a claim that reaches a RESIDENT only, when the client is recorded as not resident in India this year.
+
+        §80DD(1) opens "an assessee, being an individual or a Hindu undivided family, who is a resident in India", §80DDB "an assessee
+        who is resident in India" and §80U(1) "an individual, being a resident" (read 15-12-2026, POST-A-719). Refused rather than
+        dropped, as the kind screen above refuses: a screen that sends the claim and gets a tax back has been told it was allowed.
+        """
+        cv = req.chapter_vi_a
+        claimed = (
+            ("§80DD", bool(cv.has_disabled_dependant),
+             "\"an assessee, being an individual or a Hindu undivided family, who is a resident in India\""),
+            ("§80DDB", cv.specified_disease_spend_paise > 0, "\"an assessee who is resident in India\""),
+            ("§80U", bool(cv.assessee_is_disabled), "\"an individual, being a resident\""),
+        )
+        return [f"{section} reaches {words}, and this client is recorded as not resident in India for the year. Remove the claim, "
+                "or correct the residence."
+                for section, present, words in claimed if present]
 
     def _screen_non_individual(self, req: ITRComputeRequest):
         """(refusals, aop_basis) for an assessee that is not an individual but

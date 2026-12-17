@@ -378,7 +378,7 @@ def test_the_80ccd2_sentence_is_gone_because_the_proviso_is_read():
     is no smaller figure left to explain."""
     from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
     r = itr_engine.compute(ITRComputeRequest(
-        fy="2025-26", gross_salary_paise=20_00_000_00,
+        fy="2025-26", gross_salary_paise=20_00_000_00, salary_for_80ccd2_paise=20_00_000_00,
         employer_nps_80ccd2_paise=2_80_000_00,   # 14% of salary
         is_government_employee=False, use_new_regime=True))
     assert r.deduction_80ccd2_paise == 2_80_000_00
@@ -390,7 +390,7 @@ def test_it_is_silent_where_the_two_percentages_agree():
     and noise is how a real one comes to be ignored."""
     from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
     r = itr_engine.compute(ITRComputeRequest(
-        fy="2025-26", gross_salary_paise=20_00_000_00,
+        fy="2025-26", gross_salary_paise=20_00_000_00, salary_for_80ccd2_paise=20_00_000_00,
         employer_nps_80ccd2_paise=1_00_000_00,   # under 10%
         is_government_employee=False, use_new_regime=True))
     assert not any("80CCD(2)" in w for w in r.warnings), r.warnings

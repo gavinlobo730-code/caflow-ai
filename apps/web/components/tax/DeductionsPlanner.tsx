@@ -60,6 +60,11 @@ interface DeductionState {
   // Chapter VI-A deduction on this page, available under BOTH regimes
   // (see itr_engine.py's LIMIT_80CCD2_* constants for the cap split).
   employerNps80ccd2: number;
+  // The salary the §80CCD(2) limit is a percentage of: basic pay plus dearness
+  // allowance where the terms of employment count it (Explanation (ii) to
+  // §80CCD). Zero is sent as "not entered", and the server then allows nothing
+  // and says why (POST-A-719); it never falls back to the gross.
+  salaryFor80ccd2Paise: number;
   isGovernmentEmployee: boolean;
   // 80D
   s80d: S80DItems;
@@ -94,13 +99,6 @@ interface DeductionState {
 // which is the only place these limits are applied.
 const LIMIT_80C = 150000 * 100;
 const LIMIT_NPS = 50000 * 100;
-// Section 80CCD(2) cap is a % of salary, not a fixed amount — these
-// percentages are display-label-only (mirrors itr_engine.py's LIMIT_80CCD2_*
-// constants; see that module for the government/other split and its
-// PENDING STATUTORY VERIFICATION note re: the new-regime-only enhancement
-// for non-government employees).
-const LIMIT_80CCD2_OTHER_PCT = 10;
-const LIMIT_80CCD2_GOVT_PCT = 14;
 const LIMIT_80D_SELF = 25000 * 100;
 const LIMIT_80D_SELF_SENIOR = 50000 * 100;
 const LIMIT_80D_PARENTS = 25000 * 100;
@@ -225,6 +223,7 @@ const DEFAULT_STATE: DeductionState = {
   s80c: { ppf: 0, elss: 0, lic: 0, nsc: 0, homeLoanPrincipal: 0, tuitionFees: 0, fd5yr: 0 },
   nps80ccd: 0,
   employerNps80ccd2: 0,
+  salaryFor80ccd2Paise: 0,
   isGovernmentEmployee: false,
   s80d: { selfFamilyPremium: 0, selfFamilySenior: false, parentsPremium: 0, parentsSenior: false },
   donations: [],
@@ -299,6 +298,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       },
       nps_80ccd1b_paise: state.nps80ccd,
       employer_nps_80ccd2_paise: state.employerNps80ccd2,
+      salary_for_80ccd2_paise: state.salaryFor80ccd2Paise > 0 ? state.salaryFor80ccd2Paise : null,
       is_government_employee: state.isGovernmentEmployee,
       s80d: {
         self_family_premium_paise: state.s80d.selfFamilyPremium,
@@ -544,7 +544,10 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       >
         <PaiseInput label="Employer's NPS Contribution" valuePaise={state.employerNps80ccd2}
           onChange={v => upd({ employerNps80ccd2: v })}
-          note={`Capped at ${state.isGovernmentEmployee ? LIMIT_80CCD2_GOVT_PCT : LIMIT_80CCD2_OTHER_PCT}% of salary`} />
+          note="Capped at a percentage of the salary below, which the computation applies for the regime and the year" />
+        <PaiseInput label="Salary for this limit (basic pay plus DA)" valuePaise={state.salaryFor80ccd2Paise}
+          onChange={v => upd({ salaryFor80ccd2Paise: v })}
+          note="DA counts only where the terms of employment say so; other allowances are left out. Without it, nothing is allowed" />
         <div className="flex items-center justify-between py-2">
           <span className="text-sm text-ps-body">Government Employee</span>
           <input type="checkbox" aria-label="Government employee" checked={state.isGovernmentEmployee}

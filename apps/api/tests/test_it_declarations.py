@@ -86,7 +86,12 @@ def test_80ccd2_survives_the_new_regime():
     d = _decl(regime=D.REGIME_NEW)
     d.items.append(D.DeclarationItem(section=D.SECTION_80CCD2,
                                      amount_declared_paise=50_000 * 100))
-    assert _tax(d, 15_00_000 * 100) < _tax(_decl(regime=D.REGIME_NEW), 15_00_000 * 100)
+    # The cap is a percentage of basic plus DA, which payroll always supplies;
+    # with no figure the engine allows nothing (POST-A-719), so it is given here.
+    with_claim = D.withholding_tax_paise(
+        decl=d, projected_annual_salary_paise=15_00_000 * 100, fy=FY,
+        verified_only=False, salary_for_80ccd2_paise=10_00_000 * 100)
+    assert with_claim < _tax(_decl(regime=D.REGIME_NEW), 15_00_000 * 100)
 
 
 def test_a_new_regime_employee_is_told_their_claims_do_nothing():

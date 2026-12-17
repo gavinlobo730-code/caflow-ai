@@ -76,9 +76,11 @@ NOT MODELLED, AND NAMED ON EVERY ANSWER (`NOT_MODELLED`)
     (§23(5)), a part-year of self occupation, and the transfer of a house
     between co-owners mid-year.
 
-⚠️ EVERY SECTION'S WORDING IS `[S]`-GRADED. Egress is refused here, so the Act
-was not read; `VERIFIED` is False and each constant is pinned exactly by
-`tests/test_a_house_property_worksheet_works_the_head_out.py`.
+READ 15-12-2026 against the stored Act and Rules (POST-A-719): s.22 to s.27,
+Rule 4, and the 2025 Act's s.21 and s.22. Every figure and rule here matched;
+the lender's certificate, the 2025 Act's dropped 1-4-1999 date and the Rule 4
+sentence were the fixes. `VERIFIED` is True, and each constant is pinned
+exactly by `tests/test_a_house_property_worksheet_works_the_head_out.py`.
 
 All amounts are integer paise.
 """
@@ -91,7 +93,7 @@ from typing import Optional
 from core.ist_clock import normalise_fy_label
 from domain.money_sentence import rupee_whole_text
 
-VERIFIED = False
+VERIFIED = True
 
 USE_LET_OUT = "let_out"
 USE_SELF_OCCUPIED = "self_occupied"
@@ -107,8 +109,13 @@ STANDARD_DEDUCTION_BPS = 3_000
 #: §24(b), second proviso and first proviso.
 SELF_OCCUPIED_INTEREST_CAP_PAISE = 2_00_000_00
 SELF_OCCUPIED_INTEREST_LOWER_CAP_PAISE = 30_000_00
-#: The loan must be taken on or after this date for the higher cap.
+#: The loan must be taken on or after this date for the higher cap. The 2025
+#: Act's s.22(2)(a) has no such condition, so from tax year 2026-27 it is not
+#: asked (read 15-12-2026, POST-A-719).
 HIGHER_CAP_LOANS_FROM = date(1999, 4, 1)
+#: The first tax year under the Income-tax Act 2025, whose s.22(2)(a) drops the
+#: 1-4-1999 condition.
+LOAN_DATE_CONDITION_ENDS_FY_START = 2026
 #: Completion within this many years of the end of the year of borrowing.
 COMPLETION_WINDOW_YEARS = 5
 #: The Explanation to §24(b): five equal instalments.
@@ -161,6 +168,11 @@ class Property:
     loan_taken_on: Optional[date] = None
     completed_on: Optional[date] = None
     loan_purpose: Optional[str] = None
+    #: Whether the assessee holds the lender's certificate of the interest
+    #: payable: a condition of the ₹2,00,000 cap (the third proviso to §24(b);
+    #: 2025 Act s.22(2)(a)(ii)). None is "nobody said", which is treated as not
+    #: held and named.
+    lender_certificate: Optional[bool] = None
 
 
 @dataclass
@@ -237,15 +249,18 @@ def _fy_start_year(fy: str) -> int:
     return int(normalise_fy_label(fy)[:4])
 
 
-def _self_occupied_cap(p: Property, result: PropertyResult) -> int:
+def _self_occupied_cap(p: Property, result: PropertyResult, fy: str) -> int:
     """§24(b)'s cap for ONE self-occupied house, and why.
 
-    ₹2,00,000 needs three facts: borrowed to acquire or construct (not to
-    repair), borrowed on or after 1-4-1999, and completed within five years of
-    the end of the financial year of borrowing. Where any is absent or unknown
-    the LOWER cap is taken — which cannot understate income — and the answer
-    names which fact was missing.
+    ₹2,00,000 needs four facts: borrowed to acquire or construct (not to
+    repair), borrowed on or after 1-4-1999 (the 1961 Act only; the 2025 Act's
+    s.22(2)(a) has no such date), completed within five years of the end of the
+    financial year of borrowing, and the lender's certificate of the interest
+    (the third proviso to §24(b); 2025 Act s.22(2)(a)(ii)). Where any is absent
+    or unknown the LOWER cap is taken — which cannot understate income — and
+    the answer names which fact was missing.
     """
+    under_2025_act = _fy_start_year(fy) >= LOAN_DATE_CONDITION_ENDS_FY_START
     if p.loan_purpose == PURPOSE_REPAIR_OR_RECONSTRUCT:
         result.workings.append(
             "Capital borrowed for repair, renewal or reconstruction: the "
@@ -258,6 +273,8 @@ def _self_occupied_cap(p: Property, result: PropertyResult) -> int:
         missing.append("the date the loan was taken")
     if p.completed_on is None:
         missing.append("the date the house was completed")
+    if p.lender_certificate is None:
+        missing.append("whether the lender's certificate of the interest is held")
     if missing:
         result.gaps.append(
             f"{p.name}: {', '.join(missing)} not recorded, so the ₹30,000 cap "
@@ -265,7 +282,13 @@ def _self_occupied_cap(p: Property, result: PropertyResult) -> int:
             "income; record the facts and the ₹2,00,000 cap applies where it "
             "should.")
         return SELF_OCCUPIED_INTEREST_LOWER_CAP_PAISE
-    if p.loan_taken_on < HIGHER_CAP_LOANS_FROM:
+    if p.lender_certificate is False:
+        result.workings.append(
+            "The lender's certificate of the interest payable is not held, and "
+            "the ₹2,00,000 cap is allowed only on it (§24(b), third proviso; "
+            "2025 Act s.22(2)(a)(ii)): the interest is capped at ₹30,000.")
+        return SELF_OCCUPIED_INTEREST_LOWER_CAP_PAISE
+    if p.loan_taken_on < HIGHER_CAP_LOANS_FROM and not under_2025_act:
         result.workings.append(
             "Capital borrowed before 1-4-1999: the interest is capped at "
             "₹30,000 (§24(b), first proviso).")
@@ -281,9 +304,14 @@ def _self_occupied_cap(p: Property, result: PropertyResult) -> int:
             "(§24(b), first proviso).")
         return SELF_OCCUPIED_INTEREST_LOWER_CAP_PAISE
     result.workings.append(
-        "Borrowed to acquire or construct on or after 1-4-1999 and completed "
-        f"within {COMPLETION_WINDOW_YEARS} years: the interest is capped at "
-        "₹2,00,000 (§24(b), second proviso).")
+        ("Borrowed to acquire or construct, completed within "
+         f"{COMPLETION_WINDOW_YEARS} years, and the lender's certificate held: "
+         "the interest is capped at ₹2,00,000 (2025 Act s.22(2)(a)).")
+        if under_2025_act else
+        ("Borrowed to acquire or construct on or after 1-4-1999, completed "
+         f"within {COMPLETION_WINDOW_YEARS} years, and the lender's certificate "
+         "held: the interest is capped at ₹2,00,000 (§24(b), second and third "
+         "provisos)."))
     return SELF_OCCUPIED_INTEREST_CAP_PAISE
 
 
@@ -411,7 +439,7 @@ def compute(properties: list[Property], *, fy: str,
                         "Interest on a self-occupied house is not allowed under "
                         "§115BAC(2): nothing is deducted.")
             else:
-                cap = min(_self_occupied_cap(p, r), self_occupied_pool)
+                cap = min(_self_occupied_cap(p, r, fy), self_occupied_pool)
                 allowed = min(claimed, cap)
                 self_occupied_pool -= allowed
             r.interest_allowed_paise = allowed
@@ -451,8 +479,11 @@ def compute(properties: list[Property], *, fy: str,
                             f"{p.name}: unrealised rent is recorded but Rule 4's "
                             "conditions are not stated as met, so it was NOT "
                             "deducted. Rule 4 needs a bona fide tenancy, a "
-                            "defaulting tenant, steps taken to recover the rent "
-                            "and the house not occupied by the owner.")
+                            "defaulting tenant who has vacated or whom steps "
+                            "have been taken to evict, that tenant not "
+                            "occupying any other property of the owner, and "
+                            "reasonable steps to recover the rent by law "
+                            "(or proof that proceedings would be useless).")
                 if p.vacant_part_of_year and receivable < expected:
                     gross = receivable
                     r.workings.append(

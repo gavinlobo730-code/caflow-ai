@@ -17,7 +17,9 @@ WHAT WAS WRONG
 `routers/payroll.py` computed `(basic + da) * months_in_year` and passed it as
 `basic_plus_da_paise` — the §10(13A) HRA base — and passed NOTHING for
 `salary_for_80ccd2_paise`. `declarations._build_request` therefore fell back to
-`gross_salary_paise`, and the cap was computed on the wrong figure.
+`gross_salary_paise`, and the cap was computed on the wrong figure. (The engine
+itself no longer falls back to gross at all: with no base it allows nothing and
+names the gap, POST-A-719.)
 
 Measured on the engine before the fix, for one employee on ₹30,00,000 gross with
 ₹12,00,000 basic + DA who declared ₹2,50,000 of employer NPS:
@@ -90,9 +92,11 @@ def test_the_contribution_itself_still_caps_the_deduction():
 
 
 def test_gross_gives_a_bigger_cap_than_salary_and_that_is_the_defect():
-    """The two figures the fallback chose between, side by side."""
+    """The two figures the old fallback chose between, side by side. The engine
+    no longer falls back (POST-A-719), so gross is passed here as the base on
+    purpose, to keep measuring what using it would cost."""
     on_salary = _compute(BASIC_DA).deduction_80ccd2_paise
-    on_gross = _compute(None).deduction_80ccd2_paise
+    on_gross = _compute(GROSS).deduction_80ccd2_paise
     assert on_gross > on_salary, (
         "if gross no longer exceeds basic+DA this fixture stopped exercising "
         "the defect — pick an employee whose allowances are a real share of pay")
@@ -101,11 +105,21 @@ def test_gross_gives_a_bigger_cap_than_salary_and_that_is_the_defect():
 
 def test_the_wrong_base_under_withholds_and_the_employer_answers_for_it():
     correct = _compute(BASIC_DA).total_tax_paise
-    wrong = _compute(None).total_tax_paise
-    assert wrong < correct, "the fallback to gross cuts the tax, which is the harm"
+    wrong = _compute(GROSS).total_tax_paise
+    assert wrong < correct, "a base of gross cuts the tax, which is the harm"
     assert correct - wrong == 25_584 * 100, (
         "the figure in this module's docstring — if it moves, the docstring is "
         "now wrong and says something specific that is false")
+
+
+def test_with_no_salary_base_the_engine_allows_nothing_and_says_so():
+    """POST-A-719: the engine used to fall back to gross salary when no base was
+    given. It allows nothing now and names the gap, the direction that cannot
+    over-allow."""
+    r = _compute(None)
+    assert r.deduction_80ccd2_paise == 0
+    assert any(w.startswith("§80CCD(2) was not allowed") for w in r.warnings)
+    assert r.total_tax_paise >= _compute(BASIC_DA).total_tax_paise
 
 
 # ── payroll passes it, which is the fix ──────────────────────────────────────
