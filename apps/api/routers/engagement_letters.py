@@ -254,7 +254,7 @@ Registrar of Companies (ROC) compliance services under the Companies Act, 2013.<
 <ul>
   <li>Annual return filing — Form MGT-7 (Companies Act 2013, Section 92)</li>
   <li>Financial statements filing — Form AOC-4 (Companies Act 2013, Section 137)</li>
-  <li>Director KYC (DIR-3 KYC) annually</li>
+  <li>Director KYC (DIR-3 KYC): once every three financial years by 30 June, and within 30 days of a change in a director's contact details (Rule 12A, as amended from 31 March 2026)</li>
   <li>Event-based filings: change in directors, address, authorised capital</li>
   <li>Maintenance of statutory registers</li>
   <li>Board meeting minutes and secretarial record maintenance</li>

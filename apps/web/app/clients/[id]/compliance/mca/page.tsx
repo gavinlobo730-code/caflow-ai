@@ -357,7 +357,12 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
 
 // ── Directors ──────────────────────────────────────────────────────────────
 
-const EMPTY_DIRECTOR_FORM = { din: "", name: "", designation: "Director", date_of_appointment: "", pan: "" };
+const EMPTY_DIRECTOR_FORM = { din: "", name: "", designation: "Director", date_of_appointment: "", pan: "", kyc_due_date: "" };
+
+/** DIR-3 KYC as Rule 12A stands since G.S.R. 943(E) (in force 31-03-2026, POST-A-735): by 30 June after every third consecutive financial year,
+ *  and within thirty days of a change in contact details. The notification does not say from which year the three are counted, so no date is
+ *  computed and the CA records each director's next one. */
+const DIR3_KYC_NOTE = "Rule 12A (from 31 March 2026) asks every director to file DIR-3 KYC Web by 30 June after every third consecutive financial year, and within 30 days of a change in their mobile number, email or residential address. The amendment does not say from which year the three are counted, so no KYC date is worked out here: record each director's next due date.";
 
 function DirectorsTab({ clientId }: { clientId: string }) {
   // Adding a director and changing a KYC status ask `mca` `write` (POST-A-455).
@@ -379,6 +384,8 @@ function DirectorsTab({ clientId }: { clientId: string }) {
   const [saving, setSaving] = useState(false);
   // The answer to a KYC change (POST-A-391): it was awaited and dropped, so a refusal changed nothing on screen and looked like a button that does nothing.
   const [kycError, setKycError] = useState<string | null>(null);
+  // The director whose next KYC due date is being recorded, if any (POST-A-735).
+  const [kycDateFor, setKycDateFor] = useState<Record<string, unknown> | null>(null);
 
   function openForm() {
     // Not while it is open (the button stays on screen above it), and a form opened for a second director holds nothing of the first: it kept the typed DIN,
@@ -448,6 +455,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
           ...form,
           name: form.name.trim(),
           date_of_appointment: form.date_of_appointment || null,
+          kyc_due_date: form.kyc_due_date || null,
           client_id: clientId,
         }),
       });
@@ -494,6 +502,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
           </button>
         )}
       </div>
+      <p className="text-xs text-ps-label">{DIR3_KYC_NOTE}</p>
 
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
@@ -518,6 +527,13 @@ function DirectorsTab({ clientId }: { clientId: string }) {
               <DateInput id="mca-director-appointment" value={form.date_of_appointment}
                 onChange={(v) => setForm((f) => ({ ...f, date_of_appointment: v }))}
                 onStateChange={dates.watch("appointment", "Date of appointment")}
+                className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
+            </label>
+            <label className="text-xs text-ps-label flex flex-col gap-1">
+              Next DIR-3 KYC due on (optional)
+              <DateInput id="mca-director-kyc-due" value={form.kyc_due_date}
+                onChange={(v) => setForm((f) => ({ ...f, kyc_due_date: v }))}
+                onStateChange={dates.watch("kyc_due", "Next DIR-3 KYC due on")}
                 className="w-full border rounded px-3 py-1.5 text-sm text-ps-ink" />
             </label>
             <select value={form.designation} onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}
@@ -565,14 +581,25 @@ function DirectorsTab({ clientId }: { clientId: string }) {
                     <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS[r.kyc_status as string] ?? ""}`}>
                       {r.kyc_status as string}
                     </span>
+                    <span className="block text-3xs text-ps-label mt-1">
+                      {r.kyc_due_date ? `Next due ${formatDate(r.kyc_due_date as string)}` : "No due date recorded"}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
-                    {r.kyc_status !== "active" && mayWrite && (
-                      <Button variant="plain" size="none" onClick={() => updateKYC(r.id as string, "active")}
-                        className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
-                        Mark KYC Active
-                      </Button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {r.kyc_status !== "active" && mayWrite && (
+                        <Button variant="plain" size="none" onClick={() => updateKYC(r.id as string, "active")}
+                          className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
+                          Mark KYC Active
+                        </Button>
+                      )}
+                      {mayWrite && (
+                        <Button variant="plain" size="none" onClick={() => setKycDateFor(r)}
+                          className="text-xs px-2 py-0.5 border rounded hover:bg-ps-bg text-brand">
+                          Record KYC due date
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -600,6 +627,54 @@ function DirectorsTab({ clientId }: { clientId: string }) {
           </table>
         </div>
       )}
+      {kycDateFor && (
+        <DirectorKycDateForm key={kycDateFor.id as string} director={kycDateFor} onClose={() => setKycDateFor(null)}
+          onSaved={() => { setKycDateFor(null); load(); }} />
+      )}
+    </div>
+  );
+}
+
+/** Record a director's next DIR-3 KYC due date (POST-A-735). The date is the CA's: Rule 12A as substituted by G.S.R. 943(E) counts three
+ *  financial years from a start the notification does not name, so nothing here works one out. */
+function DirectorKycDateForm({ director, onClose, onSaved }: {
+  director: Record<string, unknown>; onClose: () => void; onSaved: () => void;
+}) {
+  const [due, setDue] = useState((director.kyc_due_date as string) ?? "");
+  const dates = useDateProblems();
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (dates.first) { dates.refuseWith(setError); return; }
+    if (!due) { setError("Enter the date the director's next DIR-3 KYC is due."); return; }
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/mca-workspace/directors/${director.id as string}`, { method: "PATCH", body: JSON.stringify({ kyc_due_date: due }) });
+      if (!res?.success) { setError((res?.error as string) || "The KYC due date was not saved."); return; }
+      toast({ title: "Saved", description: "The director's next KYC due date is recorded." });
+      onSaved();
+    } catch (e) {
+      setError(failureSentence(e, "The KYC due date was not saved.", "write"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="border rounded p-4 space-y-3 bg-ps-bg">
+      <p className="text-sm font-medium">{director.director_name as string}: next DIR-3 KYC due date</p>
+      <div className="max-w-xs">
+        <label htmlFor="mca-director-kyc-due-fix" className="block text-xs text-ps-label mb-1">Next DIR-3 KYC due on</label>
+        <DateInput id="mca-director-kyc-due-fix" aria-label="Next DIR-3 KYC due on" value={due} onChange={(v) => setDue(v)}
+          onStateChange={dates.watch("kyc_due", "Next DIR-3 KYC due on")} />
+      </div>
+      {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
+      <div className="flex gap-2">
+        <Button type="button" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save date"}</Button>
+        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+      </div>
     </div>
   );
 }

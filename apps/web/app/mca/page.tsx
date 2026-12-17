@@ -8,7 +8,9 @@
  *   Section 139: Auditor appointment (ADT-1) within 15 days of AGM
  *   Section 10A: Commencement of business (INC-20A) within 180 days
  *   Section 77: Charge registration (CHG-1) within 30 days
- *   Rule 12A (Director KYC Rules): DIR-3 KYC by 30 Sep annually
+ *   Rule 12A (Appointment and Qualification of Directors Rules), as substituted by G.S.R. 943(E) from 31-03-2026: Form DIR-3 KYC Web
+ *     by 30 June after every third consecutive financial year, and within 30 days of a change in contact details. No KYC year is
+ *     computed (POST-A-735): the notification does not say from which year the three are counted; see DIR3_KYC_RULE below.
  */
 
 import { useState, useEffect, useMemo } from "react";
@@ -174,7 +176,6 @@ function keyDeadlines() {
   const agm = _agm();
   const msme1 = _nextMsme1();
   return [
-    { label: "DIR-3 KYC",  date: _fmtShort(agm), note: "Rule 12A — Director KYC annual", daysLeft: _daysUntil(agm) },
     { label: "ADT-1",      date: _fmtShort(_fromAgm(15)), note: "Section 139 — 15 days from AGM", daysLeft: _daysUntil(_fromAgm(15)) },
     { label: "AOC-4",      date: _fmtShort(_fromAgm(30)), note: "Section 137 — 30 days from AGM", daysLeft: _daysUntil(_fromAgm(30)) },
     { label: "MGT-7/7A",   date: _fmtShort(_fromAgm(60)), note: "Section 92 — 60 days from AGM", daysLeft: _daysUntil(_fromAgm(60)) },
@@ -193,10 +194,19 @@ function computeStatus(row: { due_date: string; filed_date: string | null; statu
   return filingTrackerStatus({ due_date: row.due_date, filed_date: row.filed_date, filing_status: calendarWordForMcaStatus(row.status) });
 }
 
-/** Days from today until a director's KYC due date (negative once overdue). */
-function daysUntilKyc(kycDueDate: string): number {
-  return daysBetweenLocalISO(todayIstISO(), kycDueDate) ?? 0;
+/** Days from today until a director's KYC due date (negative once overdue), or null where no date is recorded on the director.
+ * A director with no date was "Due in 0d" and counted among the KYC due within 30 days (POST-A-735): an unknown is not a value. */
+function daysUntilKyc(kycDueDate: string): number | null {
+  return daysBetweenLocalISO(todayIstISO(), kycDueDate);
 }
+
+/** DIR-3 KYC as Rule 12A now stands (POST-A-735). G.S.R. 943(E) of 31-12-2025, in force on 31-03-2026, substituted the rule: Form No. DIR-3 KYC
+ * Web by 30 June of the year after every third consecutive financial year (12A(1)), and within thirty days of a change in the director's personal
+ * mobile number, email address or residential address (12A(2)). It replaced the yearly e-form due on 30 September, which this screen kept stating.
+ * The notification has no transition provision and does not say from which financial year the three are counted, so NO KYC date is computed: a
+ * director's due date is the one the CA records on the director. Both sentences are shown on the Directors and the Deadlines tabs. */
+const DIR3_KYC_RULE = "DIR-3 KYC: since 31 March 2026, Rule 12A of the Companies (Appointment and Qualification of Directors) Rules asks every DIN holder to file Form DIR-3 KYC Web by 30 June after every third consecutive financial year, and within 30 days of a change in their mobile number, email or residential address.";
+const DIR3_KYC_NO_DATE = `${PRODUCT_NAME} computes no KYC year, because the amendment that made the rule three-yearly (G.S.R. 943(E)) does not say from which financial year the three are counted. A director's KYC due date is the one recorded on the director in the client's Compliance → MCA workspace.`;
 
 // Capital is rendered by `formatCroreLakh` in lib/money/format — MOVED there
 // from this file so the client MCA screen could share it. That screen had its
@@ -856,7 +866,7 @@ export default function MCAPage() {
   const overdueCount = filings.filter(f => f.status === "Overdue").length;
   const kycDueSoon = directors.filter(d => {
     const diff = daysUntilKyc(d.kyc_due_date);
-    return diff >= 0 && diff <= 30;
+    return diff !== null && diff >= 0 && diff <= 30;
   }).length;
 
   // ── Companies tab DataTable — money in integer paise (aligned right) ────────
@@ -990,15 +1000,17 @@ export default function MCAPage() {
     },
     {
       key: "kyc_status", header: "KYC Status", accessor: (d) => {
-        // Sort/export by days-to-KYC so overdue (most negative) surfaces first.
-        return daysUntilKyc(d.kyc_due_date);
+        // Sort/export by days-to-KYC so overdue (most negative) surfaces first; a director with no date recorded sorts last.
+        return daysUntilKyc(d.kyc_due_date) ?? Number.MAX_SAFE_INTEGER;
       }, sortable: true,
       exportValue: (d) => {
         const days = daysUntilKyc(d.kyc_due_date);
+        if (days === null) return "No KYC date recorded";
         return days < 0 ? "Overdue" : days <= 30 ? `Due in ${days}d` : "Valid";
       },
       render: (d) => {
         const daysToKyc = daysUntilKyc(d.kyc_due_date);
+        if (daysToKyc === null) return <span className="text-xs text-ps-label">Date not recorded</span>;
         const kycStyle = daysToKyc < 0 ? "bg-state-problem-surface text-state-problem" : daysToKyc <= 30 ? "bg-state-attention-surface text-state-attention" : "bg-state-ready-surface text-state-ready";
         const kycLabel = daysToKyc < 0 ? "Overdue" : daysToKyc <= 30 ? `Due in ${daysToKyc}d` : "Valid";
         return <span className={`inline-flex text-xs font-medium px-2 py-0.5 rounded-full ${kycStyle}`}>{kycLabel}</span>;
@@ -1150,7 +1162,7 @@ export default function MCAPage() {
         <div className="space-y-2">
           <div>
             <h2 className="text-sm font-semibold text-ps-ink">Director Master</h2>
-            <p className="text-xs text-ps-hint mt-0.5">Director KYC due date: 30 Sep annually — Rule 12A Companies (Appointment and Qualification of Directors) Rules</p>
+            <p className="text-xs text-ps-hint mt-0.5">{DIR3_KYC_RULE} {DIR3_KYC_NO_DATE}</p>
           </div>
           <DataTable
             data={directors}
@@ -1196,6 +1208,11 @@ export default function MCAPage() {
                 </p>
               </div>
             ))}
+          </div>
+          <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
+            <p className="text-sm font-semibold text-ps-ink">DIR-3 KYC has no date here</p>
+            <p className="text-xs text-ps-body mt-1">{DIR3_KYC_RULE}</p>
+            <p className="text-xs text-ps-body mt-1">{DIR3_KYC_NO_DATE} Each director&apos;s recorded date is on the Directors tab.</p>
           </div>
         </div>
       )}

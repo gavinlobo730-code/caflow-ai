@@ -40,7 +40,25 @@ WHAT IS DECIDED AND WHAT IS REFUSED
     is deliberate: assuming the cash test is met is the assumption that
     produces a missed audit.
 
-FY 2025-26 IS READ; FY 2026-27 IS NOT (POST-A-628)
+EVERY YEAR FROM FY 2019-20 IS READ, AND A PRESUMPTIVE DECLARER IS OUTSIDE THE SECTION FROM FY 2023-24 (POST-A-720)
+    The figures for each year were settled on 15-12-2026 (IST) from the held texts (docs/compliance/readings-2026-12-15.md, POST-C-076)
+    and are read again here: the Finance Act 2020's s.23 (finance-act-2020-s23-section-44AB.txt) inserted the proviso to clause (a)
+    reading "five crore rupees" where cash received and cash paid are each within five per cent, in force on 1-4-2020 (its s.1), so
+    from FY 2019-20; the Finance Act 2021's s.13 (finance-act-2021-s13-section-44AB.txt), in force on 1-4-2021, made it "ten crore
+    rupees" and added the second proviso deeming a cheque or draft that is not account payee to be cash, so from FY 2020-21. No later
+    held Act amends those figures, and the consolidated text of 2026 matches. FY 2026-27 is the Income-tax Act 2025's s.63, read here
+    (income-tax-act-2025.txt, s.63(1) Table Sl. No. 1): one crore, ten crore where both cash sides are within 5%, fifty lakh for a
+    profession; so it is verified too.
+
+    The Finance Act 2023's s.15 (finance-act-2023.txt, w.e.f. 1-4-2024, so from FY 2023-24) substitutes the first proviso to s.44AB:
+    "this section shall not apply to a person, who declares profits and gains for the previous year in accordance with the
+    provisions of sub-section (1) of section 44AD or sub-section (1) of section 44ADA". The 2025 Act's s.63(2) says the same of a
+    declaration "as per section 58(2) or 61(2)". `answer()` takes that fact as a tri-state (`declares_presumptive`): stated yes, the
+    section does not apply (where the declaration is one the turnover and the assessee allow); stated no, the clauses are tested;
+    not stated, the clauses are tested and the answer says the proviso would take the client out. The proviso's wording for FY
+    2022-23 and earlier is narrower and is NOT held, so for those years the fact is not decided on and the answer says so.
+
+FY 2025-26 WAS READ FIRST (POST-A-628)
     §44AB as amended to 2026 was read on 12-12-2026 (IST) in
     docs/compliance/sources/income-tax/ita-1961-s44AB.txt: clause (a) "one crore
     rupees", its proviso substituting "ten crore rupees" where cash received and
@@ -50,7 +68,7 @@ FY 2025-26 IS READ; FY 2026-27 IS NOT (POST-A-628)
     second limb deems a cheque or draft that is not account payee to be cash;
     the cash percentages are the caller's, so a caller must count those in.
     FY 2026-27 is taxed under the Income-tax Act 2025, whose audit section (63)
-    has not been read here, so its row is carried forward and stays unverified.
+    was read on 17-12-2026 (POST-A-720, above).
 
     One reconciliation is worth stating because it is the easy mistake: the
     Finance Act 2023 raised §44ADA's PRESUMPTIVE receipts limit from 50 lakh
@@ -89,6 +107,9 @@ class TaxAuditThresholds:
     profession_limit_paise: int
     #: The proviso's ceiling, as a percentage of the respective aggregate.
     enhanced_limit_cash_percent: int
+    #: Whether the second proviso to clause (a) holds that year: a cheque or draft that is not account payee is cash (from FY
+    #: 2020-21, the Finance Act 2021's s.13).
+    non_account_payee_is_cash: bool = True
 
 
 _FY_2025_26 = TaxAuditThresholds(
@@ -100,16 +121,30 @@ _FY_2025_26 = TaxAuditThresholds(
     enhanced_limit_cash_percent=5,
 )
 
-# Carried forward, not guessed — the same convention as presumptive.py. The 2025 Act's s. 63 is not read, so unverified.
-_FY_2026_27 = TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": "2026-27", "verified": False})
+# The Income-tax Act 2025's s.63(1) Table Sl. No. 1, read 17-12-2026: the same three figures (POST-A-720).
+_FY_2026_27 = TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": "2026-27", "verified": True})
+
+# The Finance Act 2020's s.23 (in force 1-4-2020): the proviso's figure was five crore, and there was no cheque proviso yet.
+_FY_2019_20 = TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": "2019-20",
+                                     "business_enhanced_limit_paise": 5 * CRORE_PAISE, "non_account_payee_is_cash": False})
 
 THRESHOLDS_BY_FY: dict[str, TaxAuditThresholds] = {
+    "2019-20": _FY_2019_20,
+    # The Finance Act 2021's s.13 (in force 1-4-2021): ten crore, and the cheque proviso; unchanged to FY 2025-26.
+    **{fy: TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": fy})
+       for fy in ("2020-21", "2021-22", "2022-23", "2023-24", "2024-25")},
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-#: The last year read against the Act's own text (§44AB, 12-12-2026) — see the module docstring.
-LATEST_VERIFIED_FY: Optional[str] = "2025-26"
+#: The last year read against the Act's own text (the 2025 Act's s.63, 17-12-2026) — see the module docstring.
+LATEST_VERIFIED_FY: Optional[str] = "2026-27"
+
+#: The first year the substituted first proviso (the Finance Act 2023's s.15, w.e.f. 1-4-2024) takes a s.44AD(1) or s.44ADA(1)
+#: declarer out of the section. Before it the proviso's narrower wording is not held.
+PRESUMPTIVE_PROVISO_FROM_FY = "2023-24"
+#: The first year taxed under the Income-tax Act 2025, whose s.63(2) excludes a declaration as per s.58(2) or s.61(2).
+ACT_2025_FROM_FY = "2026-27"
 
 _FALLBACK_FY = "2025-26"
 
@@ -206,6 +241,7 @@ def answer(
     cash_payments_paise: Optional[int] = None,
     total_payments_paise: Optional[int] = None,
     is_company: bool = False,
+    declares_presumptive: Optional[bool] = None,
 ) -> TaxAuditAnswer:
     """Decide §44AB(a) or (b) on the facts stated.
 
@@ -220,6 +256,10 @@ def answer(
     receipts"), but the payments side has its own denominator and there is no
     way to derive it from turnover. Where `total_payments_paise` is absent the
     proviso is NOT applied and the answer says so.
+
+    `declares_presumptive` is whether the client declares its profits on the presumptive basis: under s.44AD(1) or s.44ADA(1) up
+    to FY 2025-26, as per s.58(2) or s.61(2) of the 2025 Act from FY 2026-27. True, False or None (not stated); see the module
+    docstring for what each does, and `_presumptive_exclusion` for when a stated declaration is not one the facts allow.
     """
     n = (nature or "").strip().lower()
     if n not in NATURES:
@@ -232,18 +272,13 @@ def answer(
         raise ValueError("turnover_paise cannot be negative")
 
     t = thresholds_for(financial_year)
-    caveats: list[str] = []
-    if not t.verified:
-        caveats.append(
-            f"The FY {t.fy} §44AB figures in this product have not been confirmed "
-            f"against that year's Finance Act. Confirm the limits before relying "
-            f"on a borderline answer."
-        )
-    if financial_year and financial_year not in THRESHOLDS_BY_FY:
-        caveats.append(
-            f"No §44AB figures are held for FY {financial_year}; FY {t.fy}'s were "
-            f"used. Add the year before filing on it."
-        )
+    caveats: list[str] = _year_caveats(t, financial_year)
+
+    excluded = _presumptive_exclusion(n, turnover_paise, t.fy, declares_presumptive, cash_receipts_paise, is_company, caveats)
+    if excluded is not None:
+        return TaxAuditAnswer(
+            financial_year=t.fy, required=False, clause=excluded[0], threshold_applied_paise=0, enhanced_limit_applied=False,
+            basis=excluded[1], caveats=tuple(caveats), limbs_not_tested=(), form_type=None)
 
     if n == PROFESSION:
         clause = "44AB(b)"
@@ -253,7 +288,9 @@ def answer(
             "§44AB(b) has no cash-based higher limit. The 75 lakh figure that "
             "appears alongside it is §44ADA's PRESUMPTIVE receipts limit "
             "(Finance Act 2023), which is a different section and does not "
-            "move the audit threshold."
+            "move the audit threshold; a person who declares under §44ADA(1) "
+            "is outside the audit section altogether from FY 2023-24 (its first "
+            "proviso), which this answer takes separately."
         )
     else:
         clause = "44AB(a)"
@@ -295,10 +332,9 @@ def answer(
                         f"cash payments are each within "
                         f"{t.enhanced_limit_cash_percent}% of their own "
                         f"aggregate, so the clause reads "
-                        f"{_rupees(t.business_enhanced_limit_paise)}. A payment "
-                        f"or receipt by a cheque or bank draft that is NOT "
-                        f"account payee counts as cash for this test — confirm "
-                        f"both figures were computed on that basis."
+                        f"{_rupees(t.business_enhanced_limit_paise)}."
+                        + (" A payment or receipt by a cheque or bank draft that is NOT account payee counts as cash for this "
+                           "test — confirm both figures were computed on that basis." if t.non_account_payee_is_cash else "")
                     )
                 else:
                     failed = []
@@ -319,6 +355,9 @@ def answer(
     # it: "exceed one crore rupees". A turnover of exactly the limit is out.
     required = turnover_paise > limit
     label = "gross receipts" if n == PROFESSION else "sales, turnover or gross receipts"
+    open_question = _presumptive_question_open(t.fy, declares_presumptive) if required else None
+    if open_question:
+        caveats.insert(0, open_question)
 
     if required:
         basis = (
@@ -359,3 +398,97 @@ def answer(
         limbs_not_tested=LIMBS_NOT_TESTED,
         form_type=form_type,
     )
+
+
+def _year_caveats(t: TaxAuditThresholds, financial_year: Optional[str]) -> list[str]:
+    """What the answer must say about the year's figures themselves: unread, or another year's used in its place."""
+    caveats: list[str] = []
+    if not t.verified:
+        caveats.append(
+            f"The FY {t.fy} §44AB figures in this product have not been confirmed "
+            f"against that year's Finance Act. Confirm the limits before relying "
+            f"on a borderline answer."
+        )
+    if financial_year and financial_year not in THRESHOLDS_BY_FY:
+        caveats.append(
+            f"No §44AB figures are held for FY {financial_year}; FY {t.fy}'s were "
+            f"used. Add the year before filing on it."
+        )
+    return caveats
+
+
+def _presumptive_exclusion(nature: str, turnover_paise: int, fy: str, declares: Optional[bool], cash_receipts_paise: Optional[int],
+                           is_company: bool, caveats: list[str]) -> Optional[tuple[str, str]]:
+    """(the provision, the sentence) where a presumptive declaration takes the client out of the audit, else None, adding to
+    `caveats` whatever the CA must still know (POST-A-720).
+
+    From FY 2023-24 the first proviso to s.44AB (the Finance Act 2023's s.15) says the section "shall not apply" to a person who
+    declares under s.44AD(1) or s.44ADA(1), and from FY 2026-27 s.63(2) of the 2025 Act says it of a declaration as per s.58(2)
+    or s.61(2). A stated declaration is believed only where it is one the law allows: s.44AD and s.44ADA reach an individual, a
+    HUF or a partnership firm and never a company, and only up to their receipts limits (s.44AD two crore, three crore where cash
+    receipts are within 5%; s.44ADA fifty lakh, seventy-five lakh likewise, the Finance Act 2023's ss.16 and 17, from FY 2023-24,
+    held in `presumptive`). Where it is not, the clauses are tested as usual and the answer says why."""
+    if fy < PRESUMPTIVE_PROVISO_FROM_FY or declares is not True:
+        return None   # the question still open is said beside a "required" answer only (`_presumptive_question_open`)
+    act_2025 = fy >= ACT_2025_FROM_FY
+    provision = "s.63(2) of the Income-tax Act 2025" if act_2025 else "the first proviso to §44AB"
+    scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"
+    if is_company:
+        caveats.append(
+            f"A presumptive declaration {scheme} was stated, but those schemes do not reach a company, so {provision} does not "
+            f"apply and the clauses are tested as usual.")
+        return None
+    if act_2025:
+        # s.58(2) has rows with no receipts limit (goods carriages) and s.61(2) is for non-residents, so the declaration is not
+        # tested against a figure here; the CA is told which rows carry one.
+        caveats.append(
+            "s.58(2) reaches a business only up to ₹2,00,00,000 of turnover (₹3,00,00,000 where cash receipts are within 5%) "
+            "and a specified profession up to ₹50,00,000 (₹75,00,000 likewise), in its Table's Sl. No. 1 and 3; confirm the "
+            "declaration is one the client's turnover allows.")
+        return ("63(2)", f"s.63(2) of the Income-tax Act 2025 — the client declares its profits as per s.58(2) or s.61(2), so the "
+                         f"tax audit section does not apply for FY {fy}.")
+    from domain.income_tax import presumptive
+    lim = presumptive.limits_for(fy)
+    section = "44ADA(1)" if nature == PROFESSION else "44AD(1)"
+    base = lim.s44ada_receipts_limit_paise if nature == PROFESSION else lim.s44ad_turnover_limit_paise
+    higher = lim.s44ada_enhanced_receipts_limit_paise if nature == PROFESSION else lim.s44ad_enhanced_turnover_limit_paise
+    if turnover_paise > higher:
+        caveats.append(
+            f"A declaration under §{section} was stated, but §{section[:-3]} does not reach receipts above {_rupees(higher)}, so "
+            f"it cannot be made at {_rupees(turnover_paise)} and the first proviso to §44AB does not apply. The clauses are "
+            f"tested as usual.")
+        return None
+    if turnover_paise > base:
+        within = (cash_receipts_paise is not None
+                  and _within_cash_ceiling(int(cash_receipts_paise), turnover_paise, lim.enhanced_limit_cash_receipts_percent))
+        if not within:
+            # Not stated is treated as not within, the safe direction this module takes for the s.44AB(a) proviso: assuming the
+            # cash test is met is what produces a missed audit.
+            caveats.append(
+                f"§{section[:-3]} reaches receipts above {_rupees(base)} (up to {_rupees(higher)}) only where cash receipts are "
+                f"within {lim.enhanced_limit_cash_receipts_percent}% of them"
+                + (", and the cash receipts stated are not, so the first proviso to §44AB does not apply."
+                   if cash_receipts_paise is not None
+                   else "; the cash receipts are not stated, so the first proviso to §44AB was not applied. State them: if "
+                        "they are within the limit, the audit section does not apply.")
+                + " The clauses are tested as usual.")
+            return None
+    return ("44AB first proviso", f"The first proviso to §44AB — the client declares its profits under §{section}, so the "
+                                   f"tax audit section does not apply for FY {fy}.")
+
+
+def _presumptive_question_open(fy: str, declares: Optional[bool]) -> Optional[str]:
+    """What a "required" answer must still say about a presumptive declaration, or None (POST-A-720). Said only beside an answer
+    that requires an audit, because that is the answer the declaration would change."""
+    if declares is False:
+        return None
+    if fy < PRESUMPTIVE_PROVISO_FROM_FY:
+        return (f"The first proviso to §44AB for FY {fy} is not held here: its wording before the Finance Act 2023 was narrower, so "
+                f"whether a person declaring under §44AD(1) or §44ADA(1) was outside the section that year is not decided.")
+    if declares is None:
+        act_2025 = fy >= ACT_2025_FROM_FY
+        scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"
+        provision = "s.63(2) of the Income-tax Act 2025" if act_2025 else "the first proviso to §44AB"
+        return (f"Whether the client declares its profits {scheme} is not stated. If it does, {provision} says the audit section "
+                f"does not apply at all; say whether it does.")
+    return None

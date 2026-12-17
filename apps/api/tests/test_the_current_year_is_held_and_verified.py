@@ -10,7 +10,6 @@ WHY THIS TEST DEPENDS ON THE DATE, ON PURPOSE
 WHAT IT DOES NOT COVER, AND WHY
     * the Cost Inflation Index, which is notified partway through the year it applies to (usually around June), so its absence in
       April is lawful;
-    * the §44AB thresholds in `tax_audit`, confirmed for 2025-26 only (2026-27 is the 2025 Act's s. 63, not read);
     * payroll's provident fund wage ceiling, which moves by notification on its own date and is a table of notifications rather than
       a year.
 """
@@ -18,7 +17,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.income_tax import entity_rates, minimum_tax, presumptive, statutory_rates
+from domain.income_tax import entity_rates, minimum_tax, presumptive, statutory_rates, tax_audit
 from domain.payroll import statutory as payroll
 from domain.tds import section_195_rates, section_rates
 
@@ -31,6 +30,8 @@ REGISTRIES = {
     "MAT and AMT (minimum_tax)": minimum_tax.RATES_BY_FY,
     "TDS on payments to residents (section_rates)": section_rates.TDS_RATES_BY_FY,
     "TDS on payments to non-residents (section_195_rates)": section_195_rates.RATES_BY_FY,
+    # FY 2026-27 is the 2025 Act's s. 63, read 17-12-2026 (POST-A-720).
+    "tax audit thresholds (tax_audit)": tax_audit.THRESHOLDS_BY_FY,
 }
 
 

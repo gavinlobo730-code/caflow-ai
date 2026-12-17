@@ -98,6 +98,8 @@ interface AuditFormState {
   // inputs to a live §44AB check rather than facts about the engagement. The
   // answer states what it was computed on, so nothing is lost by asking again.
   nature: "business" | "profession";
+  // Whether profits are declared on the presumptive basis: "" is NOT STATED, which the answer then asks about (POST-A-720).
+  declaresPresumptive: "" | "yes" | "no";
   cashReceiptsRs: string;
   cashPaymentsRs: string;
   totalPaymentsRs: string;
@@ -118,6 +120,7 @@ const BLANK: AuditFormState = {
   // hold which one a client is on, so the CA says — guessing "business" is
   // exactly the inference this replaced, moved one step earlier.
   nature: "business",
+  declaresPresumptive: "",
   cashReceiptsRs: "",
   cashPaymentsRs: "",
   totalPaymentsRs: "",
@@ -148,6 +151,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       ackNumber: editAudit.ack_number ?? "",
       turnoverRs: editAudit.turnover_paise > 0 ? (editAudit.turnover_paise / 100).toFixed(2) : "",
       nature: "business",
+      declaresPresumptive: "",
       cashReceiptsRs: "",
       cashPaymentsRs: "",
       totalPaymentsRs: "",
@@ -312,6 +316,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
         cash_payments_paise: cashPaymentsPaise ?? undefined,
         total_payments_paise: totalPaymentsPaise ?? undefined,
         is_company: isCompany,
+        declares_presumptive: form.declaresPresumptive === "" ? undefined : form.declaresPresumptive === "yes",
       }).then(r => {
         if (cancelled) return;
         if (r.success && r.data) { setApplicability(objectWithLists<TaxAuditApplicability>(r.data, "caveats", "limbs_not_tested")); setApplicabilityError(null); }
@@ -323,7 +328,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       });
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [form.turnoverRs, form.nature, form.financialYear,
+  }, [form.turnoverRs, form.nature, form.financialYear, form.declaresPresumptive,
       cashReceiptsPaise, cashPaymentsPaise, totalPaymentsPaise, isCompany]);
 
   function upd(patch: Partial<AuditFormState>) { setForm(f => ({ ...f, ...patch })); }
@@ -441,6 +446,33 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               </select>
             </div>
           </div>
+          <div>
+            {/* The first proviso to §44AB (Finance Act 2023, from FY 2023-24) and s.63(2) of the 2025 Act take a person who
+                declares on the presumptive basis out of the section altogether. A fact about the client the app does not hold,
+                so the CA says; left unstated, an answer that requires an audit says what it would change (POST-A-720). */}
+            <label className={lbl} htmlFor="tax-audit-presumptive">Profits declared on the presumptive basis?</label>
+            <select id="tax-audit-presumptive" value={form.declaresPresumptive} onChange={e => upd({ declaresPresumptive: e.target.value as "" | "yes" | "no" })} className={inputCls}>
+              <option value="">Not stated</option>
+              <option value="yes">Yes — presumptive scheme</option>
+              <option value="no">No</option>
+            </select>
+            <p className="text-xs text-ps-label mt-1">
+              Under §44AD(1) or §44ADA(1); from FY 2026-27, as per s.58(2) or s.61(2) of the Income-tax Act 2025. From FY 2023-24
+              a person who declares this way is outside the tax audit section.
+            </p>
+          </div>
+          {form.nature === "profession" && form.declaresPresumptive === "yes" && (
+            <div>
+              {/* §44ADA's higher receipts limit applies only where cash receipts are within the share the Finance Act 2023's
+                  s.17 sets; the served answer states the figures. */}
+              <label className={lbl} htmlFor="tax-audit-profession-cash">Cash receipts (₹)</label>
+              <input id="tax-audit-profession-cash" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} className={inputCls} />
+              <p className="text-xs text-ps-label mt-1">
+                Needed only where gross receipts are above the presumptive scheme&apos;s base limit: the higher limit applies
+                only where cash receipts are a small enough share. A cheque or bank draft that is not account payee counts as cash.
+              </p>
+            </div>
+          )}
 
           {/* THE PROVISO TO §44AB(a), behind a disclosure because most clients
               do not need it and an always-open block of three more amount
@@ -464,8 +496,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                     Both sides are needed — the payments side has its own denominator,
                     which turnover cannot supply — and leaving any of the three blank
                     applies the base figure, which is the direction that cannot cause a
-                    missed audit. A cheque or bank draft that is not account payee counts
-                    as cash for this test. The answer below states the figures it used.
+                    missed audit. From FY 2020-21 a cheque or bank draft that is not account
+                    payee counts as cash for this test. The cash receipts box is also what the
+                    presumptive scheme&apos;s higher limit reads. The answer below states the
+                    figures it used.
                   </p>
                   <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                     <div>
@@ -502,6 +536,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   Report (Form {applicability.form_type}) due {formatDate(applicability.report_due_date)};
                   return due {formatDate(applicability.return_due_date)}. Explanation (ii) to §44AB puts
                   the report one month before the §139(1) date.
+                  {applicability.due_dates_extension_note && <> {applicability.due_dates_extension_note}</>}
                 </p>
               )}
               {applicability.caveats.length > 0 && (
@@ -517,6 +552,9 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                   Limbs not tested here ({applicability.limbs_not_tested.length})
                 </summary>
                 <ul className="list-disc pl-4 mt-1 space-y-1">
+                  {applicability.limbs_not_tested.length === 0 && (
+                    <li>None: on the facts stated the section does not apply at all.</li>
+                  )}
                   {applicability.limbs_not_tested.map((l, i) => <li key={i}>{l}</li>)}
                 </ul>
               </details>

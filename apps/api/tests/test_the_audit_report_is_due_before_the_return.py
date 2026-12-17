@@ -46,18 +46,21 @@ def _get(fy: str) -> dict:
 
 
 def test_the_report_is_due_30_september_and_the_return_31_october():
-    got = _get("2025-26")
-    assert got["report_due_date"] == "2026-09-30"
-    assert got["return_due_date"] == "2026-10-31"
-    assert got["financial_year"] == "2025-26"
+    got = _get("2026-27")
+    assert got["report_due_date"] == "2027-09-30"
+    assert got["return_due_date"] == "2027-10-31"
+    assert got["financial_year"] == "2026-27"
 
 
 def test_they_are_two_dates_a_month_apart_in_every_year():
-    for fy, end in (("2023-24", 2024), ("2024-25", 2025), ("2025-26", 2026),
-                    ("2026-27", 2027)):
+    """FY 2025-26 is the year CBDT Circular No. 07/2026 extended (POST-A-718): the report to 21-10-2026 and the return to
+    21-11-2026, still a month apart, because the circular moves the report "consequently"."""
+    for fy, end in (("2023-24", 2024), ("2024-25", 2025), ("2026-27", 2027)):
         got = _get(fy)
         assert got["report_due_date"] == date(end, 9, 30).isoformat(), fy
         assert got["return_due_date"] == date(end, 10, 31).isoformat(), fy
+    got = _get("2025-26")
+    assert (got["report_due_date"], got["return_due_date"]) == ("2026-10-21", "2026-11-21")
 
 
 def test_the_report_date_is_DERIVED_from_the_return_date(monkeypatch):
@@ -71,7 +74,7 @@ def test_the_report_date_is_DERIVED_from_the_return_date(monkeypatch):
 
 
 def test_the_long_financial_year_form_is_accepted_and_canonicalised():
-    assert _get("2025-2026")["report_due_date"] == "2026-09-30"
+    assert _get("2026-2027")["report_due_date"] == "2027-09-30"
 
 
 def test_a_financial_year_that_contradicts_itself_is_refused():
@@ -112,10 +115,18 @@ def test_the_obligation_generator_agrees_with_the_endpoint():
     """Two callers, one engine. The calendar and the tracker must not be able to
     show a CA two different dates for the same obligation."""
     from services.compliance_obligation_service import _tax_audit_obligation
-    specs = _tax_audit_obligation("2025-26")
+    specs = _tax_audit_obligation("2026-27")
     assert specs, "the audit obligation must exist"
+    assert any(s.get("due_date") == "2027-09-30" for s in specs), specs
+    assert tax_audit_report_due_date(2027).isoformat() == _get("2026-27")["report_due_date"]
+    # Where a recorded extension moves the year (FY 2025-26, CBDT Circular No. 07/2026), the generator still writes the rule's
+    # date, which the database records as the statutory date and moves (migrations 803 and 838); the endpoint gives the moved date
+    # the database arrives at, worked out by the same rule.
+    from datetime import date as _date
+    from domain.compliance.due_date_extensions import in_force
+    specs = _tax_audit_obligation("2025-26")
     assert any(s.get("due_date") == "2026-09-30" for s in specs), specs
-    assert tax_audit_report_due_date(2026).isoformat() == _get("2025-26")["report_due_date"]
+    assert in_force("TAX_AUDIT", _date(2025, 4, 1), _date(2026, 9, 30)).isoformat() == _get("2025-26")["report_due_date"]
 
 
 def test_30_november_is_the_transfer_pricing_RETURN_date_and_nothing_else():

@@ -213,14 +213,15 @@ def _due_date_line(financial_year: str) -> str | None:
     non_audit = dates_in_force.itr(fy_end, is_audit=False)
     audit = dates_in_force.itr(fy_end, is_audit=True)
     business = dates_in_force.itr(fy_end, business_income_not_audited=True)
+    audit_text = audit.strftime('%d %b %Y') + dates_in_force.itr_extended_from(fy_end, audit, is_audit=True)
     if business != non_audit:
         # Row 3 of Explanation 2 as substituted by the Finance Act 2026.
-        return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}; "
-                f"{business.strftime('%d %b %Y')} with income from business or "
-                f"profession whose accounts are not required to be audited; "
-                f"{audit.strftime('%d %b %Y')} where audit applies.")
-    return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}, or "
-            f"{audit.strftime('%d %b %Y')} where audit applies.")
+        return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}{dates_in_force.itr_extended_from(fy_end, non_audit)}; "
+                f"{business.strftime('%d %b %Y')}{dates_in_force.itr_extended_from(fy_end, business, business_income_not_audited=True)} "
+                f"with income from business or profession whose accounts are not required to be audited; "
+                f"{audit_text} where audit applies.")
+    return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}{dates_in_force.itr_extended_from(fy_end, non_audit)}, or "
+            f"{audit_text} where audit applies.")
 
 
 def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
