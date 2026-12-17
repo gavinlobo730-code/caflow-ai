@@ -130,8 +130,8 @@ WINDOW_TURNOVER_BASIS = (
 )
 NOT_COVERED = (
     "Credit notes and debit notes are not listed. The IRP's limit reaches them "
-    "too, but an e-invoice record here links to a sales invoice only, so there "
-    "is nothing to look for. Check them on the portal."
+    "too, but an e-invoice record here links to a sales invoice or a self-invoice "
+    "only, so there is nothing to look for. Check them on the portal."
 )
 PAST_WINDOW_IS_NOT_OURS_TO_DECIDE = (
     "Past the window the IRP will refuse the invoice, and Rule 48(5) then treats "
@@ -261,6 +261,46 @@ def assess_invoice(inv: dict, records: Iterable[dict],
         # `irn_scope`'s own gap sentences. Carried so the caller can say each
         # ONCE rather than per row, and never worded again here.
         "scope_gaps": list(scope.gaps),
+    }
+
+
+def assess_self_invoice(doc: dict, records: Iterable[dict], highest_aato_paise: Optional[int],
+                        as_at: date) -> Optional[dict]:
+    """One worklist row for an s.31(3)(f) self-invoice, or None where it is not on the list (POST-A-711).
+
+    `doc` is an `rcm_documents` row of kind self_invoice with its vendor under "vendors" (name, residential_status) and its
+    amounts. Not on the list: Rule 48(4) does not reach it yet (`irn_scope.assess_self_invoice`, by its date), or it carries a
+    live IRN. The IRP's thirty days reach it as they reach any document an IRN is generated for (GSTN advisory 543, para 3:
+    "all document types (Invoices/Credit Notes/Debit Notes) for which an IRN is to be generated"), so the window is the same one.
+    The row has the invoice row's shape, so one list shows both, with `document_kind` and the supplier named instead of a
+    customer."""
+    vendor = doc.get("vendors") or {}
+    irp_type, type_gap = irn_scope.self_invoice_irp_type(vendor.get("residential_status"))
+    day = str(doc.get("document_date") or "")[:10]
+    scope = irn_scope.assess_self_invoice(document_date=day, irp_type=irp_type, highest_aato_paise=highest_aato_paise)
+    if scope.verdict != "required":
+        return None
+    state = irn_state(records)
+    if state is None:
+        return None
+    total = sum(int(doc.get(k) or 0) for k in ("taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise"))
+    return {
+        "invoice_id": None,
+        "rcm_document_id": doc.get("id"),
+        "document_kind": "self_invoice",
+        "irp_supply_type": irp_type,
+        "client_id": doc.get("client_id"),
+        "invoice_no": doc.get("document_no"),
+        "invoice_date": day,
+        "customer_name": None,
+        "supplier_name": vendor.get("name"),
+        "total_paise": total,
+        "treatment": None,
+        "irn_state": state,
+        "why_in_scope": scope.supply_reason,
+        "turnover_unknown": bool(scope.turnover_unknown),
+        "window": reporting_window(day, highest_aato_paise, as_at),
+        "scope_gaps": list(scope.gaps) + ([type_gap] if type_gap else []),
     }
 
 

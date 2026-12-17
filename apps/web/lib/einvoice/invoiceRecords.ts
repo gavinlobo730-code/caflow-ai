@@ -25,10 +25,12 @@ export const INVOICE_RECORDS_WINDOW = 100;
 export function recordsUrl(
   kind: RecordKind,
   clientId: string,
-  opts: { salesInvoiceId?: string; limit?: number } = {},
+  opts: { salesInvoiceId?: string; rcmDocumentId?: string; limit?: number } = {},
 ): string {
   const q = new URLSearchParams({ client_id: clientId });
   if (opts.salesInvoiceId) q.set("sales_invoice_id", opts.salesInvoiceId);
+  // A self-invoice's own records (POST-A-711): the e-invoice route reads them by the document they name.
+  if (opts.rcmDocumentId) q.set("rcm_document_id", opts.rcmDocumentId);
   if (opts.limit !== undefined) q.set("limit", String(opts.limit));
   return `${RECORDS_PATH[kind]}?${q.toString()}`;
 }

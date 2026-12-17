@@ -202,6 +202,31 @@ EXEMPTED_CLASSES = (
     "a government department or a local authority",
 )
 
+#: FROM 1 JANUARY 2027 A SELF-INVOICE IS IN THE SUPPLY LIMB TOO (POST-A-711). Notification 04/2026-Central Tax (26-10-2026, under
+#: rule 48(4)) substitutes the supply limb of Notification 13/2020-Central Tax with four clauses: "(i) supply of goods or services or
+#: both to a registered person; or (ii) supply of goods or services or both for exports; (iii) supply of goods or services or both
+#: received from an unregistered person where the tax is payable on reverse charge basis by the recipient of such goods or services
+#: or both; or (iv) import of services", and its para 2 brings it into force "on the first day of January, 2027". The document the
+#: recipient prepares for (iii) and (iv) is the s.31(3)(f) self-invoice (`domain/gst/rcm_documents`); FORM GST INV-01 schema 1.2
+#: (Notification 05/2026-Central Tax item 67, from the same day) names its two supply types. Both texts are stored under
+#: docs/compliance/sources/gst-notifications/.
+SELF_INVOICE_SCOPE_FROM = "2027-01-01"
+#: GSTN advisory 688 (17-11-2026), paras 2 and 3: the IRPs' production systems take RCMDOM and RCMIMP from 15 December 2026, for
+#: "documents dated 15 December 2026 or later", voluntarily until 31 December. Stored under docs/compliance/sources/gstn-advisories/.
+SELF_INVOICE_IRP_ACCEPTS_FROM = "2026-12-15"
+#: INV-01 schema 1.2's two codes: "RCMDOM: Domestic supply from unregistered person under RCM" and "RCMIMP: Import of services".
+RCMDOM = "RCMDOM"
+RCMIMP = "RCMIMP"
+SELF_INVOICE_SUPPLY_TYPES = (RCMDOM, RCMIMP)
+
+#: Said where the supplier's residence is not recorded: the type then defaults to RCMDOM, the commoner case, and the CA is told.
+SELF_INVOICE_RESIDENCY_UNRECORDED = (
+    "Whether this supplier is resident in India is not recorded, so the self-invoice is read as a domestic supply from an "
+    "unregistered person (supply type RCMDOM). If the supplier is outside India this is an import of services and the type is "
+    "RCMIMP: record the supplier's residential status on the vendor."
+)
+
+
 #: The one sentence to show where the client's aggregate turnover is not
 #: recorded. Held here rather than written at each call site so the panel and
 #: any later screen cannot say different things — `hsn_digits`'
@@ -452,20 +477,30 @@ def assess(*, treatment: Optional[str], recipient_gstin: Optional[str],
     out.supply_reason = why
     out.gaps.extend(gaps)
 
-    threshold = threshold_for(invoice_date)
-    out.threshold_paise = threshold.paise
-    out.threshold_citation = threshold.citation
-    out.turnover_paise = highest_aato_paise
-
     # THE SUPPLY LIMB IS ASKED FIRST AND SHORT-CIRCUITS, which is not merely an
     # ordering. A B2C invoice is outside Rule 48(4) at ANY turnover, so
     # reporting "your client is above ₹5 crore" beside it would be true and
     # irrelevant, and naming the exempted classes there would invite a CA to go
     # and check a proviso that cannot change the answer.
     if not in_scope:
+        threshold = threshold_for(invoice_date)
+        out.threshold_paise = threshold.paise
+        out.threshold_citation = threshold.citation
+        out.turnover_paise = highest_aato_paise
         out.verdict = "not_required"
         out.reason = why
         return out
+    return _person_limb(out, why, invoice_date, highest_aato_paise)
+
+
+def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise: Optional[int]) -> IrnScope:
+    """The PERSON limb, asked once the supply limb has passed: the threshold on the document's own date against the highest
+    turnover recorded across the qualifying years. Shared by an outward invoice and a self-invoice, because Notification 13/2020
+    notifies ONE class of person for all four supplies."""
+    threshold = threshold_for(invoice_date)
+    out.threshold_paise = threshold.paise
+    out.threshold_citation = threshold.citation
+    out.turnover_paise = highest_aato_paise
 
     # Named only once the supply limb has passed, for the same reason the
     # exempted classes are: on a B2C invoice the threshold decides nothing, so
@@ -518,6 +553,52 @@ def assess(*, treatment: Optional[str], recipient_gstin: Optional[str],
         "input tax credit goes with it.")
     out.gaps.append(_exempted_classes_sentence())
     return out
+
+
+def self_invoice_irp_type(vendor_residential_status: Optional[str]) -> tuple[str, Optional[str]]:
+    """The INV-01 supply type of a self-invoice, and a gap where it rests on an unrecorded fact. -> (type, gap or None).
+
+    RCMIMP is "Import of services", which is a supply from outside India, so it follows the supplier's recorded residence
+    (`vendors.residential_status`, the field GSTR-3B's Table 4(A)(2) already reads through `residency.is_non_resident`). An
+    unrecorded residence reads as domestic, the commoner case and the one GSTR-3B takes, and the gap says so; it never moves the
+    scope, since both types are inside it from the same day."""
+    from domain.tds.residency import is_classified, is_non_resident
+    if is_non_resident(vendor_residential_status):
+        return RCMIMP, None
+    if not is_classified(vendor_residential_status):
+        return RCMDOM, SELF_INVOICE_RESIDENCY_UNRECORDED
+    return RCMDOM, None
+
+
+def assess_self_invoice(*, document_date: str, irp_type: str, highest_aato_paise: Optional[int]) -> IrnScope:
+    """Does this self-invoice have to carry an IRN? CGST Rule 48(4) with Notification 13/2020 as amended by 04/2026 (POST-A-711).
+
+    The supply limb is the DATE: a self-invoice is inside it from 1 January 2027 and outside it before, whatever the turnover.
+    Between 15 and 31 December 2026 the IRP takes one voluntarily (GSTN advisory 688), which is said, never called "required".
+    From 1 January the person limb is the same one an outward invoice is asked (`_person_limb`): one notified class, one
+    threshold on the document's own date, one ratchet over the preceding years."""
+    if irp_type not in SELF_INVOICE_SUPPLY_TYPES:
+        raise ValueError(f"irp_type must be one of {SELF_INVOICE_SUPPLY_TYPES}, not {irp_type!r}")
+    out = IrnScope()
+    day = (document_date or "").strip()[:10]
+    what = ("an import of services" if irp_type == RCMIMP else
+            "a supply received from an unregistered person on which the recipient pays the tax on reverse charge")
+    if day and day < SELF_INVOICE_SCOPE_FROM:
+        out.verdict = "not_required"
+        out.supply_in_scope = False
+        out.supply_reason = (
+            f"Rule 48(4) reaches a self-invoice for {what} only from 1 January 2027 (Notification 04/2026-Central Tax), and this "
+            f"one is dated {day}.")
+        out.reason = out.supply_reason + (
+            " The IRP accepts one dated 15 December 2026 or later voluntarily until then (GSTN advisory 688), under supply "
+            f"type {irp_type}." if day >= SELF_INVOICE_IRP_ACCEPTS_FROM else "")
+        return out
+    out.supply_in_scope = True
+    out.supply_reason = (
+        f"From 1 January 2027 Rule 48(4) reaches the self-invoice for {what} (Notification 04/2026-Central Tax, amending "
+        f"Notification 13/2020-Central Tax); FORM GST INV-01 names it supply type {irp_type} (Notification 05/2026-Central "
+        "Tax, item 67).")
+    return _person_limb(out, out.supply_reason, document_date, highest_aato_paise)
 
 
 def _exempted_classes_sentence() -> str:

@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { SelfInvoiceIrn } from "@/components/purchases/SelfInvoiceIrn";
 
 export function RcmDocumentPanel({
   clientId, kind, purchaseBillId, purchasePaymentId, onClose, onIssued,
@@ -117,6 +118,9 @@ export function RcmDocumentPanel({
                 duplicate statutory record, not a correction.
               </span>
             </div>
+          )}
+          {issued && kind === "self_invoice" && issued.id && (
+            <SelfInvoiceIrn clientId={clientId} doc={{ id: issued.id, document_no: issued.document_no, document_date: String(issued.document_date) }} />
           )}
 
           {/* WHY NOT — the Act does not ask for it. A settled answer. */}

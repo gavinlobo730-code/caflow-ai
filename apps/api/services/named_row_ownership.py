@@ -278,6 +278,18 @@ def client_document_is_the_clients(db, firm_id: str, client_id: str, document_id
         raise _not_found("document")
 
 
+def rcm_document_is_the_clients(db, firm_id: str, client_id: str, rcm_document_id) -> None:
+    """404 "That document was not found." unless the reverse-charge document (`rcm_documents`: a self-invoice or a payment voucher)
+    is this client's and not deleted (POST-A-711: an e-invoice record names a self-invoice since migration 844)."""
+    named = _named(rcm_document_id)
+    if db is None or named is None:
+        return
+    rows = _find(db.table("rcm_documents").select("id").eq("id", named)
+            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").limit(1))
+    if not rows:
+        raise _not_found("document")
+
+
 def journal_entry_is_the_clients(db, firm_id: str, client_id: str, journal_entry_id) -> None:
     """404 "That journal entry was not found." unless the ledger entry is this client's."""
     named = _named(journal_entry_id)

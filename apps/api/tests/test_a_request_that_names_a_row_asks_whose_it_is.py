@@ -96,7 +96,9 @@ KINDS: dict[str, tuple[re.Pattern, set[str], set[str]]] = {
     "order": (re.compile(r"(^|_)order_id$"), {"order_of_client", "row_of_client"}, {"purchase_orders", "sales_orders"}),
     "quotation": (re.compile(r"(^|_)quotation_id$"), {"row_of_client"}, {"sales_quotations"}),
     # THE SECOND FAMILY (POST-A-353): a stored file, a ledger entry, a payroll employee and the three stock places.
-    "document": (re.compile(r"(^|_)document_id$"), {"client_document_is_the_clients", "_assert_document_in_firm"}, {"client_documents"}),
+    "document": (re.compile(r"(^|(?<!rcm)_)document_id$"), {"client_document_is_the_clients", "_assert_document_in_firm"}, {"client_documents"}),
+    # A reverse-charge document (a self-invoice or a payment voucher), which an e-invoice record names since migration 844 (POST-A-711).
+    "rcm_document": (re.compile(r"(^|_)rcm_document_id$"), {"rcm_document_is_the_clients"}, {"rcm_documents"}),
     "journal": (re.compile(r"(^|_)journal_entry_id$"), {"journal_entry_is_the_clients"}, {"journal_entries"}),
     "employee": (re.compile(r"(^|_)employee_id$"), {"_employee_of_client"}, {"payroll_employees"}),
     "vendor_payment": (re.compile(r"(^|_)purchase_payment_id$"), set(), {"purchase_payments"}),

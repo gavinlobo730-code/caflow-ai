@@ -412,6 +412,8 @@ const DRIVEN: Record<string, string[]> = {
 const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },
   "components/fixed-assets/VerificationTab.tsx": { scenario: "assetVerification.mjs", names: "#count-verified-on" },
+  // The acknowledgement date of a self-invoice's IRN (POST-A-711), typed and sent as the ISO day by its own scenario.
+  "components/purchases/SelfInvoiceIrn.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#self-invoice-ack-date" },
 };
 
 /** Date fields in those same editors that the drive does NOT yet drive, each with why. A table that can only

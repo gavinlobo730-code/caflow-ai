@@ -84,8 +84,14 @@ def create_einvoice_record(
     provider: str = "manual",
     gst_treatment: str | None = None,
     lut_number: str | None = None,
+    rcm_document_id: str | None = None,
+    irp_supply_type: str | None = None,
 ) -> dict:
     """Create e-invoice record in draft state.
+
+    A record names a sales invoice OR an s.31(3)(f) self-invoice (`rcm_document_id`, migration 844), and a self-invoice's
+    record carries the INV-01 supply type it is prepared under (RCMDOM or RCMIMP, POST-A-711); the database refuses any other
+    combination.
 
     gst_treatment / lut_number capture the supply's compliance treatment
     (Export / SEZ / Deemed export, with/without payment; LUT/Bond reference).
@@ -108,6 +114,8 @@ def create_einvoice_record(
             "provider_response": {},
             "gst_treatment": gst_treatment,
             "lut_number": lut_number,
+            "rcm_document_id": rcm_document_id,
+            "irp_supply_type": irp_supply_type,
             "ca_review_required": True,
             "created_by": created_by,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -129,6 +137,10 @@ def create_einvoice_record(
         "ca_review_required": True,
         "created_by": created_by,
     }
+    if rcm_document_id or irp_supply_type:
+        # Only when used, so a sales invoice's record writes exactly what it wrote before migration 844.
+        row["rcm_document_id"] = rcm_document_id
+        row["irp_supply_type"] = irp_supply_type
     res = sb.table("einvoice_records").insert(row).execute()
     return res.data[0] if res.data else row
 
@@ -219,6 +231,7 @@ def list_einvoices(
     status: str | None = None,
     sales_invoice_id: str | None = None,
     limit: int | None = None,
+    rcm_document_id: str | None = None,
 ) -> list[dict]:
     """The client's e-invoice records, newest first. `sales_invoice_id` asks for one invoice's own (POST-A-263): the
     invoice drawer used to read every record the client had ever had and look for its invoice among them, which grows
@@ -231,6 +244,8 @@ def list_einvoices(
             records = [r for r in records if r["status"] == status]
         if sales_invoice_id:
             records = [r for r in records if r.get("sales_invoice_id") == sales_invoice_id]
+        if rcm_document_id:
+            records = [r for r in records if r.get("rcm_document_id") == rcm_document_id]
         records.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
         return records[:limit] if limit else records
 
@@ -240,6 +255,8 @@ def list_einvoices(
         q = q.eq("status", status)
     if sales_invoice_id:
         q = q.eq("sales_invoice_id", sales_invoice_id)
+    if rcm_document_id:
+        q = q.eq("rcm_document_id", rcm_document_id)
     # `id` breaks a tie between two records made in the same instant, so the same rows come back in the same order.
     q = q.order("created_at", desc=True).order("id", desc=True)
     if limit:
@@ -263,5 +280,20 @@ def live_einvoice_for_invoice(firm_id: str, sales_invoice_id: str) -> dict | Non
     sb = _supabase()
     res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
            .eq("sales_invoice_id", sales_invoice_id).neq("status", "cancelled")
+           .order("created_at", desc=True).order("id", desc=True).limit(1).execute())
+    return (res.data or [None])[0]
+
+
+def live_einvoice_for_self_invoice(firm_id: str, rcm_document_id: str) -> dict | None:
+    """The record for this self-invoice that is not cancelled, or None (POST-A-711): the same rule as an invoice's
+    (`live_einvoice_for_invoice`), held by `uq_einvoice_records_one_live_per_self_invoice` (migration 844)."""
+    if _USE_MOCK:
+        live = [r for r in _MOCK_RECORDS.values()
+                if r["firm_id"] == firm_id and r.get("rcm_document_id") == rcm_document_id and r["status"] != "cancelled"]
+        live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
+        return live[0] if live else None
+    sb = _supabase()
+    res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
+           .eq("rcm_document_id", rcm_document_id).neq("status", "cancelled")
            .order("created_at", desc=True).order("id", desc=True).limit(1).execute())
     return (res.data or [None])[0]
