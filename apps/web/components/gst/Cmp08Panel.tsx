@@ -125,10 +125,9 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
           </p>
 
           {!data.composition_rates_verified && (
-            <Callout tone="note" title="Rate not independently verified">
-              The s.10 rate applied here is recorded from the Finance Act and
-              Rule 7 rather than confirmed against the CBIC portal in this
-              environment. Check it before relying on this figure.
+            <Callout tone="note" title="State half of the rate not checked">
+              {data.composition_rates_note ??
+                "The central half of the rate is read off Rule 7 of the CGST Rules; the State half is not held here and is taken at the same rate. Check it against the State's rules."}
             </Callout>
           )}
 

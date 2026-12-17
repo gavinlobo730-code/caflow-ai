@@ -1583,6 +1583,7 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         "interest_paise": stmt.interest_paise,
         "gaps": stmt.gaps + outward["caveats"],
         "composition_rates_verified": cmp.VERIFIED,
+        "composition_rates_note": cmp.RATE_NOTE,
     }
 
 

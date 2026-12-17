@@ -114,6 +114,7 @@ def list_kinds(current_user: dict = Depends(rbac("gst", "read"))):
             for c in cmp.COMPOSITION_CATEGORIES
         ],
         "composition_rates_verified": cmp.VERIFIED,
+        "composition_rates_note": cmp.RATE_NOTE,
     })
 
 

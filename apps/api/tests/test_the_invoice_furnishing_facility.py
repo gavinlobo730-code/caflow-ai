@@ -77,10 +77,23 @@ def test_only_the_first_two_months_of_a_quarter_have_one():
     assert not iff.month_has_iff(3)
 
 
-def test_every_figure_is_written_from_knowledge_and_says_so():
-    """Egress is refused at this environment's proxy, so nothing above could be
-    read off the rule. `VERIFIED` is the claim about PROVENANCE."""
-    assert iff.VERIFIED is False
+def test_the_cap_window_and_months_are_rule_59_2s_own_words():
+    """Read off the stored consolidated rules on 17-12-2026 (POST-A-732): `VERIFIED` is the claim about PROVENANCE, so it is
+    held to the text rather than asserted."""
+    from pathlib import Path
+    rules = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications" / \
+        "cgst-rules-consolidated-to-2022-12-26-part-1.txt"
+    text = " ".join(rules.read_text(encoding="utf-8").split())
+    sub2 = text[text.index("(2) The registered persons required to furnish return for every quarter"):][:700]
+    assert "for the first and second months of a quarter, up to a cumulative value of fifty lakh rupees in each of the months" in sub2
+    assert "from the 1st day of the month succeeding such month till the 13th day of the said month" in sub2
+    assert "to a registered person" in sub2
+    assert iff.CUMULATIVE_CAP_PAISE == 50_00_000 * 100
+    assert iff.MONTHS_IN_QUARTER_WITH_IFF == (1, 2)
+    assert iff.WINDOW_CLOSES_DAY == 13
+    assert iff.VERIFIED is True
+    # What the rule leaves open is still said as a reading.
+    assert "without defining it" in iff.CAP_BASIS
 
 
 # ── 2. what it carries, and what it does not ─────────────────────────────────

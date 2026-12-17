@@ -28,12 +28,20 @@ turnover by the same amount whichever way the guess falls, so
 `migration 420`'s `composition_category` is nullable with no default and this
 module REFUSES rather than assumes — the `vendors.msme_status` discipline.
 
-⚠️ EVERY RATE BELOW IS `[S]`-GRADED. Egress to every `.gov.in` is refused at
-this environment's proxy, so these three figures are recorded from knowledge
-of Rule 7 and Notification 2/2019-Central Tax rather than confirmed against
-either document, and `VERIFIED` says so structurally rather than as a comment
-that can go stale. Confirm against Rule 7's own table before this is relied on
-to compute money a client pays over.
+THE CENTRAL HALF OF EACH RATE IS READ; THE STATE HALF IS NOT HELD (the no-assumption sweep, POST-A-732, code.md P1-21).
+Rule 7 of the CGST Rules, as substituted by Notification 50/2020-Central Tax from 1 April 2020, read on 17-12-2026 in
+`docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` (and no later stored
+notification amends it): half per cent of the turnover in the State for a manufacturer, two and a half per cent for a supplier
+under paragraph 6(b) of Schedule II (a restaurant), half per cent of the turnover of TAXABLE supplies for any other supplier
+under s.10(1) and (2), and three per cent of the turnover of supplies under s.10(2A). Those are the CENTRAL tax. The State tax
+is levied under each State's own GST Act and Rules, which are not held here, and this module takes it at the same rate:
+`RATE_NOTE` says so on every statement, so `VERIFIED` stays False until a State's rule is read.
+
+AND ONE CATEGORY HOLDS TWO OF RULE 7'S ROWS WITH DIFFERENT BASES. A manufacturer pays on its whole turnover in the State; any
+other supplier (a trader) pays on its turnover of taxable supplies only. `MANUFACTURER_TRADER` charges both on the whole
+turnover, which is right for a manufacturer and too high for a trader with exempt sales by the levy on them. Splitting the
+category is a change to migration 420's column (a ledger item); until then `TRADER_BASE_GAP` names it on every statement for
+that category.
 """
 from __future__ import annotations
 
@@ -52,19 +60,34 @@ COMPOSITION_CATEGORIES = (MANUFACTURER_TRADER, RESTAURANT, OTHER_SERVICES)
 #: splits a composition levy evenly between the two, there being no IGST limb
 #: at all on the OUTWARD side — s.10(2)(c) bars inter-State outward supply
 #: outright, so nothing here ever produces an IGST rupee on turnover).
-#: [S]-graded — see the module docstring.
+#: The central half read off Rule 7, the State half taken at the same rate — see the module docstring.
 COMPOSITION_RATE_BPS = {
-    MANUFACTURER_TRADER: 100,   # 1% — s.10(1), Rule 7's manufacturer/trader row
-    RESTAURANT: 500,            # 5% — first proviso to s.10(1)
-    OTHER_SERVICES: 600,        # 6% — s.10(2A)
+    MANUFACTURER_TRADER: 100,   # 1%: Rule 7 rows 1 and 3, half per cent central tax, and the State half at the same rate
+    RESTAURANT: 500,            # 5%: Rule 7 row 2, two and a half per cent central tax, and the State half
+    OTHER_SERVICES: 600,        # 6%: Rule 7 row 4 (s.10(2A)), three per cent central tax, and the State half
 }
 
+#: The central half of each rate above is Rule 7's (read 17-12-2026); the State half is not held. See the module docstring.
+CENTRAL_HALF_READ = True
 VERIFIED = False
 
-#: s.10(2A)'s own turnover ceiling for the services limb (Notification
-#: 2/2019-Central Tax). Not enforced here — this module computes what a
-#: statement DOES say, not whether the dealer is still eligible to file one —
-#: but named so a caller can raise it as a separate warning.
+#: Shown with every statement and on the registration screen, in place of a generic "not verified".
+RATE_NOTE = (
+    "The central half of this rate is read off Rule 7 of the CGST Rules (as substituted from 1 April 2020): half per cent "
+    "for a manufacturer or a trader, two and a half per cent for a restaurant, three per cent under section 10(2A). The State "
+    "half is set by the State's own GST Rules, which are not held here, and is taken at the same rate. Check it against them."
+)
+
+#: Named on every statement for the manufacturer-or-trader category. See the module docstring.
+TRADER_BASE_GAP = (
+    "Rule 7 charges a manufacturer on its whole turnover in the State and any other supplier (a trader) on its turnover of "
+    "taxable supplies only. This registration records one category for both, so the levy here is on the whole turnover: for a "
+    "trader with exempt sales it is too high by the levy on them. Leave the exempt sales out of the figure for a trader."
+)
+
+#: s.10(2A)'s own turnover ceiling, "fifty lakh rupees" in the preceding financial year (the CGST Act as consolidated to
+#: 28-09-2022, read 17-12-2026). Not enforced here: this module computes what a statement DOES say, not whether the dealer is
+#: still eligible to file one, but named so a caller can raise it as a separate warning.
 S10_2A_TURNOVER_LIMIT_PAISE = 50_00_000_00
 
 
@@ -161,6 +184,8 @@ def compute_cmp08(*, financial_year: str, quarter: str,
     """
     rate_bps, gap = rate_bps_for(category)
     gaps = [gap] if gap else []
+    if category == MANUFACTURER_TRADER:
+        gaps.append(TRADER_BASE_GAP)
 
     if rate_bps is None:
         outward = CmpLine(outward_taxable_paise, 0, 0, 0, 0)

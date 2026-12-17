@@ -3561,6 +3561,8 @@ export type GstRegistrationKinds = {
    *  hidden: a confident-looking rate that has not been checked against
    *  Rule 7's own table is the failure mode this field exists to prevent. */
   composition_rates_verified: boolean;
+  /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
+  composition_rates_note?: string;
 };
 
 /** FORM GST CMP-08 for one quarter — a composition registration's flat-rate
@@ -3590,6 +3592,8 @@ export type Cmp08Working = {
   interest_paise: number;
   gaps: string[];
   composition_rates_verified: boolean;
+  /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
+  composition_rates_note?: string;
 };
 
 /** One registered seller's row on FORM GSTR-8 Table 3 (GST-25) — what THAT
