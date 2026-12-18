@@ -8189,6 +8189,8 @@ export const api = {
     /** The salary TDS certificates the employer has shown to this employee (POST-B-147). Who is asking comes from the session. */
     employeeTaxCertificates: () =>
       request<ApiResp<{ rows: EmployeeTaxCertificate[] }>>("/api/portal/employee/tax-certificates"),
+    /** The firm's notice about a person's data rights (POST-B-261), read-only: the employee portal takes no request. */
+    employeeDataRights: () => request<ApiResp<PortalDataRights>>("/api/portal/employee/data-rights"),
     employeeTaxCertificatePdf: (certificateId: string, fallbackFilename = "tds-certificate.pdf") =>
       downloadFile(`/api/portal/employee/tax-certificates/${encodeURIComponent(certificateId)}/pdf`, fallbackFilename),
     employeeTaxDeclaration: (financialYear: string) =>
@@ -8204,6 +8206,13 @@ export const api = {
       request("/api/portal/me", clientId ? { headers: { "X-Portal-Client-Id": clientId } } : undefined),
     dashboard: (clientId?: string) =>
       request("/api/portal/dashboard", clientId ? { headers: { "X-Portal-Client-Id": clientId } } : undefined),
+    /** The firm's notice about a person's data rights, and a request about the caller's own data (POST-B-261). */
+    dataRights: (clientId?: string) =>
+      request<ApiResp<PortalDataRights>>("/api/portal/data-rights",
+        clientId ? { headers: { "X-Portal-Client-Id": clientId } } : undefined),
+    sendDataRequest: (body: PortalDataRequestBody, clientId?: string) =>
+      request<ApiResp<PortalDataRequestSent>>("/api/portal/data-rights/requests",
+        { method: "POST", body: JSON.stringify(body), ...(clientId ? { headers: { "X-Portal-Client-Id": clientId } } : {}) }),
     // Phase 4.5.2 — client-facing data surfaces. Each carries the active client
     // via X-Portal-Client-Id (explicit selection; no implicit switching). All
     // data is the firm↔client fee relationship + the client's compliance status.
@@ -8843,6 +8852,10 @@ export const api = {
       request<ApiResp<PersonalDataBreach>>(`/api/data-protection/breaches/${encodeURIComponent(id)}`,
         { method: "PATCH", body: JSON.stringify(body) }),
     processingRecord: () => downloadFile("/api/data-protection/processing-record.csv", "processing-record.csv"),
+    /** What the firm publishes about a person's data rights (DPDP Rules 2025, rules 9 and 14; POST-B-261), in its own words. */
+    notice: () => request<ApiResp<DataRightsNoticeView>>("/api/data-protection/notice"),
+    saveNotice: (body: DataRightsNoticeIn) =>
+      request<ApiResp<DataRightsNoticeView>>("/api/data-protection/notice", { method: "PUT", body: JSON.stringify(body) }),
   },
   // "Verify Books" (task #244) — on-demand books-integrity check, mirroring
   // QuickBooks' Verify/Rebuild. Same engine as the nightly scheduled sweep
@@ -10267,8 +10280,55 @@ export interface DataPrincipalRequest extends DataPrincipalRequestIn {
   status: "open" | "answered" | "refused" | "withdrawn";
   outcome: string | null;
   closed_on: string | null;
+  /** The door the request came through (migration 849): recorded by the firm, or made on a portal. */
+  raised_through?: "firm" | "client_portal" | "employee_portal";
+  /** On a newly recorded grievance only: where its answer-by day came from, when the firm gave none. */
+  respond_by_note?: string | null;
   created_at: string;
   updated_at: string;
+}
+/** What a firm publishes about a person's data rights (DPDP Rules 2025, rules 9 and 14; migration 849). Every word is the firm's. */
+export interface DataRightsNoticeIn {
+  request_means: string;
+  identifying_particulars?: string | null;
+  questions_contact: string;
+  grievance_days: number;
+}
+export interface DataRightsNotice extends DataRightsNoticeIn {
+  firm_id: string;
+  updated_at: string | null;
+}
+export interface DataRightsNoticeView {
+  notice: DataRightsNotice | null;
+  in_force_from: string;
+  in_force: boolean;
+  max_grievance_days: number;
+  in_force_note: string;
+  periods_note: string;
+  employee_portal_note: string;
+  rule_9_note: string;
+}
+/** What a portal shows a person about their data rights: the firm's own words, or that it has published nothing. */
+export interface PortalDataRights {
+  published: boolean;
+  in_force: boolean;
+  in_force_from: string;
+  request_means?: string | null;
+  identifying_particulars?: string | null;
+  questions_contact?: string | null;
+  grievance_days?: number | null;
+  sentence: string;
+}
+export interface PortalDataRequestBody {
+  kind: DataPrincipalRequestKind;
+  about: string;
+}
+export interface PortalDataRequestSent {
+  id: string;
+  kind: DataPrincipalRequestKind;
+  received_on: string;
+  respond_by: string | null;
+  status: "open";
 }
 export interface PersonalDataBreachIn {
   client_id?: string | null;

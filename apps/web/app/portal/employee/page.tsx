@@ -12,7 +12,8 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
 import type { EmployeePortalLeaveBalances, EmployeePortalPayslips } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
-import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2 } from "lucide-react";
+import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2, UserLock } from "lucide-react";
+import { DataRightsTab } from "@/components/portal/DataRightsTab";
 import { TaxDeclarationTab } from "@/components/portal/TaxDeclarationTab";
 import { TdsProjectionTab } from "@/components/portal/TdsProjectionTab";
 import { TaxCertificatesTab } from "@/components/portal/TaxCertificatesTab";
@@ -74,7 +75,7 @@ const LEAVE_TYPES: ReadonlyArray<{ label: string; key: LeaveBalanceKey }> = [
   { label: "Earned", key: "earned_leave_balance" },
 ];
 
-type TabId = "payslips" | "leave" | "declaration" | "tds" | "certificates" | "profile";
+type TabId = "payslips" | "leave" | "declaration" | "tds" | "certificates" | "data" | "profile";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -267,6 +268,7 @@ export default function EmployeePortalPage() {
     { id: "declaration", label: "Tax Declaration", icon: <Receipt size={15} /> },
     { id: "tds", label: "Tax Deducted", icon: <TrendingUp size={15} /> },
     { id: "certificates", label: "TDS Certificates", icon: <FileCheck2 size={15} /> },
+    { id: "data", label: "Your data", icon: <UserLock size={15} /> },
     { id: "profile", label: "Profile", icon: <User size={15} /> },
   ];
 
@@ -281,7 +283,7 @@ export default function EmployeePortalPage() {
         ? `${employee.designation}${employee.department ? ` · ${employee.department}` : ""}`
         : undefined}
       identity={employee.name}
-      // The six parts, as the side menu (POST-A-679); they were a row of tabs above the page.
+      // The seven parts, as the side menu (POST-A-679); they were a row of tabs above the page.
       menu={{
         label: "Parts of your portal",
         heading: employee.name,
@@ -431,6 +433,11 @@ export default function EmployeePortalPage() {
         {activeTab === "tds" && <TdsProjectionTab onToast={setToast} />}
         {/* POST-B-147: the certificates TRACES issued, as the employer shared them; nothing about who is asking is sent. */}
         {activeTab === "certificates" && <TaxCertificatesTab onToast={setToast} />}
+
+        {/* What the firm publishes about a person's data (POST-B-261). No form: this portal is read-only but for the declaration. */}
+        {activeTab === "data" && (
+          <DataRightsTab load={api.portalSelf.employeeDataRights} />
+        )}
 
         {/* Profile Tab */}
         {activeTab === "profile" && (

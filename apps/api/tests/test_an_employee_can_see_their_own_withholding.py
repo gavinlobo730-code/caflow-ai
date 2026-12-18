@@ -237,6 +237,7 @@ def test_the_employee_api_is_exactly_these_doors(app_db):
     assert sorted((sorted(m for m in r.methods if m != "HEAD")[0], r.path) for r in portal_mod.router.routes
                   if hasattr(r, "methods")) == [
         ("GET", "/api/portal/employee/access"),
+        ("GET", "/api/portal/employee/data-rights"),
         ("GET", "/api/portal/employee/leave-balances"),
         ("GET", "/api/portal/employee/me"),
         ("GET", "/api/portal/employee/payslips"),

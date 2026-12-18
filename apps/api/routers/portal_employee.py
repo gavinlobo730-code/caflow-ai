@@ -62,6 +62,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from core.auth import get_jwt_user
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
+from domain.dpdp import rights_notice
+from services import data_rights_service
 from core.portal_auth import get_current_portal_employee
 from domain.payroll import declarations as decl_domain
 from domain.payroll.run_status import PAYROLL_RELEASED
@@ -442,3 +444,18 @@ def employee_tax_certificate_pdf(certificate_id: str, employee: dict = Depends(g
                     headers={"Content-Disposition": f'attachment; filename="{safe}"',
                              # A certificate carries a PAN and a salary: nothing between the server and the employee's disk keeps a copy.
                              "Cache-Control": "private, no-store"})
+
+
+# ── the employee's rights over their data (DPDP Rules 2025, rules 9 and 14; POST-B-261) ────────────────────────────────
+#
+# A READ, and only a read: the owner's decision of 14-09-2026 keeps this API read-only but for the employee's own declaration, and a
+# second write is a decision of its own (owner list 0y). Rule 14(1) asks the firm to PUBLISH the means of making a request, so the
+# employee is shown the firm's notice, in the firm's words, which names that means; the client portal, which already takes a
+# client's files and messages, also takes the request itself. Whether the firm or the employer is the Data Fiduciary for an
+# employee's data is not settled by the text (`domain/dpdp/rights_notice.EMPLOYEE_FIDUCIARY_OPEN`).
+
+
+@router.get("/data-rights")
+def employee_data_rights(employee: dict = Depends(get_current_portal_employee)):
+    """What the firm publishes about a person's rights over their data, in the firm's own words, or that it has published nothing."""
+    return api_response(True, rights_notice.portal_view(data_rights_service.read_notice(employee["firm_id"]), ist_today()))

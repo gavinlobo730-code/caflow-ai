@@ -12,9 +12,10 @@ import { membershipLabel, type PortalMembership } from "@/lib/portal/membershipL
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  FileText, FolderOpen, MessageSquare, Receipt, ScrollText, BellRing, ShieldCheck,
+  FileText, FolderOpen, MessageSquare, Receipt, ScrollText, BellRing, ShieldCheck, UserLock,
   Download, Send, type LucideIcon,
 } from "lucide-react";
+import { DataRightsTab } from "@/components/portal/DataRightsTab";
 import { api, type ApiResp } from "@/lib/api";
 import type {
   PortalDocument, PortalDocumentRequest, PortalMessage, PortalUploadPolicy,
@@ -91,7 +92,7 @@ interface PortalStatement {
 
 const ICONS: Record<string, LucideIcon> = {
   documents: FolderOpen, requests: FileText, messages: MessageSquare,
-  invoices: Receipt, statements: ScrollText, reminders: BellRing, compliance: ShieldCheck,
+  invoices: Receipt, statements: ScrollText, reminders: BellRing, compliance: ShieldCheck, data: UserLock,
 };
 
 // ⚠️ THERE USED TO BE A `DATA_SECTIONS` SET HERE AND IT WAS THE DEFECT.
@@ -629,6 +630,15 @@ export default function PortalDashboardPage() {
                 </Table>
               )}
             </Panel>
+          )}
+
+          {/* ── Your data (POST-B-261): what the firm publishes and a request about the person's own data ── */}
+          {active === "data" && activeClient && (
+            <DataRightsTab
+              key={activeClient}
+              load={() => api.portalSelf.dataRights(activeClient)}
+              send={(body) => api.portalSelf.sendDataRequest(body, activeClient)}
+            />
           )}
 
           {/* ── Documents (2.4) ── */}

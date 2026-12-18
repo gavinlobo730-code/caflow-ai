@@ -5,11 +5,15 @@ WHAT THE OWNER DECIDED (1-12-2026)
     A register of people's requests (access, correction, erasure and the rest) with their dates, a breach register, and a
     processing-record export, prepare-only and never claiming legal compliance.
 
-WHAT IS NOT HERE, AND WHY
-    No statutory clock. The days a request must be answered in and the hours a breach must be reported in come from the DPDP Rules
-    2025, which this product has not read from their text; the owner's list (S2) keeps every clock, deadline and purge out until
-    counsel supplies it. So the answer-by day is the firm's own, and a breach's three moments of telling are what the firm records.
-    No notice or consent wording either: what a notice must say is a reading of the Act for counsel, not a template to guess.
+THE ONE CLOCK, AND WHAT THE FIRM PUBLISHES (POST-B-261, migration 849)
+    The DPDP Rules 2025 were read from their text on 17 and 18-12-2026. They prescribe one period for answering: a GRIEVANCE, "within
+    a reasonable period not exceeding ninety days" (rule 14(3)), in force from 13-05-2027 (rule 1(4)). So a grievance received on or
+    after that day may not be given an answer-by day later than the ninetieth day after it, and one recorded with no day takes the
+    firm's published period (or the ninetieth day, said so). Access, correction, erasure and nomination carry no period in the Act or
+    the Rules, and their answer-by day stays the firm's own. The firm's notice (the means of making a request, the details that
+    identify the person, the contact who answers questions, its grievance period) is `/notice`, in the firm's own words
+    (`domain/dpdp/rights_notice`), and the portals show it; the client portal also takes a request. A breach's moments of telling are still what the firm records. No notice
+    or consent wording is supplied: what a notice must say beyond rules 9 and 14 is a reading for counsel, not a template to guess.
 
 WHO
     The firm's own `admin` pair (a Partner's to start with), for reading and writing alike: the registers name people who asked
@@ -33,7 +37,9 @@ from core.authz import assert_client_access
 from core.ist_clock import ist_now, ist_today
 from core.permissions import rbac
 from domain.dpdp import retention
+from domain.dpdp import rights_notice
 from models.common import api_response
+from services import data_rights_service
 from services.audit_service import log_event
 
 router = APIRouter(prefix="/api/data-protection", tags=["data_protection"])
@@ -43,8 +49,8 @@ RequestStatus = Literal["open", "answered", "refused", "withdrawn"]
 BreachStatus = Literal["open", "closed"]
 MAX_PAGE = 200
 
-#: Mock mode's rows (no database), keyed by table.
-_MOCK: dict[str, list[dict]] = {"data_principal_requests": [], "personal_data_breaches": []}
+#: Mock mode's rows (no database), keyed by table: the service's own dict, so a portal's request and the staff screen share it.
+_MOCK: dict[str, list[dict]] = data_rights_service.MOCK
 
 NOT_FOUND_REQUEST = "That request is not in this firm's register."
 NOT_FOUND_BREACH = "That breach is not in this firm's register."
@@ -58,6 +64,13 @@ class RequestIn(BaseModel):
     about: str = Field(..., min_length=1, max_length=2000)
     received_on: date
     respond_by: Optional[date] = None
+
+
+class NoticeIn(BaseModel):
+    request_means: str = Field(..., min_length=1, max_length=rights_notice.MEANS_MAX)
+    identifying_particulars: Optional[str] = Field(None, max_length=rights_notice.PARTICULARS_MAX)
+    questions_contact: str = Field(..., min_length=1, max_length=rights_notice.CONTACT_MAX)
+    grievance_days: int = Field(..., ge=1, le=rights_notice.MAX_GRIEVANCE_DAYS)
 
 
 class RequestChange(BaseModel):
@@ -91,29 +104,6 @@ class BreachChange(BaseModel):
 
 
 # ── the rules a row must meet, said in words before the database is asked ──────────────────────────────────────────────
-
-def _request_problem(row: dict) -> Optional[str]:
-    today = ist_today()
-    received = _as_date(row.get("received_on"))
-    if received and received > today:
-        return "The day the request was received cannot be after today."
-    respond_by, closed_on = _as_date(row.get("respond_by")), _as_date(row.get("closed_on"))
-    if received and respond_by and respond_by < received:
-        return "The day to answer by cannot be before the day the request was received."
-    if received and closed_on and closed_on < received:
-        return "The day the request was closed cannot be before the day it was received."
-    if closed_on and closed_on > today:
-        return "The day the request was closed cannot be after today."
-    status = row.get("status") or "open"
-    outcome = (row.get("outcome") or "").strip()
-    if status == "open" and (closed_on or outcome):
-        return "An open request has no outcome and no closing day: choose how it ended to close it."
-    if status != "open" and not closed_on:
-        return "Give the day the request was closed."
-    if status in ("answered", "refused") and not outcome:
-        return "Say what the answer was, or why it was refused."
-    return None
-
 
 def _breach_problem(row: dict) -> Optional[str]:
     now = ist_now()
@@ -165,7 +155,7 @@ def _window(table: str, firm_id: str, *, status: Optional[str], order: str, limi
     if table == "data_principal_requests":
         q = (db.table("data_principal_requests")
              .select("id, client_id, kind, requester_name, requester_contact, about, received_on, respond_by, status, outcome, "
-                     "closed_on, created_by, updated_by, created_at, updated_at", count="exact")
+                     "closed_on, raised_through, created_by, updated_by, created_at, updated_at", count="exact")
              .eq("firm_id", firm_id))
     else:
         q = (db.table("personal_data_breaches")
@@ -197,25 +187,18 @@ def _one(table: str, firm_id: str, row_id: str) -> Optional[dict]:
 
 
 def _insert(table: str, row: dict) -> dict:
+    if table == "data_principal_requests":
+        return data_rights_service.insert_request(row)
     db = db_provider.service_db_or_none()
     if db is None:
         _MOCK[table].append(dict(row))
         return dict(row)
-    writer = db_provider.privileged_for(db)
-    if table == "data_principal_requests":
-        made = writer.table("data_principal_requests").insert({
-            "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "kind": row["kind"],
-            "requester_name": row["requester_name"], "requester_contact": row["requester_contact"], "about": row["about"],
-            "received_on": row["received_on"], "respond_by": row["respond_by"], "status": row["status"],
-            "created_by": row["created_by"], "updated_by": row["updated_by"],
-        }).execute().data
-    else:
-        made = writer.table("personal_data_breaches").insert({
-            "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "discovered_at": row["discovered_at"],
-            "what_happened": row["what_happened"], "data_affected": row["data_affected"],
-            "people_affected": row["people_affected"], "notes": row["notes"], "status": row["status"],
-            "created_by": row["created_by"], "updated_by": row["updated_by"],
-        }).execute().data
+    made = db_provider.privileged_for(db).table("personal_data_breaches").insert({
+        "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "discovered_at": row["discovered_at"],
+        "what_happened": row["what_happened"], "data_affected": row["data_affected"],
+        "people_affected": row["people_affected"], "notes": row["notes"], "status": row["status"],
+        "created_by": row["created_by"], "updated_by": row["updated_by"],
+    }).execute().data
     return (made or [row])[0]
 
 
@@ -265,21 +248,49 @@ def list_requests(
 
 @router.post("/requests")
 def record_request(body: RequestIn, current_user: dict = Depends(rbac("firm", "admin"))):
-    """Record a request a person made about their data. The answer-by day is the firm's own; nothing is computed."""
+    """Record a request a person made about their data. The answer-by day is the firm's own, except that a grievance received on or
+    after 13-05-2027 may not be answered later than the ninetieth day and, given no day, takes the firm's published period."""
     if body.client_id:
         assert_client_access(current_user, body.client_id)
-    row = {"id": str(uuid4()), "firm_id": current_user["firm_id"], "client_id": body.client_id, "kind": body.kind,
-           "requester_name": body.requester_name.strip(), "requester_contact": (body.requester_contact or "").strip() or None,
-           "about": body.about.strip(), "received_on": body.received_on.isoformat(),
-           "respond_by": body.respond_by.isoformat() if body.respond_by else None, "status": "open", "outcome": None,
-           "closed_on": None, "created_by": current_user["id"], "updated_by": current_user["id"], "created_at": _now_iso(),
-           "updated_at": _now_iso()}
-    problem = _request_problem(row)
+    row, note = data_rights_service.new_request(firm_id=current_user["firm_id"], client_id=body.client_id, kind=body.kind, name=body.requester_name,
+                             contact=body.requester_contact, about=body.about, received_on=body.received_on,
+                             respond_by=body.respond_by, door="firm", by=current_user["id"])
+    problem = data_rights_service.request_problem(row)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     made = _insert("data_principal_requests", row)
     _audit(current_user, "data_principal_request", row["id"], "create", {"kind": row["kind"], "client_id": row["client_id"]})
-    return api_response(True, made)
+    return api_response(True, {**made, "respond_by_note": note})
+
+
+# ── what the firm publishes (DPDP Rules 2025, rules 9 and 14) ─────────────────────────────────────────────────────────────
+
+def _notice_view(notice: Optional[dict]) -> dict:
+    return {"notice": notice, "in_force_from": rights_notice.IN_FORCE_FROM.isoformat(),
+            "in_force": ist_today() >= rights_notice.IN_FORCE_FROM, "max_grievance_days": rights_notice.MAX_GRIEVANCE_DAYS,
+            "in_force_note": rights_notice.IN_FORCE_NOTE, "periods_note": rights_notice.ONLY_A_GRIEVANCE_HAS_A_PERIOD,
+            "employee_portal_note": rights_notice.EMPLOYEE_FIDUCIARY_OPEN, "rule_9_note": rights_notice.RULE_9_IN_EVERY_RESPONSE}
+
+
+@router.get("/notice")
+def read_notice(current_user: dict = Depends(rbac("firm", "admin"))):
+    """What the firm publishes about a person's data rights, or that it has published nothing, with what rules 9 and 14 ask."""
+    return api_response(True, _notice_view(data_rights_service.read_notice(current_user["firm_id"])))
+
+
+@router.put("/notice")
+def save_notice(body: NoticeIn, current_user: dict = Depends(rbac("firm", "admin"))):
+    """Publish the firm's notice in the firm's own words: how to make a request, the details that identify the person, who answers
+    questions about the processing, and the days within which a grievance is answered (one to ninety, rule 14(3))."""
+    problem = rights_notice.notice_problem(means=body.request_means, particulars=body.identifying_particulars,
+                                           contact=body.questions_contact, grievance_days=body.grievance_days)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    saved = data_rights_service.save_notice(current_user["firm_id"], current_user["id"], means=body.request_means,
+                                            particulars=body.identifying_particulars, contact=body.questions_contact,
+                                            grievance_days=body.grievance_days)
+    _audit(current_user, "data_rights_notice", current_user["firm_id"], "update", {"grievance_days": body.grievance_days})
+    return api_response(True, _notice_view(saved))
 
 
 @router.patch("/requests/{request_id}")
@@ -295,7 +306,7 @@ def change_request(request_id: str, body: RequestChange, current_user: dict = De
     if "outcome" in change and change["outcome"] is not None:
         change["outcome"] = change["outcome"].strip() or None
     merged = {**found, **change}
-    problem = _request_problem(merged)
+    problem = data_rights_service.request_problem(merged)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     change.update(updated_by=current_user["id"], updated_at=_now_iso())
