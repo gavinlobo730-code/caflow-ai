@@ -273,3 +273,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   CGST Act's s.8 is the composite and mixed supply rule, and its s.2(64) and (65) give an intra-State supply the meaning in
   section 8 of the IGST Act. The sentences now cite IGST §7 (different states) and §8 (the same state), without sub-section
   numbers, because the IGST Act is not stored; it is added to POST-A-743 as item (13). Item (5) there is settled by rule 80(3).
+- **18-12-2026, step 4, GST modules with no reading recorded (Part 4 widened beyond the sample):** read and found right against
+  the stored Act and Rules: Rule 46(b)'s sixteen characters, letters, digits, hyphen and slash (the invoice-series refusals);
+  s.16(2)(aa), s.49(4) with s.2(82) (reverse charge paid in cash; Rule 36(4)'s answers); Rule 46(p) and s.2(47)/(78) (the supply
+  classification warnings); s.2(62)(a) with Rule 36(1)(d) (a bill of entry); s.25(1) (registration state-wise). Corrected: GSTR-2B's
+  place-of-supply reason cited a bare "§16(2) with §12/§13", and CGST ss.12 and 13 are the time of supply; it now names CGST s.16(2)
+  with IGST ss.12 and 13. Not settled: the Customs Act sections the bill-of-entry notes cite (ss.27, 47, the s.47(2) proviso and
+  Notification 134/2016-Customs) are not stored; they are citations, not figures, and stay as written.

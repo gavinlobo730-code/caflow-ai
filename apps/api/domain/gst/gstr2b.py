@@ -62,9 +62,10 @@ SECTIONS = ("b2b", "b2ba", "cdnr", "cdnra", "impg", "impgsez")
 #: §16(2)(aa) and Rule 36(4) turn on what 2B SAYS, and it says this.
 ITC_UNAVAILABLE_REASONS = {
     "P": ("Place of supply and the supplier's State are the same, and the "
-          "recipient is in another State — §16(2) with §12/§13, the credit is "
-          "not available to this recipient at all."),
-    "C": ("The supplier furnished the return after the §16(4) cut-off, so the "
+          "recipient is in another State — CGST §16(2) with IGST §§12 and 13 (the "
+          "place of supply; CGST §§12 and 13 are the time of supply), the credit "
+          "is not available to this recipient at all."),
+    "C": ("The supplier furnished the return after the CGST §16(4) cut-off, so the "
           "credit for this document has lapsed."),
 }
 

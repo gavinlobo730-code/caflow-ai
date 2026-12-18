@@ -32,3 +32,13 @@ def test_every_basis_sentence_names_the_igst_act():
     for kw in cases:
         _, why = ins.is_inter_state(gst_treatment=None, **kw)
         assert "IGST §" in why and "CGST §8" not in why, (kw, why)
+
+
+def test_the_2b_place_of_supply_reason_names_the_igst_act():
+    """CGST ss.12 and 13 are \"Time of Supply\" in the stored Act; the place of supply is the IGST Act's. The 2B reason
+    cited a bare \"§16(2) with §12/§13\" until 18-12-2026."""
+    from domain.gst.gstr2b import ITC_UNAVAILABLE_REASONS
+    text = re.sub(r"\s+", " ", CGST.read_text(encoding="utf-8"))
+    assert "Section 12 Time of Supply of Goods" in text and "Section 13 Time of Supply of Services" in text
+    assert "IGST §§12 and 13" in ITC_UNAVAILABLE_REASONS["P"]
+    assert "§12/§13" not in ITC_UNAVAILABLE_REASONS["P"]
