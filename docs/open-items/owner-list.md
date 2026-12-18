@@ -1094,8 +1094,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** Clause 35(b)A(vii) asks for the "percentage of yield" of each principal raw material and the form (read in `docs/compliance/sources/income-tax/form-3cd.txt`) does not say how it is taken. Is it the finished product made divided by the material consumed, by quantity? What is done when the two are kept in different units (kilograms of steel, numbers of brackets), and where one material goes into several products?
 - **Needed:** the ICAI Guidance Note on Tax Audit under section 44AB, its note on clause 35.
 - **Who can supply it:** **Claude, from the ICAI Guidance Note on icai.org (the owner, the night of 6 to 7 December 2026: there is no CA to ask), POST-A-659.** Was: a practising CA, or the owner by sending the Guidance Note's clause 35 pages.
-- **Stays unbuilt meanwhile:** no percentage is computed; the quantities it would be taken from are shown and the CA types the percentage. Clause 40's "material consumed / finished goods produced" ratio waits on the same reading (by quantity or by value).
-- **Ledger:** POST-A-659
+- **ANSWERED 18-12-2026 (IST), from the Guidance Note, nothing needed from you (POST-A-659 closed):** paragraph 72.2 asks for the percentage of yield and gives no method, so the CA keeps typing it beside the quantities the books give, and the note now says the Guidance Note is silent too. Clause 40's ratio is settled: by value (paragraph 78.2), with stores, spare parts and loose tools in material consumed (78.5) and the value of finished goods produced by the formula in 78.6; the books do not mark which wages and expenses are manufacturing ones, so it is still the CA's to compute, and the screen now says how. Computing it from a CA's marking is POST-A-750.
+- **Ledger:** POST-A-659 (closed), POST-A-750
 
 ## 5. Wait-until-asked items the goal probably needs
 

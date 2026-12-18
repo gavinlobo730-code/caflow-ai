@@ -428,11 +428,18 @@ def _clause_33(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
 
 # ── Clause 40 — the five ratios, this year and the preceding year (POST-A-069) ────────────────────────────────────────────────
 
+#: POST-A-659, read 18-12-2026 from the ICAI Guidance Note on Tax Audit under section 44AB (Revised 2023; its file is the one recorded
+#: in docs/compliance/sources/icai/README.md, checksum b7ae746d...): paragraph 78.2, "All the ratios mentioned in this clause are to be
+#: calculated in terms of value only"; 78.5, material consumed includes "stores, spare parts and loose tools"; 78.6, the value of
+#: finished goods produced is raw material consumption, stores and spare parts consumption, wages and other manufacturing expenses
+#: excluding depreciation, plus opening and less closing stock in process; 78.1, the ratio "need not be required to be furnished for
+#: trading concern". The ledger does not mark which wages and expenses are manufacturing ones, so the ratio is the CA's to compute.
 _NO_PRODUCTION_RECORD = (
-    "Material consumed / finished goods produced is not computed. The form does not say whether this ratio is taken by quantity or "
-    "by value, and a material and a product are usually kept in different units. Where the client records production runs, the "
-    "quantity of each material used and of each product made is in clause 35; otherwise the books hold no consumption or "
-    "production to take it from. No approximation is computed.")
+    "Material consumed / finished goods produced is not computed. The ICAI Guidance Note on Tax Audit (Revised 2023) takes it by "
+    "value (paragraph 78.2), counts stores, spare parts and loose tools in material consumed (78.5), and values finished goods "
+    "produced as raw material and stores consumed, wages and other manufacturing expenses other than depreciation, adjusted for "
+    "stock in process (78.6). The books do not mark which wages and expenses are manufacturing ones, so the CA computes it; a "
+    "trading concern need not give it (78.1). Where the client records production runs, clause 35 gives the quantities used and made.")
 
 
 def _year_figures(db, firm_id: str, client_id: str, fy: str, current_user: dict) -> tuple[Optional[dict], Optional[str]]:
