@@ -122,6 +122,44 @@ EXEMPT_NOT_CHARGED = (
 S10_2A_TURNOVER_LIMIT_PAISE = 50_00_000_00
 
 
+#: FORM GST CMP-08's Table 3 as substituted by Notification 05/2026-Central Tax (para 27, stored, read 18-12-2026), in force from
+#: 1 November 2026 by the notification's rule 1(2): row 1 "Outward supplies of Goods (including exempt supplies)", row 1(a)
+#: "Outward supplies of Services (including exempt supplies) but (excluding supplies of Services made through an ECO, where the ECO
+#: is liable to pay tax under section 9(5)", row 1(b) "Outward supplies of Services made through an ECO, where the ECO is liable to
+#: pay tax under section 9(5)", and "Tax payable (1+1(a)+2)"; instruction 3C: composition taxpayers do not discharge tax on 1(b),
+#: which still counts in aggregate turnover (POST-A-748).
+THREE_OUTWARD_ROWS_FROM = "2026-11-01"
+
+ECO_ROW_NOT_READ = (
+    "Row 1(b), services supplied through an e-commerce operator who pays the tax under section 9(5), is not read: nothing records "
+    "which supplies those are. Every service is in row 1(a) and is taxed; instruction 3C takes no composition tax on 1(b), so move "
+    "any such supply there by hand.")
+
+UNCLASSIFIED_OUTWARD = (
+    "{amount} of outward supplies cannot be told goods or services (no line says so and no HSN or SAC code answers, or the supply "
+    "has no lines, such as a bank line declaring GST or the sale of an asset): it is in neither row 1 nor 1(a). Place it by hand.")
+
+
+@dataclass(frozen=True)
+class OutwardRows:
+    """CMP-08 Table 3's outward rows from 1 November 2026, by value (POST-A-748). Tax stays on the whole of row 1's figure as before."""
+    goods_paise: int
+    services_paise: int
+    unclassified_paise: int
+    gaps: tuple
+
+
+def outward_rows(classified: list) -> OutwardRows:
+    """`classified` is [(is_service: True | False | None, signed taxable value in paise), ...], one per line or document."""
+    goods = sum(v for kind, v in classified if kind is False)
+    services = sum(v for kind, v in classified if kind is True)
+    unknown = sum(v for kind, v in classified if kind is None)
+    gaps = [ECO_ROW_NOT_READ]
+    if unknown:
+        gaps.append(UNCLASSIFIED_OUTWARD.format(amount=rupee_text(unknown)))
+    return OutwardRows(goods_paise=goods, services_paise=services, unclassified_paise=unknown, gaps=tuple(gaps))
+
+
 def rate_bps_for(category: Optional[str]) -> tuple[Optional[int], Optional[str]]:
     """The composition rate for a category, or a refusal naming why there is
     none. Never guessed — see the module docstring."""

@@ -180,3 +180,36 @@ def test_the_exempt_part_of_row_1_travels_from_the_books(books, monkeypatch):
     assert out["outward_supplies"]["taxable_value_paise"] == 10_00_000_00
     assert out["outward_supplies"]["cgst_paise"] == 3_000_00
     assert any(g.startswith("Row 1 carries") for g in out["gaps"])
+
+
+# ── Table 3's three outward rows from 1 November 2026 (POST-A-748) ──────────
+
+def test_the_rows_split_goods_from_services_and_say_what_is_not_read():
+    from domain.gst import composition as cmp
+    r = cmp.outward_rows([(False, 6_000_00), (True, 3_000_00), (True, -1_000_00), (None, 500_00)])
+    assert (r.goods_paise, r.services_paise, r.unclassified_paise) == (6_000_00, 2_000_00, 500_00)
+    assert r.gaps[0] == cmp.ECO_ROW_NOT_READ and "section 9(5)" in r.gaps[0]
+    assert "₹500.00" in r.gaps[1]
+    assert cmp.outward_rows([(False, 1)]).gaps == (cmp.ECO_ROW_NOT_READ,)
+
+
+def test_a_quarter_from_november_2026_files_three_rows_from_the_lines(books, monkeypatch):
+    _resolve_as(monkeypatch, _registration(composition_category="manufacturer"))
+    goods_inv, service_inv, bare_inv = _sale(5_000_00), _sale(3_000_00), _sale(700_00)
+    goods_inv["id"], service_inv["id"], bare_inv["id"] = "inv-g", "inv-s", "inv-0"
+    books["sales"] = [goods_inv, service_inv, bare_inv]
+    lines = {"client_sales_invoice_lines": [
+        {"sales_invoice_id": "inv-g", "hsn_sac": "84713010", "is_service": None, "taxable_amount_paise": 5_000_00},
+        {"sales_invoice_id": "inv-s", "hsn_sac": "", "is_service": True, "taxable_amount_paise": 3_000_00}]}
+    monkeypatch.setattr(grs, "_cmp08_lines", lambda db, table, fk, ids: [r for r in lines.get(table, []) if r[fk] in ids])
+    out = grs.cmp08_statement(None, FIRM, CLIENT, "112026")
+    rows = out["outward_rows"]
+    assert (rows["goods_paise"], rows["services_paise"], rows["unclassified_paise"]) == (5_000_00, 3_000_00, 700_00)
+    assert rows["services_through_an_operator_paise"] is None and "section 9(5)" in rows["notes"][0]
+    assert out["outward_supplies"]["taxable_value_paise"] == 8_700_00      # row 1's tax base is the whole, as before
+
+
+def test_a_quarter_before_november_2026_files_the_single_row(books, monkeypatch):
+    _resolve_as(monkeypatch, _registration())
+    books["sales"] = [_sale(1_000_00)]
+    assert grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)["outward_rows"] is None
