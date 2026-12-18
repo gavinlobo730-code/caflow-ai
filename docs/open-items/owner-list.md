@@ -1033,8 +1033,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** Do the 2018 figures still stand, or has a notification under the Code fixed another percentage, a different minimum or a different insurance rate, and do they apply on the notified ceiling?
 - **Needed:** any notification dated after 21 November 2025 fixing the administrative charge or the insurance rate (the Labour Ministry's June 2026 list is the likeliest place), or an EPFO statement that the old figures stand.
 - **Who can supply it:** you or a CA, from the e-Gazette or EPFO's circulars.
-- **Stays unbuilt meanwhile:** no figure changes; the product keeps the 2018 figures and says they are carried forward.
-- **Ledger:** POST-A-523
+- **Stays unbuilt meanwhile:** no figure changes; the product keeps the 2018 figures and, since 18-12-2026, the PF hand-off says beside the figure for every wage month from June 2026 that no text read settles whether they still apply (the Gazette of India Extraordinary No. 3447 of 01-07-2026 is the likeliest place, and could not be opened from here).
+- **Ledger:** POST-A-726 (point 17); POST-A-523 is closed
 
 ### S50. Gratuity under the Code: the cap, the number of days and the wage base
 
