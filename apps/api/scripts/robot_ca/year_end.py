@@ -13,16 +13,16 @@ ON DAYS A CA WOULD CHOOSE, FROM THE PRODUCT'S OWN FIGURES. For a year that ended
             tracker's own completion, under the SIM-NOT-FILED reference (the MCA walk-through that recorded them was retired on
             17-12-2026, POST-A-476: no software can file an MCA form), with the due dates the product's own MCA calendar gives
             for the AGM;
-  12 Oct    the self-assessment tax: the engine's tax less the advance tax paid, by challan, recorded and posted from the bank;
+  12 Oct    the self-assessment tax: the engine's tax less the advance tax paid, with the interest under sections 234A, 234B
+            and 234C the product computes for the instalments as paid and the return's day (POST-A-648), by challan, recorded
+            and posted from the bank;
   15 Oct    the return of income (ITR-6): the computation saved and marked reviewed, the return created, taken through its
             reviews, walked through and recorded.
 A day that falls on a Sunday moves to the working day before it.
 
 LOOKS BEFORE IT WRITES. Every step reads what is there first, so a night that stopped resumes without a duplicate.
 
-WHAT IT DOES NOT DO YET: interest under sections 234B and 234C is not added to the self-assessment tax (the product's
-computation shows it); GSTR-9 is the next stage's; the second year's opening written-down values are read when that year
-comes.
+WHAT IT DOES NOT DO YET: the second year's opening written-down values are read when that year comes.
 """
 from __future__ import annotations
 
@@ -247,22 +247,39 @@ class YearEnd:
     def _paid(self, fy: str) -> int:
         return sum(int(p.get("paid_amount_paise") or 0) for p in self.tax.paid.get(fy, []))
 
+    def interest(self, fy: str, tax: int) -> int:
+        """Interest under sections 234A, 234B and 234C, as the product computes it: 234C on the instalments as they were paid,
+        against the year's tax; 234A and 234B against the same tax, the advance tax paid and the day the return is furnished.
+        The robot adds nothing of its own to either figure (POST-A-648)."""
+        paid = [{"installment_number": int(p["installment_number"]), "paid_amount_paise": int(p.get("paid_amount_paise") or 0),
+                 "paid_date": str(p.get("paid_date"))[:10]} for p in self.tax.paid.get(fy, [])]
+        self.api.doing = f"computing the interest under section 234C for {fy}"
+        c = self.api.post("/api/income-tax/advance-tax/compute", {"fy": fy, "estimated_tax_paise": tax, "installments": paid}) or {}
+        self.api.doing = f"computing the interest under sections 234A and 234B for {fy}"
+        ab = self.api.post("/api/income-tax/interest/234ab", {
+            "fy": fy, "tax_on_total_income_paise": tax, "advance_tax_paid_paise": self._paid(fy),
+            "return_furnished_on": schedule(fy)["itr"].isoformat(), "entity_type": "Private Limited"}) or {}
+        return int(c.get("total_interest_paise") or 0) + int(ab.get("total_interest_paise") or 0)
+
     def self_assessment(self, fy: str, d: date) -> None:
         self.api.doing = f"looking for the self-assessment tax of {fy}"
         found = rows(self.api.get("/api/income-tax/self-assessment", {"client_id": self.client, "fy": fy}),
                      "challans")
         if found:
             return
-        owed = self.tax_for(fy) - self._paid(fy)
-        if owed <= 0:
+        tax = self.tax_for(fy)
+        owed = max(0, tax - self._paid(fy))
+        interest = self.interest(fy, tax)
+        if owed <= 0 and interest <= 0:
             return
-        owed = -(-owed // 100) * 100
+        owed = -(-owed // 100) * 100          # a challan is paid in whole rupees, never less than owed
+        interest = -(-interest // 100) * 100
         serial = challan_serial("self-assessment", fy)
         self.api.doing = f"paying the self-assessment tax of {fy}"
         self.api.post("/api/income-tax/self-assessment", {
             "client_id": self.client, "financial_year": fy, "bsr_code": BSR_CODE, "deposit_date": d.isoformat(),
-            "challan_serial_no": serial, "tax_paise": owed, "total_paise": owed})
-        self.sa_paid.append({"paid_date": d.isoformat(), "paid_amount_paise": owed, "challan_number": serial})
+            "challan_serial_no": serial, "tax_paise": owed, "interest_paise": interest, "total_paise": owed + interest})
+        self.sa_paid.append({"paid_date": d.isoformat(), "paid_amount_paise": owed + interest, "challan_number": serial})
 
     def return_of_income(self, fy: str, d: date) -> None:
         ay = f"{int(fy[:4]) + 1}-{(int(fy[:4]) + 2) % 100:02d}"
