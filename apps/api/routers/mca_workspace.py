@@ -188,9 +188,9 @@ class UpdateFilingStatusRequest(BaseModel):
     acknowledgement_url: Optional[str] = None
 
 
-# Annual filing forms. MGT-7A is the annual return the firm-level form has always offered and `mca_filing_closes_obligation`
-# already calls an annual form matched to NO obligation (`UNMATCHED_FORMS`, POST-C-209), so it is listed with them: it is created
-# and shown on the Annual tab, needs no year and closes nothing, which the status route already says (POST-A-442).
+# Annual filing forms. MGT-7A is the annual return of a One Person Company or a small company from FY 2020-21 (Rule 11(1) of the
+# Management and Administration Rules as substituted in 2021), so it closes the annual return's obligation as MGT-7 does and is
+# asked for its year like it (POST-A-734, `mca_filing_closes_obligation.mgt7a_year_problem`).
 _ANNUAL_FORMS = {"AOC-4", "MGT-7", "MGT-7A", "ADT-1"}
 # Event filing forms
 _EVENT_FORMS = {"DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"}
@@ -731,6 +731,11 @@ def create_filing(
             # A filing of a form that stands for an obligation, with no year, can never close it (`filing_year` answers None).
             raise HTTPException(status_code=422, detail=f"{body.form_type}: say the financial year this filing is for. Without a year it "
                                              f"can never close its obligation on the compliance calendar.")
+        too_early = closes.mgt7a_year_problem(body.form_type, closes.filing_year(
+            {"financial_year": body.financial_year, "period": body.period}))
+        if too_early:
+            # Rule 11(1): MGT-7A from FY 2020-21 (POST-A-734).
+            raise HTTPException(status_code=422, detail=too_early)
         cin = (str(company.get("cin") or "").strip().upper() or None) if company else None
         if cin is None and (body.cin or "").strip():
             # A CIN typed where the company named holds none, or no company is named (POST-A-442). Its shape is judged here, the
@@ -804,16 +809,19 @@ def _company_facts(firm_id: str, filing: dict) -> tuple[list[dict], set[str]]:
     if _USE_MOCK:
         companies = [c for c in _MOCK_COMPANIES.values()
                      if c.get("firm_id") == firm_id and c.get("client_id") == client_id and c.get("is_active", True)]
+        forms = set(closes.forms_for_obligation(form)) or {form}
         filed = [f for f in _MOCK_FILINGS.values()
-                 if f.get("firm_id") == firm_id and f.get("client_id") == client_id and f.get("form_type") == form
+                 if f.get("firm_id") == firm_id and f.get("client_id") == client_id and f.get("form_type") in forms
                  and f.get("status") == "filed"]
     else:
         from core.supabase_client import get_supabase
         db = get_supabase()
         companies = (db.table("mca_companies").select("id,company_name,cin").eq("firm_id", firm_id)
                      .eq("client_id", client_id).eq("is_active", True).execute().data) or []
+        # MGT-7 and MGT-7A discharge one obligation, so a company that filed either has filed it (POST-A-734).
         filed = (db.table("mca_filings").select("company_id,company_cin,cin,financial_year,period").eq("firm_id", firm_id)
-                 .eq("client_id", client_id).eq("form_type", form).eq("status", "filed").execute().data) or []
+                 .eq("client_id", client_id).in_("form_type", list(closes.forms_for_obligation(form)) or [form])
+                 .eq("status", "filed").execute().data) or []
     return companies, closes.companies_that_filed(filed, closes.filing_year(filing), companies)
 
 
@@ -850,8 +858,8 @@ def _answered_with_the_obligation(current_user: dict, filing: dict) -> dict:
 
 
 #: The annual forms that describe a financial year, and so cannot have been filed before it ended. ADT-1 is filed within days of an
-#: appointment and an event form has no year to wait for, so neither is judged. MGT-7A is not asked (POST-C-209).
-_FILED_ONLY_AFTER_THE_YEAR_ENDS = frozenset({"AOC-4", "MGT-7"})
+#: appointment and an event form has no year to wait for, so neither is judged.
+_FILED_ONLY_AFTER_THE_YEAR_ENDS = frozenset({"AOC-4", "MGT-7", "MGT-7A"})
 
 
 def _filed_before_the_year_it_declares_ended(filing: dict, filing_date: str) -> Optional[str]:

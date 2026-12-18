@@ -20,8 +20,11 @@ WHAT THIS DOES
     Things it deliberately does not do, each said in the answer rather than silently:
       * an EVENT form (DIR-12, INC-22, SH-7, CHG-1, CHG-4) has no obligation on the calendar, so there is nothing to close;
         the router does not ask about one, and a direct caller is told so;
-      * an MGT-7A is matched to NO obligation, on purpose and said in the answer: whether it discharges the `MCA_MGT7`
-        the calendar generates for every company is a reading nobody has confirmed (POST-C-209);
+      * an MGT-7A closes the `MCA_MGT7` obligation exactly as MGT-7 does, from FY 2020-21 (POST-A-734): Rule 11(1) of the
+        Companies (Management and Administration) Rules 2014 as substituted in 2021 (stored, read 18-12-2026) has "One Person
+        Company and Small Company ... file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A", and
+        every other company on MGT-7. One for an earlier year is refused in words (`mgt7a_year_problem`). Whether the company
+        is small is the CA's statement in recording the form, never worked out here: the definition's limits are not held;
       * a filing with no stated date closes nothing. The date is a fact about MCA21 this product does not hold, and
         `mark_filed` would otherwise write today's, so it is asked for and not assumed. (`PUT .../complete` is the one
         route that stamps today on the FILING itself when none is given, so the calendar then carries the same date the
@@ -72,7 +75,39 @@ COMPLIANCE_TYPE = "MCA"
 #: The annual form a filing is made on -> the obligation it discharges. ADT-1 is named in
 #: `compliance_obligation_service.RETURN_OBLIGATION_TYPES` although nothing generates one yet, so a filing of it answers
 #: "not on the calendar" until something does.
-OBLIGATION_FOR_FORM = {"AOC-4": "MCA_AOC4", "MGT-7": "MCA_MGT7", "ADT-1": "MCA_ADT1"}
+OBLIGATION_FOR_FORM = {"AOC-4": "MCA_AOC4", "MGT-7": "MCA_MGT7", "MGT-7A": "MCA_MGT7", "ADT-1": "MCA_ADT1"}
+
+#: Rule 11(1) of the Companies (Management and Administration) Rules 2014 as substituted in 2021: a One Person Company and a small
+#: company "shall file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A" (POST-A-734).
+MGT7A_FROM_FY = "2020-21"
+
+
+def forms_for_obligation(form_type: Optional[str]) -> tuple[str, ...]:
+    """Every form whose filing discharges the same obligation as `form_type` (MGT-7 and MGT-7A share `MCA_MGT7`), or none."""
+    wanted = OBLIGATION_FOR_FORM.get(form_type or "")
+    return tuple(sorted(f for f, o in OBLIGATION_FOR_FORM.items() if o == wanted)) if wanted else ()
+
+
+def mgt7a_year_problem(form_type: Optional[str], financial_year: Optional[str]) -> Optional[str]:
+    """The sentence refusing an MGT-7A for a year before FY 2020-21, or None."""
+    if form_type != "MGT-7A" or not financial_year:
+        return None
+    try:
+        year = normalise_fy_label(financial_year)
+    except ValueError:
+        # Not a year: the door and the closer each refuse a filing with no year in their own words, so nothing is said here.
+        return None
+    if year >= MGT7A_FROM_FY:
+        return None
+    return (f"Form MGT-7A is the annual return of a One Person Company or a small company from FY {MGT7A_FROM_FY} (Rule 11(1) of "
+            f"the Companies (Management and Administration) Rules 2014, as substituted in 2021). For FY {year} every company "
+            f"filed its annual return on Form MGT-7: record it on MGT-7.")
+
+
+#: Said when an MGT-7A closes the annual return's obligation (POST-A-734): recording the form is the CA's statement.
+MGT7A_IS_THE_CAS_STATEMENT = (
+    "Recording Form MGT-7A is your statement that the company is a One Person Company or a small company for the year: the product "
+    "does not work out whether a company is small, because the definition's limits are not held here.")
 
 
 #: "2025-26", "2025-2026" or "FY 2025-26": the spellings a filing's year or period is written in.
@@ -120,11 +155,9 @@ def company_of(filing: dict, companies: Sequence[dict]) -> Optional[str]:
     return held[0] if len(held) == 1 else None
 
 
-#: Annual forms the workspace records that NO obligation is matched to, on purpose: whether a filed MGT-7A discharges the
-#: `MCA_MGT7` obligation the calendar generates for every company is a reading of the Companies Act and its Rules this
-#: repository has not confirmed (POST-C-209), so it is not assumed in either direction. The screen that offers the form
-#: is told so, in words, instead of saying nothing.
-UNMATCHED_FORMS = frozenset({"MGT-7A"})
+#: Annual forms the workspace records that NO obligation is matched to, on purpose. Empty since MGT-7A was read to discharge
+#: `MCA_MGT7` from FY 2020-21 (POST-A-734); kept so a form added later that no text settles has a place to be said.
+UNMATCHED_FORMS: frozenset = frozenset()
 
 
 def has_an_obligation(form_type: Optional[str]) -> bool:
@@ -155,17 +188,20 @@ def open_years_for(firm_id: str, client_id: str, form_type: Optional[str]) -> Op
     Each is `{financial_year, due_date, status}`. Open means not Filed and not Completed, the closer's own test, so a year
     offered here is one a filing recorded as filed would close. An obligation whose window is not a financial year's own
     first and last day is not offered, because the closer could never match a filing to it. None when the form stands for
-    no obligation on the calendar (an event form, or MGT-7A, which is matched to none on purpose): the screen then asks
+    no obligation on the calendar (an event form): the screen then asks
     for the year as typed text, as it always did. The calendar is read for this client and this firm only."""
     if form_type not in OBLIGATION_FOR_FORM:
         return None
     wanted = OBLIGATION_FOR_FORM[form_type]
+    earliest = MGT7A_FROM_FY if form_type == "MGT-7A" else None
     years: dict[str, dict[str, Any]] = {}
     for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, compliance_type=COMPLIANCE_TYPE,
                                               exclude_statuses=list(SETTLED)):
         if r.get("obligation_type") != wanted:
             continue
         year = _year_of_window(r.get("period_start"), r.get("period_end"))
+        if year and earliest and year < earliest:
+            continue
         if year and year not in years:
             years[year] = {"financial_year": year, "due_date": str(r.get("due_date") or "")[:10] or None,
                            "status": r.get("status")}
@@ -221,7 +257,11 @@ def close_for_filed_filing(
     except ValueError:
         return answer(NOT_CLOSED, f"The filing names no financial year this can match to the calendar, so the {form_type} "
                                   f"obligation was left open. {FROM_COMPLIANCE}")
-    what = f"{form_type} obligation for FY {year}"
+    what = (f"annual return obligation for FY {year} (filed on MGT-7A)" if form_type == "MGT-7A"
+            else f"{form_type} obligation for FY {year}")
+    too_early = mgt7a_year_problem(form_type, year)
+    if too_early:
+        return answer(NOT_CLOSED, f"{too_early} The obligation was left open.")
     if not (filed_date or "").strip():
         return answer(NOT_CLOSED, f"The filing has no filing date, so the {what} was left open: the date it was filed "
                                   f"on MCA21 is asked for, not assumed. {FROM_COMPLIANCE}")
@@ -257,6 +297,9 @@ def close_for_filed_filing(
                 f"{', '.join(waiting)} {'has' if len(waiting) == 1 else 'have'} also filed it. {FROM_COMPLIANCE}",
                 record.get("id"))
 
-    return mark_filed_and_answer(
+    out = mark_filed_and_answer(
         record, what=what, operation="mca_filing_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id,
         compliance_type=COMPLIANCE_TYPE, filed_date=filed_date, arn=srn, actor=actor)
+    if form_type == "MGT-7A" and out.get("closed"):
+        out = {**out, "message": f"{out.get('message', '')} {MGT7A_IS_THE_CAS_STATEMENT}".strip()}
+    return out
