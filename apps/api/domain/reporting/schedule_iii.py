@@ -17,6 +17,8 @@ All amounts are integer paise.
 """
 from __future__ import annotations
 
+import re
+
 
 # ── The vocabulary ────────────────────────────────────────────────────────────
 #
@@ -45,6 +47,18 @@ BALANCE_SHEET_CAPTIONS = (
     "Short-term borrowings",
     "Long-term borrowings",
     "Other current liabilities",
+    # The other face captions Division I presents (POST-A-595, read 18-12-2026 in the stored Schedule III, Part I): under
+    # Non-current liabilities "(c) Other Long-term liabilities" and "(d) Long-term provisions", under Current liabilities
+    # "(d) Short-term provisions"; under Non-current assets "(c) Deferred tax assets (net)", "(d) Long-term loans and advances" and
+    # "(e) Other non-current assets"; under Current assets "(a) Current investments". Spelled letter for letter, the text's own
+    # capitals and its lower-case "(net)" on the asset included.
+    "Other Long-term liabilities",
+    "Long-term provisions",
+    "Short-term provisions",
+    "Deferred tax assets (net)",
+    "Long-term loans and advances",
+    "Other non-current assets",
+    "Current investments",
     "Intangible assets",
     "Property, Plant and Equipment",
     # Schedule III Division I presents Capital work-in-progress on its own line
@@ -62,10 +76,24 @@ BALANCE_SHEET_CAPTIONS = (
     "Other current assets",
 )
 
+#: The balance-sheet captions Division I presents under Assets; every other caption in BALANCE_SHEET_CAPTIONS is under Equity and
+#: Liabilities. `bucket_amounts` asks it to tell a balance mapped across the sheet from one on its own side.
+ASSET_CAPTIONS = frozenset((
+    "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress", "Non-current investments",
+    "Deferred tax assets (net)", "Long-term loans and advances", "Other non-current assets",
+    "Current investments", "Inventories", "Trade receivables", "Cash and cash equivalents", "Short-term loans and advances",
+    "Other current assets",
+))
+
 PROFIT_LOSS_CAPTIONS = (
     "Revenue from operations",
     "Other income",
     "Cost of materials consumed",
+    # Part II, IV. Expenses, as the stored text sets them out (POST-A-595): "Purchases of Stock-in-Trade" and "Changes in inventories
+    # of finished goods work-in-progress and Stock-in-Trade". The text breaks the second over three lines with no commas; the comma
+    # form below is how the published form reads and changes no word.
+    "Purchases of Stock-in-Trade",
+    "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade",
     "Employee benefits expense",
     "Finance costs",
     "Depreciation and amortisation expense",
@@ -189,6 +217,24 @@ def canonical_caption(mapping: str | None, account_subtype: str | None = None) -
 
 
 # ── Balance Sheet grouping — Companies Act 2013, Schedule III, Part I ──────────
+#: Every dash a subtype can arrive with: the hyphen a keyboard types, and the en dash, em dash, non-breaking hyphen, figure dash
+#: and minus sign that a word processor or a spreadsheet substitutes for it. Folding only the first sent "Non–current Investments"
+#: (an en dash) to Current investments once that caption existed (the review of POST-A-595, 18-12-2026).
+_DASHES = re.compile("[-\u2010\u2011\u2012\u2013\u2014\u2015\u2212]")
+
+
+def fold_subtype(account_subtype: str | None) -> str:
+    """The subtype as the keyword tests read it: lower case, every dash a space, "noncurrent" two words, one space between words.
+
+    The keywords below are written "long term" and "non current", and a subtype a human typed as "Long-term borrowings",
+    "Non–current investments" or "Noncurrent investments" means the same thing. One fold for every reader here, rather than a
+    second spelling on every keyword.
+    """
+    sub = _DASHES.sub(" ", (account_subtype or "").lower())
+    sub = re.sub(r"\bnoncurrent\b", "non current", sub)
+    return " ".join(sub.split())
+
+
 def bs_bucket(account_type: str, account_subtype: str | None,
               schedule_iii_mapping: str | None = None) -> str | None:
     """Map an account to a Schedule III Balance Sheet caption. Returns None for
@@ -212,10 +258,7 @@ def bs_bucket(account_type: str, account_subtype: str | None,
     in it, and an unknown string would otherwise travel into the year-end
     translation and land wherever that table's fallback points.
     """
-    # Hyphens folded to spaces: the keywords below are written "long term",
-    # and a subtype a human typed as "Long-term borrowings" means the same
-    # thing. Folding here rather than adding a second spelling to every keyword.
-    sub = (account_subtype or "").lower().replace("-", " ")
+    sub = fold_subtype(account_subtype)
     typ = (account_type or "").lower()
 
     # The mapping is honoured only once the account is known to belong on this
@@ -234,71 +277,116 @@ def bs_bucket(account_type: str, account_subtype: str | None,
             return "Share capital"
         return "Reserves and surplus"
     if typ == "liability":
-        if "deferred tax" in sub:
-            return "Deferred tax liabilities (Net)"
-        # Bare "payable" included: the seeded vocabulary (coa_seed_service /
-        # migration 197) tags Trade Payables with subtype "Payable" — without
-        # it, Trade Payables showed ₹0 on the backend Schedule III while the
-        # frontend statement (looser keywords) showed it correctly. Statutory-
-        # dues subtypes ("GST Payable", "TDS Payable", …) are excluded so they
-        # keep falling through to Other Current Liabilities; the seeded ones
-        # carry "Current Liability" and never matched anyway.
-        if "trade payable" in sub or "creditor" in sub:
-            return "Trade payables"
-        if "payable" in sub and not any(
-            k in sub for k in ("gst", "tds", "tax", "duty", "pf", "esi", "salary", "wage", "statutory")
-        ):
-            return "Trade payables"
-        # Short-term FIRST: the seeded subtype "Short Term Loan" contains
-        # "term loan", so testing the long-term branch first presented every
-        # working-capital loan as a non-current borrowing.
-        # "credit card": a company card outstanding is a loan repayable on
-        # demand from a bank, which is what Schedule III Division I puts under
-        # Short-term Borrowings — the same caption the overdraft subtype
-        # already lands in, and for the same reason. Added with the card
-        # account type (BANK-21, migration 386); without it the subtype
-        # 'Credit Card' would fall through to Other Current Liabilities BY
-        # ACCIDENT rather than by a decision.
-        # A READING, not the text's words: Schedule III's note F lists "Loans repayable on demand (A) from banks" under
-        # Short-term borrowings and does not name a credit card (read 17-12-2026), so that the card's balance is such a loan
-        # is this module's reading, and the alternative presentation (Other Current Liabilities) is defensible.
-        # Both are current liabilities, so no total and no sub-total moves;
-        # only which of two captions the figure sits on.
-        if ("short term" in sub or "overdraft" in sub or "cc limit" in sub
-                or "credit card" in sub):
-            return "Short-term borrowings"
-        if "long term" in sub or "term loan" in sub or "debenture" in sub:
-            return "Long-term borrowings"
-        return "Other current liabilities"
+        return _liability_caption(sub)
     if typ == "asset":
-        # Intangibles FIRST — their subtype ("Intangible Asset") also
-        # contains "asset"-family keywords the tangible test matches.
-        if "intangible" in sub or "goodwill" in sub or "software" in sub:
-            return "Intangible assets"
-        # BEFORE the tangible test, whose keywords a hand-typed subtype like
-        # "Capital Work in Progress - Plant" would otherwise match first,
-        # presenting an asset under construction as one in use.
-        if ("work in progress" in sub or "cwip" in sub
-                or "capital work" in sub or "under construction" in sub):
-            return "Capital work-in-progress"
-        if any(k in sub for k in (
-            "fixed asset", "tangible", "plant", "machinery", "furniture", "building", "vehicle",
-        )):
-            return "Property, Plant and Equipment"
-        if "long term investment" in sub or "investment" in sub:
-            return "Non-current investments"
-        if "inventor" in sub or "stock" in sub:
-            return "Inventories"
-        # Bare "receivable": the seeded subtype is "Receivable" (TDS
-        # Receivable / Advance Tax carry "Tax", so they don't over-match).
-        if "trade receivable" in sub or "debtor" in sub or "receivable" in sub:
-            return "Trade receivables"
-        if "cash" in sub or "bank" in sub:
-            return "Cash and cash equivalents"
-        if "short term loan" in sub or "advance" in sub:
-            return "Short-term loans and advances"
-        return "Other current assets"
+        return _non_current_asset_caption(sub) or _current_asset_caption(sub)
     return None
+
+
+def _says_non_current(sub: str) -> bool:
+    """Whether a folded subtype says its item falls due after twelve months: Division I's "long-term", or "non-current", the word
+    the same captions take under Ind AS and that a CA types as often."""
+    return "long term" in sub or "non current" in sub
+
+
+def _liability_caption(sub: str) -> str:
+    """A liability's caption from its folded subtype; the residual is Other current liabilities. Split out of bs_bucket so each
+    side reads as one list of tests (POST-A-595 added the provisions and the other long-term liabilities)."""
+    if "deferred tax" in sub:
+        return "Deferred tax liabilities (Net)"
+    # A provision is its own caption on both sides of the twelve months (POST-A-595): Division I lists Long-term and
+    # Short-term provisions apart from borrowings and other liabilities. A subtype that does not say long term is read as
+    # current, as the borrowings below are.
+    # The WORD provision, so "Provisional ..." is not one, and not where the subtype names a borrowing ("Provision ... term loan",
+    # "... debenture"), which the borrowing tests below have always placed (the review of POST-A-595, 18-12-2026).
+    if re.search(r"\bprovisions?\b", sub) and not any(k in sub for k in ("loan", "debenture", "borrowing")):
+        return "Long-term provisions" if _says_non_current(sub) else "Short-term provisions"
+    if "other long term liabilit" in sub or "other non current liabilit" in sub:
+        return "Other Long-term liabilities"
+    # Bare "payable" included: the seeded vocabulary (coa_seed_service /
+    # migration 197) tags Trade Payables with subtype "Payable" — without
+    # it, Trade Payables showed ₹0 on the backend Schedule III while the
+    # frontend statement (looser keywords) showed it correctly. Statutory-
+    # dues subtypes ("GST Payable", "TDS Payable", …) are excluded so they
+    # keep falling through to Other Current Liabilities; the seeded ones
+    # carry "Current Liability" and never matched anyway.
+    if "trade payable" in sub or "creditor" in sub:
+        return "Trade payables"
+    if "payable" in sub and not any(
+        k in sub for k in ("gst", "tds", "tax", "duty", "pf", "esi", "salary", "wage", "statutory")
+    ):
+        return "Trade payables"
+    # Short-term FIRST: the seeded subtype "Short Term Loan" contains
+    # "term loan", so testing the long-term branch first presented every
+    # working-capital loan as a non-current borrowing.
+    # "credit card": a company card outstanding is a loan repayable on
+    # demand from a bank, which is what Schedule III Division I puts under
+    # Short-term Borrowings — the same caption the overdraft subtype
+    # already lands in, and for the same reason. Added with the card
+    # account type (BANK-21, migration 386); without it the subtype
+    # 'Credit Card' would fall through to Other Current Liabilities BY
+    # ACCIDENT rather than by a decision.
+    # A READING, not the text's words: Schedule III's note F lists "Loans repayable on demand (A) from banks" under
+    # Short-term borrowings and does not name a credit card (read 17-12-2026), so that the card's balance is such a loan
+    # is this module's reading, and the alternative presentation (Other Current Liabilities) is defensible.
+    # Both are current liabilities, so no total and no sub-total moves;
+    # only which of two captions the figure sits on.
+    if ("short term" in sub or "overdraft" in sub or "cc limit" in sub
+            or "credit card" in sub):
+        return "Short-term borrowings"
+    if "long term" in sub or "term loan" in sub or "debenture" in sub:
+        return "Long-term borrowings"
+    return "Other current liabilities"
+
+
+def _non_current_asset_caption(sub: str) -> str | None:
+    """A non-current asset's caption from the folded subtype, or None to ask the current-asset tests."""
+    # A deferred tax asset is its own non-current caption (POST-A-595); without this it fell to Other current assets.
+    if "deferred tax" in sub:
+        return "Deferred tax assets (net)"
+    # Intangibles FIRST — their subtype ("Intangible Asset") also
+    # contains "asset"-family keywords the tangible test matches.
+    if "intangible" in sub or "goodwill" in sub or "software" in sub:
+        return "Intangible assets"
+    # BEFORE the tangible test, whose keywords a hand-typed subtype like
+    # "Capital Work in Progress - Plant" would otherwise match first,
+    # presenting an asset under construction as one in use.
+    if ("work in progress" in sub or "cwip" in sub
+            or "capital work" in sub or "under construction" in sub):
+        return "Capital work-in-progress"
+    if any(k in sub for k in (
+        "fixed asset", "tangible", "plant", "machinery", "furniture", "building", "vehicle",
+    )):
+        return "Property, Plant and Equipment"
+    # Current investments are a caption of their own under Current assets (POST-A-595). "non current investment" contains
+    # "current investment", so the non-current words are asked first; an investment whose subtype says neither stays
+    # non-current, as it always has.
+    if "investment" in sub:
+        if "current investment" in sub and "non current" not in sub:
+            return "Current investments"
+        return "Non-current investments"
+    return None
+
+
+def _current_asset_caption(sub: str) -> str:
+    """A current asset's caption from the folded subtype; the residual is Other current assets. Long-term loans and advances and
+    other non-current assets are asked here because their keywords sit beside the short-term ones they must be told from."""
+    if "inventor" in sub or "stock" in sub:
+        return "Inventories"
+    # Bare "receivable": the seeded subtype is "Receivable" (TDS
+    # Receivable / Advance Tax carry "Tax", so they don't over-match).
+    if "trade receivable" in sub or "debtor" in sub or "receivable" in sub:
+        return "Trade receivables"
+    if "cash" in sub or "bank" in sub:
+        return "Cash and cash equivalents"
+    # Long-term loans and advances are asked before the short-term ones (POST-A-595), whose "advance" keyword would take them.
+    if "long term loan" in sub or (_says_non_current(sub) and ("advance" in sub or "loan" in sub)):
+        return "Long-term loans and advances"
+    if "short term loan" in sub or "advance" in sub:
+        return "Short-term loans and advances"
+    if "other non current asset" in sub:
+        return "Other non-current assets"
+    return "Other current assets"
 
 
 # ── Statement of P&L grouping — Companies Act 2013, Schedule III, Part II ──────
@@ -306,10 +394,7 @@ def pl_bucket(account_type: str, account_subtype: str | None,
               schedule_iii_mapping: str | None = None) -> str | None:
     """Map an account to a Schedule III P&L caption. Returns None for non-P&L
     accounts. The CA's own `schedule_iii_mapping` wins — see bs_bucket."""
-    # Hyphens folded to spaces: the keywords below are written "long term",
-    # and a subtype a human typed as "Long-term borrowings" means the same
-    # thing. Folding here rather than adding a second spelling to every keyword.
-    sub = (account_subtype or "").lower().replace("-", " ")
+    sub = fold_subtype(account_subtype)
     typ = (account_type or "").lower()
 
     # Same rule, same reason — see bs_bucket.
@@ -330,6 +415,16 @@ def pl_bucket(account_type: str, account_subtype: str | None,
         # mismatched shorthand ("Cost of Materials") silently dropped this
         # entire line from that tab even though the grand total (computed
         # independently of bucketing) was correct — caught 2026-07-25.
+        # Asked before the materials test, whose "purchase" keyword would take a purchase of stock-in-trade (POST-A-595). A
+        # subtype that says only "purchase" stays Cost of materials consumed, as it always has: which of the two a bare purchase
+        # is turns on whether the goods are consumed or traded, which the subtype does not say.
+        # The change in inventories FIRST: its own caption names Stock-in-Trade, so a subtype spelled like it would otherwise be
+        # read as a purchase; and a purchase must SAY purchase, so "Stock-in-Trade written off" stays an Other expense (the review
+        # of POST-A-595, 18-12-2026).
+        if any(k in sub for k in ("change in inventor", "changes in inventor", "change in stock", "changes in stock")):
+            return "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade"
+        if "stock in trade" in sub and "purchase" in sub:
+            return "Purchases of Stock-in-Trade"
         if "material" in sub or "cost of goods" in sub or "purchase" in sub or "raw material" in sub:
             return "Cost of materials consumed"
         if "employee" in sub or "salary" in sub or "wages" in sub or "staff" in sub:
@@ -365,7 +460,7 @@ def presentation_readings(lines: list[dict]) -> list[dict]:
     not a reading."""
     cards = sorted({str(ln.get("account_name") or "") for ln in lines
                     if ln.get("schedule_iii_caption") == "Short-term borrowings" and ln.get("schedule_iii_basis") != "mapping"
-                    and "credit card" in str(ln.get("account_subtype") or "").lower().replace("-", " ")})
+                    and "credit card" in fold_subtype(ln.get("account_subtype"))})
     return [{"caption": "Short-term borrowings", "accounts": cards, "sentence": CREDIT_CARD_READING}] if cards else []
 
 
@@ -447,12 +542,21 @@ def bucket_amounts(pl: dict, bs: dict) -> tuple[dict[str, int], dict[str, int]]:
     bucketing of the same ledger would drift from the balance sheet it is a note
     to — and the CA signs both.
     """
+    # A line's balance is signed for its OWN side of the sheet (an asset's debit, a liability's or equity's credit, is positive). A
+    # line the CA mapped to a caption on the OTHER side (a Liability-typed "Deferred Tax" ledger holding a debit, mapped to Deferred
+    # tax assets (net); an Asset-typed provision for doubtful debts mapped to Short-term provisions) is signed the other way round,
+    # so it is turned before it is added: unturned, the asset caption took -20 for a 20 debit and the statement stopped balancing,
+    # while the year-end engine, which signs by line, showed +20 (the review of POST-A-595, 18-12-2026).
     bs_buckets: dict[str, int] = {}
-    for section in (*bs.get("assets", []), *bs.get("liabilities", []), *bs.get("equity", [])):
-        for ln in section.get("lines", []):
-            cap = _caption_of(ln, bs_bucket)
-            if cap:
-                bs_buckets[cap] = bs_buckets.get(cap, 0) + ln.get("balance_paise", 0)
+    for side, sections in (("asset", bs.get("assets", [])), ("other", bs.get("liabilities", [])), ("other", bs.get("equity", []))):
+        for section in sections:
+            for ln in section.get("lines", []):
+                cap = _caption_of(ln, bs_bucket)
+                if cap:
+                    amount = ln.get("balance_paise", 0)
+                    if (cap in ASSET_CAPTIONS) != (side == "asset"):
+                        amount = -amount
+                    bs_buckets[cap] = bs_buckets.get(cap, 0) + amount
 
     pl_buckets: dict[str, int] = {}
     for group in _PL_GROUPS:
@@ -679,9 +783,11 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     share_cap, reserves = gb("Share capital"), gb("Reserves and surplus")
     shareholders_funds = share_cap + reserves
     ltb, dtl = gb("Long-term borrowings"), gb("Deferred tax liabilities (Net)")
-    non_current_liab = ltb + dtl
+    oltl, ltp = gb("Other Long-term liabilities"), gb("Long-term provisions")
+    non_current_liab = ltb + dtl + oltl + ltp
     stb, tp, ocl = gb("Short-term borrowings"), gb("Trade payables"), gb("Other current liabilities")
-    current_liab = stb + tp + ocl
+    stp = gb("Short-term provisions")
+    current_liab = stb + tp + ocl + stp
     total_equity_liab = shareholders_funds + non_current_liab + current_liab
 
     equity_and_liabilities = [
@@ -692,11 +798,14 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
         _section("II. Non-Current Liabilities", [
             _line("Long-term borrowings", ltb),
             _line("Deferred tax liabilities (Net)", dtl),
+            _line("Other Long-term liabilities", oltl),
+            _line("Long-term provisions", ltp),
         ], non_current_liab, "Total Non-Current Liabilities"),
         _section("III. Current Liabilities", [
             _line("Short-term borrowings", stb),
             _line("Trade payables", tp),
             _line("Other current liabilities", ocl),
+            _line("Short-term provisions", stp),
         ], current_liab, "Total Current Liabilities"),
     ]
 
@@ -707,10 +816,12 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     # it used to be read by nothing: the statement's assets were short by
     # exactly the balance and `is_balanced` said False.
     cwip = gb("Capital work-in-progress")
-    non_current_assets = tangible + intangible + cwip + lt_inv
+    dta, ltla, onca = gb("Deferred tax assets (net)"), gb("Long-term loans and advances"), gb("Other non-current assets")
+    non_current_assets = tangible + intangible + cwip + lt_inv + dta + ltla + onca
+    cur_inv = gb("Current investments")
     inv, tr, cash = gb("Inventories"), gb("Trade receivables"), gb("Cash and cash equivalents")
     stla, oca = gb("Short-term loans and advances"), gb("Other current assets")
-    current_assets = inv + tr + cash + stla + oca
+    current_assets = cur_inv + inv + tr + cash + stla + oca
     total_assets = non_current_assets + current_assets
 
     assets = [
@@ -719,8 +830,12 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
             _line("Fixed Assets — Intangible", intangible),
             _line("Capital work-in-progress", cwip),
             _line("Non-current investments", lt_inv),
+            _line("Deferred tax assets (net)", dta),
+            _line("Long-term loans and advances", ltla),
+            _line("Other non-current assets", onca),
         ], non_current_assets, "Total Non-Current Assets"),
         _section("II. Current Assets", [
+            _line("Current investments", cur_inv),
             _line("Inventories", inv),
             _line("Trade receivables", tr),
             _line("Cash and cash equivalents", cash),
@@ -734,12 +849,14 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     total_revenue = rev_ops + other_income
 
     materials = gp("Cost of materials consumed")
+    purchases_sit = gp("Purchases of Stock-in-Trade")
+    inv_change = gp("Changes in inventories of finished goods, work-in-progress and Stock-in-Trade")
     emp = gp("Employee benefits expense")
     finance = gp("Finance costs")
     depr = gp("Depreciation and amortisation expense")
     other_exp = gp("Other expenses")
     tax_exp = gp("Tax expense")  # shown below the line, not in "Total Expenses (II)"
-    operating_expenses = materials + emp + finance + depr + other_exp
+    operating_expenses = materials + purchases_sit + inv_change + emp + finance + depr + other_exp
     profit_before_tax = total_revenue - operating_expenses
     profit_after_tax = profit_before_tax - tax_exp
 
@@ -752,6 +869,8 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     expenses = [
         _section("II. Expenses", [
             _line("Cost of materials consumed", materials),
+            _line("Purchases of Stock-in-Trade", purchases_sit),
+            _line("Changes in inventories of finished goods, work-in-progress and Stock-in-Trade", inv_change),
             _line("Employee benefits expense", emp),
             _line("Finance costs", finance),
             _line("Depreciation & Amortisation Expense", depr),

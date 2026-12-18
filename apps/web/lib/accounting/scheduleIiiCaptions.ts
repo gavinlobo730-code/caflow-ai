@@ -133,21 +133,27 @@ export function bsBucket(type: string, subtype: string | null): string {
 // on 11-09-2026 while the captions were being aligned to the engine.
 export const PL_REV_ORDER = ["Revenue from operations", "Other income"];
 export const PL_EXP_ORDER = [
-  "Cost of materials consumed", "Employee benefits expense", "Finance costs",
+  // Purchases of Stock-in-Trade and Changes in inventories follow materials consumed, in Part II's own order (POST-A-595).
+  "Cost of materials consumed", "Purchases of Stock-in-Trade",
+  "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade",
+  "Employee benefits expense", "Finance costs",
   "Depreciation and amortisation expense", "Other expenses",
 ];
 
+// In Division I's own order, non-current before current (POST-A-595 added the deferred tax asset, the long-term loans and
+// advances, the other non-current assets and the current investments).
 export const BS_ASSET_ORDER = [
   "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress",
-  "Non-current investments", "Inventories",
+  "Non-current investments", "Deferred tax assets (net)", "Long-term loans and advances", "Other non-current assets",
+  "Current investments", "Inventories",
   "Trade receivables", "Short-term loans and advances", "Cash and cash equivalents", "Other current assets",
 ];
 export const BS_LIAB_ORDER = [
   // "Deferred tax liabilities (Net)" is the engine's and was absent here, so a client
   // carrying one saw it in the uncovered group rather than among the
   // non-current liabilities where Schedule III puts it. "Tax Liabilities" is
-  // gone: see bsBucket.
-  "Long-term borrowings", "Short-term borrowings", "Deferred tax liabilities (Net)",
-  "Trade payables", "Other current liabilities",
+  // gone: see bsBucket. The other long-term liabilities and both provisions are POST-A-595's.
+  "Long-term borrowings", "Deferred tax liabilities (Net)", "Other Long-term liabilities", "Long-term provisions",
+  "Short-term borrowings", "Trade payables", "Other current liabilities", "Short-term provisions",
 ];
 export const BS_EQ_ORDER = ["Share capital", "Reserves and surplus"];
