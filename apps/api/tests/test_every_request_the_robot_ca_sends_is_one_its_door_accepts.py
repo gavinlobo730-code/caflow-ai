@@ -197,8 +197,10 @@ class _Product:
                     "total_tds_deposited_paise": 6_000_00, "validation_errors": []}
         if method == "POST" and path == "/api/income-tax/compute":
             return {"tax": {"total_tax_paise": 3_00_000_00}}
+        if method == "POST" and path == "/api/income-tax/interest/234ab":
+            return {"total_interest_paise": 4_566_40}
         if method == "POST" and path == "/api/income-tax/advance-tax/compute":
-            return {"installments": [
+            return {"total_interest_paise": 1_234_00, "installments": [
                 {"installment_number": n, "due_date": due, "required_cumulative_paise": 3_00_000_00 * pct // 100,
                  "actual_cumulative_paid_paise": sum(i["paid_amount_paise"] for i in body["installments"] if i["installment_number"] < n)}
                 for n, due, pct in ((1, "2025-06-15", 15), (2, "2025-09-15", 45), (3, "2025-12-15", 75), (4, "2026-03-15", 100))]}
@@ -566,9 +568,15 @@ def test_the_agm_dates_the_forms_and_each_is_walked_through_and_recorded_on_its_
 def test_the_self_assessment_tax_is_the_balance_and_the_return_is_recorded_after_its_reviews(year):
     product, ye = year
     (challan,) = [b for m, p, b in product.writes if p == "/api/income-tax/self-assessment"]
-    assert challan["total_paise"] == 3_00_000_00 - 2_25_000_00 and challan["deposit_date"] == "2026-10-12"
+    # The tax is the balance after advance tax; the interest is the product's 234C (1,234) plus its 234A and 234B (4,566.40),
+    # rounded up to the whole rupee a challan is paid in (POST-A-648).
+    assert challan["tax_paise"] == 3_00_000_00 - 2_25_000_00 and challan["interest_paise"] == 5_801_00
+    assert challan["total_paise"] == 75_000_00 + 5_801_00 and challan["deposit_date"] == "2026-10-12"
     assert ye.lines(date(2026, 11, 25)) == [(date(2026, 10, 12), f"SELF ASSESSMENT TAX CHALLAN {challan['challan_serial_no']}",
-                                             -75_000_00)]
+                                             -(75_000_00 + 5_801_00))]
+    (ab,) = [b for m, p, b in product.writes if p == "/api/income-tax/interest/234ab"]
+    assert ab["return_furnished_on"] == "2026-10-15" and ab["advance_tax_paid_paise"] == 2_25_000_00
+    assert ab["tax_on_total_income_paise"] == 3_00_000_00 and ab["entity_type"] == "Private Limited"
     (filing,) = [b for m, p, b in product.writes if p == "/api/itr/filings"]
     assert filing["itr_form"] == "ITR-6" and filing["assessment_year"] == "2026-27" and filing["computation_snapshot_id"]
     moves = [b["new_status"] for m, p, b in product.writes if p.endswith("/transition")]
