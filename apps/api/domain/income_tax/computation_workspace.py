@@ -529,6 +529,34 @@ def bf_loss_entries_text(before: dict) -> str:
     return json.dumps(dict(held) if isinstance(held, dict) else {}, separators=(",", ":"), sort_keys=True)
 
 
+def store_bf_loss_assessment(firm_id: str, loss_id: str, before: dict, assessed_amount_paise: int | None,
+                             assessment_order_reference: str | None) -> bool:
+    """Write the loss as assessed and the order that assessed it (migration 856, POST-A-367), only while the record still holds the
+    assessment it held when the request was read, so two people correcting it at once cannot overwrite each other unseen. Both are
+    set together or cleared together (the table's own check holds them so). A write that matches no row returns False."""
+    columns = {"assessed_amount_paise": assessed_amount_paise, "assessment_order_reference": assessment_order_reference}
+    if _USE_MOCK:
+        loss = _MOCK_LOSSES.get(loss_id)
+        if not loss or loss.get("firm_id") != firm_id:
+            return False
+        if (loss.get("assessed_amount_paise"), loss.get("assessment_order_reference")) != (
+                before.get("assessed_amount_paise"), before.get("assessment_order_reference")):
+            return False
+        loss.update(columns)
+        return True
+    sb = _supabase()
+    query = sb.table("brought_forward_losses").update({
+        "assessed_amount_paise": assessed_amount_paise, "assessment_order_reference": assessment_order_reference,
+    }).eq("id", loss_id).eq("firm_id", firm_id)
+    # Each column named outright, so the column guard can read the query (a name chosen in a loop is invisible to it).
+    held_amount, held_order = before.get("assessed_amount_paise"), before.get("assessment_order_reference")
+    query = query.is_("assessed_amount_paise", "null") if held_amount is None else query.eq("assessed_amount_paise", held_amount)
+    query = (query.is_("assessment_order_reference", "null") if held_order is None
+             else query.eq("assessment_order_reference", held_order))
+    res = query.execute()
+    return bool(res.data)
+
+
 def store_bf_loss_use(firm_id: str, loss_id: str, before: dict, columns: dict) -> bool:
     """Write the three columns `loss_utilisation.after_filing` returns, only while the row still reads as it did when they were worked out.
 

@@ -193,6 +193,26 @@ def test_an_updated_return_whose_use_the_record_does_not_show_is_reported_and_th
     assert compute("2026-27", sent=8 * L)["offered_from_record"] == []
 
 
+def test_an_earlier_return_that_set_off_a_loss_of_this_kind_without_naming_a_record_is_said_and_not_counted():
+    """POST-A-367 item (3), decided 18-12-2026: a return whose computation set off a business loss without naming its record cannot be
+    told from one that used none of this loss, so the doubt is SAID with the figure on every business loss that year could have used,
+    and the figure offered is unchanged. A loss of another kind, and a year a person recorded by hand, are not named."""
+    loss()
+    snapshot(lines=[{"loss_type": "business", "section": "§72", "set_off_paise": 4 * L}])
+    filing()
+    [note] = compute("2026-27", sent=10 * L)["offered_from_record"]
+    assert "set off a loss of this kind without naming its loss record: FY 2025-26 (acknowledgement ACK-FILED), ₹4,00,000.00" in note["note"]
+    assert "Whether it was this loss cannot be told" in note["note"]
+    assert note["unrecorded_returns"] == [{"filing_id": "F-25", "financial_year": "2025-26", "set_off_paise": 4 * L,
+                                            "acknowledgement_number": "ACK-FILED", "names_no_record": True}]
+    snapshot(lines=[{"loss_type": "capital_short", "section": "§74", "set_off_paise": 4 * L}])
+    assert compute("2026-27", sent=10 * L)["offered_from_record"] == []
+    entries, total = used(("manual:2025-26", "2025-26", 1, "manual"))
+    loss(entries, utilized=total)
+    snapshot(lines=[{"loss_type": "business", "section": "§72", "set_off_paise": 4 * L}])
+    assert compute("2026-27", sent=9 * L)["offered_from_record"] == []
+
+
 @pytest.mark.parametrize("what, make", [
     ("a return that is not yet filed", lambda: filing(status="ready_for_filing")),
     ("a return with no pinned computation", lambda: filing(snapshot_id=None)),
@@ -200,7 +220,6 @@ def test_an_updated_return_whose_use_the_record_does_not_show_is_reported_and_th
     ("a return for a later year", lambda: filing(fy="2027-28")),
     ("a computation of another client", lambda: snapshot(client=OTHER)),
     ("a computation of another year", lambda: snapshot(fy="2024-25")),
-    ("a computation that does not name the loss by its record", lambda: snapshot(lines=[{"loss_type": "business", "section": "§72", "set_off_paise": 4 * L}])),
     ("a computation that set off nothing of it", lambda: snapshot(lines=[{"loss_id": LOSS_ID, "loss_type": "business", "section": "§72", "set_off_paise": 0}])),
     ("a computation that names another record", lambda: snapshot(lines=[{"loss_id": "someone-else", "loss_type": "business", "section": "§72", "set_off_paise": 4 * L}])),
 ])

@@ -232,7 +232,9 @@ def test_the_sentences_advise_nothing_because_a_loss_records_years_cannot_be_edi
     """There is no route or screen that edits a loss record's years, so a sentence that said to correct them would send a person nowhere."""
     from routers import itr_workspace
     paths = {getattr(r, "path", "") for r in itr_workspace.router.routes}
-    assert not any("bf-losses" in p and "{loss_id}" in p and "year-use" not in p and "take-back" not in p for p in paths), paths
+    # The assessment door (POST-A-367) records the amount as assessed and its order, never the loss's years, so it is not one.
+    assert not any("bf-losses" in p and "{loss_id}" in p and not any(k in p for k in ("year-use", "take-back", "/assessment"))
+                   for p in paths), paths
     for exc in (lu.OutsideTheRecordsYears("2024-25", "2031-32", True), lu.OutsideTheRecordsYears("2024-25", "2031-32", False)):
         text = svc._outside_sentence("2022-23", exc)
         assert "correct" not in text.lower() and "first" not in text.lower()

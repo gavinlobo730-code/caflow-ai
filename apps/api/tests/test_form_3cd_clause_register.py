@@ -211,7 +211,7 @@ def test_clause_8_resolves_when_both_facts_are_present():
 def test_clause_32_names_the_gap_and_the_untested_limbs_even_with_no_rows():
     from services.form_3cd_service import _clause_32
     db = FakeDB()
-    value, note = _clause_32(db, FIRM, CLIENT)
+    value, note = _clause_32(db, FIRM, CLIENT, "2025-26")
     assert value == []
     assert "§79" in note and "§73" in note
 
@@ -228,10 +228,39 @@ def test_clause_32_reads_brought_forward_losses():
     create_bf_loss(FIRM, CLIENT, "2024-25", "business", 10_00_000_00,
                    "2032-33", created_by="tester")
     db = FakeDB()
-    value, _note = _clause_32(db, FIRM, CLIENT)
+    value, note = _clause_32(db, FIRM, CLIENT, "2025-26")
     assert len(value) == 1
-    assert value[0]["loss_type"] == "business"
-    assert value[0]["remaining_amount_paise"] == 10_00_000_00
+    assert value[0]["nature_of_loss"] == "business"
+    assert value[0]["amount_as_returned_paise"] == 10_00_000_00
+    assert value[0]["carried_into_the_year_paise"] == 10_00_000_00
+    assert value[0]["remaining_after_the_latest_return_paise"] == 10_00_000_00
+    assert value[0]["amount_as_assessed"].startswith("No assessment is recorded")
+    assert "columns (5) and (6)" in note.lower()
+
+
+def test_clause_32_is_the_position_at_the_start_of_the_reported_year_and_states_the_assessment():
+    """POST-A-367 item (1): Form 3CD clause 32(a) columns (4) and (7), read with the ICAI Guidance Note on Tax Audit (Revised 2023),
+    para 62.1. The figure carried into the year counts only the uses of EARLIER years, so a later year's return does not change this
+    year's report (it used to print the position after the latest return), and an assessment is stated with its order."""
+    from services.form_3cd_service import _clause_32
+    from domain.income_tax.computation_workspace import _MOCK_LOSSES, create_bf_loss
+    _MOCK_LOSSES.clear()          # the in-process store outlives a test, and the test above left a loss in it
+    row = create_bf_loss(FIRM, CLIENT, "2023-24", "business", 10_00_000_00, "2031-32", created_by="tester")
+    stored = _MOCK_LOSSES[row["id"]]
+    stored.update({
+        "utilisations": {"F-24": {"financial_year": "2024-25", "amount_paise": 3_00_000_00, "return_type": "original"},
+                         "F-26": {"financial_year": "2026-27", "amount_paise": 2_00_000_00, "return_type": "original"}},
+        "utilized_amount_paise": 5_00_000_00, "remaining_amount_paise": 5_00_000_00,
+        "assessed_amount_paise": 8_00_000_00, "assessment_order_reference": "s.143(3) order dated 12-03-2025",
+    })
+    value, _note = _clause_32(FakeDB(), FIRM, CLIENT, "2025-26")
+    [r] = value
+    assert r["carried_into_the_year_paise"] == 7_00_000_00, "FY 2026-27's use came after the year reported and must not count"
+    assert r["earlier_years_counted"] == "FY 2024-25"
+    assert r["remaining_after_the_latest_return_paise"] == 5_00_000_00
+    assert r["amount_as_assessed_paise"] == 8_00_000_00 and r["assessment_order"] == "s.143(3) order dated 12-03-2025"
+    assert "amount_as_assessed" not in r
+    _MOCK_LOSSES.clear()
 
 
 def test_clause_44_splits_by_vendor_gst_registration_status():

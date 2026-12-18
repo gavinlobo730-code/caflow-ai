@@ -10,6 +10,7 @@ import { Plus, Loader2, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, Save
 import { formatWhole } from "@/lib/money/format";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
+import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
 import { lossUsesOf, type LossUse, type LossUsesView } from "@/lib/tax/lossUses";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -270,14 +271,8 @@ interface LossTypeRule {
   note: string;
 }
 
-interface BFLoss {
-  id: string;
-  assessment_year: string;
-  loss_type: string;
-  original_amount_paise: number;
-  remaining_amount_paise: number;
-  expiry_assessment_year: string;
-}
+/** A loss record as the list draws it; the assessment fields are `AssessedLoss`'s (POST-A-367, migration 856). */
+type BFLoss = AssessedLoss & { original_amount_paise: number; remaining_amount_paise: number; expiry_assessment_year: string };
 
 export default function TaxComputationPage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
@@ -621,7 +616,7 @@ export default function TaxComputationPage() {
         .order("created_at", { ascending: false }),
       supabase
         .from("brought_forward_losses")
-        .select("id, assessment_year, loss_type, original_amount_paise, remaining_amount_paise, expiry_assessment_year")
+        .select("id, assessment_year, loss_type, original_amount_paise, remaining_amount_paise, expiry_assessment_year, assessed_amount_paise, assessment_order_reference")
         .eq("client_id", clientId)
         .order("assessment_year"),
       // Which assessee this client IS. Not interpreted here — the raw value
@@ -2645,6 +2640,7 @@ export default function TaxComputationPage() {
                         {l.loss_type.replace(/_/g, " ")} Loss — AY {l.assessment_year}
                       </p>
                       <p className="text-3xs text-ps-hint">Expires AY {l.expiry_assessment_year}</p>
+                      <LossAssessment loss={l} canEdit={can("income_tax", "compute")} apiFetch={apiFetch} onSaved={load} />
                       <LossUses state={lossUses.state} view={lossUses.byId[l.id]} canEdit={can("income_tax", "compute")}
                         onRecord={() => { setHandError(null); setHandEdit({ loss: l }); }}
                         onTakeBack={(use) => { setHandError(null); setHandEdit({ loss: l, take: use }); }}
