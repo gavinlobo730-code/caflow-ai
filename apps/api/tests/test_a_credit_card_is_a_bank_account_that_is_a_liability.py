@@ -77,11 +77,11 @@ def test_the_card_subtype_presents_where_the_overdraft_one_does():
     Liabilities BY ACCIDENT rather than by a decision. ⚠️ `[S]` — Schedule III
     could not be read here and the alternative is defensible; both are current
     liabilities, so no total moves, only which caption."""
-    assert bs_bucket("Liability", "Credit Card") == "Short-term Borrowings"
-    assert bs_bucket("Liability", "Bank Overdraft") == "Short-term Borrowings"
+    assert bs_bucket("Liability", "Credit Card") == "Short-term borrowings"
+    assert bs_bucket("Liability", "Bank Overdraft") == "Short-term borrowings"
     # And nothing else moved.
-    assert bs_bucket("Asset", "Bank") == "Cash & Cash Equivalents"
-    assert bs_bucket("Liability", "Trade Payable") == "Trade Payables"
+    assert bs_bucket("Asset", "Bank") == "Cash and cash equivalents"
+    assert bs_bucket("Liability", "Trade Payable") == "Trade payables"
 
 
 # ══ THE DOUBLE ENTRY DOES NOT MOVE ═══════════════════════════════════════════

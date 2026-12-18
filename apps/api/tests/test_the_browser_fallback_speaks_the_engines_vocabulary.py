@@ -145,7 +145,7 @@ def test_tax_expense_is_the_one_p_and_l_caption_left_out_on_purpose(source):
     """
     listed = set(_order_array(source, "PL_REV_ORDER")) \
         | set(_order_array(source, "PL_EXP_ORDER"))
-    assert sorted(set(PROFIT_LOSS_CAPTIONS) - listed) == ["Tax Expense"]
+    assert sorted(set(PROFIT_LOSS_CAPTIONS) - listed) == ["Tax expense"]
 
 
 # ── and the screen must only ever use it AS a fallback ──────────────────────

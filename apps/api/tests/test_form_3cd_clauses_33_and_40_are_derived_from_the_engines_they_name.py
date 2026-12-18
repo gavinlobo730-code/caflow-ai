@@ -104,7 +104,7 @@ def test_clause_40_ties_to_the_profit_and_loss_to_the_paisa_for_both_years(books
     value, note = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
     this, prior = value["this_year"], value["preceding_year"]
     assert this["financial_year"] == "2025-26" and prior["financial_year"] == "2024-25"
-    # Turnover is 'Revenue from Operations' only (the interest is other income); gross profit is turnover less cost of sales.
+    # Turnover is 'Revenue from operations' only (the interest is other income); gross profit is turnover less cost of sales.
     assert this["turnover_paise"] == 10_00_000_00 and this["gross_profit_paise"] == 4_00_000_00
     assert this["net_profit_paise"] == books["2025-04-01"]["net_profit_paise"] == 10_50_000_00 - 6_00_000_00 - 1_00_000_00
     assert this["closing_stock_paise"] == 2_00_000_00
@@ -112,7 +112,7 @@ def test_clause_40_ties_to_the_profit_and_loss_to_the_paisa_for_both_years(books
     assert this["stock_to_turnover_bps"] == 2000
     assert prior["turnover_paise"] == 8_00_000_00 and prior["gross_profit_to_turnover_bps"] == 3750
     assert prior["net_profit_to_turnover_bps"] == (8_00_000_00 - 5_00_000_00 - 80_000_00) * 10_000 // 8_00_000_00
-    assert "Revenue from Operations" in note
+    assert "Revenue from operations" in note
 
 
 def test_clause_40_names_material_consumed_and_goods_produced_as_a_gap_and_computes_no_figure(books):

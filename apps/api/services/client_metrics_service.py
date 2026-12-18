@@ -157,7 +157,7 @@ def _from_the_books(reporting, firm_id: str, client_id: str, fy: str,
     tax = sum(
         int(r.get("amount_paise") or 0)
         for r in opex.get("lines") or []
-        if (r.get("schedule_iii_caption") or "") == "Tax Expense"
+        if (r.get("schedule_iii_caption") or "") == "Tax expense"   # Schedule III's own wording (POST-A-595)
     )
     into.answer("tax_expense_paise", tax)
 

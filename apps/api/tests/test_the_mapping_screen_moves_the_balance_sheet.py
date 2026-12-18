@@ -52,31 +52,31 @@ def test_unmapped_the_deposit_falls_into_other_current_assets():
     """The behaviour before, stated as a test so the fix cannot be mistaken for
     a no-op: a subtype that matches no keyword lands on the residual line with
     no warning."""
-    assert _captions()["Other Current Assets"] == 5_00_000
+    assert _captions()["Other current assets"] == 5_00_000
     assert "Long Term Loans & Advances" not in _captions()
 
 
 def test_mapped_the_rupees_move_to_the_caption_the_ca_chose():
     """THE POINT OF ACC-10. Same ledger, same subtype — one column changed on
     the chart of accounts, and the Balance Sheet presents it there."""
-    out = _captions("Long-term Investments")
-    assert out["Long-term Investments"] == 5_00_000
-    assert out.get("Other Current Assets", 0) == 0
+    out = _captions("Non-current investments")
+    assert out["Non-current investments"] == 5_00_000
+    assert out.get("Other current assets", 0) == 0
 
 
 def test_a_mapping_stored_under_the_older_spelling_is_still_honoured():
     """The alias, on a real case rather than an invented one.
 
     "Long Term Investments" is what this module called the caption until
-    11-09-2026; "Long-term Investments" is what the mapping screen has always
+    11-09-2026; "Non-current investments" is what the mapping screen has always
     offered and what production holds. Nine of the fifty mapped accounts in the
     live database were being DISCARDED over exactly this kind of difference —
     the CA chose, and the statement quietly went back to guessing.
     """
     out = _captions("Long Term Investments")
-    assert out["Long-term Investments"] == 5_00_000, (
+    assert out["Non-current investments"] == 5_00_000, (
         "an older spelling must resolve to the caption it means, not be ignored")
-    assert out.get("Other Current Assets", 0) == 0
+    assert out.get("Other current assets", 0) == 0
 
 
 def test_the_balance_sheet_still_balances_whichever_caption_it_lands_on():
@@ -105,23 +105,23 @@ def test_the_line_carries_how_it_was_classified():
 def test_a_mapping_that_is_not_a_caption_changes_nothing():
     """The column is free text with no CHECK. An importer's stray value must not
     move a balance anywhere."""
-    assert _captions("Not A Caption")["Other Current Assets"] == 5_00_000
+    assert _captions("Not A Caption")["Other current assets"] == 5_00_000
 
 
 def test_an_expense_mapping_on_an_asset_is_ignored_by_the_balance_sheet():
     """Honouring it would put an expense caption on the balance sheet, where
     Schedule III has no such line — the amount would vanish from the statement
     while still being in the trial balance."""
-    out = _captions("Finance Costs")
-    assert out["Other Current Assets"] == 5_00_000
-    assert "Finance Costs" not in out
+    out = _captions("Finance costs")
+    assert out["Other current assets"] == 5_00_000
+    assert "Finance costs" not in out
 
 
 # ── The P&L side, and the defect that was live ───────────────────────────────
 
 def test_cost_of_materials_reaches_the_profit_and_loss_not_the_balance_sheet():
     """`_CAPTION_TO_SCHEDULE_LINE` carried the key "Cost of Materials" while
-    pl_bucket returns "Cost of Materials Consumed", and the fallback was
+    pl_bucket returns "Cost of materials consumed", and the fallback was
     other_current_assets — so on a trading client the largest expense on the P&L
     was a current asset in the year-end statements."""
     accts = {
@@ -134,8 +134,8 @@ def test_cost_of_materials_reaches_the_profit_and_loss_not_the_balance_sheet():
     bs = balance_sheet(lines, accts, FY[1], "accrual")
     bs_buckets, pl_buckets = bucket_amounts(pl, bs)
 
-    assert pl_buckets["Cost of Materials Consumed"] == 12_00_000
-    assert "Cost of Materials Consumed" not in bs_buckets
+    assert pl_buckets["Cost of materials consumed"] == 12_00_000
+    assert "Cost of materials consumed" not in bs_buckets
 
     from routers.year_end_mappings import _schedule_line_for_account
     assert _schedule_line_for_account("Expense", "Raw Material") == \

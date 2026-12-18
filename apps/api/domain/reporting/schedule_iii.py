@@ -4,7 +4,7 @@ Profit & Loss.
 
 Companies Act 2013, Section 129 read with Schedule III (Division I) prescribes
 the *form* in which a company's financial statements are presented — the
-statutory line captions ("Trade Receivables", "Reserves & Surplus", "Finance
+statutory line captions ("Trade receivables", "Reserves and surplus", "Finance
 Costs", …) and their ordering. The monetary amounts themselves are the
 authoritative, already-classified and sign-normalised line balances produced by
 the reporting engine (builders.profit_loss / builders.balance_sheet). This
@@ -38,39 +38,39 @@ from __future__ import annotations
 # So the set is declared once, the two functions are asserted to return only its
 # members, and every translation table is asserted TOTAL over it.
 BALANCE_SHEET_CAPTIONS = (
-    "Share Capital",
-    "Reserves & Surplus",
-    "Deferred Tax Liability",
-    "Trade Payables",
-    "Short-term Borrowings",
-    "Long-term Borrowings",
-    "Other Current Liabilities",
-    "Intangible Fixed Assets",
-    "Tangible Fixed Assets",
+    "Share capital",
+    "Reserves and surplus",
+    "Deferred tax liabilities (Net)",
+    "Trade payables",
+    "Short-term borrowings",
+    "Long-term borrowings",
+    "Other current liabilities",
+    "Intangible assets",
+    "Property, Plant and Equipment",
     # Schedule III Division I presents Capital work-in-progress on its own line
     # under Non-current assets, IMMEDIATELY AFTER Property, Plant and
     # Equipment, and never merged into it (MCA G.S.R. 207(E), 24-03-2021 — the
     # same amendment behind the two ageing schedules). Folding a CWIP balance
     # into Tangible Fixed Assets would present an asset under construction as
     # one in use, which is the whole of FA-11a.
-    "Capital Work-in-Progress",
-    "Long-term Investments",
+    "Capital work-in-progress",
+    "Non-current investments",
     "Inventories",
-    "Trade Receivables",
-    "Cash & Cash Equivalents",
-    "Short-term Loans & Advances",
-    "Other Current Assets",
+    "Trade receivables",
+    "Cash and cash equivalents",
+    "Short-term loans and advances",
+    "Other current assets",
 )
 
 PROFIT_LOSS_CAPTIONS = (
-    "Revenue from Operations",
-    "Other Income",
-    "Cost of Materials Consumed",
-    "Employee Benefits Expense",
-    "Finance Costs",
-    "Depreciation & Amortisation",
-    "Tax Expense",
-    "Other Expenses",
+    "Revenue from operations",
+    "Other income",
+    "Cost of materials consumed",
+    "Employee benefits expense",
+    "Finance costs",
+    "Depreciation and amortisation expense",
+    "Tax expense",
+    "Other expenses",
 )
 
 CAPTIONS = frozenset(BALANCE_SHEET_CAPTIONS) | frozenset(PROFIT_LOSS_CAPTIONS)
@@ -80,15 +80,15 @@ CAPTIONS = frozenset(BALANCE_SHEET_CAPTIONS) | frozenset(PROFIT_LOSS_CAPTIONS)
 # an "Other" line in each section precisely so nothing is unpresented — and
 # because a report can then say HOW MANY balances reached it, which is the
 # difference between a classification and a shrug.
-# NOT "Revenue from Operations" or "Reserves & Surplus". Those are the last
+# NOT "Revenue from operations" or "Reserves and surplus". Those are the last
 # branch of their section AND the right answer for the ordinary case: every
 # sales account really is revenue from operations, and equity that is not share
 # capital really is reserves. Calling them residual would report a gap on every
 # well-classified client and teach people to ignore the count.
 RESIDUAL_CAPTIONS = frozenset({
-    "Other Current Assets",
-    "Other Current Liabilities",
-    "Other Expenses",
+    "Other current assets",
+    "Other current liabilities",
+    "Other expenses",
 })
 
 #: Spellings a stored mapping may use that mean a caption above.
@@ -106,19 +106,46 @@ RESIDUAL_CAPTIONS = frozenset({
 #: Measured on production: nine of the fifty mapped accounts were being
 #: discarded that way. All nine were spelling, not disagreement.
 #:
-#: The canonical spellings are now the SCREEN's, on the owner's decision of
-#: 11-09-2026, because they are what CAs have been choosing and what the data
-#: holds. Schedule III itself was READ on 17-12-2026 (the no-assumption sweep, POST-A-732, code.md P3-49), in
-#: `docs/compliance/sources/companies-act/companies-act-2013-schedule-iii.txt`: it writes "Short-term borrowings",
-#: "Long-term borrowings", "Short-term loans and advances" and "Employee benefits expense" (the note's own heading is
-#: "Employee Benefits Expense"), so the canonical spellings are its own, hyphenated and plural, differing only in capitals
-#: and in "&" for "and". These aliases still honour a choice whichever way it was spelled.
+#: THE CANONICAL SPELLINGS ARE SCHEDULE III'S OWN, LETTER FOR LETTER (POST-A-595, 18-12-2026). Division I as stored in
+#: `docs/compliance/sources/companies-act/companies-act-2013-schedule-iii.txt` (the Companies Act 2013 as consolidated to
+#: 1-9-2026) writes "Share capital", "Reserves and surplus", "Long-term borrowings", "Deferred tax liabilities (Net)",
+#: "Short-term borrowings", "Trade payables", "Other current liabilities", "Property, Plant and Equipment" (substituted for
+#: "Tangible assets" by G.S.R. 207(E) of 24-03-2021, which had replaced "Fixed assets" by G.S.R. 1022(E) of 11-10-2018),
+#: "Intangible assets", "Capital work-in-progress", "Non-current investments", "Inventories", "Trade receivables", "Cash and cash
+#: equivalents", "Short-term loans and advances", "Other current assets", and on the statement of profit and loss "Revenue from
+#: operations", "Other income", "Cost of materials consumed", "Employee benefits expense", "Finance costs", "Depreciation and
+#: amortisation expense", "Other expenses" and "Tax expense". The spellings of 11-09-2026 were chosen on convergence, before the
+#: text was read, and are reversed: every one of them, and every older spelling those honoured, is an alias below, so no CA's
+#: stored mapping is lost.
 CAPTION_ALIASES = {
-    "Short Term Borrowings": "Short-term Borrowings",
-    "Long Term Borrowings": "Long-term Borrowings",
-    "Short Term Loans & Advances": "Short-term Loans & Advances",
-    "Long Term Investments": "Long-term Investments",
-    "Employee Benefit Expense": "Employee Benefits Expense",
+    "Share Capital": "Share capital",
+    "Reserves & Surplus": "Reserves and surplus",
+    "Deferred Tax Liability": "Deferred tax liabilities (Net)",
+    "Trade Payables": "Trade payables",
+    "Short-term Borrowings": "Short-term borrowings",
+    "Long-term Borrowings": "Long-term borrowings",
+    "Other Current Liabilities": "Other current liabilities",
+    "Intangible Fixed Assets": "Intangible assets",
+    "Tangible Fixed Assets": "Property, Plant and Equipment",
+    "Capital Work-in-Progress": "Capital work-in-progress",
+    "Long-term Investments": "Non-current investments",
+    "Trade Receivables": "Trade receivables",
+    "Cash & Cash Equivalents": "Cash and cash equivalents",
+    "Short-term Loans & Advances": "Short-term loans and advances",
+    "Other Current Assets": "Other current assets",
+    "Revenue from Operations": "Revenue from operations",
+    "Other Income": "Other income",
+    "Cost of Materials Consumed": "Cost of materials consumed",
+    "Employee Benefits Expense": "Employee benefits expense",
+    "Finance Costs": "Finance costs",
+    "Depreciation & Amortisation": "Depreciation and amortisation expense",
+    "Tax Expense": "Tax expense",
+    "Other Expenses": "Other expenses",
+    "Short Term Borrowings": "Short-term borrowings",
+    "Long Term Borrowings": "Long-term borrowings",
+    "Short Term Loans & Advances": "Short-term loans and advances",
+    "Long Term Investments": "Non-current investments",
+    "Employee Benefit Expense": "Employee benefits expense",
 }
 
 #: "Fixed Assets" is the odd one, and it is NOT an alias — it is a heading.
@@ -156,8 +183,8 @@ def canonical_caption(mapping: str | None, account_subtype: str | None = None) -
         return CAPTION_ALIASES[mapping]
     if mapping == _FIXED_ASSETS_HEADING:
         sub = (account_subtype or "").lower()
-        return ("Intangible Fixed Assets" if "intangible" in sub or "goodwill" in sub
-                else "Tangible Fixed Assets")
+        return ("Intangible assets" if "intangible" in sub or "goodwill" in sub
+                else "Property, Plant and Equipment")
     return None
 
 
@@ -175,7 +202,7 @@ def bs_bucket(account_type: str, account_subtype: str | None,
 
     The subtype scan below is the FALLBACK, and it is a keyword match on free
     text: an account whose subtype happens not to contain the magic substring
-    lands in "Other Current Assets" with no warning. That is fine as a default
+    lands in "Other current assets" with no warning. That is fine as a default
     and indefensible as the only answer, which is why an explicit mapping now
     outranks it and why `classify()` reports how many balances reached a
     residual caption by default rather than by decision.
@@ -186,7 +213,7 @@ def bs_bucket(account_type: str, account_subtype: str | None,
     translation and land wherever that table's fallback points.
     """
     # Hyphens folded to spaces: the keywords below are written "long term",
-    # and a subtype a human typed as "Long-term Borrowings" means the same
+    # and a subtype a human typed as "Long-term borrowings" means the same
     # thing. Folding here rather than adding a second spelling to every keyword.
     sub = (account_subtype or "").lower().replace("-", " ")
     typ = (account_type or "").lower()
@@ -202,13 +229,13 @@ def bs_bucket(account_type: str, account_subtype: str | None,
             return chosen
 
     if typ == "equity":
-        # "Share Capital" vs "Reserves & Surplus" (Schedule III, Part I, EQ&L)
+        # "Share capital" vs "Reserves and surplus" (Schedule III, Part I, EQ&L)
         if "share capital" in sub or "capital" in sub:
-            return "Share Capital"
-        return "Reserves & Surplus"
+            return "Share capital"
+        return "Reserves and surplus"
     if typ == "liability":
         if "deferred tax" in sub:
-            return "Deferred Tax Liability"
+            return "Deferred tax liabilities (Net)"
         # Bare "payable" included: the seeded vocabulary (coa_seed_service /
         # migration 197) tags Trade Payables with subtype "Payable" — without
         # it, Trade Payables showed ₹0 on the backend Schedule III while the
@@ -217,11 +244,11 @@ def bs_bucket(account_type: str, account_subtype: str | None,
         # keep falling through to Other Current Liabilities; the seeded ones
         # carry "Current Liability" and never matched anyway.
         if "trade payable" in sub or "creditor" in sub:
-            return "Trade Payables"
+            return "Trade payables"
         if "payable" in sub and not any(
             k in sub for k in ("gst", "tds", "tax", "duty", "pf", "esi", "salary", "wage", "statutory")
         ):
-            return "Trade Payables"
+            return "Trade payables"
         # Short-term FIRST: the seeded subtype "Short Term Loan" contains
         # "term loan", so testing the long-term branch first presented every
         # working-capital loan as a non-current borrowing.
@@ -239,38 +266,38 @@ def bs_bucket(account_type: str, account_subtype: str | None,
         # only which of two captions the figure sits on.
         if ("short term" in sub or "overdraft" in sub or "cc limit" in sub
                 or "credit card" in sub):
-            return "Short-term Borrowings"
+            return "Short-term borrowings"
         if "long term" in sub or "term loan" in sub or "debenture" in sub:
-            return "Long-term Borrowings"
-        return "Other Current Liabilities"
+            return "Long-term borrowings"
+        return "Other current liabilities"
     if typ == "asset":
         # Intangibles FIRST — their subtype ("Intangible Asset") also
         # contains "asset"-family keywords the tangible test matches.
         if "intangible" in sub or "goodwill" in sub or "software" in sub:
-            return "Intangible Fixed Assets"
+            return "Intangible assets"
         # BEFORE the tangible test, whose keywords a hand-typed subtype like
         # "Capital Work in Progress - Plant" would otherwise match first,
         # presenting an asset under construction as one in use.
         if ("work in progress" in sub or "cwip" in sub
                 or "capital work" in sub or "under construction" in sub):
-            return "Capital Work-in-Progress"
+            return "Capital work-in-progress"
         if any(k in sub for k in (
             "fixed asset", "tangible", "plant", "machinery", "furniture", "building", "vehicle",
         )):
-            return "Tangible Fixed Assets"
+            return "Property, Plant and Equipment"
         if "long term investment" in sub or "investment" in sub:
-            return "Long-term Investments"
+            return "Non-current investments"
         if "inventor" in sub or "stock" in sub:
             return "Inventories"
         # Bare "receivable": the seeded subtype is "Receivable" (TDS
         # Receivable / Advance Tax carry "Tax", so they don't over-match).
         if "trade receivable" in sub or "debtor" in sub or "receivable" in sub:
-            return "Trade Receivables"
+            return "Trade receivables"
         if "cash" in sub or "bank" in sub:
-            return "Cash & Cash Equivalents"
+            return "Cash and cash equivalents"
         if "short term loan" in sub or "advance" in sub:
-            return "Short-term Loans & Advances"
-        return "Other Current Assets"
+            return "Short-term loans and advances"
+        return "Other current assets"
     return None
 
 
@@ -280,7 +307,7 @@ def pl_bucket(account_type: str, account_subtype: str | None,
     """Map an account to a Schedule III P&L caption. Returns None for non-P&L
     accounts. The CA's own `schedule_iii_mapping` wins — see bs_bucket."""
     # Hyphens folded to spaces: the keywords below are written "long term",
-    # and a subtype a human typed as "Long-term Borrowings" means the same
+    # and a subtype a human typed as "Long-term borrowings" means the same
     # thing. Folding here rather than adding a second spelling to every keyword.
     sub = (account_subtype or "").lower().replace("-", " ")
     typ = (account_type or "").lower()
@@ -293,8 +320,8 @@ def pl_bucket(account_type: str, account_subtype: str | None,
 
     if typ == "revenue":
         if "other income" in sub or "interest income" in sub or "dividend" in sub:
-            return "Other Income"
-        return "Revenue from Operations"
+            return "Other income"
+        return "Revenue from operations"
     if typ == "expense":
         # Full statutory name, not a shorthand key — apps/web's Accounting >
         # P&L tab now consumes this string DIRECTLY as a display caption (via
@@ -304,16 +331,16 @@ def pl_bucket(account_type: str, account_subtype: str | None,
         # entire line from that tab even though the grand total (computed
         # independently of bucketing) was correct — caught 2026-07-25.
         if "material" in sub or "cost of goods" in sub or "purchase" in sub or "raw material" in sub:
-            return "Cost of Materials Consumed"
+            return "Cost of materials consumed"
         if "employee" in sub or "salary" in sub or "wages" in sub or "staff" in sub:
-            return "Employee Benefits Expense"
+            return "Employee benefits expense"
         if "finance" in sub or "interest expense" in sub or "bank charge" in sub:
-            return "Finance Costs"
+            return "Finance costs"
         if "depreciation" in sub or "amortisation" in sub or "amortization" in sub:
-            return "Depreciation & Amortisation"
+            return "Depreciation and amortisation expense"
         if "tax" in sub or "income tax" in sub or "deferred tax" in sub:
-            return "Tax Expense"
-        return "Other Expenses"
+            return "Tax expense"
+        return "Other expenses"
     return None
 
 
@@ -333,7 +360,7 @@ def classify(account_type: str, account_subtype: str | None,
         as a balance a CA put there, and a statement that cannot tell them apart
         is a statement nobody can review.
 
-    "Revenue from Operations" and "Reserves & Surplus" are deliberately NOT
+    "Revenue from operations" and "Reserves and surplus" are deliberately NOT
     residual even though they are the last branch of their section: they are
     also the right answer for the ordinary case, so reporting them as gaps
     would flag every well-classified client and teach people to ignore the
@@ -378,7 +405,7 @@ def _section(heading: str, lines: list[dict], total_paise: int, total_label: str
 # builders.profit_loss() keeps Cost of Goods Sold in its OWN "cost_of_sales"
 # section (separate from "operating_expenses", so gross profit can be computed)
 # — omitting it here silently dropped COGS from every Schedule III P&L entirely:
-# "Cost of Materials Consumed" showed only the (near-zero, once goods purchases
+# "Cost of materials consumed" showed only the (near-zero, once goods purchases
 # are reclassified into Inventory) "Purchases" balance, and "Total Expenses (II)"
 # / "Profit for the Period" no longer reconciled against the displayed Revenue
 # and Expense lines.
@@ -624,40 +651,40 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
         return pl_buckets.get(k, 0)
 
     # ── Balance Sheet: Equity & Liabilities ──────────────────────────────────
-    share_cap, reserves = gb("Share Capital"), gb("Reserves & Surplus")
+    share_cap, reserves = gb("Share capital"), gb("Reserves and surplus")
     shareholders_funds = share_cap + reserves
-    ltb, dtl = gb("Long-term Borrowings"), gb("Deferred Tax Liability")
+    ltb, dtl = gb("Long-term borrowings"), gb("Deferred tax liabilities (Net)")
     non_current_liab = ltb + dtl
-    stb, tp, ocl = gb("Short-term Borrowings"), gb("Trade Payables"), gb("Other Current Liabilities")
+    stb, tp, ocl = gb("Short-term borrowings"), gb("Trade payables"), gb("Other current liabilities")
     current_liab = stb + tp + ocl
     total_equity_liab = shareholders_funds + non_current_liab + current_liab
 
     equity_and_liabilities = [
         _section("I. Shareholders' Funds", [
-            _line("Share Capital", share_cap),
-            _line("Reserves & Surplus", reserves),
+            _line("Share capital", share_cap),
+            _line("Reserves and surplus", reserves),
         ], shareholders_funds, "Total Shareholders' Funds"),
         _section("II. Non-Current Liabilities", [
-            _line("Long-term Borrowings", ltb),
-            _line("Deferred Tax Liability", dtl),
+            _line("Long-term borrowings", ltb),
+            _line("Deferred tax liabilities (Net)", dtl),
         ], non_current_liab, "Total Non-Current Liabilities"),
         _section("III. Current Liabilities", [
-            _line("Short-term Borrowings", stb),
-            _line("Trade Payables", tp),
-            _line("Other Current Liabilities", ocl),
+            _line("Short-term borrowings", stb),
+            _line("Trade payables", tp),
+            _line("Other current liabilities", ocl),
         ], current_liab, "Total Current Liabilities"),
     ]
 
     # ── Balance Sheet: Assets ────────────────────────────────────────────────
-    tangible, intangible, lt_inv = gb("Tangible Fixed Assets"), gb("Intangible Fixed Assets"), gb("Long-term Investments")
+    tangible, intangible, lt_inv = gb("Property, Plant and Equipment"), gb("Intangible assets"), gb("Non-current investments")
     # Capital work-in-progress is its own line (Division I Part I, Non-current
     # assets, after the fixed assets -- the caption's comment above says so) and
     # it used to be read by nothing: the statement's assets were short by
     # exactly the balance and `is_balanced` said False.
-    cwip = gb("Capital Work-in-Progress")
+    cwip = gb("Capital work-in-progress")
     non_current_assets = tangible + intangible + cwip + lt_inv
-    inv, tr, cash = gb("Inventories"), gb("Trade Receivables"), gb("Cash & Cash Equivalents")
-    stla, oca = gb("Short-term Loans & Advances"), gb("Other Current Assets")
+    inv, tr, cash = gb("Inventories"), gb("Trade receivables"), gb("Cash and cash equivalents")
+    stla, oca = gb("Short-term loans and advances"), gb("Other current assets")
     current_assets = inv + tr + cash + stla + oca
     total_assets = non_current_assets + current_assets
 
@@ -665,45 +692,45 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
         _section("I. Non-Current Assets", [
             _line("Fixed Assets — Tangible", tangible),
             _line("Fixed Assets — Intangible", intangible),
-            _line("Capital Work-in-Progress", cwip),
-            _line("Long-term Investments", lt_inv),
+            _line("Capital work-in-progress", cwip),
+            _line("Non-current investments", lt_inv),
         ], non_current_assets, "Total Non-Current Assets"),
         _section("II. Current Assets", [
             _line("Inventories", inv),
-            _line("Trade Receivables", tr),
-            _line("Cash & Cash Equivalents", cash),
-            _line("Short-term Loans & Advances", stla),
-            _line("Other Current Assets", oca),
+            _line("Trade receivables", tr),
+            _line("Cash and cash equivalents", cash),
+            _line("Short-term loans and advances", stla),
+            _line("Other current assets", oca),
         ], current_assets, "Total Current Assets"),
     ]
 
     # ── Statement of Profit & Loss ───────────────────────────────────────────
-    rev_ops, other_income = gp("Revenue from Operations"), gp("Other Income")
+    rev_ops, other_income = gp("Revenue from operations"), gp("Other income")
     total_revenue = rev_ops + other_income
 
-    materials = gp("Cost of Materials Consumed")
-    emp = gp("Employee Benefits Expense")
-    finance = gp("Finance Costs")
-    depr = gp("Depreciation & Amortisation")
-    other_exp = gp("Other Expenses")
-    tax_exp = gp("Tax Expense")  # shown below the line, not in "Total Expenses (II)"
+    materials = gp("Cost of materials consumed")
+    emp = gp("Employee benefits expense")
+    finance = gp("Finance costs")
+    depr = gp("Depreciation and amortisation expense")
+    other_exp = gp("Other expenses")
+    tax_exp = gp("Tax expense")  # shown below the line, not in "Total Expenses (II)"
     operating_expenses = materials + emp + finance + depr + other_exp
     profit_before_tax = total_revenue - operating_expenses
     profit_after_tax = profit_before_tax - tax_exp
 
     revenue = [
         _section("I. Revenue", [
-            _line("Revenue from Operations", rev_ops),
-            _line("Other Income", other_income),
+            _line("Revenue from operations", rev_ops),
+            _line("Other income", other_income),
         ], total_revenue, "Total Revenue (I)"),
     ]
     expenses = [
         _section("II. Expenses", [
-            _line("Cost of Materials Consumed", materials),
-            _line("Employee Benefits Expense", emp),
-            _line("Finance Costs", finance),
+            _line("Cost of materials consumed", materials),
+            _line("Employee benefits expense", emp),
+            _line("Finance costs", finance),
             _line("Depreciation & Amortisation Expense", depr),
-            _line("Other Expenses", other_exp),
+            _line("Other expenses", other_exp),
         ], operating_expenses, "Total Expenses (II)"),
     ]
 

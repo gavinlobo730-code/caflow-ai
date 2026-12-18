@@ -16,22 +16,22 @@ import {
 } from "./scheduleIiiCaptions.ts";
 
 test("Cost of Goods Sold and Purchases share the Cost of Materials Consumed caption", () => {
-  assert.equal(plBucket("Expense", "Cost of Goods Sold"), "Cost of Materials Consumed");
-  assert.equal(plBucket("Expense", "Purchases"), "Cost of Materials Consumed");
-  assert.equal(plBucket("Expense", "Raw Material"), "Cost of Materials Consumed");
+  assert.equal(plBucket("Expense", "Cost of Goods Sold"), "Cost of materials consumed");
+  assert.equal(plBucket("Expense", "Purchases"), "Cost of materials consumed");
+  assert.equal(plBucket("Expense", "Raw Material"), "Cost of materials consumed");
 });
 
 test("Finance Costs is not misfiled under Cost of Materials Consumed", () => {
   // Regression pin: a bare `s.includes("cost")` check here previously matched
-  // "Finance Costs" before the finance-specific branch ever ran, since "cost"
-  // is a substring of "cost" in "Finance Costs" — latent until this fallback
+  // "Finance costs" before the finance-specific branch ever ran, since "cost"
+  // is a substring of "cost" in "Finance costs" — latent until this fallback
   // path is actually exercised (i.e. the backend caption is ever missing).
-  assert.equal(plBucket("Expense", "Finance Costs"), "Finance Costs");
-  assert.equal(plBucket("Expense", "Bank Charges"), "Finance Costs");
+  assert.equal(plBucket("Expense", "Finance costs"), "Finance costs");
+  assert.equal(plBucket("Expense", "Bank Charges"), "Finance costs");
 });
 
 test("every caption plBucket can produce for a Revenue account is in PL_REV_ORDER", () => {
-  const subtypes = ["Operating Revenue", null, "Other Income", "Non-Operating Income", "Something New"];
+  const subtypes = ["Operating Revenue", null, "Other income", "Non-Operating Income", "Something New"];
   for (const s of subtypes) assert.ok(PL_REV_ORDER.includes(plBucket("Revenue", s)));
 });
 
@@ -40,20 +40,20 @@ test("plBucket's known Expense captions — Tax Expense is the one deliberate ex
   // the full Schedule III statement, has no separate below-the-line tax
   // row) — the page's "extra bucket" fallback renders it anyway rather than
   // dropping it, but it's still not part of the ideal fixed order.
-  const knownInOrder = ["Cost of Goods Sold", "Purchases", "Employee Cost", "Finance Costs", "Depreciation", null, "Rent"];
+  const knownInOrder = ["Cost of Goods Sold", "Purchases", "Employee Cost", "Finance costs", "Depreciation", null, "Rent"];
   for (const s of knownInOrder) assert.ok(PL_EXP_ORDER.includes(plBucket("Expense", s)), `unexpected caption for subtype ${s}`);
-  assert.equal(plBucket("Expense", "Income Tax"), "Tax Expense");
-  assert.ok(!PL_EXP_ORDER.includes("Tax Expense"));
+  assert.equal(plBucket("Expense", "Income Tax"), "Tax expense");
+  assert.ok(!PL_EXP_ORDER.includes("Tax expense"));
 });
 
 test("every caption bsBucket can produce for a known Asset/Liability/Equity subtype is in the BS_*_ORDER lists", () => {
-  const assetSubtypes = ["Plant & Machinery", "Goodwill", "Long Term Investment", "Inventory", "Trade Receivables",
+  const assetSubtypes = ["Plant & Machinery", "Goodwill", "Long Term Investment", "Inventory", "Trade receivables",
     "Advance to Suppliers", "Bank Account", "Prepaid Expenses", null, "Something New"];
   for (const s of assetSubtypes) assert.ok(BS_ASSET_ORDER.includes(bsBucket("Asset", s)), `unexpected caption for asset subtype ${s}`);
 
-  const liabSubtypes = ["Term Loan", "Bank Overdraft", "Trade Payables", "GST Payable", null, "Something New"];
+  const liabSubtypes = ["Term Loan", "Bank Overdraft", "Trade payables", "GST Payable", null, "Something New"];
   for (const s of liabSubtypes) assert.ok(BS_LIAB_ORDER.includes(bsBucket("Liability", s)), `unexpected caption for liability subtype ${s}`);
 
-  const eqSubtypes = ["Share Capital", "Retained Earnings", null];
+  const eqSubtypes = ["Share capital", "Retained Earnings", null];
   for (const s of eqSubtypes) assert.ok(BS_EQ_ORDER.includes(bsBucket("Equity", s)), `unexpected caption for equity subtype ${s}`);
 });

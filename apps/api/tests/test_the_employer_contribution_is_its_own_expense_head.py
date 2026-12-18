@@ -300,7 +300,7 @@ def test_both_accounts_land_under_one_schedule_iii_caption():
     # `classify` returns (caption, how_it_was_decided).
     for subtype in ("Salary", "Employee Benefits"):
         caption, _how = classify("Expense", subtype, None)
-        assert caption == "Employee Benefits Expense", subtype
+        assert caption == "Employee benefits expense", subtype
 
 
 def test_the_seeded_chart_carries_the_contribution_head():

@@ -154,7 +154,7 @@ def test_the_python_reader_agrees_that_what_is_refused_is_unreadable():
     for value in ("Miscellaneous", "", " Other Expenses", "Other Expenses ", "other expenses"):
         assert value not in READABLE
     # canonical_caption strips, so a padded spelling would be READ by Python and is refused by SQL: the writers strip first.
-    assert schedule_iii.canonical_caption(" Other Expenses") == "Other Expenses"
+    assert schedule_iii.canonical_caption(" Other Expenses") == "Other expenses"   # the statute's spelling since POST-A-595
 
 
 # ── an old violating row does not fail the deploy ──────────────────────────────────────────────────

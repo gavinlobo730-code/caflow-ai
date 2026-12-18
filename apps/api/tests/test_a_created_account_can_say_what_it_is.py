@@ -77,8 +77,8 @@ def test_the_schedule_iii_caption_is_settable_at_creation_too():
     assert "schedule_iii_mapping" in AccountIn.model_fields
     acc = AccountIn(name="Fixed Deposit", code="1210",
                     account_type=AccountType.ASSET,
-                    schedule_iii_mapping="Long-term Investments")
-    assert acc.schedule_iii_mapping == "Long-term Investments"
+                    schedule_iii_mapping="Non-current investments")
+    assert acc.schedule_iii_mapping == "Non-current investments"
 
 
 def test_a_caption_the_classifier_does_not_know_is_refused_on_create():
@@ -137,9 +137,9 @@ def test_the_refusal_names_every_changeable_field_and_is_not_a_literal():
 # ── the consequence, end to end ─────────────────────────────────────────────
 
 @pytest.mark.parametrize("subtype,caption", [
-    ("Bank Account",       "Cash & Cash Equivalents"),
-    ("Trade Receivables",  "Trade Receivables"),
-    ("Plant & Machinery",  "Tangible Fixed Assets"),
+    ("Bank Account",       "Cash and cash equivalents"),
+    ("Trade receivables",  "Trade receivables"),
+    ("Plant & Machinery",  "Property, Plant and Equipment"),
 ])
 def test_a_subtype_actually_moves_the_account(subtype, caption):
     """The point of the field, not merely that it is stored: with it the

@@ -94,20 +94,20 @@ interface PLLine {
 // Schedule III, Part I headings for display.
 const EQUITY_LIABILITY_GROUPS: { label: string; lines: [string, string][] }[] = [
   { label: "Shareholders' Funds", lines: [
-    ["share_capital", "Share Capital"],
-    ["reserves_and_surplus", "Reserves and Surplus"],
+    ["share_capital", "Share capital"],
+    ["reserves_and_surplus", "Reserves and surplus"],
   ] },
   { label: "Non-Current Liabilities", lines: [
-    ["long_term_borrowings", "Long-Term Borrowings"],
-    ["deferred_tax_liabilities", "Deferred Tax Liabilities (Net)"],
-    ["other_long_term_liabilities", "Other Long-Term Liabilities"],
-    ["long_term_provisions", "Long-Term Provisions"],
+    ["long_term_borrowings", "Long-term borrowings"],
+    ["deferred_tax_liabilities", "Deferred tax liabilities (Net)"],
+    ["other_long_term_liabilities", "Other Long-term liabilities"],
+    ["long_term_provisions", "Long-term provisions"],
   ] },
   { label: "Current Liabilities", lines: [
-    ["short_term_borrowings", "Short-Term Borrowings"],
-    ["trade_payables", "Trade Payables"],
-    ["other_current_liabilities", "Other Current Liabilities"],
-    ["short_term_provisions", "Short-Term Provisions"],
+    ["short_term_borrowings", "Short-term borrowings"],
+    ["trade_payables", "Trade payables"],
+    ["other_current_liabilities", "Other current liabilities"],
+    ["short_term_provisions", "Short-term provisions"],
   ] },
 ];
 
@@ -165,37 +165,37 @@ function equityLiabilityGroupsFor(
 
 const ASSET_GROUPS: { label: string; lines: [string, string][] }[] = [
   { label: "Non-Current Assets", lines: [
-    ["tangible_assets", "Tangible Assets"],
-    ["intangible_assets", "Intangible Assets"],
-    ["capital_wip", "Capital Work-in-Progress"],
-    ["long_term_investments", "Non-Current Investments"],
-    ["deferred_tax_assets", "Deferred Tax Assets (Net)"],
-    ["long_term_loans_and_advances", "Long-Term Loans and Advances"],
-    ["other_non_current_assets", "Other Non-Current Assets"],
+    ["tangible_assets", "Property, Plant and Equipment"],
+    ["intangible_assets", "Intangible assets"],
+    ["capital_wip", "Capital work-in-progress"],
+    ["long_term_investments", "Non-current investments"],
+    ["deferred_tax_assets", "Deferred tax assets (net)"],
+    ["long_term_loans_and_advances", "Long-term loans and advances"],
+    ["other_non_current_assets", "Other non-current assets"],
   ] },
   { label: "Current Assets", lines: [
-    ["current_investments", "Current Investments"],
+    ["current_investments", "Current investments"],
     ["inventories", "Inventories"],
-    ["trade_receivables", "Trade Receivables"],
-    ["cash_and_bank", "Cash and Bank Balances"],
-    ["short_term_loans_and_advances", "Short-Term Loans and Advances"],
-    ["other_current_assets", "Other Current Assets"],
+    ["trade_receivables", "Trade receivables"],
+    ["cash_and_bank", "Cash and cash equivalents"],
+    ["short_term_loans_and_advances", "Short-term loans and advances"],
+    ["other_current_assets", "Other current assets"],
   ] },
 ];
 
 const PL_INCOME_LABELS: [string, string][] = [
-  ["revenue_from_operations", "Revenue from Operations"],
-  ["other_income", "Other Income"],
+  ["revenue_from_operations", "Revenue from operations"],
+  ["other_income", "Other income"],
 ];
 
 const PL_EXPENSE_LABELS: [string, string][] = [
-  ["cost_of_materials_consumed", "Cost of Materials Consumed"],
+  ["cost_of_materials_consumed", "Cost of materials consumed"],
   ["purchases_of_stock_in_trade", "Purchases of Stock-in-Trade"],
-  ["changes_in_inventories", "Changes in Inventories of Finished Goods, WIP and Stock-in-Trade"],
-  ["employee_benefit_expense", "Employee Benefit Expense"],
-  ["finance_costs", "Finance Costs"],
-  ["depreciation_and_amortisation", "Depreciation and Amortisation Expense"],
-  ["other_expenses", "Other Expenses"],
+  ["changes_in_inventories", "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade"],
+  ["employee_benefit_expense", "Employee benefits expense"],
+  ["finance_costs", "Finance costs"],
+  ["depreciation_and_amortisation", "Depreciation and amortisation expense"],
+  ["other_expenses", "Other expenses"],
 ];
 
 function mapBSGroups(
@@ -243,7 +243,7 @@ function mapRoundedProfitLoss(
       previous_paise: p(prev?.total_expense ?? 0) },
     { label: "Profit Before Tax", amount_paise: pl.profit_before_tax, is_subtotal: true,
       previous_paise: p(prev?.profit_before_tax ?? 0) },
-    { label: "Tax Expense", amount_paise: pl.tax_expense,
+    { label: "Tax expense", amount_paise: pl.tax_expense,
       previous_paise: p(prev?.tax_expense ?? 0) },
     { label: "Profit After Tax", amount_paise: pl.profit_after_tax, is_subtotal: true,
       previous_paise: p(prev?.profit_after_tax ?? 0) },
@@ -276,7 +276,7 @@ function mapProfitLossLines(
       previous_paise: p(prev ? (prev.total_expense_paise ?? total(prev.expenses)) : 0) },
     { label: "Profit Before Tax", amount_paise: pl.profit_before_tax_paise, is_subtotal: true,
       previous_paise: p(prev?.profit_before_tax_paise ?? 0) },
-    { label: "Tax Expense", amount_paise: pl.tax_expense_paise,
+    { label: "Tax expense", amount_paise: pl.tax_expense_paise,
       previous_paise: p(prev?.tax_expense_paise ?? 0) },
     { label: "Profit After Tax (for the period)", amount_paise: pl.profit_after_tax_paise, is_total: true,
       previous_paise: p(prev?.profit_after_tax_paise ?? 0) },

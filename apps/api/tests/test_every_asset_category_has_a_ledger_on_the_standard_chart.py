@@ -100,7 +100,7 @@ def test_office_equipment_is_a_tangible_fixed_asset_ledger_like_its_neighbours()
     # Presented where Plant & Machinery is: the subtype is what Schedule III reads.
     assert (schedule_iii.classify("Asset", rows["Office Equipment"][2])
             == schedule_iii.classify("Asset", rows["Plant & Machinery"][2])
-            == ("Tangible Fixed Assets", "subtype"))
+            == ("Property, Plant and Equipment", "subtype"))
 
 
 def test_no_other_pattern_the_posting_engine_asks_for_finds_the_new_ledger():
@@ -323,7 +323,7 @@ def test_the_new_ledger_is_on_the_intangible_line_beside_its_cost_ledger_and_inv
     new = next(r for r in STANDARD_COA if r[1] == "Accumulated Amortisation")
     cost = next(r for r in STANDARD_COA if r[1] == "Intangible Assets")
     assert schedule_line_for_account(new[2], new[3]) == schedule_line_for_account(cost[2], cost[3]) == "intangible_assets"
-    assert schedule_iii.bs_bucket(new[2], new[3]) == schedule_iii.bs_bucket(cost[2], cost[3]) == "Intangible Fixed Assets"
+    assert schedule_iii.bs_bucket(new[2], new[3]) == schedule_iii.bs_bucket(cost[2], cost[3]) == "Intangible assets"
     # The cost ledger's own subtype ("Intangible Asset") is read as OPERATING by the cash-flow classifier, so an amortisation credit
     # to a ledger of that subtype is a working-capital movement and the statement stops reconciling. "Intangible Fixed Asset"
     # contains "fixed", which is what keeps it investing exactly as the shared Accumulated Depreciation ledger is today.

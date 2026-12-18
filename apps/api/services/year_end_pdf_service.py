@@ -306,31 +306,31 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
     assets = bs_data.get("assets", {})
 
     _EQUITY_LABELS = {
-        "share_capital":              "Share Capital",
-        "reserves_and_surplus":       "Reserves and Surplus",
-        "long_term_borrowings":       "Long-term Borrowings",
-        "deferred_tax_liabilities":   "Deferred Tax Liabilities",
-        "other_long_term_liabilities":"Other Long-term Liabilities",
-        "long_term_provisions":       "Long-term Provisions",
-        "short_term_borrowings":      "Short-term Borrowings",
-        "trade_payables":             "Trade Payables",
-        "other_current_liabilities":  "Other Current Liabilities",
-        "short_term_provisions":      "Short-term Provisions",
+        "share_capital":              "Share capital",
+        "reserves_and_surplus":       "Reserves and surplus",
+        "long_term_borrowings":       "Long-term borrowings",
+        "deferred_tax_liabilities":   "Deferred tax liabilities (Net)",
+        "other_long_term_liabilities":"Other Long-term liabilities",
+        "long_term_provisions":       "Long-term provisions",
+        "short_term_borrowings":      "Short-term borrowings",
+        "trade_payables":             "Trade payables",
+        "other_current_liabilities":  "Other current liabilities",
+        "short_term_provisions":      "Short-term provisions",
     }
     _ASSET_LABELS = {
-        "tangible_assets":              "Tangible Assets",
-        "intangible_assets":            "Intangible Assets",
-        "capital_wip":                  "Capital Work-in-Progress",
-        "long_term_investments":        "Long-term Investments",
-        "deferred_tax_assets":          "Deferred Tax Assets",
-        "long_term_loans_and_advances": "Long-term Loans and Advances",
-        "other_non_current_assets":     "Other Non-current Assets",
-        "current_investments":          "Current Investments",
+        "tangible_assets":              "Property, Plant and Equipment",
+        "intangible_assets":            "Intangible assets",
+        "capital_wip":                  "Capital work-in-progress",
+        "long_term_investments":        "Non-current investments",
+        "deferred_tax_assets":          "Deferred tax assets (net)",
+        "long_term_loans_and_advances": "Long-term loans and advances",
+        "other_non_current_assets":     "Other non-current assets",
+        "current_investments":          "Current investments",
         "inventories":                  "Inventories",
-        "trade_receivables":            "Trade Receivables",
-        "cash_and_bank":                "Cash and Bank Balances",
-        "short_term_loans_and_advances":"Short-term Loans and Advances",
-        "other_current_assets":         "Other Current Assets",
+        "trade_receivables":            "Trade receivables",
+        "cash_and_bank":                "Cash and cash equivalents",
+        "short_term_loans_and_advances":"Short-term loans and advances",
+        "other_current_assets":         "Other current assets",
     }
 
     # Schedule III's prescribed format has a "Figures as at the end of the
@@ -396,17 +396,17 @@ def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
     elements.append(Spacer(1, 3 * mm))
 
     _INCOME_LABELS = {
-        "revenue_from_operations": "Revenue from Operations",
-        "other_income":            "Other Income",
+        "revenue_from_operations": "Revenue from operations",
+        "other_income":            "Other income",
     }
     _EXPENSE_LABELS = {
-        "cost_of_materials_consumed":   "Cost of Materials Consumed",
+        "cost_of_materials_consumed":   "Cost of materials consumed",
         "purchases_of_stock_in_trade":  "Purchases of Stock-in-Trade",
-        "changes_in_inventories":       "Changes in Inventories",
-        "employee_benefit_expense":     "Employee Benefits Expense",
-        "finance_costs":                "Finance Costs",
-        "depreciation_and_amortisation":"Depreciation and Amortisation",
-        "other_expenses":               "Other Expenses",
+        "changes_in_inventories":       "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade",
+        "employee_benefit_expense":     "Employee benefits expense",
+        "finance_costs":                "Finance costs",
+        "depreciation_and_amortisation":"Depreciation and amortisation expense",
+        "other_expenses":               "Other expenses",
     }
 
     income  = pl_data.get("income", {})
@@ -443,7 +443,7 @@ def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
 
     rows.append(["III. Profit Before Tax (I - II)",  fmt(pbt)]
                 + _p((comp or {}).get("profit_before_tax", 0)))
-    rows.append(["IV.  Tax Expense",                  fmt(tax)]
+    rows.append(["IV.  Tax expense",                  fmt(tax)]
                 + _p((comp or {}).get("tax_expense", 0)))
     rows.append(["V.   Profit After Tax (III - IV)",  fmt(pat)]
                 + _p((comp or {}).get("profit_after_tax", 0)))

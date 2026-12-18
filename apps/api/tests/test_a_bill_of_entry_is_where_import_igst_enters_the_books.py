@@ -352,7 +352,7 @@ def test_the_seeded_duty_account_lands_above_the_gross_margin():
     subtype = re.search(r"'Expense', '([^']+)', TRUE, 'customs_duty'",
                         MIGRATION.read_text())
     assert subtype, "the seed no longer names a subtype"
-    assert pl_bucket("Expense", subtype.group(1)) == "Cost of Materials Consumed"
+    assert pl_bucket("Expense", subtype.group(1)) == "Cost of materials consumed"
 
 
 def test_the_account_code_does_not_collide_with_one_already_seeded():

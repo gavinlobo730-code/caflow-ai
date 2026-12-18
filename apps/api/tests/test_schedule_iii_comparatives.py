@@ -123,15 +123,15 @@ def test_the_comparative_figures_are_the_preceding_years_own():
     doc = svc.schedule_iii(FIRM, CLIENT, *THIS)
     last_year = svc.schedule_iii(FIRM, CLIENT, *PRIOR)
 
-    rev = _line(doc, "profit_and_loss", "revenue", "Revenue from Operations")
+    rev = _line(doc, "profit_and_loss", "revenue", "Revenue from operations")
     assert rev["paise"] == 35 * L
     assert rev["prior_paise"] == 20 * L
     assert rev["prior_paise"] == _line(
-        last_year, "profit_and_loss", "revenue", "Revenue from Operations")["paise"]
+        last_year, "profit_and_loss", "revenue", "Revenue from operations")["paise"]
 
     # The balance sheet is cumulative, so the comparative is last year's CLOSING
     # position rather than last year's movement.
-    ar = _line(doc, "balance_sheet", "assets", "Trade Receivables")
+    ar = _line(doc, "balance_sheet", "assets", "Trade receivables")
     assert ar["paise"] == 55 * L
     assert ar["prior_paise"] == 20 * L
 

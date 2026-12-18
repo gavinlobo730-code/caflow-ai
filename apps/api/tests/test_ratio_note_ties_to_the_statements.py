@@ -3,7 +3,7 @@ The Schedule III ratio note must tie to the statements it is a note to.
 
 WHY THIS FILE EXISTS
     Clause (Q) ratios are a NOTE to the balance sheet. If the "Trade
-    Receivables" a ratio divides by differs from the "Trade Receivables" printed
+    Receivables" a ratio divides by differs from the "Trade receivables" printed
     on the face of the statement, the CA signs two numbers that contradict each
     other — and nothing on either page says which is wrong.
 
@@ -97,16 +97,16 @@ def _line(doc_section, caption):
 # ── The tie ──────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("attr,caption", [
-    ("share_capital",            "Share Capital"),
-    ("reserves",                 "Reserves & Surplus"),
-    ("long_term_borrowings",     "Long-term Borrowings"),
-    ("short_term_borrowings",    "Short-term Borrowings"),
-    ("trade_payables",           "Trade Payables"),
-    ("other_current_liabilities", "Other Current Liabilities"),
+    ("share_capital",            "Share capital"),
+    ("reserves",                 "Reserves and surplus"),
+    ("long_term_borrowings",     "Long-term borrowings"),
+    ("short_term_borrowings",    "Short-term borrowings"),
+    ("trade_payables",           "Trade payables"),
+    ("other_current_liabilities", "Other current liabilities"),
     ("inventories",              "Inventories"),
-    ("trade_receivables",        "Trade Receivables"),
-    ("cash",                     "Cash & Cash Equivalents"),
-    ("long_term_investments",    "Long-term Investments"),
+    ("trade_receivables",        "Trade receivables"),
+    ("cash",                     "Cash and cash equivalents"),
+    ("long_term_investments",    "Non-current investments"),
 ])
 def test_every_balance_sheet_component_equals_the_statement_line(svc, attr, caption):
     pl, bs = _statements(svc)
@@ -118,13 +118,13 @@ def test_every_balance_sheet_component_equals_the_statement_line(svc, attr, capt
 
 
 @pytest.mark.parametrize("attr,caption", [
-    ("revenue_from_operations", "Revenue from Operations"),
-    ("other_income",            "Other Income"),
-    ("cost_of_materials",       "Cost of Materials Consumed"),
-    ("employee_benefits",       "Employee Benefits Expense"),
-    ("finance_costs",           "Finance Costs"),
+    ("revenue_from_operations", "Revenue from operations"),
+    ("other_income",            "Other income"),
+    ("cost_of_materials",       "Cost of materials consumed"),
+    ("employee_benefits",       "Employee benefits expense"),
+    ("finance_costs",           "Finance costs"),
     ("depreciation",            "Depreciation & Amortisation Expense"),
-    ("other_expenses",          "Other Expenses"),
+    ("other_expenses",          "Other expenses"),
 ])
 def test_every_pl_component_equals_the_statement_line(svc, attr, caption):
     pl, bs = _statements(svc)
@@ -143,7 +143,7 @@ def test_profit_after_tax_equals_the_statements(svc):
 
 
 def test_dividend_income_is_picked_up_as_investment_income(svc):
-    """It is inside "Other Income" on the face of the P&L, and Return on
+    """It is inside "Other income" on the face of the P&L, and Return on
     Investment needs it separately."""
     pl, _bs = _statements(svc)
     c = R.components_from(pl, _statements(svc)[1])

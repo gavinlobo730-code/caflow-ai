@@ -449,7 +449,7 @@ def _year_figures(db, firm_id: str, client_id: str, fy: str, current_user: dict)
     if not lines:
         return None, f"The ledger has no income or expense entry for {fy}, so there is nothing to compute the year's ratios from."
     turnover = sum(int(ln.get("amount_paise") or 0) for ln in (pl.get("revenue") or {}).get("lines") or []
-                   if ln.get("schedule_iii_caption") == "Revenue from Operations")
+                   if ln.get("schedule_iii_caption") == "Revenue from operations")
     cost_of_sales = int((pl.get("cost_of_sales") or {}).get("total_paise") or 0)
     gross_profit = turnover - cost_of_sales
     net_profit = pl.get("net_profit_paise")
@@ -481,7 +481,7 @@ def _year_figures(db, firm_id: str, client_id: str, fy: str, current_user: dict)
     }
     gaps = []
     if turnover == 0:
-        gaps.append(f"No income is posted under 'Revenue from Operations' for {fy}, so no ratio to turnover exists for it.")
+        gaps.append(f"No income is posted under 'Revenue from operations' for {fy}, so no ratio to turnover exists for it.")
     if stock_why:
         gaps.append(stock_why)
     figures["gaps"] = gaps
@@ -493,7 +493,7 @@ def _clause_40(db, firm_id: str, client_id: str, financial_year: str,
     """Clause 40's turnover, gross-profit, net-profit and stock-in-trade ratios for this year and the preceding one, composed from
     two Profit & Loss calls and the stock ledger (POST-A-069).
 
-    Turnover is the P&L's income under the Schedule III caption 'Revenue from Operations' (other income is not turnover);
+    Turnover is the P&L's income under the Schedule III caption 'Revenue from operations' (other income is not turnover);
     gross profit is that turnover less the P&L's cost of sales; net profit is the P&L's own figure; stock is the stock ledger's
     closing value as at the year end. Ratios are in basis points and are absent where turnover is nil. Material consumed and
     finished goods produced are named as a gap, not computed. A year with no ledger entry is named, never shown as nil."""
@@ -511,7 +511,7 @@ def _clause_40(db, firm_id: str, client_id: str, financial_year: str,
     value = {"this_year": this, "preceding_year": before, "gaps": gaps}
     return value, (
         "The Profit & Loss for each year (accrual basis, through the reporting service so the caller's scope applies) and the stock "
-        "ledger's closing value (a stock ledger holding no item is named, not read as nil). Turnover is the income under 'Revenue from Operations'; gross profit is turnover less cost of "
+        "ledger's closing value (a stock ledger holding no item is named, not read as nil). Turnover is the income under 'Revenue from operations'; gross profit is turnover less cost of "
         "sales; net profit is the P&L's own. Ratios are in basis points. Where a figure could not be derived the value names it "
         "under 'gaps' and gives no number.")
 

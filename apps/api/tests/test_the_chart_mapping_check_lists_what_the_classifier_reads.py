@@ -18,7 +18,12 @@ import pytest
 from domain.reporting import schedule_iii as s
 
 API_ROOT = Path(__file__).resolve().parents[1]
-MIGRATION = next(p for p in (API_ROOT / "migrations").glob("520_*.sql") if not p.name.endswith("_rollback.sql"))
+#: The NEWEST migration that defines the check is the database's list: 520 created it and 848 re-created it with the statute's own
+#: spellings (POST-A-595). Found by scanning, so the next migration to widen it is read without editing this test.
+MIGRATION = sorted(
+    (p for p in (API_ROOT / "migrations").glob("*.sql")
+     if not p.name.endswith("_rollback.sql") and "ADD CONSTRAINT chart_of_accounts_schedule_iii_mapping_check" in p.read_text(encoding="utf-8")),
+    key=lambda p: int(p.name.split("_", 1)[0]))[-1]
 
 
 def _migration_list() -> set[str]:

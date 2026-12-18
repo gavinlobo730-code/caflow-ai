@@ -133,30 +133,30 @@ DEFAULT_ACCOUNT_TYPE_MAP = {
 # Schedule III statutory caption (as returned by domain.reporting.schedule_iii's
 # bs_bucket/pl_bucket) → year-end schedule_line code.
 CAPTION_TO_SCHEDULE_LINE = {
-    "Share Capital":               "share_capital",
-    "Reserves & Surplus":          "reserves_and_surplus",
-    "Deferred Tax Liability":      "deferred_tax_liabilities",
-    "Trade Payables":              "trade_payables",
-    "Short-term Borrowings":       "short_term_borrowings",
-    "Long-term Borrowings":        "long_term_borrowings",
-    "Other Current Liabilities":   "other_current_liabilities",
-    "Intangible Fixed Assets":     "intangible_assets",
-    "Tangible Fixed Assets":       "tangible_assets",
+    "Share capital":               "share_capital",
+    "Reserves and surplus":          "reserves_and_surplus",
+    "Deferred tax liabilities (Net)":      "deferred_tax_liabilities",
+    "Trade payables":              "trade_payables",
+    "Short-term borrowings":       "short_term_borrowings",
+    "Long-term borrowings":        "long_term_borrowings",
+    "Other current liabilities":   "other_current_liabilities",
+    "Intangible assets":     "intangible_assets",
+    "Property, Plant and Equipment":       "tangible_assets",
     # `capital_wip` HAS BEEN DECLARED IN BS_ASSET_LINES SINCE THIS MODULE WAS
     # WRITTEN and nothing could ever reach it: no caption resolved to it, so
     # the year-end balance sheet carried a capital work-in-progress line that
     # was structurally nil for every client. Migration 397 gives the caption
     # its account and this row connects the two.
-    "Capital Work-in-Progress":    "capital_wip",
-    "Long-term Investments":       "long_term_investments",
+    "Capital work-in-progress":    "capital_wip",
+    "Non-current investments":       "long_term_investments",
     "Inventories":                 "inventories",
-    "Trade Receivables":           "trade_receivables",
-    "Cash & Cash Equivalents":     "cash_and_bank",
-    "Short-term Loans & Advances": "short_term_loans_and_advances",
-    "Other Current Assets":        "other_current_assets",
-    "Revenue from Operations":     "revenue_from_operations",
-    "Other Income":                "other_income",
-    # "Cost of Materials Consumed", spelled the way pl_bucket returns it. The
+    "Trade receivables":           "trade_receivables",
+    "Cash and cash equivalents":     "cash_and_bank",
+    "Short-term loans and advances": "short_term_loans_and_advances",
+    "Other current assets":        "other_current_assets",
+    "Revenue from operations":     "revenue_from_operations",
+    "Other income":                "other_income",
+    # "Cost of materials consumed", spelled the way pl_bucket returns it. The
     # key here read "Cost of Materials" from the day it was written, which
     # pl_bucket has never returned — so every cost-of-materials account fell
     # through `.get(caption, "other_current_assets")` and was classified as a
@@ -165,18 +165,18 @@ CAPTION_TO_SCHEDULE_LINE = {
     # profit overstated by the whole of it, and a phantom asset of the same
     # amount on the balance sheet. The vocabulary in domain/reporting/
     # schedule_iii.py and the totality test are what stop it recurring.
-    "Cost of Materials Consumed":  "cost_of_materials_consumed",
-    "Employee Benefits Expense":   "employee_benefit_expense",
-    "Finance Costs":               "finance_costs",
-    "Depreciation & Amortisation": "depreciation_and_amortisation",
+    "Cost of materials consumed":  "cost_of_materials_consumed",
+    "Employee benefits expense":   "employee_benefit_expense",
+    "Finance costs":               "finance_costs",
+    "Depreciation and amortisation expense": "depreciation_and_amortisation",
     # Schedule III Part II item VII — struck AFTER profit before tax, so it is
     # NOT an operating expense. Mapping it to other_expenses subtracted a real
     # tax provision inside PBT and then charged tax on the reduced figure
     # again.
-    "Tax Expense":                 "current_tax",
+    "Tax expense":                 "current_tax",
     "Current Tax":                 "current_tax",
     "Deferred Tax":                "deferred_tax",
-    "Other Expenses":              "other_expenses",
+    "Other expenses":              "other_expenses",
 }
 
 # Normal balance per schedule line (debit or credit)
@@ -285,7 +285,7 @@ def schedule_line_for_account(account_type: str, account_subtype: Optional[str],
 # side counterparts — GST Input Tax Credit, Compensation Cess Input Credit,
 # TDS Receivable — all share subtype 'Tax'). schedule_line_for_account has no
 # finer bucket to give any of them, because Schedule III itself has none: the
-# Companies Act's Balance Sheet captions know "Other Current Liabilities", not
+# Companies Act's Balance Sheet captions know "Other current liabilities", not
 # "GST" or "TDS". So the year-end GST, TDS and Payables SCHEDULE TABS — which
 # are sub-ledgers of that one coarse line, not Schedule III captions — need a
 # second, finer signal on top of it, or all three render the identical set of

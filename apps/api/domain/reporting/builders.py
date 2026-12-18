@@ -774,7 +774,7 @@ def balance_sheet(lines: list[ProjectedLine], accounts: dict[str, Account],
             # Reserves & Surplus is where Schedule III puts it. "mapping"
             # because the decision is made here, deliberately, not fallen into.
             "schedule_iii_mapping": None,
-            "schedule_iii_caption": "Reserves & Surplus",
+            "schedule_iii_caption": "Reserves and surplus",
             "schedule_iii_basis": "mapping",
             "balance_paise": net_profit,
         })
