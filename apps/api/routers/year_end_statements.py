@@ -387,10 +387,14 @@ def _fetch_schedule_from_db(db, eng: dict, schedule_type: str) -> dict:
     # the GST schedule showed GST Output only, with no Input/ITC row.
     _schedule_to_lines = {
         "cash_bank":   ["cash_and_bank"],
-        "receivables": ["trade_receivables", "short_term_loans_and_advances"],
-        "payables":    ["trade_payables", "other_current_liabilities"],
+        # The lines POST-A-595 gave their own captions stay on the tab they reached before (the review of 18-12-2026): long-term
+        # advances were Short-term loans and advances, a short-term provision was Other current liabilities, and a long-term
+        # provision or other long-term liability matched the "long term" keyword of Long-term borrowings.
+        "receivables": ["trade_receivables", "short_term_loans_and_advances", "long_term_loans_and_advances"],
+        "payables":    ["trade_payables", "other_current_liabilities", "short_term_provisions"],
         "fixed_assets":["tangible_assets", "intangible_assets", "capital_wip"],
-        "loans":       ["long_term_borrowings", "short_term_borrowings"],
+        "loans":       ["long_term_borrowings", "short_term_borrowings", "long_term_provisions",
+                        "other_long_term_liabilities"],
         "gst":         ["other_current_liabilities", "short_term_loans_and_advances",
                          "other_current_assets"],
         "tds":         ["short_term_loans_and_advances", "other_current_liabilities",

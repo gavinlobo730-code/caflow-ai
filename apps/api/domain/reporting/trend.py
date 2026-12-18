@@ -46,6 +46,8 @@ PL_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
     ("Revenue from operations", "revenue_from_operations", True),
     ("Other income", "other_income", None),
     ("Cost of materials consumed", "cost_of_materials", None),
+    ("Purchases of Stock-in-Trade", "purchases_stock_in_trade", None),
+    ("Changes in inventories of finished goods, work-in-progress and Stock-in-Trade", "changes_in_inventories", None),
     ("Employee benefits expense", "employee_benefits", None),
     ("Finance costs", "finance_costs", False),
     ("Depreciation and amortisation expense", "depreciation", None),
@@ -54,6 +56,11 @@ PL_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
     ("Tax expense", "tax_expense", None),
     ("Profit After Tax", "profit_after_tax", True),
 )
+
+#: The goods lines a trading or manufacturing client has and a services firm does not (POST-A-595 gave them captions of their own,
+#: so a trading client's purchases were no longer under Cost of materials consumed and its goods row would have gone): drawn only
+#: where some year in the window holds an amount, so a services firm's trend is the same rows as before.
+OPTIONAL_PL_ATTRS = frozenset(("purchases_stock_in_trade", "changes_in_inventories"))
 
 BS_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
     ("Share capital", "share_capital", None),
@@ -195,7 +202,8 @@ def build(years: list[tuple[str, dict, dict]], requested_fys: list[str],
         "latest_period_label": latest_period_label,
         "basis": NOT_A_STATUTORY_STATEMENT,
         "profit_and_loss": [_series(lbl, attr, hib, components)
-                            for lbl, attr, hib in PL_LINES],
+                            for lbl, attr, hib in PL_LINES
+                            if attr not in OPTIONAL_PL_ATTRS or any(getattr(c, attr) for c in components)],
         "balance_sheet": [_series(lbl, attr, hib, components)
                           for lbl, attr, hib in BS_LINES],
         "ratios": ratio_series,

@@ -55,9 +55,12 @@ def _presented_profit_and_loss(pl_out: dict) -> int:
 
 @pytest.mark.parametrize("caption", s3.BALANCE_SHEET_CAPTIONS)
 def test_every_balance_sheet_caption_leaves_its_amount_on_a_line(caption):
+    # The balance sits on its caption's own side of the sheet: a balance mapped ACROSS the sheet is turned before it is added
+    # (bucket_amounts, the review of POST-A-595), which the face captions test holds.
+    side, atype = ("assets", "Asset") if caption in s3.ASSET_CAPTIONS else ("liabilities", "Liability")
     bs = _empty_bs()
-    bs["assets"] = [{"label": "Assets", "lines": [{
-        "account_name": "An account", "account_type": "Asset", "account_subtype": None,
+    bs[side] = [{"label": side, "lines": [{
+        "account_name": "An account", "account_type": atype, "account_subtype": None,
         "schedule_iii_caption": caption, "balance_paise": AMOUNT}], "total_paise": AMOUNT}]
 
     out = build_schedule_iii(_empty_pl(), bs, "2025-04-01", "2026-03-31")["balance_sheet"]

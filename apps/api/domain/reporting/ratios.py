@@ -194,6 +194,16 @@ class Components:
     cash: int = 0
     short_term_loans_advances: int = 0
     other_current_assets: int = 0
+    #: The face captions POST-A-595 added: each is in the total its section adds up, so no balance on one drops out of a ratio.
+    current_investments: int = 0
+    short_term_provisions: int = 0
+    long_term_provisions: int = 0
+    other_long_term_liabilities: int = 0
+    deferred_tax_asset: int = 0
+    long_term_loans_advances: int = 0
+    other_non_current_assets: int = 0
+    purchases_stock_in_trade: int = 0
+    changes_in_inventories: int = 0
     tangible: int = 0
     intangible: int = 0
     long_term_investments: int = 0
@@ -221,13 +231,13 @@ class Components:
 
     @property
     def current_assets(self) -> int:
-        return (self.inventories + self.trade_receivables + self.cash
+        return (self.current_investments + self.inventories + self.trade_receivables + self.cash
                 + self.short_term_loans_advances + self.other_current_assets)
 
     @property
     def current_liabilities(self) -> int:
         return (self.short_term_borrowings + self.trade_payables
-                + self.other_current_liabilities)
+                + self.other_current_liabilities + self.short_term_provisions)
 
     @property
     def working_capital(self) -> int:
@@ -239,8 +249,26 @@ class Components:
 
     @property
     def total_expenses(self) -> int:
-        return (self.cost_of_materials + self.employee_benefits + self.finance_costs
-                + self.depreciation + self.other_expenses)
+        return (self.cost_of_materials + self.purchases_stock_in_trade + self.changes_in_inventories
+                + self.employee_benefits + self.finance_costs + self.depreciation + self.other_expenses)
+
+    @property
+    def cost_of_goods_sold(self) -> int:
+        """The three expense lines Part II sets out for goods: materials consumed, purchases of stock-in-trade and the change in
+        inventories. Only the first exists for a client with no balance on the other two, so the figure is unchanged for it."""
+        return self.cost_of_materials + self.purchases_stock_in_trade + self.changes_in_inventories
+
+    @property
+    def investments(self) -> int:
+        """Every investment the balance sheet presents, non-current and current: what (k)'s income is earned on. The numerator
+        reads every income tagged dividend, interest or investment, so a denominator of the non-current alone overstated the
+        return once current investments had a caption of their own (the review of POST-A-595, 18-12-2026)."""
+        return self.long_term_investments + self.current_investments
+
+    @property
+    def purchases(self) -> int:
+        """Materials consumed and purchases of stock-in-trade, the purchase figure the payables turnover uses."""
+        return self.cost_of_materials + self.purchases_stock_in_trade
 
     @property
     def profit_before_tax(self) -> int:
@@ -294,12 +322,21 @@ def components_from(pl: dict, bs: dict) -> Components:
         cash=b.get("Cash and cash equivalents", 0),
         short_term_loans_advances=b.get("Short-term loans and advances", 0),
         other_current_assets=b.get("Other current assets", 0),
+        current_investments=b.get("Current investments", 0),
+        short_term_provisions=b.get("Short-term provisions", 0),
+        long_term_provisions=b.get("Long-term provisions", 0),
+        other_long_term_liabilities=b.get("Other Long-term liabilities", 0),
+        deferred_tax_asset=b.get("Deferred tax assets (net)", 0),
+        long_term_loans_advances=b.get("Long-term loans and advances", 0),
+        other_non_current_assets=b.get("Other non-current assets", 0),
         tangible=b.get("Property, Plant and Equipment", 0),
         intangible=b.get("Intangible assets", 0),
         long_term_investments=b.get("Non-current investments", 0),
         revenue_from_operations=p.get("Revenue from operations", 0),
         other_income=p.get("Other income", 0),
         cost_of_materials=p.get("Cost of materials consumed", 0),
+        purchases_stock_in_trade=p.get("Purchases of Stock-in-Trade", 0),
+        changes_in_inventories=p.get("Changes in inventories of finished goods, work-in-progress and Stock-in-Trade", 0),
         employee_benefits=p.get("Employee benefits expense", 0),
         finance_costs=p.get("Finance costs", 0),
         depreciation=p.get("Depreciation and amortisation expense", 0),
@@ -437,10 +474,14 @@ def build(current: Components, prior: Optional[Components] = None,
 
     # (e) Inventory turnover = Cost of materials consumed / Average inventory
     inv_avg, inv_basis = _avg(current.inventories, prior.inventories if prior else None)
+    # The numerator names the lines it adds: a client with a balance on purchases of stock-in-trade or the change in inventories
+    # (POST-A-595) has them added to materials consumed, and one with neither reads exactly as before.
+    goods_label = ("Cost of goods sold (cost of materials consumed, purchases of stock-in-trade and changes in inventories)"
+                   if current.purchases_stock_in_trade or current.changes_in_inventories else "Cost of materials consumed")
     add("inventory_turnover", "(e)", "Inventory turnover ratio", UNIT_TIMES,
-        Component("Cost of materials consumed", current.cost_of_materials),
+        Component(goods_label, current.cost_of_goods_sold),
         Component(f"Inventory — {inv_basis}", inv_avg),
-        prior_of(lambda c, _: ratio_bps(c.cost_of_materials, c.inventories)))
+        prior_of(lambda c, _: ratio_bps(c.cost_of_goods_sold, c.inventories)))
 
     # (f) Trade Receivables turnover = Revenue from operations / Average
     #     trade receivables. The statute's measure is net CREDIT sales; nothing
@@ -459,10 +500,11 @@ def build(current: Components, prior: Optional[Components] = None,
     #     payables. Same disclosure point as (f).
     tp_avg, tp_basis = _avg(current.trade_payables, prior.trade_payables if prior else None)
     add("payables_turnover", "(g)", "Trade payables turnover ratio", UNIT_TIMES,
-        Component("Cost of Materials Consumed (cash and credit purchases are "
-                  "not separately recorded)", current.cost_of_materials),
+        Component(("Cost of Materials Consumed and Purchases of Stock-in-Trade" if current.purchases_stock_in_trade
+                   else "Cost of Materials Consumed") + " (cash and credit purchases are not separately recorded)",
+                  current.purchases),
         Component(f"Trade Payables — {tp_basis}", tp_avg),
-        prior_of(lambda c, _: ratio_bps(c.cost_of_materials, c.trade_payables)))
+        prior_of(lambda c, _: ratio_bps(c.purchases, c.trade_payables)))
 
     # (h) Net capital turnover = Revenue from operations / Working capital
     add("net_capital_turnover", "(h)", "Net capital turnover ratio", UNIT_TIMES,
@@ -488,17 +530,17 @@ def build(current: Components, prior: Optional[Components] = None,
     # (k) Return on investment = Income from investments / Average investments
     if current.investment_income is None:
         add("return_on_investment", "(k)", "Return on investment", UNIT_PERCENT,
-            None, Component("Investments", current.long_term_investments),
+            None, Component("Investments (non-current and current)", current.investments),
             None, unavailable_reason=GAP_ROI[1])
     else:
-        li_avg, li_basis = _avg(current.long_term_investments,
-                                prior.long_term_investments if prior else None)
+        li_avg, li_basis = _avg(current.investments,
+                                prior.investments if prior else None)
         add("return_on_investment", "(k)", "Return on investment", UNIT_PERCENT,
             Component("Income from investments (accounts tagged dividend, "
                       "interest or investment income)", current.investment_income),
-            Component(f"Investments — {li_basis}", li_avg),
+            Component(f"Investments, non-current and current — {li_basis}", li_avg),
             prior_of(lambda c, _: ratio_bps(c.investment_income or 0,
-                                            c.long_term_investments)))
+                                            c.investments)))
 
     gaps: list[tuple[str, str]] = []
     if principal_repaid_paise is None:

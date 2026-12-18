@@ -58,10 +58,10 @@ Rules you MUST follow:
 # balance sheet and the current ratio was permanently None.
 _CURRENT_ASSET_BUCKETS = {
     "Trade receivables", "Cash and cash equivalents", "Short-term loans and advances",
-    "Other current assets", "Inventories",
+    "Other current assets", "Inventories", "Current investments",
 }
 _CURRENT_LIAB_BUCKETS = {
-    "Short-term borrowings", "Trade payables", "Other current liabilities",
+    "Short-term borrowings", "Trade payables", "Other current liabilities", "Short-term provisions",
 }
 
 

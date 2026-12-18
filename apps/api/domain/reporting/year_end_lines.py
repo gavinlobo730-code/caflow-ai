@@ -140,6 +140,16 @@ CAPTION_TO_SCHEDULE_LINE = {
     "Short-term borrowings":       "short_term_borrowings",
     "Long-term borrowings":        "long_term_borrowings",
     "Other current liabilities":   "other_current_liabilities",
+    # The face captions POST-A-595 added to the engine; each line code was already declared above and nothing reached it.
+    "Other Long-term liabilities": "other_long_term_liabilities",
+    "Long-term provisions":        "long_term_provisions",
+    "Short-term provisions":       "short_term_provisions",
+    "Deferred tax assets (net)":   "deferred_tax_assets",
+    "Long-term loans and advances": "long_term_loans_and_advances",
+    "Other non-current assets":    "other_non_current_assets",
+    "Current investments":         "current_investments",
+    "Purchases of Stock-in-Trade": "purchases_of_stock_in_trade",
+    "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade": "changes_in_inventories",
     "Intangible assets":     "intangible_assets",
     "Property, Plant and Equipment":       "tangible_assets",
     # `capital_wip` HAS BEEN DECLARED IN BS_ASSET_LINES SINCE THIS MODULE WAS
