@@ -262,6 +262,9 @@ NOT_FOR_THE_API = {
     # written by `services/no_deduction_declaration_service` with the service-role client only; 852 grants `authenticated` and
     # `anon` nothing, and the row policies stay as the second lock.
     "no_deduction_declarations",
+    # Migration 853 (POST-A-612): a client's business turnover for a year, the s.194Q buyer test. Read and written by
+    # `services/buyer_turnover_service` with the service-role client only; 853 grants `authenticated` and `anon` nothing.
+    "client_business_turnover",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.
