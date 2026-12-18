@@ -258,6 +258,10 @@ NOT_FOR_THE_API = {
     # client only, and no screen reads it over PostgREST, so 849 grants `authenticated` and `anon` nothing; the row policy
     # stays as the second lock.
     "data_rights_notices",
+    # Migration 852 (POST-A-724): the register of no-deduction declarations (Forms 15G, 15H and 121) a payer receives. Read and
+    # written by `services/no_deduction_declaration_service` with the service-role client only; 852 grants `authenticated` and
+    # `anon` nothing, and the row policies stay as the second lock.
+    "no_deduction_declarations",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.
