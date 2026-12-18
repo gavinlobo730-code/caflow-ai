@@ -167,3 +167,16 @@ def test_no_reverse_charge_supply_no_sentence(books, monkeypatch):
     books["sales"] = [_sale(8_00_000_00)]
     out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
     assert not [g for g in out["gaps"] if "reverse charge" in g]
+# ── any other supplier is charged on taxable supplies only (POST-A-742) ─────
+
+def test_the_exempt_part_of_row_1_travels_from_the_books(books, monkeypatch):
+    """The statement reads the same turnover working Rule 43 reads, and hands
+    its exempt figure on, so a trader's exempt sales bear no composition tax."""
+    _resolve_as(monkeypatch, _registration(composition_category="other_supplier"))
+    exempt = _sale(4_00_000_00)
+    exempt["supply_type"] = "exempt"
+    books["sales"] = [_sale(6_00_000_00), exempt]
+    out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
+    assert out["outward_supplies"]["taxable_value_paise"] == 10_00_000_00
+    assert out["outward_supplies"]["cgst_paise"] == 3_000_00
+    assert any(g.startswith("Row 1 carries") for g in out["gaps"])

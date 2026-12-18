@@ -33,7 +33,8 @@ def test_the_central_half_of_each_rate_is_rule_7s_own_row():
     assert "Suppliers making supplies referred to in clause two and a half per cent. of the turnover in" in rule7
     assert "half per cent. of the turnover of taxable Sub-sections (1) and Any other supplier eligible for composition levy" in rule7
     assert "Sub-section (2A) of three per cent. of the" in rule7
-    assert cmp.COMPOSITION_RATE_BPS == {cmp.MANUFACTURER_TRADER: 2 * 50, cmp.RESTAURANT: 2 * 250, cmp.OTHER_SERVICES: 2 * 300}
+    assert cmp.COMPOSITION_RATE_BPS == {cmp.MANUFACTURER: 2 * 50, cmp.OTHER_SUPPLIER: 2 * 50, cmp.MANUFACTURER_TRADER: 2 * 50,
+                                        cmp.RESTAURANT: 2 * 250, cmp.OTHER_SERVICES: 2 * 300}
     assert cmp.CENTRAL_HALF_READ is True
     assert "State half" in cmp.RATE_NOTE and "not held" in cmp.RATE_NOTE
 
@@ -211,3 +212,59 @@ def test_cmpline_add_sums_every_head():
     assert c.cgst_paise == 22
     assert c.sgst_paise == 33
     assert c.cess_paise == 44
+
+
+# ── a manufacturer and any other supplier are two categories (POST-A-742, migration 846) ──
+
+def test_row_1_and_row_3_are_two_categories_and_the_old_single_one_is_read_but_not_offered():
+    """Rule 7 row 1 (a manufacturer, "half per cent. of the turnover in the State") and row 3 (any other supplier, "half per
+    cent. of the turnover of taxable supplies") are one rate on two bases. The old single value is still read, so a row holding
+    it is not refused, and is no longer offered."""
+    rule7 = _rules_text()[_rules_text().index("Rule 7. Rate of tax of the composition levy. -"):][:1600]
+    assert "half per cent. of the turnover of taxable" in rule7 and "Any other supplier eligible for composition levy" in rule7
+    assert cmp.OFFERED_CATEGORIES == (cmp.MANUFACTURER, cmp.OTHER_SUPPLIER, cmp.RESTAURANT, cmp.OTHER_SERVICES)
+    assert cmp.MANUFACTURER_TRADER in cmp.COMPOSITION_CATEGORIES and cmp.MANUFACTURER_TRADER not in cmp.OFFERED_CATEGORIES
+    assert cmp.TAXABLE_SUPPLIES_ONLY == {cmp.OTHER_SUPPLIER}
+    assert set(cmp.CATEGORY_LABELS) == set(cmp.COMPOSITION_CATEGORIES)
+
+
+def test_any_other_supplier_pays_nothing_on_its_exempt_supplies_and_row_1_still_carries_them():
+    st = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.OTHER_SUPPLIER,
+                           outward_taxable_paise=10_00_000_00, outward_exempt_paise=4_00_000_00)
+    assert st.outward_supplies.taxable_value_paise == 10_00_000_00     # "including exempt supplies"
+    assert st.outward_supplies.cgst_paise == 3_000_00                   # half per cent of the Rs 6,00,000 taxable
+    assert st.outward_supplies.sgst_paise == 3_000_00
+    said = [g for g in st.gaps if g.startswith("Row 1 carries")]
+    assert len(said) == 1 and "₹4,00,000.00" in said[0] and "₹6,00,000.00" in said[0] and "paise" not in said[0]
+    assert cmp.TRADER_BASE_GAP not in st.gaps
+
+
+def test_a_manufacturer_pays_on_the_whole_turnover_exempt_included():
+    st = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.MANUFACTURER,
+                           outward_taxable_paise=10_00_000_00, outward_exempt_paise=4_00_000_00)
+    assert st.outward_supplies.cgst_paise == 5_000_00
+    assert not [g for g in st.gaps if g.startswith("Row 1 carries")] and cmp.TRADER_BASE_GAP not in st.gaps
+
+
+def test_the_old_single_category_is_still_charged_on_the_whole_turnover_and_asks_to_choose():
+    st = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.MANUFACTURER_TRADER,
+                           outward_taxable_paise=10_00_000_00, outward_exempt_paise=4_00_000_00)
+    assert st.outward_supplies.cgst_paise == 5_000_00
+    assert cmp.TRADER_BASE_GAP in st.gaps and "Choose Manufacturer or Any other supplier" in cmp.TRADER_BASE_GAP
+
+
+def test_any_other_supplier_with_no_exempt_supplies_says_nothing_more():
+    st = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.OTHER_SUPPLIER,
+                           outward_taxable_paise=10_00_000_00)
+    assert st.outward_supplies.cgst_paise == 5_000_00 and st.gaps == []
+
+
+def test_the_registration_screen_is_served_each_category_with_its_label_and_whether_it_is_offered():
+    import routers.client_gst_registrations as r
+    out = r.list_kinds(current_user={"firm_id": "F", "id": "u", "role": "Partner"})
+    cats = {c["value"]: c for c in out["data"]["composition_categories"]}
+    assert set(cats) == set(cmp.COMPOSITION_CATEGORIES)
+    assert cats["other_supplier"]["taxable_supplies_only"] is True and cats["manufacturer"]["taxable_supplies_only"] is False
+    assert cats["manufacturer_trader"]["offered"] is False
+    assert all(cats[c]["offered"] for c in cmp.OFFERED_CATEGORIES)
+    assert "row 3" in cats["other_supplier"]["label"] and "row 1" in cats["manufacturer"]["label"]

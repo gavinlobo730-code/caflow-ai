@@ -1602,6 +1602,9 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         financial_year=financial_year, quarter=quarter,
         category=registration.composition_category,
         outward_taxable_paise=outward["total_paise"],
+        # Rule 7 row 3 charges any other supplier on taxable supplies only, so the
+        # exempt part of row 1 travels too (POST-A-742).
+        outward_exempt_paise=outward["exempt_paise"],
         inward_rcm_taxable_paise=rcm_taxable,
         inward_rcm_igst_paise=rcm_igst,
         inward_rcm_cgst_paise=rcm_cgst,
