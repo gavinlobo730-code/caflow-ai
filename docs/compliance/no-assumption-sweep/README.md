@@ -266,3 +266,6 @@ Once the owner has seen this list, each step as its own batch, every row re-read
 - **18-12-2026, step 4, the house-property notes (code.md Part 4 row 11):** s.25A's 30% on arrears and unrealised rent is read,
   with the 2025 Act's s.23(3); the stored Act runs from s.25A to s.26, so the note's s.25B (no longer in the Act) is dropped. The
   new regime's set-off bar is cited to s.115BAC(2)(ii)(b), and s.71(3A)'s two lakh rupees is read.
+- **18-12-2026, step 4, GSTR-9C (code.md Part 4 row 10):** the five-crore line and self-certification from FY 2020-21 are read in
+  rule 80(3) and (3A) (Circular 246/03/2025-GST dates the change to 1 August 2021); the label cites rule 80(3) and a test holds it.
+  The statement still says its figures are unchecked, because the signs of Table 5's and 7's adjustment rows are in no stored text.

@@ -95,9 +95,11 @@ THE ONE THING THIS MODULE MUST NEVER DO: DECIDE ELIGIBILITY
     it safely, and getting eligibility wrong either direction is a mis-filed
     return, not a rounding.
 
-    ⚠️ EVERY THRESHOLD FIGURE, AND THE READING THAT SELF-CERTIFICATION IS
-    PERMANENT FROM FY 2020-21, ARE `[S]`-GRADED. Egress to every `.gov.in` is
-    refused at this environment's proxy. The self-certification reading is
+    THE THRESHOLDS AND SELF-CERTIFICATION FROM FY 2020-21 ARE READ (18-12-2026):
+    rule 80(3) and (3A) as consolidated to 26-12-2022, with Notification
+    15/2025-CT for the two-crore exemption. `VERIFIED` stays False because
+    the signs of GSTR-9C's Table 5 and 7 adjustment rows are not in any stored
+    text (5P and 7E are therefore the CA's). The self-certification reading is
     corroborated directly from the offline utility's own VBA — its
     `PARTB_RESTRICTED_FY` list omits `isauditor` and the whole Part B/Part V
     signature block from the JSON for exactly FY 2020-21 through 2024-25 —
@@ -120,21 +122,25 @@ VERIFIED = False
 #: the figure that actually decides this. THE FIRST ROW IS READ (POST-A-630): Notification 15/2025-Central Tax of
 #: 17-09-2025 (docs/compliance/sources/gst-notifications/15-2025-central-tax.txt), under the first proviso to §44(1),
 #: exempts an aggregate turnover "up to two crore rupees" from filing the annual return "for the financial year
-#: 2024-25 onwards", so the band stands from that year. The ₹5 crore line for GSTR-9C is still `[S]`-graded.
+#: 2024-25 onwards", so the band stands from that year. THE ₹5 CRORE LINE IS READ TOO (18-12-2026, POST-A-732): rule
+#: 80(3) as substituted by Notification 30/2021-CT (cgst-rules-consolidated-to-2022-12-26-part-1.txt) asks a person
+#: "whose aggregate turnover during a financial year exceeds five crore rupees" to furnish "a self-certified
+#: reconciliation statement ... in FORM GSTR-9C", and Circular 246/03/2025-GST restates it as the rule from
+#: 01-08-2021 (before then: audited and certified above two crore rupees).
 THRESHOLD_TABLE = (
     {"up_to_paise": 2_00_00_000_00, "gstr9_required": False, "gstr9c_required": False,
      "label": "Up to ₹2 crore — exempt from GSTR-9 from FY 2024-25 onwards (Notification 15/2025-CT), no GSTR-9C"},
     {"up_to_paise": 5_00_00_000_00, "gstr9_required": True, "gstr9c_required": False,
      "label": "Above ₹2 crore up to ₹5 crore — GSTR-9 mandatory, no GSTR-9C"},
     {"up_to_paise": None, "gstr9_required": True, "gstr9c_required": True,
-     "label": "Above ₹5 crore — GSTR-9 and GSTR-9C, self-certified"},
+     "label": "Above ₹5 crore — GSTR-9 and GSTR-9C, self-certified (rule 80(3))"},
 )
 
-#: [S]-graded, corroborated directly from the offline utility's own VBA (see
-#: the module docstring) — the Finance Act 2021 removed CA/CMA certification
-#: from FY 2020-21 onward, and this workbook's current-version export writes
-#: no certification concept whatsoever for that year and every one after it
-#: up to its own FY list. Treated as the permanent, current-law position.
+#: Read 18-12-2026 (POST-A-732): rule 80(3A) applies "the said self-certified
+#: reconciliation statement" to the financial year 2020-2021, and rule 80(3)
+#: as substituted by Notification 30/2021-CT asks for a self-certified one for
+#: every later year; the offline utility's VBA agrees (see the module
+#: docstring). Circular 246/03/2025-GST says the same.
 SELF_CERTIFICATION_FROM_FY = "2020-21"
 
 #: Read from the form's instruction for 12E — see the module docstring's
