@@ -15,6 +15,7 @@ from decimal import Decimal as _Decimal, ROUND_HALF_UP as _ROUND_HALF_UP
 
 from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
 
+import re
 import logging
 
 from models.common import api_response
@@ -1526,9 +1527,12 @@ def _pension_age_gaps(emps: list, month: str) -> list[str]:
 def _compute_esi(gross_paise: int, fy: Optional[str] = None,
                  covered_at_period_start: bool = False) -> dict:
     """
-    ESI per ESI Act §2(9); rates from the notification of 13-06-2019.
-
-    Employee 0.75% and employer 3.25% of gross. The ₹21,000 figure is an
+    ESI on the month's ESI wages: s.2(88) of the Code on Social Security for a
+    month from 21-11-2025 and ESI Act s.2(22) before it (`_esi_wage_base`).
+    Employee 0.75% and employer 3.25%: rule 19(1) of the Social Security
+    (Central) Rules 2026 ("three and one-fourth" and "three-fourth per cent. of
+    the wages payable", each "rounded to the next higher rupee"; read
+    18-12-2026), and before them the notification of 13-06-2019. The ₹21,000 figure is an
     ELIGIBILITY threshold, not a cap — contribution is on the whole of a covered
     member's wages, with no ceiling on the amount.
 
@@ -1593,6 +1597,22 @@ def _esi_share_paise(wages_paise: int, rate_bps: int) -> int:
     """
     rupees = -(-wages_paise * rate_bps // 1_000_000)
     return rupees * 100
+
+
+def _esi_wage_base(wb, recurring_paise: int, fy: Optional[str], month: Optional[int]) -> int:
+    """The recurring part of the ESI wage for one month, before one-time earnings (POST-A-751).
+
+    A month ending on or after 21-11-2025: the Code's s.2(88) wage, which is `wb.wages_paise`, the PF base's own
+    figure (one-half proviso included). ESIC's circular P-11/12/MinistryMol&E/2024-RevII of 11-12-2025 (stored,
+    labour-codes/esic-wage-definition-s2-88.txt) says the new definition applies "for purpose under the Code
+    including ESIC" and differs from s.2(22) of the ESI Act; rule 19(1) of the Social Security (Central) Rules 2026
+    charges both shares on "the wages payable to an employee". An earlier month, or one whose period cannot be read:
+    every recurring component, as ESI Act s.2(22) had it. `wage_base.rule_in_force` is the one test of which side a
+    month is on, so the two bases cannot disagree about a month.
+    """
+    if wage_base.rule_in_force(fy, month):
+        return int(wb.wages_paise)
+    return int(recurring_paise)
 
 
 def _percent_of(base_paise: int, percent) -> int:
@@ -1774,14 +1794,16 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # however large it is.
     pf_wages = _wb.wages_paise + ot.pf_wages_paise
     pf, pf_elected = _pf_for_slip(emp, pf_wages, fy, pt_month)
-    # ESI Act §2(22) includes additional remuneration "paid at intervals not
-    # exceeding two months", so the ESI wage base takes only the one-time
-    # earnings that pass that INTERVAL test — a monthly incentive does, an
-    # annual bonus does not. It matters twice over, because this same figure is
-    # what the ₹21,000 coverage ceiling is tested against: folding a bonus in
-    # here would throw an employee out of ESI for a month on money the Act says
-    # is not their wages.
-    esi_wages = recurring + ot.esi_wages_paise
+    # THE ESI WAGE CHANGED ON 21-11-2025 TOO (POST-A-751). For a month the Code
+    # governs, ESI is charged on "the wages payable" (Social Security (Central)
+    # Rules 2026, rule 19(1)) and wages are s.2(88), the same figure as the PF
+    # base above: ESIC's circular of 11-12-2025 applies s.2(88) "for purpose
+    # under the Code including ESIC" in place of ESI Act s.2(22). Before then,
+    # ESI Act s.2(22) took every recurring component, and only the one-time
+    # earnings paid at intervals not exceeding two months. Either way this is
+    # the figure the coverage ceiling is tested against, and the one-time
+    # earnings counted are the ones the row marks as ESI wages.
+    esi_wages = _esi_wage_base(_wb, recurring, fy, pt_month) + ot.esi_wages_paise
     esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start)
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
@@ -5836,7 +5858,7 @@ def get_one_time_earnings(
 
     out = []
     for r in rows:
-        out.append({**r, "divergence": one_time_domain.divergence_note(r)})
+        out.append({**r, "divergence": one_time_domain.divergence_note(r, month)})
 
     b = one_time_domain.bundle(rows)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
@@ -5985,6 +6007,7 @@ def put_one_time_earnings(
 def one_time_earning_defaults(
     kind: str,
     payment_interval_months: Optional[int] = None,
+    month: Optional[str] = None,
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
     """What the three Acts say about this kind of payment, with the reasoning.
@@ -5994,12 +6017,16 @@ def one_time_earning_defaults(
     two clients and because a slip has to stay readable after these defaults
     change.
     """
+    if month is not None and not re.match(r"^\d{4}-(0[1-9]|1[0-2])$", month):
+        raise HTTPException(status_code=422, detail="The month is written YYYY-MM, for example 2026-12.")
     try:
-        d = one_time_domain.statutory_defaults(kind, payment_interval_months)
+        # `month` decides which law answers (POST-A-751): the Code's s.2(88) for a month from 21-11-2025.
+        d = one_time_domain.statutory_defaults(kind, payment_interval_months,
+                                               code_governs=one_time_domain.governed_by_code(month))
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return api_response(True, {
-        "kind": kind, "payment_interval_months": payment_interval_months,
+        "kind": kind, "payment_interval_months": payment_interval_months, "month": month,
         "pf_wages": d.pf_wages, "esi_wages": d.esi_wages, "taxable": d.taxable,
         "reason": d.reason,
     })
@@ -6629,8 +6656,11 @@ def _build_run_esic(db, current_user: dict, run_id: str, inputs=None):
     """
     run, month, days_in_month, slips, by_id = (
         inputs or _finalised_run_inputs(db, current_user, run_id, what="return"))
+    # The run's own ESI employee rate, so a slip whose deduction does not agree with the declared wage is named.
+    esi_rates = payroll_rates_for(_fy_for_month(month)).esi
     return run, month, build_esic_return(slips=slips, employees_by_id=by_id,
-                                         days_in_month=days_in_month)
+                                         days_in_month=days_in_month,
+                                         employee_rate_bps=esi_rates.employee_rate_bps)
 
 
 @router.get("/runs/{run_id}/ecr")
@@ -8678,7 +8708,8 @@ def statutory_position(
                 fy=fy, month=m,
             )
             pf, pf_elected = _pf_for_slip(emp, _wb.wages_paise, fy, m)
-            esi = (_compute_esi(gross, fy,
+            # The run's own ESI wage (POST-A-751): s.2(88) for a month the Code governs, gross before it.
+            esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier)
                    if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
             esi = _esi_with_disability_relief(emp, esi, fy, m)

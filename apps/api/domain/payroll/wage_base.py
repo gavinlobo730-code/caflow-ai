@@ -86,12 +86,16 @@ WHAT IS DELIBERATELY OUT OF THE TEST
     The monthly test is about the recurring structure. Arrears of basic and DA
     still reach the PF base the way they always did, added after this function.
 
-    ESI. `_compute_esi` takes gross, which was right under ESI Act s.2(9) where
-    "wages" was already broad. Under the Code the ESI base would be this
-    narrower figure, i.e. generally LESS than gross — so ESI may be over-stated
-    where PF was under-stated, the opposite direction. That is UNCONFIRMED, and
-    changing it on an unconfirmed reading would move money the other way. Not
-    touched here.
+    ESI. CONFIRMED 18-12-2026 AND BUILT (POST-A-751): ESIC's circular
+    P-11/12/MinistryMol&E/2024-RevII of 11-12-2025 (stored,
+    labour-codes/esic-wage-definition-s2-88.txt) applies s.2(88) "for purpose
+    under the Code including ESIC" from 21-11-2025, in place of ESI Act
+    s.2(22), and rule 19(1) of the Social Security (Central) Rules 2026 charges
+    both ESI shares on "the wages payable". So a month this module governs
+    takes this same figure as its ESI wage (`routers/payroll._esi_wage_base`),
+    which is generally LESS than gross; until then ESI was charged on gross and
+    over-stated for anyone with house rent or other excluded allowances above
+    the one-half.
 
     GRATUITY. Computed on "wages" too, so the same redefinition reaches it.
     Out of scope of this change and unverified.

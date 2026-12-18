@@ -71,10 +71,10 @@ type AttendanceRow = {
  *  proposes them (GET /one-time-earnings/defaults) and the row records what
  *  was saved:
  *
- *    pf_wages   EPF Act s.2(b) — bonus and commission are NOT basic wages;
- *               arrears of basic and DA are.
- *    esi_wages  ESI Act s.2(22) — additional remuneration paid at intervals
- *               NOT EXCEEDING TWO MONTHS. An interval test, not a name test.
+ *    pf_wages   from 21-11-2025, s.2(88) of the Code on Social Security
+ *    esi_wages  (the same answer for both; ESIC's circular of 11-12-2025);
+ *               before it, EPF Act s.2(b) and ESI Act s.2(22), whose
+ *               interval test is why "paid every" is still asked.
  *    taxable    IT Act s.17(1)(iv). False only for a real reimbursement.
  *
  *  `amount_rs` is the typed string, kept as typed. It becomes paise through
@@ -428,15 +428,17 @@ export default function AttendancePage() {
 
   useEffect(() => { loadEarnings(); }, [loadEarnings]);
 
-  /** Ask the server what the three Acts say about this kind and interval.
+  /** Ask the server what the law says about this kind and interval, for the month on screen.
    *
-   *  The browser does not decide any of it. "Is a quarterly incentive ESI
-   *  wages" is ESI Act s.2(22) and the answer moves with the INTERVAL, which
-   *  is exactly the kind of rule that drifts the moment it exists twice.
+   *  The browser does not decide any of it. For a month from 21-11-2025 the
+   *  Code on Social Security's s.2(88) answers PF and ESI alike; before it,
+   *  ESI Act s.2(22)'s interval test did. The month is sent so the server can
+   *  tell which, and the rule lives in one place.
    */
   async function applyStatutoryDefaults(key: string, kind: string, interval: number | null) {
     try {
-      const res = await api.payroll.oneTimeEarningDefaults(kind, interval) as {
+      const monthKey = `${attYear}-${String(attMonth).padStart(2, "0")}`;
+      const res = await api.payroll.oneTimeEarningDefaults(kind, interval, monthKey) as {
         data?: { pf_wages: boolean; esi_wages: boolean; taxable: boolean; reason: string };
       };
       const d = res?.data;
@@ -1124,7 +1126,9 @@ export default function AttendancePage() {
                   Incentive, bonus, ex-gratia, arrears. These are <strong>not</strong> prorated by
                   loss of pay — a decided amount is not a monthly rate. Each row states whether it
                   is PF wages, ESI wages and salary (IT Act s.17(1)); the answers differ between
-                  payments with the same name.
+                  payments with the same name. For a month from 21 Nov 2025, PF and ESI wages
+                  both follow section 2(88) of the Code on Social Security, and &ldquo;Every
+                  (months)&rdquo; decides ESI only for an earlier month.
                 </p>
               </CardHeader>
               <CardContent>

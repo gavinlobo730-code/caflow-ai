@@ -185,17 +185,21 @@ def test_the_employer_side_moves_by_the_same_amount():
     assert governed["pf_employer_paise"] - before["pf_employer_paise"] == 480_00
 
 
-def test_esi_is_deliberately_not_touched():
-    """ESI may err the OTHER way and that is unconfirmed — see the module.
+def test_esi_follows_the_codes_wage_from_21_november_2025():
+    """ESIC applies s.2(88) from 21-11-2025 (its circular of 11-12-2025) and rule 19(1) of the 2026 Central Rules
+    charges ESI on "the wages payable" (POST-A-751). This test pinned ESI on gross until 18-12-2026, when the module
+    called the reading unconfirmed.
 
-    Pinned so a later change to the ESI base is a deliberate act with its own
-    reasoning, rather than something that rides along with this one.
+    Basic Rs 10,000 and house rent Rs 10,000: the exclusions are exactly one-half, nothing is added back, and the
+    wage is Rs 10,000. October 2025 is before the Code: ESI on gross, Rs 20,000.
     """
     emp = dict(basic_paise=10_000_00, hra_percent=100, da_percent=0,
                pf_applicable=False, esi_applicable=True, pt_applicable=False)
     governed = _compute_slip(emp, fy="2025-26", pt_month=12)
     before   = _compute_slip(emp, fy="2025-26", pt_month=10)
-    assert governed["esi_employee_paise"] == before["esi_employee_paise"]
+    assert before["esi_employee_paise"] == 150_00, "0.75% of Rs 20,000"
+    assert governed["esi_employee_paise"] == 75_00, "0.75% of the s.2(88) wage of Rs 10,000"
+    assert governed["esi_employer_paise"] == 325_00, "3.25% of Rs 10,000"
 
 
 def test_a_one_time_bonus_does_not_shrink_the_add_back():

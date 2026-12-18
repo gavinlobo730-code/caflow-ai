@@ -1111,8 +1111,9 @@ EXEMPT: dict[str, str] = {
     # The endpoint that WRITES against a client — PUT /one-time-earnings —
     # calls assert_client_access, and so does the run that applies the rows.
     "/api/payroll/one-time-earnings/defaults":
-        "a statutory lookup by kind and payment interval — EPF Act s.2(b), ESI "
-        "Act s.2(22), IT Act s.17(1). Reads no table and takes no client. The "
+        "a statutory lookup by kind, payment interval and month — the Code on "
+        "Social Security s.2(88) from 21-11-2025, EPF Act s.2(b) and ESI Act "
+        "s.2(22) before it, IT Act s.17(1). Reads no table and takes no client. The "
         "GET and PUT of the earnings themselves are client-guarded.",
     # A static header row and nothing else — domain/payroll/employee_import
     # .template_csv(). It reads no table, takes no client, and returns the same
