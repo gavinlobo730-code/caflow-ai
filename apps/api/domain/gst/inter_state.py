@@ -1,7 +1,9 @@
 """Whether a supply is INTER-STATE, which is not only a question about states.
 
 SALES-33. `routers/sales_invoices.py` derived it as `client_state_code !=
-place_of_supply`, which is CGST §8(1) and is right for an ordinary domestic
+place_of_supply`, which is IGST §§7 and 8 (the meaning CGST s.2(64)-(65)
+adopt; the module cited "CGST §8(1)" until 18-12-2026, and CGST s.8 is the
+composite and mixed supply rule) and is right for an ordinary domestic
 supply and wrong for the two classes IGST §7(5) makes inter-State by statute
 whatever the geography:
 
@@ -137,24 +139,24 @@ def is_inter_state(
 
     if stated:
         return True, (
-            "Stated on the request. CGST §8(1) is not asked where the caller "
+            "Stated on the request. IGST §§7 and 8 are not asked where the caller "
             "has asserted the supply is inter-State."
         )
 
     if supplier_state_code and place_of_supply:
         if supplier_state_code != place_of_supply:
             return True, (
-                f"CGST §8(1): the supplier is in state {supplier_state_code} "
+                f"IGST §7: the supplier is in state {supplier_state_code} "
                 f"and the place of supply is {place_of_supply}, so this is an "
                 f"inter-State supply."
             )
         return False, (
-            f"CGST §8(1): the supplier and the place of supply are both in "
+            f"IGST §8: the supplier and the place of supply are both in "
             f"state {supplier_state_code}, so this is an intra-State supply."
         )
 
     return False, (
         "Neither the supplier's state nor the place of supply is recorded, so "
-        "CGST §8(1) cannot be applied and the supply is treated as intra-State. "
+        "IGST §§7 and 8 cannot be applied and the supply is treated as intra-State. "
         "Record both to settle it."
     )

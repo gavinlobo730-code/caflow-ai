@@ -1,7 +1,7 @@
 """SALES-33 — IGST §7(5) makes two classes inter-State whatever the geography.
 
 `routers/sales_invoices.py` derived `is_interstate` as
-`client_state_code != place_of_supply`, which is CGST §8(1). That is right for
+`client_state_code != place_of_supply`, which is IGST §§7 and 8. That is right for
 an ordinary domestic supply and wrong for an export and for a supply to an SEZ,
 and the whole mock and real suite passed with it wrong — 16,401 tests, none of
 which pinned it — because every SEZ fixture in the repository happened to be
@@ -70,7 +70,7 @@ def test_a_deemed_export_is_placed_by_geography_like_any_other_supply():
         gst_treatment=tr.DEEMED_EXPORT, supplier_state_code="27",
         place_of_supply="27")
     assert inter is False
-    assert "§8(1)" in why
+    assert "IGST §8" in why and "CGST" not in why
     across, _ = ins.is_inter_state(
         gst_treatment=tr.DEEMED_EXPORT, supplier_state_code="27",
         place_of_supply="29")

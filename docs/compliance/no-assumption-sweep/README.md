@@ -269,3 +269,7 @@ Once the owner has seen this list, each step as its own batch, every row re-read
 - **18-12-2026, step 4, GSTR-9C (code.md Part 4 row 10):** the five-crore line and self-certification from FY 2020-21 are read in
   rule 80(3) and (3A) (Circular 246/03/2025-GST dates the change to 1 August 2021); the label cites rule 80(3) and a test holds it.
   The statement still says its figures are unchecked, because the signs of Table 5's and 7's adjustment rows are in no stored text.
+- **18-12-2026, step 4, whether a supply is inter-State:** the basis sentence on every invoice cited "CGST §8(1)"; the stored
+  CGST Act's s.8 is the composite and mixed supply rule, and its s.2(64) and (65) give an intra-State supply the meaning in
+  section 8 of the IGST Act. The sentences now cite IGST §7 (different states) and §8 (the same state), without sub-section
+  numbers, because the IGST Act is not stored; it is added to POST-A-743 as item (13). Item (5) there is settled by rule 80(3).

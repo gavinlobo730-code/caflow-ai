@@ -1,7 +1,7 @@
 """
 Pydantic request models for sales invoices, purchase bills, receipts, and payments.
 CGST Act §31: Tax invoice mandatory fields.
-CGST §8: CGST+SGST (intra-state), IGST (inter-state).
+IGST §§7 and 8 (CGST s.2(64)-(65)): CGST+SGST (intra-state), IGST (inter-state).
 All monetary values in integer paise.
 """
 import uuid
