@@ -36,10 +36,11 @@
  * --zone <which>   which of those zones the date scenarios run under: `all` (the default), `rotate` (ONE zone, the matrix's zones in turn,
  *                  a new one each INDIAN day, with the part below) or the id of one zone (`Asia/Kolkata`). A scenario with no context in the
  *                  chosen zone runs all of its own.
- * --shard <which>  which quarter of the date group to drive: `all` (the default for a zone that is not `rotate`), `rotate` (the default for
- *                  `--zone rotate`: one quarter, a new one every third Indian day) or 0, 1, 2 or 3. The part cuts the date group only.
- *                  What the nightly asks for is `--zone rotate`: a zone and a quarter a night, so a night fits its allowance and over twelve
- *                  nights every zone sees every date scenario once (`drive/kit.mjs` holds the rule, `the-nightly-drive-...test.ts` the proof).
+ * --shard <which>  which part of the date group to drive: `all` (the default for a zone that is not `rotate`), `rotate` (the default for
+ *                  `--zone rotate`: one part, a new one every third Indian day) or a number from 0 to SHARDS - 1 (six parts since 18-12-2026).
+ *                  The part cuts the date group only. What the nightly asks for is `--zone rotate`: a zone and a part a night, so a night fits
+ *                  its allowance and over 3 x SHARDS nights every zone sees every date scenario once (`drive/kit.mjs` holds the rule,
+ *                  `the-nightly-drive-...test.ts` the proof).
  *                  THE OTHER GROUPS follow the zone, with no flag of their own: under `--zone rotate` a night drives ONE HALF of them, the two
  *                  halves on alternate Indian days (each scenario every second night, since 22-11-2026); under any other zone, all of them.
  * --stop-after <minutes>  a deadline for the drive: after it the runner STARTS NO MORE scenarios, writes its report (`complete: false`, the runs it did not drive named in
