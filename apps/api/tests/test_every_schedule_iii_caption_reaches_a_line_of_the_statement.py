@@ -1,7 +1,7 @@
 """A caption Schedule III declares is a LINE of the statement it belongs to, never a balance the statement drops.
 
 WHAT WAS WRONG
-    `BALANCE_SHEET_CAPTIONS` lists "Capital Work-in-Progress" and says in a comment that Division I presents it on its
+    `BALANCE_SHEET_CAPTIONS` lists "Capital work-in-progress" and says in a comment that Division I presents it on its
     own line under Non-current assets, never merged into Tangible. `classify` and `bs_bucket` return it. But
     `_build_one_year` read fourteen of the fifteen balance-sheet captions into a line and never read that one, so a
     client with a capital work-in-progress balance got a Schedule III balance sheet whose assets were short by exactly
@@ -87,7 +87,7 @@ def test_a_balance_sheet_with_capital_work_in_progress_balances():
     bs = {
         "assets": [{"label": "Assets", "lines": [
             {"account_name": "Plant", "account_type": "Asset", "account_subtype": "Fixed Asset",
-             "schedule_iii_caption": "Tangible Fixed Assets", "balance_paise": 8_00_000_00},
+             "schedule_iii_caption": "Property, Plant and Equipment", "balance_paise": 8_00_000_00},
             {"account_name": "Capital Work-in-Progress", "account_type": "Asset",
              "account_subtype": "Capital Work-in-Progress", "schedule_iii_caption": "Capital Work-in-Progress",
              "balance_paise": cwip},
@@ -95,7 +95,7 @@ def test_a_balance_sheet_with_capital_work_in_progress_balances():
         "liabilities": [],
         "equity": [{"label": "Equity", "lines": [
             {"account_name": "Capital", "account_type": "Equity", "account_subtype": "Share Capital",
-             "schedule_iii_caption": "Share Capital", "balance_paise": 8_00_000_00 + cwip},
+             "schedule_iii_caption": "Share capital", "balance_paise": 8_00_000_00 + cwip},
         ], "total_paise": 8_00_000_00 + cwip}],
     }
 
@@ -104,7 +104,7 @@ def test_a_balance_sheet_with_capital_work_in_progress_balances():
     assert out["is_balanced"] is True
     assert out["total_assets_paise"] == 8_00_000_00 + cwip
     lines = {ln["label"]: ln["paise"] for sec in out["assets"] for ln in sec["lines"]}
-    assert lines["Capital Work-in-Progress"] == cwip
+    assert lines["Capital work-in-progress"] == cwip
     # Never merged into the tangible line (Division I presents it on its own line).
     assert lines["Fixed Assets — Tangible"] == 8_00_000_00
 
@@ -113,5 +113,5 @@ def test_capital_work_in_progress_is_a_non_current_asset_line_after_the_fixed_as
     out = build_schedule_iii(_empty_pl(), _empty_bs(), "2025-04-01", "2026-03-31")["balance_sheet"]
     non_current = out["assets"][0]
     labels = [ln["label"] for ln in non_current["lines"]]
-    assert labels.index("Capital Work-in-Progress") > labels.index("Fixed Assets — Intangible")
-    assert labels.index("Capital Work-in-Progress") < labels.index("Long-term Investments")
+    assert labels.index("Capital work-in-progress") > labels.index("Fixed Assets — Intangible")
+    assert labels.index("Capital work-in-progress") < labels.index("Non-current investments")

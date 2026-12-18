@@ -94,14 +94,14 @@ def test_every_trend_figure_equals_the_statement_for_that_year(svc):
         bs = svc.balance_sheet(FIRM, CLIENT, end, basis="accrual")
         stmt = build_schedule_iii(pl, bs, start, end)
 
-        assert _line(doc, "profit_and_loss", "Revenue from Operations")["values_paise"][i] == \
+        assert _line(doc, "profit_and_loss", "Revenue from operations")["values_paise"][i] == \
             next(l["paise"] for s in stmt["profit_and_loss"]["revenue"]
-                 for l in s["lines"] if l["label"] == "Revenue from Operations")
+                 for l in s["lines"] if l["label"] == "Revenue from operations")
         assert _line(doc, "profit_and_loss", "Profit After Tax")["values_paise"][i] == \
             stmt["profit_and_loss"]["profit_after_tax_paise"]
-        assert _line(doc, "balance_sheet", "Trade Receivables")["values_paise"][i] == \
+        assert _line(doc, "balance_sheet", "Trade receivables")["values_paise"][i] == \
             next(l["paise"] for s in stmt["balance_sheet"]["assets"]
-                 for l in s["lines"] if l["label"] == "Trade Receivables")
+                 for l in s["lines"] if l["label"] == "Trade receivables")
 
 
 def test_the_ratios_are_the_clause_q_ratios(svc):
@@ -163,7 +163,7 @@ def test_movement_is_both_the_amount_and_the_percentage(svc):
     """Neither alone is readable: ₹20 lakh means nothing without the base, and
     +50% means nothing without the amount."""
     doc = svc.multi_year_trend(FIRM, CLIENT, FYS)
-    rev = _line(doc, "profit_and_loss", "Revenue from Operations")
+    rev = _line(doc, "profit_and_loss", "Revenue from operations")
     assert rev["values_paise"] == [40 * L, 60 * L, 75 * L]
     assert rev["movement_paise"] == [20 * L, 15 * L]
     assert rev["movement_bps"] == [50 * 100, 25 * 100]

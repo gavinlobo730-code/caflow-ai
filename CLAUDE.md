@@ -1434,11 +1434,11 @@ differently — so **nine of the fifty mapped accounts in production were being
 silently discarded**, the CA's decision saved and then ignored while the
 statement went back to guessing from the subtype.
 
-- **Canonical spelling is the screen's** — hyphenated `Short-term`, plural
-  `Employee Benefits Expense` — an owner decision of 11-09-2026 taken on
-  convergence (screen, stored data and classifier agreed) rather than on a
-  reading of Schedule III, which could not be reached: `icai.org` and every
-  `.gov.in` are refused at this environment's egress proxy.
+- **Canonical spelling is Schedule III's own, letter for letter** (POST-A-595,
+  18-12-2026, migration 848), read from the stored Division I text: "Share
+  capital", "Property, Plant and Equipment", "Cash and cash equivalents" and
+  the rest. The spellings of 11-09-2026 (chosen before the text could be read)
+  are aliases now.
 - **`CAPTION_ALIASES` honours the older spellings** so nothing already stored is
   lost, and `canonical_caption()` is the only resolver — `bs_bucket`,
   `pl_bucket` and `classify` all go through it. **`Fixed Assets` is NOT an
@@ -1461,7 +1461,7 @@ statement went back to guessing from the subtype.
   `apps/web` would assert the engine against a copy of itself and pass whenever
   both drifted together, which is what the mapping screen's hardcoded list did
   for months.
-- **`Tax Expense` is absent from `PL_EXP_ORDER` on purpose.** Schedule III
+- **`Tax expense` is absent from `PL_EXP_ORDER` on purpose.** Schedule III
   Part II presents tax below profit before tax and the client P&L tab has no
   below-the-line row, so listing it among the operating expenses would fold it
   into total expenses. The extra-bucket fallback renders it separately. Pinned

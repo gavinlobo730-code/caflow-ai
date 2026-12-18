@@ -15,7 +15,7 @@ WHAT IT IS, AND WHAT IT IS NOT
 WHY IT REUSES EVERYTHING
     Every caption and every ratio here comes from ratios.components_from,
     which buckets through schedule_iii.bucket_amounts — the same function
-    build_schedule_iii uses for the face of the statements. A trend whose "Revenue from Operations" is computed differently from
+    build_schedule_iii uses for the face of the statements. A trend whose "Revenue from operations" is computed differently from
     the Revenue from Operations on the statement is worse than no trend: it
     invites a CA to explain a movement that is really a difference in method.
 
@@ -43,28 +43,28 @@ from . import ratios as ratio_rules
 # green — and is None where the answer depends on the business (borrowings are
 # not bad, inventory is not good).
 PL_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
-    ("Revenue from Operations", "revenue_from_operations", True),
-    ("Other Income", "other_income", None),
-    ("Cost of Materials Consumed", "cost_of_materials", None),
-    ("Employee Benefits Expense", "employee_benefits", None),
-    ("Finance Costs", "finance_costs", False),
-    ("Depreciation & Amortisation", "depreciation", None),
-    ("Other Expenses", "other_expenses", None),
+    ("Revenue from operations", "revenue_from_operations", True),
+    ("Other income", "other_income", None),
+    ("Cost of materials consumed", "cost_of_materials", None),
+    ("Employee benefits expense", "employee_benefits", None),
+    ("Finance costs", "finance_costs", False),
+    ("Depreciation and amortisation expense", "depreciation", None),
+    ("Other expenses", "other_expenses", None),
     ("Profit Before Tax", "profit_before_tax", True),
-    ("Tax Expense", "tax_expense", None),
+    ("Tax expense", "tax_expense", None),
     ("Profit After Tax", "profit_after_tax", True),
 )
 
 BS_LINES: tuple[tuple[str, str, Optional[bool]], ...] = (
-    ("Share Capital", "share_capital", None),
-    ("Reserves & Surplus", "reserves", True),
-    ("Long-term Borrowings", "long_term_borrowings", None),
-    ("Short-term Borrowings", "short_term_borrowings", None),
-    ("Trade Payables", "trade_payables", None),
-    ("Tangible Fixed Assets", "tangible", None),
+    ("Share capital", "share_capital", None),
+    ("Reserves and surplus", "reserves", True),
+    ("Long-term borrowings", "long_term_borrowings", None),
+    ("Short-term borrowings", "short_term_borrowings", None),
+    ("Trade payables", "trade_payables", None),
+    ("Property, Plant and Equipment", "tangible", None),
     ("Inventories", "inventories", None),
-    ("Trade Receivables", "trade_receivables", None),
-    ("Cash & Cash Equivalents", "cash", True),
+    ("Trade receivables", "trade_receivables", None),
+    ("Cash and cash equivalents", "cash", True),
     ("Working Capital", "working_capital", True),
 )
 

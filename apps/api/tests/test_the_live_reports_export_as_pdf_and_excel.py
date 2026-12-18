@@ -836,7 +836,7 @@ def test_a_balance_sheet_whose_sides_differ_is_printed_with_that_said():
 def test_a_trend_pdf_and_sheet_carry_the_screens_figures_and_print_a_nought():
     svc = svc_for(books())
     screen = svc.multi_year_trend(FIRM, CLIENT, ["2025-26", "2026-27"])
-    revenue = next(s for s in screen["profit_and_loss"] if s["label"] == "Revenue from Operations")
+    revenue = next(s for s in screen["profit_and_loss"] if s["label"] == "Revenue from operations")
     text = pdf_text(export("schedule-iii-trend", "pdf", svc=svc, years=2, to_fy="2026-27").content)
     assert "Multi-year trend" in text and "2025-26 to 2026-27" in text
     assert rupees_paise(revenue["values_paise"][1]) in text
@@ -845,9 +845,9 @@ def test_a_trend_pdf_and_sheet_carry_the_screens_figures_and_print_a_nought():
     assert out.filename == "trend-2025-26-to-2026-27.xlsx"
     ws = workbook(out.content)["Statement of profit and loss"]
     rows = {r[0].value: [c.value for c in r[1:]] for r in ws.iter_rows(min_row=2) if r[0].value}
-    assert Decimal(str(rows["Revenue from Operations"][1])) == Decimal(revenue["values_paise"][1]) / 100
+    assert Decimal(str(rows["Revenue from operations"][1])) == Decimal(revenue["values_paise"][1]) / 100
     # 2025-26 has no revenue: that is a reading of nought and is printed as one, never left blank as if unknown.
-    assert rows["Revenue from Operations"][0] == 0
+    assert rows["Revenue from operations"][0] == 0
 
 
 def test_a_trend_ratio_is_worded_as_the_screen_words_it_and_an_undefined_one_is_blank():
@@ -928,7 +928,7 @@ def test_a_schedule_iii_file_carries_the_statements_with_the_comparative_column(
 
 
 def test_a_schedule_iii_caption_that_does_not_add_up_is_not_printed_and_a_missing_comparative_is_said():
-    section = {"heading": "I. Shareholders' Funds", "lines": [{"label": "Share Capital", "paise": 100}], "total_paise": 150}
+    section = {"heading": "I. Shareholders' Funds", "lines": [{"label": "Share capital", "paise": 100}], "total_paise": 150}
     d = {"period": {"fy_start": START, "fy_end": END}, "comparatives": {"present": False, "reason": "No preceding year."},
          "balance_sheet": {"equity_and_liabilities": [section], "assets": [], "is_balanced": False},
          "profit_and_loss": {"revenue": [], "expenses": []}}

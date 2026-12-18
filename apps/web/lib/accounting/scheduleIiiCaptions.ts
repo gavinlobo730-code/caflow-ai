@@ -43,27 +43,27 @@
 export function plBucket(type: string, subtype: string | null): string {
   const s = (subtype ?? "").toLowerCase();
   if (type === "Revenue") {
-    if (s.includes("other income") || s.includes("non-operating")) return "Other Income";
-    return "Revenue from Operations";
+    if (s.includes("other income") || s.includes("non-operating")) return "Other income";
+    return "Revenue from operations";
   }
   if (type === "Expense") {
     // Precise phrases only — mirrors domain/reporting/schedule_iii.py::pl_bucket
     // exactly. A bare s.includes("cost") here previously also matched "Finance
     // Costs" (and would match "Employee Cost"), misfiling it as "Cost of
     // Materials Consumed" before the finance-specific check below ever ran —
-    // caught alongside the "Cost of Materials" vs "Cost of Materials Consumed"
+    // caught alongside the "Cost of Materials" vs "Cost of materials consumed"
     // mismatch on 2026-07-25, though this one was still latent (only reachable
     // via this fallback, which the live backend caption currently bypasses).
     if (s.includes("material") || s.includes("cost of goods") || s.includes("cogs") || s.includes("purchase"))
-      return "Cost of Materials Consumed";
+      return "Cost of materials consumed";
     if (s.includes("employee") || s.includes("salary") || s.includes("payroll") || s.includes("wages") || s.includes("staff"))
-      return "Employee Benefits Expense";
+      return "Employee benefits expense";
     if (s.includes("depreciation") || s.includes("amortisation") || s.includes("amortization"))
-      return "Depreciation & Amortisation";
+      return "Depreciation and amortisation expense";
     if (s.includes("finance") || s.includes("interest") || s.includes("bank charge") || s.includes("borrowing cost"))
-      return "Finance Costs";
-    if (s.includes("tax")) return "Tax Expense";
-    return "Other Expenses";
+      return "Finance costs";
+    if (s.includes("tax")) return "Tax expense";
+    return "Other expenses";
   }
   return "Other";
 }
@@ -73,32 +73,32 @@ export function bsBucket(type: string, subtype: string | null): string {
   const s = (subtype ?? "").toLowerCase();
   if (type === "Asset") {
     if (s.includes("intangible") || s.includes("goodwill") || s.includes("patent") || s.includes("trademark"))
-      return "Intangible Fixed Assets";
+      return "Intangible assets";
     // BEFORE the tangible test, whose keywords a subtype like "Capital Work in
     // Progress - Plant" would otherwise match first — presenting an asset
     // under construction as one in use. Same order as the engine's.
     if (s.includes("work in progress") || s.includes("work-in-progress") ||
         s.includes("cwip") || s.includes("capital work") || s.includes("under construction"))
-      return "Capital Work-in-Progress";
+      return "Capital work-in-progress";
     if (s.includes("fixed") || s.includes("plant") || s.includes("machinery") || s.includes("building") ||
         s.includes("furniture") || s.includes("vehicle") || s.includes("tangible") || s.includes("equipment"))
-      return "Tangible Fixed Assets";
-    if (s.includes("investment")) return "Long-term Investments";
-    if (s.includes("receivable") || s.includes("debtor")) return "Trade Receivables";
-    if (s.includes("cash") || s.includes("bank")) return "Cash & Cash Equivalents";
+      return "Property, Plant and Equipment";
+    if (s.includes("investment")) return "Non-current investments";
+    if (s.includes("receivable") || s.includes("debtor")) return "Trade receivables";
+    if (s.includes("cash") || s.includes("bank")) return "Cash and cash equivalents";
     if (s.includes("inventor") || s.includes("stock")) return "Inventories";
-    if (s.includes("prepaid") || s.includes("advance")) return "Short-term Loans & Advances";
-    return "Other Current Assets";
+    if (s.includes("prepaid") || s.includes("advance")) return "Short-term loans and advances";
+    return "Other current assets";
   }
   if (type === "Liability") {
-    if (s.includes("payable") || s.includes("creditor")) return "Trade Payables";
+    if (s.includes("payable") || s.includes("creditor")) return "Trade payables";
     // Short-term FIRST: the seeded subtype "Short Term Loan" contains "term
     // loan", so testing long-term first presented every working-capital loan
     // as a non-current borrowing (same fix as domain/reporting/schedule_iii.py).
     if (s.includes("short term") || s.includes("overdraft") || s.includes("cc limit") || s.includes("cash credit"))
-      return "Short-term Borrowings";
+      return "Short-term borrowings";
     if (s.includes("long term") || s.includes("term loan") || s.includes("debenture") || s.includes("mortgage"))
-      return "Long-term Borrowings";
+      return "Long-term borrowings";
     // NOT "Tax Liabilities". That caption exists nowhere in Schedule III and
     // nowhere in the engine; it was this module's own invention, and five tax
     // accounts in production that the CA had mapped to Other Current
@@ -106,12 +106,12 @@ export function bsBucket(type: string, subtype: string | null): string {
     // dues in Other Current Liabilities, which is also what
     // domain/reporting/schedule_iii.py returns.
     if (s.includes("tax") || s.includes("gst") || s.includes("tds") || s.includes("duty"))
-      return "Other Current Liabilities";
-    return "Other Current Liabilities";
+      return "Other current liabilities";
+    return "Other current liabilities";
   }
   if (type === "Equity") {
-    if (s.includes("capital") || s.includes("share")) return "Share Capital";
-    return "Reserves & Surplus";
+    if (s.includes("capital") || s.includes("share")) return "Share capital";
+    return "Reserves and surplus";
   }
   return "Other";
 }
@@ -124,30 +124,30 @@ export function bsBucket(type: string, subtype: string | null): string {
 // anything uncovered in an "extra" group — but it appears out of order and
 // outside the statement's shape.
 //
-// "Tax Expense" is missing from PL_EXP_ORDER ON PURPOSE and stays missing.
+// "Tax expense" is missing from PL_EXP_ORDER ON PURPOSE and stays missing.
 // Schedule III Part II presents tax BELOW profit before tax, and this tab has
 // no below-the-line row; listing it among the operating expenses would fold it
 // into total expenses, which is a worse presentation than the extra-bucket
 // fallback that renders it separately. scheduleIiiCaptions.test.ts pins the
 // exception so it cannot be "tidied" back in — which is what nearly happened
 // on 11-09-2026 while the captions were being aligned to the engine.
-export const PL_REV_ORDER = ["Revenue from Operations", "Other Income"];
+export const PL_REV_ORDER = ["Revenue from operations", "Other income"];
 export const PL_EXP_ORDER = [
-  "Cost of Materials Consumed", "Employee Benefits Expense", "Finance Costs",
-  "Depreciation & Amortisation", "Other Expenses",
+  "Cost of materials consumed", "Employee benefits expense", "Finance costs",
+  "Depreciation and amortisation expense", "Other expenses",
 ];
 
 export const BS_ASSET_ORDER = [
-  "Tangible Fixed Assets", "Intangible Fixed Assets", "Capital Work-in-Progress",
-  "Long-term Investments", "Inventories",
-  "Trade Receivables", "Short-term Loans & Advances", "Cash & Cash Equivalents", "Other Current Assets",
+  "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress",
+  "Non-current investments", "Inventories",
+  "Trade receivables", "Short-term loans and advances", "Cash and cash equivalents", "Other current assets",
 ];
 export const BS_LIAB_ORDER = [
-  // "Deferred Tax Liability" is the engine's and was absent here, so a client
+  // "Deferred tax liabilities (Net)" is the engine's and was absent here, so a client
   // carrying one saw it in the uncovered group rather than among the
   // non-current liabilities where Schedule III puts it. "Tax Liabilities" is
   // gone: see bsBucket.
-  "Long-term Borrowings", "Short-term Borrowings", "Deferred Tax Liability",
-  "Trade Payables", "Other Current Liabilities",
+  "Long-term borrowings", "Short-term borrowings", "Deferred tax liabilities (Net)",
+  "Trade payables", "Other current liabilities",
 ];
-export const BS_EQ_ORDER = ["Share Capital", "Reserves & Surplus"];
+export const BS_EQ_ORDER = ["Share capital", "Reserves and surplus"];

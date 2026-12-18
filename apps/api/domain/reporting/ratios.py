@@ -30,8 +30,8 @@ WHAT THIS IS
 
 WHY THE COMPONENTS COME FROM bucket_amounts
     schedule_iii.bucket_amounts is the same function build_schedule_iii uses.
-    A ratio note is a note TO the balance sheet: if "Trade Receivables" in the
-    ratio differs from "Trade Receivables" on the face of the statement, the CA
+    A ratio note is a note TO the balance sheet: if "Trade receivables" in the
+    ratio differs from "Trade receivables" on the face of the statement, the CA
     signs two numbers that contradict each other. Reusing the bucketing makes
     that impossible rather than unlikely, and a test asserts the components
     equal the statement lines.
@@ -79,7 +79,7 @@ VARIANCE_THRESHOLD_BPS = 25 * 100
 
 
 # ── Which income accounts are investment income ──────────────────────────────
-# pl_bucket folds dividend and interest income into "Other Income", which is
+# pl_bucket folds dividend and interest income into "Other income", which is
 # right for the face of the P&L and useless for Return on Investment. These read
 # the account's own subtype instead, so a client whose chart distinguishes them
 # gets the ratio and one whose chart does not gets a gap.
@@ -282,29 +282,29 @@ def components_from(pl: dict, bs: dict) -> Components:
     sheet it annotates cannot disagree."""
     b, p = bucket_amounts(pl, bs)
     return Components(
-        share_capital=b.get("Share Capital", 0),
-        reserves=b.get("Reserves & Surplus", 0),
-        long_term_borrowings=b.get("Long-term Borrowings", 0),
-        short_term_borrowings=b.get("Short-term Borrowings", 0),
-        deferred_tax_liability=b.get("Deferred Tax Liability", 0),
-        trade_payables=b.get("Trade Payables", 0),
-        other_current_liabilities=b.get("Other Current Liabilities", 0),
+        share_capital=b.get("Share capital", 0),
+        reserves=b.get("Reserves and surplus", 0),
+        long_term_borrowings=b.get("Long-term borrowings", 0),
+        short_term_borrowings=b.get("Short-term borrowings", 0),
+        deferred_tax_liability=b.get("Deferred tax liabilities (Net)", 0),
+        trade_payables=b.get("Trade payables", 0),
+        other_current_liabilities=b.get("Other current liabilities", 0),
         inventories=b.get("Inventories", 0),
-        trade_receivables=b.get("Trade Receivables", 0),
-        cash=b.get("Cash & Cash Equivalents", 0),
-        short_term_loans_advances=b.get("Short-term Loans & Advances", 0),
-        other_current_assets=b.get("Other Current Assets", 0),
-        tangible=b.get("Tangible Fixed Assets", 0),
-        intangible=b.get("Intangible Fixed Assets", 0),
-        long_term_investments=b.get("Long-term Investments", 0),
-        revenue_from_operations=p.get("Revenue from Operations", 0),
-        other_income=p.get("Other Income", 0),
-        cost_of_materials=p.get("Cost of Materials Consumed", 0),
-        employee_benefits=p.get("Employee Benefits Expense", 0),
-        finance_costs=p.get("Finance Costs", 0),
-        depreciation=p.get("Depreciation & Amortisation", 0),
-        other_expenses=p.get("Other Expenses", 0),
-        tax_expense=p.get("Tax Expense", 0),
+        trade_receivables=b.get("Trade receivables", 0),
+        cash=b.get("Cash and cash equivalents", 0),
+        short_term_loans_advances=b.get("Short-term loans and advances", 0),
+        other_current_assets=b.get("Other current assets", 0),
+        tangible=b.get("Property, Plant and Equipment", 0),
+        intangible=b.get("Intangible assets", 0),
+        long_term_investments=b.get("Non-current investments", 0),
+        revenue_from_operations=p.get("Revenue from operations", 0),
+        other_income=p.get("Other income", 0),
+        cost_of_materials=p.get("Cost of materials consumed", 0),
+        employee_benefits=p.get("Employee benefits expense", 0),
+        finance_costs=p.get("Finance costs", 0),
+        depreciation=p.get("Depreciation and amortisation expense", 0),
+        other_expenses=p.get("Other expenses", 0),
+        tax_expense=p.get("Tax expense", 0),
         investment_income=_investment_income(pl),
     )
 
@@ -438,7 +438,7 @@ def build(current: Components, prior: Optional[Components] = None,
     # (e) Inventory turnover = Cost of materials consumed / Average inventory
     inv_avg, inv_basis = _avg(current.inventories, prior.inventories if prior else None)
     add("inventory_turnover", "(e)", "Inventory turnover ratio", UNIT_TIMES,
-        Component("Cost of Materials Consumed", current.cost_of_materials),
+        Component("Cost of materials consumed", current.cost_of_materials),
         Component(f"Inventory — {inv_basis}", inv_avg),
         prior_of(lambda c, _: ratio_bps(c.cost_of_materials, c.inventories)))
 
@@ -466,7 +466,7 @@ def build(current: Components, prior: Optional[Components] = None,
 
     # (h) Net capital turnover = Revenue from operations / Working capital
     add("net_capital_turnover", "(h)", "Net capital turnover ratio", UNIT_TIMES,
-        Component("Revenue from Operations", current.revenue_from_operations),
+        Component("Revenue from operations", current.revenue_from_operations),
         Component("Working Capital (current assets less current liabilities)",
                   current.working_capital),
         prior_of(lambda c, _: ratio_bps(c.revenue_from_operations, c.working_capital)))
@@ -474,7 +474,7 @@ def build(current: Components, prior: Optional[Components] = None,
     # (i) Net profit ratio = Profit after tax / Revenue from operations
     add("net_profit_ratio", "(i)", "Net profit ratio", UNIT_PERCENT,
         Component("Profit after tax", current.profit_after_tax),
-        Component("Revenue from Operations", current.revenue_from_operations),
+        Component("Revenue from operations", current.revenue_from_operations),
         prior_of(lambda c, _: ratio_bps(c.profit_after_tax, c.revenue_from_operations)))
 
     # (j) Return on Capital employed = EBIT / Capital employed

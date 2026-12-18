@@ -206,6 +206,6 @@ def test_the_seeded_account_carries_the_subtype_the_classifier_reads(db):
     """)
     from domain.reporting.schedule_iii import pl_bucket
     for sub in rows:
-        assert pl_bucket("Expense", sub) == "Cost of Materials Consumed", (
+        assert pl_bucket("Expense", sub) == "Cost of materials consumed", (
             f"a customs duty with subtype {sub!r} presents below the gross "
             "margin, where Schedule III puts the cost of materials above it")

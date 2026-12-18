@@ -9,32 +9,32 @@ from domain.reporting.schedule_iii import bs_bucket, pl_bucket, build_schedule_i
 
 # ── Classification (Schedule III, Part I — Balance Sheet) ─────────────────────
 def test_bs_bucket_equity_split():
-    assert bs_bucket("Equity", "Share Capital") == "Share Capital"
-    assert bs_bucket("Equity", "Equity Share Capital") == "Share Capital"
-    assert bs_bucket("Equity", "Reserves & Surplus") == "Reserves & Surplus"
-    assert bs_bucket("Equity", None) == "Reserves & Surplus"
+    assert bs_bucket("Equity", "Share capital") == "Share capital"
+    assert bs_bucket("Equity", "Equity Share Capital") == "Share capital"
+    assert bs_bucket("Equity", "Reserves and surplus") == "Reserves and surplus"
+    assert bs_bucket("Equity", None) == "Reserves and surplus"
 
 
 def test_bs_bucket_liabilities():
-    assert bs_bucket("Liability", "Long-term Borrowings") == "Long-term Borrowings"
-    assert bs_bucket("Liability", "Term Loan from Bank") == "Long-term Borrowings"
-    assert bs_bucket("Liability", "Deferred Tax Liability") == "Deferred Tax Liability"
-    assert bs_bucket("Liability", "Trade Payables") == "Trade Payables"
-    assert bs_bucket("Liability", "Sundry Creditors") == "Trade Payables"
-    assert bs_bucket("Liability", "Bank Overdraft") == "Short-term Borrowings"
-    assert bs_bucket("Liability", "GST Payable") == "Other Current Liabilities"
+    assert bs_bucket("Liability", "Long-term borrowings") == "Long-term borrowings"
+    assert bs_bucket("Liability", "Term Loan from Bank") == "Long-term borrowings"
+    assert bs_bucket("Liability", "Deferred tax liabilities (Net)") == "Deferred tax liabilities (Net)"
+    assert bs_bucket("Liability", "Trade payables") == "Trade payables"
+    assert bs_bucket("Liability", "Sundry Creditors") == "Trade payables"
+    assert bs_bucket("Liability", "Bank Overdraft") == "Short-term borrowings"
+    assert bs_bucket("Liability", "GST Payable") == "Other current liabilities"
 
 
 def test_bs_bucket_assets():
-    assert bs_bucket("Asset", "Plant & Machinery") == "Tangible Fixed Assets"
-    assert bs_bucket("Asset", "Goodwill") == "Intangible Fixed Assets"
-    assert bs_bucket("Asset", "Long Term Investment") == "Long-term Investments"
+    assert bs_bucket("Asset", "Plant & Machinery") == "Property, Plant and Equipment"
+    assert bs_bucket("Asset", "Goodwill") == "Intangible assets"
+    assert bs_bucket("Asset", "Long Term Investment") == "Non-current investments"
     assert bs_bucket("Asset", "Inventory / Stock") == "Inventories"
-    assert bs_bucket("Asset", "Trade Receivables") == "Trade Receivables"
-    assert bs_bucket("Asset", "Sundry Debtors") == "Trade Receivables"
-    assert bs_bucket("Asset", "Bank Account") == "Cash & Cash Equivalents"
-    assert bs_bucket("Asset", "Advance to Suppliers") == "Short-term Loans & Advances"
-    assert bs_bucket("Asset", "Prepaid Expenses") == "Other Current Assets"
+    assert bs_bucket("Asset", "Trade receivables") == "Trade receivables"
+    assert bs_bucket("Asset", "Sundry Debtors") == "Trade receivables"
+    assert bs_bucket("Asset", "Bank Account") == "Cash and cash equivalents"
+    assert bs_bucket("Asset", "Advance to Suppliers") == "Short-term loans and advances"
+    assert bs_bucket("Asset", "Prepaid Expenses") == "Other current assets"
 
 
 def test_bs_bucket_non_bs_returns_none():
@@ -44,14 +44,14 @@ def test_bs_bucket_non_bs_returns_none():
 
 # ── Classification (Schedule III, Part II — Statement of P&L) ─────────────────
 def test_pl_bucket_revenue_and_expense():
-    assert pl_bucket("Revenue", "Sales of Services") == "Revenue from Operations"
-    assert pl_bucket("Revenue", "Interest Income") == "Other Income"
-    assert pl_bucket("Expense", "Raw Material Purchase") == "Cost of Materials Consumed"
-    assert pl_bucket("Expense", "Employee Salaries") == "Employee Benefits Expense"
-    assert pl_bucket("Expense", "Bank Charges") == "Finance Costs"
-    assert pl_bucket("Expense", "Depreciation") == "Depreciation & Amortisation"
-    assert pl_bucket("Expense", "Income Tax") == "Tax Expense"
-    assert pl_bucket("Expense", "Office Rent") == "Other Expenses"
+    assert pl_bucket("Revenue", "Sales of Services") == "Revenue from operations"
+    assert pl_bucket("Revenue", "Interest Income") == "Other income"
+    assert pl_bucket("Expense", "Raw Material Purchase") == "Cost of materials consumed"
+    assert pl_bucket("Expense", "Employee Salaries") == "Employee benefits expense"
+    assert pl_bucket("Expense", "Bank Charges") == "Finance costs"
+    assert pl_bucket("Expense", "Depreciation") == "Depreciation and amortisation expense"
+    assert pl_bucket("Expense", "Income Tax") == "Tax expense"
+    assert pl_bucket("Expense", "Office Rent") == "Other expenses"
     assert pl_bucket("Asset", "Cash") is None
 
 
@@ -115,21 +115,21 @@ def test_build_schedule_iii_caption_amounts():
         for ln in sec["lines"]:
             caps[ln["label"]] = ln["paise"]
     assert caps["Fixed Assets — Tangible"] == 5_00_000_00
-    assert caps["Trade Receivables"] == 3_00_000_00
-    assert caps["Cash & Cash Equivalents"] == 2_00_000_00
-    assert caps["Trade Payables"] == 2_50_000_00
-    assert caps["Share Capital"] == 4_00_000_00
-    assert caps["Reserves & Surplus"] == 3_50_000_00
+    assert caps["Trade receivables"] == 3_00_000_00
+    assert caps["Cash and cash equivalents"] == 2_00_000_00
+    assert caps["Trade payables"] == 2_50_000_00
+    assert caps["Share capital"] == 4_00_000_00
+    assert caps["Reserves and surplus"] == 3_50_000_00
 
     # P&L captions
     pcaps = {}
     for sec in out["profit_and_loss"]["revenue"] + out["profit_and_loss"]["expenses"]:
         for ln in sec["lines"]:
             pcaps[ln["label"]] = ln["paise"]
-    assert pcaps["Revenue from Operations"] == 10_00_000_00
-    assert pcaps["Other Income"] == 50_000_00
-    assert pcaps["Cost of Materials Consumed"] == 4_00_000_00
-    assert pcaps["Employee Benefits Expense"] == 2_00_000_00
+    assert pcaps["Revenue from operations"] == 10_00_000_00
+    assert pcaps["Other income"] == 50_000_00
+    assert pcaps["Cost of materials consumed"] == 4_00_000_00
+    assert pcaps["Employee benefits expense"] == 2_00_000_00
 
 
 def test_build_schedule_iii_loss_is_negative():
@@ -155,7 +155,7 @@ def test_build_schedule_iii_includes_cost_of_sales():
     # _pl() fixture above instead put COGS-like lines directly inside
     # "operating_expenses", which is NOT the real engine's shape and let
     # build_schedule_iii() silently never read "cost_of_sales" at all. That
-    # dropped COGS from both "Cost of Materials Consumed" and the Total
+    # dropped COGS from both "Cost of materials consumed" and the Total
     # Expenses / Profit figures on every real Schedule III P&L — caught by
     # comparing the reported P&L against real ledger data (task, 2026-07-24).
     pl = {
@@ -179,12 +179,12 @@ def test_build_schedule_iii_includes_cost_of_sales():
     # Cost of Goods Sold and the near-zero Purchases balance both bucket into
     # the same statutory caption — Schedule III has one "Cost of Materials
     # Consumed" line, not a separate one per underlying GL account.
-    assert caps["Cost of Materials Consumed"] == 6_00_000_00 + 1_00
+    assert caps["Cost of materials consumed"] == 6_00_000_00 + 1_00
 
     # Total Expenses (II) and Profit must reconcile against Total Revenue (I)
     # exactly as displayed — this is the actual bug symptom: a CA reading the
     # statement could add up Revenue minus the shown Expenses lines and get a
     # different number than "Profit for the Period".
-    assert pl_out["total_expenses_paise"] == caps["Cost of Materials Consumed"] + 1_00_000_00
+    assert pl_out["total_expenses_paise"] == caps["Cost of materials consumed"] + 1_00_000_00
     assert pl_out["total_revenue_paise"] - pl_out["total_expenses_paise"] == pl_out["profit_before_tax_paise"]
     assert pl_out["profit_before_tax_paise"] == 2_99_999_00

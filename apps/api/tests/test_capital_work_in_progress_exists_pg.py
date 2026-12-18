@@ -233,7 +233,7 @@ def test_the_seeded_subtype_is_the_one_the_classifier_reads(db):
     'Fixed Asset' here would fold the balance into Tangible Fixed Assets and
     undo the presentation this whole migration exists for."""
     from domain.reporting.schedule_iii import bs_bucket
-    assert bs_bucket("Asset", "Capital Work-in-Progress") == "Capital Work-in-Progress"
+    assert bs_bucket("Asset", "Capital Work-in-Progress") == "Capital work-in-progress"
 
 
 # ── the guards ──────────────────────────────────────────────────────────────

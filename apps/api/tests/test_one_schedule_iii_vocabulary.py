@@ -40,7 +40,7 @@ from domain.reporting.schedule_iii import (
 # can produce. Deliberately broad — the point is to drive the functions over
 # their whole range, not to assert one answer.
 SUBTYPES = [
-    "Share Capital", "Capital Account", "Reserves", "Retained Earnings",
+    "Share capital", "Capital Account", "Reserves", "Retained Earnings",
     "Deferred Tax", "Trade Payable", "Payable", "Creditor", "GST Payable",
     "TDS Payable", "Short Term Loan", "Overdraft", "CC Limit", "Term Loan",
     "Long Term Loan", "Debenture", "Intangible Asset", "Goodwill", "Software",
@@ -49,11 +49,11 @@ SUBTYPES = [
     # Migration 397's seeded subtype, plus the three spellings a CA might type.
     # "Capital Work in Progress - Plant" is the one that matters: it contains
     # "plant", so it must reach the CWIP branch BEFORE the tangible test.
-    "Capital Work-in-Progress", "CWIP", "Capital Work in Progress - Plant",
+    "Capital work-in-progress", "CWIP", "Capital Work in Progress - Plant",
     "Under Construction",
     "Long Term Investment", "Investment", "Inventory", "Stock",
     "Trade Receivable", "Debtor", "Receivable", "Cash", "Bank", "Advance",
-    "Other Income", "Interest Income", "Dividend", "Sales", "Raw Material",
+    "Other income", "Interest Income", "Dividend", "Sales", "Raw Material",
     "Cost of Goods", "Purchase", "Employee", "Salary", "Wages", "Staff",
     "Finance", "Interest Expense", "Bank Charge", "Depreciation",
     "Amortisation", "Income Tax", "Deferred Tax", "Sundry", "Widget", None, "",
@@ -136,21 +136,21 @@ def test_cost_of_materials_is_an_expense_not_an_asset():
 # ── The CA's mapping is read, and only where it makes sense ──────────────────
 
 def test_an_explicit_mapping_outranks_the_subtype_scan():
-    caption, basis = classify("Asset", "Widget Deposits", "Long-term Investments")
-    assert (caption, basis) == ("Long-term Investments", "mapping")
+    caption, basis = classify("Asset", "Widget Deposits", "Non-current investments")
+    assert (caption, basis) == ("Non-current investments", "mapping")
 
 
 def test_without_a_mapping_the_subtype_still_decides():
-    assert classify("Asset", "Trade Receivables") == ("Trade Receivables", "subtype")
+    assert classify("Asset", "Trade receivables") == ("Trade receivables", "subtype")
 
 
 def test_a_mapping_for_the_other_statement_is_ignored():
     """An "Inventories" mapping on a Revenue account is a mistake in the data,
     not an instruction — honouring it would put turnover on the balance sheet."""
     assert classify("Revenue", "Sales", "Inventories") == \
-        ("Revenue from Operations", "subtype")
-    assert classify("Asset", "Bank", "Finance Costs") == \
-        ("Cash & Cash Equivalents", "subtype")
+        ("Revenue from operations", "subtype")
+    assert classify("Asset", "Bank", "Finance costs") == \
+        ("Cash and cash equivalents", "subtype")
 
 
 def test_a_mapping_that_is_not_a_caption_is_ignored():
@@ -158,17 +158,17 @@ def test_a_mapping_that_is_not_a_caption_is_ignored():
     it. An unknown string would otherwise travel into the year-end translation
     and land wherever that table's fallback points."""
     assert classify("Asset", "Deposits", "Not A Caption") == \
-        ("Other Current Assets", "residual")
-    assert classify("Asset", "Trade Receivables", "") == \
-        ("Trade Receivables", "subtype")
+        ("Other current assets", "residual")
+    assert classify("Asset", "Trade receivables", "") == \
+        ("Trade receivables", "subtype")
 
 
 # ── The basis is the half that makes the mapping screen mean something ───────
 
 def test_an_unmatched_account_says_it_landed_there_by_default():
-    assert classify("Asset", "Widget Deposits") == ("Other Current Assets", "residual")
-    assert classify("Liability", "Widget Accrual") == ("Other Current Liabilities", "residual")
-    assert classify("Expense", "Sundry") == ("Other Expenses", "residual")
+    assert classify("Asset", "Widget Deposits") == ("Other current assets", "residual")
+    assert classify("Liability", "Widget Accrual") == ("Other current liabilities", "residual")
+    assert classify("Expense", "Sundry") == ("Other expenses", "residual")
 
 
 def test_ordinary_revenue_and_reserves_are_not_reported_as_gaps():

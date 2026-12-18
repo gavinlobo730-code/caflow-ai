@@ -116,8 +116,8 @@ test("Proprietorship gets its own heading and capital-line label", () => {
   assert.deepEqual(groups[0].lines[0], ["share_capital", "Capital Account"]);
   // The line CODE — which ledger figure fills the row — must be untouched.
   assert.equal(groups[0].lines[0][0], "share_capital");
-  // Everything else in the group (Reserves and Surplus) is unchanged.
-  assert.deepEqual(groups[0].lines[1], ["reserves_and_surplus", "Reserves and Surplus"]);
+  // Everything else in the group (Reserves and surplus, Schedule III's own wording since POST-A-595) is unchanged.
+  assert.deepEqual(groups[0].lines[1], ["reserves_and_surplus", "Reserves and surplus"]);
   // The other groups (Non-Current/Current Liabilities) pass through untouched.
   assert.equal(groups[1].label, "Non-Current Liabilities");
   assert.equal(groups[2].label, "Current Liabilities");
@@ -136,7 +136,7 @@ test("Private Limited keeps the original corporate captions", () => {
   const fn = buildEquityLiabilityGroupsFor();
   const groups = fn("Private Limited") as { label: string; lines: [string, string][] }[];
   assert.equal(groups[0].label, "Shareholders' Funds");
-  assert.deepEqual(groups[0].lines[0], ["share_capital", "Share Capital"]);
+  assert.deepEqual(groups[0].lines[0], ["share_capital", "Share capital"]);
 });
 
 test("an entity type outside the three named ones also falls back to the corporate captions", () => {

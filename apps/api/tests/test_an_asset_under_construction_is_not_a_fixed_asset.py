@@ -387,15 +387,15 @@ def test_the_caption_reaches_the_year_end_line_that_was_always_declared():
     """`capital_wip` has been in BS_ASSET_LINES since that module was written
     and nothing could reach it: no caption resolved there, so the year-end
     balance sheet carried a structurally nil CWIP line for every client."""
-    assert CAPTION_TO_SCHEDULE_LINE["Capital Work-in-Progress"] == "capital_wip"
+    assert CAPTION_TO_SCHEDULE_LINE["Capital work-in-progress"] == "capital_wip"
 
 
 @pytest.mark.parametrize("subtype", [
-    "Capital Work-in-Progress", "CWIP", "Capital Work in Progress",
+    "Capital work-in-progress", "CWIP", "Capital Work in Progress",
     "Under Construction",
 ])
 def test_the_subtype_lands_on_its_own_caption(subtype):
-    assert bs_bucket("Asset", subtype) == "Capital Work-in-Progress"
+    assert bs_bucket("Asset", subtype) == "Capital work-in-progress"
 
 
 def test_a_cwip_subtype_naming_plant_does_NOT_become_a_tangible_fixed_asset():
@@ -403,7 +403,7 @@ def test_a_cwip_subtype_naming_plant_does_NOT_become_a_tangible_fixed_asset():
     - Plant" contains "plant", and the tangible branch would claim it — showing
     an asset under construction as one in use, which is FA-11a."""
     assert bs_bucket("Asset", "Capital Work in Progress - Plant") == \
-        "Capital Work-in-Progress"
+        "Capital work-in-progress"
 
 
 def test_the_caveat_says_why_it_is_not_depreciated():

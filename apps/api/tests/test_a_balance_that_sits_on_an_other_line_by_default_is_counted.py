@@ -71,18 +71,18 @@ def test_only_a_line_nobody_decided_is_counted_and_the_money_is_what_sits_there(
     assert got["accounts"] == 3                                   # the deposit, the creditors, the widget costs
     assert got["absolute_paise"] == 5_00_000 + 3_00_000 + 40_000
     assert got["by_caption"] == {
-        "Other Current Assets": {"accounts": 1, "absolute_paise": 5_00_000},
-        "Other Current Liabilities": {"accounts": 1, "absolute_paise": 3_00_000},
-        "Other Expenses": {"accounts": 1, "absolute_paise": 40_000},
+        "Other current assets": {"accounts": 1, "absolute_paise": 5_00_000},
+        "Other current liabilities": {"accounts": 1, "absolute_paise": 3_00_000},
+        "Other expenses": {"accounts": 1, "absolute_paise": 40_000},
     }
     assert got["unjudged_lines"] == 0
 
 
 def test_mapping_the_account_takes_it_out_of_the_count():
-    pl, bs = _statements(mapping="Long-term Investments")
+    pl, bs = _statements(mapping="Non-current investments")
     got = residual_balances(pl, bs)
     assert got["accounts"] == 2
-    assert "Other Current Assets" not in got["by_caption"]
+    assert "Other current assets" not in got["by_caption"]
 
 
 def test_a_debit_and_a_credit_balance_on_the_same_line_do_not_cancel():
@@ -105,7 +105,7 @@ def test_an_account_with_no_balance_is_not_a_line_and_is_not_counted():
 
 def test_a_line_with_no_basis_is_counted_as_unjudged_and_never_as_residual_or_decided():
     pl = {"revenue": {"lines": []}, "operating_expenses": {"lines": [{"account_name": "x", "amount_paise": 9_00}]}}
-    bs = {"assets": [{"lines": [{"balance_paise": 1_000, "schedule_iii_caption": "Other Current Assets"}]}],
+    bs = {"assets": [{"lines": [{"balance_paise": 1_000, "schedule_iii_caption": "Other current assets"}]}],
           "liabilities": [], "equity": []}
     got = residual_balances(pl, bs)
     assert got == {"accounts": 0, "absolute_paise": 0, "by_caption": {}, "unjudged_lines": 2}
