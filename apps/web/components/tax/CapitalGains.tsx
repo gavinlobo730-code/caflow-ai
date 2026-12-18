@@ -150,6 +150,8 @@ const BLANK_REG = {
   // reads them as NOT RECORDED, takes the answer that cannot under-tax, and
   // names the gap. Neither is a "no".
   listed: "" as "" | "listed" | "unlisted",
+  // POST-A-741 (migration 851): the register keeps whether a bond is a notified zero coupon bond, the same three states.
+  zero_coupon: "" as "" | "yes" | "no",
   fmv_31_01_2018_rs: "",
   purchase_date: "",
   sale_date: "",
@@ -465,6 +467,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         // The preview must be computed on exactly what will be SAVED, or the
         // classification the CA approves is not the one persisted.
         is_listed_security: listedFromChoice(regForm.listed),
+        is_zero_coupon_bond: regForm.zero_coupon === "" ? null : regForm.zero_coupon === "yes",
         fmv_31_01_2018_paise: regForm.fmv_31_01_2018_rs.trim()
           ? paiseFromRupeeInput(regForm.fmv_31_01_2018_rs)
           : null,
@@ -473,7 +476,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     return () => clearTimeout(timer);
   }, [showModal, regForm.asset_type, regForm.purchase_date, regForm.sale_date,
       regForm.assessee_type, regForm.purchase_cost_rs, regForm.sale_value_rs,
-      regForm.improvement_cost_rs, regForm.listed, regForm.fmv_31_01_2018_rs]);
+      regForm.improvement_cost_rs, regForm.listed, regForm.zero_coupon, regForm.fmv_31_01_2018_rs]);
 
   async function handleSaveRecord() {
     if (!selectedClientId) return;
@@ -497,6 +500,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         // register stores as NOT RECORDED and the engine reports as a gap —
         // never as a "no".
         is_listed_security: listedFromChoice(regForm.listed),
+        is_zero_coupon_bond: regForm.zero_coupon === "" ? null : regForm.zero_coupon === "yes",
         fmv_31_01_2018_paise: regForm.fmv_31_01_2018_rs.trim()
           ? paiseFromRupeeInput(regForm.fmv_31_01_2018_rs)
           : null,
@@ -1296,6 +1300,23 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         Section 2(42A), proviso — a listed security (other than a unit) is
                         long-term after 12 months, everything else after 24. &quot;Bonds&quot; above
                         cannot say which this is.
+                      </p>
+                    </div>
+                  )}
+                  {zeroCouponIsAsked(regForm.asset_type) && (
+                    <div>
+                      <label className="text-xs font-medium text-ps-body block mb-1">A notified zero coupon bond?</label>
+                      <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                              aria-label="Register notified zero coupon bond"
+                              value={regForm.zero_coupon}
+                              onChange={e => setRegForm(f => ({ ...f, zero_coupon: e.target.value as "" | "yes" | "no" }))}>
+                        <option value="">Not recorded</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                      </select>
+                      <p className="text-2xs text-ps-label mt-1">
+                        Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
+                        or not it is listed, and is kept on the entry.
                       </p>
                     </div>
                   )}

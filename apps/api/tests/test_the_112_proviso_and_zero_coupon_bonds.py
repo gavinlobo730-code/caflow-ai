@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
-from pydantic import ValidationError
 
 from domain.income_tax.capital_gains_engine import compute_capital_gains
 
@@ -81,10 +79,26 @@ def test_a_zero_coupon_bond_sold_before_the_fork_takes_the_cap():
     assert r.tax_liability_paise == 2 * L
 
 
-def test_the_register_refuses_the_fact_it_cannot_store_yet():
-    from routers.income_tax import CreateCapitalGainsRequest
-    base = dict(asset_type="bonds", purchase_date="2018-04-10", sale_date="2024-05-10", purchase_cost_paise=10 * L,
-                sale_value_paise=30 * L, client_id="c1", asset_description="Bond")
-    CreateCapitalGainsRequest(**base)
-    with pytest.raises(ValidationError, match="does not store whether a bond is a notified zero coupon bond"):
-        CreateCapitalGainsRequest(**base, is_zero_coupon_bond=True)
+def test_the_register_stores_the_fact_and_classifies_with_it():
+    """POST-A-741 (migration 851): the register stores whether a bond is a notified zero coupon bond, and the entry is
+    classified with it. It refused the field until 18-12-2026, because it had no column to keep it in.
+
+    An unlisted bond bought 10-01-2023 and sold 10-03-2024 is held fourteen months: short-term as an ordinary bond
+    (thirty-six months for an unlisted one before 23-07-2024), long-term as a notified zero coupon bond (the proviso to
+    s.2(42A) gives it twelve months)."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from core.auth import get_current_user
+    from routers import income_tax as IT
+    app = FastAPI()
+    app.include_router(IT.router)
+    app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test"}
+    c = TestClient(app)
+    base = dict(asset_type="bonds", purchase_date="2023-01-10", sale_date="2024-03-10", purchase_cost_paise=10 * L,
+                sale_value_paise=12 * L, client_id="c1", asset_description="Bond", is_listed_security=False)
+    zero = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": True}).json()
+    plain = c.post("/api/income-tax/capital-gains", json={**base, "is_zero_coupon_bond": False}).json()
+    unrecorded = c.post("/api/income-tax/capital-gains", json=base).json()
+    assert zero["success"] and zero["data"]["is_zero_coupon_bond"] is True and zero["data"]["gain_type"] == "LTCG"
+    assert plain["data"]["is_zero_coupon_bond"] is False and plain["data"]["gain_type"] == "STCG"
+    assert unrecorded["data"]["is_zero_coupon_bond"] is None and unrecorded["data"]["gain_type"] == "STCG"
