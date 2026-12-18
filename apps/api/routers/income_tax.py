@@ -742,6 +742,13 @@ def tax_audit_applicability(
     declares_presumptive: Optional[bool] = Query(
         None, description="Whether profits are declared on the presumptive basis (s.44AD(1)/s.44ADA(1); from FY 2026-27 "
                           "s.58(2)/s.61(2) of the 2025 Act). Omit when not known: the answer then says what it would change"),
+    presumptive_regime: Optional[Literal["44AD", "44ADA", "44AE", "44BB", "44BBB"]] = Query(
+        None, description="The presumptive regime the person is under, by the 1961 Act's section (POST-A-611)"),
+    claims_lower: Optional[bool] = Query(None, description="Whether profits are claimed below the deemed figure"),
+    income_exceeds_exemption: Optional[bool] = Query(
+        None, description="Whether total income exceeds the maximum amount not chargeable to tax"),
+    opted_out_within_five_years: Optional[bool] = Query(
+        None, description="Whether s.44AD(4) (s.58(7) of the 2025 Act) applies: the scheme left within five years"),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """Whether §44AB requires a tax audit, on the facts stated.
@@ -773,6 +780,10 @@ def tax_audit_applicability(
             total_payments_paise=total_payments_paise,
             is_company=is_company,
             declares_presumptive=declares_presumptive,
+            presumptive_regime=presumptive_regime,
+            claims_lower=claims_lower,
+            income_exceeds_exemption=income_exceeds_exemption,
+            opted_out_within_five_years=opted_out_within_five_years,
         )
     except ValueError as e:
         return api_response(False, None, str(e))

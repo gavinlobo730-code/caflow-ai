@@ -232,6 +232,145 @@ def _rupees(paise: int) -> str:
     return rupee_whole_text(paise)
 
 
+#: The presumptive regimes the audit section reaches when profits are claimed below the deemed figure, by the 1961 Act's section
+#: (the 2025 Act's place in brackets): 44AD (s.58(2) Table Sl. 1), 44ADA (Sl. 3), 44AE (Sl. 2), 44BB (s.61(2) Table Sl. 5), 44BBB
+#: (Sl. 4). Read 18-12-2026 (IST) from the stored texts (POST-A-611).
+PRESUMPTIVE_REGIMES = ("44AD", "44ADA", "44AE", "44BB", "44BBB")
+_ACT_2025_FROM_FY = "2026-27"
+
+#: The one point the 2025 Act's text leaves open here, shown and not decided.
+GOODS_CARRIAGE_OPEN = (
+    "For a goods carriage business under section 58(2) Table Sl. No. 2 of the Income-tax Act 2025, the text pulls two ways: "
+    "section 58(3) requires an assessee in column C of that Table who claims lower profits and whose total income exceeds the "
+    "maximum amount not chargeable to tax to \"get the accounts audited ... as required under section 63\", while section 58(10) "
+    "says \"The provisions of sections 62 and 63 shall not apply in so far as they relate to the business referred to in "
+    "sub-section (2)(Table: Sl. No. 2)\". Which governs is not settled by the text, so whether this limb requires an audit is "
+    "not decided here: it is the CA's.")
+
+
+@dataclass(frozen=True)
+class PresumptiveLimb:
+    """The audit section's presumptive-income limb for one regime: `required` True, False, or None where a fact is not stated or
+    the text leaves the point open (`open_point`); `missing` names the facts not stated."""
+    clause: str
+    required: Optional[bool]
+    basis: str
+    missing: tuple[str, ...] = ()
+    open_point: Optional[str] = None
+
+
+def presumptive_limb(*, financial_year: str, regime: str, claims_lower: Optional[bool] = None,
+                     income_exceeds_exemption: Optional[bool] = None,
+                     opted_out_within_five_years: Optional[bool] = None) -> PresumptiveLimb:
+    """Whether the audit section reaches a person under a presumptive regime who does not declare the deemed figure (POST-A-611).
+
+    1961 Act (FY 2025-26 and earlier), s.44AB: (c) a business deemed under s.44AE, s.44BB or s.44BBB that "has claimed his income
+    to be lower than the profits or gains so deemed"; (d) a profession deemed under s.44ADA that claimed lower "and his income
+    exceeds the maximum amount which is not chargeable to income-tax"; (e) a business where "the provisions of sub-section (4)
+    of section 44AD are applicable in his case" (the scheme left within five years) and the income exceeds that amount.
+    2025 Act (FY 2026-27 on): s.58(3) for s.58(2)'s Table (claimed lower and total income above the exemption), s.58(8) for the
+    scheme left within five years (s.58(7)) with income above the exemption, and s.63(1) Table Sl. No. 2 for s.61(2) Table Sl. Nos.
+    4 and 5 (claimed lower, with no income condition); the goods carriage row is open (GOODS_CARRIAGE_OPEN).
+
+    `claims_lower` is whether profits are claimed below the deemed figure; `income_exceeds_exemption` whether total income exceeds
+    the maximum amount not chargeable to tax; `opted_out_within_five_years` whether s.44AD(4) (s.58(7)) applies. Each is the CA's
+    statement: the product holds none of them."""
+    r = (regime or "").strip().upper()
+    if r not in PRESUMPTIVE_REGIMES:
+        raise ValueError(f"regime must be one of {PRESUMPTIVE_REGIMES}; got {regime!r}.")
+    new_act = str(financial_year) >= _ACT_2025_FROM_FY
+    facts = dict(claims_lower=claims_lower, income_exceeds_exemption=income_exceeds_exemption,
+                 opted_out_within_five_years=opted_out_within_five_years)
+    return _limb_2025(r, **facts) if new_act else _limb_1961(r, **facts)
+
+
+def _not_stated(new_act: bool, **facts) -> tuple[str, ...]:
+    """The facts a limb needs that were not stated, in words."""
+    names = {"claims_lower": "whether profits are claimed below the deemed figure",
+             "income_exceeds_exemption": "whether total income exceeds the maximum amount not chargeable to tax",
+             "opted_out_within_five_years": ("whether the scheme was left within five years (s.58(7))" if new_act
+                                             else "whether s.44AD(4) applies (the scheme left within five years)")}
+    return tuple(names[k] for k, v in facts.items() if v is None)
+
+
+def _limb_1961(r: str, *, claims_lower, income_exceeds_exemption, opted_out_within_five_years) -> PresumptiveLimb:
+    """s.44AB(c), (d) and (e) of the 1961 Act."""
+    if r in ("44AE", "44BB", "44BBB"):
+        missing = _not_stated(False, claims_lower=claims_lower)
+        if missing:
+            return PresumptiveLimb("44AB(c)", None, f"§44AB(c) reaches a business deemed under §{r} that claims lower profits.", missing)
+        return PresumptiveLimb("44AB(c)", bool(claims_lower),
+                               f"§44AB(c): profits are {'claimed lower than' if claims_lower else 'not claimed below'} the figure "
+                               f"§{r} deems" + (", so the accounts are required to be audited." if claims_lower else "."))
+    if r == "44ADA":
+        if claims_lower is False or income_exceeds_exemption is False:
+            return PresumptiveLimb("44AB(d)", False, "§44AB(d) needs both lower profits claimed under §44ADA and income above the "
+                                                     "maximum amount not chargeable to tax; one of them is stated as not so.")
+        missing = _not_stated(False, claims_lower=claims_lower, income_exceeds_exemption=income_exceeds_exemption)
+        if missing:
+            return PresumptiveLimb("44AB(d)", None, "§44AB(d) reaches a profession deemed under §44ADA that claims lower profits "
+                                                    "with income above the maximum amount not chargeable to tax.", missing)
+        return PresumptiveLimb("44AB(d)", True, "§44AB(d): lower profits are claimed under §44ADA and income exceeds the maximum "
+                                                "amount not chargeable to tax, so the accounts are required to be audited.")
+    if opted_out_within_five_years is False or income_exceeds_exemption is False:
+        return PresumptiveLimb("44AB(e)", False, "§44AB(e) needs §44AD(4) to apply and income above the maximum amount not "
+                                                 "chargeable to tax; one of them is stated as not so.")
+    missing = _not_stated(False, opted_out_within_five_years=opted_out_within_five_years,
+                          income_exceeds_exemption=income_exceeds_exemption)
+    if missing:
+        return PresumptiveLimb("44AB(e)", None, "§44AB(e) reaches a business to which §44AD(4) applies, with income above the "
+                                                "maximum amount not chargeable to tax.", missing)
+    return PresumptiveLimb("44AB(e)", True, "§44AB(e): §44AD(4) applies and income exceeds the maximum amount not chargeable to "
+                                            "tax, so the accounts are required to be audited.")
+
+
+def _both(a: Optional[bool], b: Optional[bool]) -> Optional[bool]:
+    """Both facts true (True), either stated false (False), otherwise not known (None)."""
+    if a is False or b is False:
+        return False
+    return None if (a is None or b is None) else True
+
+
+def _limb_2025(r: str, *, claims_lower, income_exceeds_exemption, opted_out_within_five_years) -> PresumptiveLimb:
+    """ss.58(3), 58(8) and 63(1) Table Sl. No. 2 of the Income-tax Act 2025."""
+    if r in ("44BB", "44BBB"):
+        row = "Sl. No. 5" if r == "44BB" else "Sl. No. 4"
+        missing = _not_stated(True, claims_lower=claims_lower)
+        if missing:
+            return PresumptiveLimb("63(1) Table Sl. No. 2", None, f"Section 63(1) Table Sl. No. 2 reaches a business under section "
+                                                                  f"61(2) Table {row} that claims lower profits.", missing)
+        return PresumptiveLimb("63(1) Table Sl. No. 2", bool(claims_lower),
+                               f"Section 63(1) Table Sl. No. 2: profits under section 61(2) Table {row} are "
+                               f"{'claimed lower than' if claims_lower else 'not claimed below'} the deemed figure"
+                               + (", so the accounts are required to be audited." if claims_lower else "."))
+    row = {"44AD": "Sl. No. 1", "44AE": "Sl. No. 2", "44ADA": "Sl. No. 3"}[r]
+    lower_and_above = _both(claims_lower, income_exceeds_exemption)
+    opted = _both(opted_out_within_five_years, income_exceeds_exemption) if r == "44AD" else False
+    if r == "44AE" and lower_and_above:
+        return PresumptiveLimb("58(3)", None, "Section 58(3) and section 58(10) of the Income-tax Act 2025 disagree for a goods "
+                                              "carriage business.", (), GOODS_CARRIAGE_OPEN)
+    if lower_and_above or opted:
+        which = "58(3)" if lower_and_above else "58(8)"
+        return PresumptiveLimb(which, True, f"Section {which} of the Income-tax Act 2025 requires the accounts of a business under "
+                                            f"section 58(2) Table {row} to be audited under section 63: "
+                                            + ("lower profits are claimed and total income exceeds the maximum amount not "
+                                               "chargeable to tax." if lower_and_above else
+                                               "the scheme was left within five years (section 58(7)) and total income exceeds the "
+                                               "maximum amount not chargeable to tax."))
+    if lower_and_above is False and opted is False:
+        return PresumptiveLimb("58(3)", False, f"Section 58(3) needs lower profits claimed under section 58(2) Table {row} and total "
+                                               "income above the maximum amount not chargeable to tax"
+                                               + (", and section 58(8) the scheme left within five years with such income"
+                                                  if r == "44AD" else "")
+                                               + "; the facts stated do not meet them.")
+    facts = dict(claims_lower=claims_lower, income_exceeds_exemption=income_exceeds_exemption)
+    if r == "44AD":
+        facts["opted_out_within_five_years"] = opted_out_within_five_years
+    return PresumptiveLimb("58(3)", None, f"Section 58(3) (and, for Sl. No. 1, section 58(8)) of the Income-tax Act 2025 reaches a "
+                                          f"business under section 58(2) Table {row} on facts not all stated.",
+                           _not_stated(True, **facts))
+
+
 def answer(
     *,
     nature: str,
@@ -242,8 +381,13 @@ def answer(
     total_payments_paise: Optional[int] = None,
     is_company: bool = False,
     declares_presumptive: Optional[bool] = None,
+    presumptive_regime: Optional[str] = None,
+    claims_lower: Optional[bool] = None,
+    income_exceeds_exemption: Optional[bool] = None,
+    opted_out_within_five_years: Optional[bool] = None,
 ) -> TaxAuditAnswer:
-    """Decide §44AB(a) or (b) on the facts stated.
+    """Decide §44AB(a) or (b) on the facts stated, and (c), (d) or (e) (the 2025 Act's s.58(3), (8) and s.63(1) Table Sl. No. 2)
+    where `presumptive_regime` names the regime the person is under (`presumptive_limb`, POST-A-611).
 
     `nature` is the ACTIVITY — "business" or "profession" — and is required.
     It is never inferred from `turnover_paise`; inferring it is the defect
@@ -271,6 +415,7 @@ def answer(
     if turnover_paise < 0:
         raise ValueError("turnover_paise cannot be negative")
 
+    _refuse_contradictory_facts(declares_presumptive, claims_lower)
     t = thresholds_for(financial_year)
     caveats: list[str] = _year_caveats(t, financial_year)
 
@@ -387,6 +532,11 @@ def answer(
         )
         form_type = None
 
+    limb = (presumptive_limb(financial_year=t.fy, regime=presumptive_regime, claims_lower=claims_lower,
+                             income_exceeds_exemption=income_exceeds_exemption,
+                             opted_out_within_five_years=opted_out_within_five_years) if presumptive_regime else None)
+    required, clause, basis, form_type, limbs_not_tested = _with_the_presumptive_limb(
+        limb, t.fy, is_company, caveats, required, clause, basis, form_type)
     return TaxAuditAnswer(
         financial_year=t.fy,
         required=required,
@@ -395,9 +545,31 @@ def answer(
         enhanced_limit_applied=enhanced,
         basis=basis,
         caveats=tuple(caveats),
-        limbs_not_tested=LIMBS_NOT_TESTED,
+        limbs_not_tested=limbs_not_tested,
         form_type=form_type,
     )
+
+
+def _refuse_contradictory_facts(declares_presumptive: Optional[bool], claims_lower: Optional[bool]) -> None:
+    if declares_presumptive is True and claims_lower is True:
+        raise ValueError("The facts disagree: profits cannot be both declared at the deemed figure and claimed lower than it.")
+
+
+def _with_the_presumptive_limb(limb: Optional[PresumptiveLimb], fy: str, is_company: bool, caveats: list[str], required: bool, clause: str,
+                               basis: str, form_type: Optional[str]) -> tuple[bool, str, str, Optional[str], tuple[str, ...]]:
+    """Fold the presumptive limb (POST-A-611) into a turnover answer: it requires an audit the turnover limbs did not, its open
+    point leads the caveats, and only its own facts not stated are left untested. With no regime named the turnover answer
+    stands and the three limbs are listed as not tested, as before."""
+    if limb is None:
+        return required, clause, basis, form_type, LIMBS_NOT_TESTED
+    untested = tuple(f"§{limb.clause}: not stated — {m}." for m in limb.missing)
+    if limb.open_point:
+        caveats.insert(0, limb.open_point)
+    if limb.required and not required:
+        return True, limb.clause, limb.basis + f" (FY {fy})", ("3CA-3CD" if is_company else "3CB-3CD"), untested
+    if limb.required is not None:
+        caveats.append(limb.basis)
+    return required, clause, basis, form_type, untested
 
 
 def _year_caveats(t: TaxAuditThresholds, financial_year: Optional[str]) -> list[str]:

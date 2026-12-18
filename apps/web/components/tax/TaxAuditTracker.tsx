@@ -100,6 +100,12 @@ interface AuditFormState {
   nature: "business" | "profession";
   // Whether profits are declared on the presumptive basis: "" is NOT STATED, which the answer then asks about (POST-A-720).
   declaresPresumptive: "" | "yes" | "no";
+  // The presumptive-income limbs of the audit section (POST-A-611): the regime the person is under and three facts, each "" when not
+  // stated, which the answer then names as untested. NOT persisted, for the same reason as the rest.
+  presumptiveRegime: "" | "44AD" | "44ADA" | "44AE" | "44BB" | "44BBB";
+  claimsLower: "" | "yes" | "no";
+  incomeExceeds: "" | "yes" | "no";
+  optedOut: "" | "yes" | "no";
   cashReceiptsRs: string;
   cashPaymentsRs: string;
   totalPaymentsRs: string;
@@ -121,6 +127,7 @@ const BLANK: AuditFormState = {
   // exactly the inference this replaced, moved one step earlier.
   nature: "business",
   declaresPresumptive: "",
+  presumptiveRegime: "", claimsLower: "", incomeExceeds: "", optedOut: "",
   cashReceiptsRs: "",
   cashPaymentsRs: "",
   totalPaymentsRs: "",
@@ -152,6 +159,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       turnoverRs: editAudit.turnover_paise > 0 ? (editAudit.turnover_paise / 100).toFixed(2) : "",
       nature: "business",
       declaresPresumptive: "",
+      presumptiveRegime: "", claimsLower: "", incomeExceeds: "", optedOut: "",
       cashReceiptsRs: "",
       cashPaymentsRs: "",
       totalPaymentsRs: "",
@@ -317,6 +325,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
         total_payments_paise: totalPaymentsPaise ?? undefined,
         is_company: isCompany,
         declares_presumptive: form.declaresPresumptive === "" ? undefined : form.declaresPresumptive === "yes",
+        presumptive_regime: form.presumptiveRegime || undefined,
+        claims_lower: form.claimsLower === "" ? undefined : form.claimsLower === "yes",
+        income_exceeds_exemption: form.incomeExceeds === "" ? undefined : form.incomeExceeds === "yes",
+        opted_out_within_five_years: form.optedOut === "" ? undefined : form.optedOut === "yes",
       }).then(r => {
         if (cancelled) return;
         if (r.success && r.data) { setApplicability(objectWithLists<TaxAuditApplicability>(r.data, "caveats", "limbs_not_tested")); setApplicabilityError(null); }
@@ -328,7 +340,8 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
       });
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [form.turnoverRs, form.nature, form.financialYear, form.declaresPresumptive,
+  }, [form.turnoverRs, form.nature, form.financialYear, form.declaresPresumptive, form.presumptiveRegime, form.claimsLower,
+      form.incomeExceeds, form.optedOut,
       cashReceiptsPaise, cashPaymentsPaise, totalPaymentsPaise, isCompany]);
 
   function upd(patch: Partial<AuditFormState>) { setForm(f => ({ ...f, ...patch })); }
@@ -461,6 +474,41 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               a person who declares this way is outside the tax audit section.
             </p>
           </div>
+          {form.declaresPresumptive !== "yes" && (
+            <div className="space-y-2">
+              {/* §44AB(c), (d) and (e) of the 1961 Act, ss.58(3), 58(8) and 63(1) Table Sl. No. 2 of the 2025 Act: a person under a
+                  presumptive regime who does not declare the deemed figure (POST-A-611). The facts are the CA's; the server decides. */}
+              <label className={lbl} htmlFor="tax-audit-regime">Under a presumptive regime but not declaring its figure?</label>
+              <select id="tax-audit-regime" value={form.presumptiveRegime}
+                onChange={e => upd({ presumptiveRegime: e.target.value as AuditFormState["presumptiveRegime"] })} className={inputCls}>
+                <option value="">No, or not stated</option>
+                <option value="44AD">§44AD (s.58(2) Table Sl. No. 1)</option>
+                <option value="44ADA">§44ADA (s.58(2) Table Sl. No. 3)</option>
+                <option value="44AE">§44AE (s.58(2) Table Sl. No. 2)</option>
+                <option value="44BB">§44BB (s.61(2) Table Sl. No. 5)</option>
+                <option value="44BBB">§44BBB (s.61(2) Table Sl. No. 4)</option>
+              </select>
+              {form.presumptiveRegime && (
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {([
+                    ["claimsLower", "tax-audit-claims-lower", "Profits claimed below the deemed figure?"],
+                    ["incomeExceeds", "tax-audit-income-exceeds", "Total income above the basic exemption limit?"],
+                    ["optedOut", "tax-audit-opted-out", "Scheme left within five years (§44AD(4); s.58(7))?"],
+                  ] as const).filter(([key]) => key !== "optedOut" || form.presumptiveRegime === "44AD").map(([key, id, text]) => (
+                    <div key={key}>
+                      <label className={lbl} htmlFor={id}>{text}</label>
+                      <select id={id} value={form[key]} onChange={e => upd({ [key]: e.target.value as "" | "yes" | "no" })}
+                        className={inputCls}>
+                        <option value="">Not stated</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {form.nature === "profession" && form.declaresPresumptive === "yes" && (
             <div>
               {/* §44ADA's higher receipts limit applies only where cash receipts are within the share the Finance Act 2023's

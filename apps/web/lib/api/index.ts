@@ -5715,6 +5715,11 @@ export const api = {
       is_company?: boolean;
       /** Whether profits are declared on the presumptive basis; omitted means not stated (POST-A-720). */
       declares_presumptive?: boolean;
+      /** The presumptive-income limbs (POST-A-611): the regime and the three facts, each omitted when not stated. */
+      presumptive_regime?: string;
+      claims_lower?: boolean;
+      income_exceeds_exemption?: boolean;
+      opted_out_within_five_years?: boolean;
     }) => {
       const p = new URLSearchParams({
         nature: q.nature,
@@ -5726,6 +5731,10 @@ export const api = {
       if (q.total_payments_paise != null) p.set("total_payments_paise", String(q.total_payments_paise));
       if (q.is_company) p.set("is_company", "true");
       if (q.declares_presumptive != null) p.set("declares_presumptive", String(q.declares_presumptive));
+      if (q.presumptive_regime) p.set("presumptive_regime", q.presumptive_regime);
+      if (q.claims_lower != null) p.set("claims_lower", String(q.claims_lower));
+      if (q.income_exceeds_exemption != null) p.set("income_exceeds_exemption", String(q.income_exceeds_exemption));
+      if (q.opted_out_within_five_years != null) p.set("opted_out_within_five_years", String(q.opted_out_within_five_years));
       return request<ApiResp<TaxAuditApplicability>>(
         `/api/income-tax/tax-audit/applicability?${p.toString()}`);
     },
