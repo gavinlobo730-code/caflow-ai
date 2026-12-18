@@ -158,9 +158,9 @@ export const TZ_MATRIX = [
 // ── Which part of the drive a run drives (`--zone`, `--shard`) ────────────────────────────────────────────────────────────────────
 // The date scenarios run under all three zones of the matrix, which is two thirds of the drive's length and more than a night's allowance
 // on a GitHub runner (the run of 6 November 2026 was cancelled at its limit, 28 minutes into the drive). The NIGHTLY run therefore drives
-// ONE zone and ONE quarter of the date group, taken in turn, so that over any twelve consecutive nights every zone sees every date scenario
+// ONE zone and ONE part of the date group (SHARDS below), taken in turn, so that over any 3 x SHARDS consecutive nights every zone sees every date scenario
 // once and none is ever left out; the other groups (they run in no zone) run ONE HALF a night, the two halves on alternate nights, so each
-// of their scenarios is driven every second night (they ran in full every night until 22-11-2026: see HALVES). An on-demand run says `all`.
+// of their scenarios is driven every second night (they ran in full every night until 22-11-2026: see HALVES). An on-demand run names one zone.
 // The rule is here, pure, so a test holds it: a rotation written in the workflow's shell could not be tried. THE ALLOWANCE IS NOT RAISED:
 // it is the owner's money, so the drive was cut to fit it.
 
@@ -168,14 +168,18 @@ export const TZ_MATRIX = [
  *  change added ten browser scenarios that every night runs, so the date group is cut finer instead of the allowance being raised (the allowance is the owner's money). FOUR since
  *  POST-A-386 (17-11-2026), for the same reason: its 25 date rows put the worst night at 21.3 minutes of 21, and each (zone, part) pair now comes round every twelve nights.
  *  FOUR since POST-A-395 and POST-A-396 (17-11-2026) as well: their twenty scenarios, which every night runs, took the worst night from about 20.4 to 21.0
- *  minutes of the 21 before the date rows of POST-A-386 were added, so the cut to four answers both. */
-export const SHARDS = 4;
+ *  minutes of the 21 before the date rows of POST-A-386 were added, so the cut to four answers both.
+ *  SIX since 18-12-2026: the seconds a run takes were read again off the night of 18 December (smoke-walk run 50186013681: 94 date runs in 555.6 s and 220 other runs in 645.1 s, 5.91 s and
+ *  2.93 s a run where the arithmetic still said 4.30 and 2.59), and at those seconds the worst night was 21.5 minutes of the 21 its deadline leaves. Six and not five because five makes the cycle
+ *  of zones and parts an odd number of nights, and the other groups alternate nights: in six parts the worst night is about 18.4 minutes, and each (zone, part) pair comes round every eighteen
+ *  nights. */
+export const SHARDS = 6;
 
 /** How many parts the OTHER groups (every scenario that is not a date scenario) are cut into for a night. They ran in full every night until 22-11-2026. By then there were 400 of them, and the
  *  night of 22 November (smoke-walk run 44967231176) was stopped at its 24-minute deadline with 490 of 499 runs driven and none failed: the 390 of them it reached took 1,011 seconds, 2.59 s a run
  *  where the budget's arithmetic still said 1.71, which is 17 minutes of a night before a single date scenario. Cutting the date group finer could not answer that (eight parts would have left a
  *  night at its budget to the decimal, and the next scenario added over it), so the other groups are cut too: TWO halves, on alternate nights, each scenario every second night. A regression in one
- *  of them is found within two nights and not one. The whole matrix on request, the weekly run and a run that names a zone still drive all of them. */
+ *  of them is found within two nights and not one. The weekly run and a run that names a zone still drive all of them. */
 export const HALVES = 2;
 
 const DAY_MS = 86_400_000;

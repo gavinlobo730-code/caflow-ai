@@ -55,11 +55,13 @@ const ZONES = TZ_MATRIX.map((c) => c.timezoneId);
 /** The nights it takes for every (zone, shard) pair to come round once: three zones times the parts of the date group (nine, since POST-A-399). */
 const CYCLE = ZONES.length * SHARDS;
 
-// What the runner's own lines gave on the night of 22 November 2026 (smoke-walk run 44967231176, each run's milliseconds as the runner printed them, which account for all but a second of the
-// step): 100 date runs took 430.0 s and 390 other runs took 1,011.3 s, which is 4.30 s a date run and 2.59 s any other run. A date run is slower because most of them type, leave, wait for the
-// network to go quiet and assert twice. (The figures before were 4.92 and 1.71, read off the step times of 4 and 5 November: the other groups had grown slower by half and nothing re-read them.)
-const SECONDS_PER_DATE_RUN = 4.30;
-const SECONDS_PER_OTHER_RUN = 2.59;
+// What the runner's own lines gave on the night of 18 December 2026 (smoke-walk run 50186013681, each run's milliseconds as the runner printed them): 94 date runs took 555.6 s and 220 other
+// runs took 645.1 s, which is 5.91 s a date run and 2.93 s any other run. A date run is slower because most of them type, leave, wait for the network to go quiet and assert twice, and the date
+// rows added since November assert more (a refusal said in words, each box of a form). (The figures before were 4.30 and 2.59, read off the night of 22 November 2026, smoke-walk run 44967231176,
+// and before that 4.92 and 1.71, off 4 and 5 November: each time the drive had grown slower and nothing re-read them. At the November figures the whole matrix read 97.1 minutes and passed; at
+// the real ones it was 128.6, past any deadline the 120-minute cap leaves, so it is asked for one zone at a time.)
+const SECONDS_PER_DATE_RUN = 5.91;
+const SECONDS_PER_OTHER_RUN = 2.93;
 /** The most a night has cost between the job's start and the drive's start (checkout, install, the browser, the build and the walk): 16 min 26 s on 6 November (run 42141029562: the job began at 01:02:02Z and the drive
  *  step at 01:18:28Z; the browser install took 8 min 46 s), 8 min 8 s on the 5th (run 41945303205). 17 is used. */
 const WORST_SETUP_MINUTES = 17;
@@ -414,8 +416,8 @@ test("choosing a zone or a part never removes a scenario from the drive: across 
 
 test("a scenario's part is a stable function of its id, so adding or removing a scenario moves no other", () => {
   // FNV-1a over the id, modulo the count, pinned on ids so a change of the hash is a change of every part, on purpose.
-  assert.equal(SHARDS, 4, "the count of parts changed: the pins below are for four");
-  assert.deepEqual(["shipping-bill", "vendor-no-pe-declaration", "bank-account-opening-date", "a", "scenario-1"].map(shardOf), [3, 2, 3, 0, 1]);
+  assert.equal(SHARDS, 6, "the count of parts changed: the pins below are for six (they were [3, 2, 3, 0, 1] for four, until 18-12-2026)");
+  assert.deepEqual(["shipping-bill", "vendor-no-pe-declaration", "bank-account-opening-date", "a", "scenario-1"].map(shardOf), [1, 4, 3, 4, 1]);
   const ids = Array.from({ length: 200 }, (_, i) => `scenario-${i}`);
   const counts = Array(SHARDS).fill(0);
   for (const id of ids) counts[shardOf(id)] += 1;
@@ -472,17 +474,17 @@ test("the runner stops itself at its deadline, and what it leaves is a final rep
 
 /** The numbers the workflow gives a night and the whole matrix: the job's allowance and the drive's deadline. */
 function workflowNumbers(): { caps: [number, number]; stops: [number, number] } {
-  const cap = /timeout-minutes: \$\{\{ \(github\.event_name == 'workflow_dispatch' && inputs\.zones == 'all'\) && (\d+) \|\| (\d+) \}\}/.exec(WORKFLOW);
-  const stop = /DRIVE_STOP_AFTER: \$\{\{ \(github\.event_name == 'workflow_dispatch' && inputs\.zones == 'all'\) && (\d+) \|\| (\d+) \}\}/.exec(WORKFLOW);
-  assert.ok(cap, "the job's allowance is not 'the matrix's cap if the whole matrix was asked for by name, otherwise the night's'");
-  assert.ok(stop, "the drive's deadline is not 'the matrix's if the whole matrix was asked for by name, otherwise the night's'");
+  const cap = /timeout-minutes: \$\{\{ \(github\.event_name == 'workflow_dispatch' && inputs\.zones != 'rotate'\) && (\d+) \|\| (\d+) \}\}/.exec(WORKFLOW);
+  const stop = /DRIVE_STOP_AFTER: \$\{\{ \(github\.event_name == 'workflow_dispatch' && inputs\.zones != 'rotate'\) && (\d+) \|\| (\d+) \}\}/.exec(WORKFLOW);
+  assert.ok(cap, "the job's allowance is not 'the longer cap if a zone was asked for by name, otherwise the night's'");
+  assert.ok(stop, "the drive's deadline is not 'the longer one if a zone was asked for by name, otherwise the night's'");
   return { caps: [Number(cap![1]), Number(cap![2])], stops: [Number(stop![1]), Number(stop![2])] };
 }
 
-test("the allowance is not raised for a night: 45 minutes, and more only for the whole matrix on request", () => {
+test("the allowance is not raised for a night: 45 minutes, and more only for a zone asked for in full", () => {
   const { caps } = workflowNumbers();
   assert.equal(caps[1], NIGHT_CAP_MINUTES, "a night's allowance is no longer 45 minutes");
-  assert.equal(caps[0], MATRIX_CAP_MINUTES, "the whole matrix's allowance is not the 120 minutes this test was written for");
+  assert.equal(caps[0], MATRIX_CAP_MINUTES, "a zone in full is not given the 120 minutes this test was written for");
   assert.doesNotMatch(WORKFLOW, /timeout-minutes: (?!\$\{\{)(?:[5-9]\d|\d{3,})\b/, "a job in the workflow has been given a longer fixed allowance");
 });
 
@@ -490,11 +492,11 @@ test("the deadline leaves the job room to end: the part before the drive, the de
   const { caps, stops } = workflowNumbers();
   const inFlight = Number(/const SCENARIO_TIMEOUT_MS = (\d[\d_]*);/.exec(RUNNER)?.[1].replace(/_/g, "") ?? NaN) / 60_000;
   assert.ok(inFlight > 0 && inFlight < 5, `a scenario in flight is read as ${inFlight} minutes`);
-  for (const [name, cap, stop] of [["a night", caps[1], stops[1]], ["the whole matrix", caps[0], stops[0]]] as const) {
+  for (const [name, cap, stop] of [["a night", caps[1], stops[1]], ["a zone in full", caps[0], stops[0]]] as const) {
     const total = WORST_SETUP_MINUTES + stop + inFlight + FINISH_MINUTES;
     assert.ok(total <= cap, `${name}: ${WORST_SETUP_MINUTES} minutes before the drive + a deadline of ${stop} + ${inFlight} for a scenario in flight + ${FINISH_MINUTES} after is ${total}, over the ${cap}-minute allowance: the job would be cancelled and its report never uploaded`);
   }
-  assert.ok(stops[1] < stops[0], "a night's deadline is not shorter than the whole matrix's");
+  assert.ok(stops[1] < stops[0], "a night's deadline is not shorter than a zone's in full");
 });
 
 /** The steps that ran before the drive on the nights WORST_SETUP_MINUTES was read from (5 and 6 November 2026), in order, and the two after it that FINISH_MINUTES timed. The 17 minutes and
@@ -532,26 +534,27 @@ test("nothing runs before the drive, or between it and the uploads the arithmeti
   }
 });
 
-test("the estimated drive of the worst night fits what its deadline leaves, and so does the whole matrix", async () => {
+test("the estimated drive of the worst night fits what its deadline leaves, and so does each zone asked for in full", async () => {
   const scenarios = await everyScenario();
   const { stops } = workflowNumbers();
   // The worst night: every zone with every part of the date group and either half of the other groups (more combinations than the rotation ever makes, so none it does make is missed).
   let night = 0;
   for (const zone of ZONES) for (let k = 0; k < SHARDS; k++) for (let h = 0; h < HALVES; h++) night = Math.max(night, minutesOf(scenarios, zone, k, h));
-  const matrix = minutesOf(scenarios, "all", "all");
+  const zoneInFull = Math.max(...ZONES.map((zone) => minutesOf(scenarios, zone, "all")));
   const budgetNight = stops[1] - MARGIN_MINUTES;
   const budgetMatrix = stops[0] - MARGIN_MINUTES;
   assert.ok(night <= budgetNight,
     `A NIGHT'S DRIVE IS NOW ESTIMATED AT ${night.toFixed(1)} MINUTES, over the ${budgetNight} that its ${stops[1]}-minute deadline leaves after a margin of ${MARGIN_MINUTES}: a night would be stopped at its deadline with scenarios undriven. `
     + "Cut the drive further (raise SHARDS or HALVES in scripts/drive/kit.mjs: every scenario is then visited less often) or ask the owner for a longer allowance, which spends their GitHub Actions minutes and is theirs to decide. Do not delete a scenario to fit. "
     + "And read the seconds a run really takes off the last night's log first: this estimate is only as good as SECONDS_PER_DATE_RUN and SECONDS_PER_OTHER_RUN.");
-  assert.ok(matrix <= budgetMatrix,
-    `the whole matrix is estimated at ${matrix.toFixed(1)} minutes of drive, over the ${budgetMatrix} its ${stops[0]}-minute deadline leaves after a margin of ${MARGIN_MINUTES}: a run asked for by name would be stopped at its deadline`);
+  assert.ok(zoneInFull <= budgetMatrix,
+    `a zone in full is estimated at ${zoneInFull.toFixed(1)} minutes of drive, over the ${budgetMatrix} its ${stops[0]}-minute deadline leaves after a margin of ${MARGIN_MINUTES}: a run asked for by name would be stopped at its deadline. `
+    + "Cut the zone's run in parts (it is a choice a person makes by name) or ask the owner for a longer cap, which spends their GitHub Actions minutes and is theirs to decide.");
 });
 
 // ── the workflow ───────────────────────────────────────────────────────────────────────────────────────
 
-test("the workflow asks the drive for the night's part with a deadline, lets a person name the night's part or everything, and defaults to the cheap choice", () => {
+test("the workflow asks the drive for the night's part with a deadline, lets a person name the night's part or one zone in full, and defaults to the cheap choice", () => {
   const drive = /- name: Drive the money editors[\s\S]*?(?=\n      - name:|\n      - uses:|$)/.exec(WORKFLOW)?.[0] ?? "";
   assert.ok(drive, "the workflow no longer has the drive step");
   assert.match(drive, /run: node scripts\/driveMoneyEditors\.mjs --zone "\$DRIVE_ZONES" --stop-after "\$DRIVE_STOP_AFTER" --report \.smoke\/drive-report\.json/, "the drive step does not pass the zone choice and the deadline to the drive");
@@ -559,13 +562,13 @@ test("the workflow asks the drive for the night's part with a deadline, lets a p
   const options = /inputs:\s+zones:[\s\S]*?options: \[([^\]]*)\]\s+default: "([^"]*)"/.exec(WORKFLOW);
   assert.ok(options, "the workflow offers no choice of zones");
   const offered = options![1].split(",").map((x) => x.trim().replace(/^"|"$/g, ""));
-  assert.deepEqual([...offered].sort(), ["all", "rotate"], "the on-demand choice is not the night's part or everything: a single zone cannot fit the 45-minute allowance (about 31 minutes of drive after the longest setup seen)");
-  assert.equal(options![2], "rotate", "the default of the on-demand choice is not the cheap one (a person must ask for `all` by name)");
+  assert.deepEqual([...offered].sort(), ["rotate", ...ZONES].sort(), "the on-demand choice is not the night's part or one zone in full: the whole matrix in one run fits no deadline the 120-minute cap leaves (about 129 minutes of drive at the seconds of 18 December 2026), so it is asked for a zone at a time");
+  assert.equal(options![2], "rotate", "the default of the on-demand choice is not the cheap one (a person must ask for a zone by name)");
 });
 
 test("a run is cancelled by another only for a pull request: a nightly and an on-demand run are never cancelled by one another", () => {
   assert.match(WORKFLOW, /concurrency:\s+group: smoke-walk-\$\{\{ github\.ref \}\}[\s\S]*?cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/,
-    "cancel-in-progress is not limited to a pull request: a nightly arriving hours after its schedule would cancel an on-demand run of the whole matrix (up to 95 minutes of the owner's Actions time)");
+    "cancel-in-progress is not limited to a pull request: a nightly arriving hours after its schedule would cancel an on-demand run of a zone in full (up to 100 minutes of the owner's Actions time)");
 });
 
 test("the workflow runs once a day, because the rotation is by the day", () => {
