@@ -154,6 +154,16 @@ request and the particulars needed to identify the person (14(1)); she requests 
 publish the period for responding to grievances, "within a reasonable period not exceeding ninety days" (14(3),
 which settles the "90 days" this record could not corroborate); and allow nomination (14(4)).
 
+> **BUILT 18-12-2026 (POST-B-261, migration 849).** A firm publishes, in its own words, the means, the identifying
+> particulars, the rule 9 contact and its grievance period (one to ninety days) on Settings > Data protection; the client
+> and employee portals show it under Your data, and the client portal sends a request into the firm's register, with the door
+> it came through (the employee portal stays read-only but for the declaration, an owner decision of 14-09-2026). A
+> grievance received from 13-05-2027 may not be answered later than the ninetieth day after receipt (the Act's s.13(2)), and
+> one recorded with no day takes the firm's period. Access, correction, erasure and nomination carry no period in the Act or
+> the Rules read, so their day stays the firm's. Whether the firm or the employer is the Data Fiduciary for a client's
+> employees' data is not settled by the text, and the settings screen says so. PracticeSync's own notice, for the firms'
+> staff accounts, waits on the owner (POST-C-226).
+
 **Rule 15 — Cross-border transfer.** Personal data "may be transferred outside the territory of India subject
 to the restriction that the Data Fiduciary shall meet such requirements as the Central Government may, by general
 or special order, specify" for making it available to a foreign State or its agencies. Separately, s.16(1) of the

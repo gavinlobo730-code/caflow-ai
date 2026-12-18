@@ -1,12 +1,14 @@
 "use client";
 
 /**
- * DATA PROTECTION (POST-B-009, migration 800): the register of people's requests about their data, the breach register, and the
- * record of processing.
+ * DATA PROTECTION (POST-B-009, migration 800; POST-B-261, migration 849): what the firm publishes about a person's data rights, the
+ * register of people's requests about their data, the breach register, and the record of processing.
  *
- * Every date here is one the firm records. The product computes no deadline: the days to answer a request and the hours to report a
- * breach come from the DPDP Rules 2025, which this product has not read from their text, so the page says to confirm them with the
- * firm's adviser rather than showing a clock. The server holds the rules a row must meet and says what to correct in words.
+ * The DPDP Rules 2025 were read from their text (17 and 18-12-2026). They set one period for answering, for a grievance (rule 14(3),
+ * at most ninety days, from 13 May 2027), and the server holds it: a grievance received from that day may not be given a later
+ * answer-by day, and one recorded with none takes the firm's published period. Every other date is one the firm records, and the
+ * breach register computes no clock: the page states rule 7's words and leaves the moments to the firm. The server holds the rules a
+ * row must meet and says what to correct in words.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -14,6 +16,7 @@ import {
   type DataPrincipalRequest,
   type DataPrincipalRequestKind,
   type DataProtectionPage,
+  type DataRightsNoticeView,
   type PersonalDataBreach,
 } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
@@ -35,6 +38,12 @@ const KIND_LABEL: Record<DataPrincipalRequestKind, string> = {
   grievance: "Grievance",
   consent_withdrawn: "Consent withdrawn",
   nomination: "Nomination",
+};
+
+const DOOR_LABEL: Record<NonNullable<DataPrincipalRequest["raised_through"]>, string> = {
+  firm: "recorded by the firm",
+  client_portal: "sent on the client portal",
+  employee_portal: "sent on the employee portal",
 };
 
 const STATUS_LABEL: Record<DataPrincipalRequest["status"], string> = {
@@ -96,6 +105,112 @@ function Shown({ count, total, more, onMore }: { count: number; total: number | 
   );
 }
 
+/** What the firm publishes on its portals (DPDP Rules 2025, rules 9 and 14), in its own words. The server says what the rules ask. */
+function NoticeSection() {
+  const [view, setView] = useState<DataRightsNoticeView | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [means, setMeans] = useState("");
+  const [particulars, setParticulars] = useState("");
+  const [contact, setContact] = useState("");
+  const [days, setDays] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const read = useCallback(async () => {
+    setLoadError("");
+    try {
+      const r = await api.dataProtection.notice();
+      const got = r.success ? objectOrNull<DataRightsNoticeView>(r.data) : null;
+      if (!got) { setLoadError(r.error ?? "What the firm publishes could not be read."); return; }
+      setView(got);
+      setMeans(got.notice?.request_means ?? "");
+      setParticulars(got.notice?.identifying_particulars ?? "");
+      setContact(got.notice?.questions_contact ?? "");
+      setDays(got.notice ? String(got.notice.grievance_days) : "");
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "What the firm publishes could not be read.");
+    }
+  }, []);
+  useEffect(() => { void read(); }, [read]);
+
+  async function save() {
+    if (saving) return;
+    const n = days.trim() === "" ? NaN : Number(days.trim());
+    if (!means.trim() || !contact.trim()) { setFormError("Say how a person makes a request and who answers their questions."); return; }
+    if (!Number.isInteger(n) || n < 1 || n > (view?.max_grievance_days ?? 90)) {
+      setFormError(`The period for answering a grievance is a whole number of days from 1 to ${view?.max_grievance_days ?? 90}.`);
+      return;
+    }
+    setSaving(true); setFormError(""); setSaved(false);
+    try {
+      const r = await api.dataProtection.saveNotice({
+        request_means: means.trim(), identifying_particulars: particulars.trim() || null, questions_contact: contact.trim(),
+        grievance_days: n,
+      });
+      const got = r.success ? objectOrNull<DataRightsNoticeView>(r.data) : null;
+      if (!got) { setFormError(r.error ?? "The notice was not saved."); return; }
+      setView(got); setSaved(true);
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : "The notice was not saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="bg-white rounded-xl border border-ps-border shadow-sm" aria-labelledby="dp-notice">
+      <div className="px-5 py-4 border-b border-ps-border">
+        <h2 id="dp-notice" className="text-sm font-semibold text-ps-ink">What your firm publishes about a person&apos;s data rights</h2>
+        {view && <p className="text-xs text-ps-label mt-1">{view.in_force_note}</p>}
+      </div>
+      {loadError ? (
+        <div className="px-5 py-4" role="alert">
+          <p className="text-sm text-state-problem">{loadError}</p>
+          <button type="button" onClick={() => { void read(); }} className="mt-2 text-xs border border-ps-border px-3 py-1.5 rounded-md">Try again</button>
+        </div>
+      ) : view === null ? (
+        <LoadingRegion label="Loading what your firm publishes" noticeClassName="px-5">
+          <div className="px-5 py-3 space-y-2">{[0, 1].map((i) => <Skeleton key={i} className="h-4 w-2/3" />)}</div>
+        </LoadingRegion>
+      ) : (
+        <div className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+          {!view.notice && (
+            <p className="text-sm text-state-attention md:col-span-2" role="status">Nothing is published yet: the portals say so to the people who open them.</p>
+          )}
+          <label className="text-xs text-ps-label md:col-span-2">How a person makes a request (rule 14(1)(a))
+            <textarea value={means} onChange={(e) => setMeans(e.target.value)} maxLength={2000} rows={2}
+                      placeholder="For example: write to the address below, or use the Your data page of your portal."
+                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          </label>
+          <label className="text-xs text-ps-label">The details that identify the person (rule 14(1)(b), optional)
+            <textarea value={particulars} onChange={(e) => setParticulars(e.target.value)} maxLength={1000} rows={2}
+                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          </label>
+          <label className="text-xs text-ps-label">Who answers questions about the processing, and how to reach them (rule 9)
+            <textarea value={contact} onChange={(e) => setContact(e.target.value)} maxLength={500} rows={2}
+                      className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          </label>
+          <label className="text-xs text-ps-label">Days within which a grievance is answered (rule 14(3), at most {view.max_grievance_days})
+            <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" maxLength={2}
+                   className="mt-1 block w-32 text-sm border border-ps-border rounded-md px-2 py-1.5" />
+          </label>
+          <div className="flex items-end gap-3">
+            <Button type="button" disabled={saving} onClick={() => save()}>{saving ? "Saving…" : "Publish on the portals"}</Button>
+            {saved && <p className="text-xs text-state-ready" role="status">Published. The client and employee portals show it.</p>}
+          </div>
+          {formError && <p className="text-xs text-state-problem md:col-span-2" role="alert">{formError}</p>}
+          <ul className="md:col-span-2 text-xs text-ps-label list-disc pl-4 space-y-1">
+            <li>{view.periods_note}</li>
+            <li>{view.rule_9_note}</li>
+            <li>{view.employee_portal_note}</li>
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function RequestsRegister() {
   const read = useCallback((offset: number) => api.dataProtection.requests({ limit: PAGE, offset }), []);
   const { rows, total, error, more, load } = useWindow<DataPrincipalRequest>(read);
@@ -109,6 +224,8 @@ function RequestsRegister() {
   const [respondBy, setRespondBy] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Where a newly recorded grievance's answer-by day came from, when the firm gave none (the server's sentence).
+  const [recordedNote, setRecordedNote] = useState("");
 
   const [closing, setClosing] = useState<string | null>(null);
   const [closeAs, setCloseAs] = useState<"answered" | "refused" | "withdrawn">("answered");
@@ -121,13 +238,14 @@ function RequestsRegister() {
     if (saving) return;
     if (dates.first) { dates.refuseWith(setFormError); return; }
     if (!name.trim() || !about.trim() || !received) { setFormError("Give who asked, what it is about and the day it was received."); return; }
-    setSaving(true); setFormError("");
+    setSaving(true); setFormError(""); setRecordedNote("");
     try {
       const r = await api.dataProtection.recordRequest({
         kind, requester_name: name.trim(), requester_contact: contact.trim() || null, about: about.trim(),
         received_on: received, respond_by: respondBy || null,
       });
       if (!r.success) { setFormError(r.error ?? "The request was not recorded."); return; }
+      setRecordedNote(typeof r.data?.respond_by_note === "string" ? r.data.respond_by_note : "");
       setName(""); setContact(""); setAbout(""); setRespondBy("");
       void load(0);
     } catch (e) {
@@ -160,8 +278,9 @@ function RequestsRegister() {
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 id="dp-requests" className="text-sm font-semibold text-ps-ink">People&apos;s requests about their data</h2>
         <p className="text-xs text-ps-label mt-1">
-          A request a person makes to see, correct or erase their data, a grievance, a withdrawal of consent or a nomination. The
-          day to answer by is the one your firm sets: {PRODUCT_NAME} does not compute the legal time limit, so confirm it with your adviser.
+          A request a person makes to see, correct or erase their data, a grievance, a withdrawal of consent or a nomination, recorded
+          here or sent on a portal. A grievance received from 13 May 2027 must be answered within ninety days (rule 14(3) of the DPDP
+          Rules 2025), and one recorded with no day takes your published period. Every other answer-by day is the one your firm sets.
         </p>
       </div>
 
@@ -187,13 +306,14 @@ function RequestsRegister() {
         <div className="text-xs text-ps-label">Received on
           <DateInput aria-label="Received on" value={received} onChange={(iso) => setReceived(iso)} onStateChange={dates.watch("received", "Received on")} />
         </div>
-        <div className="text-xs text-ps-label">Answer by (your firm&apos;s date, optional)
+        <div className="text-xs text-ps-label">Answer by (optional)
           <DateInput aria-label="Answer by" value={respondBy} onChange={(iso) => setRespondBy(iso)} onStateChange={dates.watch("respondBy", "Answer by")} />
         </div>
         <div className="flex items-end">
           <Button type="button" onClick={() => record()}>Record the request</Button>
         </div>
         {formError && <p className="text-xs text-state-problem md:col-span-3" role="alert">{formError}</p>}
+        {recordedNote && <p className="text-xs text-ps-label md:col-span-3" role="status">{recordedNote}</p>}
       </div>
 
       {rows === null ? (
@@ -215,6 +335,9 @@ function RequestsRegister() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-ps-ink">{KIND_LABEL[r.kind] ?? r.kind}</span>
                   <span className="text-ps-label">· {r.requester_name}</span>
+                  {r.raised_through && r.raised_through !== "firm" && (
+                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">{DOOR_LABEL[r.raised_through] ?? r.raised_through}</span>
+                  )}
                   <span className="text-xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">{STATUS_LABEL[r.status] ?? r.status}</span>
                 </div>
                 <p className="text-ps-body">{r.about}</p>
@@ -321,8 +444,11 @@ function BreachRegister() {
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 id="dp-breaches" className="text-sm font-semibold text-ps-ink">Breach register</h2>
         <p className="text-xs text-ps-label mt-1">
-          A breach of personal data, and when your firm told the Data Protection Board, the people affected and CERT-In. {PRODUCT_NAME}
-          does not compute the legal time limits for telling them, so confirm them with your adviser.
+          A breach of personal data, and when your firm told the Data Protection Board, the people affected and CERT-In. From 13 May
+          2027, rule 7 of the DPDP Rules 2025 has the people affected and the Board told without delay, and the Board given the full
+          details within seventy-two hours of the firm becoming aware, or a longer period the Board allows on a written request.
+          {" "}{PRODUCT_NAME} does not compute these moments: record each as
+          it happens. CERT-In&apos;s own directions are not read here, so confirm them with your adviser.
         </p>
       </div>
       <div className="px-5 py-4 border-b border-ps-border grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -430,7 +556,7 @@ export default function DataProtectionPage() {
     <div className="space-y-6">
       <PageHeader
         title="Data protection"
-        subtitle="The register of people's requests about their data, the breach register, and the record of processing. These are records your firm keeps; they are not legal advice and do not by themselves make the firm compliant."
+        subtitle="What your firm publishes about a person's data rights, the register of people's requests about their data, the breach register, and the record of processing. These are records your firm keeps; they are not legal advice and do not by themselves make the firm compliant."
       />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => { void exportRecord(); }} disabled={exporting}
@@ -440,6 +566,7 @@ export default function DataProtectionPage() {
         <p className="text-xs text-ps-label">What personal data {PRODUCT_NAME} holds, under which law it is kept and for how long; a period not yet established is said so.</p>
         {exportError && <p className="text-xs text-state-problem" role="alert">{exportError}</p>}
       </div>
+      <NoticeSection />
       <RequestsRegister />
       <BreachRegister />
     </div>

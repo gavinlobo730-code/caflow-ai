@@ -6,8 +6,14 @@ Foundation only: identity (/me) and the dashboard SHELL (/dashboard) that declar
 which sections exist. It exposes NO invoice / statement / compliance / reminder data
 yet — those land in Phase 4.5.2+. Strict client isolation; no staff privilege.
 """
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from core.ist_clock import ist_today
+from domain.dpdp import rights_notice
+from services import data_rights_service
 
 from middleware.public_rate_limit import public_limit
 from models.common import api_response
@@ -93,6 +99,10 @@ _DASHBOARD_SECTIONS = [
     {"key": "reminders",  "label": "Payment Reminders",  "available": True,
      "note": None},
     {"key": "compliance", "label": "Compliance Status",  "available": True,
+     "note": None},
+    # POST-B-261: what the firm publishes about a person's data rights (DPDP Rules 2025, rules 9 and 14), and a request about the
+    # person's own data into the firm's register. Served by `/data-rights` below.
+    {"key": "data",       "label": "Your data",          "available": True,
      "note": None},
 ]
 
@@ -182,3 +192,27 @@ def _is_a_staff_sign_in(auth_user_id) -> bool:
         from core.observability import capture_soft_failure
         capture_soft_failure(swallowed, operation="employee_portal.staff_sign_in_read")
         return False
+
+
+# ── a person's rights over their data (DPDP Rules 2025, rules 9 and 14; POST-B-261) ────────────────────────────────────
+
+PortalRequestKind = Literal["access", "correction", "erasure", "grievance", "consent_withdrawn", "nomination"]
+
+
+class PortalDataRequestIn(BaseModel):
+    kind: PortalRequestKind
+    about: str = Field(..., min_length=1, max_length=2000)
+
+
+@router.get("/data-rights")
+def portal_data_rights(portal: dict = Depends(get_current_portal_client)):
+    """What the firm publishes about a person's rights over their data, in the firm's own words, or that it has published nothing.
+    The firm comes from the principal; nothing in the request names it."""
+    return api_response(True, rights_notice.portal_view(data_rights_service.read_notice(portal["firm_id"]), ist_today()))
+
+
+@router.post("/data-rights/requests")
+def portal_data_request(body: PortalDataRequestIn, portal: dict = Depends(get_current_portal_client)):
+    """Send the firm a request about the caller's own data: it lands in the firm's register, received today, against the caller's
+    company, answered at the address the caller signs in with. Who is asking comes from the principal alone."""
+    return api_response(True, data_rights_service.record_portal_request(portal, door="client_portal", kind=body.kind, about=body.about))
