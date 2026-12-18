@@ -81,7 +81,11 @@ test("every People screen is a page that exists, under a People address, and is 
 
 test("a People screen wears the firm's frame for everybody, and the practice's own screens wear the practice's (10-12-2026)", () => {
   const shell = read("components/AppShell.tsx");
-  assert.match(shell, /const isPractice = isPracticePath\(realPathname\);/, "the frame is chosen by the address alone again");
+  // The frame is the address's, except that a member who is not a Partner is given the ordinary frame on a My practice address once
+  // the role is known (POST-A-753): My practice is a Partner's, and its menu offered them screens that all end at PartnerGuard.
+  assert.match(shell, /const isPractice = isPracticePath\(realPathname\) && !notAPartner;/, "the frame no longer asks whether a non-Partner is on a My practice address");
+  assert.match(shell, /const notAPartner = !authLoading && !roleLoading && !isPartnerOnlyAllowed\(userRole\);/,
+    "a role still being read must keep the frame, so a Partner's screen is not remounted");
   for (const s of PRACTICE_PEOPLE_SECTIONS) assert.equal(isPracticePath(s.href), false, s.href);
   assert.equal(isPracticePath("/practice/billing/"), true);
   // The practice's screens are named on its menu; a People address is not one of them.
