@@ -55,6 +55,7 @@ customer_payment_events
 customer_statement_deliveries
 cwip_additions
 data_principal_requests
+data_rights_notices
 debit_note_allocations
 debit_note_lines
 debit_notes
