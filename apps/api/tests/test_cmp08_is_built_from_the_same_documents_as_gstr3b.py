@@ -141,3 +141,29 @@ def test_verified_is_false_and_travels_onto_the_response(books, monkeypatch):
     assert out["composition_rates_verified"] is False
     from domain.gst import composition
     assert out["composition_rates_note"] == composition.RATE_NOTE
+
+
+# ── an outward supply the recipient pays tax on (POST-A-055) ────────────────
+
+def test_row1_counts_an_outward_reverse_charge_supply_and_says_it_is_open(books, monkeypatch):
+    """Row 1 is turnover, and §2(112) counts an outward reverse-charge supply
+    in turnover in the State. Whether composition tax is due on a supply the
+    recipient also pays tax on is a point no text held here settles, so the
+    statement names it with the amount, and the CA decides."""
+    _resolve_as(monkeypatch, _registration())
+    rcm = _sale(2_00_000_00)
+    rcm["is_reverse_charge"] = True
+    books["sales"] = [_sale(8_00_000_00), rcm]
+    out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
+    assert out["outward_supplies"]["taxable_value_paise"] == 10_00_000_00
+    said = [g for g in out["gaps"] if g.startswith("Row 1 carries")]
+    assert len(said) == 1
+    assert "₹2,00,000.00" in said[0] and "paise" not in said[0]
+    assert "take them out of row 1 by hand" in said[0]
+
+
+def test_no_reverse_charge_supply_no_sentence(books, monkeypatch):
+    _resolve_as(monkeypatch, _registration())
+    books["sales"] = [_sale(8_00_000_00)]
+    out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
+    assert not [g for g in out["gaps"] if "reverse charge" in g]

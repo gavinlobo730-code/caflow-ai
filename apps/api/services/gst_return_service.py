@@ -1402,6 +1402,16 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     return sales
 
 
+#: What the turnover working says when it has counted the client's own outward
+#: reverse-charge supplies (POST-A-055). Worded for any reader of the figure:
+#: Rule 42 and Rule 43 read it as F, CMP-08 as row 1.
+OUTWARD_REVERSE_CHARGE_COUNTED = (
+    "Turnover includes {amount} of outward supplies on which the recipient pays "
+    "the tax under reverse charge. Section 2(112) leaves out of turnover in the "
+    "State only the value of INWARD supplies on which tax is payable on reverse "
+    "charge basis, so the client's own outward ones are counted.")
+
+
 def outward_turnover(db, firm_id: str, client_id: str, period: str,
                      frequency: Optional[str] = None) -> dict:
     """E and F for one tax period — CGST Rule 42/43's turnover fractions.
@@ -1423,6 +1433,18 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     excluding tax. Both are taxable VALUES, exclusive of GST, which is what the
     computer's `outward_*` figures already are.
 
+    AN OUTWARD SUPPLY THE RECIPIENT PAYS TAX ON IS IN F (POST-A-055). §2(112)
+    leaves out "the value of inward supplies on which tax is payable by a
+    person on reverse charge basis" and nothing else (read 18-12-2026 in the
+    CGST Act consolidated to 28-09-2022, carried forward by the Finance Acts
+    2023 to 2026), and Rule 43(1)(g) takes F as "the total turnover in the
+    State of the registered person during the tax period". So a GTA's or an
+    advocate's OWN outward supplies are turnover. `compute_gstr3b` leaves them
+    out of `outward_taxable_value`, rightly for Table 3.1(a) where the supplier
+    declares no output tax on them, so they are added here and shown apart as
+    `reverse_charge_paise`. They are not in E: a supply taxed in the
+    recipient's hands is a taxable supply, not an exempt one (§2(47)).
+
     Read through the SAME documents and the SAME computer that build GSTR-3B
     Table 3.1, so a Rule 43 working and the return it belongs to cannot
     disagree about what was supplied.
@@ -1436,32 +1458,20 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     sales = _outward_transactions(db, firm_id, client_id, start, end)
     r = compute_gstr3b(sales, [], [], [], [])
     exempt = r.outward_nil_exempt + r.outward_non_gst
-    total = (r.outward_taxable_value + r.outward_zero_rated
-             + r.outward_nil_exempt + r.outward_non_gst)
-
-    caveats: list[str] = []
-    # AN OUTWARD SUPPLY THE RECIPIENT PAYS TAX ON IS STILL THIS CLIENT'S
-    # TURNOVER, and it is not in these figures. `compute_gstr3b` accumulates a
-    # taxable supply into `outward_taxable_value` only `if not
-    # s.is_reverse_charge` — right for Table 3.1(a), where the supplier
-    # declares no output tax — but §2(112) excludes only "the value of INWARD
-    # supplies on which tax is payable by a person on reverse charge basis".
-    # A GTA's or an advocate's own outward supplies belong in F. Leaving them
-    # out makes F smaller, so E ÷ F and therefore Te come out LARGER: the safe
-    # direction (the same one the ceiling rounding takes), but a figure a CA
-    # must be told about rather than left to discover.
+    # The client's own outward supplies on which the RECIPIENT pays tax: not in
+    # Table 3.1(a), but turnover all the same (see the docstring). A note on a
+    # reverse-charge invoice inherits the flag from it (§34), so a credit note
+    # takes the figure back down.
     rcm_out = sum(t.taxable_amount_paise
                   * (-1 if t.transaction_type == "credit_note" else 1)
                   for t in sales
                   if t.supply_type == "taxable" and t.is_reverse_charge)
+    total = (r.outward_taxable_value + r.outward_zero_rated
+             + r.outward_nil_exempt + r.outward_non_gst + rcm_out)
+
+    caveats: list[str] = []
     if rcm_out:
-        caveats.append(
-            f"Outward supplies of {rupee_text(rcm_out)} on which the RECIPIENT pays "
-            f"under reverse charge are NOT in the total turnover (F) below. "
-            f"§2(112) excludes only INWARD reverse-charge supplies, so these "
-            f"belong in F — leaving them out makes the exempt fraction, and "
-            f"therefore any Rule 42 or Rule 43 reversal, larger than it should "
-            f"be. Adjust by hand where it matters.")
+        caveats.append(OUTWARD_REVERSE_CHARGE_COUNTED.format(amount=rupee_text(rcm_out)))
 
     return {
         "period": window.key,
@@ -1473,6 +1483,7 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
             "zero_rated_paise": r.outward_zero_rated,
             "nil_exempt_paise": r.outward_nil_exempt,
             "non_gst_paise": r.outward_non_gst,
+            "reverse_charge_paise": rcm_out,
         },
         "caveats": caveats,
     }
@@ -1487,6 +1498,30 @@ def _cmp_line_dict(line) -> dict:
         "cess_paise": line.cess_paise,
         "tax_paise": line.tax_paise,
     }
+
+
+#: Said on a CMP-08 whose row 1 carries an outward reverse-charge supply
+#: (POST-A-055). Neither s.10 nor Rule 7 says whether composition tax is due
+#: on a supply the recipient pays tax on. FORM GST CMP-08 as substituted by
+#: Notification 05/2026-Central Tax (para 27, in force 1 November 2026, read
+#: 18-12-2026) takes no composition tax on a service supplied through an
+#: e-commerce operator who pays the tax under s.9(5) (its row 1(b) and
+#: instruction 3C) and says nothing of a reverse-charge supply, so the point is
+#: the CA's and the sentence names both.
+CMP08_REVERSE_CHARGE_OPEN = (
+    "Row 1 carries {amount} of outward supplies on which the recipient pays the "
+    "tax under reverse charge, so composition tax is worked out on them too. "
+    "Section 2(112) counts them in turnover in the State, but neither section 10 "
+    "nor Rule 7 says whether composition tax is due on a supply the recipient "
+    "pays tax on. FORM GST CMP-08, from 1 November 2026, takes no composition tax "
+    "on a service supplied through an e-commerce operator who pays the tax under "
+    "section 9(5), and says nothing of a reverse-charge supply. Decide it, and "
+    "take them out of row 1 by hand if it is not due.")
+
+
+def _cmp08_reverse_charge_gap(outward: dict) -> list[str]:
+    rcm = int((outward.get("breakdown") or {}).get("reverse_charge_paise") or 0)
+    return [CMP08_REVERSE_CHARGE_OPEN.format(amount=rupee_text(rcm))] if rcm else []
 
 
 def cmp08_statement(db, firm_id: str, client_id: str, period: str,
@@ -1505,7 +1540,14 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
       `outward_turnover`'s own `total_paise` — the identical figure Rule 42/43
       already read off `_outward_transactions` for the ordinary return, and
       CMP-08's row 1 asks for exactly that: the whole of turnover, not a
-      taxable slice of it.
+      taxable slice of it. That includes an outward supply on which the
+      RECIPIENT pays the tax, because §2(112) counts it in turnover in the
+      State and Rule 7 levies composition tax on the turnover in the State
+      or on the turnover of taxable supplies, depending on the category.
+      Whether composition tax is due on a supply the recipient also pays tax
+      on is a point no text held here settles, so the statement says so
+      (`CMP08_REVERSE_CHARGE_OPEN`) and leaves the figure for the CA to
+      take out (POST-A-055).
     * Row 2 (inward RCM supplies) reads the same posted bills 3.1(d) reads,
       filtered to `is_reverse_charge` — s.10(4) bars a composition dealer from
       CLAIMING credit, not from being CHARGED under s.9(3)/(4) in the first
@@ -1581,7 +1623,7 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         "inward_rcm_supplies": _cmp_line_dict(stmt.inward_rcm_supplies),
         "tax_paid": _cmp_line_dict(stmt.tax_paid),
         "interest_paise": stmt.interest_paise,
-        "gaps": stmt.gaps + outward["caveats"],
+        "gaps": stmt.gaps + outward["caveats"] + _cmp08_reverse_charge_gap(outward),
         "composition_rates_verified": cmp.VERIFIED,
         "composition_rates_note": cmp.RATE_NOTE,
     }

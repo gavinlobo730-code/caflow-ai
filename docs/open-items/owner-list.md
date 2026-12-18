@@ -715,8 +715,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** For the Rule 43 turnover (F) that decides how much input credit on capital goods is reversed, is "turnover in the State" in the CGST Act the value of ALL taxable supplies except INWARD supplies on which the recipient pays tax under reverse charge, so that a goods transport agency's or an advocate's own OUTWARD supplies (tax paid by the recipient) belong in it? The code already says so in a warning beside the answer, but its figure leaves those supplies out; the error runs in the safe direction (credit reversed is larger than it should be).
 - **Needed:** CGST Act s.2(112) and Rule 43 as in force for the period.
 - **Who can supply it:** Claude once the government sites are reachable (section 1) for the text; a practising CA for the reading.
-- **Stays unbuilt meanwhile:** Adding outward reverse-charge supplies to F. The answer keeps naming the amount it left out.
-- **Ledger:** POST-A-055
+- **ANSWERED 18-12-2026 (IST), from the primary texts, and BUILT (POST-A-055 closed):** yes. Section 2(112) of the CGST Act (stored, consolidated to 28-09-2022 and carried forward by the Finance Acts 2023 to 2026) defines turnover in the State as the aggregate value of all taxable supplies "(excluding the value of inward supplies on which tax is payable by a person on reverse charge basis)", exempt supplies, exports and inter-State supplies, and Rule 43(1)(g) (stored) takes F as "the total turnover in the State of the registered person during the tax period". The client's own outward supplies on which the recipient pays the tax are now in F, shown apart, and said on the answer. CMP-08's row 1 reads the same figure, and the one point no text held settles there (whether composition tax is due on a supply the recipient pays tax on) is named on the statement for the CA to decide.
+- **Ledger:** POST-A-055 (closed)
 
 ### S17. GSTR-3B Table 5 and Table 4(D)(2): which facts fill them
 
