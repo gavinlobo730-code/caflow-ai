@@ -26,6 +26,12 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
   "percentage of yield" and "shortages/excess" is also required to be given, and **gives no method for taking the percentage**.
   So S55 (POST-A-659) is not settled by the Guidance Note and stays for a practising CA. Paragraph 72.4 adds that "principal
   items" are normally those over 10% of the aggregate value of purchases, consumption or turnover.
+- **The same Guidance Note, paragraphs 78.1 to 78.9**, on clause 40 (read 18-12-2026 from the same file, checksum matched): every
+  ratio is "to be calculated in terms of value only" (78.2); material consumed includes "stores, spare parts and loose tools" (78.5);
+  the value of finished goods produced is raw material consumption, stores and spare parts consumption, wages and other
+  manufacturing expenses excluding depreciation, plus opening and less closing stock in process (78.6); ratio 5 need not be given by
+  a trading concern, and a service provider gives only ratios 1 and 3 (78.1). The clause 40 sentence cites these (POST-A-659); the
+  yield in clause 35 stays the CA's, the CA choosing on screen (no CA to ask, the owner, 14-12-2026).
 
 ## The notified text
 

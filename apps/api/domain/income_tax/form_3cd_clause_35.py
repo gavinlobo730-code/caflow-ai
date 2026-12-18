@@ -32,8 +32,10 @@ made and another run used (an intermediate) is listed in both parts and named. A
 
 WHAT IS NOT DONE, AND SAYS SO
   * "Principal items" is the CA's choice. Every item with stock or a movement in the year is listed.
-  * The percentage of yield (35(b)A(vii)) is not computed. The form does not say how it is taken, and the units of a material and
-    of a product usually differ; the quantities it would be taken from are given beside it. The question is on the owner's list.
+  * The percentage of yield (35(b)A(vii)) is not computed. The form does not say how it is taken, nor does the ICAI Guidance Note on
+    Tax Audit (Revised 2023), whose paragraph 72.2 says only that "the information about 'yield', 'percentage of yield', and
+    'shortages/excess' is also required to be given" (read 14 and 18-12-2026, POST-A-659); and the units of a material and of a
+    product usually differ. The quantities it would be taken from are given beside it, and the CA's own figure is kept.
   * A run part-way through posting or reversal has moved some of its stock and not the rest; it is counted and named.
 """
 from __future__ import annotations
@@ -61,9 +63,9 @@ SHORTAGE_NOTE = (
     "Shortage and excess are the stock adjustments recorded in the year (a physical count's differences and manual adjustments). "
     "An adjustment made for another reason, such as damage, is counted here too: read each before relying on the figure.")
 YIELD_NOTE = (
-    "The percentage of yield is not computed. The form does not say how it is taken, and a material and a product are usually "
-    "kept in different units; the quantity of each material the year's production runs used and the quantity of each product "
-    "those runs made are given instead.")
+    "The percentage of yield is not computed. Neither the form nor the ICAI Guidance Note on Tax Audit (paragraph 72.2) says how "
+    "it is taken, and a material and a product are usually kept in different units; the quantity of each material the year's "
+    "production runs used and the quantity of each product those runs made are given instead, for the CA's own figure.")
 NO_PRODUCTION_NOTE = (
     "No production run is posted in the year, so part (b), for a manufacturing concern, has nothing from the books. If the client "
     "manufactures, its production is not recorded here and part (b) is the CA's to fill in.")
