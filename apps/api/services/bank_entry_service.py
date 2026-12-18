@@ -765,7 +765,7 @@ class BankEntryService:
     def pass_entry(self, db, firm_id: str, txn_id: str, *, actor_id: Optional[str],
                    actor_auth_id: Optional[str] = None, by_rule: Optional[dict] = None,
                    gst_rate_bps: Optional[int] = None, is_interstate: bool = False,
-                   batch_gst: Optional[dict] = None) -> dict:
+                   batch_gst: Optional[dict] = None, gst_facts: Optional[dict] = None) -> dict:
         """Apply the draft, then post — through the services that already own
         each step, so nothing here is a second way to code a line.
 
@@ -826,9 +826,12 @@ class BankEntryService:
                 # person's choice outranks a rule's proposal.
                 if gst_rate is None:
                     gst_rate, interstate = draft_gst, draft_inter
+            # The s.17(5) clause and the Table 3.2 facts (POST-A-615) come only from a person passing ONE line, never from a bulk
+            # pass or a rule; the posting says in words where they do not fit.
+            named = {"gst_facts": gst_facts} if gst_facts and any(gst_facts.values()) else {}
             result = bank_posting_service.post(
                 db, firm_id, post_id, gst_rate_bps=gst_rate, is_interstate=interstate,
-                actor_id=actor_id, actor_auth_id=actor_auth_id)
+                actor_id=actor_id, actor_auth_id=actor_auth_id, **named)
         except HTTPException as e:
             detail = str(e.detail)[:_ERROR_MAX]
             if applied:

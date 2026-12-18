@@ -583,7 +583,8 @@ def _bank_lines_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> li
             # invisible to it, and this is the only fetch of these columns.
             .select("id, transaction_date, description, debit_paise, "
                     "credit_paise, gst_rate_bps, gst_is_interstate, "
-                    "posted_journal_id, category")
+                    "posted_journal_id, category, gst_credit_blocked_clause, "
+                    "gst_place_of_supply, gst_recipient_class")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .not_.is_("gst_rate_bps", "null")
             .not_.is_("posted_journal_id", "null")
@@ -1046,6 +1047,9 @@ def _gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
                 "tax_paise": blocked_i + blocked_c + blocked_s,
                 "status": b.get("status") or "",
             })
+        # And a bank payment the CA marked blocked under s.17(5) (POST-A-615): its whole tax is the blocked part.
+        rows += [{**r, "kind": "Blocked ITC (s.17(5)), bank payment", "taxable_paise": 0}
+                 for r in _bank_detail_rows(db, firm_id, client_id, start, end, inward=True, blocked_only=True)]
         # And the blocked part of a purchase note's tax (POST-A-459, migration 685), with the note's sign: a return to the supplier
         # takes blocked credit out, the supplier's increase adds it.
         for kind, notes, number, day, sign in (
@@ -1103,7 +1107,7 @@ def _gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
     }
 
 
-def _bank_detail_rows(db, firm_id, client_id, start, end, *, inward: bool) -> list[dict]:
+def _bank_detail_rows(db, firm_id, client_id, start, end, *, inward: bool, blocked_only: bool = False) -> list[dict]:
     """The declared bank lines behind 4(A) or 3.1(a), as detail rows.
 
     THE DETAIL HAS TO ADD UP TO THE SUMMARY — that is the whole contract of
@@ -1120,6 +1124,8 @@ def _bank_detail_rows(db, firm_id, client_id, start, end, *, inward: bool) -> li
         _bank_lines_declaring_gst(db, firm_id, client_id, start, end))
     out: list[dict] = []
     for chg in (declared.inward if inward else declared.outward):
+        if blocked_only and not chg.is_blocked:
+            continue
         sp = chg.split
         out.append({
             "id": chg.transaction_id,
@@ -1368,7 +1374,11 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     if bank_gst is None:
         bank_gst = bank_charge_gst.declared_gst(
             _bank_lines_declaring_gst(db, firm_id, client_id, start, end))
+    # The place of supply and the recipient's class, where the CA recorded both on the line (POST-A-615): that is what puts an
+    # inter-State supply to an unregistered person, a composition dealer or a UIN holder into Table 3.2. A line without them keeps
+    # the defaults and stays in 3.1(a) alone, as before.
     for out in bank_gst.outward:
+        placed = bool(out.place_of_supply and out.recipient_class)
         sales.append(SalesTransaction(
             transaction_type="bank_receipt",
             taxable_amount_paise=out.split.taxable_paise,
@@ -1378,6 +1388,8 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             cess_paise=0,
             supply_type="taxable",
             is_reverse_charge=False,
+            **({"is_interstate": out.split.is_interstate, "place_of_supply": out.place_of_supply,
+                "recipient_type": out.recipient_class} if placed else {}),
         ))
     # An asset disposal is an outward supply too (FA-08b), and the disposal
     # journal already credits GST Output for it. Same argument as the bank
@@ -2046,11 +2058,12 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # answer that carries one. Inventing a GSTIN so the 2B match would pass is
     # worse than the gap: it would claim a document exists.
     #
-    # No §17(5) split. A blocked head is a per-line fact the purchase bill
-    # carries and a bank line does not; a charge that IS blocked should be
-    # posted without a rate, which books the whole amount to the expense — the
-    # same figure §17(5) would leave behind.
+    # §17(5) (POST-A-615, migration 857): a payment the CA marked blocked under a clause of s.17(5) posted its whole amount to the
+    # ledger chosen, and its tax is carried here as INELIGIBLE, exactly as a purchase bill's blocked lines are: it is in 4(A)(5),
+    # gross, as GSTR-2B carries the supplier's invoice, and the computer takes it out again in 4(B)(1), which Notification 14/2022-CT
+    # gives to reversals absolute in nature, s.17(5) among them. A line not marked blocked is claimed as before.
     for chg in bank_gst.inward:
+        blocked = chg.is_blocked
         purchases.append(PurchaseTransaction(
             taxable_amount_paise=chg.split.taxable_paise,
             cgst_paise=chg.split.cgst_paise,
@@ -2058,6 +2071,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             igst_paise=chg.split.igst_paise,
             cess_paise=0,
             is_reverse_charge=False,
+            ineligible_cgst_paise=chg.split.cgst_paise if blocked else 0,
+            ineligible_sgst_paise=chg.split.sgst_paise if blocked else 0,
+            ineligible_igst_paise=chg.split.igst_paise if blocked else 0,
         ))
 
     # ── Table 4(B): credit given back in this period ────────────────────────
@@ -2617,6 +2633,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             # these rupees.
             "bank_lines": {
                 "itc_paise": bank_gst.itc_paise,
+                "blocked_paise": bank_gst.blocked_paise,
                 "output_tax_paise": bank_gst.output_tax_paise,
                 "inward_line_count": len(bank_gst.inward),
                 "outward_line_count": len(bank_gst.outward),

@@ -30,6 +30,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, Paperclip, Search, Split } from "lucide-react";
 import { api } from "@/lib/api";
+import { BankLineGstFacts, NO_FACTS, gstFactsBody, type BankLineGstFactsValue } from "@/components/banking/BankLineGstFacts";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { AccountLookup } from "@/components/lookups/AccountLookup";
@@ -103,6 +104,8 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
   // which is why Number() on it is a cast and not a rupee conversion.
   const [gstRateBps, setGstRateBps] = useState<string>("");
   const [interstate, setInterstate] = useState(false);
+  // The s.17(5) clause and the Table 3.2 facts (POST-A-615): sent only when somebody said.
+  const [gstFacts, setGstFacts] = useState<BankLineGstFactsValue>(NO_FACTS);
   const [splitMode, setSplitMode] = useState<"ledgers" | "documents" | null>(null);
   const [prefill, setPrefill] = useState<SettlePrefill | null>(null);
   const [finding, setFinding] = useState(false);
@@ -174,6 +177,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
       setError(null);
       setGstRateBps(res.data.draft_gst_rate_bps != null ? String(res.data.draft_gst_rate_bps) : "");
       setInterstate(!!res.data.draft_is_interstate);
+      setGstFacts(NO_FACTS);
       setEnrich("ready");
     } catch (e) {
       const message = e instanceof Error ? e.message : "Couldn't load this entry.";
@@ -309,7 +313,9 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
   };
 
   async function pass() {
-    const body = t!.gst_allowed && gstRateBps !== "" ? { gst_rate_bps: Number(gstRateBps), is_interstate: interstate } : undefined;
+    const body = t!.gst_allowed && gstRateBps !== ""
+      ? { gst_rate_bps: Number(gstRateBps), is_interstate: interstate, ...(gstRateBps !== "0" ? gstFactsBody(gstFacts) : {}) }
+      : undefined;
     const ok = await act("Not passed", () => api.banking.entries.pass(t!.id, body));
     if (ok) { toast({ title: `Passed as a ${KIND_LABEL[t!.kind]}` }); onClose(); }
   }
@@ -397,6 +403,10 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
                   </label>
                 )}
                 <span className="text-3xs text-ps-hint">{t.credit_paise > 0 ? "Output tax owed — CGST Act s.9" : "Input credit claimed — CGST Act s.16"}</span>
+                {gstRateBps !== "" && gstRateBps !== "0" && (
+                  <BankLineGstFacts isReceipt={t.credit_paise > 0} interstate={interstate} disabled={busy} value={gstFacts}
+                    onChange={setGstFacts} />
+                )}
                 {t.gst_answer_needed && (
                   <p className="w-full text-3xs text-state-attention">
                     The rule or the history that proposed this does not say what GST is inside the amount. Choose the rate, or

@@ -6799,6 +6799,9 @@ export const api = {
     /** Undo an ignore — the transaction returns to the work queue. */
     unignoreTransaction: (txnId: string) => request(`/api/banking/transactions/${txnId}/unignore`, { method: "POST" }),
     postTransaction: (txnId: string, data: unknown) => request(`/api/banking/transactions/${txnId}/post`, { method: "POST", body: JSON.stringify(data) }),
+    /** The clauses of CGST Act s.17(5) and GSTR-3B Table 3.2's recipients, for a line carrying GST (POST-A-615). */
+    gstFacts: () => request<ApiResp<{ blocked_clauses: { key: string; label: string }[];
+                                      recipient_classes: { key: string; label: string }[] }>>("/api/banking/gst-facts"),
     /** How many of the client's bank lines have no match yet, over every account: the accounting
      *  dashboard's "Unmatched Bank Txns" tile. Answered behind banking:read, so a person who may not
      *  read Banking gets a refusal (an error here), never a zero. */
@@ -6837,7 +6840,8 @@ export const api = {
                           gst_rate_bps?: number; is_interstate?: boolean }) =>
         request("/api/banking/entries/pass-ready", { method: "POST", body: JSON.stringify(data) }),
       /** Pass ONE line — the click is the CA accepting its draft. A refusal is a 422. */
-      pass: (txnId: string, data?: { gst_rate_bps?: number | null; is_interstate?: boolean }) =>
+      pass: (txnId: string, data?: { gst_rate_bps?: number | null; is_interstate?: boolean; gst_credit_blocked_clause?: string | null;
+                                       gst_place_of_supply?: string | null; gst_recipient_class?: string | null }) =>
         request(`/api/banking/transactions/${txnId}/pass`, { method: "POST", body: JSON.stringify(data ?? {}) }),
       /** D19 — record that a person answered the withholding question on this
        *  line. NO BODY, deliberately: it records that somebody LOOKED, never

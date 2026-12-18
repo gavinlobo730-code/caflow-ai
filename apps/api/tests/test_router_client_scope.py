@@ -1573,6 +1573,12 @@ EXEMPT: dict[str, str] = {
         "Served so the account form holds no second copy: the type decides "
         "whether the account's ledger is an Asset or a Liability, and for a "
         "credit card which way up its balance reads.",
+    "/api/banking/gst-facts":
+        "the clauses of CGST Act s.17(5) and GSTR-3B Table 3.2's three "
+        "recipients, out of domain/gst/bank_charge_gst — a vocabulary, "
+        "identical for every firm and client, no stored data read and no "
+        "client named. Served so the posting drawer holds no second copy "
+        "(POST-A-615).",
     "/api/income-tax/capital-gains/sections":
         "the four sections of the s.54 family and what each one reaches, out "
         "of domain/income_tax/reinvestment_exemption.RULES — statutory "

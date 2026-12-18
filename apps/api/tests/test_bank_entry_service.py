@@ -131,9 +131,12 @@ class _Poster:
 
     def __call__(self, db, firm_id, txn_id, bank_account_id=None, account_id=None,
                  to_bank_account_id=None, actor_id=None, gst_rate_bps=None,
-                 is_interstate=False, actor_auth_id=None):
-        self.calls.append(dict(txn_id=txn_id, actor_id=actor_id, gst_rate_bps=gst_rate_bps,
-                               is_interstate=is_interstate, actor_auth_id=actor_auth_id))
+                 is_interstate=False, actor_auth_id=None, gst_facts=None):
+        call = dict(txn_id=txn_id, actor_id=actor_id, gst_rate_bps=gst_rate_bps,
+                    is_interstate=is_interstate, actor_auth_id=actor_auth_id)
+        if gst_facts is not None:  # only a person passing one line names them (POST-A-615)
+            call["gst_facts"] = gst_facts
+        self.calls.append(call)
         if txn_id in self.refuse:
             raise HTTPException(status_code=422, detail=self.refuse[txn_id])
         je = f"je-{txn_id}"
