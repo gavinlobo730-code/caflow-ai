@@ -15,8 +15,11 @@ WHY THIS IS A SERVICE AND NOT A LINE IN THE BROWSER
       * one certificate number per supplier per section (the table's unique index), a 409 with a sentence. The pre-check is a
         convenience; the index is the guarantee, and a race is caught below as the same 409.
 
-    What is NOT here: Rule 28AA(4)'s cap of the period at the financial year. The screen says it; the table does not enforce it and
-    no primary text was read for this change, so the server does not invent the refusal.
+      * the period lies inside one financial year (POST-A-389): Rule 28AA(3) of the Income-tax Rules 1962 and Rule 213(7) of the
+        Income-tax Rules 2026 make a certificate valid "for such period of the previous year" (tax year) "as may be specified in
+        the certificate", read 18-12-2026 (IST). `lower_deduction.validity_problem` words it, naming the rule of the year's Act;
+      * the amount is said by the rule that sets it: Rule 213(8)(a) of the 2026 Rules from tax year 2026-27, and none for an
+        earlier year, whose certificate's printed figure the record keeps (`lower_deduction.amount_problem`).
 """
 from __future__ import annotations
 
@@ -47,10 +50,15 @@ def problems(*, section: str, certificate_no: str, rate_bps: int, valid_from: da
         found.append("The certificate number is what Form 26Q reports: it is required.")
     if rate_bps < 0 or rate_bps > 10000:
         found.append("The certified rate is a reduction: between 0% (a nil certificate) and 100%.")
-    if ceiling_paise <= 0:
-        found.append("Rule 28AA(4) issues a certificate for a specified amount: the amount it applies up to must be more than nothing.")
+    fy_from = ist_fy_label(valid_from)
+    amount = lower_deduction.amount_problem(ceiling_paise, fy_label=fy_from)
+    if amount:
+        found.append(amount)
     if valid_to < valid_from:
         found.append("The certificate cannot end before it starts.")
+    period = lower_deduction.validity_problem(valid_from, valid_to, fy_from=fy_from, fy_to=ist_fy_label(valid_to))
+    if period:
+        found.append(period)
     return found
 
 

@@ -19,7 +19,8 @@ WHAT WAS MISSING
 WHY A BARE PERCENTAGE COULD NEVER HAVE DONE IT
 
     §197(1) lets the Assessing Officer certify a lower rate "or no deduction of
-    tax", and Rule 28AA(4) makes the certificate an AMOUNT and a PERIOD as well.
+    tax", and the certificate states an AMOUNT and a PERIOD as well (Rule 28AA(3);
+    Rule 213(7) and (8)(a) of the 2026 Rules).
     So it is four facts. PUR-06 deleted `vendors.tds_rate_bps` from the vendor
     form rather than honouring it precisely because one number cannot carry
     them: a CA typed 1%, saw "1.0%" in the list, and every bill deducted 2%.
@@ -103,7 +104,7 @@ def test_a_certificate_lowers_the_rate(monkeypatch):
 
 
 def test_the_ceiling_is_a_ceiling_and_the_excess_pays_the_section_rate(monkeypatch):
-    """Rule 28AA(4): the certificate is issued for a SPECIFIED AMOUNT.
+    """The certificate states an AMOUNT (Rule 213(8)(a) of the 2026 Rules; printed on a 1962 one).
 
     ₹50,00,000 certified at 0.5% is ₹25,000; the ₹10,00,000 beyond it is at the
     section's 2%, another ₹20,000. Substituting the rate outright — the obvious
@@ -127,7 +128,7 @@ def test_the_ceiling_is_a_ceiling_and_the_excess_pays_the_section_rate(monkeypat
 
 
 def test_a_bill_outside_the_validity_period_pays_the_section_rate(monkeypatch):
-    """Rule 28AA(4) caps validity at the financial year, and §197(2) obliges
+    """Rule 28AA(3) keeps validity inside the financial year, and §197(2) obliges
     the certified rate only 'until such certificate is cancelled'.
 
     AND THE EARLIER CERTIFIED SLICE SURVIVES. The §194 series charges on the
@@ -221,7 +222,7 @@ def test_a_certificate_without_a_pan_is_refused_and_206aa_stands(monkeypatch):
     """§206AA(4) bars a §197 certificate where the application has no PAN.
 
     Honouring it would defeat the 20% floor in exactly the case the floor
-    exists for, and Rule 28AA(2) requires the PAN on the application anyway.
+    exists for, and §206AA(4) bars a certificate whose application has no PAN.
     """
     db = _setup(monkeypatch, pan=None)
     _certificate(db)

@@ -86,7 +86,7 @@ class Aggregate:
     aggregate on every later document (CLAUDE.md).
 
     `base_in_window_paise` is how much of that base fell inside a date window
-    the caller asked about — how much of a §197 certificate's Rule 28AA(4)
+    the caller asked about — how much of a §197 certificate's
     ceiling earlier documents have already used up. Zero when no window was
     asked for, which is not the same as "none".
     """
@@ -796,7 +796,7 @@ def resolve_resident_tds(
             payee_has_pan=payee_has_pan, client_id=(client_id or vendor.get("client_id")), exclude_bill_id=exclude_bill_id,
             exclude_payment_id=exclude_payment_id, exclude_deduction_id=exclude_deduction_id, event_noun=event_noun,
             months=rent_months_of(on_date, rent_month_from, rent_month_count), position=position)
-    # HOW MUCH OF THE YEAR'S AGGREGATE THE CERTIFICATE REACHES. Rule 28AA(4)'s
+    # HOW MUCH OF THE YEAR'S AGGREGATE THE CERTIFICATE REACHES. The certificate's
     # ceiling is on the sums credited or paid INSIDE the validity period, so the
     # certified slice is what earlier documents in the window already used plus
     # this one — capped at the ceiling. The rest of the aggregate, including any
@@ -904,7 +904,7 @@ def resolve_resident_tds(
                 f"of that.")
         if _tds.certified_base_paise < (fy_prior + own_base):
             why += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling "
-                    f"(Rule 28AA(4)) is exhausted, so the excess is at the "
+                    f"is used up, so the excess is at the "
                     f"section rate.")
     elif position.refusal:
         why += " " + position.detail
@@ -1049,7 +1049,7 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
     if applied and certified_any and cert is not None:
         out += f" §197 certificate {cert.certificate_no} at {cert.rate_bps / 100:g}% reaches the rent inside its window."
         if not all_certified:
-            out += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling (Rule 28AA(4)) or its window does not reach "
+            out += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling or its window does not reach "
                     f"all of it, so the rest is at the section rate.")
     elif position.refusal:
         out += " " + position.detail
