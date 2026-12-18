@@ -59,19 +59,24 @@ def test_a_month_on_a_non_salary_challan_is_refused_in_words():
     assert got and "only on a salary challan" in got
 
 
-@pytest.mark.parametrize("month", ["2025-06", "2025-10", "2026-07"])
-def test_a_month_outside_the_challans_quarter_is_refused_naming_the_month(month):
+@pytest.mark.parametrize("month", ["2025-03", "2025-10", "2026-07"])
+def test_a_month_outside_the_challans_quarter_and_the_three_before_it_is_refused_naming_the_month(month):
     got = month_problem(deduction_month=month, section="192", financial_year=FY, quarter="Q2")
-    assert got and "is not in Q2 of FY 2025-26" in got
-    # The remedy names the WAGE month's own quarter and year (the rule), never "the quarter the salary was paid in".
-    expected = {"2025-06": "Q1 of FY 2025-26", "2025-10": "Q3 of FY 2025-26", "2026-07": "Q2 of FY 2026-27"}[month]
-    assert f"record it for {expected}, or check the month." in got
-    assert "paid in" not in got
+    assert got and "is neither in Q2 of FY 2025-26" in got and "nor in the three months before it" in got
+    # The remedy names the WAGE month's own quarter and year, and the quarter after it for a salary paid late (POST-A-745).
+    expected = {"2025-03": "Q4 of FY 2024-25", "2025-10": "Q3 of FY 2025-26", "2026-07": "Q2 of FY 2026-27"}[month]
+    assert f"that is {expected}, or the quarter after it where the salary was paid late" in got
 
 
-def test_march_wages_outside_the_quarter_are_sent_to_q4_of_the_year_that_ends_in_march():
-    got = month_problem(deduction_month="2026-03", section="192", financial_year="2026-27", quarter="Q1")
-    assert got and "record it for Q4 of FY 2025-26, or check the month." in got
+@pytest.mark.parametrize("month", ["2025-04", "2025-06"])
+def test_a_month_of_the_quarter_before_is_accepted_because_its_salary_may_have_been_paid_in_this_one(month):
+    """Tax on salary is deducted when the salary is paid (s.192(1)), and the challan is recorded for the quarter the tax was
+    deducted in, so June's salary paid in July is deposited on a Q2 challan naming June (POST-A-745)."""
+    assert month_problem(deduction_month=month, section="192", financial_year=FY, quarter="Q2") is None
+
+
+def test_march_wages_paid_in_april_go_on_a_q1_challan_of_the_next_year():
+    assert month_problem(deduction_month="2026-03", section="192", financial_year="2026-27", quarter="Q1") is None
 
 
 def test_march_belongs_to_the_fourth_quarter_of_the_year_that_ends_in_it():

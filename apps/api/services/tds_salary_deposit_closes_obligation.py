@@ -92,7 +92,9 @@ STATE_THE_MONTH = ("Record the challan with the wage month it pays (retract this
 
 def month_problem(*, deduction_month: Optional[str], section: str, financial_year: str, quarter: str) -> Optional[str]:
     """Why a stated wage month cannot go on this challan, in words, or None when it can (or none was stated). The door's rule:
-    a month only on a salary challan, and only one of the challan's own quarter of its own financial year."""
+    a month only on a salary challan, and only one of the challan's own quarter or of the three months before it (POST-A-745): the
+    challan is recorded for the quarter the tax was DEDUCTED in, which is the quarter the salary was paid in, so a month whose salary
+    was paid in the next quarter (March's paid in April above all) names a wage month of the quarter before."""
     if deduction_month is None or not str(deduction_month).strip():
         return None
     text = str(deduction_month).strip()
@@ -111,14 +113,17 @@ def month_problem(*, deduction_month: Optional[str], section: str, financial_yea
         start, end, _due = quarter_dates(str(financial_year), str(quarter))
     except (ValueError, TypeError):
         return None                                     # the quarter itself is refused by its own check
-    if not (date.fromisoformat(start) <= first <= date.fromisoformat(end)):
-        # The rule is the WAGE month's quarter (the challan deposits that month's tax), so the sentence names that quarter and its year
-        # rather than the quarter the salary happened to be paid in, which for March wages paid in April is another year.
+    begins = date.fromisoformat(start)
+    earliest = date(begins.year - (1 if begins.month <= 3 else 0), (begins.month - 4) % 12 + 1, 1)
+    if not (earliest <= first <= date.fromisoformat(end)):
+        # The challan's quarter is the quarter the tax was deducted in, which is the wage month's own or, where the salary was paid
+        # late, the one after it; a month outside both cannot be this challan's.
         from core.ist_clock import ist_fy_label
         from services.compliance_engine import tds_quarter_of_month
-        return (f"{_MONTH_NAMES[mon - 1]} {year} is not in {quarter} of FY {financial_year}, the quarter this challan is recorded "
-                f"for. A salary challan is recorded for the quarter of the wage month whose tax it deposits: record it for "
-                f"{tds_quarter_of_month(mon)} of FY {ist_fy_label(first)}, or check the month.")
+        return (f"{_MONTH_NAMES[mon - 1]} {year} is neither in {quarter} of FY {financial_year}, the quarter this challan is recorded "
+                f"for, nor in the three months before it. A salary challan is recorded for the quarter its tax was deducted in, "
+                f"which is the quarter the salary was paid in: for {_MONTH_NAMES[mon - 1]} {year} that is {tds_quarter_of_month(mon)} "
+                f"of FY {ist_fy_label(first)}, or the quarter after it where the salary was paid late. Check the month.")
     return None
 
 

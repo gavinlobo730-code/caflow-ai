@@ -71,6 +71,22 @@ Annexure I is a break-up of TDS deducted, and there is nothing to break up — b
 they are counted and returned, so the decision is visible rather than silently
 made here.
 
+WHICH QUARTER A MONTH'S TAX IS IN (POST-A-745)
+Tax on salary is deducted "at the time of payment" (section 192(1); section
+392(1) of the 2025 Act), and Rule 31A(1) of the 1962 Rules (rule 219(1) of the
+2026 Rules) makes the quarterly statement a statement of the tax DEDUCTED, for
+the quarter. So a wage month's rows are dated the day its salary was paid
+(`services/salary_paid_on`, the run's disbursement entry) and belong to the
+quarter that day falls in: November's salary paid on 1 December is a Q3 row
+dated 1 December, and March's salary paid on 2 April is in Q1 of the next
+year's statement, not Q4's. A run with no payment recorded keeps the wage
+month's last day and the wage month's quarter, as before, and the statement
+names those months. `build_24q_from_payroll` decides membership; its caller
+hands it the quarter's own wage months and the three before, so a salary paid
+up to three months late is found. Each month that moved in or out is said in
+`notes`, and a March paid after March names the open reading of its deposit
+date (POST-A-466) without deciding it.
+
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
 from __future__ import annotations
@@ -78,6 +94,8 @@ from __future__ import annotations
 import calendar
 import re
 from dataclasses import dataclass, field
+from datetime import date
+from typing import Optional
 
 from domain.tds import vocabulary
 
@@ -107,6 +125,9 @@ class Form24QSource:
     challans: list[dict] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     employees_with_nil_tds: int = 0
+    #: What the CA should know about which months are in the quarter and how each is dated (POST-A-745). Not problems: the
+    #: statement is ready with them.
+    notes: list[str] = field(default_factory=list)
 
     @property
     def is_ready(self) -> bool:
@@ -140,6 +161,77 @@ def _last_day(month: str) -> str:
     return f"{month}-{calendar.monthrange(y, m)[1]:02d}"
 
 
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                "November", "December")
+
+
+def months_before(first_month: str, count: int) -> list[str]:
+    """The `count` wage months before `first_month` ("YYYY-MM"), oldest first."""
+    y, m = int(first_month[:4]), int(first_month[5:7])
+    out = []
+    for _ in range(count):
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+        out.append(f"{y}-{m:02d}")
+    return list(reversed(out))
+
+
+def _month_words(month: str) -> str:
+    return f"{_MONTH_NAMES[int(month[5:7]) - 1]} {month[:4]}"
+
+
+def _quarter_and_year(day: date) -> str:
+    quarter = {4: "Q1", 5: "Q1", 6: "Q1", 7: "Q2", 8: "Q2", 9: "Q2", 10: "Q3", 11: "Q3", 12: "Q3"}.get(day.month, "Q4")
+    start = day.year if day.month >= 4 else day.year - 1
+    return f"{quarter} of FY {start}-{str(start + 1)[2:]}"
+
+
+def _iso_day(value) -> Optional[date]:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        # Not a date: the settlement's leaving date is a DATE column and reads back as ISO text, so this is absent. The run's day,
+        # or the month's last day, is then used, never a later one.
+        return None
+
+
+def _deduction_day(month: str, slip: dict, paid_on_by_month: dict) -> tuple[date, bool]:
+    """The day a slip's tax was deducted, and whether that day is recorded rather than the wage month's last day.
+
+    A slip may carry its own `paid_on` (a leaver's settlement, paid on the leaving date); otherwise the run's payment day;
+    otherwise the wage month's last day, the earliest the law can set."""
+    own = _iso_day(slip.get("paid_on"))
+    if own is not None:
+        return own, True
+    if month in paid_on_by_month:
+        return paid_on_by_month[month], True
+    return date.fromisoformat(_last_day(month)), False
+
+
+def _membership_notes(moved_in: dict, moved_out: dict, undated: set, quarter_label: str) -> list[str]:
+    notes = []
+    for month in sorted(moved_in):
+        day = moved_in[month]
+        note = (f"{_month_words(month)}'s salary was paid on {day.isoformat()}, so its tax is in this statement, dated that day: "
+                f"tax on salary is deducted at the time of payment (section 192(1); section 392(1) of the 2025 Act).")
+        if month[5:7] == "03" and (day.year, day.month) > (int(month[:4]), 3):
+            note += (" Whether its deposit was due on 30 April (Rule 30(2)(a), salary credited in March) or by the seventh of "
+                     "the month after payment is a reading the Rules leave open; the deposit's own record names both.")
+        notes.append(note)
+    for month in sorted(moved_out):
+        day = moved_out[month]
+        notes.append(f"{_month_words(month)}'s salary was paid on {day.isoformat()}, after {quarter_label}, so its tax is not in "
+                     f"this statement: it belongs in the statement for {_quarter_and_year(day)}.")
+    if undated:
+        notes.append("No payment is recorded for the salary of " + ", ".join(_month_words(m) for m in sorted(undated))
+                     + ", so its rows are dated the wage month's last day and kept in the wage month's quarter. Record each "
+                     "run as paid to date its tax from the payment.")
+    return notes
+
+
 def _average_rate_pct(tds_paise: int, salary_paise: int) -> float:
     """§192(1) deducts at the AVERAGE rate of income-tax, not a prescribed one —
     the annual liability spread over the year — so the rate on a 24Q row is
@@ -156,6 +248,8 @@ def build_24q_from_payroll(
     challans: list[dict],
     record_cls,
     financial_year: str,
+    quarter: Optional[str] = None,
+    paid_on_by_month: Optional[dict] = None,
 ) -> Form24QSource:
     """Assemble deductee rows from finalised payslips.
 
@@ -167,6 +261,12 @@ def build_24q_from_payroll(
     a 2025-Act one — and a default would silently pick one, which is precisely
     how a belated FY 2025-26 statement ends up citing a section that did not
     exist when the salary was paid.
+
+    `quarter` and `paid_on_by_month` decide WHICH slips are this quarter's
+    (POST-A-745; see the module docstring): a slip is in when the day its tax
+    was deducted falls in the quarter. Without `quarter` every slip handed in
+    is taken, dated as before, which is what a caller that has already chosen
+    the slips wants.
     """
     vocab = vocabulary.vocabulary_for(financial_year)
     section = vocab.section(SECTION_192)
@@ -185,9 +285,31 @@ def build_24q_from_payroll(
                             if str(c.get("section") or "").strip() in salary_sections]
     out.challans = section_192_challans
 
+    paid_on_by_month = paid_on_by_month or {}
+    window = None
+    own_months: set = set()
+    if quarter is not None:
+        own_months = set(months_in_quarter(financial_year, quarter))
+        first, last = sorted(own_months)[0], sorted(own_months)[-1]
+        window = (date.fromisoformat(f"{first}-01"), date.fromisoformat(_last_day(last)))
+    moved_in: dict = {}
+    moved_out: dict = {}
+    undated: set = set()
+
     any_tds = False
     for month in sorted(slips_by_month):
         for slip in slips_by_month[month]:
+            day, recorded = _deduction_day(month, slip, paid_on_by_month)
+            if window is not None:
+                inside = window[0] <= day <= window[1] if recorded else month in own_months
+                if not inside:
+                    if month in own_months and recorded and day > window[1] and not slip.get("paid_on"):
+                        moved_out[month] = day
+                    continue
+                if month not in own_months and not slip.get("paid_on"):
+                    moved_in[month] = day
+                if not recorded:
+                    undated.add(month)
             emp = employees_by_id.get(slip.get("employee_id")) or {}
             name = (emp.get("name") or "").strip()
             label = name or slip.get("employee_id") or "unknown employee"
@@ -219,7 +341,7 @@ def build_24q_from_payroll(
                 deductee_pan=pan,
                 section=section,
                 nature_of_payment="Salary",
-                payment_date=_last_day(month),
+                payment_date=day.isoformat(),
                 payment_amount_paise=gross,
                 tds_rate_pct=_average_rate_pct(tds, gross),
                 tds_deducted_paise=tds,
@@ -228,6 +350,9 @@ def build_24q_from_payroll(
                 bsr_code=str(challan.get("bsr_code") or ""),
                 challan_date=str(challan.get("payment_date") or ""),
             ))
+
+    if window is not None:
+        out.notes = _membership_notes(moved_in, moved_out, undated, str(quarter))
 
     if any_tds and not section_192_challans:
         out.problems.append(
@@ -331,6 +456,8 @@ def to_csv(src: "Form24QSource", *, financial_year: str, quarter: str) -> bytes:
         # that said so.
         for problem in src.problems:
             writer.writerow([f"# NOT READY: {problem}"])
+    for note in src.notes:
+        writer.writerow([f"# NOTE: {note}"])
     if src.employees_with_nil_tds:
         writer.writerow([f"# {src.employees_with_nil_tds} employee(s) paid this quarter had "
                          "NIL tax and are not deductee rows — Annexure I is a break-up of "

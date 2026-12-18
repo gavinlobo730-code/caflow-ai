@@ -917,7 +917,8 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
               </select>
               <p className="text-xs text-ps-hint mt-1">
                 Naming the month lets this challan close that month&apos;s salary TDS deposit on the compliance calendar, when the salary
-                challans for the month paid on time what payroll deducted. Left as not stated, it closes nothing.
+                challans for the month paid on time what payroll deducted. Left as not stated, it closes nothing. A month of the quarter
+                before is offered for a salary paid late: its tax was deducted when it was paid, in this quarter.
               </p>
             </div>
           )}

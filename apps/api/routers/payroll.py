@@ -103,7 +103,7 @@ from domain.payroll import firm_rates
 from domain.payroll import salary_structure as structure_domain
 from domain.payroll import professional_tax as pt_domain
 from domain.payroll.form24q import (
-    build_24q_from_payroll, months_in_quarter, QUARTER_MONTHS)
+    build_24q_from_payroll, months_in_quarter, QUARTER_MONTHS, months_before as form24q_months_before)
 from domain.tds.tds_computer import TDSDeducteeRecord
 from domain.payroll.statutory import esi_contribution_period
 from domain.payroll.statutory import rates_for as payroll_rates_for, pf_rates_for_month, wage_ceiling_gap
@@ -7183,14 +7183,20 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
                             detail=f"Quarter must be one of {sorted(QUARTER_MONTHS)}.")
 
     months = months_in_quarter(financial_year, quarter)
+    # THE QUARTER'S OWN WAGE MONTHS AND THE THREE BEFORE (POST-A-745). Tax on salary is deducted when the salary is paid
+    # (s.192(1)), so a month whose salary was paid in this quarter belongs here whatever its wage month: the builder decides each
+    # slip by the day its run was paid (`services/salary_paid_on`), and a salary paid more than three months late is not looked for.
+    candidates = form24q_months_before(months[0], 3) + months
     runs = (db.table("payroll_runs")
             .select("id, month, status")
             .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
-            .in_("month", months).execute().data) or []
+            .in_("month", candidates).execute().data) or []
     # Only finalised runs: a draft's figures can still change, and a return
     # built on them would be filed against numbers that later moved.
     usable = [r for r in runs if r.get("status") in ("finalized", "paid")]
-    draft_months = sorted(r["month"] for r in runs if r not in usable)
+    draft_months = sorted(r["month"] for r in runs if r not in usable and r.get("month") in months)
+    from services.salary_paid_on import salary_paid_on_by_month
+    paid_on_by_month = salary_paid_on_by_month(current_user["firm_id"], client_id, candidates, db=db)
 
     slips_by_month: dict = {}
     emp_ids: set = set()
@@ -7233,6 +7239,8 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
             # — not `gross_paise`, which includes the exempt part.
             "gross_paise": int(st.get("taxable_paise") or 0),
             "tds_paise": int(st.get("tds_paise") or 0),
+            # The row is dated the day the settlement was paid, the leaving date it was computed on (POST-A-745).
+            "paid_on": leaving[:10],
         })
         if st.get("employee_id"):
             emp_ids.add(st.get("employee_id"))
@@ -7255,6 +7263,8 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
         challans=challans,
         record_cls=TDSDeducteeRecord,
         financial_year=financial_year,
+        quarter=quarter,
+        paid_on_by_month=paid_on_by_month,
     )
     if draft_months:
         src.problems.append(
@@ -7554,6 +7564,7 @@ def form_24q_from_payroll(
         "deductees": [d.__dict__ for d in src.deductees],
         "challans": src.challans,
         "problems": src.problems,
+        "notes": src.notes,
         "employees_with_nil_tds": src.employees_with_nil_tds,
         "totals": src.totals(),
         "ready": src.is_ready,
