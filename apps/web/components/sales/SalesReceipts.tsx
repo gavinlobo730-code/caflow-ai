@@ -41,6 +41,11 @@ import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistra
 import { useSaveKey } from "@/lib/api/saveKey";
 import { Toast, fyRange, Receipt } from "@/components/sales/salesShared";
 
+/** A receipt in a currency other than the rupee (POST-A-752). A receipt with no currency recorded is a rupee one, as the server writes it. */
+function isForeignReceipt(r: Receipt): boolean {
+  return Boolean(r.txn_currency) && r.txn_currency !== "INR";
+}
+
 // ── Receipts Tab ───────────────────────────────────────────────────────────
 
 export default function Receipts({
@@ -73,6 +78,11 @@ export default function Receipts({
   // offered no way to apply the money to the invoice it was for.
   const [allocating, setAllocating] = useState<Receipt | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+  // POST-A-752. A foreign-currency receipt relieves each invoice at the invoice's own booked rate and books the gap from the rate the
+  // money came in at to the foreign exchange account, so its Allocated and Unallocated do not add up to its Amount. The difference is
+  // the server's own record (`fx_adjustments`, written with the receipt in one transaction, migration 781), served by the receipts API
+  // and shown beside the two columns. `failed` keeps an unread difference apart from a nil one: the server writes no record for a nil.
+  const [fx, setFx] = useState<{ byReceipt: Map<string, number>; failed: boolean }>({ byReceipt: new Map(), failed: false });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,7 +98,7 @@ export default function Receipts({
           // customer-deducted TDS (a §194J receipt of ₹98,000 cash + ₹2,000 TDS
           // settles ₹1,00,000 of invoices), and unallocated_paise is what the
           // server actually recorded rather than a subtraction done here.
-          .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, payment_mode, bank_account_id, reference_no, allocated_paise, unallocated_paise, is_reversed, customers(name)")
+          .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, payment_mode, bank_account_id, reference_no, allocated_paise, unallocated_paise, is_reversed, txn_currency, customers(name)")
           .eq("client_id", clientId)
           .gte("receipt_date", start)
           .lte("receipt_date", end)
@@ -114,9 +124,29 @@ export default function Receipts({
       }));
 
       setReceipts(mapped);
+      // The realised exchange differences, asked of the server only where a receipt in view is in a foreign currency. The browser
+      // reads no FX record table (POST-A-299): the server reads `fx_adjustments` under the caller's own client scope.
+      if (mapped.some(isForeignReceipt)) {
+        const byReceipt = new Map<string, number>();
+        let failed = false;
+        try {
+          const res = await apiGet(`/api/receipts/exchange-differences?client_id=${encodeURIComponent(clientId)}`, await getAuthToken());
+          const rows = (res.data as { differences?: unknown } | null)?.differences;
+          if (!res.success || !Array.isArray(rows)) failed = true;
+          else for (const row of rows as Array<{ receipt_id?: unknown; base_delta_paise?: unknown }>) {
+            if (typeof row.receipt_id === "string" && typeof row.base_delta_paise === "number") byReceipt.set(row.receipt_id, row.base_delta_paise);
+          }
+        } catch {
+          failed = true;
+        }
+        setFx({ byReceipt, failed });
+      } else {
+        setFx({ byReceipt: new Map(), failed: false });
+      }
       setCustomers((custData as Customer[]) ?? []);
     } catch {
       setReceipts([]);
+      setFx({ byReceipt: new Map(), failed: false });
       setLoadFailed(true);
     } finally {
       setLoading(false);
@@ -180,6 +210,7 @@ export default function Receipts({
   }
 
   // ── DataTable columns / filters ───────────────────────────────────────────
+  const anyForeign = useMemo(() => receipts.some(isForeignReceipt), [receipts]);
   const columns: Column<Receipt>[] = useMemo(() => [
     { key: "receipt_no", header: "Receipt No", accessor: (r) => r.receipt_no, searchable: true, sortable: true, sticky: true, hideable: false,
       render: (r) => <span className="font-mono font-medium text-ps-ink">{r.receipt_no}</span> },
@@ -225,11 +256,30 @@ export default function Receipts({
     { key: "unallocated_paise", header: "Unallocated", accessor: unallocatedOf, align: "right",
       exportValue: (r) => formatPaise(unallocatedOf(r)),
       render: (r) => <span className="font-mono text-state-attention">{fmt(unallocatedOf(r))}</span> },
+    // POST-A-752: shown only when a foreign-currency receipt is in view. The figure is the server's record, a gain positive; a rupee
+    // receipt has none, a foreign one with no record had none, and one whose record could not be read says so rather than a nil.
+    // On a phone it is one of the card's details, not its main figure: the last right-aligned column would otherwise take that place
+    // from Unallocated, which it has always held.
+    ...(anyForeign ? [{ key: "fx_difference", header: "Exchange difference", accessor: (r: Receipt) => fx.byReceipt.get(r.id) ?? 0,
+      align: "right" as const, card: "more" as const,
+      exportValue: (r: Receipt) => !isForeignReceipt(r) ? "" : fx.failed && !fx.byReceipt.has(r.id) ? "not read" : formatPaise(fx.byReceipt.get(r.id) ?? 0),
+      render: (r: Receipt) => {
+        if (!isForeignReceipt(r)) return <span className="text-ps-disabled">—</span>;
+        const delta = fx.byReceipt.get(r.id);
+        if (delta === undefined) {
+          return fx.failed
+            ? <span className="text-3xs text-state-attention whitespace-nowrap">not read</span>
+            : <span className="font-mono text-ps-label">nil</span>;
+        }
+        return delta >= 0
+          ? <span className="font-mono text-state-ready whitespace-nowrap">{fmt(delta)} gain</span>
+          : <span className="font-mono text-state-problem whitespace-nowrap">{fmt(-delta)} loss</span>;
+      } }] : []),
     { key: "is_reversed", header: "Status", accessor: (r) => (r.is_reversed ? "Reversed" : "Active"),
       render: (r) => r.is_reversed ? (
         <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-state-problem-surface text-state-problem">Reversed</span>
       ) : null },
-  ], []);
+  ], [anyForeign, fx]);
 
   const filters: FilterDef<Receipt>[] = useMemo(() => [
     { key: "unallocated", label: "Unallocated only", type: "boolean", accessor: (r) => unallocatedOf(r) > 0,
@@ -278,6 +328,15 @@ export default function Receipts({
           onSaved={() => { setShowForm(false); load(); showToast("Receipt recorded", "success"); }}
           onCancel={() => setShowForm(false)}
         />
+      )}
+
+      {anyForeign && (
+        <Callout tone={fx.failed ? "attention" : "note"}>
+          On a foreign-currency receipt, Allocated is the receivable each invoice is relieved of at its own booked rate, while Amount and
+          Unallocated are at the rate the money was received at. The gap is the exchange difference, booked to the foreign exchange
+          account, so Allocated + Unallocated + Exchange difference is the Amount.
+          {fx.failed && " The exchange differences could not be read just now, so a foreign-currency receipt shows \"not read\" until the list is refreshed."}
+        </Callout>
       )}
 
       {/* Table — shared DataTable (search, sort, filters, pagination, export, prefs) */}

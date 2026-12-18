@@ -70,6 +70,9 @@ export interface Receipt {
    *  here — the two differ by exactly the TDS above. */
   unallocated_paise?: number;
   is_reversed?: boolean;
+  /** The receipt's currency (POST-A-752): one other than INR is a foreign-currency receipt, whose Allocated is at the invoices'
+   *  booked rates and whose Amount and Unallocated are at the rate the money was received at. */
+  txn_currency?: string | null;
 }
 
 export interface CreditNote {
