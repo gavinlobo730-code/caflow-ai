@@ -434,3 +434,62 @@ def test_correcting_the_classification_reaches_the_register_too(monkeypatch):
     assert res["data"]["acquisition_reposted"] is False
     row = next(r for r in db.rows("fixed_assets") if r["id"] == asset["id"])
     assert row["rule_43_use"] == "exclusively_taxable"
+
+
+# ── a quarterly filer: both readings of the tax period, neither chosen (POST-A-726 point 9) ──
+
+def _quarterly(monkeypatch, *, frequency="quarterly", figures=None):
+    """Make the client's registration file at `frequency`, and the books' turnover answer per period key."""
+    import services.client_gst_registration_service as regsvc
+    import services.gst_return_service as grs
+    from domain.gst import registrations as reg
+    monkeypatch.setattr(regsvc, "resolve", lambda db, firm, client, gstin=None: reg.Registration(
+        gstin="27AABCU9603R1ZX", state_code="27", registration_type=reg.REGULAR, filing_frequency=frequency, is_primary=True))
+    figures = figures or {}
+
+    def _turn(dbx, firm, client, period, frequency=None):
+        exempt, total = figures.get((period, frequency), (0, 1_00_00_000))
+        return {"period": period, "exempt_paise": exempt, "total_paise": total, "breakdown": {}, "caveats": []}
+    monkeypatch.setattr(grs, "outward_turnover", _turn)
+
+
+def test_a_monthly_filer_gets_no_second_reading(db, monkeypatch):
+    _quarterly(monkeypatch, frequency="monthly")
+    assert svc.for_period(db, FIRM, CLIENT, "052025")["quarterly_filer"] is None
+
+
+def test_a_quarterly_filer_is_shown_the_quarter_both_ways_with_neither_chosen(db, monkeypatch):
+    # April to June 2025: exempt 100% in April, nil in May and June; over the quarter one third.
+    _quarterly(monkeypatch, figures={
+        ("042025", None): (1_00_00_000, 1_00_00_000), ("052025", None): (0, 1_00_00_000), ("062025", None): (0, 1_00_00_000),
+        ("042025", "quarterly"): (1_00_00_000, 3_00_00_000)})
+    q = svc.for_period(db, FIRM, CLIENT, "052025")["quarterly_filer"]
+    assert q["months"] == ["042025", "052025", "062025"]
+    # 1,500 a month of CGST: month by month 1,500 + 0 + 0; on the quarter's third, 500 each month.
+    assert q["month_by_month"]["te_paise"]["cgst"] == 1_500
+    assert q["quarter_fraction"]["te_paise"]["cgst"] == 1_500
+    assert "neither is chosen" in q["note"] and "quarterly" in q["note"]
+
+
+def test_the_two_readings_differ_when_the_credit_in_play_changes_within_the_quarter(monkeypatch):
+    """A second common asset bought in June joins only June's sixtieths. April is all exempt and May and June none, a
+    third over the quarter: month by month CGST is 1,500 + 0 + 0; on the quarter's third it is (1,500 + 1,500 + 3,000) / 3."""
+    two = _DB({"fixed_assets": [_asset("a1"), _asset("a2", name="Press", bought="2025-06-05")]})
+    _quarterly(monkeypatch, figures={
+        ("042025", None): (1_00_00_000, 1_00_00_000), ("052025", None): (0, 1_00_00_000), ("062025", None): (0, 1_00_00_000),
+        ("042025", "quarterly"): (1_00_00_000, 3_00_00_000)})
+    q = svc.for_period(two, FIRM, CLIENT, "062025")["quarterly_filer"]
+    assert q["month_by_month"]["te_paise"]["cgst"] == 1_500
+    assert q["quarter_fraction"]["te_paise"]["cgst"] == 2_000
+
+
+def test_a_month_with_no_turnover_refuses_that_reading_and_says_which(db, monkeypatch):
+    _quarterly(monkeypatch, figures={("052025", None): (0, 0), ("042025", "quarterly"): (0, 2_00_00_000)})
+    q = svc.for_period(db, FIRM, CLIENT, "042025")["quarterly_filer"]
+    assert q["month_by_month"]["te_paise"] is None and q["month_by_month"]["refusal"].startswith("05/2025")
+    assert q["quarter_fraction"]["te_total_paise"] == 0 and q["quarter_fraction"]["refusal"] is None
+
+
+def test_supplied_turnover_is_the_callers_choice_and_gets_no_second_reading(db, monkeypatch):
+    _quarterly(monkeypatch)
+    assert svc.for_period(db, FIRM, CLIENT, "052025", turnover=_turnover())["quarterly_filer"] is None

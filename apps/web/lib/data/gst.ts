@@ -904,7 +904,25 @@ export interface Rule43Working {
     nil_exempt_paise: number; non_gst_paise: number;
   } | null;
   how_to_declare: string;
+  /** For a quarterly filer, the quarter's Te both ways, neither chosen (POST-A-726 point 9); null for a monthly filer or where E and F
+   *  were supplied. Absent from an older server. */
+  quarterly_filer?: Rule43QuarterlyReadings | null;
   ca_review_required: true;
+}
+
+export interface Rule43Reading {
+  te_paise: Record<string, number> | null;
+  te_total_paise: number | null;
+  /** Why this reading could not be computed for a month of the quarter, naming the month. */
+  refusal: string | null;
+}
+
+export interface Rule43QuarterlyReadings {
+  quarter: string;
+  months: string[];
+  month_by_month: Rule43Reading;
+  quarter_fraction: Rule43Reading;
+  note: string;
 }
 
 /** The Rule 43 capital-goods apportionment for one tax period.

@@ -1278,7 +1278,12 @@ export default function GSTR3BPage() {
               return null;   // no fixed assets at all — nothing worth a panel
             }
 
-            const nothingDue = r43.te_total_paise === 0 && unclassified.length === 0;
+            // A quarterly filer's quarter may owe Te in a month this one does not (POST-A-726 point 9), so "nothing due" waits for
+            // both readings too; a reading that could not be computed is not a nil.
+            const quarterOwes = r43.quarterly_filer
+              ? [r43.quarterly_filer.month_by_month, r43.quarterly_filer.quarter_fraction].some((t) => t.te_total_paise !== 0)
+              : false;
+            const nothingDue = r43.te_total_paise === 0 && unclassified.length === 0 && !quarterOwes;
             if (nothingDue) {
               return (
                 <section className="bg-ps-bg border border-ps-border rounded-xl p-4 flex items-start gap-2">
@@ -1370,6 +1375,34 @@ export default function GSTR3BPage() {
                       Record the use on the asset in the client&apos;s Fixed Assets tab, then
                       recompute.
                     </p>
+                  </div>
+                )}
+
+                {r43.quarterly_filer && (
+                  // POST-A-726 point 9: a quarterly filer is shown both readings of the tax period, with neither chosen.
+                  <div className="px-5 py-3 border-t border-state-attention-border bg-white/70" aria-label="Rule 43 for a quarterly filer">
+                    <p className="text-xs font-semibold text-ps-body mb-1.5">
+                      Quarterly filer, {r43.quarterly_filer.quarter}: Te for the quarter&apos;s three months, read two ways
+                    </p>
+                    <div className="ps-table-scroll">
+                    <table className="w-full text-xs">
+                      <tbody>
+                        {([["Each month on its own exempt fraction", r43.quarterly_filer.month_by_month],
+                           ["Each month on the quarter's exempt fraction", r43.quarterly_filer.quarter_fraction]] as const).map(([label, reading]) => (
+                          <tr key={label} className="border-t border-ps-border first:border-t-0">
+                            <td className="py-1.5 pr-3 text-ps-body">{label}</td>
+                            <td className="py-1.5 text-right font-mono text-ps-body">
+                              {reading.te_total_paise === null ? "—" : r(reading.te_total_paise)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    </div>
+                    {[r43.quarterly_filer.month_by_month.refusal, r43.quarterly_filer.quarter_fraction.refusal]
+                      .filter((x): x is string => Boolean(x))
+                      .map((x, i) => <p key={i} className="text-2xs text-state-attention mt-1">{x}</p>)}
+                    <p className="text-2xs text-ps-label mt-1.5">{r43.quarterly_filer.note}</p>
                   </div>
                 )}
 
