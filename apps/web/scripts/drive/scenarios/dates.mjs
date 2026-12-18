@@ -2390,14 +2390,19 @@ const EDITORS = [
     id: "employee-form", title: "employee form (payroll Inputs)", saveInView: true,
     // The box for a fixed-term contract's end (POST-A-526) is shown only for an employee ticked as fixed-term, so the row ticks it: a row of its
     // own would add a run to every night's drive, which has no room for one (scripts/the-nightly-drive-fits-its-allowance-...).
+    // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee, so the row ticks ESI as well, for the
+    // same reason.
     open: onAShortScreen(async (env) => {
       await openEmployeeForm(env);
       await env.page.locator("#fixed-term").check();
+      await env.page.locator("#esi").check();
     }),
     fields: [
       { box: (p) => p.locator("#employee-joining-date"), label: "Joining date", key: "joining_date", full: "15/07/2025", iso: "2025-07-15" },
       { box: (p) => p.locator("#date-of-birth"), label: "Date of Birth", key: "date_of_birth", full: "20/03/1990", iso: "1990-03-20" },
       { box: (p) => p.locator("#fixed-term-end"), label: "Contract end date", key: "fixed_term_end_date", full: "15/07/2027", iso: "2027-07-15" },
+      { box: (p) => p.locator("#esi-disability-relief-from"), label: "Employer's ESI share not payable from", key: "esi_disability_relief_from",
+        full: "01/10/2026", iso: "2026-10-01" },
     ],
     save: (p) => modalOf(p).getByRole("button", { name: "Add Employee", exact: true }), write: /api\/payroll\/employees$/,
   },
