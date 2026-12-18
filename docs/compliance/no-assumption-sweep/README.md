@@ -284,3 +284,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   the stored 1961 Act, and MSMED Act s.15 (45 days), s.2(b) (the appointed day, acceptance and deemed acceptance) and s.2(n) (a micro
   or small enterprise) in the stored MSMED Act: the module's sentences are right. That the clause reaches AY 2024-25 onwards (Finance
   Act 2023) has no footnote in the stored Act; the Finance Act 2023 is added to POST-A-743 as item (14).
+- **18-12-2026, step 4, payroll perquisites and leave encashment:** rule 3(1)'s accommodation table (10% above 40 lakh, 7.5% above
+  15 lakh, 5% elsewhere, 2011 census) is read in the stored 1962 Rules, substituted by the IT (Eighteenth Amendment) Rules 2023 with
+  effect from 1-9-2023, which is what the module holds; the pre-amendment table it keeps for earlier years is not in the stored
+  text (it was substituted). The leave-encashment limit of Rs 25,00,000 is a notified figure in both Acts (s.10(10AA)(ii); the 2025
+  Act's Schedule entry 14(c)); CBDT Notification 31/2023 is not stored and is added to POST-A-743 as item (15).
