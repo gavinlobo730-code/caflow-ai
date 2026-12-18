@@ -70,7 +70,7 @@ REFUSALS, NOT GUESSES
       met, and the figure is named.
 
 NOT MODELLED, AND NAMED ON EVERY ANSWER (`NOT_MODELLED`)
-    Arrears of rent and unrealised rent recovered (§25A, §25B), the property let
+    Arrears of rent and unrealised rent recovered (§25A; §25B is no longer in the Act), the property let
     with furniture or services (income from other sources), a house used for
     business or profession (§22 proviso), a house held as stock-in-trade
     (§23(5)), a part-year of self occupation, and the transfer of a house
@@ -125,13 +125,14 @@ PRE_CONSTRUCTION_INSTALMENTS = 5
 MAX_SELF_OCCUPIED_HOUSES = 2
 
 NOT_MODELLED: tuple[str, ...] = (
-    "Arrears of rent and unrealised rent later recovered (§25A, §25B) are not "
-    "modelled; each is taxed in the year of receipt, with a 30% deduction.",
+    "Arrears of rent and unrealised rent later recovered (§25A; s.23 of the "
+    "2025 Act) are not modelled; each is taxed in the year of receipt, with a "
+    "30% deduction.",
     "A house let with furniture or services, a house used for the owner's own "
     "business or profession (§22 proviso), a house held as stock-in-trade "
     "(§23(5)) and a part-year of self occupation are not modelled.",
     "Whether a loss may be set off against other income is the computation's "
-    "rule (§71(3A) under the old regime, nothing under §115BAC(2)), not this "
+    "rule (§71(3A) under the old regime, nothing under §115BAC(2)(ii)(b)), not this "
     "worksheet's: the head's figure is reported as it is.",
 )
 

@@ -366,7 +366,7 @@ def fee_234e(
     and mixing it up with §201(1A)'s months is how a fee ends up thirty times
     too small. The cap is "the amount of tax deductible or collectible" — the
     STATEMENT's total, not any one deductee's — and the fee must be paid
-    before the statement can be delivered at all (§234E(4)), which is why it
+    before the statement can be delivered at all (§234E(3)), which is why it
     belongs beside the return rather than after it.
 
     §271H's ₹10,000–₹1,00,000 penalty for a late or incorrect statement is
@@ -398,5 +398,5 @@ def fee_234e(
                 f"— {days_late} day(s) late. §234E charges ₹200 a day."
                 + capped_note +
                 " The fee is payable before the statement can be delivered "
-                "(§234E(4))."),
+                "(§234E(3); s.427(2)(b) of the 2025 Act)."),
     )

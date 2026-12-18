@@ -263,7 +263,7 @@ def tds_defaults(
 
     ALWAYS HIGH, and not on the ordinary ladder: §234E charges ₹200 a DAY from
     the due date, capped at the statement's own tax, and it is payable BEFORE
-    the statement can be delivered (§234E(4)). A one-day-late statement is
+    the statement can be delivered (§234E(3)). A one-day-late statement is
     already a real exposure, so grading it `low` would be wrong."""
     rows: list[RiskRow] = []
     for entry in calendar:

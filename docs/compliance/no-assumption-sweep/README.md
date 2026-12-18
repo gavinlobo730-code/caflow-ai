@@ -259,3 +259,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   those notifications are not held (POST-A-743); the engine's note says so and the dates stay as the portal uses them.
   Rule 138(1)'s e-way bill limit ("exceeding fifty thousand rupees", Explanation 2 counting the taxes and cess charged) and s.72(3)'s
   eight assessment years are read too (rows 9 and 12).
+- **18-12-2026, step 4, TDS interest and the late-statement fee (code.md Part 4 row 7):** s.201(1A)'s 1% and 1.5% a month and
+  s.234E's Rs 200 a day, capped at the tax, are read in the stored 1961 Act and found again in the 2025 Act (s.398(3)(a), s.427);
+  a test holds each figure to its words. The answer said the fee is payable before delivery under s.234E(4); the Act puts that in
+  s.234E(3), and (4) only dates the section from 1 July 2012. Corrected on the answer, the risk register's note and the record.
+- **18-12-2026, step 4, the house-property notes (code.md Part 4 row 11):** s.25A's 30% on arrears and unrealised rent is read,
+  with the 2025 Act's s.23(3); the stored Act runs from s.25A to s.26, so the note's s.25B (no longer in the Act) is dropped. The
+  new regime's set-off bar is cited to s.115BAC(2)(ii)(b), and s.71(3A)'s two lakh rupees is read.

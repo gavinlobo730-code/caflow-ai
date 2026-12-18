@@ -139,7 +139,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   due date — so tax deducted 25 June and deposited 8 July is one day late and
   carries TWO months, 3%. The Rule 30(2) date decides only WHETHER there is a
   default. §234E is the odd one: ₹200 a DAY, capped at the statement's own tax,
-  payable before the statement can be delivered (§234E(4)) — counting it in
+  payable before the statement can be delivered (§234E(3)) — counting it in
   months makes it thirty times too small, and it used to live only inside
   the TDS filing walk-through (retired on 17-12-2026, POST-A-476), which transmitted nothing. ⚠️ The
   month convention is `[S]`-graded: §234A counts a PERIOD (anniversary to
