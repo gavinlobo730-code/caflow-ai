@@ -570,16 +570,21 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                     onChange={(e) => setForm(f => ({ ...f, composition_category: e.target.value }))}
                     className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg">
                     <option value="">Not recorded yet</option>
-                    {(kinds?.composition_categories ?? []).map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {pretty(c.value)} ({(c.rate_bps / 100).toFixed(0)}%)
-                      </option>
-                    ))}
+                    {/* The server says which categories are offered: the old single manufacturer-or-trader value is
+                        still read on a stored row and never chosen afresh (POST-A-742). */}
+                    {(kinds?.composition_categories ?? [])
+                      .filter((c) => c.offered !== false)
+                      .map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label ?? pretty(c.value)} ({(c.rate_bps / 100).toFixed(0)}%)
+                        </option>
+                      ))}
                   </select>
                   <span className="block text-3xs text-ps-hint mt-1 leading-tight">
-                    A manufacturer or trader, a restaurant and another service
-                    provider each pay a different rate on the same turnover
-                    (CGST Act s.10). Leaving this unrecorded still lets its
+                    Rule 7 of the CGST Rules charges a manufacturer on its whole
+                    turnover, any other supplier (such as a trader) on its taxable
+                    supplies only, and a restaurant and a supplier under
+                    section 10(2A) at their own rates. Leaving this unrecorded still lets its
                     return be prepared — it names the gap instead of a figure.
                     {kinds && !kinds.composition_rates_verified && (
                       <> {kinds.composition_rates_note ??

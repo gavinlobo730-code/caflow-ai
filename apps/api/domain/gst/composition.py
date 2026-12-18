@@ -37,24 +37,46 @@ under s.10(1) and (2), and three per cent of the turnover of supplies under s.10
 is levied under each State's own GST Act and Rules, which are not held here, and this module takes it at the same rate:
 `RATE_NOTE` says so on every statement, so `VERIFIED` stays False until a State's rule is read.
 
-AND ONE CATEGORY HOLDS TWO OF RULE 7'S ROWS WITH DIFFERENT BASES. A manufacturer pays on its whole turnover in the State; any
-other supplier (a trader) pays on its turnover of taxable supplies only. `MANUFACTURER_TRADER` charges both on the whole
-turnover, which is right for a manufacturer and too high for a trader with exempt sales by the levy on them. Splitting the
-category is a change to migration 420's column (a ledger item); until then `TRADER_BASE_GAP` names it on every statement for
-that category.
+A MANUFACTURER AND ANY OTHER SUPPLIER ARE TWO CATEGORIES, ONE RATE ON TWO BASES (POST-A-742, migration 846). Rule 7 row 1
+charges "Manufacturers, other than manufacturers of such goods as may be notified" half per cent "of the turnover in the State";
+row 3 charges "Any other supplier eligible for composition levy under sub-sections (1) and (2) of section 10" half per cent "of the
+turnover of taxable supplies of goods and services in the State". So `OTHER_SUPPLIER` (a trader, typically) pays nothing on its
+exempt supplies, which row 1 of the statement still carries ("including exempt supplies"), and `MANUFACTURER` pays on all of it.
+FORM GST CMP-02 and CMP-04 as substituted by Notification 05/2026-Central Tax list them as B(i) and B(iii). Migration 420 held one
+value, `MANUFACTURER_TRADER`, for both; it is still read (charged on the whole turnover, as before) and no longer offered, and every
+statement for it says to choose (`TRADER_BASE_GAP`).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.money_sentence import rupee_text
 from domain.sales.line_tax import compute_line_gst
 
+MANUFACTURER = "manufacturer"          # Rule 7 row 1
+OTHER_SUPPLIER = "other_supplier"      # Rule 7 row 3: any other supplier under s.10(1) and (2), a trader typically
+RESTAURANT = "restaurant"              # Rule 7 row 2
+OTHER_SERVICES = "other_services"      # Rule 7 row 4: s.10(2A)
+#: Migration 420's single value for rows 1 and 3. Read, never offered (migration 846).
 MANUFACTURER_TRADER = "manufacturer_trader"
-RESTAURANT = "restaurant"
-OTHER_SERVICES = "other_services"
 
-COMPOSITION_CATEGORIES = (MANUFACTURER_TRADER, RESTAURANT, OTHER_SERVICES)
+#: What a registration screen offers, in Rule 7's own order of rows (1, 3, 2, 4 read as CMP-02's B(i), B(iii), B(ii), C).
+OFFERED_CATEGORIES = (MANUFACTURER, OTHER_SUPPLIER, RESTAURANT, OTHER_SERVICES)
+#: What a stored row may hold: the four, and the old single value so a row holding it is read and not refused.
+COMPOSITION_CATEGORIES = OFFERED_CATEGORIES + (MANUFACTURER_TRADER,)
+
+#: The categories Rule 7 charges on the turnover of TAXABLE supplies only, so exempt supplies bear none.
+TAXABLE_SUPPLIES_ONLY = frozenset({OTHER_SUPPLIER})
+
+#: How a screen names each, with its row of Rule 7.
+CATEGORY_LABELS = {
+    MANUFACTURER: "Manufacturer (Rule 7 row 1: on the whole turnover in the State)",
+    OTHER_SUPPLIER: "Any other supplier, such as a trader (row 3: on taxable supplies only)",
+    RESTAURANT: "Restaurant, Schedule II para 6(b) (row 2)",
+    OTHER_SERVICES: "Under section 10(2A) (row 4)",
+    MANUFACTURER_TRADER: "Manufacturer or trader (the old single category: choose one)",
+}
 
 #: category -> total rate in basis points (CGST + SGST combined; s.10 always
 #: splits a composition levy evenly between the two, there being no IGST limb
@@ -62,7 +84,9 @@ COMPOSITION_CATEGORIES = (MANUFACTURER_TRADER, RESTAURANT, OTHER_SERVICES)
 #: outright, so nothing here ever produces an IGST rupee on turnover).
 #: The central half read off Rule 7, the State half taken at the same rate — see the module docstring.
 COMPOSITION_RATE_BPS = {
-    MANUFACTURER_TRADER: 100,   # 1%: Rule 7 rows 1 and 3, half per cent central tax, and the State half at the same rate
+    MANUFACTURER: 100,          # 1%: Rule 7 row 1, half per cent central tax, and the State half at the same rate
+    OTHER_SUPPLIER: 100,        # 1%: Rule 7 row 3, the same, on taxable supplies only
+    MANUFACTURER_TRADER: 100,   # 1%: rows 1 and 3 held as one (migration 420), charged on the whole turnover as before
     RESTAURANT: 500,            # 5%: Rule 7 row 2, two and a half per cent central tax, and the State half
     OTHER_SERVICES: 600,        # 6%: Rule 7 row 4 (s.10(2A)), three per cent central tax, and the State half
 }
@@ -81,8 +105,15 @@ RATE_NOTE = (
 #: Named on every statement for the manufacturer-or-trader category. See the module docstring.
 TRADER_BASE_GAP = (
     "Rule 7 charges a manufacturer on its whole turnover in the State and any other supplier (a trader) on its turnover of "
-    "taxable supplies only. This registration records one category for both, so the levy here is on the whole turnover: for a "
-    "trader with exempt sales it is too high by the levy on them. Leave the exempt sales out of the figure for a trader."
+    "taxable supplies only. This registration still holds the old single category for both, so the levy here is on the whole "
+    "turnover: for a trader with exempt sales it is too high by the levy on them. Choose Manufacturer or Any other supplier on "
+    "the registration."
+)
+
+#: Said on an `OTHER_SUPPLIER` statement whose row 1 carries exempt supplies (Rule 7 row 3).
+EXEMPT_NOT_CHARGED = (
+    "Row 1 carries {exempt} of exempt supplies, which bear no composition tax: Rule 7 charges any other supplier on its "
+    "turnover of taxable supplies only. The tax is worked out on {taxable}."
 )
 
 #: s.10(2A)'s own turnover ceiling, "fifty lakh rupees" in the preceding financial year (the CGST Act as consolidated to
@@ -96,10 +127,11 @@ def rate_bps_for(category: Optional[str]) -> tuple[Optional[int], Optional[str]]
     none. Never guessed — see the module docstring."""
     if not category:
         return None, ("No composition category is recorded for this "
-                       "registration. Record whether it is a manufacturer/"
-                       "trader, a restaurant or another service provider "
-                       "before a CMP-08 figure can be computed — s.10 charges "
-                       "each at a different rate on the same turnover.")
+                       "registration. Record whether it is a manufacturer, "
+                       "any other supplier (such as a trader), a restaurant "
+                       "or a supplier under section 10(2A) before a CMP-08 "
+                       "figure can be computed: Rule 7 charges them at "
+                       "different rates or on different turnover.")
     if category not in COMPOSITION_CATEGORIES:
         return None, (f"{category!r} is not a composition category. One of: "
                       f"{', '.join(COMPOSITION_CATEGORIES)}.")
@@ -162,7 +194,8 @@ def compute_cmp08(*, financial_year: str, quarter: str,
                   inward_rcm_cgst_paise: int = 0,
                   inward_rcm_sgst_paise: int = 0,
                   inward_rcm_cess_paise: int = 0,
-                  interest_paise: int = 0) -> CmpStatement:
+                  interest_paise: int = 0,
+                  outward_exempt_paise: int = 0) -> CmpStatement:
     """The quarterly statement for one composition registration.
 
     `outward_taxable_paise` IS THE WHOLE OF THE DEALER'S TURNOVER FOR THE
@@ -174,6 +207,12 @@ def compute_cmp08(*, financial_year: str, quarter: str,
     bars inter-State outward supply outright — a composition dealer who makes
     one has left the scheme, which this module does not detect), so
     `compute_line_gst` is called with `is_interstate=False` unconditionally.
+
+    `outward_exempt_paise` is the part of that turnover that is exempt
+    (nil-rated, exempt and non-GST, as `outward_turnover` reads them). Row 1
+    carries it either way; for `OTHER_SUPPLIER` it bears no tax (Rule 7 row 3,
+    "turnover of taxable supplies"), so the levy is on the rest and the
+    statement says so. For every other category it changes nothing.
 
     The inward reverse-charge figures are the CALLER's — already summed and
     already split by head — because which of those bills are inter-State is a
@@ -187,11 +226,16 @@ def compute_cmp08(*, financial_year: str, quarter: str,
     if category == MANUFACTURER_TRADER:
         gaps.append(TRADER_BASE_GAP)
 
+    base = outward_taxable_paise
+    if category in TAXABLE_SUPPLIES_ONLY and outward_exempt_paise:
+        base = outward_taxable_paise - outward_exempt_paise
+        gaps.append(EXEMPT_NOT_CHARGED.format(exempt=rupee_text(outward_exempt_paise),
+                                              taxable=rupee_text(base)))
+
     if rate_bps is None:
         outward = CmpLine(outward_taxable_paise, 0, 0, 0, 0)
     else:
-        cgst, sgst, igst = compute_line_gst(
-            outward_taxable_paise, rate_bps, is_interstate=False)
+        cgst, sgst, igst = compute_line_gst(base, rate_bps, is_interstate=False)
         outward = CmpLine(outward_taxable_paise, igst, cgst, sgst, 0)
 
     inward = CmpLine(

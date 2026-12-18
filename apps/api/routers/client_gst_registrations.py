@@ -109,8 +109,12 @@ def list_kinds(current_user: dict = Depends(rbac("gst", "read"))):
             for t in reg.REGISTRATION_TYPES
         ],
         "filing_frequencies": list(reg.FILING_FREQUENCIES),
+        # Every value a stored row may hold, each with its Rule 7 label; `offered` is false for the old single
+        # manufacturer-or-trader value, which a screen shows only on a registration already holding it (POST-A-742).
         "composition_categories": [
-            {"value": c, "rate_bps": cmp.COMPOSITION_RATE_BPS[c]}
+            {"value": c, "rate_bps": cmp.COMPOSITION_RATE_BPS[c], "label": cmp.CATEGORY_LABELS[c],
+             "offered": c in cmp.OFFERED_CATEGORIES,
+             "taxable_supplies_only": c in cmp.TAXABLE_SUPPLIES_ONLY}
             for c in cmp.COMPOSITION_CATEGORIES
         ],
         "composition_rates_verified": cmp.VERIFIED,

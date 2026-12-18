@@ -3565,7 +3565,13 @@ export type GstRegistrationKinds = {
    *  (CGST + SGST combined — there is no IGST limb on a composition dealer's
    *  outward side at all, s.10(2)(c) barring inter-State outward supply
    *  outright). GST-25. */
-  composition_categories: { value: string; rate_bps: number }[];
+  composition_categories: {
+    value: string; rate_bps: number;
+    /** The server's name for it, with its row of Rule 7 (POST-A-742). Absent from an older server. */
+    label?: string;
+    /** False for the old single manufacturer-or-trader value: shown only on a registration already holding it. */
+    offered?: boolean;
+  }[];
   /** [S]-graded — see domain/gst/composition.py. Rendered as a caveat, never
    *  hidden: a confident-looking rate that has not been checked against
    *  Rule 7's own table is the failure mode this field exists to prevent. */
