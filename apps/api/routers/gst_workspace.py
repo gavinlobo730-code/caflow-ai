@@ -1964,23 +1964,65 @@ def compute_gstr9(
     `gstin` selects the REGISTRATION (GST-20): a client may hold several, each
     files its own annual return, and omitting it means the primary.
 
+    The CA's own figures for the rows the monthly returns do not carry
+    (POST-A-630) are the year's GSTR-9 draft's, if it holds any; POST
+    /gstr9/working takes them typed.
+
     Writes nothing and transmits nothing.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
+    return _gstr9_working(current_user, client_id, financial_year, gstin, None)
+
+
+def _gstr9_working(current_user: dict, client_id: str, financial_year: str, gstin: Optional[str],
+                   sent: Optional[dict]) -> dict:
+    """The year's working, built with the figures sent or, none sent, the year's draft's own (POST-A-630), saying which."""
+    from services import gstr9_service
     if _USE_MOCK:
-        return api_response(True, {"financial_year": financial_year,
-                                   "tables": {}, "hsn": [], "months": [],
-                                   "gaps": [], "is_complete": False})
+        return api_response(True, {"financial_year": financial_year, "tables": {}, "hsn": [], "months": [],
+                                   "gaps": [], "is_complete": False, "figures": {}, "figures_from": "none",
+                                   "figure_rows": gstr9_service.figure_rows(financial_year)})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
-    from services import gstr9_service
     db = get_supabase()
     firm_id = current_user.get("firm_id")
     registration = regs.resolve(db, firm_id, client_id, gstin)
-    return api_response(True, gstr9_service.build(
-        db, firm_id, client_id, financial_year=financial_year,
-        gstin=registration.gstin))
+    if sent is not None:
+        figures, source = sent, "sent"
+    else:
+        figures = gstr9_service.saved_figures(db, firm_id, client_id, financial_year, registration.gstin)
+        source = "saved draft" if figures else "none"
+    working = gstr9_service.build(db, firm_id, client_id, financial_year=financial_year,
+                                  gstin=registration.gstin, inputs=gstr9_service.inputs_from(figures))
+    return api_response(True, {**working, "figures": figures or {}, "figures_from": source,
+                               "figure_rows": gstr9_service.figure_rows(financial_year)})
+
+
+class GSTR9WorkingIn(BaseModel):
+    client_id: str
+    financial_year: FYLabel
+    gstin: Optional[str] = None
+    figures: Optional[GSTR9FiguresIn] = None
+
+
+@router.post("/gstr9/working")
+def compute_gstr9_with_figures(
+    data: GSTR9WorkingIn,
+    current_user: dict = Depends(rbac("gst", "compute")),
+):
+    """The annual return's working with the CA's own figures for the rows the monthly returns do not carry (POST-A-630).
+
+    The same working as GET /gstr9/compute (CGST Act s.44 with Rule 80(1); the form of Notification 13/2025-Central Tax from FY
+    2024-25), built with Table 6B's split into inputs, capital goods and input services, 8C, and from FY 2024-25 6A1 and 8H1,
+    each by tax head. Figures sent are used; none sent, the year's GSTR-9 draft's own are, if it holds any; and `figures_from`
+    says which. A figure not stated stays a named gap, never a nil. Writes nothing and transmits nothing: it is a POST only
+    because the figures travel in the body.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, data.client_id)
+    return _gstr9_working(current_user, data.client_id, data.financial_year, data.gstin,
+                          data.figures.stored() if data.figures is not None else None)
 
 
 @router.get("/gstr9c/compute")
@@ -2148,10 +2190,34 @@ def save_gstr9(
         raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from e
 
 
+class GSTR9HeadsIn(BaseModel):
+    """One of the CA's annual figures, by tax head, in paise (POST-A-630)."""
+    igst_paise: int = Field(0, ge=0, le=10**15)
+    cgst_paise: int = Field(0, ge=0, le=10**15)
+    sgst_paise: int = Field(0, ge=0, le=10**15)
+    cess_paise: int = Field(0, ge=0, le=10**15)
+
+
+class GSTR9FiguresIn(BaseModel):
+    """The figures the year's monthly returns do not carry (POST-A-630). A figure left out is not stated, never nil."""
+    itc_inputs: Optional[GSTR9HeadsIn] = None
+    itc_capital_goods: Optional[GSTR9HeadsIn] = None
+    itc_input_services: Optional[GSTR9HeadsIn] = None
+    itc_availed_next_fy: Optional[GSTR9HeadsIn] = None
+    itc_of_preceding_fy: Optional[GSTR9HeadsIn] = None
+    igst_imports_availed_next_fy: Optional[GSTR9HeadsIn] = None
+
+    def stored(self) -> dict:
+        return {k: v.model_dump() for k, v in self if v is not None}
+
+
 class GSTR9FromWorkingIn(BaseModel):
     client_id: str
     financial_year: FYLabel
     gstin: Optional[str] = None
+    #: The CA's annual figures (POST-A-630). Sent, they are built into the draft and kept on it; left out, the year's draft's own
+    #: figures are used, if it holds any.
+    figures: Optional[GSTR9FiguresIn] = None
 
 
 #: The row of the working the draft's headline figures are read from: GSTR-9 Table 4N, "Supplies and advances on which tax is to be
@@ -2182,7 +2248,10 @@ def save_gstr9_working(
     db = get_supabase()
     firm_id = current_user.get("firm_id")
     registration = regs.resolve(db, firm_id, data.client_id, data.gstin)
-    working = gstr9_service.build(db, firm_id, data.client_id, financial_year=data.financial_year, gstin=registration.gstin)
+    figures = data.figures.stored() if data.figures is not None else gstr9_service.saved_figures(
+        db, firm_id, data.client_id, data.financial_year, registration.gstin)
+    working = gstr9_service.build(db, firm_id, data.client_id, financial_year=data.financial_year, gstin=registration.gstin,
+                                  inputs=gstr9_service.inputs_from(figures))
     if not working.get("is_complete"):
         # The months outstanding, in the builder's own words for each return.
         import re as _re
@@ -2197,7 +2266,9 @@ def save_gstr9_working(
         client_id=data.client_id, financial_year=data.financial_year, gstin=registration.gstin,
         payload_json={"tables": working.get("tables"), "hsn": working.get("hsn"), "months": working.get("months"),
                       "not_built": working.get("not_built")},
-        summary_json={"headline_row": GSTR9_HEADLINE_ROW, "gaps": working.get("gaps") or [], "source": working.get("source")},
+        summary_json={"headline_row": GSTR9_HEADLINE_ROW, "gaps": working.get("gaps") or [], "source": working.get("source"),
+                      # The CA's annual figures the draft was built with (POST-A-630), read back by the working on the next visit.
+                      "ca_figures": figures or {}},
         total_taxable_paise=int(headline.get("txval_paise") or 0), total_igst_paise=igst, total_cgst_paise=cgst,
         total_sgst_paise=sgst, total_tax_paise=igst + cgst + sgst + cess), current_user)
 

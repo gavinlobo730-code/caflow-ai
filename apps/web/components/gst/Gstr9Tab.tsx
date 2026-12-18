@@ -184,7 +184,8 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
       {/* The consolidation itself (GST-10). Offered whether or not a draft has
           been saved: the point is to produce the figures, and until GST-10 the
           tab could only ever show a draft nothing created. */}
-      <GSTR9Working clientId={clientId} financialYear={fy} canSave={!readOnly} onSaved={load} />
+      {/* Keyed on the year, so a working (and the figures typed into it) built for one year is never shown, or saved, for another. */}
+      <GSTR9Working clientId={clientId} financialYear={fy} canSave={!readOnly} onSaved={load} key={`g9-${fy}`} />
 
       {/* GSTR-9C — the audited-books reconciliation (GST-25), filed alongside
           GSTR-9 for the same year. Reads the consolidation above rather than

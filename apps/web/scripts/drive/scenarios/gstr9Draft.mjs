@@ -5,7 +5,9 @@
  *   1. with every month furnished, "Save as the year's draft" sends only the client and the year (the server builds the draft); the
  *      tab reads the draft back, and "Mark validated" then "Approve the annual return" move it through the return store's status
  *      door with the CA's confirmation, after which the walk-through is offered;
- *   2. a refusal of the save is shown in the server's own words.
+ *   2. a refusal of the save is shown in the server's own words;
+ *   3. the figures the monthly returns do not carry (POST-A-630): the boxes open filled from the year's draft, a box that is not an
+ *      amount is said and holds the button, the typed figures are sent to the server's working, and the save then sends them.
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -21,11 +23,11 @@ const ROW_4N = { code: "4N", label: "Supplies and advances on which tax is to be
 const WORKING = (complete) => ({ financial_year: "2025-26", gstin: "27AAACA1234A1ZK", tables: { "4": [ROW_4N] }, hsn: [],
   months: [], gaps: [], is_complete: complete, ca_review_required: true, not_built: {}, source: "consolidated" });
 
-function openTab(env, { draft, complete = true }) {
+function openTab(env, { draft, complete = true, working = WORKING(complete) }) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "compute", "approve", "write"], client: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /filing-demo\/capabilities/, reply: () => ok({ enabled: true, flows: ["gstr1", "gstr3b", "gstr9"], recordable: ["gstr9"] }) });
-  stub.route({ method: "GET", re: /gst-workspace\/gstr9\/compute\?/, reply: () => ok(WORKING(complete)) });
+  stub.route({ method: "GET", re: /gst-workspace\/gstr9\/compute\?/, reply: () => ok(working) });
   stub.route({ method: "GET", re: /gst-workspace\/gstr9\?/, reply: () => ok(draft.current) });
   return page.goto(env.at("/compliance/gst/"), { waitUntil: "networkidle" })
     .then(() => page.getByRole("button", { name: "GSTR-9", exact: true }).first().click());
@@ -77,6 +79,58 @@ export const scenarios = [
       await page.getByRole("button", { name: "Compute from filed returns" }).click();
       await page.getByRole("button", { name: "Save as the year's draft" }).click();
       await page.getByText(sentence).waitFor();
+    },
+  },
+  {
+    id: "gstr9-draft-the-cas-annual-figures-reach-the-working-and-the-draft",
+    title: "GSTR-9: the annual figures open from the draft, a box that is not an amount is said, and the typed figures are worked and saved",
+    async run(env) {
+      const { page, stub } = env;
+      const HEADS = (igst, cgst) => ({ igst_paise: igst, cgst_paise: cgst, sgst_paise: cgst, cess_paise: 0 });
+      const ROWS = [{ key: "itc_inputs", code: "6B(1)", label: "Credit on inward supplies: inputs" },
+        { key: "itc_availed_next_fy", code: "8C", label: "Credit on this year's inward supplies availed in the next year" }];
+      const saved = { itc_inputs: HEADS(125000000, 0) };
+      const worked = [];
+      const saves = [];
+      stub.route({ method: "POST", re: /gst-workspace\/gstr9\/working$/, reply: (_req, raw) => {
+        const body = JSON.parse(raw);
+        worked.push(body);
+        return ok({ ...WORKING(true), figure_rows: ROWS, figures: body.figures, figures_from: "sent" });
+      } });
+      stub.route({ method: "POST", re: /gst-workspace\/gstr9\/save-working$/, reply: (_req, raw) => {
+        saves.push(JSON.parse(raw));
+        return ok({ id: "g9-1", gstin: "27AAACA1234A1ZK", status: "draft", total_taxable_paise: 10000000, total_tax_paise: 1200000 });
+      } });
+      await openTab(env, { draft: { current: null },
+        working: { ...WORKING(true), figure_rows: ROWS, figures: saved, figures_from: "saved draft" } });
+      await page.getByRole("button", { name: "Compute from filed returns" }).click();
+      await page.getByText("Filled from the year's saved draft.").waitFor();
+      assert.equal(await page.getByLabel("6B(1) IGST").inputValue(), "12,50,000.00", "the draft's figure did not fill its box");
+      assert.equal(await page.getByLabel("8C CGST").inputValue(), "", "a row the draft does not state is not blank");
+      const work = page.getByRole("button", { name: "Work the year with these figures" });
+      await page.getByLabel("8C CGST").fill("1,25,000abc");
+      await page.getByText("Not an amount: 8C CGST.", { exact: false }).waitFor();
+      assert.equal(await work.isDisabled(), true, "the button works a box that is not an amount");
+      await page.getByLabel("8C CGST").fill("1,25,000");
+      // Until the typed figures are worked, the save waits and says why (the review of 19-12-2026: a save beside unworked boxes kept
+      // the draft's old figures while the boxes showed new ones).
+      const save = page.getByRole("button", { name: "Save as the year's draft" });
+      assert.equal(await save.isDisabled(), true, "the save is offered over figures not yet in the working");
+      await page.getByText("The figures typed below are not yet in this working", { exact: false }).waitFor();
+      await work.click();
+      await until(async () => worked.length === 1, "the typed figures to reach the server's working");
+      assert.equal(worked[0].client_id, CLIENT_ID);
+      assert.deepEqual(worked[0].figures, { itc_inputs: saved.itc_inputs,
+        itc_availed_next_fy: { igst_paise: 0, cgst_paise: 12500000, sgst_paise: 0, cess_paise: 0 } });
+      await page.getByRole("button", { name: "Save as the year's draft" }).click();
+      await until(async () => saves.length === 1, "the save to reach the server");
+      assert.deepEqual(saves[0].figures, worked[0].figures, "the draft was not saved with the figures on screen");
+      // Another year starts with no working at all (the review of 19-12-2026: the last year's working, its typed figures and its
+      // save button stayed on screen, so they could be saved into the new year's draft).
+      await page.getByLabel("Financial year of the GSTR-9").selectOption("2024-25");
+      await until(async () => (await page.getByRole("button", { name: "Work the year with these figures" }).count()) === 0,
+        "the last year's working to leave the screen when the year changed");
+      assert.equal(await page.getByRole("button", { name: "Save as the year's draft" }).count(), 0, "a save is offered for a year not worked");
     },
   },
 ];

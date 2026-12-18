@@ -3216,9 +3216,20 @@ export type GSTR9Row = {
   note?: string;
 };
 
+/** One of the CA's annual GSTR-9 figures, by tax head (POST-A-630). */
+export type GSTR9Heads = { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number };
+/** The figures the year's monthly returns do not carry, by key; a key left out is not stated. */
+export type GSTR9Figures = Partial<Record<string, GSTR9Heads>>;
+/** A figure the year's form asks the CA for, and the row it fills, as the server lists them. */
+export type GSTR9FigureRow = { key: string; code: string; label: string };
+
 export type GSTR9Working = {
   financial_year: string;
   gstin: string;
+  /** POST-A-630: the CA's figures the working was built with, where they came from, and which the year's form asks for. */
+  figures?: GSTR9Figures;
+  figures_from?: "sent" | "saved draft" | "none";
+  figure_rows?: GSTR9FigureRow[];
   tables: Record<string, GSTR9Row[]>;
   hsn: {
     hsn_sc: string; desc: string | null; uqc: string | null; qty: number;
@@ -9503,12 +9514,22 @@ export const api = {
         { method: "DELETE" }),
   },
 
-  /** Saving the year's working as the GSTR-9 draft, apart from the GSTR-9 read: the SERVER builds it (no figures are sent), and
+  /** Saving the year's working as the GSTR-9 draft, apart from the GSTR-9 read: the SERVER builds it (no computed figure is sent; only the CA's annual figures, POST-A-630), and
    *  refuses in words while any month's monthly returns are not furnished. */
+  /** The year's working with the CA's annual figures (POST-A-630). It writes nothing; it is a POST because the figures travel in
+   *  the body. With none sent, the year's draft's own are used, if it holds any. */
+  gstr9WithFigures: {
+    working: (clientId: string, financialYear: string, figures?: GSTR9Figures) =>
+      request<ApiResp<GSTR9Working>>("/api/gst-workspace/gstr9/working", {
+        method: "POST",
+        body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}) }),
+      }),
+  },
+
   gstr9Draft: {
-    save: (clientId: string, financialYear: string) =>
+    save: (clientId: string, financialYear: string, figures?: GSTR9Figures) =>
       request<ApiResp<Record<string, unknown>>>("/api/gst-workspace/gstr9/save-working",
-        { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}) }) }),
   },
 
   /** The bill-wise breakup of a client's opening balances (ACC-14). */
