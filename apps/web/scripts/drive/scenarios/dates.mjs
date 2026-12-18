@@ -1374,7 +1374,8 @@ export async function atGstr1(env) {
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "approve", "compute"] } }) });
   stub.setTable("clients", [{ ...CLIENT_ROW, name: CLIENT_ROW.client_name, gstin: GSTIN_OF_THE_CLIENT }]);
   // The route's whole answer, amendments block included, as the builder writes it (gst-answers.json, POST-A-396): only the period and the GSTIN are this request's.
-  stub.route({ method: "POST", re: /api\/gst\/gstr1\/from-books$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr1_from_books,
+  // The firm-level page builds and keeps the return in one request (POST-A-619): the build route, never the client tab's compute.
+  stub.route({ method: "POST", re: /api\/gst-workspace\/gstr1\/build$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr1_from_books,
     period: JSON.parse(raw).period, gstin: GSTIN_OF_THE_CLIENT, payload: { ...GST_ANSWERS.gstr1_from_books.payload, gstin: GSTIN_OF_THE_CLIENT, fp: JSON.parse(raw).period } }) });
   // The saved row the approval and the filing look up (the build's own save is a PostgREST write the stub answers, and reads answer these rows).
   stub.setTable("gstr1_returns", [{ id: "g1-1", firm_id: "00000000-0000-4000-8000-0000000000f1", client_id: CLIENT_ID, period: "092026", gstin: GSTIN_OF_THE_CLIENT, status: "validated" }]);
@@ -1403,7 +1404,8 @@ export async function openGstr3bMarkFiled(env) {
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "approve", "compute"] } }) });
   stub.setTable("clients", [{ ...CLIENT_ROW, name: CLIENT_ROW.client_name, gstin: GSTIN_OF_THE_CLIENT }]);
   // The route's whole answer, the credit ledger and the set-off workings included, as the builder writes it (gst-answers.json, POST-A-396).
-  stub.route({ method: "POST", re: /api\/gst\/gstr3b\/from-books$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr3b_from_books,
+  // The firm-level page builds and keeps the return in one request (POST-A-619): the build route, never the client tab's compute.
+  stub.route({ method: "POST", re: /api\/gst-workspace\/gstr3b\/build$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr3b_from_books,
     period: JSON.parse(raw).period, gstin: GSTIN_OF_THE_CLIENT, payload: { ...GST_ANSWERS.gstr3b_from_books.payload, gstin: GSTIN_OF_THE_CLIENT, ret_period: JSON.parse(raw).period } }) });
   // The three side reports (Rule 37, 37A and 43) are asked for after the build and may fail without failing the return: they are refused here,
   // which the page shows as "not checked" beside the figures, so no fixture of their large shapes is carried.

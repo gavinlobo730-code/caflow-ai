@@ -93,9 +93,11 @@ export const scenarios = [
       await page.goto(`${env.base}/deadlines/`, { waitUntil: "networkidle" });
       await page.getByText("Open Client").first().waitFor();
       await noSidewaysScroll(page, "Deadlines");
-      await page.getByText("Columns", { exact: true }).click();
+      // On a phone the Columns control is its icon, its word kept for a screen reader, so the control itself is pressed.
+      const columns = page.locator("summary").filter({ hasText: "Columns" });
+      await columns.click();
       await noSidewaysScroll(page, "Deadlines with the Columns menu open");
-      await page.getByText("Columns", { exact: true }).click();
+      await columns.click();
       const markFiled = page.getByRole("button", { name: "Mark Filed" }).first();
       await onScreen(markFiled, "Mark Filed");
       await markFiled.click();

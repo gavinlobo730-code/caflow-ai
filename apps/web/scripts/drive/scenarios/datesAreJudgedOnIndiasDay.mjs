@@ -54,7 +54,8 @@ async function openStockTransfer(env) {
   stub.route({ method: "GET", re: /api\/inventory\/expiry\?/, reply: () => ok({ bucket_order: [], bucket_labels: {}, buckets: {}, rows: [], notes: [] }) });
   stub.route({ method: "GET", re: /api\/inventory\/batches\?/, reply: () => ok([]) });
   stub.route({ method: "GET", re: /api\/inventory\/transfer-preview\?/, reply: () => ok({ is_supply: false, reason: "Both godowns are in the same state, so this is not a supply." }) });
-  await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
+  // The inventory page shows one section at a time since POST-A-681 (11-12-2026, IST): the godowns and lots are ?tab=locations.
+  await page.goto(env.at("/inventory/?tab=locations"), { waitUntil: "networkidle" });
   const panel = page.locator("div.rounded-xl.overflow-hidden").filter({ has: page.getByRole("heading", { name: /Move stock between godowns/ }) }).last();
   await panel.waitFor();
   return panel.locator("label").filter({ has: page.locator("span").filter({ hasText: /^Date$/ }) }).locator("input").first();
@@ -89,8 +90,10 @@ export const scenarios = [
       await context.clock.setFixedTime(new Date(INDIA_IS_ALREADY_TOMORROW));
       const box = await openStockTransfer(env);
       assert.equal(await box.inputValue(), INDIAS_DAY, "the transfer's date did not start from India's day (it started from the browser's)");
-      // The two forms beside it on the same page post to the books too: the adjustment and the write-down start from India's day as well.
+      // The two other forms that post stock to the books start from India's day as well: the adjustment and the write-down, row actions of the
+      // stock register, the inventory page's first section.
       const { page } = env;
+      await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
       for (const [button, id, what] of [["Adjust", "#stock-adjust-date", "stock adjustment"], ["Write down", "#writedown-date", "NRV write-down"]]) {
         await page.getByRole("button", { name: button, exact: true }).first().click();
         const dateBox = page.locator(id);
