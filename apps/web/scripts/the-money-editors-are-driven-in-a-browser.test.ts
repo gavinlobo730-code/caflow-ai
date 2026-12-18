@@ -348,6 +348,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/ItNoticesTracker.tsx": ["#notice-date-received", "#notice-response-due"],
   "components/compliance/EditNoticeReadingModal.tsx": ["#notice-issued", "#notice-due"],
   "components/tds/TdsWorkspace.tsx": ["[Valid from]", "[Valid to]", "#tds-client-challan-date"],
+  "components/tds/DeclarationsTab.tsx": ["#ndd-received", "#ndd-copy"],
   "components/banking/AccountsPanel.tsx": ["#bank-opening-date"],
   "components/banking/ReconcileTab.tsx": ["#recon-start", "#recon-end"],
   "components/banking/PostDatedChequesPanel.tsx": ["#cheque-presented-on", "#cheque-date"],

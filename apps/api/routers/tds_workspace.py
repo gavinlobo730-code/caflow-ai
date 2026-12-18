@@ -37,6 +37,7 @@ from services import tds_register_lists_service as lists
 from services import tds_challan_retraction_service as challan_retraction
 from services import tds_challan_ledger_service as challan_ledger
 from services import lower_deduction_certificate_service as ldc_service
+from services import no_deduction_declaration_service as ndd_service
 from domain.tds import screen_counts
 from domain.tds import manual_register
 from services.tds_register_lists_service import TDS_LIST_MAX
@@ -221,6 +222,39 @@ class LowerDeductionCertificateRequest(BaseModel):
     valid_to: date
     ceiling_paise: int = Field(..., le=10**17)
     notes: Optional[str] = Field(default=None, max_length=500)
+
+
+class NoDeductionDeclarationIn(BaseModel):
+    """One no-deduction declaration the client received as a payer: Form 15G or 15H up to tax year 2025-26 (rule 29C), Form No.
+    121 from 2026-27 (rule 211); POST-A-724. Which form a year takes, the PAN, the number's uniqueness, the supplier and the
+    statement are judged by `services/no_deduction_declaration_service` and refused in words. `exemption_regime` is POST-A-726
+    point (1): old, new or not recorded, with no default."""
+    client_id: str
+    vendor_id: Optional[str] = None
+    declarant_name: str = Field(..., max_length=200)
+    declarant_pan: str = Field(..., max_length=10)
+    form: Literal["15G", "15H", "121"]
+    financial_year: FYLabel
+    received_on: date
+    manner: Literal["paper", "electronic"]
+    identification_number: Optional[str] = Field(default=None, max_length=40)
+    income_nature: Optional[str] = Field(default=None, max_length=120)
+    declared_amount_paise: Optional[int] = Field(default=None, ge=0, le=10**15)
+    estimated_total_income_paise: Optional[int] = Field(default=None, ge=0, le=10**15)
+    aged_sixty_or_more: Optional[bool] = None
+    exemption_regime: Optional[Literal["old", "new"]] = None
+    copy_delivered_on: Optional[date] = None
+    tds_return_id: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("declarant_pan")
+    @classmethod
+    def upper_pan(cls, v: str) -> str:
+        return (v or "").strip().upper()
+
+
+class WithdrawDeclarationIn(BaseModel):
+    client_id: str
 
 
 class CreateChallanRequest(BaseModel):
@@ -2494,6 +2528,86 @@ def record_lower_deduction_certificate(
         raise
     except Exception as e:
         return _could_not(e, "record the §197 certificate")
+
+
+def _declaration_fields(body: NoDeductionDeclarationIn) -> dict:
+    return body.model_dump(exclude={"client_id"})
+
+
+@router.get("/declarations")
+def list_no_deduction_declarations(
+    client_id: str = Query(...),
+    *,
+    financial_year: Annotated[FYLabel, Query(description='The tax year, e.g. "2026-27".')],
+    current_user: dict = Depends(rbac("tds", "read")),
+):
+    """The client's no-deduction declarations (Forms 15G, 15H and 121) for one tax year, each with the quarter whose statement
+    reports it, the day its copy to the Commissioner is due, and the exemption-limit reading on the regime the CA recorded
+    (POST-A-724; POST-A-726 point (1))."""
+    assert_client_access(current_user, client_id)
+    try:
+        return api_response(True, ndd_service.listing(current_user["firm_id"], client_id, financial_year))
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "list the no-deduction declarations")
+
+
+@router.post("/declarations")
+def record_no_deduction_declaration(
+    body: NoDeductionDeclarationIn,
+    current_user: dict = Depends(rbac("tds", "compute")),
+):
+    """Record a declaration the client received (s.197A with rule 29C; s.393(6) with rule 211)."""
+    assert_client_access(current_user, body.client_id)
+    try:
+        row = ndd_service.record(current_user["firm_id"], body.client_id, current_user.get("id"), _declaration_fields(body))
+        log_event(current_user["firm_id"], "no_deduction_declaration", row["id"], "create",
+                  actor_id=current_user.get("auth_user_id"), new_data=row)
+        return api_response(True, row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "record the declaration")
+
+
+@router.put("/declarations/{declaration_id}")
+def correct_no_deduction_declaration(
+    declaration_id: str,
+    body: NoDeductionDeclarationIn,
+    current_user: dict = Depends(rbac("tds", "compute")),
+):
+    """Correct a declaration as recorded (a typing slip, the regime, the copy's delivery, the statement it went on)."""
+    assert_client_access(current_user, body.client_id)
+    try:
+        row = ndd_service.correct(current_user["firm_id"], body.client_id, declaration_id, _declaration_fields(body))
+        log_event(current_user["firm_id"], "no_deduction_declaration", declaration_id, "update",
+                  actor_id=current_user.get("auth_user_id"), new_data=row)
+        return api_response(True, row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "correct the declaration")
+
+
+@router.post("/declarations/{declaration_id}/withdraw")
+def withdraw_no_deduction_declaration(
+    declaration_id: str,
+    body: WithdrawDeclarationIn,
+    current_user: dict = Depends(rbac("tds", "compute")),
+):
+    """Withdraw a declaration recorded in error or taken back. It is kept, never deleted: the payer must produce it for seven
+    years (rule 29C(6); rule 211(5))."""
+    assert_client_access(current_user, body.client_id)
+    try:
+        row = ndd_service.withdraw(current_user["firm_id"], body.client_id, declaration_id)
+        log_event(current_user["firm_id"], "no_deduction_declaration", declaration_id, "withdraw",
+                  actor_id=current_user.get("auth_user_id"), new_data={"withdrawn_at": row.get("withdrawn_at")})
+        return api_response(True, row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "withdraw the declaration")
 
 
 def _register_rows_for_fy(firm_id: str, client_id: str, fy: str) -> list[dict]:

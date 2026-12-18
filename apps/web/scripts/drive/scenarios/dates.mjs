@@ -2133,10 +2133,34 @@ export async function openDataProtectionCloseBreach(env) {
   await env.page.getByLabel("Close the breach on", { exact: true }).check();
 }
 
+// POST-A-724: the register of no-deduction declarations on a client's TDS screen. The received day is typed first because the
+// form needs it; each field's scenario then types its own date over it.
+export async function openNoDeductionDeclaration(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { tds: ["read", "compute", "write"] } }) });
+  stub.route({ method: "GET", re: /tds-workspace\/declarations\?/, reply: () => ok({ financial_year: "2026-27", forms: ["121"], declarations: [],
+    number_format_note: "The number's format is not held here.", reporting_note: "Reported on the quarter's statement." }) });
+  stub.route({ method: "POST", re: /tds-workspace\/declarations$/, reply: () => ok({ id: "nd-1" }) });
+  await page.goto(env.at("/compliance/tds/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "15G / 15H / 121", exact: true }).click();
+  await page.getByRole("button", { name: "+ Record declaration" }).click();
+  await page.getByLabel("Declarant", { exact: true }).fill("Asha Rao");
+  await page.getByLabel("Declarant's PAN").fill("ABCDE1234F");
+  await typeAndLeave(page.locator("#ndd-received"), "10/06/2026");
+}
 // POST-B-324's form for a due-date extension is gone (POST-A-653): an extension is recorded in the product's code, so the
 // platform panel has no date box left to drive.
 
 const EDITORS = [
+  {
+    id: "no-deduction-declaration", title: "TDS > 15G / 15H / 121 > Record declaration: the day it was received and the day its copy was delivered",
+    open: openNoDeductionDeclaration, eachField: true,
+    fields: [
+      { box: (p) => p.locator("#ndd-received"), label: "Received on", key: "received_on", full: "10/06/2026", iso: "2026-06-10" },
+      { box: (p) => p.locator("#ndd-copy"), label: "Copy delivered on", key: "copy_delivered_on", full: "15/07/2026", iso: "2026-07-15" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save declaration", exact: true }), write: /tds-workspace\/declarations$/,
+  },
   // POST-B-009: the data-protection registers.
   {
     id: "dp-request", title: "Data protection: record a request (the received and answer-by days)", open: openDataProtectionRequest, eachField: true,
