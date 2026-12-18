@@ -159,7 +159,11 @@ function MoneyRow({ label, value, onChange }: {
   );
 }
 
-export default function Gstr9cWorking({ clientId, financialYear }: { clientId: string; financialYear: string }) {
+export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
+  clientId: string; financialYear: string;
+  /** The registration the tab chose (POST-A-756); absent means the server's main registration. */
+  gstin?: string;
+}) {
   const [statement, setStatement] = useState<Working | null>(null);
   const [computing, setComputing] = useState(false);
   const [computeError, setComputeError] = useState<string | null>(null);
@@ -185,7 +189,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     setLoadingRecon(true);
     setLoadError(null);
     try {
-      const res = await api.gstr9c.getReconciliation(clientId, financialYear);
+      const res = await api.gstr9c.getReconciliation(clientId, financialYear, gstin);
       const row = objectOrNull<Record<string, unknown>>(res.success ? res.data : null);
       if (row) {
         setReconciliationId(String(row.id));
@@ -228,7 +232,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     } finally {
       setLoadingRecon(false);
     }
-  }, [clientId, financialYear]);
+  }, [clientId, financialYear, gstin]);
 
   useEffect(() => {
     setStatement(null);
@@ -246,7 +250,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     setSaveError(null);
     try {
       const parsed: Record<string, unknown> = {
-        client_id: clientId, financial_year: financialYear,
+        client_id: clientId, financial_year: financialYear, ...(gstin ? { gstin } : {}),
         act_name: form.act_name || null,
         gstr9c_required: form.gstr9c_required === "yes" ? true : form.gstr9c_required === "no" ? false : null,
         gstr9c_furnished_on: form.gstr9c_furnished_on || null,
@@ -275,13 +279,13 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     } finally {
       setSaving(false);
     }
-  }, [clientId, financialYear, form, dates]);
+  }, [clientId, financialYear, gstin, form, dates]);
 
   const compute = useCallback(async () => {
     setComputing(true);
     setComputeError(null);
     try {
-      const res = await api.gstr9c.compute(clientId, financialYear);
+      const res = await api.gstr9c.compute(clientId, financialYear, gstin);
       setStatement(objectOrNull<Working>(res.success ? res.data : null));
       if (!res.success) setComputeError(res.error ?? "Couldn't prepare GSTR-9C.");
     } catch (e) {
@@ -290,7 +294,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     } finally {
       setComputing(false);
     }
-  }, [clientId, financialYear]);
+  }, [clientId, financialYear, gstin]);
 
   const isEcommerceYear = parseInt(financialYear.slice(0, 4), 10) >= 2024;
 

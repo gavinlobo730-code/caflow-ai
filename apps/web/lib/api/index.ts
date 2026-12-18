@@ -9519,17 +9519,19 @@ export const api = {
   /** The year's working with the CA's annual figures (POST-A-630). It writes nothing; it is a POST because the figures travel in
    *  the body. With none sent, the year's draft's own are used, if it holds any. */
   gstr9WithFigures: {
-    working: (clientId: string, financialYear: string, figures?: GSTR9Figures) =>
+    working: (clientId: string, financialYear: string, figures?: GSTR9Figures, gstin?: string) =>
       request<ApiResp<GSTR9Working>>("/api/gst-workspace/gstr9/working", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}) }),
+        body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}),
+          ...(gstin ? { gstin } : {}) }),
       }),
   },
 
   gstr9Draft: {
-    save: (clientId: string, financialYear: string, figures?: GSTR9Figures) =>
+    save: (clientId: string, financialYear: string, figures?: GSTR9Figures, gstin?: string) =>
       request<ApiResp<Record<string, unknown>>>("/api/gst-workspace/gstr9/save-working",
-        { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}) }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}),
+          ...(gstin ? { gstin } : {}) }) }),
   },
 
   /** The bill-wise breakup of a client's opening balances (ACC-14). */

@@ -7,7 +7,9 @@
  *      door with the CA's confirmation, after which the walk-through is offered;
  *   2. a refusal of the save is shown in the server's own words;
  *   3. the figures the monthly returns do not carry (POST-A-630): the boxes open filled from the year's draft, a box that is not an
- *      amount is said and holds the button, the typed figures are sent to the server's working, and the save then sends them.
+ *      amount is said and holds the button, the typed figures are sent to the server's working, and the save then sends them;
+ *   4. a client with two registrations (POST-A-756): the tab offers the picker, opens on the main registration's draft, and the
+ *      other registration, once chosen, is the one its draft is read for, its working built for and its save made under.
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -131,6 +133,50 @@ export const scenarios = [
       await until(async () => (await page.getByRole("button", { name: "Work the year with these figures" }).count()) === 0,
         "the last year's working to leave the screen when the year changed");
       assert.equal(await page.getByRole("button", { name: "Save as the year's draft" }).count(), 0, "a save is offered for a year not worked");
+    },
+  },
+  {
+    id: "gstr9-draft-each-registration-keeps-its-own-annual-return",
+    title: "GSTR-9: a client with two registrations chooses one, and its draft, working and save are that registration's",
+    async run(env) {
+      const { page, stub } = env;
+      const MAIN = "27AAACA1234A1ZK";
+      const OTHER = "24AAACA1234A1ZQ";
+      const REG = (gstin, primary, label) => ({ id: primary ? null : "reg-2", gstin, state_code: gstin.slice(0, 2), registration_type: "regular",
+        filing_frequency: "monthly", is_primary: primary, trade_name: null, effective_from: null, effective_to: null, label,
+        files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr4_annual: false, composition_category: null,
+        documents_not_split_caveat: "No invoice, bill or note records its registration yet." });
+      stub.route({ method: "GET", re: /client-gst-registrations\?/, reply: () => ok([REG(MAIN, true, "Maharashtra"), REG(OTHER, false, "Gujarat")]) });
+      const reads = [];
+      const computes = [];
+      const saves = [];
+      stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "compute", "approve", "write"], client: ["read", "write"] } }) });
+      stub.route({ method: "GET", re: /filing-demo\/capabilities/, reply: () => ok({ enabled: true, flows: ["gstr9"], recordable: ["gstr9"] }) });
+      stub.route({ method: "GET", re: /gst-workspace\/gstr9\/compute\?/, reply: (_req, _body, url) => {
+        computes.push(url.searchParams.get("gstin"));
+        return ok(WORKING(true));
+      } });
+      stub.route({ method: "GET", re: /gst-workspace\/gstr9\?/, reply: (_req, _body, url) => {
+        const gstin = url.searchParams.get("gstin");
+        reads.push(gstin);
+        return ok(gstin === MAIN ? { id: "g9-main", gstin: MAIN, status: "draft", total_taxable_paise: 10000000, total_tax_paise: 1200000 } : null);
+      } });
+      stub.route({ method: "POST", re: /gst-workspace\/gstr9\/save-working$/, reply: (_req, raw) => {
+        saves.push(JSON.parse(raw));
+        return ok({ id: "g9-other", gstin: OTHER, status: "draft" });
+      } });
+      await page.goto(env.at("/compliance/gst/"), { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "GSTR-9", exact: true }).first().click();
+      await page.getByText(MAIN, { exact: true }).last().waitFor();
+      assert.deepEqual(reads, [MAIN], "the tab read a draft before it knew the registration, or not the main one's");
+      await page.getByLabel("Registration (GSTIN)").selectOption(OTHER);
+      await page.getByText("No GSTR-9 draft for FY").first().waitFor();
+      assert.equal(reads.at(-1), OTHER, "the draft read is not the chosen registration's");
+      await page.getByRole("button", { name: "Compute from filed returns" }).click();
+      await page.getByRole("button", { name: "Save as the year's draft" }).click();
+      await until(async () => saves.length === 1, "the save to reach the server");
+      assert.deepEqual(computes, [OTHER], "the working was not built for the chosen registration");
+      assert.equal(saves[0].gstin, OTHER, "the draft was not saved under the chosen registration");
     },
   },
 ];

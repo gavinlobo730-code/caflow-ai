@@ -85,7 +85,8 @@ test("money is parsed through the one parser, never a hand-rolled multiply", () 
 test("the panel is reachable from the GSTR-9 tab", () => {
   const src = code(PAGE);
   assert.match(src, /import Gstr9cWorking from "@\/components\/gst\/Gstr9cWorking"/);
-  assert.match(src, /<Gstr9cWorking clientId=\{clientId\} financialYear=\{fy\} \/>/);
+  // With the registration the tab chose (POST-A-756): the reconciliation is kept GSTIN by GSTIN.
+  assert.match(src, /<Gstr9cWorking clientId=\{clientId\} financialYear=\{fy\} gstin=\{gstin\}[^>]*\/>/);
 });
 
 test("the api layer carries every endpoint this panel calls", () => {
