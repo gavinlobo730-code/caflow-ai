@@ -17,6 +17,8 @@ OBLIGATION_NAMES: dict[str, str] = {
     "GSTR3B": "GSTR-3B",
     "GSTR9": "GSTR-9",
     "GSTR9C": "GSTR-9C",
+    "CMP08": "CMP-08",
+    "GSTR4": "GSTR-4",
     "PMT06": "PMT-06 payment",
     "ITR": "Income-tax return",
     "ADVANCE_TAX": "Advance tax",

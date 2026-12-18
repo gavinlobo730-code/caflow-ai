@@ -55,6 +55,8 @@ DEADLINE_KINDS: dict[str, str] = {
     "GSTR3B": "GSTR-3B",
     "GSTR9": "GSTR-9 (annual)",
     "GSTR9C": "GSTR-9C (reconciliation)",
+    "CMP08": "CMP-08 (composition, quarterly)",
+    "GSTR4": "GSTR-4 (composition, annual)",
     "TDS24Q": "Quarterly TDS statement on salary",
     "TDS26Q": "Quarterly TDS statement for residents",
     "TDS27Q": "Quarterly TDS statement for non-residents",

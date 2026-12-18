@@ -50,6 +50,10 @@ _OPEN_OBLIGATION = lambda s: not is_settled(s)  # noqa: E731
 # either way", so it never collides across a frequency switch and needs none
 # of the reconciliation below.
 _GST_FREQUENCY_SENSITIVE_TYPES = frozenset({"GSTR1", "GSTR3B", "PMT06"})
+#: The GST returns whose set follows the client's registration type as well as its frequency (POST-B-099): a composition dealer
+#: owes CMP-08 and GSTR-4 and none of GSTR-1, GSTR-3B, PMT-06 or GSTR-9 (CGST Rules 62(1) and 80(1)), and GSTR-9C follows the recorded
+#: aggregate turnover (Rule 80(3)). A row of one of these that matches no current spec is reconciled the way a frequency switch's is.
+_GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR9", "GSTR9C", "CMP08", "GSTR4"})
 
 # The obligation types that are RETURNS — a document that declares a period
 # and so cannot lawfully be filed before that period has ended. Read by
@@ -72,7 +76,7 @@ _GST_FREQUENCY_SENSITIVE_TYPES = frozenset({"GSTR1", "GSTR3B", "PMT06"})
 # the comment beside `_spec("TDS24Q", ...)` above) — so no separate post-2026
 # entries are needed here for the check to keep reaching a post-fork quarter.
 RETURN_OBLIGATION_TYPES = frozenset({
-    "GSTR1", "GSTR3B", "GSTR9", "GSTR9C",
+    "GSTR1", "GSTR3B", "GSTR9", "GSTR9C", "CMP08", "GSTR4",
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
@@ -134,10 +138,25 @@ def fy_quarters(financial_year: str) -> list[tuple[int, int, int, int]]:
 _QUARTER_LABEL = {4: "Q1 Apr-Jun", 7: "Q2 Jul-Sep", 10: "Q3 Oct-Dec", 1: "Q4 Jan-Mar"}
 
 
+#: Rule 80(3) (stored, read 18-12-2026): a registered person "whose aggregate turnover during a financial year exceeds five crore
+#: rupees, shall also furnish a self-certified reconciliation statement ... in FORM GSTR-9C along with the annual return".
+GSTR9C_ABOVE_PAISE = 5_00_00_000_00
+
+
+def gstr9c_owed(aggregate_turnover_paise: Optional[int]) -> Optional[bool]:
+    """Whether GSTR-9C is owed for a year on its recorded aggregate turnover: None where none is recorded (the CA records it on
+    GST > Registrations), never a guess."""
+    if aggregate_turnover_paise is None:
+        return None
+    return int(aggregate_turnover_paise) > GSTR9C_ABOVE_PAISE
+
+
 def _gst_obligations(financial_year: str,
                      frequency: str = ce.MONTHLY,
                      state_code: Optional[str] = None,
-                     registered_from: Optional[date] = None) -> list[dict]:
+                     registered_from: Optional[date] = None,
+                     registration_type: Optional[str] = None,
+                     owes_gstr9c: Optional[bool] = None) -> list[dict]:
     """The GST obligations one client owes for one FY.
 
     A QRMP (quarterly) client owes a DIFFERENT SET, not the same set less
@@ -152,6 +171,18 @@ def _gst_obligations(financial_year: str,
     """
     fye = fy_end_year(financial_year)
     out: list[dict] = []
+
+    # A COMPOSITION DEALER (POST-B-099): CGST Rules 62(1)(i) and (ii), a CMP-08 for each quarter and a GSTR-4 for the year; Rule
+    # 80(1) leaves a person paying under section 10 out of GSTR-9, and Rules 59 to 61 (GSTR-1 and GSTR-3B) are for others.
+    if (registration_type or "").strip().lower() == "composition":
+        for (sy, sm, ey, em) in fy_quarters(financial_year):
+            out.append(_spec("CMP08", "GST", f"CMP-08 {_QUARTER_LABEL[sm]} {ey}", date(sy, sm, 1), ce.last_day_of_month(ey, em),
+                             ce.cmp08_due_date(ey, em)))
+        out.append(_spec("GSTR4", "GST", f"GSTR-4 FY {financial_year}", date(fye - 1, 4, 1), date(fye, 3, 31),
+                         ce.gstr4_due_date(fye)))
+        if registered_from is not None:
+            out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
+        return out
 
     if frequency == ce.QUARTERLY:
         for (sy, sm, ey, em) in fy_quarters(financial_year):
@@ -182,6 +213,11 @@ def _gst_obligations(financial_year: str,
     # Annual GSTR-9, the same either way.
     out.append(_spec("GSTR9", "GST", f"GSTR-9 FY {financial_year}",
                      date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
+    # GSTR-9C "along with the annual return" where the recorded aggregate turnover exceeds Rs 5 crore (Rule 80(3)); not generated
+    # where the turnover is not recorded, and the generation says so (`gstr9c_gap`).
+    if owes_gstr9c:
+        out.append(_spec("GSTR9C", "GST", f"GSTR-9C FY {financial_year}",
+                         date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
     # A registered person owes a return for every month or part of one it is registered in, and none before (POST-A-663):
     # a period that ENDED before the registration took effect is dropped, and the month it took effect in is kept. With no
     # date recorded nothing is dropped, which is what this did before.
@@ -207,6 +243,35 @@ def gst_profile_for(client_id: str, firm_id: Optional[str] = None) -> tuple[str,
     if freq not in (ce.MONTHLY, ce.QUARTERLY):
         freq = ce.MONTHLY
     return freq, c.get("state_code")
+
+
+def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: str) -> tuple[Optional[str], Optional[bool], Optional[str]]:
+    """(the primary registration's type, whether GSTR-9C is owed for the year, the sentence when that cannot be told) (POST-B-099).
+
+    The type is the client's own `gst_registration_type` (migration 420), the primary registration's; None reads as regular, as
+    before. GSTR-9C follows the year's recorded aggregate turnover (Rule 80(3), above Rs 5 crore); with none recorded it is not
+    generated, and for a year that has ended the third value says so for the generation's gaps. A failed read generates as before
+    and says nothing it cannot back."""
+    try:
+        c = client_repo.find_by_id(client_id, firm_id=firm_id) or {}
+    except Exception:  # noqa: BLE001 - a missing client must not stop generation
+        _logger.warning("gst_return_profile: could not read client %s", client_id)
+        return None, None, None
+    kind = (c.get("gst_registration_type") or "").strip().lower() or None
+    if kind == "composition" or _USE_MOCK or not firm_id:
+        return kind, None, None
+    try:
+        from core.supabase_client import get_supabase
+        from services import client_gst_turnover_service as turnover
+        owed = gstr9c_owed(turnover.turnover_for_fy(get_supabase(), firm_id, client_id, financial_year))
+    except Exception as exc:  # noqa: BLE001 - an unread turnover generates as before, and is said below
+        capture_soft_failure(exc, operation="compliance.gstr9c_turnover_unread", firm_id=firm_id, client_id=client_id)
+        owed = None
+    gap = None
+    if owed is None and ist_today() > date.fromisoformat(fy_bounds(financial_year)[1]):
+        gap = (f"GSTR-9C for FY {financial_year} is not on the calendar: the client's aggregate turnover for the year is not "
+               "recorded (GST > Registrations), and Rule 80(3) asks for GSTR-9C only above Rs 5 crore.")
+    return kind, owed, gap
 
 
 def gst_registered_from(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
@@ -1090,7 +1155,9 @@ def obligations_for_service(service_type: str, financial_year: str,
                             client_has_tax_audit_engagement: bool = False,
                             client_has_gstin: bool = True,
                             gst_registered_from: Optional[date] = None,
-                            salary_paid_on: Optional[dict] = None) -> list[dict]:
+                            salary_paid_on: Optional[dict] = None,
+                            gst_registration_type: Optional[str] = None,
+                            gst_owes_9c: Optional[bool] = None) -> list[dict]:
     """Deterministic, pure: the statutory obligations a service engagement implies for
     one FY. Keyword-matched on service_type. Accounting and bookkeeping imply no
     filing obligations and return [].
@@ -1130,7 +1197,8 @@ def obligations_for_service(service_type: str, financial_year: str,
     s = (service_type or "").lower()
     specs: list[dict] = []
     if _names(s, "gst") and client_has_gstin:
-        specs += _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from)
+        specs += _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from,
+                                  gst_registration_type, gst_owes_9c)
     if _names(s, "tds"):
         specs += _tds_obligations(financial_year, client_has_non_resident_vendors)
     if "advance tax" in s:
@@ -1353,7 +1421,7 @@ def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_yea
     if not owns_the_gst_leg:
         return set(), set(), []
     fy_start, fy_end = fy_bounds(financial_year)
-    gst_specs = [s for s in specs if s["obligation_type"] in _GST_FREQUENCY_SENSITIVE_TYPES]
+    gst_specs = [s for s in specs if s["obligation_type"] in _GST_PROFILE_SENSITIVE_TYPES]
     spec_keys3 = {(s["obligation_type"], s["period_start"], s["period_end"]) for s in gst_specs}
 
     seen3: set = set()
@@ -1361,7 +1429,7 @@ def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_yea
     gaps: list[str] = []
     for r in existing:
         otype = r.get("obligation_type")
-        if otype not in _GST_FREQUENCY_SENSITIVE_TYPES:
+        if otype not in _GST_PROFILE_SENSITIVE_TYPES:
             continue
         ps = str(r.get("period_start") or "")[:10]
         if not (fy_start <= ps <= fy_end):
@@ -1375,7 +1443,7 @@ def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_yea
             label = r.get("period_label") or f"{otype} for the period starting {ps}"
             gaps.append(
                 f"{label} is {r.get('status')} and was not replaced when the GST "
-                "filing frequency or the registration date changed — a CA should reconcile it manually."
+                "filing frequency, the registration type or the registration date changed — a CA should reconcile it manually."
             )
             blocked_ps.add((otype, ps))
             continue
@@ -1428,6 +1496,8 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     # so a GST leg of this engagement is generated only for a client who has
     # a GSTIN recorded — never for the mere fact of a "GST" service type.
     gstin_recorded = has_gstin(client_id, firm_id)
+    gst_leg = _names((engagement.get("service_type") or "").lower(), "gst") and gstin_recorded
+    reg_type, owes_9c, gstr9c_gap = (gst_return_profile(client_id, firm_id, financial_year) if gst_leg else (None, None, None))
     specs = obligations_for_service(engagement.get("service_type", ""), financial_year,
                                     agm_date or agm_date_for(client_id, firm_id, financial_year),
                                     freq, state_code, non_resident,
@@ -1436,7 +1506,8 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     client_has_gstin=gstin_recorded,
                                     gst_registered_from=gst_registered_from(client_id, firm_id),
                                     salary_paid_on=_salary_paid_on_for(engagement.get("service_type", ""), client_id,
-                                                                       firm_id, financial_year))
+                                                                       firm_id, financial_year),
+                                    gst_registration_type=reg_type, gst_owes_9c=owes_9c)
     specs = owed_since(specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
@@ -1457,7 +1528,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     now = _now_iso()
     for s in specs:
         otype = s["obligation_type"]
-        if otype in _GST_FREQUENCY_SENSITIVE_TYPES:
+        if otype in _GST_PROFILE_SENSITIVE_TYPES:
             key3 = (otype, s["period_start"], s["period_end"])
             if key3 in seen3 or (otype, s["period_start"]) in blocked_ps:
                 skipped += 1
@@ -1480,7 +1551,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
             "assigned_at": now if engagement.get("assigned_to") else None,
         }
         rec = compliance_records_repo.create(payload)
-        if otype in _GST_FREQUENCY_SENSITIVE_TYPES:
+        if otype in _GST_PROFILE_SENSITIVE_TYPES:
             seen3.add((otype, s["period_start"], s["period_end"]))
         else:
             seen.add((otype, s["period_start"]))
@@ -1494,7 +1565,8 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     # and a gap that stops being reported the moment it has been written is a
     # gap nobody ever sees. reconciliation_gaps join the same list — a row a
     # frequency switch could not safely replace is exactly that kind of gap.
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(reconciliation_gaps))
+    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(reconciliation_gaps)
+                  | ({gstr9c_gap} if gstr9c_gap else set()))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
@@ -1524,7 +1596,9 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     if not has_gstin(client_id, firm_id):
         return {"generated": 0, "skipped": 0, "generated_ids": []}
     freq, state_code = gst_profile_for(client_id, firm_id)
-    specs = owed_since(_gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id)),
+    reg_type, owes_9c, gstr9c_gap = gst_return_profile(client_id, firm_id, financial_year)
+    specs = owed_since(_gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id),
+                                        reg_type, owes_9c),
                        client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
@@ -1540,7 +1614,7 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     skipped = 0
     for s in specs:
         otype = s["obligation_type"]
-        if otype in _GST_FREQUENCY_SENSITIVE_TYPES:
+        if otype in _GST_PROFILE_SENSITIVE_TYPES:
             key3 = (otype, s["period_start"], s["period_end"])
             if key3 in seen3 or (otype, s["period_start"]) in blocked_ps:
                 skipped += 1
@@ -1558,15 +1632,15 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
             "status": "Not Started", "priority": "medium",
         }
         rec = compliance_records_repo.create(payload)
-        if otype in _GST_FREQUENCY_SENSITIVE_TYPES:
+        if otype in _GST_PROFILE_SENSITIVE_TYPES:
             seen3.add((otype, s["period_start"], s["period_end"]))
         else:
             seen.add((otype, s["period_start"]))
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    if reconciliation_gaps:
-        out["statutory_gaps"] = sorted(reconciliation_gaps)
+    if reconciliation_gaps or gstr9c_gap:
+        out["statutory_gaps"] = sorted(set(reconciliation_gaps) | ({gstr9c_gap} if gstr9c_gap else set()))
     _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
     return out
 

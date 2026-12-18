@@ -177,6 +177,28 @@ def gstr9_due_date(financial_year_end: int) -> date:
     return date(financial_year_end, 12, 31)
 
 
+# CGST Rules 2017, rule 62(1)(i) (stored, docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt,
+# read 18-12-2026): a person paying tax under section 10 shall "furnish a statement, every quarter ... in FORM GST CMP-08, till the
+# 18th day of the month succeeding such quarter" (POST-B-099).
+def cmp08_due_date(quarter_end_year: int, quarter_end_month: int) -> date:
+    """The 18th of the month after the quarter that ends in (`quarter_end_year`, `quarter_end_month`)."""
+    y, m = (quarter_end_year + 1, 1) if quarter_end_month == 12 else (quarter_end_year, quarter_end_month + 1)
+    return date(y, m, 18)
+
+
+#: Rule 62(1)(ii) gives FORM GSTR-4 "till the thirtieth day of April following the end of such financial year"; the proviso
+#: Notification 12/2024-Central Tax inserted (stored, read 18-12-2026) moves it to "the thirtieth day of June" for "a financial year
+#: from FY 2024-25 onwards" (POST-B-099).
+GSTR4_JUNE_FROM_FY_START_YEAR = 2024
+
+
+def gstr4_due_date(financial_year_end: int) -> date:
+    """The composition dealer's annual return: 30 April after the year, or 30 June from FY 2024-25."""
+    if financial_year_end - 1 >= GSTR4_JUNE_FROM_FY_START_YEAR:
+        return date(financial_year_end, 6, 30)
+    return date(financial_year_end, 4, 30)
+
+
 # CGST Act §37(3) proviso and §39(9) proviso (rectifying GSTR-1 / GSTR-3B), and
 # §16(4) (taking input tax credit) — all three windows close on the SAME date,
 # amended to 30 November by the Finance Act 2022 (from the old "September
