@@ -20,6 +20,7 @@ import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import { Combobox } from "@/components/ui/combobox";
 import { InterestThresholdClassSelect } from "@/components/tds/InterestThresholdClassSelect";
+import { InterestPayeeInstitutionSelect } from "@/components/tds/InterestPayeeInstitutionSelect";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { buildVendors, VENDOR_IMPORT_COLUMNS } from "@/lib/imports/mappers";
@@ -80,6 +81,8 @@ interface VendorRow {
   // is tested against; null is "nobody said" and takes the lowest. Optional in
   // the type for a row read before the column existed.
   interest_threshold_class?: string | null;
+  /** POST-A-737: an institution interest paid to bears no TDS; 'none' is the CA's statement, null is nobody said. */
+  interest_payee_institution?: string | null;
   // The supplier's credit terms (migrations 202 and 378). Null is "nobody has said", which is not 0 days or no limit. They were
   // set on the firm's Supplier Master until POST-A-678 merged that screen into this one.
   credit_days?: number | null;
@@ -140,6 +143,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // TDS-30. "" is "not stated" and is a real value: the server takes the
   // section's own (lowest) limit for it.
   const [interestThresholdClass, setInterestThresholdClass] = useState("");
+  const [interestPayeeInstitution, setInterestPayeeInstitution] = useState("");
   const [tdsRate, setTdsRate] = useState("2");
   const [openingBalance, setOpeningBalance] = useState("");
   // Blank is a real answer for both (no terms or no limit confirmed), so neither box starts with a figure.
@@ -395,6 +399,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setInterestThresholdClass(
       v.interest_threshold_class && v.interest_threshold_class !== "ordinary"
         ? v.interest_threshold_class : "");
+    setInterestPayeeInstitution(v.interest_payee_institution ?? "");
     setResidentialStatus(v.residential_status ?? "");
     setGstRegistrationStatus(v.gst_registration_status ?? "");
     setCountryOfResidence(v.country_of_residence ?? "");
@@ -504,6 +509,14 @@ export default function Vendors({ clientId }: { clientId: string }) {
           || (editingVendor?.interest_threshold_class
               && editingVendor.interest_threshold_class !== "ordinary"
               ? "ordinary" : undefined),
+        // POST-A-737. A recorded institution left "Not stated" is taken back with 'none', the server's word for none of them, because
+        // a PATCH drops a null. Unlike the limit class it is a fact about the PAYEE, not about the section or whether TDS is ticked,
+        // so unticking TDS or changing the section keeps it: only the person choosing "Not stated" takes it back (the review of
+        // 18-12-2026: a bank's institution was erased by an untick and its interest then charged at 10%).
+        interest_payee_institution:
+          interestPayeeInstitution
+          || (editingVendor?.interest_payee_institution && editingVendor.interest_payee_institution !== "none"
+              ? "none" : undefined),
         residential_status: edited(residentialStatus, was?.residential_status),
         gst_registration_status: edited(gstRegistrationStatus, was?.gst_registration_status),
         // Only meaningful for a non-resident; 26Q has no field for either. A box not drawn is not one the person emptied, so it is not sent.
@@ -566,7 +579,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setShowForm(false);
       setEditingVendor(null);
       setName(""); setGstin(""); setPan(""); setEmail(""); setPhone("");
-      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsRate("2"); setOpeningBalance("");
+      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance("");
       setCreditLimit(""); setCreditDays(""); setBillRs("");
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
       setGstRegistrationStatus("");
@@ -1287,6 +1300,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                         // A limit class belongs to the section it was chosen
                         // under; carrying it to another would be refused by
                         // the server and by a control that is no longer shown.
+                        // The institution is the payee's and is kept (POST-A-737).
                         if (s.value !== tdsSection) setInterestThresholdClass("");
                         setTdsSection(s.value);
                       }
@@ -1309,6 +1323,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   section={tdsSection}
                   value={interestThresholdClass}
                   onChange={setInterestThresholdClass}
+                  disabled={saving}
+                />
+                {/* POST-A-737: the institutions interest paid to bears no TDS, the server's list for the section. */}
+                <InterestPayeeInstitutionSelect
+                  section={tdsSection}
+                  value={interestPayeeInstitution}
+                  onChange={setInterestPayeeInstitution}
                   disabled={saving}
                 />
                 {/* NO TDS RATE INPUT (PUR-06).

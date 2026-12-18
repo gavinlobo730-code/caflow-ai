@@ -340,6 +340,37 @@ def _same_payee(db, *, firm_id: str, client_id: Optional[str], vendor_id: str, v
     return others, sole_holder(holders) is not None
 
 
+def _institution_of_the_person(vendor: dict, db, *, firm_id: str, client_id: Optional[str]) -> tuple[Optional[str], str]:
+    """(the institution interest paid to this payee is paid to, a sentence where it was read off another record).
+
+    AN INSTITUTION IS A FACT ABOUT THE PERSON, and one PAN is one person (s.139A(7)), as the year's aggregate already treats it
+    (POST-A-444). So a record that states nothing takes what this client's other records holding the same PAN state, where they agree
+    (the review of 18-12-2026: a bank's exempt interest on one record was charged at 10% through a second record that said nothing).
+    A record that says "none" has said so and keeps it; records that disagree decide nothing, and the bill says so. Read only for a
+    record that states nothing, has a usable PAN and a client, so every other call reads nothing more than before."""
+    own = vendor.get("interest_payee_institution") or None
+    if own is not None or db is None or not client_id:
+        return own, ""
+    from core.db_paging import fetch_all
+    from domain.tds import manual_register
+    pan = manual_register.usable_pan_key(vendor.get("pan"))
+    if not pan:
+        return None, ""
+    holders = fetch_all(lambda: (db.table("vendors").select("id, residential_status, interest_payee_institution")
+                                 .eq("firm_id", firm_id).eq("client_id", client_id).eq("pan", pan)),
+                        label="vendor_tds.institution_of_the_person")
+    stated = {h.get("interest_payee_institution") for h in holders
+              if str(h.get("id")) != str(vendor.get("id")) and h.get("residential_status") != "non_resident"
+              and h.get("interest_payee_institution")}
+    if len(stated) == 1:
+        return next(iter(stated)), (f" This supplier record does not say whether the payee is an institution; another record of this "
+                                    f"client holding PAN {pan} does, and it is read from there.")
+    if len(stated) > 1:
+        return None, (f" The supplier records holding PAN {pan} disagree about which institution the payee is, so none is read; "
+                      f"state it on this record.")
+    return None, ""
+
+
 def _typed_for_the_payee(db, *, firm_id: str, client_id: Optional[str], vendor_pan: Optional[str], fy_start: str, fy_end: str,
                          exclude_deduction_id: Optional[str]) -> list:
     """The typed rows of the year that name NO supplier and carry this payee's PAN: the person's, counted once for the person where two or
@@ -792,8 +823,11 @@ def resolve_resident_tds(
     # THE s.194Q BUYER TEST (POST-A-612). The section binds only a buyer, whose turnover in the preceding year exceeded ten crore
     # rupees (the Explanation to s.194Q(1); s.402(6) of the 2025 Act). A recorded turnover at or under it withholds nothing; an
     # unrecorded one leaves the section applied as the supplier is marked, and says so.
-    stop, buyer_tail = _buyer_gate(tds_section, on_date, firm_id, client_id or vendor.get("client_id"), agg,
-                                   adjusted=adjusted, event_noun=event_noun)
+    # And INTEREST PAID TO AN INSTITUTION THE ACT NAMES (POST-A-737): a bank, a financial corporation, LIC, the UTI, an insurer or a
+    # notified body bears no s.194A deduction (s.194A(3)(iii); s.393(4), Table Sl. No. 7(a) of the 2025 Act); a co-operative bank is
+    # open from 2026-27 and the section then applies as marked, said on the document.
+    stop, buyer_tail = _payee_gates(vendor, tds_section, on_date, firm_id, client_id or vendor.get("client_id"), agg,
+                                    adjusted=adjusted, event_noun=event_noun, db=db)
     if stop is not None:
         return stop
     from domain.tds.section_rates import is_monthly
@@ -1066,6 +1100,24 @@ def _adjusted_sentence(adjusted: int, event_noun: str) -> str:
         return ""
     return (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
             f"(§194 — credit or payment, whichever is earlier).")
+
+
+def _payee_gates(vendor: dict, tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str], agg, *,
+                 adjusted: int = 0, event_noun: str = "bill", db=None) -> tuple:
+    """The two facts about the payer and the payee that stop a section before any figure (POST-A-737, POST-A-612): an institution
+    interest paid to bears no s.194A deduction, then the s.194Q buyer test. (an answer that withholds nothing, or None; the
+    sentence for the document). A stop still absorbs the advance it meets, as `_buyer_gate` says why."""
+    from domain.tds.interest_payee import SECTION, reading
+    institution, read_from = (None, "")
+    if (tds_section or "").upper().strip() == SECTION:
+        institution, read_from = _institution_of_the_person(vendor, db, firm_id=firm_id, client_id=client_id)
+    inst = reading(institution, tds_section, fy_label(on_date))
+    if inst is not None and inst.bears_no_tds:
+        return ResidentWithholding(tds_paise=0, rate_bps=0, why=inst.sentence + read_from + _adjusted_sentence(adjusted, event_noun),
+                                   applies=False, fy_prior_paise=agg.base_paise, fy_prior_tds_paise=agg.tds_paise,
+                                   typed_count=agg.typed_count, advance_adjusted_paise=adjusted), ""
+    stop, tail = _buyer_gate(tds_section, on_date, firm_id, client_id, agg, adjusted=adjusted, event_noun=event_noun)
+    return stop, (tail + (" " + inst.sentence if inst is not None else "") + read_from)
 
 
 def buyer_test_reading(tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str]):

@@ -375,6 +375,7 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
     from domain.tds.residency import deduction_section_refusal
     from domain.tds.section_labels import challan_sections, label_of
     from domain.tds.section_rates import parent_of, threshold_classes_for
+    from domain.tds.interest_payee import choices_for as interest_payee_choices
     rates = tds_rates_for(fy)
     sections = [
         {
@@ -431,6 +432,9 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
             # / ₹1,00,000 hang on who pays and who is paid. Served so no screen
             # spells a limit or a label of its own.
             "threshold_classes": threshold_classes_for(sec, fy),
+            # WHETHER THE PAYEE IS AN INSTITUTION interest paid to bears no deduction (POST-A-737): empty for every section but
+            # 194A, each choice with its clause in the year's Act (domain/tds/interest_payee.py).
+            "payee_institutions": interest_payee_choices(sec, rates.fy),
         }
         for sec, rule in rates.sections.items()
     ]

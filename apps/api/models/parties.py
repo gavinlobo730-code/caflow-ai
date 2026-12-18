@@ -39,6 +39,20 @@ NON_RESIDENT_NEEDS_COUNTRY = (
     "s.206AA 20% floor is conditional on holding it.")
 
 
+def _normalise_interest_payee_institution(model) -> list[str]:
+    """POST-A-737: lower-case the institution and refuse a value migration 854's constraint does not hold, in words."""
+    institution = getattr(model, "interest_payee_institution", None)
+    if institution is None:
+        return []
+    from domain.tds.interest_payee import VALUES
+    model.interest_payee_institution = str(institution).strip().lower() or None
+    if model.interest_payee_institution is None or model.interest_payee_institution in VALUES:
+        return []
+    return ["interest_payee_institution must be one of " + ", ".join(VALUES)
+            + f" (got '{model.interest_payee_institution}'): the institutions s.194A(3)(iii) and s.393(4), Table Sl. No. 7(a) "
+              "name, or none."]
+
+
 def _normalise_residency(model) -> list[str]:
     """Validate and canonicalise a vendor's residency fields IN PLACE.
 
@@ -120,6 +134,10 @@ def _normalise_residency(model) -> list[str]:
             getattr(model, "tds_section", None), model.interest_threshold_class)
         if problem:
             errors.append(problem)
+
+    # The institution interest paid to bears no s.194A deduction (POST-A-737, migration 854): normalised and judged here for every
+    # door, against the values domain/tds/interest_payee.py names.
+    errors.extend(_normalise_interest_payee_institution(model))
 
     if model.tax_identification_number is not None:
         # No format check: a TIN's shape is whatever the payee's own country
@@ -487,6 +505,9 @@ class VendorIn(BaseModel):
     # NOT an answer: the senior-citizen limit exists only where the PAYER is a
     # bank, a co-operative bank or a post office. domain/tds/section_rates.py.
     interest_threshold_class: Optional[str] = None
+    # Whether the payee is an institution interest paid to bears no s.194A deduction (POST-A-737, migration 854): one of
+    # domain/tds/interest_payee.VALUES, 'none' to say it is none of them, NULL for nobody said.
+    interest_payee_institution: Optional[str] = None
     # IT Act residential status of the PAYEE. NULL is a real third state —
     # "nobody has said" — and is treated as resident for computation while
     # being reported as a gap. It decides the charging section as well as the
@@ -628,6 +649,8 @@ class VendorUpdateIn(BaseModel):
     # See VendorIn. A PATCH cannot set a column back to NULL
     # (`model_dump(exclude_none=True)`), which is why 'ordinary' exists.
     interest_threshold_class: Optional[str] = None
+    #: POST-A-737: see VendorIn ('none' takes a recorded institution back).
+    interest_payee_institution: Optional[str] = None
     residential_status: Optional[str] = None
     #: POST-A-408: see VendorIn. Sent as null to clear it once the PAN is operative again.
     pan_inoperative_from: Optional[str] = None
