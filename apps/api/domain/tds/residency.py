@@ -101,10 +101,10 @@ RESIDENT = "resident"
 NON_RESIDENT = "non_resident"
 RESIDENTIAL_STATUSES = frozenset({RESIDENT, NON_RESIDENT})
 
-# Quarterly statements under Rule 31A(4). 24Q is salary (Rule 31A(4)(a) reads
-# with s.192) and 27EQ is TCS; neither is reachable from a purchase bill.
-FORM_26Q = "26Q"   # non-salary payments to RESIDENTS      — Rule 31A(4)(a)
-FORM_27Q = "27Q"   # payments to NON-RESIDENTS             — Rule 31A(4)(b)
+# Quarterly statements under Rule 31A(1) of the 1962 Rules (rule 219(1) of the 2026 Rules from 2026-27). 24Q is salary
+# (Rule 31A(1)(a)) and 27EQ is TCS (Rule 31AA); neither is reachable from a purchase bill.
+FORM_26Q = "26Q"   # non-salary payments to RESIDENTS      — Rule 31A(1)(b)(ii)
+FORM_27Q = "27Q"   # payments to NON-RESIDENTS             — Rule 31A(1)(b)(i)
 
 # Sections whose charging words limit them to a resident payee. Each entry is
 # the phrase the section itself uses, so a reader can check the claim without
@@ -355,7 +355,7 @@ def is_classified(residential_status: Optional[str]) -> bool:
 
 
 def return_type_for(residential_status: Optional[str]) -> str:
-    """The quarterly statement this deduction belongs in — Rule 31A(4).
+    """The quarterly statement this deduction belongs in — Rule 31A(1).
 
     27Q for a payee recorded as non-resident, 26Q otherwise. 'Otherwise'
     includes unclassified, which is why is_classified() exists and why the

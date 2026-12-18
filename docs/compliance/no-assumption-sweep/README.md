@@ -252,4 +252,45 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   and P3-31 (Form GSTR-3B's own instructions; the stored manual does not settle either), P3-48's regulation, P3-51 (the RBI
   cheque circular), P1-37 (AS 23) and P1-39 (s.128 and PMLA s.12). P3-29 and P3-32 were already corrected; P3-46 (gratuity)
   already says on every settlement that its figure is carried over.
-
+- **18-12-2026, step 4, the calendar's GST due dates (code.md Part 4 rows 2 to 4):** GSTR-3B's 20th and the quarterly 22nd or
+  24th are read in rule 61(1)(i) and (ii) with its Table; GSTR-9's 31 December in rule 80(1); the IFF's 13th in rule 59(2); PMT-06's
+  25th in rule 61(3) (the engine's note cited rule 61A, which is the quarterly option itself, and now names 61(3)). GSTR-1's 11th
+  and quarterly 13th are not in the stored texts: s.37(1) says the tenth and lets the Commissioner extend it by notification, and
+  those notifications are not held (POST-A-743); the engine's note says so and the dates stay as the portal uses them.
+  Rule 138(1)'s e-way bill limit ("exceeding fifty thousand rupees", Explanation 2 counting the taxes and cess charged) and s.72(3)'s
+  eight assessment years are read too (rows 9 and 12).
+- **18-12-2026, step 4, TDS interest and the late-statement fee (code.md Part 4 row 7):** s.201(1A)'s 1% and 1.5% a month and
+  s.234E's Rs 200 a day, capped at the tax, are read in the stored 1961 Act and found again in the 2025 Act (s.398(3)(a), s.427);
+  a test holds each figure to its words. The answer said the fee is payable before delivery under s.234E(4); the Act puts that in
+  s.234E(3), and (4) only dates the section from 1 July 2012. Corrected on the answer, the risk register's note and the record.
+- **18-12-2026, step 4, the house-property notes (code.md Part 4 row 11):** s.25A's 30% on arrears and unrealised rent is read,
+  with the 2025 Act's s.23(3); the stored Act runs from s.25A to s.26, so the note's s.25B (no longer in the Act) is dropped. The
+  new regime's set-off bar is cited to s.115BAC(2)(ii)(b), and s.71(3A)'s two lakh rupees is read.
+- **18-12-2026, step 4, GSTR-9C (code.md Part 4 row 10):** the five-crore line and self-certification from FY 2020-21 are read in
+  rule 80(3) and (3A) (Circular 246/03/2025-GST dates the change to 1 August 2021); the label cites rule 80(3) and a test holds it.
+  The statement still says its figures are unchecked, because the signs of Table 5's and 7's adjustment rows are in no stored text.
+- **18-12-2026, step 4, whether a supply is inter-State:** the basis sentence on every invoice cited "CGST §8(1)"; the stored
+  CGST Act's s.8 is the composite and mixed supply rule, and its s.2(64) and (65) give an intra-State supply the meaning in
+  section 8 of the IGST Act. The sentences now cite IGST §7 (different states) and §8 (the same state), without sub-section
+  numbers, because the IGST Act is not stored; it is added to POST-A-743 as item (13). Item (5) there is settled by rule 80(3).
+- **18-12-2026, step 4, GST modules with no reading recorded (Part 4 widened beyond the sample):** read and found right against
+  the stored Act and Rules: Rule 46(b)'s sixteen characters, letters, digits, hyphen and slash (the invoice-series refusals);
+  s.16(2)(aa), s.49(4) with s.2(82) (reverse charge paid in cash; Rule 36(4)'s answers); Rule 46(p) and s.2(47)/(78) (the supply
+  classification warnings); s.2(62)(a) with Rule 36(1)(d) (a bill of entry); s.25(1) (registration state-wise). Corrected: GSTR-2B's
+  place-of-supply reason cited a bare "§16(2) with §12/§13", and CGST ss.12 and 13 are the time of supply; it now names CGST s.16(2)
+  with IGST ss.12 and 13. Not settled: the Customs Act sections the bill-of-entry notes cite (ss.27, 47, the s.47(2) proviso and
+  Notification 134/2016-Customs) are not stored; they are citations, not figures, and stay as written.
+- **18-12-2026, step 4, s.43B(h):** the clause and the first proviso's carve-out ("except the provisions of clause (h)") are read in
+  the stored 1961 Act, and MSMED Act s.15 (45 days), s.2(b) (the appointed day, acceptance and deemed acceptance) and s.2(n) (a micro
+  or small enterprise) in the stored MSMED Act: the module's sentences are right. That the clause reaches AY 2024-25 onwards (Finance
+  Act 2023) has no footnote in the stored Act; the Finance Act 2023 is added to POST-A-743 as item (14).
+- **18-12-2026, step 4, payroll perquisites and leave encashment:** rule 3(1)'s accommodation table (10% above 40 lakh, 7.5% above
+  15 lakh, 5% elsewhere, 2011 census) is read in the stored 1962 Rules, substituted by the IT (Eighteenth Amendment) Rules 2023 with
+  effect from 1-9-2023, which is what the module holds; the pre-amendment table it keeps for earlier years is not in the stored
+  text (it was substituted). The leave-encashment limit of Rs 25,00,000 is a notified figure in both Acts (s.10(10AA)(ii); the 2025
+  Act's Schedule entry 14(c)); CBDT Notification 31/2023 is not stored and is added to POST-A-743 as item (15).
+- **18-12-2026, step 4, which form a TDS statement goes on:** the product cited "Rule 31A(4)" (and "(4)(a)", "(4)(b)") in about fifty
+  places for the split of deductions between 26Q and 27Q. The stored rule 31A(1) names the forms ((a) 24Q for salary, (b)(i) 27Q for
+  a non-resident deductee, (b)(ii) 26Q for every other); rule 31A(4) is what a deductor records when preparing a statement. Every
+  citation now names rule 31A(1), and the two sentences that name the year's form cite the year's rule (`vocabulary.statement_rule`:
+  rule 219(1) and its Table of the 2026 Rules from tax year 2026-27, where the forms are 138, 144, 140 and 143).

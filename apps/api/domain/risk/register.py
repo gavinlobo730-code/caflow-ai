@@ -69,7 +69,7 @@ from domain.gst.gstin import problem_with as gstin_problem
 # bucket and once to select them INTO the TDS one — because two copies is how
 # 27Q lands in the wrong bucket instead of failing visibly.
 #
-# 27Q is the payments-to-non-residents statement (Rule 31A(4)(b)); §200A's
+# 27Q is the payments-to-non-residents statement (Rule 31A(1)(b)(i)); §200A's
 # late-filing fee does not care which form it is, so it belongs with the other
 # two. **27EQ is deliberately absent**: it is TCS under §206C, which
 # `domain/tds/section_rates` records as reference data this product does not
@@ -263,7 +263,7 @@ def tds_defaults(
 
     ALWAYS HIGH, and not on the ordinary ladder: §234E charges ₹200 a DAY from
     the due date, capped at the statement's own tax, and it is payable BEFORE
-    the statement can be delivered (§234E(4)). A one-day-late statement is
+    the statement can be delivered (§234E(3)). A one-day-late statement is
     already a real exposure, so grading it `low` would be wrong."""
     rows: list[RiskRow] = []
     for entry in calendar:

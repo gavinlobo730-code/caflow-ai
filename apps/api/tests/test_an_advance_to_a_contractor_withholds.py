@@ -112,7 +112,7 @@ def test_the_advance_reaches_the_register_so_there_is_something_to_file(monkeypa
     # The ADVANCE, not the whole payment — but here they are the same sum.
     assert row["payment_amount_paise"] == 5_00_000_00
     assert row["section"] == "194C"
-    assert row["return_type"] == "26Q"              # Rule 31A(4), resident payee
+    assert row["return_type"] == "26Q"              # Rule 31A(1), resident payee
     assert row["financial_year"] == "2026-27"
     assert row["quarter"] == "Q1"
     assert row["transaction_date"] == "2026-04-10"

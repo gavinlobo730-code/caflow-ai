@@ -35,7 +35,7 @@ WHAT THE AMOUNT IS
     construction rather than by coincidence.
 
 WHICH RETURN THE ROW BELONGS IN
-    26Q for a resident payee, 27Q for a non-resident — Rule 31A(4). The vendor
+    26Q for a resident payee, 27Q for a non-resident — Rule 31A(1). The vendor
     carries the fact (migration 308) and domain/tds/residency.py carries the
     rules; nothing is inferred here.
 
@@ -247,7 +247,7 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
         rate_pct = round(int(bill.get("tds_rate_bps") or 0) / 100, 2)
         v = vendor or {}
         status = v.get("residential_status")
-        return_type = return_type_for(status)          # Rule 31A(4)
+        return_type = return_type_for(status)          # Rule 31A(1)
         # Country and TIN are reported on 27Q and are meaningless on 26Q, which
         # has no field for either — so they go on the row only when the row is
         # a 27Q one. Writing them on a 26Q row would put a value in a column the
@@ -430,7 +430,7 @@ def sync_for_payment(db, firm_id: str, client_id: str, payment: dict,
     purchase_payment_id (migration 358), and the same CHECK forbids a row from
     carrying both.
 
-    What is deliberately shared is everything statutory: the same Rule 31A(4)
+    What is deliberately shared is everything statutory: the same Rule 31A(1)
     routing, the same 27Q identifier checks, the same §195 gaps, the same
     quarter and financial-year vocabulary. Those are called, not re-stated.
 
@@ -470,7 +470,7 @@ def sync_for_payment(db, firm_id: str, client_id: str, payment: dict,
         rate_pct = round(int(payment.get("tds_rate_bps") or 0) / 100, 2)
         v = vendor or {}
         residency = v.get("residential_status")
-        return_type = return_type_for(residency)       # Rule 31A(4)
+        return_type = return_type_for(residency)       # Rule 31A(1)
         is_27q = return_type == FORM_27Q
         non_deduction_reason = None
         if deducted == 0 and is_195:

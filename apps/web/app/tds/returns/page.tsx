@@ -294,7 +294,7 @@ export default function TDSReturnsPage() {
           </div>
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Return Type</label>
-            {/* 27Q IS OFFERED BECAUSE IT IS BUILT (TDS-09). Rule 31A(4) routes
+            {/* 27Q IS OFFERED BECAUSE IT IS BUILT (TDS-09). Rule 31A(1) routes
                 a deduction by the PAYEE's residency, and the non-resident
                 statement has had a from-books builder since Phase 4 —
                 `services/tds_return_service.tds_27q_from_books`. 26Q excludes
@@ -451,7 +451,7 @@ export default function TDSReturnsPage() {
                     </div>
                   )}
 
-                  {/* 26Q excludes non-resident payments BY NAME (Rule 31A(4)(b)).
+                  {/* 26Q excludes non-resident payments BY NAME (Rule 31A(1)(b)(i)).
                       Saying so, with the amount, is what stops a CA reading a
                       smaller total as a quiet drop. 27Q is in the dropdown. */}
                   {(result.excluded_non_resident?.bill_count ?? 0) > 0 && (

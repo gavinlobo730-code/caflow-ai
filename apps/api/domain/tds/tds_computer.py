@@ -160,7 +160,7 @@ class TDS27QDeducteeRecord:
 
 @dataclass
 class TDS27QPayload:
-    """Form 27Q — TDS on payments to non-residents (IT Act §195, Rule 31A(4)(b))."""
+    """Form 27Q — TDS on payments to non-residents (IT Act §195, Rule 31A(1)(b)(i))."""
     tan: str
     deductor_name: str
     deductor_pan: str
@@ -618,7 +618,7 @@ class TDSComputer:
         deductees: list[TDS27QDeducteeRecord],
         challans: list[dict],
     ) -> TDS27QPayload:
-        """Build the Form 27Q payload — IT Act §195, Rule 31A(4)(b).
+        """Build the Form 27Q payload — IT Act §195, Rule 31A(1)(b)(i).
 
         Deliberately does NOT filter by section the way compute_26q filters out
         §192. A payment to a non-resident is on 27Q whatever charging provision
@@ -683,7 +683,7 @@ class TDSComputer:
                         f"{d.deductee_name}: no PAN and no tax identification number "
                         f"— required on Form 27Q where PAN is not available")
             # A NIL WITHOUT A REASON IS THE ONE THING THIS RETURN CANNOT SAY.
-            # Rule 31A(4) reports a remittance that withheld nothing with the
+            # Rule 31A(1) reports a remittance that withheld nothing with the
             # reason it withheld nothing; a blank leaves the deductor an
             # assessee in default under §201(1) with no recorded basis.
             if d.tds_deducted_paise == 0 and not (d.non_deduction_reason or "").strip():

@@ -714,7 +714,7 @@ def create_invoice(
 def _create_invoice(data: SalesInvoiceIn, current_user: dict):
     """
     Create a sales invoice with GST auto-computation.
-    CGST Act §31: Tax invoice. CGST §8: CGST+SGST (intra), IGST (inter).
+    CGST Act §31: Tax invoice. IGST §§7 and 8: CGST+SGST (intra), IGST (inter).
     CGST Rule 46: Mandatory fields — invoice_no, date, GSTIN, HSN, tax amounts.
     All monetary values in integer paise.
     """
@@ -916,7 +916,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
 
     # WHETHER THIS IS INTER-STATE IS NOT ONLY A QUESTION ABOUT STATES.
     # This was `client_state_code != effective_supply_state` with the request's
-    # own flag OR-ed in front — CGST §8(1), right for an ordinary domestic
+    # own flag OR-ed in front — IGST §§7 and 8, right for an ordinary domestic
     # supply and wrong for the two classes IGST §7(5) makes inter-State by
     # statute whatever the geography. A supply to an SEZ unit inside the
     # supplier's own state compared EQUAL and booked CGST + SGST; an export to

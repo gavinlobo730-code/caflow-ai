@@ -268,7 +268,7 @@ export interface TDSReturn {
  *  recorded — see `domain/tds/deductor.py`. A screen that could pass one
  *  could pass a wrong one.
  *
- *  Rule 31A(4) routes a deduction by the PAYEE's residency, so which of the
+ *  Rule 31A(1) routes a deduction by the PAYEE's residency, so which of the
  *  three statements to build is the CA's choice of what they are filing, not
  *  something the browser infers from the books. */
 export async function computeReturnFromBooks(

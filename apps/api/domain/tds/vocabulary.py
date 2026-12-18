@@ -350,6 +350,31 @@ def statement_form(kind: str, *, fy_label: str | None = None,
             f"{', '.join(STATEMENT_KINDS)}.") from _cause
 
 
+#: Which rule names each statement's form (read 18-12-2026 IST in the stored Rules). The 1962 Rules' rule 31A(1): (a) Form 24Q for
+#: salary; (b)(i) Form 27Q for a deductee who is a non-resident (not a company), a foreign company or a resident but not ordinarily
+#: resident; (b)(ii) Form 26Q for every other deductee. Rule 31AA governs the TCS statement, Form 27EQ. The 2026 Rules' rule
+#: 219(1), its Table: Sl. No. 1 Form 138, Sl. No. 2 Form 144 (the same non-resident class), Sl. No. 3 Form 140 (every other
+#: deductee), Sl. No. 4 Form 143 (TCS). Until 18-12-2026 the product cited "Rule 31A(4)", which is the particulars a deductor
+#: records, not which form a deduction goes on.
+_STATEMENT_RULES = {
+    ACT_1961: {SALARY: "Rule 31A(1)(a)", NON_RESIDENT: "Rule 31A(1)(b)(i)", RESIDENT_NON_SALARY: "Rule 31A(1)(b)(ii)",
+             TCS: "Rule 31AA"},
+    ACT_2025: {SALARY: "rule 219(1), Table Sl. No. 1", NON_RESIDENT: "rule 219(1), Table Sl. No. 2",
+             RESIDENT_NON_SALARY: "rule 219(1), Table Sl. No. 3", TCS: "rule 219(1), Table Sl. No. 4"},
+}
+
+
+def statement_rule(kind: str, *, fy_label: str | None = None, event_date: date | None = None) -> str:
+    """The rule that puts a statement of `kind` on its form in that period: the 1962 Rules' rule 31A(1) (31AA for TCS) up to
+    tax year 2025-26, the 2026 Rules' rule 219(1) from 2026-27."""
+    act = _act_from(fy_label, event_date)
+    try:
+        return _STATEMENT_RULES[act][kind]
+    except KeyError as _cause:
+        raise VocabularyError(
+            f"{kind!r} is not a statement kind. It is one of {', '.join(STATEMENT_KINDS)}.") from _cause
+
+
 def certificate_form(kind: str, *, fy_label: str | None = None,
                      event_date: date | None = None) -> str:
     act = _act_from(fy_label, event_date)

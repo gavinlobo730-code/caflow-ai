@@ -7,7 +7,7 @@
  *     services/tds_register_service.py REPORTS what it could not settle:
  *
  *       * the vendor's residency is not classified, so the deduction cannot be
- *         routed to 26Q or 27Q (Rule 31A(4));
+ *         routed to 26Q or 27Q (Rule 31A(1));
  *       * a 27Q deductee row is missing its country of residence or TIN;
  *       * the §195 rate table is reconciled but not line-by-line verified;
  *       * a no-PE declaration is on file but undated;
