@@ -33,6 +33,8 @@ interface BSColumnResult {
   label: string;
   balances: AccountBalance[];
   totals: { assets: number; liab: number; equity: number; liabEquity: number; balanced: boolean };
+  /** The server's readings for this column (POST-A-726 point (11)), drawn once under the statement. */
+  readings?: NonNullable<BSApiData["readings"]>;
   // See PLColumnResult.error — a failed fetch must never render as "no data".
   error?: boolean;
 }
@@ -142,6 +144,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
               liabEquity: d.total_liabilities_equity_paise ?? 0,
               balanced: d.is_balanced ?? false,
             },
+            readings: Array.isArray(d.readings) ? d.readings : [],
           };
         } catch {
           // Backend error/timeout for this column — degrade the COLUMN to empty
@@ -366,6 +369,14 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
               </tbody>
             </table>
           </div>
+          {/* A placement the engine makes by reading and not by the text's words is said under the statement, once, with the
+              accounts it reaches in any period shown (POST-A-726 point (11)). The sentence is the server's. */}
+          {statementReadings(columns).map((r) => (
+            <div key={r.sentence} role="note" className="rounded-lg border border-ps-border bg-ps-bg px-4 py-3 text-xs text-ps-body">
+              <p>{r.sentence}</p>
+              <p className="mt-1 text-ps-label">Accounts: {r.accounts.join(", ")}</p>
+            </div>
+          ))}
           <div className={`rounded-lg px-4 py-3 text-xs font-medium ${isBalanced ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
             {isBalanced ? "✓ Balance Sheet balances — Assets = Equity + Liabilities" : "✗ Out of balance in at least one period — check for unposted entries"}
           </div>
@@ -388,6 +399,19 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
       </div>
     </div>
   );
+}
+
+/** Each reading once across the periods shown, with the union of the accounts it reaches. */
+function statementReadings(columns: BSColumnResult[]): { sentence: string; accounts: string[] }[] {
+  const bySentence = new Map<string, Set<string>>();
+  for (const c of columns) {
+    for (const r of c.readings ?? []) {
+      const set = bySentence.get(r.sentence) ?? new Set<string>();
+      for (const a of r.accounts ?? []) set.add(a);
+      bySentence.set(r.sentence, set);
+    }
+  }
+  return [...bySentence].map(([sentence, set]) => ({ sentence, accounts: [...set].sort() }));
 }
 
 function BSSectionRows({

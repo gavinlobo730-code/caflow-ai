@@ -90,4 +90,7 @@ export interface BSApiData {
   total_assets_paise: number;
   total_liabilities_equity_paise: number;
   is_balanced: boolean;
+  /** The placements that are a reading rather than the text's words or the CA's mapping (POST-A-726 point (11)): the server's
+   *  sentence and the accounts it reaches. Absent from an older server. */
+  readings?: { caption: string; accounts: string[]; sentence: string }[];
 }
