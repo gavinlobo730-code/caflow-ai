@@ -188,22 +188,33 @@ def test_a_direct_caller_asking_about_an_event_form_is_told_there_is_nothing_to_
     assert answer["state"] == "an_event_filing" and answer["closed"] is False and "DIR-12" in answer["message"]
 
 
-def test_an_mgt7a_is_matched_to_no_obligation_and_the_answer_says_so(world):
-    """Whether a filed MGT-7A discharges the MCA_MGT7 obligation is a reading nobody has confirmed (POST-C-209): it is not
-    assumed either way, and the screen that offers the form is told instead of left silent."""
+def test_an_mgt7a_closes_the_annual_return_obligation_and_says_the_company_is_the_cas_statement(world):
+    """Rule 11(1) of the Companies (Management and Administration) Rules 2014 as substituted in 2021 (stored): "One Person
+    Company and Small Company shall file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A". So a
+    recorded MGT-7A closes the MCA_MGT7 obligation for its year as MGT-7 does (POST-A-734), and the answer says recording it
+    is the CA's statement that the company is one of the two, which the product does not work out."""
     mgt7, aoc4 = _obligation("MCA_MGT7"), _obligation("MCA_AOC4")
     out = _file(_filing(world, form="MGT-7A"))
     assert out["success"] is True and out["data"]["status"] == "filed"
     answer = _answer(out)
-    assert answer["state"] == "not_matched_to_an_obligation" and answer["closed"] is False
-    assert "MGT-7A" in answer["message"] and "MGT-7" in answer["message"] and "Compliance" in answer["message"]
-    assert _now(mgt7)["status"] == OPEN and _now(aoc4)["status"] == OPEN
+    assert answer["closed"] is True, answer
+    assert "annual return obligation" in answer["message"] and "your statement" in answer["message"]
+    assert _now(mgt7)["status"] != OPEN and _now(aoc4)["status"] == OPEN
 
 
-def test_mgt7a_is_asked_about_and_matched_to_nothing_while_an_event_form_is_not_asked_about():
-    assert closes.is_asked_about("MGT-7A") and not closes.has_an_obligation("MGT-7A")
-    assert "MGT-7A" not in closes.OBLIGATION_FOR_FORM
-    assert not set(closes.UNMATCHED_FORMS) & set(closes.OBLIGATION_FOR_FORM)
+def test_an_mgt7a_for_a_year_before_2020_21_closes_nothing_and_says_why(world):
+    mgt7 = _obligation("MCA_MGT7", start="2019-04-01", end="2020-03-31")
+    answer = closes.close_for_filed_filing(
+        firm_id=FIRM, client_id=CLIENT, form_type="MGT-7A", financial_year="2019-20", company_id=None, filed_date=STATED,
+        srn=SRN, actor=USER, may_write_compliance=True, companies=[], filed_company_ids=[])
+    assert answer["closed"] is False and "from FY 2020-21" in answer["message"] and "MGT-7" in answer["message"]
+    assert _now(mgt7)["status"] == OPEN
+
+
+def test_mgt7a_and_mgt7_discharge_one_obligation_and_an_event_form_is_not_asked_about():
+    assert closes.has_an_obligation("MGT-7A") and closes.OBLIGATION_FOR_FORM["MGT-7A"] == closes.OBLIGATION_FOR_FORM["MGT-7"]
+    assert closes.forms_for_obligation("MGT-7A") == ("MGT-7", "MGT-7A") == closes.forms_for_obligation("MGT-7")
+    assert closes.UNMATCHED_FORMS == frozenset()
     assert all(closes.is_asked_about(f) for f in closes.OBLIGATION_FOR_FORM)
     assert not any(closes.is_asked_about(f) for f in mw._EVENT_FORMS)
     assert not closes.is_asked_about(None) and not closes.is_asked_about("")
@@ -777,3 +788,15 @@ def test_only_the_move_to_filed_asks_the_closer():
     assert "_answered_with_the_obligation(" in filed_branch
     assert src.count("_answered_with_the_obligation(") == 1
     assert "_close_the_obligation(" in inspect.getsource(mw._answered_with_the_obligation)
+
+
+def test_one_company_on_mgt7_and_another_on_mgt7a_together_close_the_annual_return(world):
+    """The obligation is the client's and the filings are the companies' (POST-A-734): a small company files MGT-7A and its
+    sister company MGT-7, and the two together have filed the year's annual return."""
+    a, b = _company(world, "Alpha Pvt Ltd"), _company(world, "Beta Pvt Ltd")
+    obligation = _obligation("MCA_MGT7")
+    first = _file(_filing(world, company=a, form="MGT-7"))
+    assert _answer(first)["state"] == "waiting_for_other_companies"
+    second = _file(_filing(world, company=b, form="MGT-7A"), day="2026-06-16", srn="T99999999")
+    assert _answer(second)["state"] == "closed"
+    assert _now(obligation)["status"] == "Filed"

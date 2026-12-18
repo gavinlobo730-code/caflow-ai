@@ -275,10 +275,13 @@ function CompaniesTab({ clientId }: { clientId: string }) {
               <p className="text-xs text-ps-label font-mono">{c.cin as string}</p>
               {!!c.incorp_date && <p className="text-xs text-ps-label">Incorporated: {formatDate(c.incorp_date as string)}</p>}
               <p className="text-xs text-ps-label">
-                Last AGM: {c.last_agm_date ? formatDate(c.last_agm_date as string) : "not recorded (ADT-1, AOC-4 and MGT-7 are counted from it)"}
+                {/* A One Person Company holds no AGM (s.96(1)); its member's resolution entered in the minutes book, signed and dated,
+                    is deemed the meeting's date for every purpose of the Act (s.122(3)), so the date is named for what it is (POST-A-734). */}
+                {isOnePersonCompany(c) ? "Member's resolution (s.122(3); no AGM): " : "Last AGM: "}
+                {c.last_agm_date ? formatDate(c.last_agm_date as string) : "not recorded (ADT-1, AOC-4 and MGT-7 are counted from it)"}
                 {mayWrite && (
                   <Button type="button" variant="plain" size="none" className="ml-2 text-xs text-brand underline"
-                    onClick={() => setDatesFor(c)}>Record AGM or correct dates</Button>
+                    onClick={() => setDatesFor(c)}>{isOnePersonCompany(c) ? "Record the resolution or correct dates" : "Record AGM or correct dates"}</Button>
                 )}
               </p>
               <div className="flex gap-6 text-xs text-ps-label mt-2">
@@ -299,6 +302,11 @@ function CompaniesTab({ clientId }: { clientId: string }) {
   );
 }
 
+/** A One Person Company, by the category the Company Master records (migration 038's 'OPC'). */
+function isOnePersonCompany(company: Record<string, unknown>): boolean {
+  return String(company.company_category ?? "") === "OPC";
+}
+
 /** Record a company's last AGM, or correct its incorporation date (POST-A-664). The AGM moves the open AOC-4 and MGT-7 of the
  *  year it adopts; the server says which, and refuses a day that has not come or an AGM before incorporation, in words. */
 function CompanyDatesForm({ company, onClose, onSaved }: {
@@ -306,6 +314,9 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
 }) {
   const [agm, setAgm] = useState((company.last_agm_date as string) ?? "");
   const [incorporated, setIncorporated] = useState((company.incorp_date as string) ?? "");
+  // A One Person Company's date is its member's resolution, deemed the meeting's date by s.122(3) (POST-A-734).
+  const opc = isOnePersonCompany(company);
+  const meetingLabel = opc ? "Member's resolution entered in the minutes book and dated on" : "Last AGM held on";
   const dates = useDateProblems();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -315,14 +326,18 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
     const body: Record<string, string> = {};
     if (agm && agm !== company.last_agm_date) body.last_agm_date = agm;
     if (incorporated && incorporated !== company.incorp_date) body.incorporation_date = incorporated;
-    if (Object.keys(body).length === 0) { setError("Enter the AGM date, or a corrected incorporation date."); return; }
+    if (Object.keys(body).length === 0) {
+      setError(opc ? "Enter the date of the member's resolution, or a corrected incorporation date."
+        : "Enter the AGM date, or a corrected incorporation date.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const res = await apiFetch(`/api/mca-workspace/companies/${company.id as string}`, { method: "PATCH", body: JSON.stringify(body) });
       if (!res?.success) { setError((res?.error as string) || "The dates were not saved."); return; }
       const moved = arrayOrEmpty((res.data as { deadlines_moved?: unknown })?.deadlines_moved).length;
-      toast({ title: "Saved", description: moved ? `${moved} annual filing deadline${moved === 1 ? "" : "s"} moved to this AGM.` : "The dates are recorded." });
+      toast({ title: "Saved", description: moved ? `${moved} annual filing deadline${moved === 1 ? "" : "s"} moved to this ${opc ? "resolution" : "AGM"}.` : "The dates are recorded." });
       onSaved();
     } catch (e) {
       setError(failureSentence(e, "The dates were not saved.", "write"));
@@ -333,12 +348,12 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
 
   return (
     <div className="border rounded p-4 space-y-3 bg-ps-bg mt-3">
-      <p className="text-sm font-medium">{company.company_name as string}: AGM and incorporation</p>
+      <p className="text-sm font-medium">{company.company_name as string}: {opc ? "member's resolution" : "AGM"} and incorporation</p>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
-          <label htmlFor="mca-company-agm" className="block text-xs text-ps-label mb-1">Last AGM held on</label>
-          <DateInput id="mca-company-agm" aria-label="Last AGM held on" value={agm} onChange={(v) => setAgm(v)}
-            onStateChange={dates.watch("agm", "Last AGM held on")} />
+          <label htmlFor="mca-company-agm" className="block text-xs text-ps-label mb-1">{meetingLabel}</label>
+          <DateInput id="mca-company-agm" aria-label={meetingLabel} value={agm} onChange={(v) => setAgm(v)}
+            onStateChange={dates.watch("agm", meetingLabel)} />
         </div>
         <div>
           <label htmlFor="mca-company-incorporated-fix" className="block text-xs text-ps-label mb-1">Incorporated on</label>

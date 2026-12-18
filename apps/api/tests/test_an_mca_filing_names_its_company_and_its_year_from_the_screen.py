@@ -126,7 +126,6 @@ def test_the_years_offered_are_the_open_obligations_of_this_form_newest_first(wo
 
 @pytest.mark.parametrize("form, says", [
     ("CHG-1", "holds no obligation for CHG-1"),
-    ("MGT-7A", "holds no obligation for MGT-7A"),
     ("INC-20A", "holds no obligation for INC-20A"),
 ])
 def test_a_form_with_no_obligation_on_the_calendar_offers_no_year_and_says_so(world, form, says):
@@ -138,7 +137,15 @@ def test_a_form_with_no_obligation_on_the_calendar_offers_no_year_and_says_so(wo
 
 def test_the_answer_says_whether_the_form_stands_for_an_obligation(world):
     assert [_choices(form)["has_obligation"] for form in ("AOC-4", "MGT-7", "ADT-1", "DIR-12", "MGT-7A")] == [
-        True, True, True, False, False]
+        True, True, True, False, True]
+
+
+def test_mgt7a_offers_the_annual_return_years_from_2020_21_only(world):
+    """MGT-7A discharges MCA_MGT7 from FY 2020-21 (POST-A-734), so an earlier open year is not offered for it."""
+    _obligation("MCA_MGT7", start="2019-04-01", end="2020-03-31")
+    _obligation("MCA_MGT7", start="2025-04-01", end="2026-03-31")
+    got = _choices("MGT-7A")
+    assert [p["financial_year"] for p in got["periods"]] == ["2025-26"]
 
 
 def test_no_open_obligation_offers_an_empty_list_and_says_so(world):

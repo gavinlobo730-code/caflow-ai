@@ -112,7 +112,7 @@ def test_the_year_is_read_from_the_period_the_firm_level_screen_writes(world):
     assert _file(_filing(world, fy=None, period="FY 2025-26"), "2026-04-02")["success"] is True
 
 
-@pytest.mark.parametrize("form", ["ADT-1", "DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4", "MGT-7A"])
+@pytest.mark.parametrize("form", ["ADT-1", "DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"])
 def test_a_form_that_does_not_describe_a_finished_year_has_no_floor(world, form):
     out = _file(_filing(world, form=form), "2026-03-30")
     assert out["success"] is True and out["data"]["filed_date"] == "2026-03-30", (form, out)
@@ -166,3 +166,9 @@ def test_the_itr_acknowledgement_and_the_mca_door_judge_the_same_day_alike(world
             itr_refused = True
         mca_refused = _file(_filing(world), day)["success"] is False
         assert itr_refused == mca_refused == (day < "2026-03-31"), day
+
+
+def test_an_mgt7a_describes_a_finished_year_like_mgt7(world):
+    """MGT-7A is the annual return of an OPC or a small company (POST-A-734), so it cannot have been filed before its year ended."""
+    out = _file(_filing(world, form="MGT-7A"), "2026-03-30")
+    assert out["success"] is False and "cannot have been filed before the year ended" in out["error"]

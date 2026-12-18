@@ -52,8 +52,13 @@ def _create(**kw):
     return answer(mw.create_filing, mw.CreateFilingRequest(**body), current_user=USER)
 
 
-def test_mgt_7a_is_created_as_an_annual_filing_with_no_year_asked(world):
-    out = _create(form_type="MGT-7A", financial_year=None, cin=GOOD_CIN)
+def test_mgt_7a_is_an_annual_filing_asked_for_its_year_and_refused_before_2020_21(world):
+    """Rule 11(1): MGT-7A from FY 2020-21, closing the annual return's obligation like MGT-7 (POST-A-734)."""
+    assert "say the financial year" in _create(form_type="MGT-7A", financial_year=None, cin=GOOD_CIN)["error"]
+    early = _create(form_type="MGT-7A", financial_year="2019-20", cin=GOOD_CIN)
+    assert early["success"] is False and "from FY 2020-21" in early["error"]
+    assert world.rows("mca_filings") == []
+    out = _create(form_type="MGT-7A", financial_year="2025-26", cin=GOOD_CIN)
     assert out["success"] is True, out
     [row] = world.rows("mca_filings")
     assert row["form_type"] == "MGT-7A" and row["category"] == "annual"
