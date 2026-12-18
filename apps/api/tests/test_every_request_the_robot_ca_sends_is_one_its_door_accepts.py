@@ -344,7 +344,8 @@ def test_every_invoice_number_is_a_rule_46_number_in_one_unbroken_series(night):
 def test_each_months_gst_returns_are_built_approved_walked_through_and_recorded_on_their_due_dates(night):
     """October's and November's GSTR-1 and GSTR-3B, each in the CA's order, recorded on the deadline the calendar holds."""
     product, books = night
-    assert books.gst.done == {"gstr1": 2, "gstr3b": 2}, "the stand-in's calendar holds October's and November's returns"
+    assert books.gst.done == {"gstr1": 2, "gstr3b": 2, "gstr9": 0}, (
+        "the stand-in's calendar holds October's and November's returns, and no annual return falls in the night")
     seq = [(m, p.rsplit("/", 2)[-2] if p.endswith("/status") else p, b) for m, p, b in product.writes
            if "gst" in p or "filing-demo" in p]
     kinds = [p for _, p, _ in seq]

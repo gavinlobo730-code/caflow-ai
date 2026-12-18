@@ -21,6 +21,8 @@ import { AlertTriangle, Check, Calculator } from "lucide-react";
 import { api, type GSTR9Working as Working } from "@/lib/api";
 import { Callout, GapList } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
+import { Button } from "@/components/ui/button";
+import { failureSentence } from "@/lib/api/failureSentence";
 
 const TABLE_TITLES: Record<string, string> = {
   "4": "Table 4 — supplies on which tax is payable",
@@ -37,11 +39,36 @@ function money(paise: number): string {
 }
 
 export default function GSTR9Working({
-  clientId, financialYear,
-}: { clientId: string; financialYear: string }) {
+  clientId, financialYear, canSave = false, onSaved,
+}: {
+  clientId: string; financialYear: string;
+  /** Offer "Save as the year's draft" (the person may compute GST, and the workspace is not read-only). */
+  canSave?: boolean;
+  /** Called once the server has saved the draft, so the tab reads it back. */
+  onSaved?: () => void;
+}) {
   const [working, setWorking] = useState<Working | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  // The server builds the draft itself from the year's returns; nothing on this screen is sent but the client and the year.
+  async function saveDraft() {
+    if (saving) return;
+    setSaving(true); setSaveError(""); setSaved(false);
+    try {
+      const r = await api.gstr9Draft.save(clientId, financialYear);
+      if (!r.success) { setSaveError(r.error ?? "The draft was not saved."); return; }
+      setSaved(true);
+      onSaved?.();
+    } catch (e) {
+      setSaveError(failureSentence(e, "The draft was not saved.", "write"));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const compute = useCallback(async () => {
     setBusy(true);
@@ -68,7 +95,8 @@ export default function GSTR9Working({
           <p className="text-2xs text-ps-label mt-1 max-w-2xl">
             CGST Act s.44 with Rule 80(1): the annual return consolidates this
             year&apos;s GSTR-1 and GSTR-3B. This adds them up and says which rows
-            it could not derive. Nothing is saved and nothing is filed.
+            it could not derive. Nothing is filed; once every month is furnished,
+            the year&apos;s working can be saved as its draft.
           </p>
         </div>
         <button onClick={compute} disabled={busy}
@@ -89,7 +117,18 @@ export default function GSTR9Working({
                 GSTR-3B, which is the condition the portal opens FORM GSTR-9 on.
               </span>
             </div>
-          ) : (
+          ) : null}
+          {working.is_complete && canSave ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="button" size="sm" onClick={() => saveDraft()} disabled={saving}>
+                {saving ? "Saving…" : "Save as the year's draft"}
+              </Button>
+              <span className="text-2xs text-ps-label">The server builds the draft again from the year&apos;s returns; nothing is filed.</span>
+              {saved && <span role="status" className="text-xs text-state-ready">Saved as the draft for FY {financialYear}.</span>}
+              {saveError && <span role="alert" className="text-xs text-state-problem">{saveError}</span>}
+            </div>
+          ) : null}
+          {working.is_complete ? null : (
             <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-state-attention flex gap-2">
               <AlertTriangle size={13} className="shrink-0 mt-0.5" />
               <span>

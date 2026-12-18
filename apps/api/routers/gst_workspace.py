@@ -2148,6 +2148,60 @@ def save_gstr9(
         raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from e
 
 
+class GSTR9FromWorkingIn(BaseModel):
+    client_id: str
+    financial_year: FYLabel
+    gstin: Optional[str] = None
+
+
+#: The row of the working the draft's headline figures are read from: GSTR-9 Table 4N, "Supplies and advances on which tax is to be
+#: paid (H + M above)", the year's taxable outward supplies and the tax on them, as the notified form names it.
+GSTR9_HEADLINE_ROW = "4N"
+
+
+@router.post("/gstr9/save-working")
+def save_gstr9_working(
+    data: GSTR9FromWorkingIn,
+    current_user: dict = Depends(rbac("gst", "compute")),
+):
+    """Save the year's annual return working as its draft, built HERE from the year's own returns (CGST Act s.44 with Rule 80(1)).
+
+    The draft is never figures a screen sends: the server builds the working (`gstr9_service.build`, the same one the working tab
+    shows) and stores it, with the headline figures read off Table 4N. It is refused, in words naming the months, while any month of
+    the year lacks a furnished GSTR-1 or GSTR-3B, because the portal opens GSTR-9 only once every one is furnished and eleven months
+    saved as twelve would be a wrong return. Saving again replaces an unfiled draft, as `save_gstr9` does, and a filed one is not
+    rewritten. Nothing is transmitted.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, data.client_id)
+    if _USE_MOCK:
+        raise HTTPException(status_code=503, detail="The annual return is built from the database; mock mode holds none.")
+    from core.supabase_client import get_supabase
+    from services import client_gst_registration_service as regs
+    from services import gstr9_service
+    db = get_supabase()
+    firm_id = current_user.get("firm_id")
+    registration = regs.resolve(db, firm_id, data.client_id, data.gstin)
+    working = gstr9_service.build(db, firm_id, data.client_id, financial_year=data.financial_year, gstin=registration.gstin)
+    if not working.get("is_complete"):
+        # The months outstanding, in the builder's own words for each return.
+        import re as _re
+        said = " ".join(str(g) for g in (working.get("gaps") or []))
+        outstanding = " ".join(_re.findall(r"GSTR-(?:1|3B) outstanding: [^.]*\.", said))
+        raise HTTPException(status_code=422, detail=(
+            f"The GSTR-9 for {data.financial_year} cannot be saved yet: the portal opens it only once every month's GSTR-1 and "
+            f"GSTR-3B are furnished. {outstanding}".strip()))
+    headline = next((r for r in (working.get("tables") or {}).get("4", []) if r.get("code") == GSTR9_HEADLINE_ROW), None) or {}
+    igst, cgst, sgst, cess = (int(headline.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"))
+    return save_gstr9(GSTR9In(
+        client_id=data.client_id, financial_year=data.financial_year, gstin=registration.gstin,
+        payload_json={"tables": working.get("tables"), "hsn": working.get("hsn"), "months": working.get("months"),
+                      "not_built": working.get("not_built")},
+        summary_json={"headline_row": GSTR9_HEADLINE_ROW, "gaps": working.get("gaps") or [], "source": working.get("source")},
+        total_taxable_paise=int(headline.get("txval_paise") or 0), total_igst_paise=igst, total_cgst_paise=cgst,
+        total_sgst_paise=sgst, total_tax_paise=igst + cgst + sgst + cess), current_user)
+
+
 @router.get("/gstr9")
 def get_gstr9(
     client_id: str = Query(...),
