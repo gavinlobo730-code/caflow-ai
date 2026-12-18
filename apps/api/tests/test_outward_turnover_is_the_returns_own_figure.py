@@ -101,7 +101,8 @@ def test_F_is_every_bucket_and_E_is_the_two(books):
     assert t["total_paise"] == 15_000
     assert t["exempt_paise"] == 12_000
     assert t["breakdown"] == {"taxable_paise": 1_000, "zero_rated_paise": 2_000,
-                              "nil_exempt_paise": 4_000, "non_gst_paise": 8_000}
+                              "nil_exempt_paise": 4_000, "non_gst_paise": 8_000,
+                              "reverse_charge_paise": 0}
 
 
 def test_a_credit_note_reduces_the_turnover_it_adjusts(books):
@@ -141,7 +142,8 @@ def test_a_period_with_no_supplies_answers_zero_rather_than_raising(books):
     t = _turnover()
     assert t == {"period": PERIOD, "exempt_paise": 0, "total_paise": 0,
                  "breakdown": {"taxable_paise": 0, "zero_rated_paise": 0,
-                               "nil_exempt_paise": 0, "non_gst_paise": 0},
+                               "nil_exempt_paise": 0, "non_gst_paise": 0,
+                               "reverse_charge_paise": 0},
                  "caveats": [],
                  # WHICH WINDOW E AND F WERE MEASURED OVER (GST-11). The Rule
                  # 43 caller still asks for a MONTH and deliberately passes no
@@ -202,28 +204,54 @@ def test_E_is_exactly_the_untaxed_supply_types_the_rest_of_the_engine_knows():
     assert 'elif s.supply_type == "zero_rated":' in src
 
 
-# ── the reverse-charge OUTWARD supply, which is turnover and is not counted ──
+# ── the reverse-charge OUTWARD supply, which is turnover and IS counted ─────
 
-def test_an_outward_reverse_charge_supply_is_reported_as_missing_from_F(books):
-    """FOUND BY PROBING, not by the finding. `compute_gstr3b` accumulates a
-    taxable supply into `outward_taxable_value` only `if not
-    s.is_reverse_charge` — correct for Table 3.1(a), where the supplier
-    declares no output tax on it. But §2(112) excludes only "the value of
-    INWARD supplies on which tax is payable ... on reverse charge basis", so a
-    GTA's or an advocate's own outward supplies ARE their turnover and belong
-    in F.
-
-    Leaving them out shrinks F, which makes E ÷ F and any Rule 42 or 43
-    reversal LARGER — the safe direction, the same one the ceiling rounding
-    takes. Safe is not silent: the answer says so."""
+def test_an_outward_reverse_charge_supply_is_in_F(books):
+    """POST-A-055. `compute_gstr3b` accumulates a taxable supply into
+    `outward_taxable_value` only `if not s.is_reverse_charge` — correct for
+    Table 3.1(a), where the supplier declares no output tax on it. But §2(112)
+    leaves out of turnover in the State only "the value of inward supplies on
+    which tax is payable by a person on reverse charge basis", and Rule
+    43(1)(g) takes F as "the total turnover in the State". So a GTA's or an
+    advocate's own outward supplies ARE their turnover and are in F, shown
+    apart, and said."""
     rcm = _inv("taxable", 30_00_000)
     rcm["is_reverse_charge"] = True
     books["sales"] = [_inv("taxable", 70_00_000), rcm]
     t = _turnover()
-    assert t["total_paise"] == 70_00_000        # the RCM supply is not in F
+    assert t["total_paise"] == 1_00_00_000
+    assert t["breakdown"]["reverse_charge_paise"] == 30_00_000
+    assert t["breakdown"]["taxable_paise"] == 70_00_000
     assert len(t["caveats"]) == 1
     assert "₹30,000.00" in t["caveats"][0] and "paise" not in t["caveats"][0]
-    assert "reverse charge" in t["caveats"][0]
+    assert "includes" in t["caveats"][0] and "reverse charge" in t["caveats"][0]
+
+
+def test_an_outward_reverse_charge_supply_is_not_exempt(books):
+    """A supply taxed in the recipient's hands is a taxable supply, not one of
+    §2(47)'s exempt supplies, so E does not move and the fraction falls."""
+    rcm = _inv("taxable", 50_00_000)
+    rcm["is_reverse_charge"] = True
+    books["sales"] = [_inv("exempt", 50_00_000), rcm]
+    t = _turnover()
+    assert t["exempt_paise"] == 50_00_000
+    assert t["total_paise"] == 1_00_00_000
+
+
+def test_a_credit_note_on_a_reverse_charge_invoice_takes_F_back_down(books):
+    """A note inherits the invoice's classification (§34), so a credit note
+    against a reverse-charge supply reduces the reverse-charge figure."""
+    rcm = _inv("taxable", 30_00_000)
+    rcm["is_reverse_charge"] = True
+    books["sales"] = [rcm]
+    books["cn"] = [{"id": "cn1", "sales_invoice_id": "i-taxable-3000000",
+                    "taxable_amount_paise": 10_00_000, "cgst_paise": 0,
+                    "sgst_paise": 0, "igst_paise": 0, "cess_paise": 0}]
+    books["parents"] = {"i-taxable-3000000": {"supply_type": "taxable",
+                                              "is_reverse_charge": True}}
+    t = _turnover()
+    assert t["breakdown"]["reverse_charge_paise"] == 20_00_000
+    assert t["total_paise"] == 20_00_000
 
 
 def test_a_client_with_no_such_supply_gets_no_caveat(books):

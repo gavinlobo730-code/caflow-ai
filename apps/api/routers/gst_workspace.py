@@ -2561,6 +2561,7 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
     if sent and (body.exempt_turnover_paise is None or body.total_turnover_paise is None):
         raise HTTPException(status_code=422, detail="Send both exempt_turnover_paise and total_turnover_paise, or neither. One alone is "
                                                     "not a turnover fraction.")
+    turnover_caveats: list[str] = []
     if sent:
         e_paise, f_paise, source = int(body.exempt_turnover_paise), int(body.total_turnover_paise), "supplied"
     elif _USE_MOCK:
@@ -2570,6 +2571,10 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
         from services import gst_return_service
         book = gst_return_service.outward_turnover(get_supabase(), current_user["firm_id"], body.client_id, body.period)
         e_paise, f_paise, source = int(book["exempt_paise"]), int(book["total_paise"]), "books"
+        # How E and F were measured belongs on the answer they produced, as on
+        # the Rule 43 working (POST-A-055: an outward reverse-charge supply
+        # counted in F is said).
+        turnover_caveats = list(book.get("caveats") or [])
     try:
         w = rule_42.compute(_rule42_declared(body.declared), exempt_paise=e_paise, total_turnover_paise=f_paise,
                             non_business_common=body.non_business_common)
@@ -2578,7 +2583,8 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
     return api_response(True, {
         "period": body.period, "heads": {h: vars(x) for h, x in w.heads.items()},
         "exempt_turnover_paise": w.exempt_paise, "total_turnover_paise": w.total_turnover_paise, "turnover_source": source,
-        "non_business_common": w.non_business_common, "reversal_total_paise": w.reversal_total_paise, "caveats": w.caveats,
+        "non_business_common": w.non_business_common, "reversal_total_paise": w.reversal_total_paise,
+        "caveats": list(w.caveats) + turnover_caveats,
         "how_to_declare": ("Reverse D1 + D2 of each head in GSTR-3B Table 4(B)(1) (or through DRC-03), and register the reversal with "
                            "ground 'rule_42' so the return counts it."),
         "ca_review_required": True,

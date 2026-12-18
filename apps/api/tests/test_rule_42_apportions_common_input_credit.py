@@ -122,6 +122,23 @@ def test_the_period_route_reads_e_and_f_from_the_books(monkeypatch):
     assert out["data"]["turnover_source"] == "books" and out["data"]["heads"]["igst"]["d1"] == 25_000_00
 
 
+def test_how_the_books_measured_f_is_said_on_the_answer(monkeypatch):
+    """POST-A-055: F counts the client's own outward reverse-charge supplies,
+    and the turnover working says so. The Rule 42 answer carries that sentence
+    as the Rule 43 one does, so a fraction the CA reads is never measured in a
+    way it does not state."""
+    import routers.gst_workspace as gw
+    from models.gst_rule_42 import Rule42PeriodIn
+    from services import gst_return_service
+    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr(gw, "_USE_MOCK", False)
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
+    monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {
+        "exempt_paise": 1, "total_paise": 2, "caveats": ["the turnover sentence"]})
+    out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False), CALLER)
+    assert "the turnover sentence" in out["data"]["caveats"]
+
+
 def test_the_year_route_says_the_further_reversal_the_interest_and_the_return(monkeypatch):
     import routers.gst_workspace as gw
     from models.gst_rule_42 import Rule42YearIn
