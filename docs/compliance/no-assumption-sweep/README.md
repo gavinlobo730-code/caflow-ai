@@ -252,4 +252,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   and P3-31 (Form GSTR-3B's own instructions; the stored manual does not settle either), P3-48's regulation, P3-51 (the RBI
   cheque circular), P1-37 (AS 23) and P1-39 (s.128 and PMLA s.12). P3-29 and P3-32 were already corrected; P3-46 (gratuity)
   already says on every settlement that its figure is carried over.
-
+- **18-12-2026, step 4, the calendar's GST due dates (code.md Part 4 rows 2 to 4):** GSTR-3B's 20th and the quarterly 22nd or
+  24th are read in rule 61(1)(i) and (ii) with its Table; GSTR-9's 31 December in rule 80(1); the IFF's 13th in rule 59(2); PMT-06's
+  25th in rule 61(3) (the engine's note cited rule 61A, which is the quarterly option itself, and now names 61(3)). GSTR-1's 11th
+  and quarterly 13th are not in the stored texts: s.37(1) says the tenth and lets the Commissioner extend it by notification, and
+  those notifications are not held (POST-A-743); the engine's note says so and the dates stay as the portal uses them.
+  Rule 138(1)'s e-way bill limit ("exceeding fifty thousand rupees", Explanation 2 counting the taxes and cess charged) and s.72(3)'s
+  eight assessment years are read too (rows 9 and 12).

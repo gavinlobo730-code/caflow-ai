@@ -164,17 +164,17 @@ How far I got: about 18 sentences sampled. GST: late_filing, compliance_engine, 
 | # | file:line | what it rests on | state | a stored source could confirm it? | does the screen or answer say it is unconfirmed? |
 |---|---|---|---|---|---|
 | 1 | apps/api/domain/gst/late_filing.py:340-344, 359-362 | "Section 50(1) at 18% per annum (Notification 13/2017-Central Tax)" on Rule 37 and Rule 42 interest | verified (claimed read 18-09-2026) | partial (13/2017-CT not stored; Rule 42(2) stored) | n/a |
-| 2 | apps/api/domain/compliance_engine.py:117-128 → deadline screens | GSTR-1 11th (monthly) / 13th (QRMP) | unmarked | partial (13th found in consolidated rules; "11th" not found) | no |
-| 3 | apps/api/domain/compliance_engine.py:130-147 | GSTR-3B 20th; QRMP 22nd/24th by state (Notification 29/2020) | unmarked | partial (22nd/24th in consolidated rules part-1) | no (unknown state: "assumed") |
-| 4 | apps/api/domain/compliance_engine.py:174-177 | GSTR-9 due 31 December (s.44) | unmarked | not found by grep | no |
+| 2 | apps/api/domain/compliance_engine.py:117-128 → deadline screens | GSTR-1 11th (monthly) / 13th (QRMP) | **18-12-2026: named** (s.37(1) as stored says the tenth and lets the Commissioner extend it; the extension notifications are not held, POST-A-743) | no | the engine's note says so; the screen shows the date |
+| 3 | apps/api/domain/compliance_engine.py:130-147 | GSTR-3B 20th; QRMP 22nd/24th by state (Notification 29/2020) | **18-12-2026: read** (rule 61(1)(i) and (ii) with its Table) | yes | n/a (unknown state: "assumed") |
+| 4 | apps/api/domain/compliance_engine.py:174-177 | GSTR-9 due 31 December (s.44) | **18-12-2026: read** (rule 80(1)) | yes | n/a |
 | 5 | apps/api/domain/compliance_engine.py:371-395 | ESI deposit within 15 days (ESI Regulation 31; "21st until 2017") | unmarked | no (ESI regulations not stored) | no |
 | 6 | apps/api/domain/income_tax/itr_engine.py:946-954 | "§80CCD(2) … understood to have raised this to 14% … not verified … so the lower figure is used" | stale (P3-1) | **yes** (ita-1961-s80CCD.txt) | says unverified when the text is held |
 | 7 | apps/api/domain/tds/interest.py:205, 226, 278 | "§201(1A)(ii) charges 1.5% for every month or part of a month … counted by calendar month" | rate: unmarked; convention: graded [S] in a comment only | rate yes (ita-1961 "one and one-half per cent for every month or part of a month") | no |
 | 8 | apps/api/routers/tds.py:330-360 | Compute-amount answer: `rates_verified: true` for a substituted year | substituted silently | n/a | no (P2-7) |
-| 9 | apps/api/domain/gst/eway.py:170-211 | "exceeds the ₹50,000 limit in Rule 138(1)", Explanation 2 measurement | unmarked | yes (consolidated rules Rule 138) | no |
+| 9 | apps/api/domain/gst/eway.py:170-211 | "exceeds the ₹50,000 limit in Rule 138(1)", Explanation 2 measurement | **18-12-2026: read** (rule 138(1), "exceeding fifty thousand rupees"; Explanation 2 includes the taxes and cess charged) | yes | n/a |
 | 10 | apps/api/domain/gst/gstr9c.py:125-131 | Label "Above ₹5 crore — GSTR-9 and GSTR-9C, self-certified" | graded [S] in comment, label unmarked | partial | via `gstr9c_verified` flag only |
 | 11 | apps/api/domain/income_tax/house_property.py:113-125 | NOT_MODELLED: "§25A, §25B … taxed in the year of receipt, with a 30% deduction"; "§71(3A) under the old regime, nothing under §115BAC(2)" | graded [S] (module) | yes, probably (ita-1961) | no |
-| 12 | apps/api/domain/income_tax/loss_carry_forward.py:155-157 | Expiry sentence "§72(3): 8 assessment years from …" | graded [S] (module) | yes | no |
+| 12 | apps/api/domain/income_tax/loss_carry_forward.py:155-157 | Expiry sentence "§72(3): 8 assessment years from …" | **18-12-2026: read** (s.72(3), "more than eight assessment years immediately succeeding the assessment year for which the loss was first computed"; ss.71B and 74 the same; POST-A-368) | yes | n/a |
 | 13 | apps/api/domain/income_tax/return_type.py:288-291, 530-536 | Revised-return and §140B caveats | graded [S] and said | yes | yes |
 | 14 | apps/api/domain/income_tax/tax_audit.py:465-469 | "s.58(2) reaches a business only up to ₹2,00,00,000 … ₹75,00,000" | verified (ITA 2025 read) | yes | n/a |
 | 15 | apps/api/domain/payroll/bonus.py:135-180 | Bonus ₹21,000 eligibility / ₹7,000 calculation ceiling (S.O. 4711(E), 4710(E)) | verified | yes (labour-codes bonus S.O.s) | n/a |

@@ -117,6 +117,11 @@ def gst_period_month_in_quarter(period_month: int) -> int:
 # CGST Act §37 with Rule 59 — GSTR-1.
 #   monthly    11th of the following month
 #   quarterly  13th of the month following the quarter (QRMP)
+# WHAT BACKS THESE DATES (the no-assumption sweep, 18-12-2026): s.37(1) as stored (consolidated to 28-09-2022) says the details are
+# furnished "on or before the tenth day of the month succeeding the said tax period", and its first proviso lets the Commissioner
+# "by notification, extend the time limit". Rule 59 as stored gives no date for GSTR-1 itself. So the 11th and the 13th rest on the
+# Commissioner's extension notifications, which are not among the stored texts (POST-A-743 asks for them): they are the dates the
+# portal and practice use, kept, and not called read.
 def gstr1_due_date(period_year: int, period_month: int,
                    frequency: str = MONTHLY) -> date:
     if frequency == QUARTERLY:
@@ -131,6 +136,9 @@ def gstr1_due_date(period_year: int, period_month: int,
 #   monthly    20th of the following month
 #   quarterly  22nd (category X) or 24th (category Y) of the month following
 #              the quarter, decided by the state of registration
+# READ 18-12-2026 in the stored Rules (consolidated to 26-12-2022): rule 61(1)(i), "on or before the twentieth day of the month
+# succeeding such month"; rule 61(1)(ii) and its Table, the "twenty-second" or "twenty-fourth day of the month succeeding such
+# quarter" by the State of the principal place of business.
 def gstr3b_due_date(period_year: int, period_month: int,
                     frequency: str = MONTHLY,
                     state_code: Optional[str] = None) -> date:
@@ -148,9 +156,10 @@ def gstr3b_due_date(period_year: int, period_month: int,
 
 
 def pmt06_due_date(period_year: int, period_month: int) -> Optional[date]:
-    """Rule 61A — monthly tax payment for a QRMP filer, 25th of the following
-    month. None for the third month of a quarter, whose tax is paid with the
-    quarterly GSTR-3B rather than by a separate challan."""
+    """Rule 61(3) — monthly tax payment for a QRMP filer (who opts under Rule 61A), "by the twenty fifth day of the month succeeding
+    such month" for "each of the first two months of the quarter" (read 18-12-2026 in the stored Rules; this said Rule 61A, which is
+    the option itself). None for the third month of a quarter, whose tax is paid with the quarterly GSTR-3B rather than by a separate
+    challan."""
     if gst_period_month_in_quarter(period_month) == 3:
         return None
     ny, nm = next_month(period_year, period_month)
@@ -159,7 +168,8 @@ def pmt06_due_date(period_year: int, period_month: int) -> Optional[date]:
 
 def iff_due_date(period_year: int, period_month: int) -> Optional[date]:
     """Invoice Furnishing Facility — Rule 59(2), optional, months 1 and 2 of a
-    quarter, B2B only, 13th of the following month. None for month 3, which is
+    quarter, B2B only, 13th of the following month ("from the 1st day of the month succeeding such month till the 13th day of the said
+    month", read 18-12-2026 in the stored Rules). None for month 3, which is
     covered by the quarterly GSTR-1 itself.
 
     Optional in the strict sense: nothing is due if it is not used. It is
@@ -171,7 +181,8 @@ def iff_due_date(period_year: int, period_month: int) -> Optional[date]:
     return nth_of_month(ny, nm, 13)
 
 
-# CGST Act, Section 44 — GSTR-9 annual return due 31st December
+# CGST Act, Section 44 — GSTR-9 annual return due 31st December: rule 80(1), "on or before the thirty-first day of December following
+# the end of such financial year" (read 18-12-2026 in the stored Rules).
 def gstr9_due_date(financial_year_end: int) -> date:
     # financial_year_end is the calendar year in which Mar 31 falls
     return date(financial_year_end, 12, 31)
