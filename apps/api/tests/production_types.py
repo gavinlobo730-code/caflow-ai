@@ -76,6 +76,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # snapshot now. An entry belongs here only for a migration added after the snapshot.
     ("payroll_employees", "eps_deferred_to_60"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
     ("vendors", "pan_inoperative_from"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
+    ("payroll_employees", "esi_disability_relief_from"): "migration 847 (POST-A-746): the start of the ESI employer-share relief for an employee with a disability",
 }
 
 

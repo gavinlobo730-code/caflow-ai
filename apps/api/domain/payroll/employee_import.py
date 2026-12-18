@@ -147,7 +147,9 @@ COLUMN_FIELDS: dict[str, tuple[str, ...]] = {
 
 #: AN UPDATE ROW IS THE EDIT OF AN EMPLOYEE, SO A BLANK CELL MEANS WHAT AN EMPTIED BOX MEANS THERE (POST-A-472). The edit
 #: (`models.payroll.EmployeeUpdateIn`) clears these three soft particulars when they are emptied ...
-CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "bank_name"})
+#: The ESI disability relief date (POST-A-746) is clearable on an edit and has no column in the file today, so a blank never
+#: arrives for it here; it is named so the import's rule stays the edit's if a column is added.
+CLEARED_WHEN_BLANK: frozenset[str] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from"})
 #: ... refuses emptying these identifiers when one is on file (`models.payroll.EMPLOYEE_IDENTIFIERS`; the salary TDS statement, the ECR, the
 #: ESI return and the salary payment read them) ...
 IDENTIFIERS: tuple[str, ...] = ("pan", "uan", "esi_number", "bank_account_no", "bank_ifsc")

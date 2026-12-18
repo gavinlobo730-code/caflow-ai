@@ -429,6 +429,13 @@ MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
 #: A model's field and its column are not always one name; none of the six differ today.
 _COLUMN_OF: dict[tuple[str, str], str] = {}
 
+#: A clearable column a migration added after the production snapshot was taken, with the migration and the test that proves it
+#: nullable on a database built from the migrations. The snapshot cannot hold it until it is refreshed (docs/schema-drift.md).
+_NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    ("payroll_employees", "esi_disability_relief_from"):
+        "migration 847; test_847_..._pg.py proves an existing employee reads NULL",
+}
+
 
 def _schema():
     return json.loads((API / "tests" / "fixtures" / "production_schema_2026-09-03.json").read_text(encoding="utf-8"))
@@ -452,6 +459,8 @@ def test_every_clearable_name_is_an_optional_field_of_its_model_and_a_nullable_c
         assert name in fields, f"{model.__name__}.CLEARABLE names {name}, which is not a field of the model"
         assert not fields[name].is_required(), f"{name} is required on {model.__name__}: a clear cannot be a null for it"
         column = _COLUMN_OF.get((table, name), name)
+        if (table, column) in _NULLABLE_AFTER_THE_SNAPSHOT:
+            continue
         assert column in cols, f"{table} has no column {column} in the production schema"
         assert str(cols[column].get("nullable", cols[column].get("is_nullable"))).upper() in ("YES", "TRUE"), \
             f"{table}.{column} is NOT NULL: a clear would be a 500"

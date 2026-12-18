@@ -75,6 +75,8 @@ export type Employee = {
   eps_eligible?: boolean;
   // POST-A-521, migration 845: the member opted to defer drawing pension and continue contributions to 60 (EPS 2026 para 12(9)).
   eps_deferred_to_60?: boolean;
+  // POST-A-746, migration 847: the start of the contribution period from which rule 19(2) relieves the employer's ESI share. null = not recorded.
+  esi_disability_relief_from?: string | null;
   gratuity_act_covered?: boolean;
   // Fixed-term employment (POST-A-526, migration 770): gratuity on one year under the contract, not five. null / absent = never recorded.
   fixed_term_employment?: boolean | null;

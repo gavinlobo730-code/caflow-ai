@@ -1471,6 +1471,38 @@ def _pension_share_due(emp: dict, fy: Optional[str], month: Optional[int]) -> bo
     return state != pension_age.NOT_DUE
 
 
+def _esi_with_disability_relief(emp: dict, esi: dict, fy: Optional[str], month: Optional[int]) -> dict:
+    """The ESI shares with the employer's taken off for a wage month rule 19(2) relieves (POST-A-746, `domain/payroll/esi_disability`).
+    The employee's share is untouched. An unknown wage month relieves nothing."""
+    from domain.payroll import esi_disability
+    from domain.payroll.statutory import wage_month_of
+    ym = wage_month_of(fy, month)
+    if ym is None or not esi.get("employer"):
+        return esi
+    if esi_disability.relieved(emp.get("esi_disability_relief_from"), ym[0], ym[1]):
+        return {**esi, "employer": 0}
+    return esi
+
+
+def _esi_disability_gaps(emps: list, month: str) -> list[str]:
+    """The run's gap for each insured employee whose three years of rule 19(2) relief ended with the month before this wage month
+    ("YYYY-MM"): a longer period the Central Government may specify is not held (POST-A-746)."""
+    from domain.payroll import esi_disability
+    try:
+        year, mon = int(str(month)[:4]), int(str(month)[5:7])
+    except ValueError:
+        # Not a month: a run's month is written by the run's own door as YYYY-MM, so this is a row that was never a run's month.
+        return []
+    out = []
+    for e in emps:
+        if not e.get("esi_applicable") or not e.get("esi_disability_relief_from"):
+            continue
+        sentence = esi_disability.ended_gap(e.get("name") or "An employee", e.get("esi_disability_relief_from"), year, mon)
+        if sentence:
+            out.append(sentence)
+    return out
+
+
 def _pension_age_gaps(emps: list, month: str) -> list[str]:
     """The run's gap for each member whose 58th (or, deferring, 60th) birthday falls in the wage month ("YYYY-MM"): the month whose
     pension share no text read settles (POST-A-521). Named with the member, so finalising takes the CA's typed reason."""
@@ -1752,6 +1784,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     esi_wages = recurring + ot.esi_wages_paise
     esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start)
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
+    # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
+    esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
     # Professional tax is on the whole of what is earned in the month. The state
     # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
     # carry, so gross here is gross — one-time earnings included.
@@ -2881,6 +2915,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     statutory_gaps.extend(_wage_ceiling_gap(month))
     # A member whose 58th (or, deferring, 60th) birthday falls in this wage month: the month's pension share is not settled by any text.
     statutory_gaps.extend(_pension_age_gaps(emps, month))
+    # An employee whose three years of rule 19(2) ESI relief have just ended: a longer period is not held (POST-A-746).
+    statutory_gaps.extend(_esi_disability_gaps(emps, month))
     # Employees for whom NOBODY entered attendance this month. Reported with
     # the run, never silently defaulted — see _attendance_gap.
     attendance_gaps: list[str] = []
@@ -3708,7 +3744,8 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     month = str(run.get("month") or "")
 
     emps = (db.table("payroll_employees")
-            .select("id, name, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60")
+            .select("id, name, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
+                    "esi_applicable, esi_disability_relief_from")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
 
@@ -3731,6 +3768,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_contribution_rate_gap(current_fy(on)))
     gaps.extend(_wage_ceiling_gap(month))
     gaps.extend(_pension_age_gaps(emps, month))
+    gaps.extend(_esi_disability_gaps(emps, month))
     gaps.extend(identity_domain.pt_registration_gaps(
         {(e.get("pt_state") or "").strip().upper() for e in emps
          if e.get("pt_applicable") and (e.get("pt_state") or "").strip()},
@@ -8643,6 +8681,7 @@ def statutory_position(
             esi = (_compute_esi(gross, fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier)
                    if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
+            esi = _esi_with_disability_relief(emp, esi, fy, m)
             wb_wages_paise = _wb.wages_paise
             wb_addback_paise = _wb.deemed_addback_paise
             wb_rule_applied = _wb.rule_applied
