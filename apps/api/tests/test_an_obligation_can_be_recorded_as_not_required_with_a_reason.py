@@ -166,7 +166,7 @@ def test_a_reason_is_required_and_bounded(world, reason):
     assert r.status_code == 422 and _row(rec)["status"] == "Not Started"
 
 
-@pytest.mark.parametrize("otype", ["GSTR3B", "ITR", "TDS26Q", "ESI_DEPOSIT", "AOC4"])
+@pytest.mark.parametrize("otype", ["GSTR3B", "ITR", "TDS27EQ", "ESI_DEPOSIT", "AOC4"])
 def test_only_an_advance_tax_instalment_or_a_tds_deposit_month_can_be_recorded_not_required(world, otype):
     client, _state, _audited = world
     rec = _obl(obligation_type=otype)
@@ -234,7 +234,7 @@ def test_the_screen_is_told_which_types_the_door_accepts(world):
     client, state, _audited = world
     state["user"] = _user("Executive")
     body = client.get("/api/compliance/reopenable-types").json()["data"]
-    assert body["not_requirable_types"] == ["ADVANCE_TAX", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT"]
+    assert body["not_requirable_types"] == ["ADVANCE_TAX", "TDS24Q", "TDS26Q", "TDS27Q", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT"]
 
 
 # ── the advance-tax closer ───────────────────────────────────────────────────

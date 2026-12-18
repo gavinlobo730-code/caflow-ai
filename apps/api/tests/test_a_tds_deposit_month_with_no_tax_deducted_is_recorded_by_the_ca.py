@@ -89,7 +89,7 @@ def _status(rec):
 
 def test_the_door_takes_both_deposits_and_the_screen_is_told():
     assert books.TYPES <= crs.NOT_REQUIRABLE_OBLIGATION_TYPES
-    assert crs.NO_TAX_DEDUCTED_OBLIGATION_TYPES == books.TYPES
+    assert crs.NO_TAX_DEDUCTED_OBLIGATION_TYPES == books.TYPES | books.STATEMENT_TYPES
 
 
 def test_the_door_refuses_a_month_when_nobody_hands_it_the_books():
@@ -161,10 +161,78 @@ def test_books_that_cannot_be_read_are_not_taken_as_nothing(world, monkeypatch):
     assert r.status_code == 422 and "could not be read" in r.json()["detail"] and _status(rec) == "Not Started"
 
 
-def test_a_quarterly_statement_is_still_refused(world):
+def _quarter(otype, year=2025, mon=10, status="Not Started"):
+    start = date(year, mon, 1)
+    end = date(year + (mon >= 10), (mon + 2) % 12 + 1, 1)
+    return compliance_records_repo.create({
+        "firm_id": "F1", "client_id": "C1", "compliance_type": "TDS", "obligation_type": otype,
+        "period_label": f"{otype} {start:%b %Y}", "period_start": start.isoformat(),
+        "period_end": (end - timedelta(days=1)).isoformat(), "due_date": date(year + 1, 1, 31).isoformat(), "status": status})
+
+
+def test_a_salary_statement_for_a_quarter_whose_runs_deducted_nothing_is_recorded_not_required(world):
+    """POST-A-673: s.200(3) asks the statement of a person "deducting any sum", after paying the tax deducted; a quarter whose three
+    finalised runs deducted nothing owes none, and the answer quotes the reading."""
+    client, db = world
+    for m in ("2025-10", "2025-11", "2025-12"):
+        _run(db, month=m, slips=(0, 0))
+    rec = _quarter("TDS24Q")
+    r = _post(client, rec)
+    assert r.status_code == 200, r.text
+    assert _status(rec) == "Not Required"
+
+
+def test_a_salary_statement_is_refused_when_one_runs_of_the_quarter_deducted_tax(world):
+    client, db = world
+    _run(db, month="2025-10", slips=(0,))
+    _run(db, month="2025-11", slips=(25000,))
+    rec = _quarter("TDS24Q")
+    r = _post(client, rec)
+    assert r.status_code == 422 and "deducted" in r.json()["detail"] and "statement is owed" in r.json()["detail"]
+    assert _status(rec) == "Not Started"
+
+
+def test_a_salary_statement_waits_for_a_draft_run_in_the_quarter(world):
+    client, db = world
+    _run(db, month="2025-12", status="draft", slips=(0,))
+    rec = _quarter("TDS24Q")
+    r = _post(client, rec)
+    assert r.status_code == 422 and "still a draft" in r.json()["detail"]
+
+
+def test_a_resident_statement_reads_only_its_own_rows_of_the_register(world):
+    client, db = world
+    db.seed("tds_deductions", {"firm_id": "F1", "client_id": "C1", "transaction_date": "2025-11-02", "tds_paise": 50000,
+                               "return_type": "27Q"})
+    rec = _quarter("TDS26Q")
+    assert _post(client, rec).status_code == 200 and _status(rec) == "Not Required"
+    other = _quarter("TDS27Q")
+    r = _post(client, other)
+    assert r.status_code == 422 and "Form 27Q" in r.json()["detail"]
+
+
+def test_a_register_row_with_no_statement_recorded_counts_against_every_statement(world):
+    client, db = world
+    _deduction(db, on="2025-12-05", tds=10000)
+    for otype in ("TDS26Q", "TDS27Q"):
+        rec = _quarter(otype)
+        assert _post(client, rec).status_code == 422, otype
+
+
+def test_a_quarter_not_over_waits_and_27eq_is_never_taken(world):
     client, _db = world
-    rec = _month("TDS24Q")
-    assert _post(client, rec).status_code == 422 and _status(rec) == "Not Started"
+    today = ist_today()
+    q_start_month = ((today.month - 1) // 3) * 3 + 1
+    rec = _quarter("TDS26Q", year=today.year, mon=q_start_month)
+    r = _post(client, rec)
+    assert r.status_code == 422 and "not over yet" in r.json()["detail"]
+    assert "TDS27EQ" not in crs.NOT_REQUIRABLE_OBLIGATION_TYPES
+
+
+def test_the_reading_quotes_section_200_3_and_rule_29c_5():
+    s = books.STATEMENT_NOT_DUE_READING
+    assert '"deducting any sum"' in s and '"after paying the tax deducted"' in s and "section 397(3)(b)" in s
+    assert "Rule 29C(5)" in s and '"irrespective of the fact that no tax has been deducted"' in s and "portal behaviour" in s
 
 
 def test_the_compliance_tab_is_told_what_the_books_hold(world):

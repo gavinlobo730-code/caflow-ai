@@ -475,6 +475,20 @@ def tcs_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, TDS_DEPOSIT_DAY)
 
 
+#: Said beside every ESI due date the product shows (POST-A-747). The date is regulation 31 of the ESI (General) Regulations 1950, made
+#: under the ESI Act 1948, which the Code on Social Security repealed from 21-11-2025. Section 164(2)(b) of the Code keeps the rules,
+#: regulations and schemes made under that Act in force "to the extent they are not inconsistent with the provisions of this Code for a
+#: period of one year from the date of commencement of this Code", while section 164(2)(a) keeps anything made under a repealed
+#: enactment in force "till they are repealed" under the Code. Read 18-12-2026 (IST) from the stored Code. The text does not settle
+#: which governs after 20-11-2026, so the date stays as the regulation sets it and this says so; no regulation under section 157 of
+#: the Code replacing it is held.
+ESI_REGULATIONS_STANDING = (
+    "The ESI date is regulation 31 of the ESI (General) Regulations 1950. Section 164(2)(b) of the Code on Social Security keeps "
+    "the regulations made under the ESI Act in force \"for a period of one year from the date of commencement\" of the Code "
+    "(21 November 2025), while section 164(2)(a) keeps what was made under a repealed Act in force \"till they are repealed\". "
+    "Which of the two governs after 20 November 2026 is not settled by the text, so the date is shown as the regulation sets it.")
+
+
 def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]:
     """Every statutory deposit arising from one month's payroll, soonest first.
 

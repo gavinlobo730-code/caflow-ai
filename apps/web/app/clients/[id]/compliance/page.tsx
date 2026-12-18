@@ -21,7 +21,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { isOverdue } from "@/lib/compliance/overdue";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
 import { ReopenObligationModal } from "@/components/compliance/ReopenObligationModal";
-import { NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
+import { NO_TAX_DEDUCTED_STATEMENT_TYPES, NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
 import { EditNoticeReadingModal } from "@/components/compliance/EditNoticeReadingModal";
 import type { NoticeReadingForm } from "@/lib/compliance/noticeReading";
 import { describeFilingOutcome } from "@/lib/compliance/filingOutcome";
@@ -924,7 +924,7 @@ export default function CompliancePage() {
                           className="text-xs text-link hover:underline"
                         >
                           {c.filing_status === "na" ? "Required again"
-                            : NO_TAX_DEDUCTED_TYPES.includes(c.compliance_type) ? "No tax deducted" : "Not required"}
+                            : [...NO_TAX_DEDUCTED_TYPES, ...NO_TAX_DEDUCTED_STATEMENT_TYPES].includes(c.compliance_type) ? "No tax deducted" : "Not required"}
                         </button>
                       )}
                     </td>

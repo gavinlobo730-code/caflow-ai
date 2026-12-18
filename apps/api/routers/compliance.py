@@ -243,6 +243,7 @@ def payroll_deposit_due_dates_for_fy(
             "be wrong for most clients. Check the state's own due date for any "
             "employee whose state levies PT.",
             SALARY_PAID_LATER,
+            ce.ESI_REGULATIONS_STANDING,
         ],
     })
 
@@ -323,6 +324,7 @@ def payroll_deposit_due_dates(
             "would be wrong for most clients. Check the state's own due date "
             "for any employee whose state levies PT.",
             SALARY_PAID_LATER,
+            ce.ESI_REGULATIONS_STANDING,
         ],
     })
 

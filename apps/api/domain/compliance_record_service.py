@@ -55,10 +55,16 @@ MAX_REOPEN_REASON_CHARS = 500
 #: the seventh, so such a month owes nothing, while the engagement that generates it is right. The door asks the books first
 #: (`services/tds_month_books`) and refuses a month in which they hold tax, a month not yet over and a draft payroll run; what it
 #: records is the CA's statement that nothing was deducted, and never whether anything should have been.
-NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT"})
+#:
+#: And the quarterly TDS statements 24Q, 26Q and 27Q, for a quarter in which NO TAX WAS DEDUCTED (POST-A-673): section 200(3) of the
+#: 1961 Act asks the statement of a person "deducting any sum", after paying the tax deducted, and section 397(3)(b) of the 2025 Act
+#: likewise, with no words like Rule 29C(5)'s "irrespective of the fact that no tax has been deducted". The same door asks the books
+#: for the quarter (`services/tds_month_books`). 27EQ is not here: the product computes no TCS, so its books cannot answer.
+NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT",
+                                             "TDS24Q", "TDS26Q", "TDS27Q"})
 
 #: The monthly TDS deposits among them, whose door reads the books before it records.
-NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT"})
+NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TDS24Q", "TDS26Q", "TDS27Q"})
 
 #: Where an obligation goes when a "not required" record is taken back: the start, from which its due date says whether it is late.
 REQUIRED_AGAIN_STATUS = "Not Started"
@@ -624,7 +630,7 @@ class ComplianceRecordService:
             raise ValidationError(
                 "obligation_type",
                 f"{record.get('period_label') or otype or 'This obligation'} cannot be recorded as not required from here. Only an "
-                "advance-tax instalment, or a monthly TDS deposit in which no tax was deducted, can be: every other obligation the "
+                "advance-tax instalment, or a monthly TDS deposit or quarterly TDS statement in which no tax was deducted, can be: every other obligation the "
                 "calendar generates follows from the client's own registrations and engagements, so one that does not apply is "
                 "corrected there.")
         if record["status"] == NOT_REQUIRED:
