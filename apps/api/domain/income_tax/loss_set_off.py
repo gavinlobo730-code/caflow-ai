@@ -139,6 +139,12 @@ def _is_available(loss: BroughtForwardLoss, assessment_year: str | None) -> tupl
     if loss.amount_paise <= 0:
         return False, "Nothing remains of this loss to set off."
     here = _ay_end_year(assessment_year)
+    arose = _ay_end_year(loss.assessment_year)
+    if here is not None and arose is not None and here <= arose:
+        # A loss is carried forward to the FOLLOWING assessment year (1961 Act ss.71B, 72(1), 73(2), 73A(2), 74(1); 2025 Act ss.110(1),
+        # 111(1)(a), 112(1): "the following tax year"), so a loss of AY 2024-25 is first set off in AY 2025-26 (POST-A-368).
+        return False, (f"The loss arose in {loss.assessment_year} and is carried forward to the following assessment year, so it "
+                       f"is first set off in the year after; this computation is for {assessment_year}.")
     last = _ay_end_year(loss.expiry_assessment_year)
     if here is not None and last is not None and here > last:
         return False, (f"The loss could be carried forward only to "
