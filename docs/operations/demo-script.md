@@ -80,8 +80,11 @@ Then the detail, only for the question actually asked and one at a time:
 - Where no registration is the gate. TDS statements, the PF return file, ESI contributions and MCA forms have
   no filing interface for software to be granted, so for these "you file on the portal" stays true after the
   registrations above. The product offers no walk-through for them (the TDS, PF, ESI and MCA walk-throughs
-  were retired on 17-12-2026, POST-A-476): it prepares them and the CA records each after filing on the
-  portal. Do not let the word "registrations" in the sentence be read as covering them.
+  were retired on 17-12-2026, POST-A-476): it prepares them, says how each is filed, and the CA records each
+  after filing on the portal. The TDS statement computed on a client's TDS tab carries a panel on how to
+  furnish it, and each unfiled AOC-4, MGT-7 or MGT-7A has a "How to file" panel; the PF and ESI hand-off under
+  Payroll, Outputs, does the same for those two. Each says which of its steps no text read confirms. Do not let
+  the word "registrations" in the sentence be read as covering them.
 - "Prepares ... books". The books are kept in PracticeSync, and the returns are computed from that ledger.
   "Prepares" is about the returns: nothing is sent to a government system. Nothing is ever emailed to a
   client's customers automatically either; a person presses Send (D27).
@@ -165,7 +168,7 @@ avoid: a screen that overstates is steered round, not explained away.
 | avoid | The s.89 relief worksheet for arrears before FY 2025-26 | "The relief compares years at their own rates, and the rate tables hold only FY 2025-26 and 2026-27, so earlier years are refused." | POST-A-721, POST-C-136 |
 | explain | "Nothing files, so it is not finished" | The sentence in section 2, and the banner on the walk-through. | COMING-010 |
 | explain | The walk-throughs (Walk through the portal (demo)) for GSTR-1, GSTR-3B, GSTR-9 and the ITR, and what each says changes when filing is real | "Nothing is transmitted. At the end the screen says which registration would change it, and that the signature stays the taxpayer's." | COMING-010, COMING-011, COMING-012, COMING-013, COMING-015 |
-| explain | Why there is no walk-through for a TDS statement, the PF return, the ESI payment or an MCA form | "No software can file those: there is no route for it. The product prepares them, you file on the portal and record it here." | POST-A-476 |
+| explain | Why there is no walk-through for a TDS statement, the PF return, the ESI payment or an MCA form | "No software can file those: there is no route for it. The product prepares them, shows you how each is filed from the texts it has read, you file on the portal and record it here." | POST-A-476 |
 | avoid | Pay Now in the client portal, the payment link on an invoice and the Pay Now button in an emailed invoice | "Online payment is not switched on yet: it needs a payment gateway account that the owner holds. I will not click it." | COMING-001 |
 | explain | Settings, Scheduled Reports | The screen says «Plan which report of which client is prepared, and when. You check it and send it.»: a schedule prepares its report early on its due day as a PDF and a spreadsheet, and nothing is mailed until someone opens it and presses Send on the prepared-reports list. While the practice's own mail is switched off, Send is not offered and the screen says so; the files can still be opened. | COMING-005 |
 | explain | Work, Workflows | New workflow builds one from the triggers that fire (started by hand, a deadline coming up, a document uploaded) and the four steps that run; Install the starter workflows adds the six CA ones, paused. | POST-A-200 |

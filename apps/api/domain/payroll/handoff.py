@@ -52,6 +52,7 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass, field
 from typing import Optional
 
+from domain.compliance_engine import ESI_REGULATIONS_STANDING
 from domain.payroll import pf_wage_election as pf_election
 
 EPF = "epf"
@@ -489,6 +490,8 @@ def esic_obligation(
         period_label=f"{month_label(wage_month)} · "
                      f"{contribution_period_label(contribution_period)}",
         due_date=due_date,
+        # Whether that regulation still stands after 20-11-2026 is open under s.164(2) of the Code (POST-A-747): said, not decided.
+        due_note=ESI_REGULATIONS_STANDING,
         statute="ESI (General) Regulations 1950, reg. 31",
         identity=identity,
         confirm=confirm,
