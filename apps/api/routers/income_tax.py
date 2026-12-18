@@ -33,6 +33,7 @@ from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
+from services import personal_data_access
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import reinvestment_exemption as rex
 from services import capital_gain_exemption_service as cgx
@@ -2509,6 +2510,91 @@ def section_32_itr_rows(
     """
     from domain.income_tax import itr_depreciation_rows as _rows
     return api_response(True, {"rows": _rows.vocabulary("ITR-3")})
+
+
+def _ids(text: Optional[str]) -> set[str]:
+    return {t.strip() for t in (text or "").split(",") if t.strip()}
+
+
+def _stated_costs(text: Optional[str]) -> dict[str, int]:
+    """'2024-25=1234500,2023-24=0' -> {'2024-25': 1234500, '2023-24': 0}; anything else is a 422 in words."""
+    out: dict[str, int] = {}
+    for part in (text or "").split(","):
+        if not part.strip():
+            continue
+        year, _, amount = part.partition("=")
+        try:
+            fy = normalise_fy_label(year.strip())
+            paise = int(amount.strip())
+        except (ValueError, TypeError) as e:
+            raise HTTPException(422, detail=f"A stated cost is written year=paise, as 2024-25=1234500; '{part.strip()}' "
+                                            "is not.") from e
+        if paise < 0:
+            raise HTTPException(422, detail=f"The cost stated for {fy} cannot be below nil.")
+        out[fy] = paise
+    return out
+
+
+@router.get("/section-80jjaa")
+def section_80jjaa_working(
+    client_id: str,
+    financial_year: Annotated[FYLabel, Query(description="YYYY-YY: the year whose return claims the deduction")],
+    audit_section_applies: Optional[bool] = None,
+    gross_total_income_includes_business_profits: Optional[bool] = None,
+    formed_by_splitting_or_reconstruction: Optional[bool] = None,
+    revival_saved_by_the_act: Optional[bool] = None,
+    acquired_by_transfer_or_reorganisation: Optional[bool] = None,
+    report_furnished_by_specified_date: Optional[bool] = None,
+    apparel_footwear_leather: bool = False,
+    first_year_of_new_business: bool = False,
+    headcount_confirmed: bool = False,
+    employees_on_preceding_year_end: Annotated[Optional[int], Query(ge=0)] = None,
+    employees_on_year_end: Annotated[Optional[int], Query(ge=0)] = None,
+    eps_confirmed: bool = False,
+    government_pays_entire_eps: Optional[str] = None,
+    payments_confirmed: bool = False,
+    paid_otherwise: Optional[str] = None,
+    stated_costs: Optional[str] = None,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """The deduction for additional employee cost: s.80JJAA of the 1961 Act, s.146 of the 2025 Act (POST-A-610).
+
+    Thirty per cent of the additional employee cost of the year and of each of the two years before it. The year's cost is
+    worked from payroll where the client's payroll is kept here (who joined, their days, each month's emoluments, the
+    provident fund, the two year-end headcounts and whether each run was paid through a bank account); the business's facts,
+    the Government's EPS contribution and how the bank payments were made are the CA's answers, sent with the request and
+    stored nowhere. An earlier year's cost is the CA's figure from that year's accountant's report (`stated_costs`). Every
+    point the Act leaves open comes back as two figures in `readings` with neither chosen; a missing answer is a gap and
+    gives no deduction. See domain/income_tax/section_80jjaa.py for the sections read.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal. This computes a working; it writes nothing.
+    """
+    assert_client_access(current_user, client_id)
+    stated = _stated_costs(stated_costs)
+    db = _db()
+    if not db:
+        raise HTTPException(503, detail="The payroll this working reads could not be reached just now.")
+    from domain.income_tax import section_80jjaa as s80jjaa
+    from services import section_80jjaa_service as svc
+    business = s80jjaa.BusinessFacts(
+        audit_section_applies=audit_section_applies,
+        gross_total_income_includes_business_profits=gross_total_income_includes_business_profits,
+        formed_by_splitting_or_reconstruction=formed_by_splitting_or_reconstruction,
+        revival_saved_by_the_act=revival_saved_by_the_act,
+        acquired_by_transfer_or_reorganisation=acquired_by_transfer_or_reorganisation,
+        report_furnished_by_specified_date=report_furnished_by_specified_date,
+        apparel_footwear_leather=apparel_footwear_leather)
+    answers = svc.YearAnswers(
+        first_year_of_new_business=first_year_of_new_business, headcount_confirmed=headcount_confirmed,
+        employees_on_preceding_year_end=employees_on_preceding_year_end, employees_on_year_end=employees_on_year_end,
+        eps_confirmed=eps_confirmed, government_pays_entire_eps=_ids(government_pays_entire_eps),
+        payments_confirmed=payments_confirmed, paid_otherwise=_ids(paid_otherwise))
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="the section 80JJAA working",
+                                route="/api/income-tax/section-80jjaa", client_id=client_id)
+    return api_response(True, svc.working(
+        db, firm_id=current_user.get("firm_id") or "", client_id=client_id, financial_year=financial_year,
+        business=business, answers=answers, stated_costs=stated))
 
 
 @router.get("/msme-43bh")

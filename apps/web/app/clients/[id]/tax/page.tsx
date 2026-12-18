@@ -14,6 +14,9 @@ const DRAWN: Record<string, ComponentType<{ clientId?: string }>> = {
   ais: dynamic(() => import("@/components/tax/AisReview"), {
     ssr: false, loading: () => <LoadingRegion label="Opening the AIS review"><SkeletonText lines={4} /></LoadingRegion>,
   }),
+  "section-80jjaa": dynamic(() => import("@/components/tax/Section80jjaa"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the additional employee cost working"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
   "section-32": dynamic(() => import("@/components/tax/Section32Depreciation"), {
     ssr: false, loading: () => <LoadingRegion label="Opening the section 32 depreciation"><SkeletonText lines={4} /></LoadingRegion>,
   }),

@@ -51,15 +51,13 @@ THE THREE SHAPES, AND CONFUSING THEM IS THE COMMON ERROR
 
 WHAT IS REFUSED RATHER THAN HALF-MODELLED
 
-  * **§80JJAA is not computed.** 30% of additional employee cost for three
-    assessment years is the easy half; the section turns on facts no ledger
-    here holds — whether each new employee worked 240 days (150 for the
-    notified businesses), whether their total emoluments stayed under ₹25,000 a
-    month, whether they are enrolled in a recognised provident fund, and
-    whether the whole of their emoluments was paid other than by an account
-    payee cheque or bank transfer. It also requires a §44AB audit and a Form
-    10DA report from an accountant. A figure computed without those is a
-    disallowance waiting to happen on a deduction claimed for three years.
+  * **§80JJAA is not added in this module.** 30% of additional employee cost
+    for three assessment years turns on facts about each new employee (240 days,
+    or 150 for the notified businesses; no more than ₹25,000 a month; the
+    recognised provident fund; how the emoluments were paid) and on a §44AB audit
+    with a Form 10DA report. It is worked in `domain/income_tax/section_80jjaa.py`
+    from payroll and the CA's answers (POST-A-610), on the client's Tax, and
+    recorded there as a claim; every answer here says so.
   * **The CERTIFICATES are named, never assumed.** Form 10-IA for §80DD and
     §80U, Form 10BA for §80GG, a specialist's prescription for §80DDB. Nothing
     in these books records one, so each answer says which document the claim
@@ -122,14 +120,13 @@ SPECIALIST_PRESCRIPTION = (
     "insurer or an employer reimbursed."
 )
 SECTION_80JJAA_NOT_COMPUTED = (
-    "§80JJAA is not computed. Its 30% of additional employee cost over three "
-    "assessment years turns on facts these books do not hold — whether each new "
-    "employee worked 240 days in the year (150 for the notified businesses), "
-    "whether their emoluments stayed under ₹25,000 a month, whether they are in "
-    "a recognised provident fund, and whether any part of their emoluments was "
-    "paid otherwise than by account payee cheque or bank transfer — and it "
-    "requires a §44AB audit with a Form 10DA report. Claim it from the audit "
-    "working, not from here."
+    "§80JJAA is not added here. Its 30% of additional employee cost over three "
+    "assessment years is worked on the client's Tax, Additional Employee Cost "
+    "(section 146 of the 2025 Act from tax year 2026-27): from payroll, each new "
+    "employee's 240 days in the year (150 for apparel, footwear or leather), "
+    "emoluments of no more than ₹25,000 a month and the recognised provident "
+    "fund, and from the CA, how the emoluments were paid, the §44AB audit and "
+    "the Form 10DA report. Record the claim from there."
 )
 
 

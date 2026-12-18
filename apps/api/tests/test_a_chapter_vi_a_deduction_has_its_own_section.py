@@ -249,14 +249,14 @@ def test_section_80gg_names_its_declaration():
 
 # ── §80JJAA is refused, with its own reason ──────────────────────────────────
 
-def test_section_80jjaa_is_refused_on_every_answer():
-    """Its 30% is the easy half. The section turns on the 240/150-day test, a
-    Rs 25,000 monthly ceiling, provident-fund enrolment and the mode of
-    payment — none of which these books hold — plus a §44AB audit and a Form
-    10DA report."""
+def test_section_80jjaa_is_not_added_here_and_every_answer_says_where_it_is_worked():
+    """Its 30% turns on the 240/150-day test, a Rs 25,000 monthly ceiling,
+    provident-fund enrolment and the mode of payment, plus a §44AB audit and a
+    Form 10DA report. It is worked on the client's Tax from payroll (POST-A-610),
+    so this module adds nothing for it and each answer says where it is."""
     r = c.compute(c.ChapterVIAClaims())
     assert c.SECTION_80JJAA_NOT_COMPUTED in r.caveats
-    for needed in ("240 days", "25,000", "10DA", "44AB"):
+    for needed in ("240 days", "25,000", "10DA", "44AB", "Additional Employee Cost"):
         assert needed in c.SECTION_80JJAA_NOT_COMPUTED
 
 

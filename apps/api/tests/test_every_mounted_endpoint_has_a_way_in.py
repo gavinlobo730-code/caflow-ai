@@ -167,7 +167,10 @@ BUDGET: dict[str, int] = {
     # through the API now, so that door is reached, and the new unread count and
     # mark-read endpoints are reached from the same screen.
     "/api/automation": 3, "/api/gst-portal": 5,
-    "/api/itr": 4, "/api/lifecycle": 2, "/api/portal": 3,
+    # /api/itr 4 -> 2 on 18-12-2026 (POST-A-610): the additional employee cost
+    # working records a settled deduction through `POST /api/itr/deductions`,
+    # the claim register Form 3CD clause 33 reads, which no screen reached.
+    "/api/itr": 2, "/api/lifecycle": 2, "/api/portal": 3,
     # /api/risks 5 -> 3 on 24-09-2026: `app/risks/page.tsx` derived its
     # whole register in the browser from six PostgREST reads and called no
     # endpoint on this prefix at all. It asks GET /register now, and the
@@ -369,7 +372,8 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # `/api/lifecycle` 4 -> 2, the proposal routes the pipeline's panel now calls.
 # 183 -> 179 on 13-12-2026 (POST-A-200): `/api/workflows` 13 -> 9, the workflow builder now calls the template, schedule
 # and failure routes it was built to call.
-TOTAL_BUDGET = 179
+# 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
+TOTAL_BUDGET = 177
 
 
 # ---------------------------------------------------------------------------

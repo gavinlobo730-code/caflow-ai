@@ -48,7 +48,7 @@ test("a group says which permissions put the area on the menu and which only ope
   assert.equal(of("deadlines", "gst:read")?.opensTheArea, true);
   assert.deepEqual(of("deadlines", "gst:read")?.screens, ["/gst", "/einvoice"]);
   assert.equal(of("deadlines", "income_tax:compute")?.opensTheArea, false);
-  assert.deepEqual(of("deadlines", "income_tax:compute")?.screens, ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/deductions"]);
+  assert.deepEqual(of("deadlines", "income_tax:compute")?.screens, ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/section-80jjaa", "/income-tax/deductions"]);
   assert.equal(groups.accounting.areaNeeds, "all");
   assert.equal(of("accounting", "accounting:read")?.opensTheArea, true);
   assert.equal(of("accounting", "accounting:approve")?.opensTheArea, false);

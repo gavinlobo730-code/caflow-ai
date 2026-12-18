@@ -82,6 +82,7 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/income-tax", { all: [read("income_tax")] }],
   ["/income-tax/book-to-tax", { all: [["income_tax", "compute"]] }],
   ["/income-tax/section-32", { all: [["income_tax", "compute"]] }],
+  ["/income-tax/section-80jjaa", { all: [["income_tax", "compute"]] }],
   ["/income-tax/deductions", { all: [["income_tax", "compute"]] }],
   ["/tds", { all: [read("tds")] }],
   ["/mca", { all: [read("mca")] }],
