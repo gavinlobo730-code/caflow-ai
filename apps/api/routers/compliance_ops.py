@@ -154,6 +154,18 @@ def list_obligations(client_id: Optional[str] = Query(None),
     return api_response(True, {"obligations": rows, "total": len(rows)})
 
 
+@router.get("/obligations/gst-filing-bar")
+def gst_filing_bar(client_id: Optional[str] = Query(None), current_user: dict = Depends(rbac("compliance", "read"))):
+    """The unfiled GST returns on the calendar that cannot be furnished on the portal any more, or soon cannot: three years from the
+    due date (CGST Act ss.37(5), 39(11), 44(2), inserted by the Finance Act 2023; POST-B-095). Assignment-scoped like the list of
+    obligations; a named client is asserted."""
+    if client_id:
+        assert_client_access(current_user, client_id)
+    rows = compliance_record_service.list_records(firm_id=current_user["firm_id"], client_id=client_id)
+    rows = filter_by_client(current_user, rows)
+    return api_response(True, obligations.gst_filing_bar(current_user["firm_id"], rows))
+
+
 @router.post("/obligations/generate")
 def generate_obligations(client_id: Optional[str] = Query(None),
                          financial_year: Annotated[OptionalFYLabel, Query()] = None,

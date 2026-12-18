@@ -7003,6 +7003,10 @@ export const api = {
   // CA has confirmed a return was filed, it never files anything itself.
   complianceOps: {
     dashboard: () => request("/api/compliance/dashboard"),
+    /** Unfiled GST returns at or near the three-year bar (CGST Act ss.37(5), 39(11), 44(2); POST-B-095). The server decides which,
+     *  and its words are shown. */
+    gstFilingBar: (clientId?: string) =>
+      request<ApiResp<GstFilingBar>>(`/api/compliance/obligations/gst-filing-bar${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`),
     obligations: (params?: Record<string, string>) =>
       request(`/api/compliance/obligations${params ? "?" + new URLSearchParams(params) : ""}`),
     // The obligations bucketed upcoming / overdue / completed. `date_from` and
@@ -10265,6 +10269,30 @@ export type EmployeeYearTotalsRow = {
   pf_employee_paise: number;
   esi_employee_paise: number;
 };
+
+/** One unfiled GST return at or near the three-year bar (POST-B-095). Every word and date is the server's. */
+export interface GstFilingBarRow {
+  obligation_id: string | null;
+  client_id: string | null;
+  client_name: string | null;
+  obligation_type: string;
+  return_name: string;
+  period_label: string | null;
+  period_start: string | null;
+  due_date: string;
+  last_day: string;
+  last_day_if_extended: string | null;
+  state: "past" | "within_reach";
+  days_left: number;
+  provision: string;
+  sentence: string;
+}
+export interface GstFilingBar {
+  rows: GstFilingBarRow[];
+  within_days: number;
+  source: string;
+  extension_note: string | null;
+}
 
 /** The data-protection registers (POST-B-009, migration 800). */
 export type DataPrincipalRequestKind = "access" | "correction" | "erasure" | "grievance" | "consent_withdrawn" | "nomination";
