@@ -9494,6 +9494,14 @@ export const api = {
         { method: "DELETE" }),
   },
 
+  /** Saving the year's working as the GSTR-9 draft, apart from the GSTR-9 read: the SERVER builds it (no figures are sent), and
+   *  refuses in words while any month's monthly returns are not furnished. */
+  gstr9Draft: {
+    save: (clientId: string, financialYear: string) =>
+      request<ApiResp<Record<string, unknown>>>("/api/gst-workspace/gstr9/save-working",
+        { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear }) }),
+  },
+
   /** The bill-wise breakup of a client's opening balances (ACC-14). */
   /** PUR-25 — purchase order, goods receipt, three-way match. */
   purchaseCycle: {

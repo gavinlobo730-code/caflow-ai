@@ -90,7 +90,8 @@ test("it computes on demand and never on mount", () => {
 
 test("the panel is reachable from the GSTR-9 tab", () => {
   const src = code(PAGE);
-  assert.match(src, /<GSTR9Working clientId=\{clientId\} financialYear=\{fy\} \/>/);
+  // The tab also lets the working be saved as the year's draft (the server builds it), so the call carries those two props.
+  assert.match(src, /<GSTR9Working clientId=\{clientId\} financialYear=\{fy\}[^>]*\/>/);
 });
 
 test("the api layer carries shapes and no statute", () => {

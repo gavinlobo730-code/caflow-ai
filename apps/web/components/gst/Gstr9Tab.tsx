@@ -8,6 +8,8 @@ import GSTR9Working from "@/components/gst/GSTR9Working";
 import Gstr9cWorking from "@/components/gst/Gstr9cWorking";
 import { istToday } from "@/lib/dateMath";
 import { GstReadOnly, apiFetch, rupees, STATUS_COLORS } from "@/components/gst/gstWorkspaceShared";
+import { failureSentence } from "@/lib/api/failureSentence";
+import { Button } from "@/components/ui/button";
 
 // ── GSTR-9 ─────────────────────────────────────────────────────────────────
 
@@ -39,6 +41,26 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
   // the server says the demo exists — the dead-control rule.
   const [demoFlows, setDemoFlows] = useState<string[]>([]);
   const [demo, setDemo] = useState<{ id: string } | null>(null);
+  // Moving the draft along: draft, then validated, then approved, through the return store's own status door (the GSTR-9 is held
+  // in the GSTR-1 store), which asks who may approve. Its refusal is shown in its own words.
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState("");
+
+  async function moveTo(id: string, status: "validated" | "ca_approved") {
+    if (moving) return;
+    setMoving(true); setMoveError("");
+    try {
+      const r = await apiFetch(`/api/gst-workspace/gstr1/${id}/status`, {
+        method: "PATCH", body: JSON.stringify({ status, ca_approved: true }),
+      });
+      if (!r.success) { setMoveError(r.error ?? "The draft's status was not changed."); return; }
+      load();
+    } catch (e) {
+      setMoveError(failureSentence(e, "The draft's status was not changed.", "write"));
+    } finally {
+      setMoving(false);
+    }
+  }
 
   const load = useCallback(() => {
     setLoading(true);
@@ -132,6 +154,22 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
               </div>
             ))}
           </div>
+          {!readOnly && (draft.status === "draft" || draft.status === "validated") && (
+            <div className="flex flex-wrap items-center gap-2">
+              {draft.status === "draft" && (
+                <Button type="button" size="sm" variant="outline" disabled={moving} onClick={() => moveTo(draft.id as string, "validated")}>
+                  Mark validated
+                </Button>
+              )}
+              {draft.status === "validated" && (
+                <Button type="button" size="sm" variant="outline" disabled={moving} onClick={() => moveTo(draft.id as string, "ca_approved")}>
+                  Approve the annual return
+                </Button>
+              )}
+              <span className="text-2xs text-ps-label">Approving is the CA&apos;s confirmation; it files nothing.</span>
+              {moveError && <span role="alert" className="text-xs text-state-problem">{moveError}</span>}
+            </div>
+          )}
           {/* Only where the server says the walk-through exists AND a draft
               is loaded — the dead-control rule. */}
           {!readOnly && demoFlows.includes("gstr9") && (
@@ -146,7 +184,7 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
       {/* The consolidation itself (GST-10). Offered whether or not a draft has
           been saved: the point is to produce the figures, and until GST-10 the
           tab could only ever show a draft nothing created. */}
-      <GSTR9Working clientId={clientId} financialYear={fy} />
+      <GSTR9Working clientId={clientId} financialYear={fy} canSave={!readOnly} onSaved={load} />
 
       {/* GSTR-9C — the audited-books reconciliation (GST-25), filed alongside
           GSTR-9 for the same year. Reads the consolidation above rather than

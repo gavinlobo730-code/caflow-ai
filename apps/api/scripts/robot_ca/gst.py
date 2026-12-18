@@ -14,7 +14,10 @@ is sent to the GST portal. A return the engine reports as invalid stops the nigh
 LOOKS BEFORE IT WRITES. The saved returns are read once a night; a month already recorded is skipped, and one saved but not
 recorded is taken up from where it stopped.
 
-GSTR-9 is not filed here: its walk-through cannot record yet (POST-A-649's later slice), and the year end is stage 4.
+THE ANNUAL RETURN, GSTR-9, the same way on its own due date (31 December after the year, from the calendar): the CA's steps on the
+GSTR-9 tab, which are to save the year's working as the draft (the server builds it from the year's own furnished returns, and
+refuses while any month is not), mark it validated and approved, walk it through the portal's steps and record it as filed. A year
+whose returns are not all furnished stops the night with the product's own sentence: a CA would stop there too.
 """
 from __future__ import annotations
 
@@ -57,8 +60,9 @@ class Gst:
         self.api, self.say = api, say
         self.client = ""
         self.deadlines: list[dict] = []
+        self.annual: list[dict] = []
         self.saved: dict[tuple[str, str], dict] = {}
-        self.done = {"gstr1": 0, "gstr3b": 0}
+        self.done = {"gstr1": 0, "gstr3b": 0, "gstr9": 0}
 
     def setup(self, client_id: str, until: date) -> None:
         self.client = client_id
@@ -66,9 +70,10 @@ class Gst:
             self.api.doing = f"generating the GST deadlines for {fy}"
             self.api.post("/api/compliance/obligations/generate", {"client_id": client_id, "financial_year": fy})
         self.api.doing = "reading the GST deadlines"
-        self.deadlines = [o for o in rows(self.api.get("/api/compliance/obligations", {
-            "client_id": client_id, "compliance_type": "GST"}), "obligations")
-            if o.get("obligation_type") in KINDS and not is_settled(o.get("status"))]
+        gst_deadlines = rows(self.api.get("/api/compliance/obligations", {"client_id": client_id, "compliance_type": "GST"}),
+                             "obligations")
+        self.deadlines = [o for o in gst_deadlines if o.get("obligation_type") in KINDS and not is_settled(o.get("status"))]
+        self.annual = [o for o in gst_deadlines if o.get("obligation_type") == "GSTR9" and not is_settled(o.get("status"))]
         self.api.doing = "reading the saved GST returns"
         workspace = self.api.get("/api/gst-workspace/", {"client_id": client_id}) or {}
         for kind, key in (("gstr1", "gstr1_returns"), ("gstr3b", "gstr3b_returns")):
@@ -84,6 +89,35 @@ class Gst:
             kind = KINDS[o["obligation_type"]][0]
             self.file(kind, period_key(start), due)
             o["status"] = "Filed"
+        for o in sorted(self.annual, key=lambda o: str(o.get("due_date"))):
+            due, start = _day(o.get("due_date")), _day(o.get("period_start"))
+            if due is None or start is None or due > d or is_settled(o.get("status")):
+                continue
+            self.file_annual(f"{start.year}-{(start.year + 1) % 100:02d}", due)
+            o["status"] = "Filed"
+
+    def file_annual(self, fy: str, filed_on: date) -> None:
+        """The year's GSTR-9, by the GSTR-9 tab's steps: the draft saved from the year's working, validated, approved, walked
+        through and recorded. A year already recorded is skipped; one saved and approved is taken up from where it stopped."""
+        label = f"GSTR-9 for {fy}"
+        self.api.doing = f"reading the saved {label}"
+        draft = self.api.get("/api/gst-workspace/gstr9", {"client_id": self.client, "financial_year": fy}) or {}
+        if draft.get("status") == "submitted":
+            return
+        if draft.get("status") != "ca_approved":
+            self.api.doing = f"saving the {label} from the year's working"
+            draft = self.api.post("/api/gst-workspace/gstr9/save-working", {"client_id": self.client, "financial_year": fy}) or {}
+            return_id = id_of(draft)
+            for status in ("validated", "ca_approved"):
+                self.api.doing = f"marking the {label} {status.replace('_', ' ')}"
+                self.api.patch(f"/api/gst-workspace/gstr1/{return_id}/status", {"status": status, "ca_approved": True})
+        return_id = str(draft.get("id") or id_of(draft))
+        ref = {"client_id": self.client, "ref": {"return_id": return_id}}
+        self.api.doing = f"walking the {label} through the portal's steps"
+        self.api.post("/api/filing-demo/gstr9/preview", ref)
+        self.api.doing = f"recording the {label} as filed (a simulation) on {filed_on}"
+        self.api.post("/api/filing-demo/gstr9/record", {**ref, "filed_date": filed_on.isoformat()})
+        self.done["gstr9"] += 1
 
     def file(self, kind: str, key: str, filed_on: date) -> None:
         _, compute, save = KINDS[kind.upper()]
