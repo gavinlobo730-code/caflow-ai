@@ -665,6 +665,25 @@ export async function fetchDepositDue(
   return shaped;
 }
 
+/** The upload pack for one quarterly statement (POST-A-476), as `domain/tds/statement_pack` serves it: how the statement is furnished
+ *  on the department's side, its due date in force, the fee, who must go electronic, the correction route, and what no source confirms.
+ *  Every sentence is the server's; this screen only lays them out. */
+export interface TdsStatementPack {
+  financial_year: string; quarter: string; routing_key: string; form: string; statute: string; due_date: string;
+  fee: string; steps: { text: string; source: string }[]; who_must_go_electronic: string; correction: string;
+  not_confirmed: string; file_built: false; ca_review_required: true;
+}
+
+export async function fetchTdsStatementPack(financialYear: string, quarter: string, routingKey: string): Promise<TdsStatementPack> {
+  const resp = await authedFetch<TdsStatementPack>(
+    `/api/tds-workspace/statement-pack?financial_year=${encodeURIComponent(financialYear)}` +
+    `&quarter=${encodeURIComponent(quarter)}&routing_key=${encodeURIComponent(routingKey)}`);
+  if (!resp.success) throw new Error(resp.error ?? "Could not read how this statement is furnished");
+  const shaped = objectWithLists<TdsStatementPack>(resp.data, "steps");
+  if (!shaped || typeof shaped.due_date !== "string") throw new Error("The statement pack came back in a shape this screen cannot read.");
+  return shaped;
+}
+
 /** Record an ITNS 281 deposit. IT Act s.200(1).
  *
  *  Through the API, not PostgREST: the server validates the payment date

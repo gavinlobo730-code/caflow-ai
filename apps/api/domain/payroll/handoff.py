@@ -5,7 +5,7 @@ WHY THIS EXISTS (Track F, phase F3)
 Of the seven steps between "the books are right" and "the obligation is closed"
 — compute, emit the artefact, pre-flight, HAND OFF, file, capture the
 acknowledgement, reconcile and lock — exactly one belongs to the government
-(step 5, and only because there is no API a CA firm can hold). Six are ours,
+(step 5, because no source read describes a way for software to file it). Six are ours,
 and step 4 was the one nothing did.
 
 What that costs is not abstract. A CA settling one client-month opens the
@@ -30,10 +30,11 @@ of those is an oversight:
     return. Even where a real filing integration exists one day, the second
     factor stays where the statute put it.
   * Nothing here transmits. Every panel ends in "download this, upload it
-    there, then tell us what came back" — because there IS no API for EPFO,
-    ESIC or any state professional-tax portal, and there is no registration
-    waiting to be granted that would change that. See
-    docs/compliance/08-government-api-access-the-verified-position.md.
+    there, then tell us what came back". The channel EPFO's circular, FAQs and
+    manual describe is the establishment's own login on the unified portal, and
+    the one ESIC describes is the employer's login on its portal; no source read
+    describes an API or a registration that would let software file either, or
+    any state's professional tax (docs/compliance/09, the filing access table).
 
 WHY IT IS ASSEMBLED IN apps/api RATHER THAN IN THE SCREEN
 

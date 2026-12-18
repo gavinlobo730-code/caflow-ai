@@ -5332,6 +5332,13 @@ export interface CreditLedgerOpeningWrite {
   note?: string;
 }
 
+/** The upload pack for one annual MCA form, as `domain/mca/annual_filing_pack` serves it. */
+export interface McaFilingPack {
+  form: string; financial_year: string; what: string; period: string; due_date: string | null; due_date_basis: string;
+  late_fee: string; penalty: string; who: string; steps: { text: string; source: string }[]; payment: string; registrar: string;
+  not_confirmed: string; notes: string[]; ca_review_required: true;
+}
+
 export const api = {
   /** The firm's own reading of the DTAA rates it withholds under, per country
    *  and nature of income. Ships empty and is never seeded: India has
@@ -6016,6 +6023,9 @@ export const api = {
     // docstring. A company with no AGM date recorded comes back in
     // `without_agm_date` rather than being given a plausible one.
     firmCalendar: () => request("/api/mca-workspace/calendar/firm"),
+    /** How an annual form is filed with the Registrar (POST-A-476): `domain/mca/annual_filing_pack`, every sentence the server's. */
+    annualFilingPack: (form: string, financialYear: string) => request<ApiResp<McaFilingPack>>(
+      `/api/mca-workspace/annual-filing-pack?form=${encodeURIComponent(form)}&financial_year=${encodeURIComponent(financialYear)}`),
     /** The client's active companies and the years the compliance calendar holds the form's obligation open in, for a new filing
      *  (POST-A-291). Read the answer with `lib/mca/filingChoices.readFilingChoices`. */
     filingChoices: (clientId: string, formType: string) => request<ApiResp<unknown>>(
