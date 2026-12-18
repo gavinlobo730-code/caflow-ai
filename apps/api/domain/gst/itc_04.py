@@ -30,20 +30,25 @@ WHAT THIS DOES
         balance   per challan line: sent, returned, still outstanding, and the
                   s.143 date the outstanding part is running towards
 
-WHICH PERIOD IS NOT DECIDED, AND THAT IS THE POINT OF `windows_for`
+WHICH PERIOD APPLIES IS THE SERVICE'S, FROM THE RULE AND THE TURNOVER RECORDED
 
-    Rule 45(3)'s periodicity turns on the principal's own aggregate turnover in
-    the preceding financial year and on a limit this environment could not
-    confirm — `delivery_challan.ITC_04_REFUSAL` says why. So the module does
-    NOT pick a cadence. `windows_for` lays out the windows of EVERY reading the
-    repository holds — quarterly (the 2017 text), half-yearly and annual — each
-    with its own due date, and the CA opens the one that applies. A turnover
-    recorded on `client_gst_turnover` is shown beside them as CONTEXT; the limit
-    that would turn it into an answer is the one thing still not held.
+    Rule 45(3) was read on 05-12-2026 (POST-A-631) with its Explanation and
+    Notification 35/2021-Central Tax: from 01-10-2021 the "specified period" is six
+    months where the principal's aggregate turnover in the preceding financial year
+    exceeds five crore rupees and the financial year otherwise, due on the 25th of
+    the month after it; before that the text said "a quarter".
+    `delivery_challan.itc_04_period` holds that reading and
+    `services/itc_04_service` asks it with the turnover recorded on
+    `client_gst_turnover`, refusing to choose while none is recorded (an unrecorded
+    turnover is not nil). `windows_for` lays out the windows of every cadence the
+    rule has had — quarterly (the 2017 text), half-yearly and annual — each with its
+    own due date, so a period under any of them can be opened.
 
-⚠️  GRADING. The form's table numbers and column names, the three cadences and
-    their due dates are `[S]` — written from knowledge, because every `.gov.in`
-    is refused at this environment's proxy — and `VERIFIED` is False.
+⚠️  GRADING. The cadences and the due date are read (above; the consolidated
+    Rules run to 26-12-2022 and later amendments have not all been read, which the
+    answer says). The form's table numbers and column names are still `[S]`: the
+    notified form itself is not stored, so `VERIFIED` stays False for them and
+    `FORM_NUMBERING` says so on every answer.
     `tests/test_itc_04_is_derived_from_the_challans_already_entered.py` pins
     each so a later correction is deliberate. The arithmetic is not `[S]`.
 
@@ -75,7 +80,8 @@ from typing import Iterable, Optional
 from domain.gst import delivery_challan as dc
 from domain.gst import uqc as _uqc
 
-#: Everything about the FORM and its cadences is written from knowledge.
+#: The FORM's table numbers and column names are not read (the notified form is not stored); its cadences and due date are
+#: (Rule 45(3), see the module docstring). False for the form.
 VERIFIED = False
 
 #: The two job-work statuses a challan can be in once it has actually left.
@@ -89,8 +95,8 @@ ANNUAL = "annual"
 #: The readings, in the order they are shown. Half-yearly and annual are the two
 #: `delivery_challan.ITC_04_READINGS` already holds. Quarterly is the cadence of
 #: Rule 45(3)'s 2017 text and is shown because a statement for a period under it
-#: is still furnished on it — the fork shape, and the PERIOD decides which
-#: reading applies, which is why none is chosen here. `[S]`.
+#: is still furnished on it — the fork shape, and the PERIOD (with the turnover recorded) decides which applies, in
+#: `delivery_challan.itc_04_period`. Read in Rule 45(3) and Notification 35/2021-Central Tax.
 CADENCES = (
     (QUARTERLY, "Quarterly — the 2017 text of Rule 45(3)"),
     (HALF_YEARLY, "Half-yearly — where the preceding year's turnover is above the limit"),
@@ -182,7 +188,8 @@ class Window:
 
 
 def _due_after(end: str) -> str:
-    """The 25th of the month AFTER the window's last month. `[S]`.
+    """The 25th of the month AFTER the window's last month (Rule 45(3): "on or before the twenty-fifth day of the month
+    succeeding the said period"; read 05-12-2026).
 
     One rule for all three readings: the half-year ending 30 September is due on
     25 October, the one ending 31 March on 25 April, the year on 25 April, and

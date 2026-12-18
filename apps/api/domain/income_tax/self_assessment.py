@@ -63,11 +63,9 @@ WHAT IS REFUSED RATHER THAN GUESSED
   * **The CREDIT is not netted against a later year.** §140A settles one
     return; a refund or a carry-forward is the assessment's business.
 
-⚠️ `[S]`-graded on its CITATION rather than its effect: egress is refused at
-this environment's proxy, so the Explanation's wording above is recorded from
-knowledge. The ORDER it states — fee, then interest, then tax — is what the
-module implements and is pinned by
-`tests/test_a_short_self_assessment_challan_lands_fee_first.py`.
+The Explanation's wording above was read on 17-12-2026 in the stored Act (see `VERIFIED` below; s.266 of the 2025 Act
+carries the same words). The ORDER it states — fee, then interest, then tax — is what the module implements and is pinned
+by `tests/test_a_short_self_assessment_challan_lands_fee_first.py`.
 """
 from __future__ import annotations
 
