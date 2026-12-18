@@ -7362,9 +7362,11 @@ export const api = {
      *  with no rows has theirs cleared; one not sent is untouched. */
     saveOneTimeEarnings: (body: { client_id: string; month: string; rows: unknown[] }) =>
       request("/api/payroll/one-time-earnings", { method: "PUT", body: JSON.stringify(body) }),
-    oneTimeEarningDefaults: (kind: string, intervalMonths?: number | null) =>
+    /** `month` ("YYYY-MM") decides which law answers: the Code on Social Security's s.2(88) from 21-11-2025. */
+    oneTimeEarningDefaults: (kind: string, intervalMonths?: number | null, month?: string) =>
       request(`/api/payroll/one-time-earnings/defaults?kind=${encodeURIComponent(kind)}`
-        + (intervalMonths ? `&payment_interval_months=${intervalMonths}` : "")),
+        + (intervalMonths ? `&payment_interval_months=${intervalMonths}` : "")
+        + (month ? `&month=${encodeURIComponent(month)}` : "")),
     /** Where every client of this firm stands on one payroll month.
      *
      *  The FIRM grain — every other payroll read answers for one client. Two

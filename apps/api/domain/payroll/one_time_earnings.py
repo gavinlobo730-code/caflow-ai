@@ -16,6 +16,13 @@ this module exists to keep apart:
     on a bonus paid once. On a ₹50,000 bonus in April that is eleven phantom
     months of income in the projection.
 
+FROM 21-11-2025 THE CODE ON SOCIAL SECURITY DECIDES THE FIRST TWO (POST-A-751)
+
+The two Acts described below were replaced on 21-11-2025. For a payment month ending on or after that day the
+proposal follows s.2(88) of the Code for PF and ESI alike (ESIC's circular of 11-12-2025 applies the same
+definition), and the interval test is gone: `governed_by_code` and `_code_defaults`. What follows is the rule for
+an earlier month, kept because a slip for such a month must still be readable.
+
 THE THREE QUESTIONS, AND WHY THE ANSWERS DIFFER
 
 Each earning answers three questions independently, and two payments a payslip
@@ -60,8 +67,13 @@ deducted. One direction self-corrects and the other does not.
 
 from __future__ import annotations
 
+import calendar
+import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Iterable, Optional
+
+from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
 
 # The kinds a CA can record. Deliberately a closed set mirrored by migration
 # 331's CHECK — an open text field would make the statutory defaults below
@@ -92,7 +104,83 @@ class Defaults:
     reason: str
 
 
-def statutory_defaults(kind: str, interval_months: Optional[int] = None) -> Defaults:
+_MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def governed_by_code(month: Optional[str]) -> bool:
+    """Whether a payment month ("YYYY-MM") is under the Code on Social Security's wage definition.
+
+    The Code commenced on 21-11-2025 (S.O. 5319(E)); a month ENDING on or after that day is governed, the same test
+    `wage_base.rule_in_force` applies to the PF base, so November 2025 is governed as a whole. ESIC's circular
+    P-11/12/MinistryMol&E/2024-RevII of 11-12-2025 says the s.2(88) definition applies "for purpose under the Code
+    including ESIC" from 21-11-2025, replacing s.2(22) of the ESI Act (stored, labour-codes/
+    esic-wage-definition-s2-88.txt; read 18-12-2026). None or an unreadable month answers False, the pre-Code
+    behaviour, so a caller that cannot say which month it means does not rewrite an earlier one.
+    """
+    m = _MONTH_RE.match(str(month or "").strip()[:7])
+    if not m:
+        return False
+    year, mon = int(m.group(1)), int(m.group(2))
+    if not 1 <= mon <= 12:
+        return False
+    return date(year, mon, calendar.monthrange(year, mon)[1]) >= WAGE_RULE_EFFECTIVE_FROM
+
+
+#: The Code's s.2(88) (labour-codes/code-on-social-security-2020.txt, read 18-12-2026): wages are "all remuneration
+#: ... payable ... in respect of his employment", with basic pay, dearness allowance and retaining allowance named, and
+#: eleven exclusions (a) to (k). Under the Code there is no interval test: the ESI Act's "paid at intervals not
+#: exceeding two months" is not in s.2(88), and ESIC applies s.2(88) itself.
+_CODE_SAME_FOR_ESI = (" ESIC applies the same s.2(88) definition from 21-11-2025 (its circular of 11-12-2025), so the "
+                      "ESI answer is the PF answer and the payment interval no longer decides it.")
+_CODE_HALF_NOT_APPLIED = (" Whether a one-time payment counts toward the one-half in s.2(88)'s first proviso is not "
+                          "settled by the text, which names no period, so this run keeps one-time payments outside "
+                          "that test.")
+
+
+def _code_defaults(k: str) -> Defaults:
+    if k == "reimbursement":
+        return Defaults(
+            pf_wages=False, esi_wages=False, taxable=False,
+            reason="A reimbursement of expenditure is not remuneration: s.2(88)(e) of the Code on Social Security "
+                   "leaves out \"any sum paid to the employed person to defray special expenses entailed on him by "
+                   "the nature of his employment\", and it is not salary under IT Act s.17(1).")
+    if k == "commission":
+        return Defaults(
+            pf_wages=False, esi_wages=False, taxable=True,
+            reason="s.2(88)(i) of the Code on Social Security leaves out \"any commission payable to the employee\", "
+                   "so it is not wages for PF or ESI." + _CODE_SAME_FOR_ESI + _CODE_HALF_NOT_APPLIED
+                   + " Salary under IT Act s.17(1)(iv).")
+    if k == "bonus":
+        return Defaults(
+            pf_wages=False, esi_wages=False, taxable=True,
+            reason="s.2(88)(a) of the Code on Social Security leaves out \"any bonus payable under any law for the "
+                   "time being in force, which does not form part of the remuneration payable under the terms of "
+                   "employment\": a statutory bonus is not wages. A bonus the terms of employment promise is wages, "
+                   "and the text leaves that to the facts: tick PF and ESI wages if this bonus is one the contract "
+                   "promises." + _CODE_SAME_FOR_ESI + _CODE_HALF_NOT_APPLIED + " Salary under IT Act s.17(1).")
+    if k == "ex_gratia":
+        return Defaults(
+            pf_wages=True, esi_wages=True, taxable=True,
+            reason="s.2(88)(k) of the Code on Social Security leaves out \"any ex gratia payment made to him on the "
+                   "termination of employment\"; paid during employment it is remuneration and so wages. Untick PF "
+                   "and ESI wages if this one is paid on termination." + _CODE_SAME_FOR_ESI
+                   + " Salary under IT Act s.17(1).")
+    if k == "arrears":
+        return Defaults(
+            pf_wages=True, esi_wages=True, taxable=True,
+            reason="Arrears of basic pay and dearness allowance are wages under s.2(88)(a) and (b) of the Code on "
+                   "Social Security." + _CODE_SAME_FOR_ESI + " Salary under IT Act s.17(1).")
+    # incentive and other
+    return Defaults(
+        pf_wages=True, esi_wages=True, taxable=True,
+        reason="s.2(88) of the Code on Social Security counts \"all remuneration\" payable in respect of the "
+               "employment unless one of its exclusions (a) to (k) names it, and none names this kind of payment. "
+               "Untick PF and ESI wages if one of them applies." + _CODE_SAME_FOR_ESI
+               + " Salary under IT Act s.17(1)(iv).")
+
+
+def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
+                       code_governs: bool = False) -> Defaults:
     """Propose the three answers for a kind, with the sentence that justifies each.
 
     PROPOSE, not decide. The row stores what was saved (migration 331), because
@@ -102,6 +190,10 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None) -> Defa
     k = (kind or "").strip().lower()
     if k not in KINDS:
         raise ValueError(f"unknown earning kind: {kind!r}")
+
+    if code_governs:
+        # A payment month on or after 21-11-2025: the Code's s.2(88), for PF and ESI alike (`governed_by_code`).
+        return _code_defaults(k)
 
     if k in _NON_SALARY_KINDS:
         # Not wages under any of the three Acts — there is no remuneration in a
@@ -254,14 +346,15 @@ def validate(row: dict) -> list[str]:
         if row.get(f) is None:
             problems.append(
                 f"'{f}' has not been answered. Each earning has to say whether "
-                "it is PF wages (EPF Act s.2(b)), ESI wages (ESI Act s.2(22)) "
-                "and salary (IT Act s.17(1)) — the answers differ between two "
-                "payments with the same name.")
+                "it is PF wages and ESI wages (s.2(88) of the Code on Social "
+                "Security for a month from 21-11-2025; EPF Act s.2(b) and ESI "
+                "Act s.2(22) before it) and salary (IT Act s.17(1)) — the "
+                "answers differ between two payments with the same name.")
 
     return problems
 
 
-def divergence_note(row: dict) -> Optional[str]:
+def divergence_note(row: dict, month: Optional[str] = None) -> Optional[str]:
     """A sentence where a saved row disagrees with the statutory default.
 
     Not a refusal. A CA may know something the default cannot — a client whose
@@ -273,7 +366,7 @@ def divergence_note(row: dict) -> Optional[str]:
     kind = (row.get("kind") or "").strip().lower()
     if kind not in KINDS:
         return None
-    d = statutory_defaults(kind, row.get("payment_interval_months"))
+    d = statutory_defaults(kind, row.get("payment_interval_months"), code_governs=governed_by_code(month))
     differs = [
         name for name, saved, default in (
             ("PF wages", bool(row.get("pf_wages")), d.pf_wages),

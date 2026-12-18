@@ -88,6 +88,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Optional
+
+from domain.money_sentence import rupee_whole_text
 
 IP_NUMBER_RE = re.compile(r"^\d{10}$")
 NOT_APPLICABLE = "0"
@@ -152,6 +155,7 @@ def build_esic_return(
     slips: list[dict],
     employees_by_id: dict[str, dict],
     days_in_month: int,
+    employee_rate_bps: Optional[int] = None,
 ) -> ESICReturn:
     """Assemble the monthly contribution return from finalised payslips.
 
@@ -195,8 +199,24 @@ def build_esic_return(
         # edited or deleted after the run.
         one_time_total = int(slip.get("one_time_earnings_paise") or 0)
         one_time_esi = int(slip.get("one_time_esi_wages_paise") or 0)
-        wages = _rupees(int(slip.get("gross_paise") or 0)
-                        - (one_time_total - one_time_esi))
+        if slip.get("pf_wages_rule_applied"):
+            # A month the Code governs (POST-A-751): the ESI wage is s.2(88), the s.2(88) figure the slip stores as
+            # `pf_wages_paise`, plus the one-time earnings marked as ESI wages. ESIC's circular of 11-12-2025.
+            wages_paise = int(slip.get("pf_wages_paise") or 0) + one_time_esi
+        else:
+            wages_paise = int(slip.get("gross_paise") or 0) - (one_time_total - one_time_esi)
+        wages = _rupees(wages_paise)
+        if employee_rate_bps and wages_paise > 0 and employee_esi > 0:
+            declared_share = -(-wages_paise * int(employee_rate_bps) // 1_000_000) * 100
+            if declared_share != employee_esi:
+                # A slip finalised before 18-12-2026 for a month from 21-11-2025 charged ESI on gross; its return now
+                # declares the s.2(88) wage, and the two do not agree. Named, never reconciled silently.
+                out.problems.append(
+                    f"{label}: the payslip deducted {rupee_whole_text(employee_esi)} of employee ESI, and the wage "
+                    f"this return declares ({rupee_whole_text(wages * 100)}) gives {rupee_whole_text(declared_share)}. "
+                    "A payslip finalised before "
+                    "18-12-2026 for a month from 21-11-2025 charged ESI on gross pay, not on the Code's s.2(88) "
+                    "wage. Correct the contribution on the ESIC portal or reverse and recompute the run.")
 
         if lop < 0 or lop > days_in_month:
             out.problems.append(
