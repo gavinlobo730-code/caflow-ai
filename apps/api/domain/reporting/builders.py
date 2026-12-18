@@ -13,7 +13,7 @@ from typing import Optional
 from core.ist_clock import ist_today
 from .model import Account, JournalEntry, ProjectedLine
 from .resolver import AccountResolver
-from .schedule_iii import classify
+from .schedule_iii import classify, presentation_readings
 
 
 def _caption(a) -> tuple[str | None, str]:
@@ -790,6 +790,8 @@ def balance_sheet(lines: list[ProjectedLine], accounts: dict[str, Account],
         "total_assets_paise": total_assets,
         "total_liabilities_equity_paise": total_le,
         "is_balanced": (total_assets - total_le) == 0,
+        # The placements that are a reading, said on the statement (POST-A-726 point (11)); empty where there are none.
+        "readings": presentation_readings([ln for s in liabilities for ln in s["lines"]]),
     }
     if basis == "cash":
         out["basis"] = "cash"

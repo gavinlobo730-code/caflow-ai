@@ -498,6 +498,9 @@ def balance_sheet_document(bs: dict, *, basis: str = "accrual") -> ReportDocumen
         notes.append(f"THE BALANCE SHEET DOES NOT BALANCE. Assets exceed liabilities and equity by {_rs(diff)}." if diff > 0 else
                      f"THE BALANCE SHEET DOES NOT BALANCE. Liabilities and equity exceed assets by {_rs(-diff)}.")
     as_of = bs.get("as_of_date") or ""
+    # A placement that is a reading, not the text's words, is said on the printed statement as on the screen (POST-A-726 (11)).
+    for reading in bs.get("readings") or []:
+        notes.append(f"{reading['sentence']} Accounts: {', '.join(reading.get('accounts') or [])}.")
     return ReportDocument(
         report_id=BALANCE_SHEET, title="Balance Sheet", subject="", period=f"As at {as_of}",
         tables=(Table(columns=_STATEMENT_COLUMNS,

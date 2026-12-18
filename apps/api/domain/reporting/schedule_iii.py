@@ -344,6 +344,31 @@ def pl_bucket(account_type: str, account_subtype: str | None,
     return None
 
 
+#: POST-A-726 point (11): the one placement this module makes by inference, said on the statement it affects. Schedule III,
+#: Division I, lists "Loans repayable on demand ... from banks" under Short-term borrowings (note F) and "Other payables" under
+#: Other current liabilities (note G), and names no credit card; the ICAI Guidance Note on Division I of Schedule III (Revised
+#: January 2022) treats loans payable on demand as short-term borrowings (para 8.6.1.2) and gives statutory dues as its examples
+#: of other payables (para 8.6.3), and does not name a credit card either. Cited by paragraph, not reproduced (ICAI copyright;
+#: docs/compliance/readings-2026-12-15.md, point 11).
+CREDIT_CARD_READING = (
+    "A company credit card's balance is shown under Short-term borrowings. Schedule III names no credit card: it lists loans "
+    "repayable on demand from banks under Short-term borrowings and other payables under Other current liabilities. The placement "
+    "is an inference from the ICAI Guidance Note on Division I of Schedule III (Revised January 2022), para 8.6.1.2 (loans payable "
+    "on demand are short-term borrowings), and Other current liabilities is a defensible alternative. To choose, map the account "
+    "on the Schedule III screen.")
+
+
+def presentation_readings(lines: list[dict]) -> list[dict]:
+    """The placements on a statement that are this module's reading rather than the text's words or the CA's mapping, each once,
+    with the accounts it reaches (POST-A-726 point (11)). A line carries `schedule_iii_caption`, `schedule_iii_basis`,
+    `account_subtype` and `account_name`, as the balance sheet builder writes them; a mapped account is the CA's decision and is
+    not a reading."""
+    cards = sorted({str(ln.get("account_name") or "") for ln in lines
+                    if ln.get("schedule_iii_caption") == "Short-term borrowings" and ln.get("schedule_iii_basis") != "mapping"
+                    and "credit card" in str(ln.get("account_subtype") or "").lower().replace("-", " ")})
+    return [{"caption": "Short-term borrowings", "accounts": cards, "sentence": CREDIT_CARD_READING}] if cards else []
+
+
 def classify(account_type: str, account_subtype: str | None,
              schedule_iii_mapping: str | None = None) -> tuple[str | None, str]:
     """The caption AND how it was arrived at.
