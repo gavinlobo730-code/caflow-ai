@@ -476,6 +476,8 @@ Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fo
 | 687 | from 01-01-2027 an e-way bill number is 14 digits (was 12) and a consolidated e-way bill number 11 (was 10) (POST-A-712) |
 | 606 | from the July 2025 tax period (GSTR-3B furnished in August 2025) the liability auto-populated from GSTR-1, GSTR-1A or IFF is non-editable in GSTR-3B, and is corrected through GSTR-1A for the same period before GSTR-3B. **Transcribed on 16-12-2026 from the owner's screenshot** of services.gst.gov.in/services/advisoryandreleases/read/606, because the feed refused an automated reader that day; no file checksum (POST-C-214) |
 | 624 | from the October 2025 tax period a recipient may keep four kinds of record Pending in IMS for one tax period only (a month for a monthly filer, a quarter for a quarterly one), counted from the period the supplier communicated it: a credit note or its upward amendment; a downward amendment of a credit note whose original was rejected; a downward amendment of an invoice or debit note whose original was accepted and the GSTR-3B filed; and an e-commerce operator's document downward amendment on the same terms. A recipient may also declare the ITC actually availed and reverse only that. Prospective, for records filed after the rollout. IMS FAQ 11 (gstn-faqs/ims-faqs.txt) still lists the older position. **Transcribed on 16-12-2026 from the owner's screenshot, signed out**; no file checksum (POST-C-214) |
+| 535 | **fetched 19-12-2026** (`SHA256SUMS-2026-12-19.txt`): from the January 2025 tax period (tentatively) the liability auto-populated in GSTR-3B from GSTR-1/1A/IFF is restricted from change, and "locking of auto-populated ITC in GSTR-3B, after the roll out of IMS, will be implemented from a later date" by a separate advisory. None of advisories 536 to 694 (read 19-12-2026 and 15-12-2026) locks the ITC, so Table 4 stays editable (POST-A-729, the former POST-C-028) |
+| 643 | **fetched 19-12-2026**: the Electronic Credit Reversal and Re-claimed Statement (from the August 2023 period) and the RCM Liability/ITC Statement (from August 2024) gain two checks "shortly": the reclaim in 4(D)(1) may not exceed the reclaim statement's closing balance plus the period's 4(B)(2), and RCM ITC in 4(A)(2) and 4(A)(3) may not exceed 3.1(d) plus the RCM statement's closing balance; a negative closing balance blocks GSTR-3B until reversed (POST-A-729) |
 | 640 | from the November 2025 tax period Table 3.2 of GSTR-3B (inter-state supplies to unregistered persons, composition taxpayers and UIN holders) is non-editable and corrected through GSTR-1A for the same period; GSTR-1A can be filed any time after GSTR-1 until GSTR-3B is filed. **Transcribed on 16-12-2026 from the owner's screenshot, signed out**; no file checksum (POST-C-214) |
 
 ### `gst-hsn-sac/` — GSTN's code list
@@ -485,7 +487,7 @@ Fetched by Claude on **14-12-2026** (IST) from `tutorial.gst.gov.in/downloads/HS
 
 | File | What it is |
 |---|---|
-| `dpdp-act-2023.txt` | the Digital Personal Data Protection Act 2023 (No. 22 of 2023) as published in the Gazette on 11-08-2023, fetched by Claude on 15-12-2026 from MeitY's copy; recorded in `SHA256SUMS-2026-12-15.txt`. Read for POST-C-197 and POST-C-202: the penalties and s.8(7), under which another law's retention duty prevails. The DPDP Rules 2025 are not stored (POST-A-729) |
+| `dpdp-act-2023.txt` | the Digital Personal Data Protection Act 2023 (No. 22 of 2023) as published in the Gazette on 11-08-2023, fetched by Claude on 15-12-2026 from MeitY's copy; recorded in `SHA256SUMS-2026-12-15.txt`. Read for POST-C-197 and POST-C-202: the penalties and s.8(7), under which another law's retention duty prevails. The DPDP Rules 2025 are the next row |
 | `dpdp-rules-2025-gsr-846e-2025-11-13.txt` | the Digital Personal Data Protection Rules 2025, G.S.R. 846(E) of 13-11-2025, the Gazette copy in Hindi and English, fetched by Claude on 17-12-2026 (IST) from MeitY's own site and recorded in `SHA256SUMS-2026-12-17.txt`. Rule 1(2) to (4): rules 1, 2 and 17 to 21 in force on publication, rule 4 one year after, and rules 3, 5 to 16, 22 and 23 eighteen months after (13-05-2027). Read for the no-assumption sweep (POST-A-732): it settles the ledger lines that rested on "DPDP Rule 3, 6, 7, 8, 13, 14 or 15" |
 
 ### Added to `gst-notifications/` on 15-12-2026
@@ -508,6 +510,13 @@ change, named by the day it took effect. Each notice names the one before it, so
 chain is unbroken. `domain/income_tax/msmed_interest.BANK_RATE_HISTORY` is read from
 them (POST-A-596). Add the next notice after each Monetary Policy Committee meeting that
 changes the rate, then move `BANK_RATE_CHECKED_ON`.
+
+### `rbi-circulars/` — Reserve Bank of India
+Fetched by Claude on **19-12-2026** (IST) from `rbi.org.in`, Notifications; `SHA256SUMS-2026-12-19.txt` records each page as served.
+
+| File | What it is |
+|---|---|
+| `2011-11-04-payment-of-cheques-drafts-pay-orders-validity-three-months.txt` | RBI/2011-12/251, DBOD.AML BC.No.47/14.01.001/2011-12 of 04-11-2011, under s.35A of the Banking Regulation Act 1949: from 01-04-2012 banks should not pay a cheque, draft, pay order or banker's cheque bearing that date or a later one if presented beyond three months from its date. Addressed to scheduled commercial banks (excluding RRBs) and local area banks; RBI's directions to co-operative and regional rural banks are not stored. Read for the post-dated cheque register's stale warning (`domain/banking/pdc.py`; POST-A-729, the former POST-C-161) |
 
 ### `gstn-partner/` — GSTN's own site (gstn.org.in)
 Saved by the owner from `gstn.org.in`, which refuses this container, on **16-12-2026** (IST); `SHA256SUMS-2026-12-16.txt` records both files.

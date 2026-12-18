@@ -388,7 +388,20 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "on the portal from 01-09-2022. 4(A) is GROSS — the portal "
         "auto-populates it from GSTR-2B, so blocked credit stays in it and "
         "netting §17(5) out would break the tie-up. §17(5) is declared in "
-        "4(B)(1) and is NOT repeated in 4(D).",
+        "4(B)(1) and is NOT repeated in 4(D). "
+        # Read 19-12-2026 (IST), POST-A-729: GSTN advisory 535 of 17-10-2024 locked the liability auto-populated from GSTR-1/1A/IFF and said
+        # the auto-populated ITC would be locked "from a later date" by an advisory of its own; none of advisories 536 to 694 (to
+        # 01-12-2026) does so. Advisory 643 of 29-12-2025 announced two checks "shortly" instead, quoted below. Both stored in
+        # docs/compliance/sources/gstn-advisories/.
+        "ON THE PORTAL TABLE 4 STAYS EDITABLE: GSTN locked the auto-populated "
+        "liability, and said the auto-populated credit would be locked later by an "
+        "advisory of its own (advisory 535 of 17-10-2024); none had done so by "
+        "advisory 694 of 01-12-2026. Two checks were announced instead (advisory 643 "
+        "of 29-12-2025, to apply shortly): credit reclaimed in 4(D)(1) may not exceed "
+        "the closing balance of the Electronic Credit Reversal and Re-claimed "
+        "Statement plus this return's 4(B)(2), and reverse-charge credit in 4(A)(2) "
+        "and 4(A)(3) may not exceed the tax paid in 3.1(d) plus the closing balance "
+        "of the RCM Liability/ITC Statement.",
         ["", "IGST", "CGST", "SGST"],
         [
             [{"text": "4(A) ITC available (gross, as auto-populated from GSTR-2B)"},

@@ -21,12 +21,19 @@ presented on the 15th, so it is due that day, not the next. Until then it cannot
 be converted: the refusal says when it falls due.
 
 STALE IS A WARNING AND NEVER A REFUSAL. A cheque is valid for three months from
-its date (RBI, from 1 April 2012) and a bank returns one presented after that,
-which is worth the CA's attention. But converting records a fact — "this money
-arrived" — and a CA who holds proof the bank honoured an old cheque must still be
-able to record it; refusing would push the entry outside the product, which is
-worse than a warning nobody read. Graded `[S]`: egress is refused here, so the
-validity period could not be read against the RBI circular.
+its date and a bank returns one presented after that, which is worth the CA's
+attention. But converting records a fact — "this money arrived" — and a CA who
+holds proof the bank honoured an old cheque must still be able to record it;
+refusing would push the entry outside the product, which is worse than a warning
+nobody read. READ 19-12-2026 (IST), POST-A-729: RBI circular RBI/2011-12/251,
+DBOD.AML BC.No.47/14.01.001/2011-12 of 4 November 2011, para 2, under s.35A of
+the Banking Regulation Act 1949: "with effect from April 1, 2012, banks should
+not make payment of cheques/drafts/pay orders/banker's cheques bearing that date
+or any subsequent date, if they are presented beyond the period of three months
+from the date of such instrument" (docs/compliance/sources/rbi-circulars/). It
+is addressed to scheduled commercial banks (excluding regional rural banks) and
+local area banks; RBI's directions to co-operative and regional rural banks are
+not read here, so the warning names the banks the circular binds and says so.
 
 THE DATE OF THE RECEIPT IS THE DAY THE CHEQUE WAS PRESENTED, not the date
 printed on it. It defaults to today (IST), may not be before the cheque's own
@@ -61,14 +68,17 @@ STATUSES = (HELD, CONVERTED, CANCELLED)
 NOT_DUE = "not_due"
 DUE = "due"
 
-#: RBI: a cheque is valid for three months from its date. `[S]`.
+#: RBI circular RBI/2011-12/251 of 4 November 2011, para 2: three months from the instrument's date, for one dated on or after 1 April 2012.
 CHEQUE_VALIDITY_MONTHS = 3
-VALIDITY_GRADE = "[S]"
+#: Who the circular binds, in its own address line, said wherever the period is.
+VALIDITY_SOURCE = (
+    "RBI's circular of 4 November 2011, for cheques dated on or after 1 April 2012, addressed to scheduled commercial banks "
+    "(other than regional rural banks) and local area banks; RBI's directions to co-operative and regional rural banks are "
+    "not read here")
 STALE_SENTENCE = (
-    "This cheque is dated more than three months ago. A cheque is valid for three "
-    "months from its date (RBI, from 1 April 2012; graded [S], not read against the "
-    "circular here), so the bank may return it unpaid. If the bank did honour it, "
-    "record it; if it did not, ask for a fresh cheque and cancel this one.")
+    "This cheque is dated more than three months ago. A bank may not pay a cheque presented more than three months after "
+    f"its date ({VALIDITY_SOURCE}), so it may be returned unpaid. If the bank did honour it, record it; if it did not, ask "
+    "for a fresh cheque and cancel this one.")
 
 #: The engine's own key for the document an allocation points at.
 ALLOCATION_KEY = {RECEIVED: "sales_invoice_id", ISSUED: "purchase_bill_id"}

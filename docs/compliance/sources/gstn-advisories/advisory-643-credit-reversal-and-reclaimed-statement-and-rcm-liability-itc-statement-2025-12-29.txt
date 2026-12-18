@@ -1,0 +1,72 @@
+GSTN advisory 643: Advisory & FAQ on Electronic Credit Reversal and Re-claimed Statement & RCM Liability/ITC Statement
+Dated 29/12/2025 (as the portal's feed gives it)
+Source: https://www.gst.gov.in/fomessage/newsupdates/643 (the GST portal's News and Updates feed, JSON as served), fetched by Claude on 19-12-2026 (IST).
+The words below are the advisory's own; only the markup was removed.
+
+1.  To ensure correct and accurate reporting of reversed and reclaimed ITC and to avoid clerical mistakes, Electronic Credit Reversal and Re-claimed Statement (Reclaim Ledger) was introduced on the GST portal from August 2023 return period onwards for monthly taxpayers and from July-September 2023 quarter for quarterly taxpayers. This Reclaim Ledger captures the ITC temporarily reversed in Table 4(B)2 and its subsequent reclaim in Table 4(A)5) and 4(D)1. 
+
+ 2.  As of now taxpayer get a warning message if a taxpayer attempts to re-claim excess ITC in table 4D(1) than the available ITC reversal balance but the taxpayer is allowed to file its Form GSTR-3B. 
+
+ 3.  To the taxpayers multiple opportunities have been given to report their opening balance which was earlier reversed ITC but was not reclaimed till that time, for the newly introduced Reclaim Ledger. 
+
+ 4.  This statement can be viewed by the taxpayer by navigating to the Dashboard › Services › Ledger › Electronic Credit Reversal and Re-claimed . 
+
+ 5.  To assist taxpayers in correctly reporting Reverse Charge Mechanism (RCM) transactions, another statement called "RCM Liability/ITC Statement" (RCM Ledger) was introduced on the GST Portal from August 2024 onwards for monthly filers and from July-September-2024 period for quarterly filers. The ledger captures and track the RCM liability shown in Table 3.1(d) of GSTR-3B and its corresponding ITC claimed in Table 4A(2) and 4A(3) of GSTR-3B for each return period. 
+
+ 6.  A warning message comes to the taxpayer in case the ITC claimed in Table 4(A)2 and 4(A)3 exceed the closing balance of RCM ledger plus the liabilities being reported in Table 3.1(d). 
+
+ 7.  To the taxpayers multiple opportunities have been given to report the RCM ITC opening balance and amend the opening balance for both the said statements where any transaction related to excess ITC reversal or excess RCM liability/ITC prior to implementation of the said statements could be declared as opening balance to these statements. 
+
+ 8.  This RCM Liability/ITC Statement can be accessed through: Services >> Ledger >> RCM Liability/ITC Statement . 
+
+ 9.  Now, the taxpayers are hereby informed that, shortly, negative values or availment of excess ITC over and above available balance, shall not be allowed in both the ledgers. Both the statements shall have a below mentioned validation for regulation of ITC: 
+ a.  The reclaimed ITC in Table 4(D)(1) shall be lesser than or equal to the combined values of closing balance of Electronic Credit Reversal and Re-claimed Statement and ITC being reversed in Table 4(B)(2) of current period GSTR-3B. and, 
+ b.  The RCM ITC claimed in Table 4(A)2 & 4(A)3 shall be equal to or less than the combined values of RCM liabilities paid in Table 3.1(d) of the same GSTR-3B and closing balance of RCM Liability/ITC Statement. 
+
+ 10.  In case the taxpayers are already having negative closing balance in Electronic Credit Reversal and Re-claimed Statement or RCM Liability/ITC Statement , the system will not allow such taxpayers to file their GSTR-3B until: 
+
+ a.  Mandatorily reversal of such excess claimed ITC (Negative closing balance) as per Electronic Credit Reversal and Re-claimed Statement is made in Table 4(B)(2) of current period GSTR-3B. In case there is no ITC available in current period, this reversal declared in table 4(B)2 will be added to the liability of the taxpayer in current period while filing GSTR-3B. 
+
+ b.  For negative balance in RCM Liability/ITC Statement , taxpayer need to either pay the additional RCM liability equivalent to negative closing balance in Table 3.1(d) or reduce the ITC claimed in Table 4A(2) or 4A(3) to the extent of closing balance in the current return period. 
+
+ 11.  For more information on Electronic Credit Reversal and Re-claimed Statement please refer the advisory dated 17th September, 2024 issued by GSTN by clicking below link https://tutorial.gst.gov.in/downloads/news/itc_pending_ledger.pdf . Also, detailed advisory on Introduction of RCM Liability/ITC Statement can be seen by clicking on below link: https://services.gst.gov.in/services/advisoryandreleases/read/514 . 
+
+ FAQs related to Electronic Credit Reversal and Re-claimed Statement and RCM Liability/ITC Statement 
+
+ 1. How to view my Electronic Credit Reversal and Re-claimed Statement? 
+
+    You can view the statement by navigating to the Dashboard › Services › Ledger › Electronic Credit Reversal and Re-claimed. 
+
+ 2. How to view my RCM Liability/ITC Statement? 
+
+    You can view the RCM Liability/ITC Statement by navigating to the Dashboard › Services › Ledger › RCM Liability/ITC Statement. 
+
+ 3. What will be changed in the GSTR-3B in respect of Electronic Credit Reversal and Re-claimed Statement? 
+
+    Shortly, taxpayer will not be able to file their GSTR-3B in case the ITC claimed in Table 4D(1) exceeds the closing balance in the Electronic Credit Reversal and Re-claimed Statement (ITC reclaim ledger) and the ITC reversed in Table 4B(2) of the current return period putting together. 
+
+ 4. How to file GSTR-3B if closing balance of Electronic Credit Reversal and Re-claimed Statement (ITC reclaim ledger) is already Negative? 
+
+    If the closing balance of the ITC reclaim ledger is negative, it indicates that excess ITC was reclaimed earlier. Therefore, to file GSTR-3B, you must reverse the excess claimed ITC in Table 4B(2) of the respective return period, up to the amount of the negative closing balance. This will allow you to correct the discrepancy and proceed with filing the return. In case there is no ITC available, this reversal declared in table 4(B)2 will be added to your liability in current period while filing GSTR-3B. 
+
+    Example: The closing balance of the ITC reclaim ledger for the current return period is -₹10,000, which means ₹10,000 of excess ITC has been reclaimed in earlier periods. To file your GSTR-3B, you would need to reverse this earlier excess reclaimed ITC of ₹10,000 in Table 4B(2) for the current period. 
+
+ 5. How will the validation mechanism work in GSTR-3B for RCM Liability/ITC Statement? . 
+
+    The taxpayers will not be able to file GSTR-3B in case the claimed RCM ITC in Table 4A(2) or 4A(3) exceeds the available balance in the RCM Liability/ITC Statement and the RCM liability reported in Table 3.1(d) for the current return period put together. 
+
+ 6. How to file GSTR-3B if closing balance of RCM Liability/ITC Statement is Negative? 
+
+    If the closing balance of the RCM Liability/ITC Statement is negative, it indicates that excess RCM ITC has been claimed earlier. To proceed with filing, you must either pay the outstanding RCM liability in Table 3.1(d) or reduce the ITC being claimed in Table 4A(2) or 4A(3) in the current return period, equivalent the amount of the negative closing balance. Once the discrepancy is corrected, you will be able to file your return. 
+
+    Example: 
+    Let’s assume that the closing balance of the RCM Liability/ITC Statement is -₹5,000. This means that ₹5,000 of excess RCM ITC has been claimed earlier. To resolve this and file your GSTR-3B, you can: 
+
+    1. Pay the RCM liability : You can pay additional ₹5,000 in Table 3.1(d) for the current return period to cover the excess ITC claimed. 
+ OR 
+    2. Reduce the ITC claimed : You can reduce ₹5,000 from the RCM ITC in Table 4A(2) or Table 4A(3) for the same period, if RCM ITC is available more than ₹5,000 in current period. 
+
+ Once either the excess RCM liability is paid or the requisite ITC is reduced from available ITC to match the available negative closing balance, the discrepancy will be resolved, and you can proceed with filing your return. 
+
+Thanking You, 
+Team GSTN

@@ -1,0 +1,2 @@
+# SHA-256 and size of each circular's page as rbi.org.in served it (19-12-2026, IST); the text beside it was extracted from its HTML
+20edbf09dfe5c161a5aa1e0baf68852d42e60ef3f72c3fdcf662c441b5f17203      111951  2011-11-04-payment-of-cheques-drafts-pay-orders-validity-three-months.txt  (www.rbi.org.in/Scripts/NotificationUser.aspx?Id=6805&Mode=0, HTML as served, fetched by Claude on 19-12-2026)
