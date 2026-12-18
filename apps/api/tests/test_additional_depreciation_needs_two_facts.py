@@ -187,19 +187,20 @@ def test_a_fully_marked_year_has_no_gap():
 
 def test_a_short_period_addition_takes_half_and_says_where_the_rest_went():
     """Put to use after 3 October: the second proviso halves it, and the third
-    allows the other half in the FOLLOWING year — which this engine does not
-    carry forward, and says so."""
+    allows the other half in the FOLLOWING year, which the block now carries
+    out (POST-A-114) rather than naming as a gap."""
     block = Block(key="plant", rate_percent=15, opening_wdv_paise=0,
                   additions=(Addition(label="PRESS", cost_paise=10 * L,
                                       put_to_use_date=date(2026, 1, 15),
                                       additional_depreciation_eligible=True),))
     out = compute([block], fy_end=FY_END)
     assert out.additional_depreciation_paise == 1 * L
-    assert any("FOLLOWING previous year" in g for g in out.gaps)
+    assert out.additional_carried_forward_paise == 1 * L
+    assert not any("not carried forward" in g for g in out.gaps)
 
 
-def test_the_module_names_the_carry_forward_it_does_not_do():
-    assert "FOLLOWING previous year" in ad.THIRD_PROVISO_NOT_CARRIED_FORWARD
+def test_the_module_says_the_balance_is_carried():
+    assert "FOLLOWING previous year" in ad.THIRD_PROVISO_CARRIED and "carries" in ad.THIRD_PROVISO_CARRIED
 
 
 # ── the service, end to end ──────────────────────────────────────────────────

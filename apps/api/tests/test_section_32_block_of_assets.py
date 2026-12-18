@@ -230,14 +230,13 @@ def test_additional_depreciation_is_claimed_only_when_it_is_asserted():
     assert claimed.total_allowance_paise == int(0.15 * 10 * L) + 2 * L
 
 
-def test_half_of_it_falls_into_the_following_year_and_the_engine_says_so():
-    """The third proviso. Ten per cent now, ten per cent next year — and this
-    engine does not carry the balance forward for the caller."""
+def test_half_of_it_falls_into_the_following_year_and_the_engine_carries_it():
+    """The third proviso. Ten per cent now, ten per cent next year, carried out of the block (POST-A-114)."""
     got = compute_block(_block(opening_wdv_paise=0, additions=(
         Addition("New press", 10 * L, date(2025, 12, 1),
                  additional_depreciation_eligible=True),)), fy_end=FY_END)
     assert got.additional_depreciation_paise == 1 * L
-    assert any("FOLLOWING previous year" in g for g in got.gaps)
+    assert got.additional_carried_forward_paise == 1 * L
 
 
 def test_no_additional_depreciation_on_a_collapsed_block():

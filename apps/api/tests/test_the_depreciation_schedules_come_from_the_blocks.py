@@ -278,9 +278,12 @@ def test_the_half_rate_columns_shown_by_hand_on_itr_5_and_6_are_not_reported_as_
         assert _boxes(row)["RealizationPeriodLessThan180days"] == 1 * L
         assert _boxes(row)["AddlnDeprOnLessThan180DayAdditions"] == worked["additional_on_half_rate_additions_paise"]
     else:
-        shown = {tuple(h["boxes"]): h["amount_paise"] for h in row["to_key_by_hand"]}
-        assert shown[("RealizationPeriodDuringYear",)] == 1 * L
-        assert shown[("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions")] == worked["additional_on_half_rate_additions_paise"]
+        # Keyed by what the figure IS: two figures (this year's half-rate additional depreciation and last year's carried balance,
+        # POST-A-114) share the same two candidate boxes on ITR-5 and ITR-6, so the boxes do not tell them apart.
+        shown = {h["label"]: (tuple(h["boxes"]), h["amount_paise"]) for h in row["to_key_by_hand"]}
+        assert shown["Consideration out of the additions of less than 180 days"] == (("RealizationPeriodDuringYear",), 1 * L)
+        assert shown["Additional depreciation on additions of less than 180 days"] == (
+            ("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), worked["additional_on_half_rate_additions_paise"])
 
 
 def test_land_with_an_addition_names_the_figures_its_two_boxes_cannot_hold():

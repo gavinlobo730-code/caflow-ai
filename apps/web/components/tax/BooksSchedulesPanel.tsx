@@ -373,7 +373,8 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
                 <p key={n} className="px-4 pb-2 text-3xs text-state-attention">{n}</p>
               ))}
               {r.to_key_by_hand.map(h => (
-                <p key={h.boxes.join("|")} className="px-4 pb-2 text-3xs text-state-attention">
+                // Keyed by the figure and its boxes: two figures share the same candidate boxes on ITR-5 and ITR-6 (POST-A-114).
+                <p key={`${h.label}|${h.boxes.join("|")}`} className="px-4 pb-2 text-3xs text-state-attention">
                   {h.label}: <span className="tabular-nums"><Rupees value={h.amount_rupees} /></span> — not written into a box.{" "}
                   Could be {h.boxes.join(" or ")}. {h.reason}
                 </p>
