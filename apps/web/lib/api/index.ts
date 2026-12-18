@@ -3609,6 +3609,12 @@ export type Cmp08Working = {
   composition_rates_verified: boolean;
   /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
   composition_rates_note?: string;
+  /** Table 3's outward rows from 1 November 2026 (POST-A-748): goods, services, and services through an e-commerce operator under
+   *  s.9(5), which is not read (null). Null for a quarter that ends before then; absent from an older server. */
+  outward_rows?: {
+    goods_paise: number; services_paise: number; services_through_an_operator_paise: number | null;
+    unclassified_paise: number; notes: string[]; form_from: string;
+  } | null;
 };
 
 /** One registered seller's row on FORM GSTR-8 Table 3 (GST-25) — what THAT

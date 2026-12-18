@@ -1524,6 +1524,52 @@ def _cmp08_reverse_charge_gap(outward: dict) -> list[str]:
     return [CMP08_REVERSE_CHARGE_OPEN.format(amount=rupee_text(rcm))] if rcm else []
 
 
+def _cmp08_lines(db, table: str, fk: str, ids: list) -> list:
+    """Every line of the given documents, for CMP-08's goods and services rows. The three line tables carry no firm of their own:
+    each is keyed on its document, and the documents are already firm- and client-scoped. Each table is named where it is read."""
+    if not ids:
+        return []
+    if table == "client_sales_invoice_lines":
+        return fetch_all(lambda: db.table("client_sales_invoice_lines").select("*").in_("sales_invoice_id", ids))
+    if table == "credit_note_lines":
+        return fetch_all(lambda: db.table("credit_note_lines").select("*").in_("credit_note_id", ids))
+    return fetch_all(lambda: db.table("sales_debit_note_lines").select("*").in_("debit_note_id", ids))
+
+
+def _cmp08_outward_classified(db, firm_id: str, client_id: str, start: str, end: str) -> list:
+    """[(is_service, signed taxable paise)] for the quarter's outward supplies, line by line (POST-A-748).
+
+    The same documents `_outward_transactions` reads for row 1: posted sales invoices (their lines' recorded answer, else the
+    HSN or SAC code, `domain/gst/goods_or_services.resolve`), credit notes (taken back down) and sales debit notes (their lines'
+    codes; a note line records no answer of its own), and a document with no lines as one unclassified value. Bank lines declaring
+    GST and asset disposals are supplies with no lines, so they are unclassified too."""
+    from domain.gst import goods_or_services
+    out: list = []
+    invoices = _posted_sales(db, firm_id, client_id, start, end)
+    credit_notes = _issued_credit_notes(db, firm_id, client_id, start, end)
+    debit_notes = _issued_sales_debit_notes(db, firm_id, client_id, start, end)
+    for table, fk, docs, sign in (("client_sales_invoice_lines", "sales_invoice_id", invoices, 1),
+                                  ("credit_note_lines", "credit_note_id", credit_notes, -1),
+                                  ("sales_debit_note_lines", "debit_note_id", debit_notes, 1)):
+        rows = _cmp08_lines(db, table, fk, [d["id"] for d in docs if d.get("id")])
+        by_doc: dict = {}
+        for r in rows or []:
+            by_doc.setdefault(r.get(fk), []).append(r)
+        for d in docs:
+            lines = by_doc.get(d.get("id")) or []
+            if not lines:
+                out.append((None, sign * int(d.get("taxable_amount_paise") or 0)))
+                continue
+            for ln in lines:
+                kind, _source = goods_or_services.resolve(recorded=ln.get("is_service"), hsn_sac_code=ln.get("hsn_sac"))
+                out.append((kind, sign * int(ln.get("taxable_amount_paise") or 0)))
+    # The supplies with no lines, read from the same list row 1 is built from, so the two cannot disagree about their value.
+    for t in _outward_transactions(db, firm_id, client_id, start, end):
+        if t.transaction_type in ("bank_receipt", "asset_disposal"):
+            out.append((None, int(t.taxable_amount_paise)))
+    return out
+
+
 def cmp08_statement(db, firm_id: str, client_id: str, period: str,
                     gstin: Optional[str] = None, *,
                     interest_paise: int = 0) -> dict:
@@ -1613,11 +1659,21 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         interest_paise=interest_paise,
     )
 
+    # FORM GST CMP-08 Table 3 from 1 November 2026: row 1 goods, 1(a) services, 1(b) services through an e-commerce operator
+    # under s.9(5) (POST-A-748, `domain/gst/composition.outward_rows`). A quarter that ends before then files the single row.
+    rows = None
+    if window.end >= cmp.THREE_OUTWARD_ROWS_FROM:
+        split = cmp.outward_rows(_cmp08_outward_classified(db, firm_id, client_id, window.start, window.end))
+        rows = {"goods_paise": split.goods_paise, "services_paise": split.services_paise,
+                "services_through_an_operator_paise": None, "unclassified_paise": split.unclassified_paise,
+                "notes": list(split.gaps), "form_from": cmp.THREE_OUTWARD_ROWS_FROM}
+
     return {
         "period": window.key,
         "period_window": window.as_dict(),
         "gstin": registration.gstin,
         "registration_type": registration.registration_type,
+        "outward_rows": rows,
         "financial_year": stmt.financial_year,
         "quarter": stmt.quarter,
         "category": stmt.category,
