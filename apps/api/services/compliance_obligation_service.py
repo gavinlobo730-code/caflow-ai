@@ -2153,3 +2153,32 @@ def calendar(firm_id: str, client_id: Optional[str] = None, today: Optional[date
 
 def _current_fy() -> str:
     return ist_fy_label()
+
+
+# ── the three-year bar on furnishing a GST return (POST-B-095) ─────────────────────────────────────────────────────────────
+
+def gst_filing_bar(firm_id: str, records: list[dict], today: Optional[date] = None) -> dict:
+    """The unfiled GST returns on the calendar whose last day to be furnished, three years from the due date (CGST Act ss.37(5),
+    39(11), 44(2); `domain/gst/filing_bar`), has passed or is within `WITHIN_DAYS`. A settled obligation (filed, or marked not
+    required) is not listed. Each row names its client; the list is in the order of the last day, the oldest first."""
+    from domain.gst import filing_bar
+    today = today or ist_today()
+    found = []
+    for r in records:
+        if is_settled(r.get("status")):
+            continue
+        bar = filing_bar.status_of(r.get("obligation_type") or "", r.get("statutory_due_date"), r.get("due_date"), today)
+        if bar is None:
+            continue
+        found.append((r, bar))
+    names, _staff = _dashboard_names(firm_id, {str(r["client_id"]) for r, _b in found if r.get("client_id")}, set())
+    rows = [{
+        "obligation_id": r.get("id"), "client_id": r.get("client_id"), "client_name": names.get(str(r.get("client_id") or "")),
+        "obligation_type": bar.obligation_type, "return_name": bar.return_name, "period_label": r.get("period_label"),
+        "period_start": str(r.get("period_start") or "")[:10] or None, "due_date": str(r.get("statutory_due_date") or r.get("due_date") or "")[:10],
+        "last_day": bar.last_day.isoformat(),
+        "last_day_if_extended": bar.last_day_if_extended.isoformat() if bar.last_day_if_extended else None,
+        "state": bar.state, "days_left": bar.days_left, "provision": bar.provision, "sentence": bar.sentence,
+    } for r, bar in sorted(found, key=lambda pair: (pair[1].last_day_if_extended or pair[1].last_day, str(pair[0].get("id"))))]
+    return {"rows": rows, "within_days": filing_bar.WITHIN_DAYS, "source": filing_bar.SOURCE,
+            "extension_note": filing_bar.EXTENSION_OPEN if any(x["last_day_if_extended"] for x in rows) else None}

@@ -35,6 +35,7 @@ import { browserFailureOf, doingOf, failureSentence, fetchBounded, jsonPlain, ty
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -707,6 +708,9 @@ export default function CompliancePage() {
           </Link>
         ))}
       </div>
+
+      {/* This client's unfiled GST returns at or near the three-year bar (POST-B-095); nothing when none is near it. */}
+      {clientId && clientId !== "_placeholder" && <GstFilingBarPanel clientId={clientId} />}
 
       {/* Government Notices */}
       {clientId && clientId !== "_placeholder" && <NoticesSection clientId={clientId} />}

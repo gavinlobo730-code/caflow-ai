@@ -33,6 +33,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { Skeleton, DashboardSkeleton, TableSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { ExpiringEwayBills } from "@/components/gst/ExpiringEwayBills";
 import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
+import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 
@@ -629,6 +630,10 @@ function DeadlinesContent() {
           renders nothing when none is outstanding, and says so in one line when
           it could not check — an empty panel here means "none do". */}
       <MissingIrnPanel />
+
+      {/* Unfiled GST returns at or near the three-year bar (POST-B-095, CGST Act ss.37(5), 39(11), 44(2)). Across the caller's own
+          clients; renders nothing when none is near it, and says so when it could not check. */}
+      <GstFilingBarPanel />
 
       {/* Registry table — shared DataTable (search, sort, filters, pagination, export, prefs).
           `key` includes urlType so switching type views resets the ephemeral table state. */}
