@@ -1100,17 +1100,6 @@ class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
             raise ValueError(f"asset_type must be one of {sorted(REGISTER_ASSET_TYPES)} for a register entry")
         return v
 
-    @field_validator("is_zero_coupon_bond")
-    @classmethod
-    def not_stored_yet(cls, v: Optional[bool]) -> Optional[bool]:
-        # The register has no column for it yet, so a value sent here would be
-        # computed with once and then lost on every later read of the entry.
-        # Refused in words rather than dropped (POST-A-719).
-        if v is not None:
-            raise ValueError(
-                "The register does not store whether a bond is a notified zero coupon bond yet. "
-                "Leave it out; the entry names the question, and the calculator answers it.")
-        return v
 
 
 @router.post("/capital-gains")
@@ -1133,6 +1122,7 @@ def create_capital_gains(
         assessee_type=req.assessee_type,
         is_listed_security=req.is_listed_security,
         fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
+        is_zero_coupon_bond=req.is_zero_coupon_bond,
     )
     payload = {
         "firm_id": current_user["firm_id"],
@@ -1172,6 +1162,8 @@ def create_capital_gains(
         # every read, because the section's own limbs move by Finance Act.
         "is_listed_security": req.is_listed_security,
         "fmv_31_01_2018_paise": req.fmv_31_01_2018_paise,
+        # POST-A-741 (migration 851): a notified zero coupon bond (s.2(48)), the third fact; NULL is NOT RECORDED.
+        "is_zero_coupon_bond": req.is_zero_coupon_bond,
     }
     if not db:
         return api_response(True, {"id": "mock-id", **payload})
@@ -1651,6 +1643,7 @@ def advance_tax_unforeseen_income(
                 int(r.get("improvement_cost_paise") or 0),
                 is_listed_security=r.get("is_listed_security"),
                 fmv_31_01_2018_paise=r.get("fmv_31_01_2018_paise"),
+                is_zero_coupon_bond=r.get("is_zero_coupon_bond"),
             )
         except (ValueError, KeyError, TypeError):
             # A register row the engine cannot recompute is left out and not

@@ -244,8 +244,8 @@ export interface ComputeCapitalGainsRequest {
   is_listed_security?: boolean | null;
   /** POST-A-719. Whether a bond is a notified zero coupon bond (s.2(48)). A
    *  TRI-STATE: `null`/omitted is NOT RECORDED and comes back as a named gap
-   *  where it would change the answer. The calculator only; the register does
-   *  not store it yet. */
+   *  where it would change the answer. The register stores it too (migration
+   *  851, POST-A-741). */
   is_zero_coupon_bond?: boolean | null;
   /** IT-19. Fair market value on 31-01-2018 of the WHOLE holding sold — not a
    *  per-share price. s.55(2)(ac) deems the cost of a s.112A asset acquired
@@ -313,6 +313,8 @@ export interface CapitalGainsRecord {
    *  `null` is NOT RECORDED, never a guess. */
   is_listed_security: boolean | null;
   fmv_31_01_2018_paise: number | null;
+  /** Migration 851. NULL is NOT RECORDED. */
+  is_zero_coupon_bond: boolean | null;
   created_at: string;
 }
 

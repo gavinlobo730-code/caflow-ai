@@ -157,7 +157,8 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
         # own "not recorded" and the classifier reads it as unlisted.
         long_term = is_long_term(entry.get("asset_type") or "other",
                                  purchase_date, transfer_date,
-                                 entry.get("is_listed_security"))
+                                 entry.get("is_listed_security"),
+                                 entry.get("is_zero_coupon_bond"))
 
     due_date, decided = _due_date(client_id, firm_id, transfer_date)
 
