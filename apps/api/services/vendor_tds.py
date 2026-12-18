@@ -789,6 +789,13 @@ def resolve_resident_tds(
     adjusted = (min(taxable_paise, agg.unadjusted_advance_paise)
                 if adjust_against_advances else 0)
     own_base = max(0, taxable_paise - adjusted)
+    # THE s.194Q BUYER TEST (POST-A-612). The section binds only a buyer, whose turnover in the preceding year exceeded ten crore
+    # rupees (the Explanation to s.194Q(1); s.402(6) of the 2025 Act). A recorded turnover at or under it withholds nothing; an
+    # unrecorded one leaves the section applied as the supplier is marked, and says so.
+    stop, buyer_tail = _buyer_gate(tds_section, on_date, firm_id, client_id or vendor.get("client_id"), agg,
+                                   adjusted=adjusted, event_noun=event_noun)
+    if stop is not None:
+        return stop
     from domain.tds.section_rates import is_monthly
     if is_monthly(tds_section, fy_label(on_date)):
         return _resolve_rent_by_month(
@@ -887,13 +894,7 @@ def resolve_resident_tds(
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
                 f"the supplier is recorded under "
                 f"{_threshold_class_words(_tds.threshold_class)} (§194A(3)(i)).")
-    if adjusted:
-        # Said on the document it affects. A bill that withholds nothing
-        # because an advance already carried the tax looks, on its own, like a
-        # bill the software forgot.
-        why += (f" {rupee_whole_text(adjusted)} of this {event_noun} was already "
-                f"charged as an advance and is not charged again "
-                f"(§194 — credit or payment, whichever is earlier).")
+    why += _adjusted_sentence(adjusted, event_noun)
     # IT Act §197, said on the document. A certificate that lowered the rate and
     # a certificate that was REFUSED are both facts a CA has to see: the second
     # looks, from the figure alone, exactly like the software ignoring a
@@ -910,7 +911,7 @@ def resolve_resident_tds(
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
         why += _no_pan_sentence(vendor, pan_inoperative, event_fy)
-    why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies))
+    why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies)) + buyer_tail
     # THE RATE THAT GOES ON THE 26Q ROW. Form 26Q's annexure has ONE rate
     # column, so where the certificate covers the whole charge base it is the
     # certified rate — that, with the certificate number, is what the FVU
@@ -1056,6 +1057,46 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
     if applied and not payee_has_pan:
         out += " Floored at 20% — no PAN on file (§206AA)."
     return out + _what_the_section_leaves_open(section, fy, applies=applied)
+
+
+def _adjusted_sentence(adjusted: int, event_noun: str) -> str:
+    """Said on the document it affects. A bill that withholds nothing because an advance already carried the tax looks, on its
+    own, like a bill the software forgot."""
+    if not adjusted:
+        return ""
+    return (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
+            f"(§194 — credit or payment, whichever is earlier).")
+
+
+def buyer_test_reading(tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str]):
+    """The s.194Q buyer test for a deduction on `on_date` by this client (POST-A-612; domain/tds/buyer_test.py), or None for any
+    other section. A fact about the CLIENT, so every door that charges s.194Q asks it, a bill, a payment and a deduction typed on the
+    TDS screen with or without a supplier named (the review of 18-12-2026)."""
+    if (tds_section or "").upper().strip() != "194Q":
+        return None
+    from domain.tds.buyer_test import buyer_reading, preceding_year
+    from services.buyer_turnover_service import turnover_for
+    purchase_fy = fy_label(on_date)
+    return buyer_reading(purchase_fy, turnover_for(firm_id, client_id, preceding_year(purchase_fy)))
+
+
+def _buyer_gate(tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str], agg, *, adjusted: int = 0,
+                event_noun: str = "bill") -> tuple:
+    """The s.194Q buyer test as a stop: (an answer that withholds nothing, or None; the sentence for the document). A recorded
+    turnover at or under ten crore rupees in the preceding year stops the charge; an unrecorded one leaves the section applied as the
+    supplier is marked and says so; any other section is untouched.
+
+    THE STOP STILL ABSORBS THE ADVANCE (the review of 18-12-2026): an advance paid earlier already counts in the year, and a bill that
+    withholds nothing and absorbs nothing would leave it counted again beside the bill, so the next charge, once the test stops
+    applying (a turnover corrected upwards), would fall on both."""
+    buyer = buyer_test_reading(tds_section, on_date, firm_id, client_id)
+    if buyer is None:
+        return None, ""
+    if buyer.is_buyer is False:
+        return ResidentWithholding(tds_paise=0, rate_bps=0, why=buyer.sentence + _adjusted_sentence(adjusted, event_noun),
+                                   applies=False, fy_prior_paise=agg.base_paise, fy_prior_tds_paise=agg.tds_paise,
+                                   typed_count=agg.typed_count, advance_adjusted_paise=adjusted), ""
+    return None, " " + buyer.sentence
 
 
 def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:

@@ -29,6 +29,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { StatementPack } from "@/components/tds/StatementPack";
+import { BuyerTurnoverPanel } from "@/components/tds/BuyerTurnoverPanel";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
@@ -153,6 +154,8 @@ const KYC_COLORS: Record<string, string> = {
 // ── Dashboard ──────────────────────────────────────────────────────────────
 
 function TDSDashboard({ clientId }: { clientId: string }) {
+  // Recording the client's turnover for the s.194Q buyer test asks `tds` `compute`, as the route does (POST-A-612).
+  const mayCompute = usePermissions().can("tds", "compute");
   const [summary, setSummary] = useState<{
     total_challans: number; total_deposited_paise: number;
     total_returns: number; total_certificates: number;
@@ -213,6 +216,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
         <p className="text-2xl font-bold">{summary.total_certificates}</p>
       </div>
     </div>
+    <BuyerTurnoverPanel clientId={clientId} apiFetch={apiFetch} mayRecord={mayCompute} />
     </div>
   );
 }

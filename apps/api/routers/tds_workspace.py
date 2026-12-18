@@ -38,6 +38,7 @@ from services import tds_challan_retraction_service as challan_retraction
 from services import tds_challan_ledger_service as challan_ledger
 from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
+from services import buyer_turnover_service
 from domain.tds import screen_counts
 from domain.tds import manual_register
 from services.tds_register_lists_service import TDS_LIST_MAX
@@ -255,6 +256,13 @@ class NoDeductionDeclarationIn(BaseModel):
 
 class WithdrawDeclarationIn(BaseModel):
     client_id: str
+class BuyerTurnoverIn(BaseModel):
+    """The client's total sales, gross receipts or turnover from the business for a year, stated by the CA (POST-A-612). It decides
+    whether the client is a buyer under s.194Q in the FOLLOWING year (the Explanation to s.194Q(1); s.402(6) of the 2025 Act)."""
+    client_id: str
+    financial_year: FYLabel
+    turnover_paise: int = Field(..., ge=0, le=10**17)
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class CreateChallanRequest(BaseModel):
@@ -838,6 +846,41 @@ def _rate_gaps(rates_confirmed: bool, section_rule) -> list[str]:
     return out
 
 
+def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id) -> tuple:
+    """The charge on a deduction typed with no supplier named: (tax, applies, rate in basis points, why, the engine's reason).
+
+    THE s.194Q BUYER TEST IS A FACT ABOUT THE CLIENT, so it is asked here too (the review of 18-12-2026): a client whose preceding
+    year's turnover is recorded at or under ten crore rupees is not a buyer, and the deduction a bill or a named supplier would
+    withhold nothing on was charged at the section's rate on this door alone."""
+    from domain.tds.tds_computer import TDSComputer, has_pan, is_company_pan
+    from services import vendor_tds
+    buyer = vendor_tds.buyer_test_reading(section, when.isoformat(), firm_id, client_id)
+    if buyer is not None and buyer.is_buyer is False:
+        return 0, False, 0, buyer.sentence, None
+    try:
+        res = TDSComputer().resolve_tds(
+            section=section,
+            taxable_paise=taxable,
+            # BOTH limbs or neither. CLAUDE.md: a caller passing the first
+            # without the second re-charges the growing aggregate on every
+            # later entry.
+            fy_prior_taxable_paise=prior_taxable,
+            fy_prior_tds_paise=prior_tds,
+            is_company=is_company_pan(pan),
+            # The FY the PAYMENT falls in, not today's — a deduction entered
+            # late for a prior year must use that year's law.
+            fy=fy,
+            # IT Act s.206AA — no PAN floors the rate at 20%.
+            has_pan=has_pan(pan),
+        )
+    except ValueError as ve:
+        # The registry's own words, for what the question above does not name (section 195 is not in the resident registry and has
+        # its own module).
+        raise HTTPException(status_code=422, detail=str(ve)) from ve
+    return (res.tds_paise, res.applies, res.rate_bps, buyer.sentence if buyer is not None else None,
+            getattr(res, "reason", None))
+
+
 def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                               exclude_id: Optional[str] = None, current_user: Optional[dict] = None) -> dict:
     """Run one hand-entered deduction through the engine and return the row to
@@ -854,7 +897,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     such row was a number no backend path could reproduce.
     """
     from datetime import date as _date
-    from domain.tds.tds_computer import TDSComputer, is_company_pan, has_pan
+    from domain.tds.tds_computer import is_company_pan
     from domain.tds.residency import deduction_section_refusal, is_non_resident
     from domain.tds.section_rates import aggregate_note, is_monthly, tds_rates_for, rates_are_verified as resident_rates_are_verified
     from services.tds_register_service import fy_quarter
@@ -913,28 +956,9 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
             prior_taxable, prior_tds = manual_register.prior_manual_aggregate(
                 db, firm_id=firm_id, client_id=client_id, section=section,
                 deductee_pan=pan, on=when, exclude_id=exclude_id)
-        try:
-            res = TDSComputer().resolve_tds(
-                section=section,
-                taxable_paise=taxable,
-                # BOTH limbs or neither. CLAUDE.md: a caller passing the first
-                # without the second re-charges the growing aggregate on every
-                # later entry.
-                fy_prior_taxable_paise=prior_taxable,
-                fy_prior_tds_paise=prior_tds,
-                is_company=is_company_pan(pan),
-                # The FY the PAYMENT falls in, not today's — a deduction entered
-                # late for a prior year must use that year's law.
-                fy=fy,
-                # IT Act s.206AA — no PAN floors the rate at 20%.
-                has_pan=has_pan(pan),
-            )
-        except ValueError as ve:
-            # The registry's own words, for what the question above does not name (section 195 is not in the resident registry and has
-            # its own module).
-            raise HTTPException(status_code=422, detail=str(ve)) from ve
-        due, applies, rate_bps = res.tds_paise, res.applies, res.rate_bps
-        why, is_lower, cert_no, reason = None, False, None, getattr(res, "reason", None)
+        due, applies, rate_bps, why, reason = _charge_without_a_supplier(
+            section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id)
+        is_lower, cert_no = False, None
         # WHOSE YEAR IT WAS: the typed deductions for its PAN that name no supplier (said with the pick it lacks), or, with no usable PAN
         # (blank, a placeholder, not a PAN), nobody's: the aggregate above is 0 because nothing was read, not because nothing was paid, and
         # the two sentences are not said together because the first would say a year was added up that the second says was not looked for.
@@ -2608,6 +2632,50 @@ def withdraw_no_deduction_declaration(
         raise
     except Exception as e:
         return _could_not(e, "withdraw the declaration")
+
+
+@router.get("/buyer-turnover")
+def list_buyer_turnover(
+    client_id: str = Query(...),
+    *,
+    financial_year: Annotated[FYLabel, Query(description='The year a purchase is in, e.g. "2026-27".')],
+    current_user: dict = Depends(rbac("tds", "read")),
+):
+    """The turnover recorded for the client, by year, and whether it is a buyer under s.194Q in the year asked (POST-A-612)."""
+    assert_client_access(current_user, client_id)
+    try:
+        from domain.tds.buyer_test import buyer_reading, preceding_year, NOTIFIED_EXCLUSION, BUYER_LIMIT_PAISE
+        firm_id = current_user["firm_id"]
+        reading = buyer_reading(financial_year, buyer_turnover_service.turnover_for(firm_id, client_id, preceding_year(financial_year)))
+        return api_response(True, {
+            "financial_year": financial_year, "preceding_year": reading.preceding_year, "is_buyer": reading.is_buyer,
+            "turnover_paise": reading.turnover_paise, "limit_paise": BUYER_LIMIT_PAISE, "sentence": reading.sentence,
+            "notified_exclusion": NOTIFIED_EXCLUSION, "years": buyer_turnover_service.years_for(firm_id, client_id),
+        })
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "read the client's turnover")
+
+
+@router.put("/buyer-turnover")
+def save_buyer_turnover(
+    body: BuyerTurnoverIn,
+    current_user: dict = Depends(rbac("tds", "compute")),
+):
+    """Record the client's turnover for a year (POST-A-612). It is the CA's statement of the year's total sales, gross receipts or
+    turnover from the business; a later save for the same year replaces it."""
+    assert_client_access(current_user, body.client_id)
+    try:
+        row = buyer_turnover_service.save(current_user["firm_id"], body.client_id, body.financial_year, body.turnover_paise,
+                                          body.note, current_user.get("id"))
+        log_event(current_user["firm_id"], "client_business_turnover", f"{body.client_id}:{body.financial_year}", "update",
+                  actor_id=current_user.get("auth_user_id"), new_data=row)
+        return api_response(True, row)
+    except HTTPException:
+        raise
+    except Exception as e:
+        return _could_not(e, "record the client's turnover")
 
 
 def _register_rows_for_fy(firm_id: str, client_id: str, fy: str) -> list[dict]:
