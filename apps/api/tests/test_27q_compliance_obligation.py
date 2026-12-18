@@ -1,7 +1,7 @@
 """
 Form 27Q in the compliance calendar, and why it is conditional.
 
-Rule 31A(4) splits the quarterly TDS statement by the payee's residence: (a)
+Rule 31A(1) splits the quarterly TDS statement by the payee's residence: (a)
 26Q for the non-salary payments to residents, (b) 27Q for the payments to
 non-residents. They are separate returns filed separately, on the same due
 dates — Rule 31A(2) sets one date per quarter regardless of form.

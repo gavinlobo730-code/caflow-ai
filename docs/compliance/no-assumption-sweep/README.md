@@ -289,3 +289,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   effect from 1-9-2023, which is what the module holds; the pre-amendment table it keeps for earlier years is not in the stored
   text (it was substituted). The leave-encashment limit of Rs 25,00,000 is a notified figure in both Acts (s.10(10AA)(ii); the 2025
   Act's Schedule entry 14(c)); CBDT Notification 31/2023 is not stored and is added to POST-A-743 as item (15).
+- **18-12-2026, step 4, which form a TDS statement goes on:** the product cited "Rule 31A(4)" (and "(4)(a)", "(4)(b)") in about fifty
+  places for the split of deductions between 26Q and 27Q. The stored rule 31A(1) names the forms ((a) 24Q for salary, (b)(i) 27Q for
+  a non-resident deductee, (b)(ii) 26Q for every other); rule 31A(4) is what a deductor records when preparing a statement. Every
+  citation now names rule 31A(1), and the two sentences that name the year's form cite the year's rule (`vocabulary.statement_rule`:
+  rule 219(1) and its Table of the 2026 Rules from tax year 2026-27, where the forms are 138, 144, 140 and 143).

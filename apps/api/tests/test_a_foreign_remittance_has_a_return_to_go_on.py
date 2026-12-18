@@ -5,7 +5,7 @@ WHAT WAS WRONG
 
     §195 deductions were computed by domain/tds/section_195.py, registered in
     full (country, TIN, surcharge, cess, the reason a nil was nil), EXCLUDED
-    from 26Q by name with a reason — Rule 31A(4)(a) gives 26Q the payments to
+    from 26Q by name with a reason — Rule 31A(1)(b)(ii) gives 26Q the payments to
     residents — and given a deadline on the compliance calendar. There was
     nothing to file them on. A client pays a Singapore consultant, the platform
     gets every part of it right, and then the CA rebuilds the statement by hand
@@ -156,7 +156,7 @@ def test_a_sub_threshold_advance_is_not_a_26q_deductee(monkeypatch):
 # ── 27Q itself ─────────────────────────────────────────────────────────────
 
 def test_a_foreign_remittance_is_on_27q_and_off_26q(monkeypatch):
-    """Rule 31A(4): (a) residents on 26Q, (b) non-residents on 27Q."""
+    """Rule 31A(1)(b): (ii) residents on 26Q, (i) non-residents on 27Q."""
     db = _setup(monkeypatch)
     _non_resident(db, trc_on_file=True, form_10f_on_file=True,
                   section_195_nature_of_income="fees_for_technical_services")
@@ -215,7 +215,7 @@ def test_a_nil_remittance_is_a_row_with_a_reason(monkeypatch):
 
 
 def test_a_nil_with_no_basis_recorded_is_a_validation_error(monkeypatch):
-    """Rule 31A(4) reports a nil WITH its reason. A blank leaves the deductor
+    """Rule 31A(1) reports a nil WITH its reason. A blank leaves the deductor
     an assessee in default under §201(1) with nothing on the record."""
     from domain.tds.tds_computer import TDSComputer, TDS27QDeducteeRecord
     payload = TDSComputer().compute_27q(

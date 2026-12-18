@@ -420,7 +420,7 @@ def _tds_obligations(financial_year: str,
     """The TDS statements one client owes for one FY.
 
     24Q AND 26Q ALWAYS, and 27Q ONLY IF THE CLIENT PAYS A NON-RESIDENT.
-    Rule 31A(4) splits the quarterly statement three ways: 24Q for salary
+    Rule 31A(1) splits the quarterly statement three ways: 24Q for salary
     (§192), (a) 26Q for non-salary payments to residents, (b) 27Q for payments
     to non-residents. They are separate returns filed separately, on the same
     due dates — Rule 31A(2) sets one date per quarter regardless of form.
@@ -1485,7 +1485,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     the new one rather than silently blocking it."""
     client_id = engagement["client_id"]
     freq, state_code = gst_profile_for(client_id, firm_id)
-    # Read once per engagement, not once per obligation — Rule 31A(4)(b)'s 27Q
+    # Read once per engagement, not once per obligation — Rule 31A(1)(b)(i)'s 27Q
     # is generated only for a client that actually pays a non-resident.
     non_resident = has_non_resident_vendors(client_id, firm_id)
     # The ITR due date is 31 July or 31 October by Explanation 2 to §139(1), and

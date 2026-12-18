@@ -685,7 +685,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     setComputeResult(null);
     setSaveComputedError(null);
     // One endpoint per statement, chosen by what the CA picked — never by the
-    // browser inspecting the books. Rule 31A(4) routes a deduction by the
+    // browser inspecting the books. Rule 31A(1) routes a deduction by the
     // PAYEE's residency, and the server decides that from the vendor master.
     const path = {
       "24Q": "/api/tds/24q/from-books",
@@ -774,7 +774,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           <p className="text-sm font-medium">Compute TDS Return from Books</p>
           <p className="text-xs text-ps-label">
             26Q derives from posted purchase bills and vendor advances; 27Q from the
-            same books, for payments to non-residents (Rule 31A(4)(b)); 24Q from
+            same books, for payments to non-residents (Rule 31A(1)(b)(i)); 24Q from
             finalized payroll runs. All three reconcile the total TDS deducted to the
             General Ledger.
           </p>

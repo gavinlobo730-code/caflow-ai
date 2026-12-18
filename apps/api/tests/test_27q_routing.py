@@ -1,7 +1,7 @@
 """
 Where a deduction is FILED, and what a 26Q return must stop swallowing.
 
-Rule 31A(4) splits the quarterly statement by the payee's residence: (a) 26Q
+Rule 31A(1) splits the quarterly statement by the payee's residence: (a) 26Q
 for non-salary payments to residents, (b) 27Q for payments to non-residents.
 Before migration 308 nothing recorded the difference and every deduction went
 into 26Q — so a foreign remittance was not merely missing from 27Q, it was
@@ -424,7 +424,7 @@ def test_a_non_resident_with_tds_switched_off_books_normally():
 def test_the_register_can_be_read_as_one_statement_or_the_other(monkeypatch):
     """The register holds both, because they come from the same bills and the
     same deduction event. They are FILED apart, so a caller assembling either
-    has to be able to ask for one — Rule 31A(4)(a) and (b)."""
+    has to be able to ask for one — Rule 31A(1)(b)(ii) and (i)."""
     from repositories import tds_repository as repo
 
     rows = [

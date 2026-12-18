@@ -22,7 +22,7 @@ pattern): returns are NEVER computed from frontend payloads. The flow is:
                 run's journal (or wrongly catch an unrelated one dated the
                 same day).
 
-26Q IS RESIDENTS ONLY, AND 27Q IS WHERE THE REST GO. Rule 31A(4)(a) gives Form
+26Q IS RESIDENTS ONLY, AND 27Q IS WHERE THE REST GO. Rule 31A(1)(b)(ii) gives Form
 26Q the non-salary payments to residents and (b) gives Form 27Q the payments to
 non-residents, so a document whose vendor is recorded as a non-resident
 (migration 308) is excluded from 26Q and REPORTED in `excluded_non_resident`
@@ -263,14 +263,14 @@ def _excluded_typed_reason(other_statement: list[dict], non_resident: list[dict]
 
     THE SECOND IS NOT THE NON-RESIDENT NOTE'S (the review of POST-A-078). That note tells the CA to build the 27Q for the same quarter, and `tds_27q_from_books`
     reads purchase bills and advances only, so a typed row moved there would be on neither statement while the screen said it was on the other. This says so: the
-    payment belongs on the non-resident statement under Rule 31A(4)(b), the one built from the books does not carry it, and the CA keys it there from the register
+    payment belongs on the non-resident statement under Rule 31A(1)(b)(i), the one built from the books does not carry it, and the CA keys it there from the register
     or corrects the supplier's record. Since POST-B-135 that statement carries such a row (`_typed_for_the_non_resident_statement`), and the sentence says so."""
     if not non_resident:
         return EXCLUDED_TYPED_REASON
     form = _vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy)
     one = len(non_resident) == 1
     tail = (
-        f" now recorded as non-resident, so {'it belongs' if one else 'they belong'} on Form {form} under Rule 31A(4)(b) and not on this statement; the "
+        f" now recorded as non-resident, so {'it belongs' if one else 'they belong'} on Form {form} under {_vocabulary.statement_rule(_vocabulary.NON_RESIDENT, fy_label=fy)} and not on this statement; the "
         f"Form {form} built from the books carries {'it' if one else 'them'} (POST-B-135). Correct the supplier's record where the supplier is a resident.")
     if not other_statement:
         return ("The supplier it names is" if one else "The suppliers they name are") + tail
@@ -338,7 +338,8 @@ def _typed_on_statement_reason(events: list[dict], fy: str) -> str:
         parts.append(
             f"{'One' if n == 1 else n} under section {', '.join(sorted({e['section'] for e in residence}))} {'names' if n == 1 else 'name'} no supplier, "
             "so the payee's residence is not recorded: it is carried here as a payment to a resident, and a payment to a non-resident goes on Form "
-            f"{_vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy)} (Rule 31A(4)(b)).")
+            f"{_vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy)} "
+            f"({_vocabulary.statement_rule(_vocabulary.NON_RESIDENT, fy_label=fy)}).")
     mirrored = [e for e in events if e.get("mirrors")]
     if mirrored:
         n = len(mirrored)
@@ -497,7 +498,7 @@ def _vendors_by_id(db, firm_id: str, vendor_ids: set[str]) -> dict[str, dict]:
     if not vendor_ids:
         return {}
     # residential_status decides whether a deduction belongs in 26Q at all —
-    # Rule 31A(4), migration 308.
+    # Rule 31A(1), migration 308.
     # country_of_residence and tax_identification_number are 27Q's own
     # identifiers for a payee with no Indian PAN (migration 308) — read here
     # rather than joined at filing time, so one query serves both returns.
@@ -719,7 +720,7 @@ def tds_26q_from_books(
     )
     vendors = _vendors_by_id(db, firm_id, {e["vendor_id"] for e in events if e.get("vendor_id")})
 
-    # A NON-RESIDENT PAYEE IS NOT A 26Q DEDUCTEE. Rule 31A(4)(a) gives 26Q the
+    # A NON-RESIDENT PAYEE IS NOT A 26Q DEDUCTEE. Rule 31A(1)(b)(ii) gives 26Q the
     # non-salary payments to residents; (b) gives 27Q the payments to
     # non-residents. Before migration 308 nothing recorded the difference, so
     # every deduction swept into 26Q — including a foreign remittance, which is
@@ -896,7 +897,7 @@ def tds_26q_from_books(
             "bill_count": len(excluded_non_resident),
             "tds_paise": sum(int(e.get("tds_paise") or 0) for e in excluded_non_resident),
             "reason": "Payments to a non-resident are reported on Form 27Q "
-                      "under Rule 31A(4)(b), not on 26Q. Build 27Q for the same "
+                      "under Rule 31A(1)(b)(i), not on 26Q. Build 27Q for the same "
                       "quarter to file them.",
             "bills": [
                 {"id": e.get("id"), "bill_no": e.get("doc_no"), "kind": e.get("kind"),
@@ -967,7 +968,7 @@ def tds_27q_from_books(
     db, firm_id: str, client_id: str, fy: str, quarter: str,
     tan: str, deductor_name: str, deductor_pan: str, deductor_address: str,
 ) -> dict:
-    """Build Form 27Q — payments to NON-RESIDENTS, Rule 31A(4)(b).
+    """Build Form 27Q — payments to NON-RESIDENTS, Rule 31A(1)(b)(i).
 
     WHY THIS EXISTS (TDS-09)
 
@@ -978,7 +979,7 @@ def tds_27q_from_books(
     the platform gets every part of it right, and then the CA rebuilds the
     statement by hand from the deduction list.
 
-    THE SAME BOOKS AS 26Q, SPLIT ON RESIDENCY AND NOT ON SECTION. Rule 31A(4)
+    THE SAME BOOKS AS 26Q, SPLIT ON RESIDENCY AND NOT ON SECTION. Rule 31A(1)
     routes by who the payee is, not by which provision charges: §195 is the
     ordinary case, but §194E (non-resident sportsmen), §194LB/§194LC (interest)
     and §196D (FII income) also charge non-residents and also report here.

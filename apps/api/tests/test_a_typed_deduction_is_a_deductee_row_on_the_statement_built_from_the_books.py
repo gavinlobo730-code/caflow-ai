@@ -178,7 +178,7 @@ def test_a_typed_row_naming_a_non_resident_supplier_is_left_off_the_26q_and_carr
     assert out["excluded_non_resident"]["bill_count"] == 0 and out["excluded_non_resident"]["bills"] == []
     left = out["excluded_typed"]
     assert left["count"] == 1 and left["tds_paise"] == 10_000_00 and [d["id"] for d in left["deductions"]] == ["t1"]
-    assert left["reason"].startswith("The supplier it names is now recorded as non-resident, so it belongs on Form 27Q under Rule 31A(4)(b)")
+    assert left["reason"].startswith("The supplier it names is now recorded as non-resident, so it belongs on Form 27Q under Rule 31A(1)(b)(i)")
     assert "the Form 27Q built from the books carries it" in left["reason"]
     assert "Correct the supplier's record" in left["reason"]
     assert "another statement" not in left["reason"]
@@ -222,7 +222,7 @@ def test_the_non_resident_form_is_the_periods_own():
     _vendor(db, "v-nr", name="Overseas Co", pan=None, status="non_resident")
     db.seed("tds_deductions", _typed("t1", vendor="v-nr", day="2026-10-12"))
     reason = _build(db, fy="2026-27")["excluded_typed"]["reason"]
-    assert "Form 144 under Rule 31A(4)(b)" in reason and "27Q" not in reason
+    assert "Form 144 under rule 219(1), Table Sl. No. 2" in reason and "27Q" not in reason and "31A" not in reason
 
 
 def test_the_keying_sheet_says_why_a_typed_row_of_a_non_resident_supplier_is_not_on_it():
@@ -312,7 +312,7 @@ def test_a_row_with_no_supplier_under_a_section_that_also_reaches_a_non_resident
     db.seed("tds_deductions", _typed("t1", section="194B", name="A Winner", rate=30))
     reason = _build(db)["typed_on_statement"]["reason"]
     assert "residence is not recorded" in reason and "194B" in reason
-    assert "Rule 31A(4)(b)" in reason, "the rule the repo already cites for which statement a payment to a non-resident goes on"
+    assert "Rule 31A(1)(b)(i)" in reason, "the rule the repo already cites for which statement a payment to a non-resident goes on"
 
 
 def test_a_resident_only_section_says_nothing_about_residence():

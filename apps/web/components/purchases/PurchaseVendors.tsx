@@ -1044,7 +1044,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
           {/* Residential status — IT Act. Decides the charging section as well
               as the quarterly statement: s.194C and its neighbours charge only
               payments "to a resident", so a non-resident payee falls under
-              s.195 and is reported on Form 27Q (Rule 31A(4)(b)) rather than
+              s.195 and is reported on Form 27Q (Rule 31A(1)(b)(i)) rather than
               26Q. The backend refuses to compute s.195, so setting this to
               non-resident with TDS on will be rejected with an explanation —
               that refusal is the point, not a gap in this form. */}

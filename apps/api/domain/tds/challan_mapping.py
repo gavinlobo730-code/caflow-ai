@@ -6,7 +6,7 @@ WHY THIS EXISTS (TDS-06)
     Form 26Q's deductee annexure is physically NESTED under its challan. In the
     NSDL RPU a statement has a challan sheet and an Annexure I, and every
     deductee row carries the serial of the challan row it sits below; the FVU
-    cross-checks the two, and Rule 31A(4) reports the deduction and its deposit
+    cross-checks the two, and Rule 31A(1) reports the deduction and its deposit
     as one record. So each deduction has to name the challan that paid it.
 
     services/tds_return_service.py named it like this:

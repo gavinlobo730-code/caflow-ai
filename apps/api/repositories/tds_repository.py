@@ -46,7 +46,7 @@ class TDSRepository(BaseRepository[dict]):
     ) -> list[dict]:
         """Fetch TDS deductions for a client, optionally filtered by FY/quarter.
 
-        return_type separates the statements Rule 31A(4) keeps apart: '26Q' for
+        return_type separates the statements Rule 31A(1) keeps apart: '26Q' for
         the payments to residents, '27Q' for the payments to non-residents. The
         register holds both, so assembling either without this filter means
         reading one form's rows and reporting them on the other."""

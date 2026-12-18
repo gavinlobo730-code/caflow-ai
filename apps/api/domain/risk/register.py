@@ -69,7 +69,7 @@ from domain.gst.gstin import problem_with as gstin_problem
 # bucket and once to select them INTO the TDS one — because two copies is how
 # 27Q lands in the wrong bucket instead of failing visibly.
 #
-# 27Q is the payments-to-non-residents statement (Rule 31A(4)(b)); §200A's
+# 27Q is the payments-to-non-residents statement (Rule 31A(1)(b)(i)); §200A's
 # late-filing fee does not care which form it is, so it belongs with the other
 # two. **27EQ is deliberately absent**: it is TCS under §206C, which
 # `domain/tds/section_rates` records as reference data this product does not

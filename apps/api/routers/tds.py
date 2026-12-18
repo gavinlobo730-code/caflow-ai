@@ -254,7 +254,7 @@ def compute_26q_from_books(req: FromBooksRequest, user: dict = Depends(rbac("tds
 @router.post("/27q/from-books")
 def compute_27q_from_books(req: FromBooksRequest, user: dict = Depends(rbac("tds", "compute"))):
     """
-    Build Form 27Q (payments to NON-RESIDENTS, Rule 31A(4)(b)) ENTIRELY from
+    Build Form 27Q (payments to NON-RESIDENTS, Rule 31A(1)(b)(i)) ENTIRELY from
     posted purchase bills and vendor advances, and reconcile the total to the
     GL "TDS Payable" control account — the same account 26Q reconciles to,
     because §195 credits one liability and one challan series (ITNS 281).
@@ -514,14 +514,14 @@ def get_tds_deductions(
     return_type: Optional[str] = Query(
         None, description="Filter to one quarterly statement — '26Q' (payments "
                           "to residents) or '27Q' (payments to non-residents), "
-                          "which Rule 31A(4) keeps apart. Omit for both."),
+                          "which Rule 31A(1) keeps apart. Omit for both."),
     user: dict = Depends(rbac("tds", "read")),
 ):
     """Fetch TDS deductions for a client, optionally filtered by FY/quarter.
 
     The register holds 26Q and 27Q rows together, because they come from the
     same purchase bills and the same deduction event. They are FILED apart, so
-    a caller assembling either one has to say which — Rule 31A(4)(a) and (b).
+    a caller assembling either one has to say which — Rule 31A(1)(b)(ii) and (i).
     """
     # An omitted parameter reaches a DIRECT call as FastAPI's Query default
     # object, not None — truthy, and not a valid return_type, so the validation
