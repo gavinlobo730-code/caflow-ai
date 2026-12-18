@@ -6,7 +6,10 @@ TODO(compliance): docs/compliance/04-mca-epfo-esic.md
         for a non-functional one with no contributory member), read
         15-12-2026 and confirmed to 28-06-2026. Whether it carries past the
         EPF Scheme 2026 (para 29(1): the Central Government fixes the
-        percentage) is open: POST-A-523, POST-A-726 and owner list S49.
+        percentage) is open and is NAMED beside the figure in the PF hand-off
+        for every wage month from June 2026 (`admin_charge_caveat`, POST-A-726
+        point 17, POST-A-523): the run keeps computing the 2018 figures, EPFO's
+        portal raises its own on the challan, and the CA compares the two.
 
     (2) THE PF WAGE BASE MOVED ON 21-11-2025, AND IS NOW HANDLED. The Code on
         Social Security subsumed the EPF Act and adopts its own definition of wages
@@ -317,6 +320,42 @@ def pf_rates_for_month(fy: str | None, month: int | None) -> PFRates:
     return replace(base, wage_ceiling_paise=c, eps_ceiling_paise=c, edli_ceiling_paise=c)
 
 
+#: The day the Employees' Provident Funds Scheme, 1952, under whose paragraphs 30 and 39 S.O. 2011(E) of 21-05-2018 fixed the
+#: administrative charge, was superseded by the Employees' Provident Funds Scheme, 2026 (G.S.R. 525(E) of 29-06-2026, read).
+ADMIN_CHARGE_SCHEME_SUPERSEDED_ON = date(2026, 6, 29)
+
+
+def admin_charge_caveat(wage_month: str | None) -> str | None:
+    """The sentence naming the open point about the EPF administrative charge, for a wage month from June 2026, or None.
+
+    POST-A-726 point 17 and POST-A-523. S.O. 2011(E) of 21-05-2018 (stored) fixed the charge "with effect from 1st June, 2018 at
+    0.50 per cent ... of the pay ... subject to a minimum sum of seventy-five rupees per month for every non-functional establishment
+    having no contributory member and five hundred rupees per month per establishment for other establishments", under paragraphs
+    30 and 39 of the 1952 Scheme, since superseded. The 2026 Scheme superseded that Scheme on 29-06-2026 saving only "things done", and its paragraphs
+    28(2) and 29(1) leave the percentage to the Central Government; no notification under paragraph 29(1) has been read (the Gazette
+    of India Extraordinary No. 3447 of 01-07-2026 is a lead that could not be opened). No source settles whether the 2018 figures
+    still apply, so the run keeps computing them and the PF hand-off says so beside the figure, where the CA compares it with the
+    challan the portal raises. June 2026 is named because the supersession falls inside it.
+
+    A CAVEAT AND NOT A RUN GAP, deliberately. A run gap needs the CA's typed reason to finalise, and this one would sit on every run
+    of every client from June 2026 until a notification is read, while the figure it qualifies reaches no return: the portal raises
+    the charge itself, and the product's figure is the accrual's estimate of it."""
+    if not wage_month or len(str(wage_month)) < 7:
+        return None
+    try:
+        y, m = int(str(wage_month)[:4]), int(str(wage_month)[5:7])
+    except ValueError:
+        # Not a "YYYY-MM" month: there is no month to name the point for.
+        return None
+    first_unsettled = (ADMIN_CHARGE_SCHEME_SUPERSEDED_ON.year, ADMIN_CHARGE_SCHEME_SUPERSEDED_ON.month)
+    if (y, m) < first_unsettled:
+        return None
+    return ("The EPF administrative charge is computed at S.O. 2011(E) of 21-05-2018 (0.50% of pay, at least Rs 500 a month for the "
+            "establishment). The 1952 Scheme it was made under was superseded on 29-06-2026, and no text read settles whether those "
+            "figures still apply or a notification under paragraph 29(1) of the EPF Scheme 2026 has fixed others. EPFO's portal "
+            "raises the charge on the challan: check its figure against this one.")
+
+
 def wage_ceiling_gap(fy: str | None, month: int | None) -> str | None:
     """The sentence for a wage month a ceiling change falls inside, or None. Names the month; settles nothing."""
     ym = wage_month_of(fy, month)
@@ -338,10 +377,11 @@ def admin_charge_for_establishment(per_member_total_paise: int,
     cannot see the establishment, and a caller that simply added up payslips
     would under-state the charge for every small client.
 
-    A run with NO members owes nothing — the floor applies to an establishment
-    that is contributing, not to one with no payroll at all. Returning ₹500 for
-    an empty run would invent a liability out of a month in which nobody was
-    employed.
+    A run with NO members owes nothing HERE, and that is a statement about this function, not about the law. S.O. 2011(E) of
+    21-05-2018 sets "a minimum sum of seventy-five rupees per month for every non-functional establishment having no contributory
+    member" (POST-A-523), paid on the portal by direct challan entry; a month with no contributory member has no run to post it
+    from, so the product computes and posts nothing for it, and the PF hand-off says so. Returning Rs 500 for an empty run would
+    invent a liability the notification does not set.
     """
     total = int(per_member_total_paise or 0)
     if total <= 0:

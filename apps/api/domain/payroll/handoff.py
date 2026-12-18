@@ -54,6 +54,7 @@ from typing import Optional
 
 from domain.compliance_engine import ESI_REGULATIONS_STANDING
 from domain.payroll import pf_wage_election as pf_election
+from domain.payroll.statutory import admin_charge_caveat
 
 EPF = "epf"
 ESIC = "esic"
@@ -255,6 +256,13 @@ def contribution_period_label(period: str) -> str:
     return f"October {y} – March {y + 1} (contribution period {period})"
 
 
+#: Paragraph 29(2) of the Employees' Provident Funds Scheme, 2026 (G.S.R. 525(E) of 29-06-2026, stored, read 15-12-2026).
+EPF_LATE_FEE = (
+    "From 29 June 2026, a return filed late carries a fee of ₹500 for each day of delay, at most the administrative charges for "
+    "the month it relates to (Employees' Provident Funds Scheme, 2026, paragraph 29(2)). The day a return is filed is the "
+    "portal's, so the fee is not computed here.")
+
+
 def month_label(wage_month: str) -> str:
     """"2026-09" as "September 2026"."""
     names = ("January", "February", "March", "April", "May", "June", "July",
@@ -347,8 +355,12 @@ def epf_obligation(
                note="not in the file — the portal raises it on the challan. "
                     "This is our figure; they should agree."),
         Figure("Administrative charges (A/c 2)", amount_paise=int(admin_paise or 0),
-               note="not in the file — the portal raises it on the challan. "
-                    "Subject to the ₹500-per-establishment minimum."),
+               note=" ".join(filter(None, (
+                   "not in the file — the portal raises it on the challan. "
+                   "0.50% of pay with a ₹500-a-month minimum for the establishment, as S.O. 2011(E) of 2018 set "
+                   "it; a month with no contributory member carries a ₹75 minimum, paid by direct challan "
+                   "entry, which nothing here posts.",
+                   admin_charge_caveat(wage_month))))),
     ]
 
     if on_actual:
@@ -396,6 +408,11 @@ def epf_obligation(
         "Paying is a second act. After the return is approved the portal prepares the challan, issues its TRRN when you "
         f"finalise it, and takes the payment through your bank. {PRODUCT_NAME} records the return here and not the payment: "
         "keep the TRRN and the receipt from View/Pay Challan.")
+    # The 2026 Scheme's late fee (POST-A-523): paragraph 29(2), stored and read, "a late fee of five hundred rupees per day for delay
+    # in filing any return required to be filed under this Scheme", the proviso capping the total at the administrative charges for
+    # the month the return relates to. It turns on when a return is FILED, which this panel cannot know, so it is said on every
+    # panel from the Scheme's date and never computed.
+    warnings.append(EPF_LATE_FEE)
     if identity_gaps:
         warnings.extend(identity_gaps)
     if interest_note:
