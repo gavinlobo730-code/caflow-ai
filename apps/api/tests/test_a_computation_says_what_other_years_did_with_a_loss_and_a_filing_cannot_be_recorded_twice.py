@@ -177,9 +177,24 @@ def test_the_original_a_revised_return_replaced_is_not_reported_missing():
     assert compute("2026-27", sent=7 * L)["offered_from_record"] == []
 
 
+def test_an_updated_return_whose_use_the_record_does_not_show_is_reported_and_the_returns_it_replaced_are_not():
+    """POST-A-366: an updated return's use is written back now, so one acknowledged before that, or whose write was refused, is a missed use
+    like any other return's; and the original and revised returns it replaced for the year are not reported."""
+    loss()
+    snapshot()
+    filing("F-UPD", kind="updated")
+    [note] = compute("2026-27", sent=10 * L)["offered_from_record"]
+    assert [r["filing_id"] for r in note["unrecorded_returns"]] == ["F-UPD"]
+    entries, total = used(("F-UPD", "2025-26", 2, "updated"))
+    loss(entries, utilized=total)
+    snapshot("S-REV", lines=[{"loss_id": LOSS_ID, "loss_type": "business", "section": "§72", "set_off_paise": 3 * L}])
+    filing("F-REV", kind="revised", snapshot_id="S-REV")
+    filing("F-ORIG2", snapshot_id="S-REV")
+    assert compute("2026-27", sent=8 * L)["offered_from_record"] == []
+
+
 @pytest.mark.parametrize("what, make", [
     ("a return that is not yet filed", lambda: filing(status="ready_for_filing")),
-    ("an updated return", lambda: filing(kind="updated")),
     ("a return with no pinned computation", lambda: filing(snapshot_id=None)),
     ("a return for the year being computed", lambda: filing(fy="2026-27")),
     ("a return for a later year", lambda: filing(fy="2027-28")),

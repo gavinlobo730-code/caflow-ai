@@ -171,3 +171,21 @@ def test_an_entry_written_before_the_kind_was_recorded_reads_as_an_original():
          "utilisations": {"f": {"financial_year": "2025-26", "amount_paise": 4 * L}}}
     assert entries_of(r)["f"]["return_type"] == "original"
     after_filing(r, "g", "2025-26", L, "revised")          # a revised return may replace it
+
+
+def test_an_updated_return_stands_over_the_revised_and_the_original_and_holds_an_empty_year():
+    """POST-A-366, read 18-12-2026: s.139(8A) with s.140B(2) (s.263(6) of the 2025 Act). An updated return replaces the year's use, keeps an
+    empty entry when it used nothing, and neither a revised return nor an original acknowledged after it writes over it."""
+    from domain.income_tax import loss_utilisation as lu
+    row = {"original_amount_paise": 1_000, "utilized_amount_paise": 700, "remaining_amount_paise": 300,
+           "utilisations": {"O": {"financial_year": "2025-26", "amount_paise": 400, "return_type": "original"},
+                            "R": {"financial_year": "2025-26", "amount_paise": 300, "return_type": "revised"}}}
+    after = lu.after_filing(row, "U", "2025-26", 0, "updated")
+    assert after["utilisations"] == {"U": {"financial_year": "2025-26", "amount_paise": 0, "return_type": "updated"}}
+    assert (after["utilized_amount_paise"], after["remaining_amount_paise"]) == (0, 1_000)
+    for kind in ("revised", "original"):
+        try:
+            lu.after_filing({**row, **after}, "X", "2025-26", 500, kind)
+            raise AssertionError(f"a {kind} return wrote over an updated return")
+        except lu.Superseded as held:
+            assert held.by == "U"
