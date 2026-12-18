@@ -38,7 +38,7 @@ export const scenarios = [
       const { page, stub } = env;
       await atGstr1(env);
       await sameTickDouble(page.getByRole("button", { name: "Build GSTR-1", exact: true }));
-      await expectWrites(stub, /api\/gst\/gstr1\/from-books$/, 1, "Build GSTR-1 pressed twice", "POST");
+      await expectWrites(stub, /api\/gst-workspace\/gstr1\/build$/, 1, "Build GSTR-1 pressed twice", "POST");
       stub.forgetWrites();
       await sameTickDouble(page.getByRole("button", { name: "CA Approve", exact: true }));
       await expectWrites(stub, /gst-workspace\/gstr1\/g1-1\/status$/, 1, "CA Approve pressed twice", "PATCH");

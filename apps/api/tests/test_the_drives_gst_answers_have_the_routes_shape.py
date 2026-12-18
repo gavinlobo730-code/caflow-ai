@@ -55,7 +55,11 @@ def test_the_answers_carry_the_blocks_the_hand_typed_copies_left_out():
 def test_the_gst_openers_answer_from_the_fixture():
     dates = (WEB / "scripts" / "drive" / "scenarios" / "dates.mjs").read_text(encoding="utf-8")
     assert re.search(r"gst-answers\.json", dates), "dates.mjs does not read the fixture"
-    for route, key in ((r"gstr1\\/from-books", "gstr1_from_books"), (r"gstr3b\\/from-books", "gstr3b_from_books")):
-        stubs = re.findall(r"re: /api\\/gst\\/" + route + r"\$/, reply: \(_req, raw\) => ok\(\{\s*\.\.\.(\w+)\.(\w+)", dates)
-        assert stubs and all(k == key for _, k in stubs), f"a stub of {route} does not answer from GST_ANSWERS.{key}: {stubs}"
+    # Two routes build each return: the client GST tab's compute (`/api/gst/<kind>/from-books`) and the firm page's build, which keeps
+    # the return in the same request (`/api/gst-workspace/<kind>/build`, POST-A-619) and answers the compute's own data plus the row it
+    # saved. Every stub of either answers from the fixture, and each kind is stubbed at least once.
+    for kind, key in (("gstr1", "gstr1_from_books"), ("gstr3b", "gstr3b_from_books")):
+        route = r"(?:gst\\/" + kind + r"\\/from-books|gst-workspace\\/" + kind + r"\\/build)"
+        stubs = re.findall(r"re: /api\\/" + route + r"\$/, reply: \(_req, raw\) => ok\(\{\s*\.\.\.(\w+)\.(\w+)", dates)
+        assert stubs and all(k == key for _, k in stubs), f"a stub of the {kind} build does not answer from GST_ANSWERS.{key}: {stubs}"
     assert "submitted_obligation" in dates, "the filing's status move does not answer with the calendar's answer"

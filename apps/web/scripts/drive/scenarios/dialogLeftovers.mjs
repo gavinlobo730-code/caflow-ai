@@ -54,7 +54,8 @@ export const scenarios = [
       await openNewEngagementLetter(env);
       await page.keyboard.press("Escape");
       stub.route({ method: "POST", re: /api\/engagement-letters\/templates$/, delay: 2500, reply: (_req, raw) => ok({ template: { id: "t-1", ...JSON.parse(raw), is_default: false } }) });
-      await page.getByRole("button", { name: "Templates", exact: true }).click();
+      // The page's tabs are links, each with its own address (?tab=templates); the side panel carries the same link, so the page's own is pressed.
+      await page.getByRole("main").getByRole("link", { name: "Templates", exact: true }).click();
       await page.getByRole("button", { name: "New Template", exact: true }).first().click();
       const dialog = overlayWith(page, "New Template");
       await dialog.getByLabel("Template Name", { exact: true }).fill("Standard GST letter");
