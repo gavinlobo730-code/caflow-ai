@@ -373,6 +373,9 @@ export interface TDSSection {
    *  its own option would be offering ₹1,00,000 to a payee whose payer is not
    *  a bank. Optional so a frontend ahead of the backend renders no picker. */
   threshold_classes?: { key: string; label: string; threshold_paise: number }[];
+  /** Whether the payee is an institution interest paid to bears no deduction (POST-A-737): empty for every section but 194A, each
+   *  choice the server's, with its clause in the year's Act (null for "None of these"). Optional so an older server renders none. */
+  payee_institutions?: { key: string; label: string; clause: string | null }[];
   /** The section's plain-English name (or its parent's, for a clause key), from `domain/tds/section_labels.py`; absent from a
    *  server that predates it, null for a section with no name. */
   label?: string | null;

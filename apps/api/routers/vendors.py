@@ -204,6 +204,14 @@ def _vendor_dependencies(db, vendor_id: str, opening_balance_paise: int) -> dict
 # Endpoints
 # ---------------------------------------------------------------------------
 
+
+def _drop_unset_tds_columns(payload: dict) -> None:
+    """An unset interest class (migration 454) or institution (migration 854, POST-A-737) is not sent at all, so a supplier created
+    with neither writes what it wrote before those columns existed and does not depend on the migration having landed first."""
+    for column in ("interest_threshold_class", "interest_payee_institution"):
+        if payload.get(column) is None:
+            payload.pop(column, None)
+
 @router.get("/")
 def list_vendors(
     client_id: str = Query(..., description="CA client ID — required"),
@@ -257,8 +265,7 @@ def create_vendor(
         # column existed — and does not depend on the migration having landed
         # first. A write naming a column production lacks is rejected whole
         # (PGRST204), and "no class" is the overwhelmingly common case.
-        if payload.get("interest_threshold_class") is None:
-            payload.pop("interest_threshold_class", None)
+        _drop_unset_tds_columns(payload)
         payload["firm_id"] = current_user.get("firm_id")
         payload["is_active"] = True
         payload["created_at"] = datetime.now(timezone.utc).isoformat()
@@ -515,8 +522,7 @@ def create_vendors_bulk(
         # column existed — and does not depend on the migration having landed
         # first. A write naming a column production lacks is rejected whole
         # (PGRST204), and "no class" is the overwhelmingly common case.
-        if payload.get("interest_threshold_class") is None:
-            payload.pop("interest_threshold_class", None)
+        _drop_unset_tds_columns(payload)
         # Shape AND check digit, the same test create_vendor applies (GST-29).
         # A CSV import is where a transposed GSTIN is most likely to arrive,
         # and on the purchase side a wrong supplier GSTIN is what the 2B
