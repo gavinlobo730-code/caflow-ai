@@ -280,3 +280,7 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   place-of-supply reason cited a bare "§16(2) with §12/§13", and CGST ss.12 and 13 are the time of supply; it now names CGST s.16(2)
   with IGST ss.12 and 13. Not settled: the Customs Act sections the bill-of-entry notes cite (ss.27, 47, the s.47(2) proviso and
   Notification 134/2016-Customs) are not stored; they are citations, not figures, and stay as written.
+- **18-12-2026, step 4, s.43B(h):** the clause and the first proviso's carve-out ("except the provisions of clause (h)") are read in
+  the stored 1961 Act, and MSMED Act s.15 (45 days), s.2(b) (the appointed day, acceptance and deemed acceptance) and s.2(n) (a micro
+  or small enterprise) in the stored MSMED Act: the module's sentences are right. That the clause reaches AY 2024-25 onwards (Finance
+  Act 2023) has no footnote in the stored Act; the Finance Act 2023 is added to POST-A-743 as item (14).
