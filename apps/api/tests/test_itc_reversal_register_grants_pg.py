@@ -253,6 +253,11 @@ NOT_FOR_THE_API = {
     # from `authenticated` and `anon`, and the row policies stay as the second lock. The deny-list test below proves the
     # denial is real for each name.
     "scheduled_reports", "tax_audits", "loans", "fixed_deposits", "tax_planning_records",
+    # Migration 849 (POST-B-261): the firm's published data-rights notice (how a person asks, who answers, the grievance
+    # period under rule 14 of the DPDP Rules). Read and written by `services/data_rights_service` with the service-role
+    # client only, and no screen reads it over PostgREST, so 849 grants `authenticated` and `anon` nothing; the row policy
+    # stays as the second lock.
+    "data_rights_notices",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.
