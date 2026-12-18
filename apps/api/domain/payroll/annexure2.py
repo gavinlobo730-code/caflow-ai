@@ -471,3 +471,29 @@ def _annexure_cell(row: "AnnexureIIRow", key: str) -> str:
     if key in _MONEY_COLUMNS:
         return _rupees(value)
     return "" if value is None else str(value)
+
+
+# ── What the year's salary detail is called and what TRACES makes of it (POST-A-629) ────────────────────────────────────
+#
+# Up to FY 2025-26 the detail is Annexure II of Form 24Q and TRACES builds Part B of each employee's Form 16 from it (CBDT
+# Notification 09/2019). From tax year 2026-27 the salary statement is Form 138 and the certificate Form 130, which has three
+# parts where Form 16 had two (domain/tds/vocabulary). Which part of Form 130 carries this detail is not confirmed from a text
+# held here, so the sentence for those years does not name one.
+def salary_detail_heading(fy: str) -> str:
+    from domain.tds import vocabulary
+    statement = vocabulary.statement_form("salary", fy_label=fy)
+    if vocabulary.act_for_fy(fy) == "1961":
+        return f"Form {statement} Annexure II — annual salary detail"
+    return f"Form {statement} — annual salary detail"
+
+
+def salary_detail_note(fy: str) -> str:
+    from domain.tds import vocabulary
+    certificate = vocabulary.certificate_form("salary_certificate", fy_label=fy)
+    if vocabulary.act_for_fy(fy) == "1961":
+        return (f"Filed with Q4. TRACES builds each employee's Form {certificate} Part B from it — nothing here issues a "
+                f"certificate, and Part B is downloaded from TRACES (CBDT Notification 09/2019).")
+    return (f"The detail Form {vocabulary.statement_form('salary', fy_label=fy)} carries for each employee for the year. TRACES "
+            f"generates Form {certificate}, and nothing here issues a certificate. Form {certificate} has three parts where Form 16 "
+            "had two; which part carries this detail, and which quarter's statement carries it, are not confirmed from a text held "
+            "here.")

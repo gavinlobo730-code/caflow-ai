@@ -1075,7 +1075,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
       const res = await api.payroll.recordPerquisites(employee.id, {
         client_id: clientId, fy, items: result.items,
       }) as { success?: boolean; error?: string;
-              data?: { what_it_means?: string } | null };
+              data?: { what_it_means?: string; statement_note?: string } | null };
       if (res?.success === false) {
         throw new Error(res?.error ?? "That did not record.");
       }
@@ -1085,8 +1085,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
       // migration 368 the Annexure was the ONLY place they reached: not one of
       // the year's twelve §192 deductions included them. They do now, from the
       // next run computed, and only the backend knows that — so it says it.
-      setDone((res?.data?.what_it_means ?? "")
-        + ` These also reach the employee's Form 16 through 24Q Annexure II.`);
+      // Where they reach and which statement the employee is given is the server's sentence for the year's Act (POST-A-629).
+      setDone([res?.data?.what_it_means, res?.data?.statement_note].filter(Boolean).join(" "));
       markSaved();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "That did not record.");
@@ -1235,8 +1235,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
               <p className="text-2xs font-semibold text-ps-ink">Record for {fy}</p>
               <p className="text-3xs text-ps-hint mt-1">
                 Replaces the year&apos;s whole set rather than adding to it — a car
-                returned in June must not stay valued for the full year. These reach the
-                employee&apos;s Form 16 through 24Q Annexure II.
+                returned in June must not stay valued for the full year.
+                {result.statement_note ? ` ${result.statement_note}` : ""}
               </p>
               <div className="mt-2 flex justify-end">
                 <Button variant="plain" size="none" onClick={record} disabled={busy !== null}

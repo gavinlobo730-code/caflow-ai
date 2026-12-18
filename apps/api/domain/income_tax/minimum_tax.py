@@ -122,6 +122,17 @@ class MinimumTaxRates:
     mat_credit_cite: str = "§115JAA"
     amt_cite: str = "§115JC"
     amt_credit_cite: str = "§115JD"
+    # The alternate minimum tax's own clauses, cited by the Act that governs the year (POST-A-629): the deductions whose
+    # claim brings it in and that are added back (§115JC(2); s. 206(2)(b)(i) and (c) of the 2025 Act, where Chapter VIII-C
+    # is Chapter VI-A Part C, s. 149 is §80P and s. 46 is §35AD by the Department's navigator), the Rs 20 lakh limit
+    # (§115JEE(2); s. 206(2)(d)(iii)), the 9% for a unit in an International Financial Services Centre (§115JC(4)(i);
+    # s. 206(2)(b)(ii)(I)) and the disapplication for a person taxed under the new regime (§115JC(5)(ii) with
+    # §115BAC(1A); s. 206(2)(d)(ii) with s. 202(1)).
+    amt_added_back: str = "§10AA, §35AD and Chapter VI-A Part C (other than §80P)"
+    amt_threshold_cite: str = "§115JEE(2)"
+    amt_ifsc_cite: str = "§115JC(4)(i)"
+    amt_new_regime_cite: str = "§115JC(5)(ii)"
+    new_regime_cite: str = "§115BAC(1A)"
 
 
 _FY_2025_26 = MinimumTaxRates(
@@ -164,6 +175,11 @@ _FY_2026_27 = MinimumTaxRates(
     mat_credit_cite="s. 206(1) of the Income-tax Act 2025",
     amt_cite="s. 206(2) of the Income-tax Act 2025",
     amt_credit_cite="s. 206(2)(e) of the Income-tax Act 2025",
+    amt_added_back="Chapter VIII-C (other than s. 149) and s. 46 of the Income-tax Act 2025",
+    amt_threshold_cite="s. 206(2)(d)(iii) of the Income-tax Act 2025",
+    amt_ifsc_cite="s. 206(2)(b)(ii)(I) of the Income-tax Act 2025",
+    amt_new_regime_cite="s. 206(2)(d)(ii) of the Income-tax Act 2025",
+    new_regime_cite="s. 202(1)",
 )
 
 RATES_BY_FY: dict[str, MinimumTaxRates] = {
@@ -319,11 +335,11 @@ def compute_amt(
     if _amt_is_disapplied_by_the_new_regime(assessee, regime):
         return _not_applicable(
             "115JC",
-            "§115JC(5) disapplies the alternate minimum tax for an assessee taxed "
-            "under §115BAC(1A): such an assessee pays no alternate minimum tax, and carries forward no "
-            "§115JD credit for the year either. Since AY 2024-25 that regime "
+            f"{rates.amt_new_regime_cite[0].upper()}{rates.amt_new_regime_cite[1:]} disapplies the alternate minimum tax for an "
+            f"assessee taxed under {rates.new_regime_cite}: such an assessee pays no alternate minimum tax, and carries forward no "
+            f"{rates.amt_credit_cite} credit for the year either. Since AY 2024-25 that regime "
             "is the DEFAULT, so this is the ordinary case and the old regime "
-            "is what has to be elected. A firm or LLP is unaffected — §115BAC "
+            f"is what has to be elected. A firm or LLP is unaffected — {rates.new_regime_cite} "
             "does not reach them and AMT applies to them whatever they do.",
             base,
         )
@@ -331,16 +347,16 @@ def compute_amt(
     if not claimed_specified_deduction:
         return _not_applicable(
             "115JC",
-            "No deduction under §10AA, §35AD or Chapter VI-A Part C has been "
-            "claimed, so Chapter XII-BA does not apply at all — this is not a "
-            "case of falling below the threshold.",
+            f"No deduction under {rates.amt_added_back} has been claimed, so "
+            f"{rates.amt_cite} does not apply at all — this is not a case of "
+            "falling below the threshold.",
             base,
         )
 
     if assessee in _THRESHOLD_ELIGIBLE and base <= rates.amt_threshold_paise:
         return _not_applicable(
             "115JC",
-            f"§115JEE exempts an assessee of this kind whose adjusted total "
+            f"{rates.amt_threshold_cite} exempts an assessee of this kind whose adjusted total "
             f"income is within {rupee_text(rates.amt_threshold_paise)}. Note that a "
             f"firm or LLP gets no such cushion.",
             base,
@@ -366,13 +382,18 @@ def compute_amt(
         lambda inc: inc * rates.amt_rate_percent_x10 // 1000)
     cess = cess_paise(tax + surcharge, rates_for(rates.fy))
     pct = rates.amt_rate_percent_x10 / 10
-    reasons = [f"§115JC charges {pct}% of adjusted total income — total income "
-               f"with the §10AA, §35AD and Chapter VI-A Part C deductions added "
-               f"back."]
+    reasons = [f"{rates.amt_cite} charges {pct}% of adjusted total income — total income "
+               f"with the deductions under {rates.amt_added_back} added back."]
     if assessee in ("firm", "llp"):
         reasons.append(
-            "A firm or LLP has no §115JEE threshold: once a triggering "
+            f"A firm or LLP has no threshold under {rates.amt_threshold_cite}: once a triggering "
             "deduction is claimed, AMT applies at any income."
+        )
+        # POST-A-629: the 9% is a fact about the unit that no record here holds, so it is named and not assumed either way.
+        reasons.append(
+            "A unit in an International Financial Services Centre that derives its income solely in convertible foreign "
+            f"exchange is charged 9% instead ({rates.amt_ifsc_cite}). Whether this firm or LLP is one is not recorded "
+            f"here, so {pct}% is shown; check it before relying on the figure."
         )
     return MinimumTaxResult(
         section="115JC", applies=True, base_paise=base,

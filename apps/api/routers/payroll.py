@@ -7858,6 +7858,9 @@ def form_24q_annexure_ii(
         "gaps": ann.gaps,
         "totals": ann.totals(),
         "ready": ann.is_ready,
+        # What the year's detail is called and what TRACES makes of it, by the year's Act (POST-A-629).
+        "heading": annexure2_domain.salary_detail_heading(financial_year),
+        "note": annexure2_domain.salary_detail_note(financial_year),
         "form_16_note": "Form 16 itself is downloaded from TRACES after this Annexure "
                         "II is filed with Q4 — CBDT Notification 09/2019. Nothing here "
                         "issues a certificate.",
@@ -9515,6 +9518,8 @@ def value_perquisites(
                    "rule": i.rule, "note": i.note} for i in result.items],
         "total_paise": result.total_paise,
         "gaps": result.gaps,
+        # Where these reach and which statement the employee is given, by the year's Act (POST-A-629).
+        "statement_note": perq_domain.statement_note(body.fy),
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing is "
                       "recorded until it is saved separately.",
     })
@@ -9598,6 +9603,7 @@ def record_perquisites(
     return api_response(True, {
         "employee_id": employee_id, "fy": body.fy, "recorded": recorded,
         "total_value_paise": total,
+        "statement_note": perq_domain.statement_note(body.fy),
         "what_it_means": (
             f"{rupee_whole_text(total)} of §17(2) perquisites is now part of this "
             f"employee's §192 estimate for {body.fy}. It takes effect on the "
