@@ -18,15 +18,15 @@ WHAT IS ASSERTED HERE, AND WHAT IS DELIBERATELY NOT
     The three KINDS, what each requires of the document, and the refusals are
     settled law and are pinned exactly.
 
-    The two WINDOWS and s. 140B's bands are `[S]` — read from knowledge, not
-    confirmed against the bare Act, because egress is refused at this
-    environment's proxy. So what is pinned about them is the SHAPE that makes
-    a wrong figure visible rather than silent: that both readings of s. 139(8A)
-    are reported where they disagree, that every answer carries its caveats,
-    that the s. 139(5) answer names the limb this product cannot see, and that
-    s. 140B REFUSES a year the table does not hold rather than falling back
-    onto a neighbour's percentages. A test that asserted "48 months" as
-    correct would be asserting the same unverified reading twice.
+    The two WINDOWS and s. 140B's bands are READ now: the revised return's from
+    AY 2026-27 in the Finance Act 2026 (05-12-2026), the rule before it and the
+    updated return's 48 months in the stored Act's footnotes 55 and 56 to s.139
+    (18-12-2026, POST-A-732), and s. 140B's bands against the stored Act
+    (15-12-2026, POST-A-719). What is pinned beyond the figures is the SHAPE that
+    keeps a wrong figure visible rather than silent: that every answer carries
+    its caveats, that the s. 139(5) answer names the limb this product cannot
+    see, and that s. 140B REFUSES a year the table does not hold rather than
+    falling back onto a neighbour's percentages.
 """
 from __future__ import annotations
 

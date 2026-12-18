@@ -16,8 +16,10 @@ law and are enforced. The REVISED return's window from AY 2026-27 was read on
 05-12-2026 from the Finance Act 2026 (`[P]`, its text is in
 `docs/compliance/sources/income-tax/`). §140B's additional-tax bands and
 §140B(3A) were read against the stored Act on 15-12-2026 (POST-A-719). The
-rule before 1-3-2026 and the UPDATED return's window are graded `[S]` here;
-the readings of 15-12-2026 confirmed both, and the one open point (whether the
+rule before 1-3-2026 is read in the stored Act's footnote 55 to s.139(5), which
+quotes the sub-section as it stood (Act 13 of 2021, w.e.f. 1-4-2021), and the
+UPDATED return's 48 months in its footnote 56 (Act 7 of 2025, w.e.f. 1-4-2025;
+read 18-12-2026, POST-A-732); the one open point (whether the
 48-month window reaches AY 2022-23) was settled on 17-12-2026 by the e-filing
 portal's own utilities (POST-A-726 (14)): it does. Every answer carries the caveat, and
 where the reading changes the answer BOTH readings are given rather than one
@@ -87,8 +89,9 @@ def validated_return_type(value: Optional[str]) -> str:
 #
 # The REVISED return's window was read on 05-12-2026 from the Finance Act 2026
 # the owner supplied (`docs/compliance/sources/income-tax/finance-act-2026-part-1.txt`)
-# and is `[P]` from AY 2026-27; the rule before it is still `[S]`. The UPDATED
-# return's window stays `[S]`. What each one gets wrong, and in which direction,
+# and is `[P]` from AY 2026-27; the rule before it and the UPDATED return's window
+# are read in the stored Act's footnotes 55 and 56 to s.139 (18-12-2026). What
+# each one gets wrong, and in which direction,
 # is written beside it — that is the part that decides whether the answer is
 # safe to show.
 
@@ -96,7 +99,8 @@ def validated_return_type(value: Optional[str]) -> str:
 #: until 28-02-2026: a revised return may be furnished "at any time before three
 #: months prior to the end of the relevant assessment year or before the
 #: completion of the assessment, whichever is EARLIER". Three months before
-#: 31 March is 31 December. `[S]`: not read off the bare Act here.
+#: 31 March is 31 December. Read 18-12-2026 in the stored Act's footnote 55 to
+#: s.139(5), which quotes this text as amended by Act 13 of 2021, w.e.f. 1-4-2021.
 REVISED_RETURN_MONTH, REVISED_RETURN_DAY = 12, 31
 
 #: THE FINANCE ACT 2026 MOVED THE LAST DAY TO THE END OF THE ASSESSMENT YEAR.
@@ -233,7 +237,8 @@ def revised_return_window(assessment_year: str, *,
         Whether the substitution revived a window already shut is not settled
         here, so between 01-03-2026 and 31-03-2026 the answer is not settled
         and both dates are given. Outside that month both readings agree.
-      * Earlier years: the old rule, 31 December of the assessment year, `[S]`.
+      * Earlier years: the old rule, 31 December of the assessment year (read in
+        footnote 55 to s.139(5) of the stored Act).
     """
     label = normalise_fy_label(assessment_year, field="assessment year")
     today = as_at or ist_today()
@@ -289,9 +294,10 @@ def revised_return_window(assessment_year: str, *,
         )
 
     old_caveat = (
-        "s. 139(5) (Finance Act 2021): three months before the end of the "
-        "assessment year, which is 31 December. [S]: read from knowledge, "
-        "not confirmed against the bare Act here.",
+        "s. 139(5) as it stood from 1-4-2021 (Finance Act 2021) until "
+        "1-3-2026: \"at any time before three months prior to the end of the "
+        "relevant assessment year or before the completion of the assessment, "
+        "whichever is earlier\", which is 31 December.",
     )
     if new_close >= REVISED_RETURN_FA2026_FROM:
         # AY 2025-26: shut under the old rule before the new one began.
