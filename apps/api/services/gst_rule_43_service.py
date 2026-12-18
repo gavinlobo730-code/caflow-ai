@@ -114,6 +114,62 @@ def _capital_goods(db, firm_id: str, client_id: str) -> list:
     return goods
 
 
+#: Said beside the two readings for a quarterly filer (POST-A-726 point 9). No source searched settles which applies.
+QUARTERLY_FILER_OPEN = (
+    "This registration files GSTR-3B quarterly. Rule 43 adds Te to the output tax of each tax period, counts the credit in "
+    "sixtieths of a month's life, and takes E and F for the tax period; no source read settles whether a quarterly filer works the "
+    "exempt fraction month by month or over the quarter. Both are shown for the quarter's three months, and neither is chosen: "
+    "declare the one you adopt.")
+
+
+def _add_heads(total: dict, part: dict) -> dict:
+    return {h: int(total.get(h, 0)) + int(part.get(h, 0)) for h in set(total) | set(part)}
+
+
+def _quarterly_readings(db, firm_id: str, client_id: str, period: str, goods: list) -> Optional[dict]:
+    """For a quarterly filer, the quarter's Te both ways (POST-A-726 point 9), or None for a monthly filer.
+
+    `month_by_month`: each month's Te on that month's own E and F, summed over the quarter. `quarter_fraction`: each month's Te
+    on the quarter's E and F, summed. Each month keeps its own sixtieth (Rule 43(1)(c)), so the two differ only in the fraction.
+    A reading that refuses for any month (no turnover in it, for one) is refused whole and says which month."""
+    from fastapi import HTTPException
+    from domain.gst import return_period
+    from domain.gst.registrations import QUARTERLY
+    from services.client_gst_registration_service import resolve
+    import services.gst_return_service as gst_return_service
+    try:
+        registration = resolve(db, firm_id, client_id, None)
+    except HTTPException:
+        # No registration the client holds can be read: nothing says it files quarterly, so no second reading is offered.
+        return None
+    if registration.filing_frequency != QUARTERLY:
+        return None
+    window = return_period.resolve(period, QUARTERLY)
+    q = gst_return_service.outward_turnover(db, firm_id, client_id, window.key, QUARTERLY)
+    quarter_turnover = rule_43.Turnover(exempt_paise=int(q["exempt_paise"]), total_paise=int(q["total_paise"]))
+    readings = {"month_by_month": {"te_paise": {}, "refusal": None}, "quarter_fraction": {"te_paise": {}, "refusal": None}}
+    for month in window.months:
+        start = _period_start(month)
+        book = gst_return_service.outward_turnover(db, firm_id, client_id, month)
+        own = rule_43.Turnover(exempt_paise=int(book["exempt_paise"]), total_paise=int(book["total_paise"]))
+        for key, turnover in (("month_by_month", own), ("quarter_fraction", quarter_turnover)):
+            reading = readings[key]
+            if reading["refusal"]:
+                continue
+            result = rule_43.compute(goods, period=month, period_start=start, turnover=turnover)
+            if result.refused:
+                reading["refusal"] = f"{month[:2]}/{month[2:]}: {result.refusal}"
+                continue
+            reading["te_paise"] = _add_heads(reading["te_paise"], result.te_paise)
+    for reading in readings.values():
+        reading["te_total_paise"] = None if reading["refusal"] else sum(reading["te_paise"].values())
+        if reading["refusal"]:
+            reading["te_paise"] = None
+    return {"quarter": window.label, "months": list(window.months),
+            "quarter_exempt_paise": quarter_turnover.exempt_paise, "quarter_total_paise": quarter_turnover.total_paise,
+            **readings, "note": QUARTERLY_FILER_OPEN}
+
+
 def for_period(db, firm_id: str, client_id: str, period: str,
                *, turnover: Optional[dict] = None) -> dict:
     """The Rule 43 working for one tax period.
@@ -143,7 +199,9 @@ def for_period(db, firm_id: str, client_id: str, period: str,
         # quarter or still each month was not confirmable here, and reading it
         # as a quarter would silently triple E and F against a one-sixtieth
         # that did not move. So this stays the month it has always been, and
-        # `rule_43.compute` keeps its own `period` semantics.
+        # `rule_43.compute` keeps its own `period` semantics; a quarterly
+        # filer is shown both readings beside it (`_quarterly_readings`,
+        # POST-A-726 point 9), with neither chosen.
         book = gst_return_service.outward_turnover(db, firm_id, client_id, period)
         t = rule_43.Turnover(exempt_paise=int(book["exempt_paise"]),
                              total_paise=int(book["total_paise"]))
@@ -151,8 +209,9 @@ def for_period(db, firm_id: str, client_id: str, period: str,
         breakdown = book["breakdown"]
         turnover_caveats = list(book.get("caveats") or [])
 
+    goods = _capital_goods(db, firm_id, client_id)
     result = rule_43.compute(
-        _capital_goods(db, firm_id, client_id),
+        goods,
         period=period, period_start=period_start, turnover=t)
 
     out = result.to_dict()
@@ -170,4 +229,8 @@ def for_period(db, firm_id: str, client_id: str, period: str,
         "so GSTR-3B Table 4(B)(1). Nothing here posts or declares it."
     )
     out["ca_review_required"] = True
+    # A quarterly filer is shown both readings of the tax period, with neither chosen (POST-A-726 point 9). Only on the books'
+    # own turnover: E and F a caller supplied are already the caller's choice of period.
+    out["quarterly_filer"] = (_quarterly_readings(db, firm_id, client_id, period, goods)
+                              if turnover is None else None)
     return out
