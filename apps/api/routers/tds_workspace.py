@@ -2474,7 +2474,8 @@ def record_lower_deduction_certificate(
     """Record a §197 lower-deduction certificate held on one of the client's suppliers. A certificate lowers what is withheld from a
     real supplier, so the tier is Executive and above (as the table's own policy always said) and the section, the supplier and the
     figures are judged here and refused in words (`services/lower_deduction_certificate_service`). Bills and advances to that
-    supplier withhold at the certified rate until the amount is used up (Rule 28AA(4))."""
+    supplier withhold at the certified rate until the amount the certificate states is used up (Rule 213(8)(a) of the 2026 Rules; the
+    printed figure on a 1962 certificate), within its one year's period (Rule 28AA(3); Rule 213(7) of the 2026 Rules)."""
     try:
         assert_client_access(current_user, body.client_id)
         firm_id = current_user["firm_id"]

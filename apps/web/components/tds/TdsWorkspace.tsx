@@ -109,7 +109,8 @@ interface LowerDeductionRow {
   rate_bps: number | string;
   valid_from: string;
   valid_to: string;
-  /** Rule 28AA(4)'s amount: a ceiling on the sum credited or paid, not on the tax. */
+  /** The amount the certificate states (Rule 213(8)(a) of the 2026 Rules; printed on a 1962 one): a ceiling on the sum credited
+   *  or paid, not on the tax. */
   ceiling_paise: number | string;
   notes: string | null;
 }
@@ -1457,8 +1458,9 @@ export default function TDSWorkspacePage({ embedded = false }: { embedded?: bool
  *
  *  WHY A SCREEN AND NOT A FIELD ON THE VENDOR
  *      §197(1) lets the Assessing Officer certify a lower rate "or no
- *      deduction of tax", and Rule 28AA(4) makes the certificate an AMOUNT and
- *      a PERIOD as well as a rate. A bare percentage on the vendor master
+ *      deduction of tax", and the certificate states an AMOUNT and a PERIOD as
+ *      well as a rate (Rule 28AA(3) and Rule 213(7) and (8) of the 2026 Rules,
+ *      read 18-12-2026; POST-A-389). A bare percentage on the vendor master
  *      carries none of that, which is why PUR-06 deleted `vendors.tds_rate_bps`
  *      from the vendor form rather than honouring it: a CA typed 1%, saw "1.0%"
  *      in the list, and every bill deducted 2%.
@@ -1547,12 +1549,12 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
     if (!form.certificate_no.trim()) { setSaveError("The certificate number is what Form 26Q reports — it is required."); return; }
     if (rateBps === null || rateBps < 0) { setSaveError("Enter the certified rate as a percentage, e.g. 0.5 — a nil certificate is 0."); return; }
     if (ceiling === null || ceiling <= 0) {
-      setSaveError("Rule 28AA(4) issues a certificate for a specified AMOUNT. Enter the amount it applies up to.");
+      setSaveError("Enter the amount the certificate applies up to, as stated on it.");
       return;
     }
     if (certDates.first) { certDates.refuseWith(setSaveError); return; }
     if (!form.valid_from || !form.valid_to || form.valid_to < form.valid_from) {
-      setSaveError("Enter the validity period. Rule 28AA(4) caps it at the financial year.");
+      setSaveError("Enter the validity period. It is the period the certificate states, inside one financial year.");
       return;
     }
     setSaving(true);
@@ -1595,8 +1597,9 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
           <h3 className="font-medium">§197 Lower-Deduction Certificates</h3>
           <p className="text-xs text-ps-label mt-0.5">
             What a vendor&apos;s Assessing Officer certified: the rate, the certificate
-            number, the period, and the amount it applies up to (Rule 28AA(4)). Bills and
-            advances to that vendor withhold at the certified rate until the amount is used up.
+            number, the period (one financial year at most, Rule 28AA(3); Rule 213(7) from
+            2026-27), and the amount it applies up to. Bills and advances to that vendor
+            withhold at the certified rate until the amount is used up.
             A certificate cannot be changed or removed from the product once it is recorded, so
             check the number, the rate and the period before you save.
           </p>

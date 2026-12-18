@@ -447,8 +447,9 @@ class TDSComputer:
                                   callers that don't yet track PAN availability keep
                                   their prior (pre-R3.10) behaviour unchanged.
           certified_base_paise:   IT Act §197 — how much of the CHARGE BASE a live
-                                  lower-deduction certificate reaches. Rule 28AA(4)
-                                  makes a certificate an AMOUNT as well as a rate, so
+                                  lower-deduction certificate reaches. The certificate
+                                  states an AMOUNT as well as a rate (Rule 213(8)(a)
+                                  of the 2026 Rules; printed on a 1962 one), so
                                   a year that runs past the ceiling is charged at two
                                   rates: the certified slice at the certificate's, the
                                   rest at the section's. The caller computes the slice
@@ -540,7 +541,7 @@ class TDSComputer:
         # CAN exceed this one bill's value on the bill that crosses a large
         # aggregate; that is the statute — the year's tax falls due on the payment
         # that crosses — and not the 100%-of-base case audit L1 was about.
-        # IT Act §197 with Rule 28AA(4): a certificate lowers the rate up to a
+        # IT Act §197 (Rule 213(8)(a) of the 2026 Rules): a certificate lowers the rate up to a
         # certified AMOUNT, and the excess resumes at the section rate. Split
         # rather than substituted, because a certificate for ₹50,00,000 on a
         # vendor billed ₹60,00,000 does not certify the last ₹10,00,000 — and

@@ -14,11 +14,22 @@ WHY THIS EXISTS (PUR-07 ≡ TDS-13)
 WHAT THE STATUTE ACTUALLY GIVES
 
     §197(1) lets the Assessing Officer certify deduction "at any lower rates or
-    no deduction of tax", on an application by the payee. Rule 28AA(4) requires
-    the certificate to be issued for a SPECIFIED AMOUNT and to be valid for a
-    SPECIFIED PERIOD not exceeding the financial year. §197(2) then obliges the
-    payer to deduct at the certified rate "until such certificate is
+    no deduction of tax", on an application by the payee. §197(2) then obliges
+    the payer to deduct at the certified rate "until such certificate is
     cancelled".
+
+    THE PERIOD AND THE AMOUNT, READ 18-12-2026 (IST) (POST-A-389). Rule 28AA(3)
+    of the Income-tax Rules 1962: "The certificate shall be valid for such
+    period of the previous year as may be specified in the certificate"; Rule
+    213(7) of the Income-tax Rules 2026 says the same of "such period of the tax
+    year". So a certificate's period lies inside ONE financial year, and
+    `validity_problem` refuses one that crosses 31 March. The AMOUNT is in the
+    2026 Rules only: Rule 213(8)(a), valid "in respect of a specified payment
+    from the specified deductor, to the extent of the amount specified in the
+    certificate". Rule 28AA sets none (its sub-rule (4), which this module used
+    to cite for both, is about to whom the certificate is issued), so a 1962
+    certificate's amount is the figure printed on it, which the record keeps as
+    its ceiling. Sub-rule numbers: `VALIDITY_RULE` and `AMOUNT_RULE`.
 
     So the certificate is four facts, and a bare percentage on the vendor
     master expresses none of them. That is why PUR-06 DELETED
@@ -36,9 +47,9 @@ THREE REFUSALS, EACH FOR A REASON
       and the software cannot know which the CA means. It refuses and says so
       rather than picking the lower one, which would be the flattering guess.
 
-    * NO PAN, NO CERTIFICATE. Rule 28AA(2) requires the applicant's PAN, and
-      §206AA(4) says no certificate under §197 shall be granted unless the
-      application contains it. A certificate against a vendor with no PAN on
+    * NO PAN, NO CERTIFICATE. §206AA(4) says "No certificate under section
+      197 shall be granted unless the application made under that section
+      contains the Permanent Account Number of the applicant". A certificate against a vendor with no PAN on
       file is a contradiction, and honouring it would defeat §206AA's 20% floor
       in exactly the case the floor exists for.
 
@@ -56,6 +67,51 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional, Sequence
+
+#: Which rule keeps a certificate's period inside one year, by the Act that
+#: governs the year (POST-A-389; read 18-12-2026 from the stored Rules).
+VALIDITY_RULE = {
+    "1961": "Rule 28AA(3) of the Income-tax Rules 1962",
+    "2025": "Rule 213(7) of the Income-tax Rules 2026",
+}
+#: Which rule ties a certificate to an amount. The 1962 Rules have none.
+AMOUNT_RULE = {
+    "1961": None,
+    "2025": "Rule 213(8)(a) of the Income-tax Rules 2026",
+}
+
+
+def _act(fy_label: str) -> str:
+    from domain.tds.vocabulary import act_for_fy
+    return act_for_fy(fy_label)
+
+
+def validity_problem(valid_from: date, valid_to: date, *, fy_from: str, fy_to: str) -> Optional[str]:
+    """The sentence refusing a period that crosses a financial year, or None.
+
+    `fy_from` and `fy_to` are the financial years the two ends fall in (the
+    caller has the Indian-day clock); the rule is the one the first year's Act
+    makes.
+    """
+    if valid_to < valid_from or fy_from == fy_to:
+        return None
+    year_word = "tax year" if _act(fy_from) == "2025" else "previous year"
+    return (f"{VALIDITY_RULE[_act(fy_from)]} makes a certificate valid for a period of one {year_word}, as stated on it, "
+            f"and this period runs from {fy_from} into {fy_to}. Record the period the certificate states; "
+            f"a certificate for the next year is a certificate of its own.")
+
+
+def amount_problem(ceiling_paise: int, *, fy_label: str) -> Optional[str]:
+    """The sentence refusing an amount that is not more than nothing, or None."""
+    if ceiling_paise > 0:
+        return None
+    rule = AMOUNT_RULE[_act(fy_label)]
+    if rule:
+        return (f"{rule} makes the certificate valid only up to the amount specified in it: enter that amount, "
+                f"which must be more than nothing.")
+    return ("Enter the amount printed on the certificate, which must be more than nothing. The 1962 Rules set no amount of "
+            "their own; the record keeps the certificate's figure as the most the certified rate reaches.")
+
 
 #: The provisions §197(1) actually names. Transcribed from the sub-section, in
 #: this codebase's own section vocabulary. NOT a rate table and nothing here
@@ -118,7 +174,7 @@ class Certificate:
     ceiling_paise: int
 
     def covers(self, on: date) -> bool:
-        """Rule 28AA(4)'s period, inclusive of both ends."""
+        """The certificate's period (Rule 28AA(3); Rule 213(7) of the 2026 Rules), inclusive of both ends."""
         return self.valid_from <= on <= self.valid_to
 
 
@@ -175,9 +231,9 @@ def position_for(
 
     So the certificate is selected by OVERLAP with the financial year, and
     `Certificate.covers()` then answers the separate question of whether a
-    particular document falls inside it. Rule 28AA(4) caps validity at the
-    financial year, so at most one per section per year is the ordinary case
-    and two is the refusal below.
+    particular document falls inside it. Rule 28AA(3) (Rule 213(7) of the
+    2026 Rules) keeps a certificate inside one financial year, so at most one
+    per section per year is the ordinary case and two is the refusal below.
 
     `rows` are `tds_lower_deduction_certificates` rows for ONE vendor, already
     firm- and client-scoped by the caller.
@@ -224,7 +280,8 @@ def certified_base(cert: Certificate, *, consumed_paise: int,
                    charge_base_paise: int) -> int:
     """How much of a charge base the certificate rate reaches.
 
-    Rule 28AA(4)'s amount is a ceiling on the SUM CREDITED OR PAID, so what is
+    The certificate's amount (Rule 213(8)(a) of the 2026 Rules; the figure
+    printed on a 1962 certificate) is a ceiling on the SUM CREDITED OR PAID, so what is
     left of it is `ceiling − already consumed inside the window`, and the
     charge above that resumes at the section rate. Clamped at both ends: an
     exhausted certificate reaches nothing, and it can never reach more than the

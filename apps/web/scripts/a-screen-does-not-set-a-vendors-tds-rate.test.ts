@@ -14,9 +14,9 @@
 //     the other.
 //
 //     A rate BELOW the section's has exactly one lawful source: a s.197
-//     certificate. s.197(1) requires the Assessing Officer to issue it for a
-//     specified amount and a specified period not exceeding the financial
-//     year, and s.197(2) obliges the payer to deduct at the certified rate
+//     certificate, issued for a period inside one financial year (Rule
+//     28AA(3); Rule 213(7) of the 2026 Rules) and an amount (Rule 213(8)(a)
+//     of the 2026 Rules), and s.197(2) obliges the payer to deduct at the certified rate
 //     until it is cancelled — four facts. A bare percentage on a master
 //     expresses none of them, which is why `domain/tds/lower_deduction.py`
 //     says in its own docstring that PUR-06 deleted the box rather than

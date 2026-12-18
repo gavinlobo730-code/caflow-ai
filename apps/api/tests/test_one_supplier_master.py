@@ -356,8 +356,9 @@ def test_the_screen_records_a_section_and_not_a_rate():
     showed a CA a rate, stored it, and withheld at a different one — and the
     list column showed the stale figure without anything being opened.
 
-    A rate BELOW the section's is a s.197 certificate, which s.197(1) has the
-    Assessing Officer issue for a specified amount and a specified period. Four
+    A rate BELOW the section's is a s.197 certificate, which the Assessing
+    Officer issues for a period inside one year (Rule 28AA(3)) and, under the
+    2026 Rules, for a specified amount (Rule 213(8)(a)). Four
     facts; `domain/tds/lower_deduction.py` holds them and names this screen in
     its own docstring.
 

@@ -111,7 +111,7 @@ def test_every_reason_is_said_at_once():
 
 
 @pytest.mark.parametrize("over, fragment", [
-    ({"rate_bps": -1}, "reduction"), ({"rate_bps": 10001}, "reduction"), ({"ceiling_paise": 0}, "specified amount"),
+    ({"rate_bps": -1}, "reduction"), ({"rate_bps": 10001}, "reduction"), ({"ceiling_paise": 0}, "amount specified in it"),
     ({"valid_to": date(2026, 3, 31)}, "cannot end before"), ({"certificate_no": "   "}, "Form 26Q"), ({"section": "194Q"}, "does not reach"),
 ])
 def test_a_refused_certificate_is_a_422_with_the_sentence_and_nothing_is_written(database, over, fragment):
@@ -250,3 +250,56 @@ def test_the_tier_is_executive_for_the_write_and_any_staff_for_the_read():
     assert by_name["list_lower_deduction_certificates"].methods == {"GET"}
     assert "Executive" in {getattr(r, "value", r) for r in PERMISSIONS["tds"]["compute"]}
     assert db_provider is not None
+
+
+# ── one year, and the amount by the rule that sets it (POST-A-389) ──────────
+#
+# Rule 28AA(3) of the Income-tax Rules 1962: "The certificate shall be valid for
+# such period of the previous year as may be specified in the certificate";
+# Rule 213(7) of the Income-tax Rules 2026 the same of "the tax year"; Rule
+# 213(8)(a) makes the 2026 certificate valid "to the extent of the amount
+# specified in the certificate", and Rule 28AA sets no amount. Read 18-12-2026.
+
+def test_a_period_that_crosses_31_march_is_refused_by_the_rule_of_its_year():
+    said = svc.problems(section="194C", certificate_no="N-1", rate_bps=50, valid_from=date(2026, 4, 1),
+                        valid_to=date(2027, 4, 30), ceiling_paise=1)
+    assert len(said) == 1
+    assert "Rule 213(7) of the Income-tax Rules 2026" in said[0] and "one tax year" in said[0]
+    assert "2026-27 into 2027-28" in said[0]
+    earlier = svc.problems(section="194C", certificate_no="N-1", rate_bps=50, valid_from=date(2025, 10, 1),
+                           valid_to=date(2026, 6, 30), ceiling_paise=1)
+    assert len(earlier) == 1
+    assert "Rule 28AA(3) of the Income-tax Rules 1962" in earlier[0] and "one previous year" in earlier[0]
+
+
+def test_a_whole_year_and_its_last_day_are_inside_it():
+    for frm, to in [(date(2026, 4, 1), date(2027, 3, 31)), (date(2027, 3, 31), date(2027, 3, 31)),
+                    (date(2025, 4, 1), date(2026, 3, 31))]:
+        assert svc.problems(section="194C", certificate_no="N-1", rate_bps=50, valid_from=frm, valid_to=to,
+                            ceiling_paise=1) == [], (frm, to)
+
+
+def test_the_amount_is_said_by_the_rule_that_sets_it_and_none_is_invented_for_1962():
+    (later,) = svc.problems(section="194C", certificate_no="N-1", rate_bps=50, valid_from=date(2026, 4, 1),
+                            valid_to=date(2026, 9, 30), ceiling_paise=0)
+    assert "Rule 213(8)(a) of the Income-tax Rules 2026" in later
+    (earlier,) = svc.problems(section="194C", certificate_no="N-1", rate_bps=50, valid_from=date(2025, 4, 1),
+                              valid_to=date(2025, 9, 30), ceiling_paise=0)
+    assert "28AA" not in earlier and "printed on the certificate" in earlier
+
+
+def test_no_sentence_the_product_says_cites_sub_rule_4_for_the_period_or_the_amount():
+    """Rule 28AA(4) is about to whom the certificate is issued. It used to be
+    cited for the period and the amount, on the screen and in the TDS working."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for rel in ["services/lower_deduction_certificate_service.py", "services/vendor_tds.py",
+                "domain/tds/lower_deduction.py", "domain/tds/tds_computer.py", "routers/tds_workspace.py"]:
+        assert "28AA(4)" not in (root / rel).read_text(encoding="utf-8"), rel
+
+
+def test_the_route_refuses_a_period_that_crosses_the_year_and_writes_nothing(database):
+    with pytest.raises(HTTPException) as refused:
+        tw.record_lower_deduction_certificate(_body(valid_to=date(2027, 6, 30)), current_user=CALLER)
+    assert refused.value.status_code == 422 and "Rule 213(7)" in refused.value.detail
+    assert database.rows("tds_lower_deduction_certificates") == []
