@@ -9,12 +9,12 @@ WHAT WAS LEFT
     (3) `store_bf_loss_use` compared the stored totals and not the entries, so two corrections landing together that swap one entry for
         another of the same size left both totals as they were and the second was written over the first.
 
-WHAT IS HELD, AND WHAT IS NOT DECIDED HERE
-    The bounds are the RECORD'S OWN words: the loss's `assessment_year` (the year it arose) and its stored `expiry_assessment_year` (the last
-    year the record says it may be set off in, which `loss_set_off._is_available` already refuses a computation past). Nothing here reads the
-    Act: whether a carried-forward loss may be used in its OWN assessment year or only from the next is a statutory reading that has not been
-    confirmed, so the loss's own year is NOT refused, and neither is the expiry's. A record with no readable year on a side is not checked on
-    that side. A nil amount is never refused (it only takes away a hand entry), so an entry stored before this check can still be removed.
+WHAT IS HELD
+    The bounds are the record's own years and the Act's first year: the loss's `assessment_year` (the year it arose) and its stored
+    `expiry_assessment_year` (the last year the record says it may be set off in, which `loss_set_off._is_available` already refuses a
+    computation past). Every carry-forward section carries the loss "to the following assessment year" (1961 Act ss.71B, 72(1), 73(2), 74(1);
+    2025 Act ss.110 to 112, "the following tax year"; read 18-12-2026), so the loss's OWN year is refused too, with its own sentence; the
+    expiry's is not. A record with no readable year on a side is not checked on that side. A nil amount is never refused (it only takes away a hand entry), so an entry stored before this check can still be removed.
 
 Runs in mock mode; the database half of (3) is `test_567_a_brought_forward_loss_records_each_filings_use_pg.py`.
 """
@@ -64,16 +64,42 @@ def test_a_year_after_the_last_year_the_record_allows_is_refused_and_names_that_
     assert seen.value.too_early is False and seen.value.last_ay == "2031-32"
 
 
-def test_the_record_decides_the_loss_own_year_and_the_expiry_year_are_not_refused():
-    """The Act is not read here: the loss's own year may or may not be usable (a reading nobody has confirmed), so it is not refused;
-    the expiry year is the last the record itself allows, so it is not refused either."""
-    own = lu.record_by_hand(row(), "2023-24", 1 * L)           # FY 2023-24 is AY 2024-25, the year the loss arose in
-    assert "manual:2023-24" in own["utilisations"]
+def test_the_loss_own_year_is_refused_as_its_own_year_and_the_expiry_year_is_not():
+    """A loss is carried forward to the FOLLOWING assessment year, so its own year is refused and says so (own_year); the expiry year is the
+    last the record itself allows, so it is not refused."""
+    with pytest.raises(lu.OutsideTheRecordsYears) as seen:
+        lu.record_by_hand(row(), "2023-24", 1 * L)             # FY 2023-24 is AY 2024-25, the year the loss arose in
+    assert seen.value.too_early is True and seen.value.own_year is True and seen.value.first_ay == "2024-25"
+    with pytest.raises(lu.OutsideTheRecordsYears) as earlier:
+        lu.record_by_hand(row(), "2022-23", 1 * L)
+    assert earlier.value.own_year is False, "a year before the loss arose is not its own year"
+    first = lu.record_by_hand(row(), "2024-25", 1 * L)         # FY 2024-25 is AY 2025-26, the first year it is carried to
+    assert "manual:2024-25" in first["utilisations"]
     last = lu.record_by_hand(row(), "2030-31", 1 * L)          # FY 2030-31 is AY 2031-32, the record's last year
     assert "manual:2030-31" in last["utilisations"]
 
 
-@pytest.mark.parametrize("fy,ok", [("2022-23", False), ("2023-24", True), ("2024-25", True), ("2030-31", True), ("2031-32", False),
+def test_the_refusal_of_the_own_year_says_why_in_the_acts_words():
+    from services.bf_loss_service import _outside_sentence
+    said = _outside_sentence("2023-24", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True, own_year=True))
+    assert "the year this loss arose in" in said and "following assessment year" in said and "section 71" in said
+    assert "sections 71B, 72, 73 and 74" in said and "110 to 112 of the 2025 Act" in said
+    before = _outside_sentence("2022-23", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True))
+    assert "is before this loss arose, in AY 2024-25" in before
+
+
+def test_the_computation_offers_a_loss_from_the_year_after_it_arose():
+    from domain.income_tax.loss_set_off import BroughtForwardLoss, _is_available
+    loss = BroughtForwardLoss(loss_type="business", amount_paise=5 * L, assessment_year="2024-25", expiry_assessment_year="2032-33")
+    for ay in ("2023-24", "2024-25"):
+        ok, why = _is_available(loss, ay)
+        assert ok is False and "carried forward to the following assessment year" in why, ay
+    assert _is_available(loss, "2025-26") == (True, "")
+    assert _is_available(BroughtForwardLoss(loss_type="business", amount_paise=5 * L), "2024-25") == (True, ""), (
+        "a loss whose own year is not recorded is not checked on that side")
+
+
+@pytest.mark.parametrize("fy,ok", [("2022-23", False), ("2023-24", False), ("2024-25", True), ("2030-31", True), ("2031-32", False),
                                    ("2040-41", False)])
 def test_the_edges_of_the_records_years(fy, ok):
     if ok:

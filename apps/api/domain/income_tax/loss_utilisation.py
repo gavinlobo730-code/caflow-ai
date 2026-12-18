@@ -40,13 +40,15 @@ never added to. It ranks BELOW a filing: a filing's write for the same year repl
 stand-in), and it can never be written over a year a return already holds (`HeldByReturn`: the filing is the record, correct it there). Any entry,
 a filing's included, can be TAKEN BACK; a taken-back filing entry comes back the next time that filing's loss records are written.
 
-THE YEAR OF A HAND ENTRY IS HELD TO THE RECORD'S OWN YEARS (POST-A-368). A hand entry for a year whose assessment year is EARLIER than the
-loss's own assessment year (a year assessed before the year the loss arose in), or LATER than the record's stored `expiry_assessment_year` (the last
-year the record says it may be set off in, which is what `loss_set_off._is_available` refuses a computation past), is refused
-(`OutsideTheRecordsYears`). Both bounds are the record's own words, so nothing about the Act is decided here: the loss's own assessment year is
-NOT refused, because whether a carried-forward loss can first be used in that year or only in the next is a reading of the Act that has not been
-confirmed here, and a record with no readable year or no stored expiry is not checked on that side. The year is compared as an assessment year,
-FY + 1 (`core.ist_clock.assessment_year_for`'s rule).
+THE YEAR OF A HAND ENTRY IS HELD TO THE RECORD'S OWN YEARS AND TO THE ACT'S FIRST YEAR (POST-A-368). A brought-forward loss is first used in
+the assessment year AFTER the one it arose in: every carry-forward section says the loss "shall ... be carried forward to the following assessment
+year" and is set off against that year's income (Income-tax Act 1961 ss.71B, 72(1), 73(2), 73A(2) and 74(1), and ss.110(1), 111(1)(a) and 112(1)
+of the Income-tax Act 2025, "the following tax year"; both stored, read 18-12-2026), while what is set off in the loss's own year is a set-off
+under s.71 (s.109 of the 2025 Act), not a use of the carried-forward loss. So a hand entry for a year whose assessment year is the loss's own or
+EARLIER is refused, and so is one LATER than the record's stored `expiry_assessment_year` (the last year the record says it may be set off in,
+which is what `loss_set_off._is_available` refuses a computation past) (`OutsideTheRecordsYears`; `own_year` says which of the early two). A
+record with no readable year or no stored expiry is not checked on that side. The year is compared as an assessment year, FY + 1
+(`core.ist_clock.assessment_year_for`'s rule).
 
 THE PART RECORDED BY HAND WITH NO YEAR CAN BE TAKEN BACK TOO (POST-A-368). It is not an entry, so it is named by `HAND_RECORDED`, an id no filing
 and no year's hand entry can have; taking it back sets the total to the entries alone and moves nothing else.
@@ -100,11 +102,13 @@ class OutsideTheRecordsYears(ValueError):
     """A hand entry for a year the record itself puts outside the loss: before the loss's own assessment year, or after the last year its stored
     expiry allows. `first_ay` and `last_ay` are the record's own bounds (either may be None where the record does not say)."""
 
-    def __init__(self, first_ay: Optional[str], last_ay: Optional[str], too_early: bool):
+    def __init__(self, first_ay: Optional[str], last_ay: Optional[str], too_early: bool, own_year: bool = False):
         super().__init__("the year is outside the years this loss record covers")
         self.first_ay = first_ay
         self.last_ay = last_ay
         self.too_early = too_early
+        #: The year asked about is the loss's own assessment year: the loss exists, but is first carried forward to the next year.
+        self.own_year = own_year
 
 
 class NoSuchEntry(KeyError):
@@ -162,9 +166,9 @@ def _ay_label(start: int) -> str:
 def outside_the_records_years(row: Mapping[str, Any], financial_year: str) -> Optional[OutsideTheRecordsYears]:
     """Why a use for `financial_year` falls outside the years the record itself gives the loss, or None.
 
-    The year's assessment year is FY + 1. It is too early when that is before the loss's own `assessment_year` (the loss's own year is not
-    refused: see the module docstring) and too late when it is after the stored `expiry_assessment_year`. A bound the record does not hold, or
-    holds in a form that cannot be read, is not checked."""
+    The year's assessment year is FY + 1. It is too early when that is the loss's own `assessment_year` or before it (a loss is carried forward
+    to the FOLLOWING assessment year: see the module docstring) and too late when it is after the stored `expiry_assessment_year`. A bound the
+    record does not hold, or holds in a form that cannot be read, is not checked."""
     fy = _year_start(financial_year)
     if fy is None:
         return None
@@ -173,8 +177,8 @@ def outside_the_records_years(row: Mapping[str, Any], financial_year: str) -> Op
     last = _year_start(str(row.get("expiry_assessment_year") or ""))
     first_label = _ay_label(own) if own is not None else None
     last_label = _ay_label(last) if last is not None else None
-    if own is not None and use_ay < own:
-        return OutsideTheRecordsYears(first_label, last_label, too_early=True)
+    if own is not None and use_ay <= own:
+        return OutsideTheRecordsYears(first_label, last_label, too_early=True, own_year=use_ay == own)
     if last is not None and use_ay > last:
         return OutsideTheRecordsYears(first_label, last_label, too_early=False)
     return None
