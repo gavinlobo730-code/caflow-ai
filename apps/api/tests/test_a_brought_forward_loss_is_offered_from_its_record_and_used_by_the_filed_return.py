@@ -14,7 +14,8 @@ WHAT THIS PINS
               twice is refused; a fully used loss the screen also held at nothing is not listed; a loss with no id is exactly what it was.
     FILING    the acknowledgement writes each set-off loss back, per filing and per year, each on its own, so one failing leaves the others'
               answers true; a revised return replaces the original's use, even when it used nothing, and an original acknowledged after it does
-              not write over it; an updated return writes nothing and says why; a computation that names no record, another client's, another
+              not write over it; an updated return replaces the year's use and stands over both, says when it sets off more than the
+              return it updates and when it is for the year a loss arose in; a computation that names no record, another client's, another
               year's or in a shape this cannot read writes nothing and says why; a forged id spends nothing; a use beyond the loss is capped AND
               SAID; the write is idempotent, including a second submit that loses the race; a caller who may approve but not change loss records
               is told so; and it NEVER fails the acknowledgement or happens for one the state machine refused.
@@ -248,12 +249,50 @@ def test_the_next_years_return_adds_beside_the_first_and_leaves_it_alone():
     assert set(row["utilisations"]) == {"F-25", "F-26"} and row["remaining_amount_paise"] == 3 * L
 
 
-def test_an_updated_return_writes_nothing_and_says_why():
+def test_an_updated_return_replaces_the_years_use_like_a_revised_return():
+    """READ 18-12-2026 (POST-A-366): an updated return is a whole return of the year's income (s.139(8A); s.263(6)(a) of the 2025 Act), its
+    tax worked out in full and credited with what the earlier return took (s.140B(2)), so its set-off is the year's. Before, it wrote nothing."""
     loss("L1", original=10 * L)
-    out = svc.write_back_filing(USER, filing(kind="updated", snapshot_id=snapshot(lines=[line("L1", 4 * L)])["id"]))
-    assert out["state"] == svc.NOT_WRITTEN and "This is an updated return" in out["message"] and "Tax Computation screen" in out["message"]
-    assert "by hand" not in out["message"], "no screen can record a loss by hand, so the sentence must not tell anyone to"
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 4 * L)])["id"]))
+    svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 3 * L)])["id"]))
+    out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[line("L1", 2 * L)])["id"]))
+    assert out["state"] == svc.WRITTEN
+    row = _MOCK_LOSSES["L1"]
+    assert list(row["utilisations"]) == ["F-UPD"] and row["utilisations"]["F-UPD"]["return_type"] == "updated"
+    assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (2 * L, 8 * L)
+    assert "more of this loss" not in out["message"]
+
+
+def test_an_updated_return_that_used_nothing_holds_its_year_and_a_revised_return_after_it_does_not_write_over_it():
+    loss("L1", original=10 * L)
+    svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 4 * L)])["id"]))
+    svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[])["id"]))
+    out = svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 5 * L)])["id"]))
+    assert out["state"] == svc.NOT_WRITTEN and "an updated return for FY 2025-26 already holds this year's use" in out["message"]
+    row = _MOCK_LOSSES["L1"]
+    assert list(row["utilisations"]) == ["F-UPD"] and row["utilized_amount_paise"] == 0
+
+
+def test_an_updated_return_that_sets_off_more_than_the_return_it_updates_says_so():
+    """The first proviso to s.139(8A), clause (b) (s.263(6)(c)(ii)): an updated return may not decrease the tax the earlier return
+    determined. Whether it did is the whole return's question, so the figure is SAID and the filed use is recorded."""
+    loss("L1", original=10 * L)
+    svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 3 * L)])["id"]))
+    out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[line("L1", 5 * L)])["id"]))
+    assert out["state"] == svc.WRITTEN and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 5 * L
+    assert "sets off ₹2,00,000.00 more of this loss than the return it updates" in out["message"]
+    assert "first proviso to section 139(8A)" in out["message"]
+
+
+def test_an_updated_return_for_the_year_a_loss_arose_in_says_later_returns_may_be_due():
+    """The seventh proviso to s.139(8A) (s.263(6)(e)): if the loss carried forward is reduced, an updated return is due for each later year.
+    Said whatever else the answer is, and marked so the screen shows it."""
+    loss("L1", ay="2026-27", original=10 * L)                        # the loss arose in AY 2026-27, the year of FY 2025-26's return
+    out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[])["id"]))
+    assert out["attention"] is True
+    assert "seventh proviso to section 139(8A)" in out["message"] and "assessment year 2026-27" in out["message"]
+    plain = svc.write_back_filing(USER, filing("F-ORIG2", kind="original", snapshot_id=snapshot("S4", lines=[])["id"]))
+    assert "attention" not in plain and "seventh proviso" not in plain["message"]
 
 
 @pytest.mark.parametrize("make,fragment", [

@@ -296,7 +296,7 @@ Three more points are contradicted only by rulings read on 15-12-2026 on indiank
 | 185 | tax-income-tax.md:262-270 | s.44AB thresholds for every year `verified=False`, reconciled not read | `[S]` | confirmed (readings POST-C-076; CLAUDE.md: FY 2019-20 to 2026-27 read 17-12-2026); the record is not updated |
 | 186 | tax-income-tax.md:298 | s.167B provisos | `[S]` | s.167B(1) and (2)(i) confirmed (POST-C-088) |
 | 187 | tax-income-tax.md:302 | House-property and salary readings | `[S]` | confirmed with fixes (POST-C-087) |
-| 188 | tax-income-tax.md:314 | How a revised return replaces the set-off of the one it revises | `[S]` (S21) | none |
+| 188 | tax-income-tax.md:314 | How a revised return replaces the set-off of the one it revises | `[S]` (S21) | read 18-12-2026 from s.139(5), s.139(8A), s.140B(2) and s.263(5)-(6) of the 2025 Act (POST-A-366, built) |
 | 189 | tax-income-tax.md:324 | The 30-day e-verification flag waits for "the owner's reading of the rule" | unread | confirmable: Notification 5/2022 is stored (row 44) |
 | 190 | tax-tds.md:306 | FY 2025-26 text of s.194R, 194-O, 194S "not held" | not held | in part: `income-tax/finance-act-2022-s59-section-194R.txt` and `s60-section-194S.txt` are stored (readings POST-C-117) |
 | 191 | payroll.md:202 | September 2026 (the month of 17-09-2026) keeps Rs 15,000; Rs 25,000 by S.O. 5109(E) | "no text read says which ceiling" (S43) | none: S.O. 5109(E) was read on 19-11-2026 but is not stored in `sources/` |

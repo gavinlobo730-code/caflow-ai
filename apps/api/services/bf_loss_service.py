@@ -7,7 +7,7 @@ Two moments, one rule (`domain/income_tax/loss_utilisation.py`, which reads noth
     changed and says why in a sentence. A loss with no id is a figure the CA typed and is computed exactly as it always was.
 
     FILING. When a return's acknowledgement is recorded, the losses the pinned computation set off are written back to their records: the use
-    is stored per filing and per financial year, and a revised return replaces the original's use for the same year. The write NEVER FAILS
+    is stored per filing and per financial year, and a revised or an updated return replaces the earlier use for the same year. The write NEVER FAILS
     THE ACKNOWLEDGEMENT (the CA has said the return is filed) and each loss is written, or refused, on its own: whatever was not written comes
     back in the answer, loss by loss, with the reason.
 
@@ -15,13 +15,17 @@ WHAT IT DELIBERATELY DOES NOT DO
     * It does not trust the snapshot's amounts beyond the loss itself. The snapshot is what the CA's screen sent, so the ids in it are looked up
       among THIS CLIENT'S records only (a forged id for another client's loss spends nothing), the amount is capped at what the record could
       still take, and a cap is said aloud: a return that used more than its record could take means two returns together used more than the loss.
-    * It does not write for an UPDATED return (§139(8A)). How an updated return's set-off sits beside the return it updates, and whether a
-      loss it uses is carried forward, has not been read from the Act, so nothing is assumed: the answer says no record was changed.
+    * AN UPDATED RETURN (§139(8A); s.263(6) of the 2025 Act) replaces the year's use like a revised return, and stands over both: it is a whole
+      return of the year's income whose tax is worked out in full and credited with what the earlier return took (§140B(2)); read 18-12-2026,
+      POST-A-366. Two things about it are SAID and not refused, because the return is filed: one that sets off more of a loss than the return
+      it updates (an updated return may not decrease the tax the earlier return determined, the first proviso to §139(8A), s.263(6)(c)(ii)),
+      and one for a year a loss on record arose in (if it reduces that loss, an updated return is due for each later year that set off the
+      part that goes, the seventh proviso to §139(8A), s.263(6)(e)).
     * It does not write when the caller may approve a return but not change loss records (the table's own write policy asks for the compute
       tier), and says so, rather than leaving row security to answer with no row and no error.
-    * A revised return (§139(5)) replaces the original's use for the year, graded [S] (it is how `return_type.py` already treats it: it
-      re-declares a year already declared) and put to the owner as S21. An original acknowledged AFTER the revised return that replaced it does
-      not write over it.
+    * A revised return (§139(5)) replaces the original's use for the year: it is the year's return corrected for "any omission or any wrong
+      statement therein" (read 18-12-2026, owner-list S21 answered). An original acknowledged AFTER the revised return that replaced it does
+      not write over it, and neither return writes over an updated return.
     * It does not touch a loss the pinned computation does not list, except to clear the use an earlier return of the SAME year had recorded
       when this one (a revised return) used none of it.
     * It writes only for a filing created from a saved computation. A filing that was not can have its saved computation pinned afterwards and
@@ -60,11 +64,10 @@ NO_LOSSES = "no_losses"
 #: What the engine's `BroughtForwardLoss` takes from a typed-in loss besides `loss_id`.
 _ENGINE_KEYS = ("loss_type", "amount_paise", "assessment_year", "expiry_assessment_year", "is_expired", "source_itr_ack")
 
-#: The return kinds a write-back acts on. `updated` is absent on purpose (see the module docstring).
-_KINDS_WRITTEN_BACK = frozenset({"original", "revised"})
+#: The return kinds a write-back acts on: every kind of return of income (`return_type.RETURN_TYPES`).
+_KINDS_WRITTEN_BACK = frozenset({"original", "revised", "updated"})
 
-#: Said wherever the answer is "this was not recorded": where a person can put a record right. It ADVISES nothing: for an updated return (section
-#: 139(8A)) how its set-off sits beside the return it updates has not been read from the Act, so no sentence about it tells anyone to record a use.
+#: Said wherever the answer is "this was not recorded": where a person can put a record right.
 _WHERE_TO_CORRECT = "A loss record can be corrected on the Tax Computation screen, under the loss."
 
 
@@ -303,8 +306,8 @@ def _refusal_before_reading(filing: Mapping[str, Any]) -> Optional[dict]:
     """The answer for a filing that cannot be written back at all, or None when it can be tried."""
     kind = str(filing.get("return_type") or "original").strip().lower() or "original"
     if kind not in _KINDS_WRITTEN_BACK:
-        return _answer(NOT_WRITTEN, "This is an updated return. How an updated return's set-off sits beside the return it updates has not "
-                                    f"been confirmed from the Act, so no brought-forward loss record was changed. {_WHERE_TO_CORRECT}")
+        return _answer(NOT_WRITTEN, f"The filing names a kind of return this does not know ({kind}), so no brought-forward loss record was "
+                                    f"changed. {_WHERE_TO_CORRECT}")
     if not (filing.get("id") and filing.get("client_id") and str(filing.get("financial_year") or "").strip()):
         return _answer(NOT_WRITTEN, "The filing does not say which client and year it is for, so no loss record was changed.")
     if not filing.get("computation_snapshot_id"):
@@ -369,6 +372,25 @@ def _after_a_refused_write(firm_id: str, loss_id: str, before: Mapping[str, Any]
     return NOT_WRITTEN, "this loss record could not be written with your access, so it was left as it was."
 
 
+def _more_than_the_return_it_updates(row: Mapping[str, Any], filing: Mapping[str, Any], fy: str, recorded: int, said: str) -> str:
+    """The sentence for an UPDATED return that sets off more of a loss than the year's earlier return did, joined to what is already said.
+
+    An updated return may not decrease the total tax liability the earlier return determined (the first proviso to s.139(8A), clause (b);
+    s.263(6)(c)(ii) of the 2025 Act), and setting off more of a loss lowers the income the tax is on. Whether the tax fell is the whole return's
+    question, which this does not hold, so it is SAID with the figure and nothing is refused: the return is filed. Said only where an earlier
+    return of the year is on record to compare with."""
+    if str(filing.get("return_type") or "").strip().lower() != "updated":
+        return said
+    earlier = [e["amount_paise"] for fid, e in entries_of(row).items()
+               if fid != str(filing.get("id")) and e["financial_year"] == fy and e["return_type"] in ("original", "revised")]
+    if not earlier or recorded <= max(earlier):
+        return said
+    more = (f"this updated return sets off {rupee_text(recorded - max(earlier))} more of this loss than the return it updates. An updated "
+            "return may not decrease the tax the earlier return determined (the first proviso to section 139(8A); section 263(6)(c)(ii) of "
+            "the Income-tax Act 2025), so check that the return's tax did not fall")
+    return f"{said}; {more}" if said else more
+
+
 def _write_one(firm_id: str, filing: Mapping[str, Any], row: Mapping[str, Any], used: int) -> dict:
     row = dict(row)       # what was READ: the in-memory store hands back its live row, and a later write must be compared to this
     loss_id = str(row["id"])
@@ -376,10 +398,11 @@ def _write_one(firm_id: str, filing: Mapping[str, Any], row: Mapping[str, Any], 
     try:
         columns = after_filing(row, str(filing["id"]), str(filing["financial_year"]).strip(), used,
                                str(filing.get("return_type") or "original"))
-    except Superseded:
+    except Superseded as held:
+        holder = entries_of(row).get(str(getattr(held, "by", "")), {}).get("return_type", "revised")
         return {**label, "state": NOT_WRITTEN, "used_paise": 0,
-                "message": f"a revised return for FY {str(filing['financial_year']).strip()} already holds this year's use of the loss, "
-                           "so this return's use was not recorded over it."}
+                "message": f"{'an updated' if holder == 'updated' else 'a revised'} return for FY {str(filing['financial_year']).strip()} "
+                           "already holds this year's use of the loss, so this return's use was not recorded over it."}
     recorded = columns["utilisations"].get(str(filing["id"]), {}).get("amount_paise", 0)
     label["used_paise"] = recorded
     capped = (f"this return set off {rupee_text(used)} but the record could still take only {rupee_text(recorded)} (other years' returns "
@@ -393,6 +416,7 @@ def _write_one(firm_id: str, filing: Mapping[str, Any], row: Mapping[str, Any], 
         label["replaced_by_hand_paise"] = by_hand
         capped = (f"the {rupee_text(by_hand)} recorded by hand for FY {fy} was replaced by what this return used"
                   + (f"; {capped}" if capped else ""))
+    capped = _more_than_the_return_it_updates(row, filing, fy, recorded, capped)
     if _already_what_it_should_be(row, columns):
         return {**label, "state": UNCHANGED, **({"message": capped} if capped else {})}
     if workspace.store_bf_loss_use(firm_id, loss_id, row, columns):
@@ -446,6 +470,24 @@ def _summary(results: list[dict], unknown: int, typed_in: int, typed_in_used: in
     return " ".join(parts)
 
 
+def _loss_year_note(answer: dict, filing: Mapping[str, Any], records: Mapping[str, Mapping[str, Any]]) -> dict:
+    """An UPDATED return for a year a loss on record arose in: said on the answer whatever its state, with `attention` so a screen shows it.
+
+    The updated return may reduce that loss (the sixth proviso to s.139(8A) allows one that reduces a loss returned in time), and if part of
+    a loss carried forward goes, an updated return "shall be furnished for each such subsequent previous year" (the seventh proviso;
+    s.263(6)(e) of the 2025 Act). The loss record's own amount is the CA's figure and is not changed here."""
+    if str(filing.get("return_type") or "").strip().lower() != "updated":
+        return answer
+    ay = assessment_year_for(str(filing.get("financial_year") or "").strip())
+    arose = [r for r in records.values() if ay and str(r.get("assessment_year") or "").strip() == ay]
+    if not arose:
+        return answer
+    note = (f"This updated return is for the year {len(arose)} loss record(s) on file arose in (assessment year {ay}). If it reduces the "
+            "loss, correct the loss record on the Tax Computation screen, and an updated return is due for each later year whose return set "
+            "off the part that goes (the seventh proviso to section 139(8A); section 263(6)(e) of the Income-tax Act 2025).")
+    return {**answer, "message": f"{answer['message']} {note}".strip(), "attention": True}
+
+
 def _write_back(current_user: Mapping[str, Any], filing: Mapping[str, Any]) -> dict:
     firm_id = current_user["firm_id"]
     client_id = str(filing.get("client_id") or "")
@@ -454,6 +496,11 @@ def _write_back(current_user: Mapping[str, Any], filing: Mapping[str, Any]) -> d
     records = {str(r["id"]): r for r in workspace.list_bf_losses(firm_id, client_id)} if client_id else {}
     if not records:
         return _answer(NO_LOSSES, "This client has no brought-forward loss on record.")
+    return _loss_year_note(_write_back_to(current_user, filing, records), filing, records)
+
+
+def _write_back_to(current_user: Mapping[str, Any], filing: Mapping[str, Any], records: Mapping[str, Mapping[str, Any]]) -> dict:
+    firm_id = current_user["firm_id"]
     refusal = _refusal_before_reading(filing)
     if refusal:
         return refusal

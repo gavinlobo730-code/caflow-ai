@@ -21,6 +21,15 @@ for (const state of ["unchanged", "no_losses"]) {
   });
 }
 
+for (const state of ["unchanged", "no_losses"]) {
+  test(`an answer the server marks for attention is shown whatever its state (${state}, POST-A-366)`, () => {
+    const marked = { brought_forward_losses: { state, message: "An updated return is due for each later year.", losses: [], attention: true } };
+    assert.equal(lossRecordNote(marked), "An updated return is due for each later year.");
+    const unmarked = { brought_forward_losses: { state, message: "x", losses: [], attention: "yes" } };
+    assert.equal(lossRecordNote(unmarked), null, "only a true attention flag shows a quiet state");
+  });
+}
+
 test("a blank sentence is not shown", () => {
   assert.equal(lossRecordNote(answer("written", "   ")), null);
 });

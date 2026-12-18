@@ -24,14 +24,18 @@ WHAT A COMPUTATION MAY USE is the loss less the uses of OTHER years: `remaining`
 
 A REVISED RETURN REPLACES THE ORIGINAL'S USE FOR THE SAME YEAR. The write is keyed by (filing, year) and removes the entries of that year that
 belong to other filings, because a revised return is the return for the year; adding its use to the original's would count one year's relief
-twice. Entries of OTHER years are never touched by a write. [S]: that a revised return (section 139(5)) stands in the place of the original for
-the year is how `domain/income_tax/return_type.py` already treats it (it "RE-DECLARES a year already declared"), and it is not read from the Act
-here (owner-list S21).
+twice. Entries of OTHER years are never touched by a write. READ 18-12-2026 (IST), POST-A-366, owner-list S21: a revised return is the return
+for the year corrected, furnished on discovering "any omission or any wrong statement therein" (Income-tax Act 1961 s.139(5); s.263(5) of the
+2025 Act). AN UPDATED RETURN REPLACES THE YEAR'S USE TOO: it is "an updated return of his income ... for the previous year" (s.139(8A);
+s.263(6)(a)), a whole return of the year's income, and the tax on it is worked out in full and credited with what the earlier return took
+(s.140B(2)), so its set-off of a loss is the year's and not an addition to the earlier return's. It stands over the year's original and revised
+returns, because the first proviso to s.139(8A) measures it against "the return furnished under sub-section (1) or sub-section (4) or
+sub-section (5)" (s.263(6)(c)(ii)).
 
 THE ORDER OF ACKNOWLEDGEMENT IS NOT THE ORDER OF THE RETURNS. A revised return can be acknowledged first and the original it replaced after (the
 original stays at ready-for-filing until somebody records it), and replacing by arrival order would let the superseded original overwrite the return
 that stands. Each entry therefore carries the kind of return that wrote it, an original never replaces a revised return's entry for the same year
-(`Superseded`), and a revised return replaces whatever the year holds.
+(`Superseded`), a revised return never replaces an updated return's, and an updated return replaces whatever the year holds.
 
 A YEAR'S USE CAN ALSO BE RECORDED BY HAND, AS AN ENTRY (POST-A-368). A return filed before this product, or one whose saved computation was never
 pinned, leaves no entry, and the old route that typed a use in carried no year, so it became baseline that no year is ever offered back. A hand
@@ -69,9 +73,13 @@ MANUAL = "manual"
 HAND_RECORDED = "hand-recorded"
 
 #: Which kind of return stands over which, for the same financial year. A higher kind replaces a lower one and a lower one never replaces a
-#: higher one. `updated` is absent on purpose: nothing writes an updated return's use (owner-list S21). A hand entry ranks below both, so a
-#: filing's write replaces it and it replaces nothing.
-_RANK = {MANUAL: -1, "original": 0, "revised": 1}
+#: higher one. An updated return stands over the original and the revised return it is measured against (the module docstring, POST-A-366). A
+#: hand entry ranks below every return, so a filing's write replaces it and it replaces nothing.
+_RANK = {MANUAL: -1, "original": 0, "revised": 1, "updated": 2}
+
+#: The kinds of return that keep an (empty) entry for the year when they set off nothing of a loss: the entry is what stops a lower return,
+#: acknowledged afterwards, from writing its use over the return that stands.
+_HOLDS_THE_YEAR_WHEN_EMPTY = frozenset({"revised", "updated"})
 
 
 class Superseded(ValueError):
@@ -219,7 +227,7 @@ def uses_view(row: Mapping[str, Any], filings: Optional[Mapping[str, Mapping[str
     for fid, e in entries_of(row).items():
         # An entry of no rupees is not a use, EXCEPT a revised return's: it is kept on purpose (it is what stops the original, acknowledged later,
         # from writing over it) and it holds its year against a hand entry, so a person has to be able to see it, and take it back.
-        if e["amount_paise"] <= 0 and e["return_type"] != "revised":
+        if e["amount_paise"] <= 0 and e["return_type"] not in _HOLDS_THE_YEAR_WHEN_EMPTY:
             continue
         by_hand = e["return_type"] == MANUAL
         filing = None if filings is None or by_hand else filings.get(fid)
@@ -264,10 +272,10 @@ def available_for_year_paise(row: Mapping[str, Any], financial_year: str) -> int
 def after_filing(row: Mapping[str, Any], filing_id: str, financial_year: str, used_paise: int, return_type: str = "original") -> dict:
     """The columns to store once the return `filing_id`, of kind `return_type`, for `financial_year`, has used `used_paise` of this loss.
 
-    - this filing's entry is set to `used_paise`. An ORIGINAL that used nothing has no entry. A REVISED return keeps an entry even when it used
-      nothing, because that entry is what stops the original, acknowledged later, from writing over it;
-    - every other filing's entry for the SAME year is removed, because the revised return replaces the original's use, EXCEPT that an
-      original never replaces a revised return's entry (`Superseded` is raised and nothing is computed);
+    - this filing's entry is set to `used_paise`. An ORIGINAL that used nothing has no entry. A REVISED or UPDATED return keeps an entry even
+      when it used nothing, because that entry is what stops a lower return, acknowledged later, from writing over it;
+    - every other filing's entry for the SAME year is removed, because a revised or updated return replaces the earlier use, EXCEPT that a
+      lower kind never replaces a higher one's entry (`Superseded` is raised and nothing is computed);
     - entries of other years are untouched;
     - the use is capped at what the computation could have offered, so an inflated figure in a stored snapshot cannot take more than was
       there, and the totals can never exceed the original (the caller compares the recorded entry with `used_paise` to say so);
@@ -287,7 +295,7 @@ def after_filing(row: Mapping[str, Any], filing_id: str, financial_year: str, us
     other_years = sum(e["amount_paise"] for e in entries.values())
     room = max(0, original - baseline - other_years)
     use = min(_paise(used_paise), room)
-    if use > 0 or kind == "revised":
+    if use > 0 or kind in _HOLDS_THE_YEAR_WHEN_EMPTY:
         entries[fid] = {"financial_year": fy, "amount_paise": use, "return_type": kind}
     utilized = baseline + sum(e["amount_paise"] for e in entries.values())
     return {
