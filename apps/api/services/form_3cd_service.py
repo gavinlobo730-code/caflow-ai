@@ -140,7 +140,46 @@ def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
     }
 
 
-def _clause_32(db, firm_id: str, client_id: str) -> tuple[Optional[object], str]:
+#: Form 3CD clause 32(a) columns (5) and (6), which nothing here holds: the losses and allowances not allowed on opting for section 115BAA,
+#: 115BAC, 115BAD or 115BAE, and the amount adjusted by withdrawal of additional depreciation on that option. Said on the clause, not left blank.
+CLAUSE_32_COLUMNS_NOT_HELD = (
+    "Columns (5) and (6) of clause 32(a) (the losses or allowances not allowed, and the amount as adjusted by withdrawal of additional "
+    "depreciation, on opting for taxation under section 115BAA, 115BAC, 115BAD or 115BAE) are not held here and are the CA's own entry.")
+
+
+def _clause_32_row(r: dict, financial_year: str) -> dict:
+    """One loss as clause 32(a) asks it (POST-A-367): the amount as returned (column 4), the amount as assessed with the order (column 7)
+    or a sentence that no assessment is recorded, and the loss carried into the reported year, read from the record's own entries.
+
+    THE POSITION AT THE START OF THE REPORTED YEAR is the loss as returned less the part recorded by hand with no year and less every
+    year's use before the reported one, so a later year's return does not change this year's report; `remaining_amount_paise`, the
+    position after the latest return on record, is kept beside it under its own name."""
+    from domain.income_tax.loss_utilisation import baseline_paise, entries_of, is_earlier_year
+    entries = entries_of(r)
+    earlier = sorted({e["financial_year"] for e in entries.values() if is_earlier_year(e["financial_year"], financial_year)})
+    used_before = sum(e["amount_paise"] for e in entries.values() if e["financial_year"] in earlier)
+    hand = baseline_paise(r)
+    original = int(r.get("original_amount_paise") or 0)
+    row: dict = {
+        "assessment_year": r.get("assessment_year"),
+        "nature_of_loss": r.get("loss_type"),
+        "amount_as_returned_paise": original,
+    }
+    if r.get("assessed_amount_paise") is not None:
+        row["amount_as_assessed_paise"] = int(r["assessed_amount_paise"])
+        row["assessment_order"] = r.get("assessment_order_reference")
+    else:
+        row["amount_as_assessed"] = "No assessment is recorded for this loss (record it under the loss on the Tax Computation screen)."
+    row["carried_into_the_year_paise"] = max(0, original - hand - used_before)
+    row["earlier_years_counted"] = ", ".join(f"FY {fy}" for fy in earlier) or "none on record"
+    if hand:
+        row["recorded_by_hand_with_no_year_paise"] = hand
+    row["remaining_after_the_latest_return_paise"] = r.get("remaining_amount_paise")
+    row["expiry_assessment_year"] = r.get("expiry_assessment_year")
+    return row
+
+
+def _clause_32(db, firm_id: str, client_id: str, financial_year: str) -> tuple[Optional[object], str]:
     from domain.income_tax.computation_workspace import list_bf_losses
     try:
         rows = list_bf_losses(firm_id, client_id)
@@ -152,21 +191,16 @@ def _clause_32(db, firm_id: str, client_id: str) -> tuple[Optional[object], str]
                     "client. §79 shareholding-change, §73 speculation loss "
                     "and §73A specified-business loss are not tracked here "
                     "and are the CA's own answer regardless.")
-    losses = [
-        {"loss_type": r.get("loss_type"),
-         "assessment_year": r.get("assessment_year"),
-         "original_amount_paise": r.get("original_amount_paise"),
-         "remaining_amount_paise": r.get("remaining_amount_paise"),
-         "expiry_assessment_year": r.get("expiry_assessment_year")}
-        for r in rows
-    ]
-    return losses, ("brought_forward_losses, one row per year and head — "
-                    "IT-10/domain/income_tax/loss_carry_forward.py's own "
-                    "expiry. The remaining figure is the position after the "
-                    "latest return recorded as filed here, which is not "
-                    "necessarily the position at the start of the year "
-                    "reported. §79, §73 and §73A are NOT tested "
-                    "here and are named regardless of whether any row exists.")
+    losses = [_clause_32_row(r, financial_year) for r in rows]
+    return losses, (
+        "brought_forward_losses, one row per year and head, laid out as clause 32(a) asks: the amount as returned (column 4) and the "
+        "amount as assessed with the order that assessed it (column 7), read with the ICAI Guidance Note on Tax Audit (Revised 2023), "
+        "para 62.1 (each loss quantified as per return and assessment orders read with appellate orders); a loss with no assessment "
+        "recorded says so and is never shown as allowed in full. The loss carried into the year is the amount as returned less the "
+        f"uses recorded for years before FY {financial_year} (and any part recorded by hand with no year); the remaining figure after "
+        f"the latest return on record is shown beside it. {CLAUSE_32_COLUMNS_NOT_HELD} Expiry is "
+        "domain/income_tax/loss_carry_forward.py's. §79, §73 and §73A are NOT tested here and are named regardless of whether any row "
+        "exists.")
 
 
 GAP_CHALLAN_RECORDED_MORE_THAN_ONCE = deposit_state.GAP_CHALLAN_RECORDED_MORE_THAN_ONCE
@@ -562,7 +596,7 @@ def build(db, firm_id: str, client_id: str, financial_year: str, *,
     derived["18"] = _clause_18(db, firm_id, client_id, financial_year)
     derived.update(_clause_22_and_26(db, firm_id, client_id, financial_year,
                                      bank_rate_bps))
-    derived["32"] = _clause_32(db, firm_id, client_id)
+    derived["32"] = _clause_32(db, firm_id, client_id, financial_year)
     derived["33"] = _clause_33(db, firm_id, client_id, financial_year)
     derived["34"] = _clause_34(db, firm_id, client_id, financial_year)
     derived["35"] = _clause_35(db, firm_id, client_id, financial_year)

@@ -318,6 +318,15 @@ class TakeBackRequest(BaseModel):
     reason: str = Field(..., max_length=2000)
 
 
+class AssessmentRequest(BaseModel):
+    """The loss as assessed and the order that assessed it (POST-A-367; Form 3CD clause 32(a) column (7)), or both empty to clear them.
+    The amount is a count of paise; the reason is required and kept with the change in the audit log. Whether the two go together is
+    the service's to say in words (`bf_loss_service.record_assessment`), not a generic 422."""
+    assessed_amount_paise: Optional[int] = Field(default=None, le=10**17)
+    assessment_order_reference: Optional[str] = Field(default=None, max_length=400)
+    reason: str = Field(..., max_length=2000)
+
+
 # ── Computation Snapshots ──────────────────────────────────────────────────────
 
 @router.post("/snapshots")
@@ -1226,6 +1235,23 @@ def record_year_use(
     try:
         return api_response(True, bf_loss_service.record_year_use(
             current_user, loss_id, req.financial_year, req.amount_paise, req.reason))
+    except bf_loss_service.UseRefused as exc:
+        raise HTTPException(exc.status, detail=exc.sentence) from None
+
+
+@router.post("/bf-losses/{loss_id}/assessment")
+def record_loss_assessment(
+    loss_id: str,
+    req: AssessmentRequest,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """Record the loss as assessed and the order that assessed it, or clear both (POST-A-367): what Form 3CD clause 32(a) column (7) asks.
+    The reason and what the record held are kept in the audit log before anything changes. It changes nothing a computation offers."""
+    _assert_bf_loss_scope(current_user, loss_id)
+    from services import bf_loss_service
+    try:
+        return api_response(True, bf_loss_service.record_assessment(
+            current_user, loss_id, req.assessed_amount_paise, req.assessment_order_reference, req.reason))
     except bf_loss_service.UseRefused as exc:
         raise HTTPException(exc.status, detail=exc.sentence) from None
 

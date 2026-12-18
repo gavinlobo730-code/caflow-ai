@@ -150,10 +150,14 @@ def _unrecorded_returns(current_user: Mapping[str, Any], client_id: str, financi
             if (not snapshot or str(snapshot.get("client_id") or "") != str(client_id)
                     or str(snapshot.get("financial_year") or "").strip() != fy):
                 continue
+            unnamed: dict[str, int] = {}
             for line in _lines_of(snapshot.get("computation_json")) or []:
                 loss_id = str(line.get("loss_id") or "")
                 row = rows.get(loss_id)
                 set_off = int(line.get("set_off_paise") or 0)
+                if not loss_id and set_off > 0:
+                    unnamed[str(line.get("loss_type") or "")] = unnamed.get(str(line.get("loss_type") or ""), 0) + set_off
+                    continue
                 if row is None or set_off <= 0 or holds_entry_for(row, str(filing.get("id")), fy, kind):
                     continue
                 by_hand = sum(e["amount_paise"] for e in entries_of(row).values() if e["return_type"] == MANUAL and e["financial_year"] == fy)
@@ -162,11 +166,40 @@ def _unrecorded_returns(current_user: Mapping[str, Any], client_id: str, financi
                     "acknowledgement_number": filing.get("acknowledgement_number"),
                     **({"recorded_by_hand_paise": by_hand} if by_hand else {}),
                 })
+            _add_unnamed(found, unnamed, rows, filing, fy, kind)
     except Exception as exc:                                          # noqa: BLE001
         capture_soft_failure(exc, operation="bf_loss_service._unrecorded_returns",
                              firm_id=current_user.get("firm_id"), client_id=client_id)
         return {}
     return found
+
+
+def _add_unnamed(found: dict[str, list[dict]], unnamed: Mapping[str, int], rows: Mapping[str, Mapping[str, Any]],
+                 filing: Mapping[str, Any], fy: str, kind: str) -> None:
+    """An earlier return whose saved computation set off a loss WITHOUT naming its record (saved before the ids, or a loss typed in): it
+    cannot be told whether it was this loss, so it is named on every loss of the same kind that could have been used that year and whose
+    record holds nothing for it, with the figure and the doubt (POST-A-367 item (3), the decision taken 18-12-2026: SAY it rather than
+    match by kind and move a figure). A loss whose year a person has recorded by hand is left alone: that person has answered it."""
+    for loss_type, set_off in unnamed.items():
+        for loss_id, row in rows.items():
+            if str(row.get("loss_type") or "") != loss_type or holds_entry_for(row, str(filing.get("id")), fy, kind):
+                continue
+            if not is_earlier_year(_fy_of_assessment_year(str(row.get("assessment_year") or "")), fy):
+                continue
+            if any(e["financial_year"] == fy for e in entries_of(row).values()):
+                continue
+            found.setdefault(loss_id, []).append({
+                "filing_id": str(filing.get("id")), "financial_year": fy, "set_off_paise": set_off,
+                "acknowledgement_number": filing.get("acknowledgement_number"), "names_no_record": True,
+            })
+
+
+def _fy_of_assessment_year(ay: str) -> str:
+    """The financial year an assessment year assesses ('2024-25' for AY '2025-26'), or '' for a label that is not one."""
+    if not (isinstance(ay, str) and len(ay) >= 4 and ay[:4].isascii() and ay[:4].isdigit()):
+        return ""
+    start = int(ay[:4]) - 1
+    return f"{start}-{str(start + 1)[-2:]}"
 
 
 def uses_by_loss(current_user: Mapping[str, Any], client_id: str, rows: list[dict]) -> dict[str, dict]:
@@ -185,6 +218,20 @@ def uses_by_loss(current_user: Mapping[str, Any], client_id: str, rows: list[dic
 
 
 def _unrecorded_sentence(items: list[dict]) -> str:
+    named = [i for i in items if not i.get("names_no_record")]
+    unnamed = [i for i in items if i.get("names_no_record")]
+    said = _named_sentence(named) if named else ""
+    if unnamed:
+        parts = "; ".join(
+            f"FY {i['financial_year']}" + (f" (acknowledgement {i['acknowledgement_number']})" if i.get("acknowledgement_number") else "")
+            + f", {rupee_text(i['set_off_paise'])}" for i in unnamed)
+        said = (f"{said} " if said else "") + (
+            f"A return recorded as filed set off a loss of this kind without naming its loss record: {parts}. Whether it was this loss "
+            "cannot be told, so the figure offered does not count it. If it was, record that year's use under the loss.")
+    return said
+
+
+def _named_sentence(items: list[dict]) -> str:
     parts = "; ".join(
         f"FY {item['financial_year']}"
         + (f" (acknowledgement {item['acknowledgement_number']})" if item.get("acknowledgement_number") else "")
@@ -628,6 +675,57 @@ def record_year_use(current_user: Mapping[str, Any], loss_id: str, financial_yea
     return {"state": WRITTEN, "loss_id": str(row["id"]), "financial_year": fy, "recorded_paise": recorded,
             "message": (f"FY {fy} is recorded as having used {rupee_text(recorded)} of this loss." if recorded
                         else f"The hand entry for FY {fy} was taken off this loss.")}
+
+
+#: The longest order reference kept (migration 856's check): a section, a number and a date, with room to spare.
+MAX_ORDER_REFERENCE_CHARS = 200
+
+
+def record_assessment(current_user: Mapping[str, Any], loss_id: str, assessed_amount_paise: Optional[int],
+                      order_reference: Optional[str], reason: str) -> dict:
+    """Record the loss as assessed and the order that assessed it, or clear both (POST-A-367; Form 3CD clause 32(a) column (7), "Amounts
+    as assessed (give reference to relevant order)").
+
+    An amount is kept only with the order it comes from, and an order only with its amount: column (7) quotes them together. An assessed
+    amount above the amount returned is kept (an appellate order can allow more than was returned), and the answer says so, because it is
+    worth a second look. This changes nothing the computation offers: what a year may set off is still the loss as returned less its uses,
+    and the answer says that too, so nobody reads an assessment as having moved the figure. The reason and what the record held go into
+    the audit log first."""
+    firm_id = current_user["firm_id"]
+    why = clean_reason(reason)
+    row = dict(_loss(firm_id, loss_id))     # what was READ: the in-memory store hands back its live row, and the write compares to this
+    ref = " ".join(str(order_reference or "").split())
+    if assessed_amount_paise is None and not ref:
+        amount, ref_or_none = None, None
+    elif assessed_amount_paise is None or not ref:
+        raise UseRefused("Record the amount as assessed together with the order that assessed it (Form 3CD clause 32(a), column 7: "
+                         "\"give reference to relevant order\"), or leave both empty to clear the assessment.")
+    elif assessed_amount_paise < 0:
+        raise UseRefused("An amount as assessed cannot be below nothing.")
+    elif len(ref) > MAX_ORDER_REFERENCE_CHARS:
+        raise UseRefused(f"The order reference is too long: keep it to {MAX_ORDER_REFERENCE_CHARS} characters.")
+    else:
+        amount, ref_or_none = int(assessed_amount_paise), ref
+    held = (row.get("assessed_amount_paise"), row.get("assessment_order_reference"))
+    if held == (amount, ref_or_none):
+        return {"state": UNCHANGED, "loss_id": str(row["id"]), "message": "The record already shows this assessment."}
+    _write_audit_or_refuse(firm_id=firm_id, row=row, change="assessment_recorded" if amount is not None else "assessment_cleared",
+                           reason=why, actor=current_user,
+                           requested={"assessed_amount_paise": amount, "assessment_order_reference": ref_or_none,
+                                      "held_assessed_amount_paise": held[0], "held_assessment_order_reference": held[1]})
+    if not workspace.store_bf_loss_assessment(firm_id, str(row["id"]), row, amount, ref_or_none):
+        now = workspace.get_bf_loss(firm_id, str(row["id"])) or {}
+        if (now.get("assessed_amount_paise"), now.get("assessment_order_reference")) != held:
+            raise UseRefused("The loss record's assessment changed while this was being saved, so it was left as it was. Reload the loss "
+                             "and try again.", 409)
+        raise UseRefused("This loss record could not be written with your access, so it was left as it was.", 403)
+    if amount is None:
+        return {"state": WRITTEN, "loss_id": str(row["id"]), "message": "The assessment was taken off this loss."}
+    returned = int(row.get("original_amount_paise") or 0)
+    more = (f" The amount as assessed is more than the {rupee_text(returned)} returned; check the order." if amount > returned else "")
+    return {"state": WRITTEN, "loss_id": str(row["id"]), "assessed_amount_paise": amount, "assessment_order_reference": ref_or_none,
+            "message": (f"The loss is recorded as assessed at {rupee_text(amount)} by {ref_or_none}.{more} What a year may set off is "
+                        "still the loss as returned less what earlier years used; change the loss itself if the assessment reduced it.")}
 
 
 def _outside_sentence(fy: str, exc: OutsideTheRecordsYears) -> str:
