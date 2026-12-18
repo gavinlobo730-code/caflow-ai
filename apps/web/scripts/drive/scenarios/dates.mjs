@@ -291,6 +291,9 @@ async function openSelfAssessmentChallan(env) {
   const { page, stub } = env;
   stub.route({ method: "POST", re: /api\/income-tax\/self-assessment$/, reply: () => ok({ id: "sa-1" }) });
   await page.goto(`${env.base}/income-tax/advance-tax/?client_id=${CLIENT_ID}`, { waitUntil: "networkidle" });
+  // The §140A challan is the tracker's third part since the instalments, the interest and the self-assessment tax were split
+  // into parts (POST-A-749's batch, 18-12-2026): it is drawn once its button is pressed.
+  await page.getByRole("button", { name: "Self-assessment tax", exact: true }).click();
   await page.getByPlaceholder("7 digits").fill("0510001");
   await page.getByPlaceholder("e.g. 00123").fill("00045");
   await page.locator("label:has-text('Tax (₹)') input").first().fill("125000");
@@ -4662,7 +4665,10 @@ export const scenarios = [
         await page.locator(f.dateBox).waitFor({ state: "detached", timeout: 4000 }).catch(() => { throw new Error(`${f.name}: the form stayed open after the record was saved`); });
         await stub.quiet();
         assert.equal(stub.writesTo(f.write).length, 1, `${f.name}: expected one request`);
-        await page.getByText(f.listShows).first().waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${f.name}: the saved record (${f.listShows}) is not in the list`); });
+        // VISIBLE text only (POST-A-749): the page's print-only header (`PrintHeader`, the first thing in <main> since the top bar of
+        // 10-12-2026) carries the client's name, and the stand-in client and company share one name, so `.first()` alone found the
+        // hidden header and waited for it to show.
+        await page.getByText(f.listShows).filter({ visible: true }).first().waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${f.name}: the saved record (${f.listShows}) is not in the list`); });
         await page.getByRole("button", { name: f.add, exact: true }).click();
         assert.equal(await page.getByLabel(f.typedLabel, { exact: true }).inputValue(), "", `${f.name}: ${f.typedLabel} of the last record was still in the form`);
         assert.equal(await page.locator(f.dateBox).inputValue(), "", `${f.name}: the date of the last record was still in the form`);
