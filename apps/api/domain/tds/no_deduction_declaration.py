@@ -1,0 +1,152 @@
+"""The no-deduction declarations a payer receives: Forms 15G and 15H, and Form No. 121 (POST-A-724; POST-A-726 point (1)).
+
+WHAT THE LAW SAYS (read 18-12-2026 IST in the stored texts)
+    * Up to tax year 2025-26, the 1961 Act s.197A with rule 29C of the 1962 Rules: Form 15G for a declaration under s.197A(1)
+      or (1A), Form 15H for one under s.197A(1C) by a resident individual of sixty or more (29C(1)). The payer allots each
+      declaration received in a quarter a unique identification number (29C(3)), reports it with that number in the quarter's
+      TDS statement whether or not tax was deducted (29C(4) and (5)), and keeps it for seven years (29C(6)); it delivers a copy
+      to the Commissioner "on or before the seventh day of the month next following the month in which the declaration is
+      furnished to him" (s.197A(2)). Sub-section (1B) says the section does not apply where the income of that nature "exceeds
+      the maximum amount which is not chargeable to income-tax"; it reaches sub-sections (1) and (1A), not (1C).
+    * From tax year 2026-27, the 2025 Act s.393(6) with rule 211 of the 2026 Rules: one form, Form No. 121 (211(1)), the same
+      number each quarter (211(3)), the same reporting regardless of deduction (211(4)), the same seven years (211(5)), and the
+      copy "on or before the seventh day of the month following the month in which the declaration is furnished" (s.393(7)).
+      The Note to s.393(6) excludes the declaration where the aggregate of the income of that nature "exceeds the maximum
+      amount not chargeable to tax", for everyone except a resident individual of sixty or more.
+    * The number's format is the Director General of Income-tax (Systems)'s (29C(7); 211(3)) and is not held here, so the
+      payer records it and nothing is generated.
+
+POINT (1) OF POST-A-726: WHICH LIMIT
+    The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads "the maximum amount not chargeable" as the basic
+    exemption limit. No source says which regime's, so the CA records the regime the declarant follows and nothing is assumed:
+    with no regime recorded the register says the test cannot be applied; with one recorded it compares the declared income of
+    that kind with that regime's limit for the year, from the verified rate registry, and says so for a year it does not hold.
+    The limit compared is the one for an individual under sixty (the slab with no tax); an individual of sixty or more is
+    outside the test in both Acts.
+
+Every amount is integer paise.
+"""
+from __future__ import annotations
+
+import calendar
+from dataclasses import dataclass
+from datetime import date
+from typing import Optional
+
+from domain.income_tax import statutory_rates
+from domain.money_sentence import rupee_whole_text
+
+#: The first tax year the 2025 Act's Form No. 121 governs.
+FORM_121_FROM_FY = "2026-27"
+
+FORMS = ("15G", "15H", "121")
+MANNERS = ("paper", "electronic")
+REGIMES = ("old", "new")
+
+NUMBER_FORMAT_NOT_HELD = (
+    "The identification number is the one the payer allots under rule 29C(3) (rule 211(3) from tax year 2026-27), in the "
+    "format the Director General of Income-tax (Systems) specifies. That format is not held here, so the number is recorded "
+    "as allotted and is not made up.")
+REPORTING = (
+    "Each declaration received in a quarter is reported, with its number, in that quarter's TDS statement whether or not tax "
+    "was deducted (rule 29C(4) and (5); rule 211(4) from tax year 2026-27), and is kept for seven years from the end of the "
+    "year it was received in (rule 29C(6); rule 211(5)). The statement itself is prepared on the Returns tab and filed on the "
+    "portal.")
+
+
+def _fy_start_year(fy: str) -> int:
+    return int(str(fy)[:4])
+
+
+def is_2025_act_year(fy: str) -> bool:
+    return str(fy) >= FORM_121_FROM_FY
+
+
+def forms_for_year(fy: str) -> tuple[str, ...]:
+    """The forms a declaration for this tax year is made in."""
+    return ("121",) if is_2025_act_year(fy) else ("15G", "15H")
+
+
+def form_problem(form: str, fy: str, aged_sixty_or_more: Optional[bool]) -> Optional[str]:
+    """Why this form cannot be right for this year and declarant, or None."""
+    if form not in FORMS:
+        return f"The form is one of {', '.join(FORMS)}."
+    if is_2025_act_year(fy) and form != "121":
+        return (f"From tax year 2026-27 the declaration is made in Form No. 121 (rule 211(1) of the 2026 Rules); Form {form} "
+                "is the 1962 Rules' form for a year before it.")
+    if not is_2025_act_year(fy) and form == "121":
+        return ("Form No. 121 is the 2026 Rules' form, from tax year 2026-27. For an earlier year the declaration is Form 15G, "
+                "or Form 15H for a resident individual of sixty or more (rule 29C(1)).")
+    if form == "15H" and aged_sixty_or_more is False:
+        return "Form 15H is for a resident individual of sixty or more (s.197A(1C)); this declarant is recorded as under sixty."
+    if form == "15G" and aged_sixty_or_more is True:
+        return ("A resident individual of sixty or more declares in Form 15H (s.197A(1C) with rule 29C(1)); Form 15G is the "
+                "declaration under s.197A(1) or (1A).")
+    return None
+
+
+def quarter_of(received_on: date) -> str:
+    """The financial-year quarter a declaration was received in, whose statement reports it."""
+    return {4: "Q1", 5: "Q1", 6: "Q1", 7: "Q2", 8: "Q2", 9: "Q2", 10: "Q3", 11: "Q3", 12: "Q3", 1: "Q4", 2: "Q4",
+            3: "Q4"}[received_on.month]
+
+
+def fy_of(on: date) -> str:
+    start = on.year if on.month >= 4 else on.year - 1
+    return f"{start}-{str(start + 1)[2:]}"
+
+
+def copy_due_on(received_on: date) -> date:
+    """The seventh day of the month after the month the declaration was furnished (s.197A(2); s.393(7))."""
+    year, month = (received_on.year + 1, 1) if received_on.month == 12 else (received_on.year, received_on.month + 1)
+    return date(year, month, min(7, calendar.monthrange(year, month)[1]))
+
+
+@dataclass(frozen=True)
+class ExemptionReading:
+    applies: Optional[bool]
+    limit_paise: Optional[int]
+    sentence: str
+
+
+def _limit_for(fy: str, regime: str) -> Optional[int]:
+    rates = statutory_rates.RATES_BY_FY.get(fy)
+    if rates is None:
+        return None
+    slabs = rates.new_regime_slabs if regime == "new" else rates.old_regime_slabs_general
+    first = slabs[0]
+    return first.upto_paise if first.rate_percent == 0 else None
+
+
+def exemption_reading(*, fy: str, regime: Optional[str], aged_sixty_or_more: Optional[bool],
+                      declared_amount_paise: Optional[int]) -> ExemptionReading:
+    """Whether the declaration's limit test is met, on the regime the CA recorded, or why it cannot be said."""
+    law = "the Note to s.393(6)" if is_2025_act_year(fy) else "s.197A(1B)"
+    if aged_sixty_or_more is True:
+        return ExemptionReading(None, None, (
+            f"A resident individual of sixty or more is outside the limit test in {law}, so the declaration is not measured "
+            "against an exemption limit."))
+    if regime not in REGIMES:
+        return ExemptionReading(None, None, (
+            f"{law[0].upper() + law[1:]} excludes a declaration where the income of that kind exceeds the maximum amount not "
+            "chargeable to tax. The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads that as the basic exemption "
+            "limit, and no source says which regime's: record the regime this declarant follows to have the test applied."))
+    limit = _limit_for(fy, regime)
+    if limit is None:
+        return ExemptionReading(None, None, (
+            f"No {regime}-regime exemption limit is held for tax year {fy}, so the test in {law} is not applied here; check the "
+            "declared income against that year's limit."))
+    if declared_amount_paise is None:
+        return ExemptionReading(None, limit, (
+            f"The {regime}-regime basic exemption limit for tax year {fy} is {rupee_whole_text(limit)}; record the income of "
+            f"this kind the declarant expects in the year to have the test in {law} applied."))
+    gap = statutory_rates.fy_rate_gap(fy)
+    tail = f" {gap}" if gap else ""
+    if declared_amount_paise > limit:
+        return ExemptionReading(False, limit, (
+            f"The income of this kind declared, {rupee_whole_text(declared_amount_paise)}, is above the {regime}-regime basic "
+            f"exemption limit for tax year {fy}, {rupee_whole_text(limit)}, so under {law} the declaration does not apply and "
+            "tax is deducted as usual." + tail))
+    return ExemptionReading(True, limit, (
+        f"The income of this kind declared, {rupee_whole_text(declared_amount_paise)}, is within the {regime}-regime basic "
+        f"exemption limit for tax year {fy}, {rupee_whole_text(limit)} (the regime as recorded by the CA)." + tail))

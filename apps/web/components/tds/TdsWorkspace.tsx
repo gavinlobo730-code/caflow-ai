@@ -32,6 +32,7 @@ import { StatementPack } from "@/components/tds/StatementPack";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import DeclarationsTab from "@/components/tds/DeclarationsTab";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -94,7 +95,7 @@ function rupees(paise: number) {
   return formatPaise(paise);
 }
 
-type TDSTab = "dashboard" | "deductions" | "challans" | "returns" | "form26as" | "certificates" | "lower_deduction";
+type TDSTab = "dashboard" | "deductions" | "challans" | "returns" | "form26as" | "certificates" | "lower_deduction" | "declarations";
 
 /** One thing the challan mapping could not settle — domain/tds/challan_mapping.py.
  *  `message` is the server's own wording and is rendered as it arrives; the
@@ -1407,6 +1408,8 @@ const TABS: { id: TDSTab; label: string }[] = [
   // from. This one holds §197 certificates the client RECEIVES from its
   // vendors, which lower what the client withholds.
   { id: "lower_deduction", label: "§197 Certificates" },
+  // The declarations a payee gives the client so that no tax is deducted (Forms 15G and 15H, Form No. 121 from 2026-27).
+  { id: "declarations", label: "15G / 15H / 121" },
 ];
 
 export default function TDSWorkspacePage({ embedded = false }: { embedded?: boolean } = {}) {
@@ -1448,6 +1451,7 @@ export default function TDSWorkspacePage({ embedded = false }: { embedded?: bool
         {tab === "form26as" && <Form26ASTab clientId={clientId} />}
         {tab === "certificates" && <CertificatesTab clientId={clientId} />}
         {tab === "lower_deduction" && <LowerDeductionTab clientId={clientId} />}
+        {tab === "declarations" && <DeclarationsTab clientId={clientId} apiFetch={apiFetch} />}
       </div>
     </div>
   );
@@ -1708,3 +1712,4 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
     </div>
   );
 }
+
