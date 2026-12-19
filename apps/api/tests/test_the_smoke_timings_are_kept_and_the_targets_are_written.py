@@ -1,7 +1,7 @@
 """The smoke run keeps its timings, a month of them makes a table, and the targets are written down (ops-12).
 
 THE GAP
-    `scripts/smoke_api.py` budgets are tripwires (20 s for the P&L). They fail a run that is badly wrong and are blind
+    `scripts/smoke_api.py` budgets are tripwires (20 s for the P&L when this was written). They fail a run that is badly wrong and are blind
     to a slow drift: the P&L can go from 1.5 s to 6 s over a month and never come near them. Nothing kept a run's
     response times, so "the reports feel slower lately" had no number behind it, and nothing said what "fast enough"
     was. `render.yaml`'s header holds the only readings, taken by hand once.
@@ -225,9 +225,18 @@ def test_a_cold_start_is_flagged_but_never_judged(monkeypatch, tmp_path):
 
 # ═══ 2. a target is not a gate ════════════════════════════════════════════════
 
+def _between_target_and_budget(path: str) -> float:
+    """Each endpoint answers halfway between its own target and its own budget. Since the budgets were tightened on
+    19-12-2026 (POST-A-025) one figure no longer sits between every target and every budget: `health` is 1 s and 2 s."""
+    for c in smoke_api.checks("c", "2026-04-01", "2027-03-31"):
+        if path == c.path.split("?")[0]:
+            return (c.target_s + c.budget_s) / 2
+    return 0.1
+
+
 def test_a_target_never_changes_an_exit_status(monkeypatch, tmp_path, capsys):
-    """Every endpoint is over its target (4 s) and under its budget: the run is green and SAYS it was over."""
-    code, path = _run(monkeypatch, tmp_path, step=lambda p: 4.0)
+    """Every endpoint is over its target and under its budget: the run is green and SAYS it was over."""
+    code, path = _run(monkeypatch, tmp_path, step=_between_target_and_budget)
     out = capsys.readouterr().out
     assert code == 0, out
     data = _load(path)

@@ -120,23 +120,25 @@ def checks(client_id: str, start: str, end: str) -> list[Check]:
     Ordered roughly by how early a page needs them, so the output reads like a
     page load. Budgets reflect what these SHOULD cost, not what they currently
     do: /api/accounting/cash-flow was measured at 53-57s in production, so at 20
-    it fails loudly rather than being quietly accepted."""
+    it fails loudly rather than being quietly accepted. Six were tightened on
+    19-12-2026 from the 30-day table, by docs/operations/service-levels.md §5;
+    cash flow was over its target, so its budget stays at 20 (POST-A-025)."""
     q = f"?client_id={client_id}"
     period = f"{q}&start_date={start}&end_date={end}"
     return [
-        Check("health",                "/health",                                    5,
+        Check("health",                "/health",                                    2,
               target_s=1),
-        Check("identity/permissions",  "/api/identity/permissions",                  8,
+        Check("identity/permissions",  "/api/identity/permissions",                  4,
               mfa_guarded=True, target_s=2),
-        Check("clients/obligations",   f"/api/compliance/obligations{q}",           15,
+        Check("clients/obligations",   f"/api/compliance/obligations{q}",            6,
               target_s=3),
-        Check("accounting/profit-loss", f"/api/accounting/profit-loss{period}",      20,
+        Check("accounting/profit-loss", f"/api/accounting/profit-loss{period}",       6,
               target_s=3),
         Check("accounting/cash-flow",  f"/api/accounting/cash-flow{period}",        20,
               target_s=3),
-        Check("accounting/trial-balance", f"/api/accounting/trial-balance{q}&as_of_date={end}", 20,
+        Check("accounting/trial-balance", f"/api/accounting/trial-balance{q}&as_of_date={end}", 6,
               target_s=3),
-        Check("currencies/policy",     f"/api/currencies/policy{q}",                 8,
+        Check("currencies/policy",     f"/api/currencies/policy{q}",                 4,
               target_s=2),
     ]
 
