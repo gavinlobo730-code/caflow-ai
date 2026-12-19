@@ -1,0 +1,118 @@
+FORM GST ITC-04 (details of goods or capital goods sent to job worker and received back) as CBIC's tax information site serves it on its Forms page (GST, then Forms), downloaded by the owner on 19-12-2026 (file FORM_GST_ITC-04.pdf, 3 pages): the form as substituted by Notification 39/2018-Central Tax of 04-09-2018, its only footnote. Table 4 is goods sent for job work; Table 5 is goods received back or sent out from the job worker's place of business, printed as an unlettered first part (received back from the job worker to whom the goods were sent), then (A) (received back from a job worker other than the one they were sent to) and (B) (sent to a job worker and then supplied from the job worker's premises), while instruction 3 names 'Table (A), Table (B) and Table (C)', so the lettering in this copy is ambiguous. The box still reads 'Period: Quarter', although Notification 35/2021-Central Tax (held beside it) changed rule 45(3) from a quarter to a 'specified period' (six months above Rs 5 crore turnover, a year otherwise) without amending the form; whether a later notification amended the form is not known from this copy. Text extracted with pdftotext -layout.
+
+                                                                  1
+                                                                      [FORM GST ITC-04
+                                                                     [See rule 45(3)]
+                                               Details of goods/capital goods sent to job worker and received back
+
+1.   GSTIN -
+2.   (a) Legal name -
+     (b) Trade name, if any –
+3.   Period:             Quarter -                          Year -
+
+
+4.   Details of inputs/capital goods sent for job work (includes inputs/capital goods directly sent to place of business /premises of job worker)
+
+GSTIN / State in   Challan No.     Challan date Description of            UQC           Quantity       Taxable       Type of goods              Rate of tax (%)
+case of                                         goods                                                   value        (Inputs/capital
+unregistered job                                                                                                     goods)            Central State/ Integrated   Cess
+worker                                                                                                                                  tax    UT tax     tax
+
+
+
+
+       1                 2              3                  4                 5             6               7                 8           9       10        11      12
+
+
+
+5.   Details of inputs/capital goods received back from job worker or sent out from business place of job work
+
+Details of   Challan   Date of   Description    UQC    Quantity   Original   Original    Nature    Losses & wastes
+inputs/      No.       challan   of goods                         challan    challan     of job
+capital      issued    issued                                     No.        date        work
+             by job    by job                                     under      under       done
+
+
+
+
+                                                                                 1
+goods          worker     worker                                           which       which       by job   UQC      Quantity
+received       under      under                                            goods       goods       worker
+back from      which      which                                            have        have
+job worker     goods      goods                                            been        been
+               have       have                                             sent for    sent for
+to whom
+               been       been                                             job         job
+such goods     received   received                                         work        work
+were sent      back       back
+for job
+work; and
+losses and
+wastes:
+GSTIN /
+State of job
+worker if
+unregistered
+1              2*         3*          4             5       6              7*          8*          9        10       11
+
+
+         (A) Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and
+             losses and wastes:
+GSTIN /         Challan No.      Date of            Description of    UQC                   Quantity        Original         Original        Nature of job   Losses & wastes
+State of job    issued by job    challan issued     goods                                                   challan No.      challan date    work done by
+worker if       worker under     by job worker                                                              under which      under which     job worker
+unregistered    which goods      under which                                                                goods have       goods have
+                have been        goods have                                                                 been sent for    been sent for                   UQC     Quantity
+                received back    been received                                                              job work         job work
+                                 back
+
+1               2*               3*                 4                 5                     6               7*               8*              9               10      11
+
+         (B) Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes:
+GSTIN /         Invoice No.     Invoice date      Description        UQC              Quantity         Original       Original       Nature of     Losses & wastes
+State of job     in case        in case           of goods                                             challan no.    challan date   job work
+worker if        supplied       supplied                                                               under which    under which    done by job
+
+
+
+
+                                                                                         2
+    unregistered      from premises from premises                                          goods    have goods    have worker        UQC    Quantity
+                      of job worker of job worker                                          been sent for been sent for
+                      issued by the issued by the                                          job work      job work
+                      Principal     Principal
+
+    1                 2             3               4           5            6             7*           8*             9             10     11
+
+
+
+
+   Instructions:
+
+                   1. Multiple entry f items for single challan may be filled.
+                   2. Columns (2) & (3) in Table (A) and Table (B) are mandatory in cases where fresh challan are required to be issued by the job worker. Otherwise,
+                      columns (2) & (3) in Table (A) and Table (B) are optional.
+                   3. Columns (7) & (8) in Table (A), Table (B) and Table (C) may not be filled where one-to-one correspondence between goods sent for job work and
+                      goods received back after job work is not possible.
+
+
+
+     6.    Verification
+
+   I hereby solemnly affirm and declare that the information given hereinabove is true and correct to the best of my knowledge and belief and nothing has been concealed
+   therefrom.
+
+
+
+                                                                                      Signature
+   Place                                                                               Name of Authorised Signatory ………
+
+   Date                                                                                Designation /Status…………………
+
+1. Substituted vide Notification No. 39/2018-CT dated 04.09.2018.
+
+
+
+
+                                                                                 3
+
