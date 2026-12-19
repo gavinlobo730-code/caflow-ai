@@ -8,9 +8,9 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (after Claude's own fetch and the owner's CBIC batch, both 19-12-2026):** 37 documents or sets to fetch from websites; 15 files of your own;
+**What it comes to (after Claude's own fetch, the owner's CBIC batch and the first part of the Income Tax batch, all 19-12-2026):** 34 documents or sets to fetch from websites; 15 files of your own;
 5 that are an enquiry, a login, a test or a contract rather than a download; 2 I still try myself first; 2 Account Aggregator
-lines that wait while that route is closed; 5 rows that repeat another download; and 6 that need no document (I move them out).
+lines that wait while that route is closed; 4 rows that repeat another download; and 6 that need no document (I move them out).
 What I fetched myself is listed in its own section near the end and needs nothing from you.
 
 How to send them fastest: save every file into one Google Drive folder and tell me its name. I can read the whole folder at
@@ -125,20 +125,16 @@ Left here, and decided to wait until a client actually imports goods:
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
 
-## Income Tax Department: incometaxindia.gov.in (10)
+## Income Tax Department: incometaxindia.gov.in (6)
 
-The site you used today (Acts, Communications, International Taxation).
+The site you used today (Acts, Communications, International Taxation). **Part done 19-12-2026 (IST)**: the e-verification notification 2/2024, Notification 31/2023 and the cost inflation index chain back to 2022-23 are stored; the Department publishes no instruction booklet for the AY 2026-27 returns and no e-verification notification for the 2025 Act yet, so those four rows are gone and their items are Claude's again.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Same notification as the line above (the 30-day e-verification rule), plus the 2025 Act's new return forms when published | POST-A-068 |
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
-|  | The Director General's notification on e-verification of returns under the 2025 Act (it replaces Notification 5/2022): Communications > Notifications, 2026 | POST-B-120 |
 |  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA | POST-C-119 |
-|  | The Department's instruction booklets for ITR-3, ITR-5 and ITR-6, AY 2026-27 (the validation rules and schemas are fetched from the e-filing portal) | POST-A-657; POST-A-343 |
 |  | Four TDS texts the readings of 15-12-2026 found missing: the field lists of Form 141 and Form 143, the challan minor heads and the PAN structure (the item names each) | POST-A-727 |
-|  | CBDT Notification 31/2023 of 24-05-2023 (the Rs 25 lakh leave-encashment limit) | POST-A-743 (15) |
-|  | CBDT Notification 44/2017 (the base cost inflation index) and each yearly one for FY 2018-19 to 2024-25 | POST-A-743 (18) |
+|  | The cost inflation index notifications for FY 2018-19 to 2021-22 (44/2017 and the ones for 2022-23, 2023-24 and 2024-25 were fetched on 19-12-2026). Next: S.O. 2336(E) of 15-06-2021, under Notifications with 370142 in the Number box | POST-A-743 (18) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
 |  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
 
