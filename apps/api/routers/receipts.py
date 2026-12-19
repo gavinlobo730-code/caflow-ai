@@ -191,6 +191,42 @@ def list_receipts(
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
+@router.get("/exchange-differences")
+def list_exchange_differences(
+    client_id: str = Query(..., description="CA client ID — required"),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """The realised exchange difference of each of a client's foreign-currency receipts, by receipt (POST-A-752).
+
+    A foreign-currency receipt relieves each invoice at the invoice's own booked rate, and the gap from the rate the money came in at
+    goes to the foreign exchange account, written with the receipt in one transaction (`settle_receipt_atomic`, migration 781) as an
+    `fx_adjustments` row (kind realized, document type receipt, a gain positive). So the receipt's Allocated plus Unallocated is not its
+    Amount, and the Receipts tab shows this figure beside them. The browser reads no FX record table (POST-A-299), so the figure is
+    served here, under the caller's own client scope. A foreign receipt with no row had no difference: the function writes none for a
+    nil. Mock mode records no FX row at all, so it answers with none."""
+    assert_client_access(current_user, client_id)
+    try:
+        if _USE_MOCK:
+            return api_response(True, {"differences": []})
+        from core.supabase_client import get_supabase
+        from core.db_paging import fetch_all
+        db = get_supabase()
+        rows = fetch_all(lambda: db.table("fx_adjustments").select("id, document_id, base_delta_paise")
+                         .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
+                         .eq("document_type", "receipt").eq("kind", "realized"))
+        by_receipt: dict[str, int] = {}
+        for r in rows:
+            if r.get("document_id"):
+                by_receipt[r["document_id"]] = by_receipt.get(r["document_id"], 0) + int(r.get("base_delta_paise") or 0)
+        return api_response(True, {"differences": [{"receipt_id": k, "base_delta_paise": v} for k, v in by_receipt.items()]})
+    except HTTPException:
+        raise
+    except Exception as e:
+        log_door_failure(_logger, e, "list_exchange_differences")
+        raise HTTPException(status_code=document_failure_status(e),
+                            detail=document_failure_detail(e, action="read the receipts' exchange differences")) from e
+
+
 @router.post("/")
 def create_receipt(
     data: ReceiptIn,
