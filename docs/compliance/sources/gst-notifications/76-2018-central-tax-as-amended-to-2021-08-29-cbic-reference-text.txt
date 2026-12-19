@@ -1,0 +1,254 @@
+CBIC's reference text of Notification No. 76/2018-Central Tax as amended up to 29-08-2021 (by 32/2020, 52/2020, 57/2020, 09/2021, 19/2021 and 33/2021). CBIC marks it 'prepared only for the purpose of ease of reference'; the notifications themselves are the law and are stored beside it. Downloaded by the owner from the 'Text of Amended Notification (As on Date)' column of CBIC's amendment history and sent on 19-12-2026 (IST); extracted with pdftotext -layout.
+
+                This document has been prepared only for the purpose of ease of reference.
+
+
+         Notification No. 76/2018 – Central Tax dated 31st December, 2018
+
+                                (as amended up to 29.08.2021)
+
+    In exercise of the powers conferred by section 128 of the Central Goods and Services Tax Act,
+    2017 (12 of 2017) (hereafter in this notification referred to as the said Act), the Central
+    Government, on the recommendations of the Council , and in supersession of the notification
+    of the Government of India in the Ministry of Finance, Department of Revenue No. 28/2017
+    – Central Tax, dated the 1st September, 2017 published in the Gazette of India, Extraordinary,
+    Part II, Section 3, Sub-section (i) vide number G.S.R. 1126 (E), dated the 1st September, 2017,
+    notification of the Government of India in the Ministry of Finance, Department of Revenue
+    No. 50/2017 – Central Tax, dated the 24th October, 2017, published in the Gazette of India,
+    Extraordinary, Part II, Section 3, Sub-section (i) vide number G.S.R. 1326 (E), dated the 24th
+    October, 2017 and notification of the Government of India in the Ministry of Finance
+    (Department of Revenue) No. 64/2017– Central Tax, dated the 15th November, 2017,
+    published in the Gazette of India, Extraordinary, Part II, Section 3, Sub-section (i) vide number
+    G.S.R.1420(E), dated the 15th November, 2017, except as respects things done or omitted to
+    be done before such supersession, hereby waives the amount of late fee payable by any
+    registered person for failure to furnish the return in FORM GSTR-3B for the month of July,
+    2017 onwards by the due date under section 47 of the said Act, which is in excess of an amount
+    of twenty-five rupees for every day during which such failure continues:
+
+          Provided that where the total amount of central tax payable in the said return is nil, the
+    amount of late fee payable by such registered person for failure to furnish the said return for
+    the month of July, 2017 onwards by the due date under section 47 of the said Act shall stand
+    waived to the extent which is in excess of an amount of ten rupees for every day during which
+    such failure continues:
+
+
+ Provided further that the amount of late fee payable under section 47 of the said Act shall stand
+waived for the registered persons who failed to furnish the return in FORM GSTR-3B for the
+months of July, 2017 to September, 2018 by the due date but furnishes the said return between
+the period from 22nd December, 2018 to 31st March, 2019.
+
+1
+ [Provided also that the amount of late fee payable under section 47 shall stand waived for the tax
+period as specified in column (3) of the Table given below, for the class of registered persons
+mentioned in the corresponding entry in column (2) of the said Table, who fail to furnish the returns
+in FORM GSTR-3B by the due date, but furnishes the said return according to the condition
+mentioned in the corresponding entry in column (4) of the said Table, namely:--]
+
+                                                   2
+                                                       [Table
+    S. No.      Class of registered persons              Tax period              Condition
+      (1)                     (2)                               (3)                  (4)
+       This document has been prepared only for the purpose of ease of reference.
+
+
+1.   Taxpayers having an aggregate February, 2020, If return in          FORM
+     turnover of more than rupees 5 March, 2020 and
+                                                    GSTR-3B is furnished on
+     crores in the preceding financial
+     year                              April, 2020  or before the 24th day of
+                                                                June, 2020
+
+2.   Taxpayers having an aggregate February, 2020               If   return   in    FORM
+     turnover of up to rupees 5 crores in                       GSTR-3B is furnished on
+     the preceding financial year, whose                        or before the 30th day of
+     principal place of business is in the                      June, 2020
+     States of Chhattisgarh, Madhya
+                                             March, 2020        If   return   in    FORM
+     Pradesh,    Gujarat,   Maharashtra,
+                                                                GSTR-3B is furnished on
+     Karnataka, Goa, Kerala, Tamil
+                                                                or before the 3rd day of
+     Nadu,      Telangana   or    Andhra
+                                                                July, 2020
+     Pradesh or the Union territories of
+     Daman and Diu and Dadra and April, 2020                    If   return   in    FORM
+     Nagar Haveli, Puducherry,                                  GSTR-3B is furnished on
+     Andaman and Nicobar Islands and                            or before the 6th day of
+     Lakshadweep                                                July, 2020
+
+                                             May, 2020          If   return   in    FORM
+                                                                GSTR-3B is furnished on
+                                                                or before the 12th day of
+                                                                September, 2020
+
+                                             June, 2020         If   return   in    FORM
+                                                                GSTR-3B is furnished on
+                                                                or before the 23rd day of
+                                                                September, 2020
+
+                                             July, 2020         If   return   in    FORM
+                                                                GSTR-3B is furnished on
+                                                                or before the 27th day of
+                                                                September, 2020
+              This document has been prepared only for the purpose of ease of reference.
+
+
+3.         Taxpayers having an aggregate February, 2020                If   return   in    FORM
+           turnover of up to rupees 5 crores in                        GSTR-3B is furnished on
+           the preceding financial year, whose                         or before the 30th day of
+           principal place of business is in the                       June, 2020
+           States    of    Himachal    Pradesh,
+                                                   March, 2020         If   return   in    FORM
+           Punjab, Uttarakhand, Haryana,
+                                                                       GSTR-3B is furnished on
+           Rajasthan, Uttar Pradesh, Bihar,
+                                                                       or before the 5th day of
+           Sikkim,        Arunachal    Pradesh,
+                                                                       July, 2020.
+           Nagaland,      Manipur,    Mizoram,
+           Tripura, Meghalaya, Assam, West April, 2020                 If   return   in    FORM
+           Bengal, Jharkhand or Odisha or the                          GSTR-3B is furnished on
+           Union territories of Jammu and                              or before the 9th day of
+           Kashmir, Ladakh, Chandigarh and                             July, 2020.
+           Delhi
+                                                   May, 2020           If   return   in    FORM
+                                                                       GSTR-3B is furnished on
+                                                                       or before the 15th day of
+                                                                       September, 2020
+
+                                                   June, 2020          If   return   in    FORM
+                                                                       GSTR-3B is furnished on
+                                                                       or before the 25th day of
+                                                                       September, 2020
+
+                                                   July, 2020          If   return   in    FORM
+                                                                       GSTR-3B is furnished on
+                                                                       or before the 29th day of
+                                                                       September, 2020]
+
+
+      3
+          [Provided also that for the class of registered persons mentioned in column (2) of the Table
+of the above proviso, who fail to furnish the returns for the tax period as specified in column (3) of
+the said Table, according to the condition mentioned in the corresponding entry in column (4) of
+the said Table, but furnishes the said return till the 30th day of September, 2020, the total amount
+of late fee payable under section 47 of the said Act, shall stand waived which is in excess of two
+                This document has been prepared only for the purpose of ease of reference.
+
+
+hundred and fifty rupees and shall stand fully waived for those taxpayers where the total amount
+of central tax payable in the said return is nil:
+        Provided also that for the taxpayers having an aggregate turnover of more than rupees 5
+crores in the preceding financial year, who fail to furnish the return in FORM GSTR-3B for the
+months of May, 2020 to July, 2020, by the due date but furnish the said return till the 30th day of
+September, 2020, the total amount of late fee under section 47 of the said Act, shall stand waived
+which is in excess of two hundred and fifty rupees and shall stand fully waived for those taxpayers
+where the total amount of central tax payable in the said return is nil.]
+        4
+            [Provided also that the total amount of late fee payable for a tax period, under section 47 of
+the said Act shall stand waived which is in excess of an amount of two hundred and fifty rupees
+for the registered person who failed to furnish the return in FORM GSTR-3B for the months of
+July, 2017 to January, 2020, by the due date but furnishes the said return between the period from
+01st day of July, 2020 to 30th day of September, 2020:
+        Provided also that where the total amount of central tax payable in the said return is nil, the
+total amount of late fee payable for a tax period, under section 47 of the said Act shall stand waived
+for the registered person who failed to furnish the return in FORM GSTR-3B for the months of
+July, 2017 to January, 2020, by the due date but furnishes the said return between the period from
+01st day of July, 2020 to 30th day of September, 2020.]
+        5
+            [Provided also that the amount of late fee payable under section 47 shall stand waived for
+the period as specified in column (4) of the Table given below, for the tax period as specified in
+the corresponding entry in column (3) of the said Table, for the class of registered persons
+mentioned in the corresponding entry in column (2) of the said Table, who fail to furnish the returns
+in FORM GSTR-3B by the due date, namely:-
+                                                  6
+                                                      [Table
+S. No.           Class of registered persons                Tax period          Period for which
+  (1)                         (2)                              (3)                late fee waived
+                                                                                        (4)
+1.           Taxpayers having an aggregate March, 2021, April,                Fifteen days from
+             turnover of more than rupees 5 2021 and May, 2021                the due date of
+             crores in the preceding financial                                furnishing return
+             year
+              This document has been prepared only for the purpose of ease of reference.
+
+
+2.         Taxpayers having an aggregate March, 2021                        Sixty days from the
+           turnover of up to rupees 5 crores in                             due date of
+           the preceding financial year who                                 furnishing return
+
+           are liable to furnish the return as April, 2021                  Forty-five days from
+           specified under sub-section (1) of                               the due date of
+           section 39                                                       furnishing return
+
+                                                   May, 2021                Thirty days from the
+                                                                            due date of
+                                                                            furnishing return
+
+3          Taxpayers having an aggregate January-March, 2021                 Sixty days from the
+           turnover of up to rupees 5 crores in                             due date of
+           the preceding financial year who                                 furnishing return.]
+           are liable to furnish the return as
+           specified    under     proviso    to
+           subsection (1) of section 39
+
+
+
+
+      7
+          [Provided also that for the registered persons who failed to furnish the return in FORM
+GSTR-3B for the months /quarter of July, 2017 to April, 2021, by the due date but furnish the said
+return between the period from the 1st day of June, 2021 to the 8[30th day of November, 2021], the
+total amount of late fee under section 47 of the said Act, shall stand waived which is in excess of
+five hundred rupees:
+      Provided also that where the total amount of central tax payable in the said return is nil, the
+total amount of late fee under section 47 of the said Act shall stand waived which is in excess of
+two hundred and fifty rupees for the registered persons who failed to furnish the return in FORM
+GSTR-3B for the months / quarter of July, 2017 to April, 2021, by the due date but furnish the
+said return between the period from the 1st day of June, 2021 to the 9[30th day of November, 2021]:
+      Provided also that the total amount of late fee payable under section 47 of the said Act for
+the tax period June, 2021 onwards or quarter ending June, 2021 onwards, as the case may be, shall
+stand waived which is in excess of an amount as specified in column (3) of the Table given below,
+for the class of registered persons mentioned in the corresponding entry in column (2) of the said
+Table, who fail to furnish the returns in FORM GSTR-3B by the due date, namely: —
+
+
+                                                     Table
+              This document has been prepared only for the purpose of ease of reference.
+
+
+    S. No.               Class of registered persons                              Amount
+     (1)                                (2)                                           (3)
+      1.     Registered persons whose total amount of central tax Two hundred and
+             payable in the said return is nil                    fifty rupees
+      2.     Registered persons having an aggregate turnover of One                      thousand
+             up to rupees 1.5 crores in the preceding financial rupees
+             year, other than those covered under S. No. 1
+
+      3.     Taxpayers having an aggregate turnover of more than Two thousand and
+             rupees 1.5 crores and up to rupees 5 crores in the five hundred
+             preceding financial year, other than those covered rupees.]
+             under S. No. 1
+
+
+
+
+1
+  Inserted by Notification No. 32/2020 – Central Tax dated 03.04.2020 w.e.f. 20.03.2020.
+2
+  Substituted by Notification No. 52/2020 – Central Tax dated 24.06.2020.
+3
+  Inserted by Notification No. 57/2020 – Central Tax dated 30.06.2020 w.e.f. 25.06.2020.
+4
+  Inserted by Notification No. 52/2020 – Central Tax dated 24.06.2020.
+5
+  Inserted by Notification No. 09/2021 – Central Tax dated 01.05.2021 w.e.f. 20.04.2021.
+6
+  Substituted by Notification No. 19/2021 – Central Tax dated 01.06.2021 w.e.f. 20.05.2021.
+7
+  Inserted by Notification No. 19/2021 – Central Tax dated 01.06.2021 w.e.f. 20.05.2021.
+8
+  Substituted by Notification No. 33/2021 – Central Tax dated 29.08.2021.
+9
+  Substituted by Notification No. 33/2021 – Central Tax dated 29.08.2021.
+
