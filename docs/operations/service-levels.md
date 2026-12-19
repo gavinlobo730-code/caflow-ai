@@ -25,13 +25,13 @@ twice its target. **Change the code and this table in one commit.**
 
 | endpoint (smoke name) | target p95 (s) | budget (s) | the one reading on record |
 |---|---:|---:|---|
-| `health` | 1 | 5 | none recorded |
-| `identity/permissions` | 2 | 8 | 0.89 s |
-| `clients/obligations` | 3 | 15 | 1.01 s |
-| `accounting/profit-loss` | 3 | 20 | 1.50 s |
+| `health` | 1 | 2 | none recorded |
+| `identity/permissions` | 2 | 4 | 0.89 s |
+| `clients/obligations` | 3 | 6 | 1.01 s |
+| `accounting/profit-loss` | 3 | 6 | 1.50 s |
 | `accounting/cash-flow` | 3 | 20 | **10.41 s on 15-08-2026, before the SQL function; since then 3.62 s at the 95th percentile over 30 days to 29-11-2026: not met, though close** |
-| `accounting/trial-balance` | 3 | 20 | 1.31 s |
-| `currencies/policy` | 2 | 8 | 1.14 s |
+| `accounting/trial-balance` | 3 | 6 | 1.31 s |
+| `currencies/policy` | 2 | 4 | 1.14 s |
 
 **"The one reading on record" is a single sample, not a percentile.** It is the table in the header of
 `render.yaml`, taken by hand on 15-08-2026 after the move to Singapore, with `USE_USER_JWT` on. Nothing
@@ -105,14 +105,43 @@ To look further back than the summary does, download the artifacts and run
 
 A budget is tightened when the history supports it, one endpoint at a time:
 
-1. The last 30 days hold at least 100 answered samples of that endpoint and its verdict is `within target`.
+1. The last 30 days hold at least 25 answered samples of that endpoint and its verdict is `within target`.
+   (It said 100 until 19-12-2026. The check ran every six hours then, and GitHub skipped enough runs that thirty
+   days never held 100. Since the owner's decision of the night of 6 to 7 December 2026 it runs once a night, as the
+   robot CA's first job, so thirty days hold about thirty samples and 100 could never be reached. 25 is what a
+   nightly schedule delivers with a few nights missed, and stays above the 20 below which the table says
+   `not enough samples`.)
 2. The new budget is **no less than twice the target and no less than 1.5 times the largest answered
    sample in that window**, rounded up to a whole second. (Every budget above is already at least twice its
    target, so the second condition is the one that will bind first.)
-3. It is its own commit, naming the endpoint and quoting the table's row. It changes `budget_s`, and the
-   table in §2, and nothing else.
+3. Each endpoint has its own line in the change's message, naming it and quoting the table's row (a pull
+   request is squash-merged here, so a line per endpoint is what survives, where a commit per endpoint would
+   not). The change touches `budget_s`, the table in §2 and this section's record, and nothing else.
 
-**This change tightened none.** A tighter budget needs the numbers that do not exist yet.
+**Tightened on 19-12-2026 (POST-A-025)**, from the table written by the nightly run of 19-12-2026 (58 runs,
+19-11-2026 to 19-12-2026, 29.7 days). Each new budget is the larger of twice the target and 1.5 times the largest
+answered sample, rounded up:
+
+| endpoint | answered | p95 s | max s | target s | verdict | budget s, before → after |
+|---|---:|---:|---:|---:|---|---|
+| `health` | 57 | 0.70 | 0.73 | 1 | within target | 5 → 2 |
+| `identity/permissions` | 57 | 1.61 | 1.72 | 2 | within target | 8 → 4 |
+| `clients/obligations` | 47 | 1.73 | 1.79 | 3 | within target | 15 → 6 |
+| `accounting/profit-loss` | 47 | 2.01 | 2.47 | 3 | within target | 20 → 6 |
+| `accounting/trial-balance` | 47 | 1.92 | 1.99 | 3 | within target | 20 → 6 |
+| `currencies/policy` | 47 | 1.64 | 1.74 | 2 | within target | 8 → 4 |
+| `accounting/cash-flow` | 47 | 3.27 | 3.31 | 3 | **OVER target** | 20, unchanged |
+
+In every row twice the target is what binds, not the largest sample. **Cash flow was not tightened**: its 95th
+percentile is over its 3 s target, so the rule does not apply, and whether that target stays is the owner's to
+revisit (the targets were accepted on 1-12-2026 as internal targets to be revisited after thirty days of
+measurements, POST-B-078). Looking at why it is over is POST-A-758.
+
+**A caveat on the window.** Since 8 December 2026 the client the check names (`SMOKE_CLIENT_ID`) was one of the
+clients deleted that day, so the client-scoped endpoints have answered for a client with no ledger: the table's
+last week reads 1.08 s for cash flow against 3.17 to 3.31 s in the weeks before. Those nights are flattering. The
+new budgets do not rest on them: each is twice its target, and the largest sample of every client-scoped endpoint
+came from the weeks before (`health` and `identity/permissions` name no client, so the caveat does not reach them).
 
 A budget is **raised** only for a reason that is written in the commit and is not "the run was red": a
 budget raised to silence a failure is exactly how a tripwire stops being one.

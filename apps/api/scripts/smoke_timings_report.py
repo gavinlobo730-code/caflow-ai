@@ -4,7 +4,7 @@ Turn a directory of smoke timings files into the table the service-level targets
 
 WHY THIS EXISTS
     `scripts/smoke_api.py` fails ONE run when an endpoint is over its budget, and a budget is a tripwire
-    for "something is badly wrong" (20 s for the P&L). It cannot say that the P&L has crept from 1.5 s to
+    for "something is badly wrong" (6 s for the P&L since 19-12-2026, 20 s before). It cannot say that the P&L has crept from 1.5 s to
     4 s over a month, which is the thing a CA notices first and the team notices last. Each run keeps its
     measurements (`write_timings`) and `.github/workflows/smoke.yml` uploads them as an artifact; this reads
     a month of those and answers, per endpoint, the question a target is about: what is the 95th percentile,
