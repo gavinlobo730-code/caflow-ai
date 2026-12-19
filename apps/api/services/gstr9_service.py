@@ -146,3 +146,61 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
     out["source"] = ("consolidated from this client's own filed GSTR-1 and "
                      "GSTR-3B for the year, and the ITC reversal register")
     return out
+
+
+# ── The CA's annual figures (POST-A-630) ─────────────────────────────────────────────────────────────────────────────
+#
+# Six figures the year's monthly returns do not carry and the builder names as gaps until they are stated: Table 6B's split
+# into inputs, capital goods and input services; 8C, this year's credit availed in the next year; and from FY 2024-25 (the form
+# of Notification 13/2025-Central Tax) 6A1, the preceding year's credit availed in this year, and 8H1, IGST on this year's
+# imports availed in the next year. They are the CA's, kept on the year's GSTR-9 draft (its summary, `ca_figures`), and the
+# working reads them back from there when none are sent, so a figure typed once is not lost on the next visit.
+FIGURE_KEYS = ("itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy", "itc_of_preceding_fy",
+               "igst_imports_availed_next_fy")
+HEAD_KEYS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
+
+
+def inputs_from(figures: Optional[dict]) -> g9.AnnualInputs:
+    """AnnualInputs from the figures as stored: a figure absent stays None (not stated), never nil."""
+    figures = figures or {}
+    kept = {k: {h: int((figures.get(k) or {}).get(h) or 0) for h in HEAD_KEYS} for k in FIGURE_KEYS if figures.get(k) is not None}
+    return g9.AnnualInputs(**kept)
+
+
+def saved_figures(db, firm_id: str, client_id: str, financial_year: str, gstin: str) -> Optional[dict]:
+    """The figures kept on the registration's GSTR-9 draft for the year, or None where there is no draft or it holds none.
+
+    Keyed on the registration too: each GSTIN files its own annual return (CGST Act s.44 is a duty of the registered person), so a
+    draft of another of the client's registrations holds no figures for this one."""
+    rows = (db.table("gstr1_returns").select("id, summary_json")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", financial_year)
+            .eq("return_type", "gstr9").eq("gstin", gstin).limit(1).execute()).data or []
+    summary = (rows[0].get("summary_json") if rows else None) or {}
+    figures = summary.get("ca_figures") if isinstance(summary, dict) else None
+    if not isinstance(figures, dict):
+        return None
+    # Checked on the way back in, as on the way in: a figure is one of the form's keys with four whole, non-negative heads. A draft
+    # saved through the plain save route carries whatever was sent, and a malformed entry is not a figure: it is left out, so its row
+    # reads as not stated and stays a named gap rather than failing the working.
+    kept = {k: {h: v[h] for h in HEAD_KEYS} for k, v in figures.items()
+            if k in FIGURE_KEYS and isinstance(v, dict)
+            and all(isinstance(v.get(h), int) and not isinstance(v.get(h), bool) and v.get(h) >= 0 for h in HEAD_KEYS)}
+    return kept or None
+
+
+def figure_rows(financial_year: str) -> list[dict]:
+    """The annual figures the year's form asks the CA for, in the form's order, with the row each fills (POST-A-630)."""
+    rows = []
+    if g9._from_13_2025(financial_year):
+        rows.append({"key": "itc_of_preceding_fy", "code": "6A1",
+                     "label": "Credit of the preceding year availed in this year's April to October returns"})
+    rows += [
+        {"key": "itc_inputs", "code": "6B(1)", "label": "Credit on inward supplies: inputs"},
+        {"key": "itc_capital_goods", "code": "6B(2)", "label": "Credit on inward supplies: capital goods"},
+        {"key": "itc_input_services", "code": "6B(3)", "label": "Credit on inward supplies: input services"},
+        {"key": "itc_availed_next_fy", "code": "8C", "label": "Credit on this year's inward supplies availed in the next year"},
+    ]
+    if g9._from_13_2025(financial_year):
+        rows.append({"key": "igst_imports_availed_next_fy", "code": "8H1",
+                     "label": "IGST on this year's imports of goods availed in the next year"})
+    return rows
