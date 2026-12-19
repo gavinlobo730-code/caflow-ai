@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (after Claude's own fetch of 19-12-2026):** 54 documents or sets to fetch from websites; 15 files of your own;
+**What it comes to (after Claude's own fetch and the owner's CBIC batch, both 19-12-2026):** 37 documents or sets to fetch from websites; 15 files of your own;
 5 that are an enquiry, a login, a test or a contract rather than a download; 2 I still try myself first; 2 Account Aggregator
 lines that wait while that route is closed; 5 rows that repeat another download; and 6 that need no document (I move them out).
 What I fetched myself is listed in its own section near the end and needs nothing from you.
@@ -19,11 +19,11 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 15 | 2 |
-| State government websites: professional tax and Labour Welfare Fund | 8 | 2 |
+| State government websites: professional tax, Labour Welfare Fund and the State half of GST | 9 | 3 |
 | EPFO: epfo.gov.in | 7 | 2 |
 | ESIC: esic.gov.in | 4 | 1 |
 | MCA: mca.gov.in | 4 |  |
-| CBIC: cbic.gov.in | 20 | 1 |
+| CBIC: cbic.gov.in (done 19-12-2026; two customs rows wait until a client imports) | 2 |  |
 | Income Tax Department: incometaxindia.gov.in | 10 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC e-invoice portal: einvoice1.gst.gov.in | 2 |  |
@@ -31,7 +31,7 @@ once, with no limit of five uploads.
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
 | Not a document at all | 6 |  |
-| **All** | **89** | **8** |
+| **All** | **72** | **8** |
 
 ## Your own files (not a website) (15)
 
@@ -55,7 +55,7 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | Real statement files from more banks | POST-C-164 |
 |  | S.O. 5109(E) of 17-09-2026 (the Rs 25,000 PF wage ceiling) again: you sent it on 19-11-2026 and it was read, but it was never stored | POST-A-743 (34) |
 
-## State government websites: professional tax and Labour Welfare Fund (8)
+## State government websites: professional tax, Labour Welfare Fund and the State half of GST (9)
 
 Each state's own commercial-tax or labour department site. Start with Maharashtra.
 
@@ -69,6 +69,7 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 |  | Each state's PT due dates (same notifications as the Maharashtra one) | POST-B-152 |
 |  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
 |  | One State's GST Rules, rule 7 (the State half of the composition rate), Maharashtra first | POST-A-743 (25) |
+| **First** | The same State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), under section 52 of its SGST Act, and its 2024 amendment (CBIC's halves are read) | POST-C-042 |
 
 ## EPFO: epfo.gov.in (7)
 
@@ -104,32 +105,25 @@ This site refuses me completely, so every MCA item waits on you.
 |  | Same LLP forms as the line above (this item is the decision to prepare them) | POST-B-338 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (20)
+## CBIC: cbic.gov.in (2)
 
-The same notifications page you used for the GST notices.
+**Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
+led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
+with 9/2019 and 18/2019); GST interest (13/2017 with its four amendments and CBIC's consolidated text); the HSN digits (12/2017,
+78/2020); the e-invoice limits (13/2020 with its seven amendments and consolidated text); the quarterly scheme (82/2020, 84/2020,
+85/2020); the GSTR-1 dates (83/2020 with three extensions); the late fees (4/2018 and 76/2018 with all twelve amendments, 7/2023,
+9/2022); the ISD date (16/2024); advances for goods (66/2017); EVC (6/2017, 11/2017); the self-certified GSTR-9C (30/2021); the
+rule 37A and GSTR-1 changes (26/2022); the four forms GSTR-9C, GSTR-1 (with 1A), GSTR-3B and ITC-04; the e-commerce TCS rates for
+central, integrated and Union Territory tax; the compensation cess tables in full; and the Finance Act 2022. CMP-08 has no late-fee
+notification (searched). What each settled is on the ledger: POST-C-047, POST-C-050, POST-C-055 and POST-C-199 are closed, POST-A-059,
+POST-A-064, POST-A-415 and POST-A-432 are back on my list, and the code they correct is POST-A-762 to POST-A-765.
+
+Left here, and decided to wait until a client actually imports goods:
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | The notification fixing the GST TCS rate an e-commerce operator collects (GSTR-8) | POST-C-042 |
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
-|  | The 2020 and 2021 COVID-period notifications on reduced interest and late fees | POST-C-047 |
-|  | The late-fee notifications for CMP-08, GSTR-4, GSTR-7 and GSTR-8 | POST-C-050 |
-|  | The compensation cess rate table | POST-C-055 |
-|  | Notification 78/2020-Central Tax (HSN digits on a tax invoice) | POST-A-743 (1) |
-|  | Notification 12/2017-Central Tax (the HSN digits before 01-04-2021) | POST-A-743 (19) |
-|  | Notifications 13/2020, 61/2020, 88/2020 and 05/2021-Central Tax (the earlier e-invoice turnover limits) | POST-A-743 (2) |
-|  | Notification 13/2017-Central Tax (GST interest at 18 and 24 per cent) | POST-A-743 (3) |
-|  | Notifications 82/2020, 84/2020 and 85/2020-Central Tax (the quarterly return scheme) | POST-A-743 (4) |
-|  | Notifications 04/2018, 76/2018, 19/2021, 20/2021, 07/2023 and 09/2022-Central Tax (late fees; read once on 18-09-2026, only summarised) | POST-C-199 |
-|  | Notification 16/2024-Central Tax (when an ISD registration became compulsory) | POST-A-743 (20) |
-|  | Notification 66/2017-Central Tax (no tax on an advance received for goods) | POST-A-743 (21) |
-|  | The Commissioner's notification(s) setting GSTR-1 at the 11th (monthly) and the 13th (quarterly), under the first proviso to CGST s.37(1) | POST-A-743 (22) |
-|  | The Board's notification under CGST Rule 26(1) naming EVC as a way to verify a return, and for whom | POST-A-743 (23) |
-|  | FORM GST GSTR-9C as notified, with its instructions | POST-A-743 (24) |
-|  | FORM GSTR-1 with its printed instructions (Table 13; the portal's help is fetched) | POST-A-415 |
-|  | FORM GST ITC-04 with its printed instructions (the offline tool and help are fetched) | POST-A-432 |
-|  | FORM GSTR-3B with its printed instructions (Table 3.1(a), advances, Table 5; the utility and help are fetched) | POST-A-743 (6); POST-A-059; POST-A-064 |
 
 ## Income Tax Department: incometaxindia.gov.in (10)
 
