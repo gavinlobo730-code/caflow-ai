@@ -60,3 +60,5 @@ ca492ba6db38cccc56709db12eafc6e88585a46cf929ae99d748ad1ab9de9e0f     239483  02-
 17cd24754436361879c8b3e8a1a081b97427aeb5570aa6aed945b7d0ad437f01     154739  12-2018-union-territory-tax.txt  (from Notification-12-2018-Union-Territory-Tax-English.pdf, CBIC tax information site)
 2ebd3cce6c6bb32b4f1d03bf4b6cdae342f5ad4b68bb4f667b3cf304d8808b5e     154938  13-2018-union-territory-tax.txt  (from Notification-13-2018-Union-Territory-Tax-English.pdf, CBIC tax information site)
 ccf98a57f52d77f258df431a388d1a6eab62e866b1fffbb937c3dcf3dc494281     113004  01-2024-union-territory-tax.txt  (from Union-territory-tax-01-2024-11072024.pdf, CBIC tax information site)
+cfc52440ea83a5e7cd3c66d366b1185b2a7ccc264eadc62e2cbe2b2823c47628     136989  01-2025-compensation-cess-rate.txt  (from cess01-2025.pdf, CBIC tax information site)
+9f3085392c3367c85a8d1dde6478601665ba12f854166c192d52149fc95a284d     270108  03-2025-compensation-cess-rate.txt  (from 03-2025-CompensationCess-Rate-Eng.pdf, CBIC tax information site)
