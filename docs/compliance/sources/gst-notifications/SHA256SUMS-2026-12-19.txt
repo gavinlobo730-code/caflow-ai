@@ -56,3 +56,4 @@ bb363da79085a687bdcc4e9d16f0ae19651c6b5588b2b2ab52290d1e7ef70733     220885  FOR
 eea6f77a3af7e71283823f7aff73e6e9804fbcb87440634c84531dc44d346ac4     124527  FORM-GST-ITC-04-cbic-forms-page-copy.txt  (from FORM_GST_ITC-04.pdf, CBIC tax information site, Forms page)
 4724718640439cad68f5104fe88a108f9dfc4c8d9b85d6fe7a5caae5e5921d5f     239001  52-2018-central-tax.txt  (from download_25.pdf, CBIC tax information site)
 ca492ba6db38cccc56709db12eafc6e88585a46cf929ae99d748ad1ab9de9e0f     239483  02-2018-integrated-tax.txt  (from notfctn-2-2018-igst-english.pdf, CBIC tax information site)
+06f63f78c295a713c791d7db277d246c7af806b43beafcd796221e9e962ebe7a     112746  01-2024-integrated-tax.txt  (from Inegrated-tax-01-2024-11072024.pdf, CBIC tax information site)
