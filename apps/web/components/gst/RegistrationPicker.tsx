@@ -44,7 +44,9 @@ export function useRegistrationChoice(
   clientId: string | null | undefined,
 ): RegistrationChoiceState {
   const [list, setList] = useState<ClientGstRegistration[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Loading from the first render where there is a client to read, so neither "no GSTIN is recorded" nor a read keyed on no
+  // registration happens in the moment before the read starts (POST-A-756).
+  const [loading, setLoading] = useState(Boolean(clientId));
   const [failed, setFailed] = useState<string | null>(null);
   const [selected, setSelectedState] = useState<string | null>(null);
 

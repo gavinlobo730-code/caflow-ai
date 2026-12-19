@@ -1,7 +1,7 @@
 "use client";
 
 // The GSTR-9 tab of the GST workspace, loaded when it is opened (POST-A-133).
-import { useState, useEffect, useCallback, useContext } from "react";
+import { useState, useEffect, useCallback, useContext, useRef } from "react";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import GSTR9Working from "@/components/gst/GSTR9Working";
@@ -10,6 +10,7 @@ import { istToday } from "@/lib/dateMath";
 import { GstReadOnly, apiFetch, rupees, STATUS_COLORS } from "@/components/gst/gstWorkspaceShared";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
+import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 
 // ── GSTR-9 ─────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,15 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
   const readOnly = useContext(GstReadOnly);
   const fyOptions = completedFinancialYears();
   const [fy, setFy] = useState(fyOptions[0]);
+  // Each registration files its own annual return (CGST Act s.44; POST-A-756). The server's main registration is used where the
+  // client's registrations could not be read, as on the other GST tabs.
+  const reg = useRegistrationChoice(clientId);
+  const gstin = reg.choice.gstin ?? undefined;
+  // A registration the picker refuses (none of the client's files GSTR-1 and GSTR-3B) is not quietly replaced by the main one: the
+  // tab stops at the picker's sentence, as the GSTR-1 and GSTR-3B screens do.
+  const refused = reg.choice.refused ?? null;
+  // Only the latest read lands: a slower answer for the registration or year just left never replaces the one now chosen.
+  const loadSeq = useRef(0);
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   // Distinguishes "fetch failed" from "no GSTR-9 draft for this FY yet".
@@ -63,9 +73,12 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
   }
 
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setLoading(true);
-    apiFetch(`/api/gst-workspace/gstr9?client_id=${clientId}&financial_year=${encodeURIComponent(fy)}`)
+    apiFetch(`/api/gst-workspace/gstr9?client_id=${clientId}&financial_year=${encodeURIComponent(fy)}`
+      + (gstin ? `&gstin=${encodeURIComponent(gstin)}` : ""))
       .then((r) => {
+        if (seq !== loadSeq.current) return;
         if (r.success) {
           setDraft((r.data as Record<string, unknown> | null) ?? null);
           setLoadError(null);
@@ -75,13 +88,19 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
         }
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setDraft(null);
         setLoadError("Couldn't load the GSTR-9 draft. Please try again.");
       })
-      .finally(() => setLoading(false));
-  }, [clientId, fy]);
+      .finally(() => { if (seq === loadSeq.current) setLoading(false); });
+  }, [clientId, fy, gstin]);
 
-  useEffect(() => { load(); }, [load]);
+  // Read once the registration is known, so the draft shown is the chosen registration's; nothing is read under a refused one.
+  useEffect(() => {
+    if (reg.loading) return;
+    if (refused) { loadSeq.current += 1; setDraft(null); setLoading(false); return; }
+    load();
+  }, [load, reg.loading, refused]);
   useEffect(() => {
     let cancelled = false;
     fetchFilingDemoCapabilities().then((c) => {
@@ -110,6 +129,9 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
         </select>
       </div>
 
+      {/* The picker says a refusal and the server's caveat that documents are not split between registrations. */}
+      <RegistrationPicker state={reg} id="gstr9-registration" />
+
       <div className="rounded border p-4 bg-state-attention-surface text-sm text-state-attention">
         <p className="font-medium">⚠ CA Review Required</p>
         <p className="mt-1">CGST Act §44 — the annual return is due 31 December following the
@@ -117,6 +139,7 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
           (§37(3)/§39(9): 30 November or the GSTR-9 filing date, whichever is earlier).</p>
       </div>
 
+      {refused ? null : (<>
       {loading ? (
         <TableSkeleton cols={4} bare />
       ) : loadError ? (
@@ -184,13 +207,16 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
       {/* The consolidation itself (GST-10). Offered whether or not a draft has
           been saved: the point is to produce the figures, and until GST-10 the
           tab could only ever show a draft nothing created. */}
-      {/* Keyed on the year, so a working (and the figures typed into it) built for one year is never shown, or saved, for another. */}
-      <GSTR9Working clientId={clientId} financialYear={fy} canSave={!readOnly} onSaved={load} key={`g9-${fy}`} />
+      {/* Keyed on the year AND the registration, so a working (and the figures typed into it) built for one year or registration is
+          never shown, or saved, for another (the review of 19-12-2026). */}
+      <GSTR9Working clientId={clientId} financialYear={fy} gstin={gstin} canSave={!readOnly} onSaved={load}
+                    key={`g9-${fy}-${gstin ?? "main"}`} />
 
       {/* GSTR-9C — the audited-books reconciliation (GST-25), filed alongside
           GSTR-9 for the same year. Reads the consolidation above rather than
           a second, independent one. */}
-      <Gstr9cWorking clientId={clientId} financialYear={fy} />
+      <Gstr9cWorking clientId={clientId} financialYear={fy} gstin={gstin} key={`g9c-${fy}-${gstin ?? "main"}`} />
+      </>)}
     </div>
   );
 }

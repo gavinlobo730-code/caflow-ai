@@ -2142,12 +2142,14 @@ def save_gstr9(
             return api_response(True, rec)
 
         db = _return_writer()
-        # CGST Act §44: GSTR-9 unique per client per FY. F4 fix: also scope by
+        # CGST Act §44: GSTR-9 unique per client, registration and FY. F4 fix: also scope by
         # firm_id -- without it, a firm that merely knew/guessed another
         # firm's client_id could overwrite that firm's existing annual return
         # draft via this same "update if exists" path.
+        # And by the registration (POST-A-756): each GSTIN files its own annual return, so a second registration's save must not
+        # replace the first's draft.
         existing = (db.table("gstr1_returns").select("id, status").eq("client_id", client_id)
-                    .eq("financial_year", fy).eq("return_type", "gstr9")
+                    .eq("financial_year", fy).eq("return_type", "gstr9").eq("gstin", gstin)
                     .eq("firm_id", firm_id).limit(1).execute())
         if existing.data:
             # A filed annual return is not rewritten (CGST §44): the save below writes `draft` over whatever the
@@ -2278,20 +2280,26 @@ def get_gstr9(
     client_id: str = Query(...),
     *,
     financial_year: Annotated[FYLabel, Query(description="FY string e.g. '2025-26'")],
+    gstin: Annotated[Optional[str], Query(description="Which registration's annual return; omit for the main one (POST-A-756)")] = None,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     """
-    Retrieve saved GSTR-9 draft for a client and financial year.
-    CGST Act §44: Annual return filed by 31st December following FY end.
+    Retrieve saved GSTR-9 draft for a client, a registration and a financial year.
+    CGST Act §44: Annual return filed by 31st December following FY end, by each
+    registered person, so each GSTIN has its own (migration 390 keys the store on
+    it). With no GSTIN named, a client with drafts for several registrations is
+    answered with the main registration's (POST-A-756).
     """
     assert_client_access(current_user, client_id)
+    wanted = gstin.strip().upper() if gstin else None
     try:
         if _USE_MOCK:
             rec = next(
                 (v for v in _MOCK_GSTR1.values()
                  if v.get("client_id") == client_id
                  and v.get("financial_year") == financial_year
-                 and v.get("return_type") == "gstr9"),
+                 and v.get("return_type") == "gstr9"
+                 and (wanted is None or v.get("gstin") == wanted)),
                 None,
             )
             return api_response(True, rec)
@@ -2300,17 +2308,22 @@ def get_gstr9(
         db = get_supabase()
         # F4 fix: scope by firm_id too -- otherwise any firm that knew/guessed
         # another firm's client_id could read that firm's annual return draft.
-        res = (
+        query = (
             db.table("gstr1_returns")
             .select("*")
             .eq("client_id", client_id)
             .eq("financial_year", financial_year)
             .eq("return_type", "gstr9")
             .eq("firm_id", current_user.get("firm_id"))
-            .limit(1)
-            .execute()
         )
-        return api_response(True, res.data[0] if res.data else None)
+        if wanted:
+            query = query.eq("gstin", wanted)
+        rows = query.limit(50).execute().data or []
+        if not wanted and len(rows) > 1:
+            from services import client_gst_registration_service as regs
+            main = regs.resolve(db, current_user.get("firm_id"), client_id, None).gstin
+            rows = [r for r in rows if r.get("gstin") == main]
+        return api_response(True, rows[0] if rows else None)
     except HTTPException:
         raise
     except Exception as e:

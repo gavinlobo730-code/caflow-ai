@@ -40,9 +40,11 @@ function money(paise: number): string {
 }
 
 export default function GSTR9Working({
-  clientId, financialYear, canSave = false, onSaved,
+  clientId, financialYear, gstin, canSave = false, onSaved,
 }: {
   clientId: string; financialYear: string;
+  /** The registration the tab chose (POST-A-756); absent means the server's main registration. */
+  gstin?: string;
   /** Offer "Save as the year's draft" (the person may compute GST, and the workspace is not read-only). */
   canSave?: boolean;
   /** Called once the server has saved the draft, so the tab reads it back. */
@@ -65,7 +67,7 @@ export default function GSTR9Working({
     setSaving(true); setSaveError(""); setSaved(false);
     try {
       const typed = working?.figures_from === "sent" ? working.figures ?? {} : undefined;
-      const r = await api.gstr9Draft.save(clientId, financialYear, typed);
+      const r = await api.gstr9Draft.save(clientId, financialYear, typed, gstin);
       if (!r.success) { setSaveError(r.error ?? "The draft was not saved."); return; }
       setSaved(true);
       onSaved?.();
@@ -83,8 +85,8 @@ export default function GSTR9Working({
     setError("");
     try {
       const r = figures
-        ? await api.gstr9WithFigures.working(clientId, financialYear, figures)
-        : await api.gstr9.compute(clientId, financialYear);
+        ? await api.gstr9WithFigures.working(clientId, financialYear, figures, gstin)
+        : await api.gstr9.compute(clientId, financialYear, gstin);
       if (!r.success || !r.data) throw new Error(r.error ?? "Couldn't consolidate the year.");
       setWorking(objectWithLists<Working>(r.data, "hsn", "figure_rows"));
     } catch (e) {
@@ -93,7 +95,7 @@ export default function GSTR9Working({
     } finally {
       setBusy(false);
     }
-  }, [clientId, financialYear]);
+  }, [clientId, financialYear, gstin]);
   // The button's: the year's working with the figures the draft holds, if any.
   const compute = useCallback(() => run(), [run]);
 
