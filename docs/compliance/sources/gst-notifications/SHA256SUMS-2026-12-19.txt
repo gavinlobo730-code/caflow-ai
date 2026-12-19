@@ -37,3 +37,4 @@ e836bdc0d8468d67daa103fd9279fe2927824c44fe82c29db4575a1d7eb53b08     381388  88-
 ad816c92038b044784597c09b92190a7b39974fd8471ae2e0655a06e3983d4e5     302526  23-2021-central-tax.txt  (from notfctn-23-central-tax-english-2021.pdf, CBIC tax information site)
 191ed879571e977dc2c0fad34a3d419af86919842cf70dee45584a76b191548e      97997  13-2020-central-tax-as-amended-to-2022-08-01-cbic-reference-text.txt  (from 17_2022amends13_2020.pdf, CBIC tax information site)
 c9c27467d908aaa5fac20e88e5b85d80e053fab6e8081cf25dc1cf99c0b1c920     387173  84-2020-central-tax.txt  (from notfctn-84-central-tax-english-2020.pdf, CBIC tax information site)
+b334835ff77369127c4e1644e5a8c0c5bd4631ce906c1707f16e9600f4f137f1     384010  85-2020-central-tax.txt  (from notfctn-85-central-tax-english-2020.pdf, CBIC tax information site)
