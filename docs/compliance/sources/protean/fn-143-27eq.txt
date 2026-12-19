@@ -1,0 +1,202 @@
+FN 143-27EQ.pdf, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+                                    FORM NO.
+
+
+
+Quarterly statement of collection of tax at source under section 397(3)(b) for the quarter
+
+
+
+
+                                                                             -
+
+
+
+
+-
+
+
+
+
+-
+
+
+
+
+                                                              Form
+                                                            No. 137
+                                                                                       Form
+                                                                                      No. 137
+[                      ]
+
+
+
+
+    1.
+
+
+
+
+2.
+
+3.                              -
+
+4.
+5.       Fee paid under section 427 for late filling of TCS statement to be mentioned in separate column of 'Total Fee' [col-
+         umn (D)].
+Sl.            Perman                    Collecte     Whether     Wheth     Amou                             Total
+N                ent                      e code      collectee      er       nt                              tax
+o.             account               -   (applica       has a     collect   receiv                          collect
+               number                        ble     permanent       ee       ed                               ed
+                                           where     establishm   opting                                     (refer
+                                         collectee      ent in     out of                                     Note
+                                          is non-       India     taxatio                                     10)
+                                         resident)   (applicabl      n
+                                           (refer      e where     regim
+                                          Note 8)     collectee      e
+                                                       is non-     under
+                                                      resident)    sectio
+                                                      (yes/No)       n
+                                                                  202(1)
+                                                                     ?
+                                                                                       (J)
+
+
+
+
+ Whether Total tax     Date of    Rate at    Reason Certificate         Whether the           If answer to (S) is
+   total   deposited collection   which for lower number of             payment by                 yes, then
+amount of           (dd/mm/yyyy)           collection/ certificate collectee is liable to
+    tax                          collected collection    issued     TDS as per section       Challan     Date of
+ collected                                  at higher    under     394(5)  and whether       number    payment of
+     as                                        rate     section       TDS   has been                     TDS to
+                                              (refer   395(3)  for deducted  from such                   Central
+mentioned
+                                           Note 1 to     lower                     F                   Government
+in column                                              collection   selected in column
+  (L) has                                       7)
+                                                         of tax        (Q)] (Yes/No)
+   been
+deposited
+
+(Yes/No)
+             (N)         (O)                                                  (S)              (T)        (U)
+[                         ]
+
+
+
+                   A                                                                  section 395(3).
+                   B               -                                                                section 394(2).
+                   C                                                      397(2)                    -
+
+
+
+
+6.
+           394(1) [Table: Sl. No. 7].
+7.
+8.         List of Collectee Codes:
+    Sl. No.      Status         Description
+       1           01           Company
+       2           02           Individual
+       3           03           Hindu undivided family
+       4           04           Association of Persons (AOP) except in case of AOP consisting of only companies as its
+                                members
+      5           05            Association of Persons (AOP) consisting of only companies as its members
+      6           06            Co-operative society
+      7           07            Firm
+      8           08            Body of individuals
+      9           09            Artificial juridical person referred to in clause (g) of sub-section (77) of section 2
+      10          10            Others
+
+
+                                                                                                              Person
+                                                                                                                            Section
+       Section                                          Nature of Receipt                                 responsible for
+                                                                                                                             code
+                                                                                                             collection
+    394(1) [Table:
+                              Sale of alcoholic liquor for human consumption.                                  Seller
+       Sl. No. 1]
+    394(1) [Table:
+                              Sale of tendu leaves                                                             Seller
+       Sl. No. 2]
+    394(1) [Table:
+                              Sale of timber obtained under a forest lease                                     Seller
+       Sl. No. 3]
+    394(1) [Table:
+                              Sale of timber obtained by any mode other than a forest lease                    Seller
+       Sl. No. 3]
+    394(1) [Table:            Sale of any other forest produce (not being timber or tendu leaves)
+                                                                                                               Seller
+       Sl. No. 3]             obtained under a forest lease.
+    394(1) [Table:
+                              Sale of scrap.                                                                   Seller
+       Sl. No. 4]
+    394(1) [Table:
+                              Sale of minerals, being coal or lignite or iron ore.                             Seller
+       Sl. No. 5]
+    394(1) [Table:            Sale consideration exceeding threshold limit in case of sale of motor
+                                                                                                               Seller
+    Sl. No. 6.D(a)]           vehicle
+    394(1) [Table:            Sale consideration exceeding threshold limit in case of sale
+                                                                                                               Seller
+    Sl. No. 6.D(b)]
+    394(1) [Table:            Sale consideration exceeding threshold limit in case of sale
+                                                                                                               Seller
+    Sl. No. 6.D(b)]
+    394(1) [Table:            Sale consideration exceeding threshold limit in case of sale
+                                                                                                               Seller
+    Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]                                                    -
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+394(1) [Table:     Sale consideration exceeding threshold limit in case of sale
+                                                                                            Seller
+Sl. No. 6.D(b)]
+                   Remittance under the Liberalised Remittance Scheme of an amount
+ 394(1) [Table:                                                                           Authorised
+                   or aggregate of the amounts exceeding threshold limit for purposes
+ Sl. No. 7.D(a)]                                                                            dealer
+                   of education or medical treatment
+                   Remittance under the Liberalised Remittance Scheme of an amount
+394(1) [Table:                                                                            Authorised
+                   or aggregate of the amounts exceeding threshold limit for purposes
+Sl. No. 7.D(b)]                                                                             dealer
+                   other than education or medical treatment
+
+ 394(1) [Table:    travel or hotel stay or boarding or lodging or any such similar or
+                                                                                            Seller
+ Sl. No. 8.D(a)]   related expenditure with amount or aggregate of amounts up to
+                   threshold limit.
+
+394(1) [Table:     travel or hotel stay or boarding or lodging or any such similar or
+                                                                                            Seller
+Sl. No. 8.D(b)]    related expenditure with amount or aggregate of amounts above
+                   threshold limit.
+ 394(1) [Table:    Use of parking lot for the purpose of business, excluding mining and
+                                                                                            Seller
+   Sl. No. 9]      quarrying of mineral oil (including petroleum and natural gas).
+ 394(1) [Table:    Use of toll plaza for the purpose of business, excluding mining and
+                                                                                            Seller
+   Sl. No. 9]      quarrying of mineral oil (including petroleum and natural gas).
+ 394(1) [Table:    Use of mine or quarry for the purpose of business, excluding mining
+                                                                                            Seller
+   Sl. No. 9]      and quarrying of mineral oil (including petroleum and natural gas).
+10.      In

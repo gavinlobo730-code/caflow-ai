@@ -1,2 +1,7 @@
 # SHA-256 and size of each circular's page as rbi.org.in served it (19-12-2026, IST); the text beside it was extracted from its HTML
 20edbf09dfe5c161a5aa1e0baf68852d42e60ef3f72c3fdcf662c441b5f17203      111951  2011-11-04-payment-of-cheques-drafts-pay-orders-validity-three-months.txt  (www.rbi.org.in/Scripts/NotificationUser.aspx?Id=6805&Mode=0, HTML as served, fetched by Claude on 19-12-2026)
+13609cca28a7c11ce2a7f6814d8db4c669cf5cd5581e1a065772968e976ed104     113594  rbi-2011-12-260-rrbs-cheque-validity-three-months.txt  (from rbi-2011-12-260-rrbs-cheque-validity-three-months-2011-11-16.html; www.rbi.org.in)
+b6fd5f448dbae9d6a0e36017d544d5ef19b8adaa99da2f18009398bf8b27125f     113087  rbi-2011-12-270-stcbs-dccbs-cheque-validity-three-months.txt  (from rbi-2011-12-270-stcbs-dccbs-cheque-validity-three-months-2011-11-22.html; www.rbi.org.in)
+12953a46eb10e6fb8fc7a342979bc25da4fe856054fc34a36b2cc8899a88b1f9     112092  rbi-2011-12-288-ucbs-cheque-validity-three-months.txt  (from rbi-2011-12-288-ucbs-cheque-validity-three-months-2011-12-02.html; www.rbi.org.in)
+4ce74823ae4ba3a801c63dbee903a3eaae83148bff39eab7fbde42fc5d3c0441     112174  rbi-press-release-2018-2019-35-fbil-takes-over-reference-rate.txt  (from rbi-pr-2018-2019-35-fbil-takes-over-reference-rate-2018-07-04.html; www.rbi.org.in)
+ca47041419205a4f577c0da1edaf8f00af71abf4b289d2810ce8a7dd86115f30     113797  rbi-press-release-2018-2019-76-last-rbi-reference-rate.txt  (from rbi-pr-2018-2019-76-last-rbi-reference-rate-for-usd-2018-07-09.html; www.rbi.org.in)

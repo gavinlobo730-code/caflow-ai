@@ -1,0 +1,1114 @@
+The XBRL filing rules and their amendments to 2017, from India Code (indiacode.gov.in), fetched by Claude on 19-12-2026 (IST). G.S.R. 1480(E) of 04-12-2017 (the cost taxonomy, Annexure III) was fetched and is not kept. India Code lists no amendment after it; mca.gov.in refuses this container.
+
+=== Companies (Filing of Documents and Forms in XBRL) Rules, 2015, as notified 09-09-2015 (scanned copy; the OCR text is poor) ===
+[TO BE PUBLISHED IN THE GAZETTE OF INDIA, EXTRAORDINARY, PART
+rr, SECTION 3, SUB SECTTON (01
+
+                          Ministry of Corporate Affairs
+                                 Notification
+                                                New Delhi, the gs September, 2015
+G.S.R. _       (E). - In exercise of the powers conferred by sub-sections (1) and
+(2) of section 469 read with section 398 of the Companies Act, 2013 (18 of 2013),
+and in supersession of the Companies (Filing of Documents and Forms in
+Extensible Business Reporting Language) Rules, 2011, except as respects things
+done or omitbed to be done before such supersession, the Central Government
+hereby makes the following rules, namely:
+
+1.    Short title and commencem€nt- (1) These rules may be called the
+
+
+
+
+                                                      e
+Companies (Filing of Documents and Forms in Extensible Business Reporting
+l-anguage) Rules, 2015.
+                                                 od
+                                            aC
+(2)   They shall come into force from the date of their publication in the Official
+                                        di
+
+Gazette.
+                                     In
+
+
+
+2     Definitions: - (1) In these rules, unless the context otherwise requires,-
+(a) "Acf' means the Companies Act, 2013;
+
+(b) "Annexure" means annexures appended to these rules;
+
+(c) "Documents and forms" means the documents and forms required to be filed
+with any authority as specified under the Act or rules or regulations made
+thereunder;
+(d) "Extensible Business Reporting Language" (XBRL), means a standardised
+language for communication in electronic form to express, report or file financial
+information by the companies under the Acf
+(e) "Taxonomy" means in XBRL, an elechonic dictionary for reporting the
+business data as approved by the Central Govemment in respect of any
+documents or forms indicated in these rules.
+(2) Words and expressions used in these rules
+                                                  but not defined and defined in the
+                                                                         2014 shall have
+!1,.t a,t"     C.^ianies (Specification of clefinitions cletails) Rules'
+the meanings respectively assigned to
+                                         them in the Act and said rules'
+
+ 3. Filing of financial statement with
+                                        Registrarr The following class of companies
+                                                 documents under section 137 of the
+ shall file their financial statement ancl Jher
+     *itft the Registrar ir e-form AOC-4        XBRL given in Annexure-l for the
+                                                 2014 using the XBRL         taxonomy
+financial years commencing on or after 1$rApril'
+^.,,-
+given in Annexure II, namelY:-
+                                                              in India and their lndian
+       (i) all companies listed with any Stock Exchange(s)
+       subsidiaries; or
+                                                           five crote or above;
+       (ii) all companies having paid up capital of rupees
+                                                               crore or above; or
+       (iii) all companies having turnover of rupees hundred
+                                                             the            Companies
+
+
+
+                                                           e
+        (iv) all companies which were hitherto covered under
+                                                     od
+        (Filing ot l)ocuments and Forms in Extensible Business
+                                                                 Reporting
+                                                aC
+        Language) Rules, 2011:
+                                                              Power Sector and Non-
+        Provided that the companies in Banking' lnsurance'
+                                             di
+
+
+                                              from XBRL filing'
+ Banking Financial companies are exempted
+                                         In
+
+
+
+                                               required to fumish cost audit report
+ 4. Filing of cost audit rePot - A company
+                                                     under sub-section (6) of section
+ and oth""r clocuments to the Central Government
+                                                   shalt file such rePort and other
+ 148 of the Act and rules made thereuncler'
+                                               in Annexure-Ill.for the financial years
+ documents using the XBRL taxonomy given
+                       ufte' 1$ APril' zdt+ itt          CRA-4 specified under the
+  .or.*"n.tng ori o,                              "-fott
+  Companies (Cost Records and Audit) Rules'
+                                            2014
+  FORMNO. AOC-4 XBRL                                                              Form for filing XBRL document
+  lPursuant to scction 137 of the                                                 in respect of financial statement
+  Companies Act, 2013 and rule l2(2) of
+  Companies (Accounts) Rules, 20141
+                                                                                  and other documents with the
+                                                                                  Registrar
+
+Language o English o Hindi
+R€fer the instruction kit for filing the form.
+Note-Allficlds nr.ked in .{rG (o tr. mandarority tiled_
+
+Aulhorissl capitaloflhe comp rl asotr lhcdateoflihns
+
+Numbcrofmcmbers olrhc comfan) as on rhc date offiling
+
+
+  L , r) rorponh rd("lit) InrnrhLrr( t\r. t.ornpdnJ
+      (b) Global location nunrhor ((;l.N) orcompanr
+
+
+ 2. (a) Nanre oftheconrpinr-
+
+
+          rcgisle.ed olilc.
+
+
+
+
+                                                                                     e
+                                                                               od
+                                                                        aC
+   (c) "c-mail id ofrho oompl|y
+                                                                      di
+
+ I. I rnancral \ear lo $||r(h tlnrr(irt srJrrmcn!. r(talc.
+                                                              In
+
+
+                                               (DD/MM/YYYY)',tb                                     (t)t)/MM/YYYY)
+4.(a)'Da|e ofBorrd ol l)ireords' nlccri,rS h $hich financiat$ cnrcDls arc aoDroved                           (DD/MM/YYYY)
+
+   (b) (i) iNalure of unnncidlstdcmenrs
+
+      (ii) Narure ofrevisiotr o Iinancial slatcmenl o Dircctors I{qNn o Both
+
+      (iii) whclhcr pro!isi()Irll tirrDciat surenrents iled ea!tjcr   o Yes o No o Nol appliodble
+
+      (iv) Whcrher rdoptcd in di(nnred ACM o ycs o No
+
+      (v) Datc ofrdjoumcd A(iM in nhich financiat srareDcnrs
+
+      (vi) SRN oftom lN(l-28
+
+      (!ii) SRN oftbnn AO(j-4|AOC-4 XIIRL
+
+      (!iii) Datc of ordcr oi conpcrent u,,lho,i\,
+                                                     f---__-l              (DD/MM/vyyy)
+
+5.{.'rWhelherAnnual Generct [,4eeling (AGt,t) is held o Ycs oNo oNolapplic$le
+  (b) Ilycs. dalcofACM                                    (DI)/MM/YYYY)
+
+                                                         (DI)/MM/YYYY)
+                     e)dension for financial          orAGNlgranted o Ycs oNo
+  (c) rf yes, due dale of AGM atter grant ot exension      F--l           0)D/MM,ryYYY)
+
+6. ^Whelher Schedule lll ol the Companies Act, 2013 is applic€ble o Yes oNo
+
+
+
+
+8. 'Whether consolidated Financial Statements Requifed or Nol o Ycs o No
+
+9. (a) In c.Nc   ol go!0.nrienl compan). rvhether coDptrollet rnd ,^uditor General of India (CAG ol Indir) h$ commented upon
+supplcncnlcdlhoardillcportundcrseclionl4lofthecompanics,^ct.2013 oYcs oNo
+
+(b) Pro!idedclails olcommenl(s) or supplement(s) reccivcd lion CAC oflndia
+
+
+
+
+(c) Direclor's reply(s) on comments received ffom CAG of India
+
+
+
+
+                                                                              e
+                                                                        od
+(d )Whether CAG oflndia has conducted supplemenlary or test audil under section 143 oYcs oNo
+                                                                      aC
+I0. 'Wherhcr Scorclrrial Audil is applicable. o Ycs D No
+                                                               di
+
+I L 'Whcthcr dcoibd disclosurc with respecl 1o DiMtofs repon undcr stclioo | 34(l ) is a$chcd o Yes o No
+                                                           In
+
+
+
+                                                                                             List ofatlachnenl(s)
+l.' Xl|ltl.linrfti lstllcnEnls dull authenlicarcd 6 pcr secli{D 134
+  (incllditr8lbaKl srcpod. aldilon' repo.tandolherdocumcnts)
+2. XtlRL. documcnt ir rcspccl olConsolidated financial stalcmcnt
+3. Slotcment ot Nbsidiarics as pcr scclion 129-Form AOC_l
+  ( lo bc ult ohd in Bspecl ofForcign   slbsidiarics)
+4. Stalcmcnr ol lhc tirt and .ca$ns lbf not adopling balNncc shccl in
+   the annurrl tcncrrl n)ccting (nCM)
+5. Slatctrrcnr olrhc hot and rcu\ons for nolholding the A(lM
+6. Appruul leltcr oloxl0nsion of linancial ) ed o. AcM
+7. Supplcnrcnlury or losl audil rcporl under seclion 143
+
+8. l)claih ot connncnts ofCACi ol lndia
+9.Oprn,nrl n&chmcnts (s)- ilany
+
+
+
+
+                                                            Declaration
+  r am authorized by the Board or Directors or the co;p;;y vide ' resolution numuerE'aatea                 []       to .lgn
+  this form and dectire lhat alt the requirements of companies Act, 20l3 and lhe rules made thereunder in respect of lhe
+          subject matter of this form and malters incidenial thereto have been complied with l fu(her declar€ tha!:
+
+ 1. Whatever is stated in this form and in the altachments thereto is true, correct and complete and no informalion
+      materiatothesubjec!matierofthisforrnhasbeensuppressedorconcea|edandisaspertheorigna|records
+      maintained by lhe company.
+ 2.ItisconfirmedlhatlheattachedXBRLdocumen|(s)aretheXBRLconvertedcopy(s)ofthedu|ysignedFinancia|
+   Statements and all other documents which are reqlrired to be annexed or atached to the Financia Statements as
+   required under Section 137 of the Companies Act, 2013. It is furrher confrmed thar slrch document(s) have been
+   prepared using the XBRL taxonomy as notiried under Companes (Filing of documenis and forms in Extensibte
+   Business Reporting L;nguage) Rules, 2015
+3. Allthe requir€{ attachments have been comptetety and legibty attached to this rorm.
+   'To be digitally sign€d by
+   *Designation
+
+   *D rector identrficaton number of the director;
+   PAN of the manager or CEO or CFO; or
+   I\4embership number of the secretary
+
+
+                                       Ce.tifi cate by practi.ing professional
+I declare that I have been duly engaged for the purpose of ce(ificalion or this form. It s hereby certified thar r have
+gone through the provisions of the companies Acr, 2013 and Rutes rhereunder for the subject matier of this form and
+malters incidental thereto and I have veriried the above particulars (including atrachment(s)) from the originat/certified
+recods maintained by the Company/appticant which is subjecr matter or this form and fou;d them to be true, corr€ct
+and complete and no information materiatto th's fo.m has been suppress€ld. I further €€rtifv that:
+   1- The said records have been properly prepared, s,gned by the requ,red offrc€rs or t,ie Company and maintained
+       as per the relevant provisions ofthe Companies Act, 2013 and were found to be in order;
+   2. It is further c€rtified that the attached X8RL document(s) fairly present, in all materiat resoects. the audited
+
+
+
+
+                                                                           e
+       rinancial statements of the company, in accordance w th the XBRL taxonomy as notifed under Companies (Fiing
+
+
+
+                                                                    od
+       of documents and rorms in Extens ble Eusiness Reporting LangLrage) R!tes, 2015
+   3. Allthe required attachments have been comptetety and egibty attached to this formj
+   4. It is understood that I shatt be tiabte for action under Section 448 of the Companles Act, 2013 for wrong
+                                                             aC
+       certification, if any found at any stage.
+                                                          di
+
+         r I ch.n.bd ac@unr*r ('n wn6t+rim. pr.cre) or                  i ) co31 ac@unt nr (ih whor.-ram. pEcr.e) or
+         ! ) comp.ny *cr.t ry (.n wfiot€-.im. pr.crE.)
+                                                      In
+
+
+
+         wh.ln...t$cr.t.  o. rrlrow                                                                            j
+                                              assaiarc r'             Fellow
+          Mamb.Bhjp number
+         Cerli6€r. ot pr.cri* nlmt er
+
+
+
+Note: Attention is drawn to provisions ofsection 448 Nnd 449 which provide for punishncnt for false strtement /
+certificate and punishment for fahe evidence respectivet].
+
+
+
+
+   eFom S€ruic€ r€qu€3t nuhber (SRN)
+   Dlqlial sl9nature ot the 6uthorlstng ofttce.
+   This 6-Form is lergby..gttergd
+
+                                                                 (DDIMM,YYYY]
+                                                     OR
+  Thls eForm has been raken on lile malntalned by lhe reglstrar ol companaes rh.ough etecrrontc mode and on rhe basts ot
+  sraremenr or correctne3s orven bv the fl[no comMnv
+           F. No. 1/19l2013-CL-V
+
+
+
+                  *):;ffi1,,{
+           (Amardeep 9n\fl h Bhatia)
+                    Joint Secretary
+
+
+
+
+          e
+      od
+     aC
+ di
+In
+             (rrr{d + {rqr{, 3fiHllrRsr, * gm rr, ris g, iqGic (D tr c-6nnr$
+
+                                       SIGT g{T[Ft
+                                   6ndtc fi{ d"raq
+                                                           dS frl"fr, q fdT{, 2o1s
+
+                                        3ftW-dl
+
+{ .sr.fr.            (3T). - difiq sr+n, d;qfi gfuG-ce, 2013 (2013 Fr 18)      fi eTnr
+469 fir $nIRr (1) 3itr (2) qfdd rrRr 398 -.dRr rqea rFnrrl or rd4 6{S 6(1 3ik
+iiqfr (E€tAii:ilr c-sdi 6t ssnufu +l-l-dR Rlrlt anqr ji srfd s{aD F-{q, 201i,
+ra Eni * R-drq fut ge gfurqur t qCA Rrqr 4qr t qr 6re t dq fuq rrqr t,
+3rft-fird +''ri E ffiAa
+
+
+
+                                                        e
+                           F-{fr {dr$ t, 3r:h'-
+
+1. dBq apr rik cris"                                 od
+                                               aC
+(1) 5a F-+dt +r sFq drq 6qfr (6€rH 3it{ qswi +t srsr*oi-q 6R-dR frdt
+                                            di
+                                         In
+
+
+    enqr ii srtd 6{dr) F-{F,2oi5 tl
+
+
+(2) t F-ce sn€€rq *rsqr ii s+rqra 6r drts 4t ry d-nr
+2. cfrt crd:- (1) Fa F-{}it d sq ra tEci t 3{-q?n snF-a a oI,
+{6) ':gfrftqfl t.iqdr $effqq, 2013 3{frid *
+(@) "3cdr Sd fu;4t n* ddrd icEnr + 3{Rfd t
+(zr) "(Fr+fr 3f{ rsCf' t:rfrF-qq er gs* *fra rarq erq M                snrdr trF-qdt
++ Jidrtd Ffr'd frd qrMr E--cRr sr'd 6{i -d 3{qR-d cwrduJ 3it{ rsqi t
+3{frnd   t
+1u) "ysnvtc orrqn ffslt rrT{r (qtrftfiqd)" t $frF-cq + siilJrd *cfui 6-dnr
+ffiq s+ar rcc, qfua qr s6d 6{i t frv 5@+ sq d iR-a 6rA & a+,
+qra6rerd srm C arft*d *
+(s) 'tffiaf*'C W F-qe ti 3qqfrtd ffi T€rid qr trsc *'frq fr adq
+sr6R -.dRr oer :radfra srfl sr{dr{ 4I fide s-{i * Rq vf{rft{R(.d f qfi
+e-}+qfr6 erq6)er d gfrfa tr
+  (2) rm e;qi 3rk qd + at rq+a
+                                     t 3l|{ cftsTrR_d a_fi H lsq +'qfr (qftsrrlll ddTt
+  b fafrftD F-{n, 2oj4 A cftsnR-d d, T& x?i a]-dt uf yfuF..cq :ltr
+                                                                        fui fr Hr
+ 3. IG-qR 6t Fd?*q 6,lrfi ff qtgfA.n arar,_ F:afrfua arff fi dqF_qi or
+ 3rffr, 2014 4i 3lk 5s+ E|{ 3rRe{ +i Erd A-.a q{. + fr\, riqfr
+                                                                           s{fuG_{q,
+ 2013 6t rrRr i37 t 3Ri-f, 3rqi Ff-&q ft-rrur 3nT
+                                                         Farxd q{i ia sdfFd $.q
+ cFdris {tr.rFan +} 5a fu t srrr {id?-fr wnirr_r ii f,r ar$ qsr*sfi-q
+                                                                               615qR
+ ffdt anqr (('r€-fr3{[('fr) drftrwr fufird (ffi)        *l trqq]o +ri f(, Fd fui
+ * lcrdq-rr fr frq ?R'f,-v-qq ('3thfi_a_(,€sfi3{R(,il *.urer wrga +ffi:rqta:
+   i. aTrrd ii E;dt €zi* {-€€iiq di {fi-dd F:fr .iqFqi Jtumff eTradlq s:.fisdfi
+       oqf*qi; rn
+   ii. T6 €?fr.iqF-qi ffi iiftd TS crE +'-t5 $q( qr rsS :lfuo B; qr
+
+
+                                                       e
+  iii. T6 wfi ;iqF-qi Fa6r dqrqRrd-S d a{i5 sw u r+r$ srfu+ |1
+  iv a6 llafr                                      od
+                         3rq *n d;qfr (4Fdridt 3it{ qsqi +} qsnqtq 6r{ER
+                                              aC
+       R|rtrt s{rcr di wfd *-raq F-+a, 2911 *.sri-a erft-fr efi
+                                          di
+                                       In
+
+
+
+      trd F6 d'r+.rt, fiqr, Fr{Td kt   3fu it{_ffi ffiq 6qfa-q} qn
+esRutrq 6rtdn ffdE:nqr ((r{r"funtu4 wgd 6rA
+                                             d gc wrc6 S1
+
+4. +" Tr6rr 6) arrra *crctaT ftrlt ol wr5o iF-Fn:- Fnrrir gffii Sr
+ffimr o.rari €r 3rten drfr ra+fi:ivfi 01 3rffr, 2014 +i sil-{ rst drd crig
+6f-i drd ft.i d{ + ftq srfuF-ce *r ltRr 148 *I jqqRr (6) 3ih
+                                                                ist 3{ilrtd
+ran' 4(' fui + Jrhfr irSFFd 3rqfi drrrd iWa+*.fufe 3ik 3r;q
+                                                                     dR dv
+#fi-q sr+rr ei Jqrdtr-rrr * fi 49 r€Rofrq +rrER ffl.l}E anqr (!-{€-fi3{rwfr)
+iffi.fr ar jq+4 *..{i f(, d;qfi (drr6 Jrfl#q 3fk ffiel) F-{F, 20.14 *'
+3rdjrd Ffr"- *-rw gyrtao-o d rr-.tra +i-afrr
+                                                                                                SCrqq-l
+
+                                                                                                           I
+
+rw t. r'st S + r'cs$grqqa                                                rFr-Ert 6f ffiq 6Td 3*( 3leq
+l4iTd 3TfqF-{n, 2013 €r qm 137 gtr                                       qtcirqglr q qcq ,t vtrfuTl{!'d
+.irc* (dsr) id-{q, 2014 + ft-{q 12(2)                                    TFdriJr qfr 5r5fr 6rA + frs r6c
+*. r.rsrw *1
+
+Trc *r rTrcT o3iu}s0FA
+r{dq sr{i t fr\' rdhr f6-c h+
+fc'cq sxft' fu;Ed qrdi +i rm arar nrsrrr St
+nrfs ori fi drts 6t .itq$ *r ,Tfufd T$
+.FrSi{ 6{e 6T dlis 6l eiirfi * F{€i 6r d€qr                             ... ..
+
+       (6) '4q;t 6r sii{dltc .I6qId TiEqr                          _ ,Td srt)
+      @) 6qfi 6r &fi'ff 3rd€?r|d {iEqr (fr (rd (rd)
+
+
+
+
+                                                                             e
+       l<nl q'edr hr drd                                             od
+                                                               aC
+       (s) .Fqfr + rG@r.oa +rdrco ot rat
+                                                          di
+                                                     In
+
+
+       (4) .;icrfr sr g-fr,r 3{ifS
+
+j Hl"r firdt or fara q{
+  +
+
+
+      + ..................... {Rd/ar{rd$          ar6 (Ed/4ru/sd)
+4 (6FRa!t6 dg Sr fd6 Ar drfrs hr$ Gidrq ft{{sr %dq}fad B'q 4! .............. (Edrq[{isq)
+
+
+      {s) {rr'R.dr{ €eGii & qTF ........
+          (ii) 54ftarsr 6I   cTfi  omq 6?rd ofierJ6 Fde                odd
+          (iii) +qr qed rFifiq ft.dq ia-d{vr srid l6qr 4qr elr o6i 04& oarq 4fr
+          (iu) +qr rqffa qrtnrvr srfuirm (('S!.4) fr Ffi6|{ fuqr aqr en 06i 0d& oaq dfr
+          (v) €?rFrd m{Rur 3Fl&rd (rr$(|q) SI dr{rs GTd fu.drq fuflvr :iq4rql J|qI eIT . .
+          (\r.qT:c jnirr-S.28
+                                    'i c€3-{aa
+          (vii)   *rw v3lr$ 4/rr3l$-4 3lt{ rrfrsfr3 T\rd 6r (r{3n{\r;T................
+          (viii) qqrq crE6rft      * 3nter fi drff-o .......................... (Rd/4r€/sq)
+          (6) +qI arff6 srrRoT 3rtuarrd ((r*(rff) 3r|q'lfd E€ 061 oa-S' odTtl fi
+          (s) lra 6T ii, €re,-R!T 3rfudela (qSIw) fi a{tu ............................ (Fd/4rs/Eq)
+          (4) *€trmq 3rRdRla Gr$r'ri) *r GEilia adro                                    (84/4r€/sq)
+         (q)     *Rr fu€ffq Et qr qrqEq sfthrn (q$qr) + Bs 6tg sFq futrt ftsFrcr t
+         06r     o4S
+         (s.)   sE Er, d sffq FfFr{ + caqa $qnq 3fuiela Grsl('q) *r ffiftd drlts
+                    16a1+rwnd)
+
+6       -wr +qfr rfOFan, 2013 6r rgqfi4r aq B           0610afr
+
+7       +i<qFr +r *5I{
+
+8       -+qr siG;-a ffirq 6eFT 3rqEF t                  06104ff
+
+9. (6) s{fltl diqfi + 6rffd A +qr sfl{d * F"iT6-f6rnsr ctH-6 (ffi) i:i;q$:iiAFcr{,
+2013   fr uRr 143 * 3rtftm dsrctnr ifirt qr ftFqsi fi t qr rs-d rs 31T16 i*qr rrqr t
+                                                          0ET04ti
+
+
+
+
+        r
+(s)     sr|rd + FdT{ F6r&g[c0rr6   t erw ftqFl-d qr JT ^F.61 6r R{{"r i -
+
+
+
+                                                           e
+                                                      od
+                                                 aC
+                                             di
+
+(4) e a * F{iT6 Fdrwffi t qrw ftsffi q{ fiearfi 6r ffi{
+                                          In
+
+
+
+
+(q) ror *nra i' G-{iT6 F6rffi!r6- i qnr 143 + 3lfi-4 3rflrr Aqrcftn qr cttrvr
+dorqttsn 6I t                                0dr0fifi
+
+10.      *F{n JE€Feq ijhcrciln aq t ar afr               0iT0;rff
+
+11. +€r ?,'Rr'134(3) + 3*trn fr*|fi + Fdt * {id!r d fiF{d c6ff6{q Tt"rrd t
+                                                                061 0;rfr
+:F.rtd:F
+1.rrRr 134 * sgsn ua+ 5c $ 3rMrd                       Jt!l!!L !E!
+
+
+
+
+                                                                     1l
+\.fl&JrR!.r ffirq 6ard (fig fi              FFrt,                        €ilrd-6l fi qm
+deTctrerfi Ar n|cit 3fu 3{;{ a€dris {G'd)
+
+z. r$l*a ieffiq 6ird + {i"i!r fr ('{sdT3rT{(rd
+                                                       req,6i
+3 ufo t29 * rE€l{ €qdcifrt{ii fl fuq{ur -
+q-9 jH ,ftrl .TraE?d J {idrr C .Fi-ra
+      '
+f+qr aru)
+
+4. drff+.Tr.,r{q }fuaq6 4 ef,a qi ii?i6r
+dS 6ti Fdr!fi dzq :JiT qit{sl 6t 6?rfl
+
+\ .rff+ ,-t'{q arioir'F 3r-n1'-td ,{& 4ri
+€"t*i azq :fu 6Ror 6T FdE{sr                           lL!L.! !!1
+6 Fffiq d{ q dr6-6 3r€lt]r{sr .vfudrra *
+
+
+                                                                     e
+FtrRR 6r 3lEfrdd q{
+                                                             od
+                                                       {Trd 6t
+                                                                                              I
+                                                       aC
+7. ql{r 143 + siafd 3l{.qr6 qr giq ffien
+                                                       d rd 6t
+                                                    di
+
+Rstt
+                                             In
+
+
+
+8. *r|{d * fa"iT6-{6r.iigrqft8ffi + ft:-cF}:]i *
+Edt
+
+9 ffi6      €drrild, sid d€ d
+                                                       fud 6t
+                                              ElclII
+d:iffit * fi*r6 *isd * {i{cq {6qr            . . .. art( .................. {q|{f s{ Tsq q{ 6rFltr{
+6rA ifu 46 dqun 6{i e faq efilfd i f6 g rsv qr Ss$ {iii6 arqdt 6I fdqq dF{ S Siiq
+d *qfi 3,fiG{q.2013 3it{ 5€'t 3rtfd c=4 fui 6r {€fi }Iqami 6r qda F.{| t[{n Br s {d
+efi dlllr srdi (B'
+
+1. rqt{d ff ,r+ ssfr q{flr T{ vrc * {iirr;-+i s$d Fiq, $fr 3ft{ Td. t dqr 5q tr5q t
+      +kiftd +fg qddr a€i W i€ t 3it{ aitq;fi .-fiT 3q@d qg 3rFr$d * :r"ren {t
+2. qi qlFc 6r srAI t FF {afi {idrd trf,sfriTRTd qFf,rtrJ {Fq6 Fq € dFdraf€ ft-rffq
+      +erdt 3fu €iii J;?T (€rd, ftt d-qfr 3{fuF-{rff, 2013 €t ?IRr 137 + ntid ffir{
+      6114 + fl:r *iora +-car :rSFa t, *r \.{sfi3 ('d {icfufil.-d ctrqi i l q€ et :ie *r dr$
+       F fu W acniJ .iqdl (E€drd ritr rsd +r q€Rli'q 6RER nd8 s{sr ji 3r{r drqr)
+       Bqq, 2015 t irtid q?n lffi+a u+rdtmra rrfffrlr hd|d (teffifr) 61 3qqt4 6td
+       1. dqx fun 4r' tl
+r ert 3rEfIld crarno 3 n5q t {PJ q"t 3it{ qtftq sq $ €oro fur"rq t
+-3ifr{ F€flrfi fuv qRr                 (n(r(S rfr€)
+*cd"fl{ ...........
+.Fatl6 6r frielF q6srd dsr (a3rr$\'fr); rdtr6 qr S5:i qr S\'q:il qr crfufd cftAfu 6r
+4irgea qr td: 3f{r4l 6qff qftd 6r Fd€{dl {i@r
+
+                                  1fuo aqrcsr$ a-am vsPt-q*
+d qa dcqr flnr 6 f+ ag afl tr5q + qarula + rql'f,d * fiq sFq6 5q t B-ffd F*qr 7|qr
+tr qo qerli'a eqr dr t fu fi 1w rw fi iaqq-{€a 3n-{ 3€-t {i-ifud 4lEdl & fi"iq ii 6tr"Ji
+JrEF-{q. 2013 3ii{ S 3r?id qd]1. tK' M * :c.iqi 61 3pq+a i6+r t tlT +d 3q{trd
+6dii ({rfrr{+t €fad) +r .iqfii3-ficin a-sRr {d av ad/rqrFrfr 3ltrM, d} 3 rw fr firr+-aa
+t. * sarqa i6-{r t a?n 54 wu, r& 3ik Xd ot{T t :itr w vw t €'iad 6tt q*at ev6
+;rff ar€ tr d +5 aft rarft'a ora 6 f* -
+    I :r*.d 3rftds .i{fr a; 3rSFra 3f!ffi {dRI 3tud ffa d tq[{ rit{ d€rarft-d d 3ft q -dI
+       JfuG-Tq, 2013 * lira rq<iti t :trsn ld rK' t dqr Jd &o Rfd d crqr ;rqr:
+    2. {6 sfi trflFrar lsqr J|dr t fu dd'a ('{sfi3m('d (FriJ, {€fr ffid 4rT d} fr' 3fufl
+       fffA t.iqfi (wmvn-q sr.{R ffit ansr ji 4€Td 3ik qsd 6l Flfd 6{rr) F{4, 2015
+       + jRfrd q?rT3]ftqRd.i+rdl (€drd 3it{ 9-5ct +} fd(aRstrq 6radR Fdt 3{rsr e Fr{d
+       qrar Fqq, 2015 (\.trdl3aTqd) {Jff-fi{oT id?ld (ffidr) + sgs|{ 'itc$ 4' drolqftiFa
+
+
+
+                                                                       e
+                                                                 od
+       ffiq la{wri Si qc"aRtfi alii d;
+    l €sfi 3rEEld 4rdrir Td:fu qo$q w t ge rw * {Tu {i{Jd fu{ av di
+                                                         aC
+    L q6 {qflr aqr i F$ qft FtrSI Fd{ q{ FrTtur q{ 4dd qrqr orar t d d 'itrd} 3rfuB{q'
+       2013 ff tr[{r 448 + 3rtlld +rtsrt 6I dr$r {enl
+                                                    di
+                                               In
+
+
+
+ 0 qrll 3ffiritc 1v.ffi4 a++or+ra; qr 0 drrkl d€FFr{ (qoffi6 -]I{q|{{a) qr
+ o 6qfr qitrd (c.ififia . {{sr{ra)
+
+ sa{d qr snrl             0 {6{d 0 snTr
+ {aTqdr {i]!qr
+ .{d.Htq Ti€qf .FT nfilor qd
+
+ fttcur: irr{ 448 3ik qltr 449 * 3cdql fI $i{ sqra 3lrysc f€qr qrdr t G-5d mffar, Rran
+ FTi,qrruf qr * fr\' enFd Eik t}?-qr $tq * Rs cTrR 61 5qdtr Fl
+
+ iciaftd 6t               r5c 6r drq 6l                    Xui   {eHr                     "Iqr 6t
+ 6Td-dq Jq{f4         E                                    sr'd cdi drflq
+ g c$q ndr r.;dtr €Eqr (('ftrr{\rd)
+
+ $-srw mr{d ar{lo                                          .............. (trd''4rs,ad)
+ ge {-mv *} {ft€n l6qr srar       t ........................ ;rqr 6l gFc +t
+ irF.fe"l .6' (rr{rg                                 tLcd ar$ q!)
+                                                    qT
+
+ as g-fsc 6t sdqlYBo a{i* t 3lt{ FFf, fle qrd .itw{I qgrir E( 4( 6?Idi ff {aq'ar + lat-R
+ qr rrqfr rlSsfn <dru :r"*fta FI{d fr ft-qr qaT tr
+              |sr.+ 1/19/2013sqfi-v1
+
+                    as9*r:.6t
+                  (3rRAc   ft nfrrqD
+                     x-grd n€q
+
+
+
+
+          e
+      od
+     aC
+ di
+In
+
+
+=== G.S.R. 397(E), Gazette 05-04-2016: substitutes the proviso to rule 3 ===
+jftLVªh laö Mhö ,yö&33004@99                                                                                REGD. NO. D. L.-33004/99
+
+
+
+
+                                                              vlk/kj.k
+                                                        EXTRAORDINARY
+                                                  Hkkx II—[k.M 3—mi&[k.M (i)
+                                              PART II—Section 3—Sub-section (i)
+                                                         izkf/dkj ls izdkf'kr
+                                                 PUBLISHED BY AUTHORITY
+
+la- 246]                               ubZ fnYyh] eaxyokj] vizSy 5] 2016@pS=k 16] 1938
+
+
+
+
+                                                                                        e
+                                                                                od
+No. 246]                      NEW DELHI, TUESDAY, APRIL 5, 2016/CHAITRA 16, 1938
+
+
+                                                                         aC
+                                                        dkjiksjsV dk;Z ea=kky;
+                                                                   di
+
+                                                              vf/lwpuk
+                                                              In
+
+
+                                                       ubZ fnYyh] 4 vizSy] 2016
+          lk-dk-fu- 397(v)-—dsUnzh; ljdkj] daiuh vf/fu;e] 2013 (2013 dk 18) dh /kjk 469 dh mi/kjk (1) vkSj (2) n~~okjk
+çnÙk 'kfDr;ksa dk ç;ksx djrs gq,] daiuh (nLrkostksa vkSj iz:iksa dks izlkj.kh; dkjckj fjiksVZ Hkk"kk esa iQkby djuk) fu;e] 2015 esa vkSj
+la'kks/u djus ds fy, fuEufyf[kr fu;e cukrh gS] vFkkZr~ %&
+
+          1-laf{kIr uke vkSj izkjaHk %& (1) bu fu;ekssa dk laf{kIr uke daiuh (nLrkostksa vkSj iz:iksa dks izlkj.kh; dkjckj fjiksVZ Hkk"kk
+esa iQkby djuk) la'kks/u fu;e] 2016 gS A
+
+               (2) ;s fu;e jkti=k esa izdk'ku dh rkjh[k dks izo`Rr gksaxs A
+
+         2- daiuh (nLrkostksa vkSj iz:iksa dks izlkj.kh; djckj fjiksVZ Hkk"kk esa iQkby djuk) fu;e] 2015 ds fu;e 3 esa] ijarqd ds LFkku
+ij fuEufyf[kr ijarqd j[kk tk,xk] vFkkZr~ &
+
+        ^^ijarq ;g fd cSaddkjh] chek] fon~~;qr {ks=k] xSj&cSaddkjh foRrh; daifu;ksa vkSj vkokl foRr daifu;ksa ds fy, bl fu;e ds
+v/hu foRrh; fooj.k iQkbZy djuk vfuok;Z ugha gS A** A
+
+                                                                                                      ¹iQk- la- 1@19@2013&lh,y-Vº
+                                                                                                    vejnhi flag HkkfV;k] la;qDr lfpo
+
+fVIi.k % ewy fu;eksa vf/lwpuk la[;k lk-dk-fu- 692(v)] fnukad 09-09-2015 n~~okjk vf/lwfpr fd, x, Fks A
+
+
+
+
+1669 GI/2016                                                       (1)
+2                                THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+                                     MINISTRY OF CORPORATE AFFAIRS
+                                                   NOTIFICATION
+
+                                            New Delhi, the 4th April, 2016
+
+          G.S.R. 397(E).—In exercise of the powers conferred by sub-sections (1) and (2) of section 469 read with
+section 398 of the Companies Act, 2013 (18 of 2013), the Central Government hereby makes the following rules
+further to amend the Companies (Filing of Documents and Forms in Extensible Business Reporting Language) Rules,
+2015, namely:-
+        1. Short title and Commencement:- (1) These rules may be called the Companies (Filing of Documents
+and Forms in Extensible Business Reporting Language) Amendment Rules, 2016.
+      (2) They shall come into force on the date of their publication in the Official Gazette.
+
+         2. In the Companies (Filing of Documents and Forms in Extensible Business Reporting Language) Rules,
+2015, in rule 3, for the proviso, the following proviso shall be substituted, namely:-
+         “Provided that the companies in banking, insurance, power sector, non-banking financial companies and housing
+        finance companies need not file financial statements under this rule.”.
+                                                                                                [F. No. 1/19/2013-CL-V]
+
+
+
+
+                                                                               e
+                                                                        od
+                                                                                 AMARDEEP SINGH BHATIA, Jt. Secy.
+
+                                                                 aC
+Note.- The principal rules were notified vide notification number GSR 692(E) dated 09.09.2015.
+                                                            di
+                                                       In
+
+
+
+
+             Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                and Published by the Controller of Publications, Delhi-110054.
+
+
+=== G.S.R. 1372(E), Gazette 07-11-2017: substitutes rule 3 (classes of companies) and Annexure I (only the first 400 lines are kept; the rest is the taxonomy) ===
+jftLVªh laö Mhö ,yö&33004@99                                                             REGD. NO. D. L.-33004/99
+
+
+
+
+                                                            vlk/kj.k
+                                                      EXTRAORDINARY
+                                             Hkkx II—[k.M 3—mi&[k.M (i)
+                                           PART II—Section 3—Sub-section (i)
+                                                       izkf/dkj ls izdkf'kr
+
+
+
+
+                                                                               e
+                                             PUBLISHED BY AUTHORITY
+
+
+
+
+                                                                              od
+la- 910]                         ubZ fnYyh] eaxyokj] uoEcj 7] 2017@dkfrZd 16] 1939
+No. 910]
+                                                                      aC
+                       NEW DELHI, TUESDAY, NOVEMBER 7 , 2017/KARTIKA 16, 1939
+
+                                                       कारपोरेट काय मं ालय
+                                                                di
+                                                            अिधसूचना
+                                                           In
+
+                                                     नई दली, 6 नवंबर, 2017
+           सा.का.िन.1372(अ).—कीय सरकार
+           सा.का.िन.1372(अ).
+                    1372(अ).—                , कं पनी अिधिनयम, 2013 (2013 का 18) क धारा 398 के साथ पठत धारा 469 क
+उपधारा (1) और (2) "ारा #द$ शि'य( का #योग करते +ए कंपनी (द/तावेज( और #2प( को #सारणीय कारबार रपोट6 भाषा म
+
+फाइल करना) िनयम, 2015 म और संशोधन करने के िलए िन;िलिखत िनयम बनाती है यथाः-
+1.      संि नाम एवं ारंभ – (1) इन िनयम( को कंपनी (द/तावेज( और #2प( को #सारणीय कारबार रपोट6 भाषा म फाइल
+करना) संशोधन िनयम, 2017 है।
+(2)     ये िनयम राजपB म #काशन क तारीख को #वृ$ ह(गे।
+
+2.      कंपनी (द/तावेज( एवं #2प( को #सारणीय कारबार रपोट6 भाषा म फाइल करना) िनयम, 2015 (िजEह इसके पFात् मूल
+
+िनयम कहा जाएगा), के िनयम 3 के /थान पर िन;िलिखत िनयम रखा जाएगा, अथा6त्:
+           “3. रिज/Kार को िव$ीय कथन फाइल करना – िन;िलिखत वग6 क कंपिनयां इस अिधिनयम क धारा 137 के अधीन अपने
+           िव$ीय कथन और अEय द/तावेज रिज/Kार को उपाबंध-1 के अनुसार ई-#2प एओसी-4 एNसबीआरएल म फाइल कर गीः-
+
+
+            i. भारत के /टाक एNसचज म सूचीबQ कंपिनयां और उनक भारतीय समनुषंिगयां;
+            ii. कं पिनयां िजनक संद$ पूंजी पांच करोड़ T. या अिधक है;
+           iii. कंपिनयां िजनका Uापारावत6 एक सौ करोड़ T. या अिधक हैः
+           iv. सभी कंपिनयां िजनके "ारा उनके िव$ीय कथन कंपनी (भारतीय लेखांकन मानक) िनयम, 2015 के अनुसरण म तैयार
+                करना अपेिWत है;
+
+
+                                                 ,                                                           -
+            परं तु यह क कंपनी (लेखा मानक) िनयम 2006 के अधीन अपने िव$ीय कथन तैयार करने वाली कंपिनयां उपाबंध 2 म दी
+
+                                                                                     ,
+गई टेNसानामी का #योग करते +ए कथन फाइल करे गी और कंपनी (भारतीय लेखा मानक) िनयम 2015 के अधीन अपने िव$ीय कथन
+
+तैयार करने वाली कं पिनयां उपाबंध-2क म दी गई टेNसानामी का #योग करते +ए अपने कथन फाइल करगीः
+        परं तु यह और क गैर-बYककारी िव$ीय कंपिनयां, आवास िव$ कंपिनयां और बYककारी कारबार और बीमा WेB म लगी कंपिनय(
+
+को इन िनयम( के अधीन िव$ीय कथन फाइल करने से छूट है।
+
+6583 GI/2017                                                  (1)
+2                                               THE GAZETTE OF INDIA : EXTRAORDINARY                                                           [PART II—SEC. 3(i)]
+
+3.            मूल िनयम( म      , उपाबंध I, के /थान पर िन;िलिखत उपाबंध रखा जाएगा, अथा6त्:
+
+
+                                                                                   उपाबंध I
+
+
+                                                                               (िनयम 3 देख)
+
+
+
+
+प सं. ए ओ सी-4 एसबीआरएल                                                                                        रिज !ार को िव"ीय कथन और अ$य द तावे
+                                                                                                                                                  तावेज'
+        अिधिनयम, 2013 क धारा 137 और कंपनी
+[कंपनी अिधिनयम,
+                                                                                                                  के संबध
+                                                                                                                        ं  म एसबीआरएल द तावेज को फाइल
+                                                                                                                  करने के िलए प
+(लेखा) िनयम, 2014 के िनयम 12(2) के अनुसरण म]
+    ा) िनयम,
+
+
+
+
+प क भाषा 0 अं(ज    े ी 0 )हंदी
+प भरने के िलए अनुदेश +कट देख
+-ट.पण - -सभी िचि/नत खान' को भरा जाना आ0ापक है।
+                     *
+
+
+
+
+                                                                                                                   e
+फाइल करने क तारीख को कं पनी क #ािधकृत पूंजी ............................................................
+
+
+
+
+                                                                                                         od
+फाइल करने क तारीख को कं पनी के सद/य( क सं[या ......................................................
+
+
+1.        (क) *कं पनी क कॉरपोरे ट पहचान सं[या _________________ (पूव6-पूरत)
+                                                                                               aC
+                                                                                        di
+         (ख) कं पनी क वैि\क ि/थित सं[या (जी एल एन) __________________
+                                                                                In
+
+2.       (क) कं पनी का नाम __________________
+         (ख) कं पनी के रिज/Kीकृत काया6लय का पता .......................................................................
+         ..................................................................................................................................
+         (ग) *कं पनी का ई-मेल आईडी ......................................................................................
+3. * िव$ीय कथन( का िव$ वष6
+        से ..................... (दन/मास/वष6) ................................... तक (दन/मास/वष6)
+4.(क)*िनदेशक बोड6 क बैठक क तारीख िजसम िव$ीय कथन अनुमोदत कए गए ............... (दन/मास/वष6)
+     (ख) (i) *िव$ीय कथन( क #कृित .............................
+              (ii) पुनरीWण क #कृित              0िव$ीय कथन              0िनदेशक रपोट6               0दोन(
+              (iii) Nया पहले अनंितम िव$ीय कथन फाइल कया गया था 0हां 0नह^ 0लागू नह^
+              (iv) Nया /थिगत साधारण अिधवेशन (एजीएम) म अंगीकृ त कया गया था 0हां 0नह^ 0लागू नह^
+              (v) /थिगत साधारण अिधवेशन (एजीएम) क तारीख िजसम िव$ीय कथन अंगीकृ त कया गया था..
+              (vi) #2प आईएनसी-28 का एसआरएन .............................................
+              (vii) *#2प एओसी-4/एओसी-4 एNसबीआरएल का एसआरएन..................
+              (viii) सWम #ािधकारी के आदेश क तारीख ........................... (दन/मास/वष6)
+    5.        (क)          या वा1षक साधारण अिधवेशन (एजीएम)
+                                                     एजीएम) आयोिजत 3ई                                      0हां     0 नह5       0लागू    नह5
+              (ख)          यद हां तो, साधारण अिधवेशन (एजीएम) क तारीख ............................ (दन/मास/वष6)
+              (ग)          *साधारण अिधवेशन (एजीएम) क िनधा6रत तारीख ............................... (दन/मास/वष6)
+              (घ)          *या िव"ीय वष या साधारण अिधवेशन (एजीएम)
+                                                            एजीएम) का समय बढ़ाने के िलए अनुमित दी गई 0हां 0नह^
+¹Hkkx IIµ[k.M 3(i)º                                      Hkkjr dk jkti=k % vlk/kj.k                                       3
+
+            (ड.) यद हां, तो समय बढ़ाने के पFात् साधारण अिधवेशन (एजीएम) क िनधा6रत तारख ................ (दन/मास/वष6)
+
+6.       (क) *Nया कंपनी अिधिनयम, 2013 क अनुसूची-III लागू है 0 हां 0 नह^
+         (ख) *कंपनी अपने िव$ीय कथन कस आधार पर फाइल करती है
+
+                                         0 एएस टौNसानॉमी या 0 इं डएएस टैNसानॉमी
+
+7.       *उbोग का #कार ...............................
+
+8.      *Nया समेकत िव$ीय कथन अपेिWत है                     0 हां 0 नह^
+
+9. (क) सरकारी कंपनी के मामले म, Nया भारत के िनयंBक-महालेखा परीWक (सीएजी) ने कंपनी अिधिनयम, 2013 क धारा 143 के
+अधीन लेखापरीWा रपोट6 पर टcपणी क है या उसम कुछ अनुपूरक कया गया है
+
+
+
+                                                                                      0 हां 0 नह^
+
+
+
+
+(ख)      भारत के िनयंBक महालेखापरीWक से #ाd टcपिणय( या अनुपूरक( का eयौरा द            –
+
+
+
+
+                                                                                       e
+                                                                                  od
+                                                                             aC
+(ग)      भारत के िनयंBक महालेखापरीWक से #ाd टcपिणय( पर िनदेशक का उ$र
+                                                                      di
+                                                                 In
+
+
+
+(घ)      Nया भारत के िनयंBक महालेखापरीWक ने धारा 143 के अधीन अनुपूरक लेखापरीWा या परीWण लेखापरीWा क है
+
+                                                      0 हां 0 नह^
+
+
+
+
+10.      *Nया अनुसिचवीय लेखापरीWा लागू है                      0 हां 0 नह^
+
+11.      *Nया धारा 134(3) के अधीन िनदेशक क रपोट6 के संबंध म िव/तृत #कटीकरण eयौरे संलf है
+                                                                                         0 हां 0 नह^
+
+12*                                         -
+         (क) िन;िलिखत तािलका म यथा उपबंिधत 8 नवंबर 2016 से 30 दसंबर 2016 क अविध के दौरान रखी गयी या संUवहार
+
+क गई िविनgद6h बYक नोट( (एसबीएन) के eयौरे        :-
+िविशिhयां                                                           एसबीएन                  अEय नोट       कु ल
+08.11.2016 क ि/थित तक अंितम नकदी
+
+(+) अनुjेय #ािdयां
+
+(-) अनुjेय भुगतान
+(-) बYक म जमा क गई रकम
+30.12.2016 तक अंितम नकदी
+
+12(ख)* Nया लेखा परीWक ने यह सूिचत कर दया है क Nया कंपनी ने 8 नवंबर 2016 से 30 दसंबर 2016 क अविध के दौरान अपने
+
+िव$ीय कथन( म अपने धृित और साथ ही िविनgद6h बYक नोट( के Uवहार( का सही #कटीकरण कया है और यद हां तो Nया वह कंपनी
+
+"ारा रखी गई लेखा बही के अनुसार है।
+
+
+
+                                                                                                       0 हां   0 नह^
+4                                THE GAZETTE OF INDIA : EXTRAORDINARY                                  [PART II—SEC. 3(i)]
+
+
+
+संल6क
+                                                                                          संल6क' क सूची
+1.*धारा   134   के   अनुसार   सkयक   2प    से   अिध#मािणत        संल6 कर
+एNसबीआरएल िव$ीय     कथन (बोड6 क रपोट6, लेखापरीWक क
+रपोट6 और अEय द/तावेज सिहत)
+
+
+
+
+2. समेकत िव$ीय कथन के संबंध म एNसबीआरएल द/तावेज                संल6 कर
+
+
+3. धारा 129 के अनुसार समनुषंिगय( का िववरण        – #2प           संल6 कर
+एओसी-1 (िवदेशी समनुषंिगय( के संबंध म संलf कया जाए)
+
+
+
+4. वाlष6क साधारण अिधवेशन म तुलन पB अंगीकार नह^ करने
+                                                                 संल6 कर
+संबंधी तmय और कारण का कथन
+
+
+
+
+                                                                                 e
+                                                                          od
+5. वाlष6क साधारण अिधवेशन आयोिजत नह^ करने संबंधी तmय              संल6 कर
+और कारण का िववरण                                                    aC
+                                                             di
+6. िव$ीय वष6 या वाlष6क असाधारण अिधवेशन के िव/तार का              संल6 कर
+                                                        In
+
+अनुमोदन पB
+
+
+
+
+7. धारा 143 के अधीन अनुपूरक या जांच लेखापरीWा रपोट6             संल6 कर
+
+
+8. भारत के िनयंBक-महालेखापरीWक के टcपिणय( के eयौर              संल6 कर
+
+
+9. वैकिपक संलfक, यद कोई ह(
+                                                                 संल6 कर                   संल6क हटाएं
+
+
+                                                            घोषणा
+
+
+
+
+मYकं पनी के िनदेशक मंडल के संकप सं[या ...................... तारीख .................. "ारा इस #2प पर ह/ताWर करने और यह घोषणा
+करने के िलए #ािधकृत nं क इस #2प या इससे संबंQ मामल( क िवषय-व/तु के संबंध म कं पनी अिधिनयम, 2013 और उसके अधीन बने
+िनयम( क सभी अपेWाo का पालन कया गया है। मY यह भी घोषणा करता nं क:
+
+
+
+1.                                                        ,
+        उपयु6' दी गई सभी सूचना इस #2प के संलfक( समेत सpय सही और पूण6 है तथा इस #2प से संबंि धत कोई सूचना नह^ िछपा          ई
+        गई है और कंपनी "ारा अनुरिWत मूल अिभलेख( के अनुसार है।
+2.      यह पुिh क जाती है क सभी संलf एNसबीआरएल द/तावेज सkयक 2प से ह/ताWरत िव$ीय कथन( और सभी अEय द/तावेज(,
+
+        िजEह कंपनी अिधिनयम, 2013 क धारा 137 के अधीन िव$ीय कथन के साथ संलf करना अपेिWत है, क एNसबीआरएल
+
+        संपरवlत6त #ितयां हY। यह भी पुिh क जाती है क ऐसे द/तावेज कंपनी (द/तावेज( और #2प( का #सारणीय कारबार रपोट6
+
+        भाषा म भरा जाना) िनयम, 2015 के अधीन यथा अिधसूिचत एNसबीआरएल वगrकरण िवjान (टेNसोनॉमी) का उपयोग कर                   ते
+        +ए तैयार कए गए हY।
+¹Hkkx IIµ[k.M 3(i)º                                  Hkkjr dk jkti=k % vlk/kj.k                                       5
+
+3.        सभी अपेिWत द/तावेज इस #2प के साथ पूण6 और पठनीय 2प से संलf कए गए हY                    ।
+
+*अंकय ह तार +कए जाए                  (डीएससी बॉस)
+*पदनाम .....................................
+*िनदेशक का िनदेशक पहचान सं[या (डीआईएन); #बंधक या सीईओ या सीएफओ या #ािधकृत #ितिनिध का डीआईएन या पैन; अथवा
+कं पनी सिचव क सद/यता सं[या ..............................................
+
+                                                   वृि"क 9ावसायी :ारा माण-प
+मYयह घोषणा करता nँ क मुझे इस #2प के #माणन के #योजन के िलए सkयक 2प से िनयु' कया गया है। यह #मािणत कया जाता है
+      इस #2प क िवषय-व/तु और उससे संबंिधत मामल( के संबंध म कपनी अिधिनयम, 2013 और उसके अधीन बनाए गए िनयम( के
+क मYने
+
+उपबंध( का अtययन कया है और मYने उपरो' eयौर( (संलfक( सिहत) का कं पनी/आवेदक "ारा रखे गए मूल/#मािणत अिभलेख(, जो इस
+
+#2प क    िवषय-व/तु है, से सpयापन कया है तथा उEह सpय, सही और पूण6 पाया है और इस #2प से संबंिधत कोई सूचना छु पाई नह^ गई
+है। मY यह भी #मािणत करता nँ क –
+     1. उ' अिभलेख कं पनी के अपेिWत अिधकारय( "ारा उिचत रीित से तैयार और ह/ताWरत हY और कं पनी अिधिनयम, 2013 के
+        संगत उपबंध( के अनुसार रखे गए हY तथा उEह ठीक ि/थित म पाया गया;
+
+
+
+
+                                                                                             e
+     2. यह भी #मािणत कया जाता है क संलf एNसबीआरएल द/तावेज, सभी संबंिधत मामल( म, उिचत रीित से कं पनी (#सारणीय
+
+
+
+
+                                                                                        od
+        कारबार रपोट6 भाषा म द/तावेज( और #2प( को फाइल करना) िनयम, 2015 के अधीन यथा अिधसूिचत कं पनी द/तावेज( और
+        #2प( को िव/तारणीय कारबार रपोट6 भाषा म फाइल करना िनयम, 2015 (एNसबीआरएल) वगrकरण िवjान (टेNसोनॉमी) के
+
+        अनुसार कं पनी के लेखा परीिWत िव$ीय िववरण( क व/तुि/थित दशा6ते हY;
+                                                                              aC
+                                                                        di
+     3. सभी अपेिWत द/तावेज पूण6 और पठनीय 2प से इस #2प के साथ संलf कए गए हY;
+                                                               In
+
+     4. यह समझा गया है क यद कसी /तर पर #माण पB गलत पाया जाता है तो मY कं पनी अिधिनयम, 2013 क धारा 448 के
+        अधीन कार6 वाई का दायी रnंगा।
+
+0 चाट6ड6 अकाउंटट (पूण6कािलक Uवसायरत) या 0 लागत लेखाकार (पूण6कािलक Uवसायरत) या
+0 कं पनी सिचव (पूण6कािलत Uवसायरत)                                  ..........................
+
+
+सहबQ      या फे लो          0 सहबQ 0 फे लो
+सद/यता सं[या   ......................
+Uवसाय सं[या का #माण पB ........................
+
+
+
+
+-ट.पण: धारा 448 और धारा 449 के उपबंध' क ओर >यान आकृ ? +कया जाता है िजसम @मश: िमBया कथन/
+                                                                                     कथन/माण प के िलए शाि त
+
+और िमBया साCय के िलए शाि त का उपबंध है।
+
+
+
+
+उपांतरत कर                            #2प क     जांच कर                        पूण6 संवीWा           जमा कर
+काया6लय    उपयोग हेतु                                                      फाइल eयौरे लगाएं
+ई-#2प सेवा अनुरोध सं[या (एसआरएन)                              ............................
+ई-#2प फाइल तारीख                                              .......................... (दन/मास/वष6)
+इस ई-#2प को रिज/टर कया जाता है ........................ जमा क पुिh कर
+ह/ताWर क      तारीख        ........................... (दन/मास/वष6)
+                                                                      या
+6                                 THE GAZETTE OF INDIA : EXTRAORDINARY                               [PART II—SEC. 3(i)]
+
+इस ई-#2प को इलेNKॉिनक तरीक से और फाइल करने वाले कं पनी "ारा दए गए कथन( क सpयता के आधार पर कं पनी रिज/Kार "ारा
+अनुरिWत फाइल म िलया गया है।”।
+
+4. मूल िनयम( म, उपाबंध-2 के बाद िन;िलिखत उपाबंध अंतः/थािपत कया जाएगा, अथा6त् :-
+
+
+                                                        “उपाबंध-II क
+                                                        (िनयम 3 देख)
+
+
+
+
+                                                                                      [फा.सं. 1/19/2013-सीएल-V]
+                                                                                  अमरदीप uसंह भाटया,संयु' सिचव
+-ट.पणी :- मूल िनयम अिधसूचना सं[या सा.का.िन. 692 (अ), तारीख 9 िसतंबर, 2015 "ारा भारत के राजपB, असाधारण, भाग II,
+          खंड 3, उप-खंड (i) म #कािशत कए गए थे और तpपFात् अिधसूचना सं[या सा.का.िन. 397(अ) तारीख, 4 अ#ैल, 2016
+          "ारा संशोिधत कए गए।
+
+
+
+
+                                                                                  e
+                                                                          od
+                                       MINISTRY OF CORPORATE AFFAIRS
+                                                     NOTIFICATION  aC
+                                            New Delhi, the 6th November, 2017
+                                                              di
+         G.S.R.1372(E).—In exercise of the powers conferred by sub-sections (1) and (2) of Section 469 read with
+                                                         In
+
+section 398 of the Companies Act, 2013 (18 of 2013), the Central Government hereby makes the following rules further
+to amend the Companies (Filing of Documents and Forms in Extensible Business Reporting Language) Rules, 2015,
+namely:—
+1. Short title and commencement. - (1) These rules may be called the Companies (Filing of Documents and Forms in
+Extensible Business Reporting Language), Amendment, Rules, 2017.
+(2) They shall come into force on the date of their publication in the Official Gazette.
+2. In the Companies (Filing of Documents and Forms in Extensible Business Reporting Language) Rules, 2015
+(hereinafter referred to as the principal rules), for rule 3, the following rule shall be substituted, namely:—
+         “3. Filing of financial statements with Registrar.- The following class of companies shall file their financial
+         statements and other documents under section 137 of the Act with the Registrar in e-form AOC-4 XBRL as per
+         Annexure-I:-
+          (i) companies listed with stock exchanges in India and their Indian subsidiaries;
+          (ii) companies having paid up capital of five crore rupees or above;
+          (iii) companies having turnover of one hundred crore rupees or above;
+          (iv) all companies which are required to prepare their financial statements in accordance with Companies
+               (Indian Accounting Standards) Rules, 2015:

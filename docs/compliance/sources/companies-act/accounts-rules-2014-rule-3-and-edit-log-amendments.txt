@@ -1,0 +1,366 @@
+Rule 3 of the Companies (Accounts) Rules, 2014 as first published, and the three amending notifications that insert and date the proviso to rule 3(1), all from India Code (indiacode.gov.in), fetched by Claude on 19-12-2026 (IST). G.S.R. 624(E) of 05-08-2022 (the Fourth Amendment) is NOT here: India Code's record for it carries a different notification; it is said to have last amended the principal rules, so rule 3 here is as these texts give it and not proven current.
+
+=== Companies (Accounts) Rules, 2014 (G.S.R. 239(E) of 31-03-2014), rule 3 as first published ===
+                                                        In
+
+
+
+3. Manner of books of account to be kept in electronic mode.- (1) The books of account and other relevant books and
+papers maintained in electronic mode shall remain accessible in India so as to be usable for subsequent reference.
+(2) The books of account and other relevant books and papers referred to in sub-rule (1) shall be retained completely in
+the format in which they were originally generated, sent or received, or in a format which shall present accurately the
+information generated, sent or received and the information contained in the electronic records shall remain complete
+and unaltered.
+(3) The information received from branch offices shall not be altered and shall be kept in a manner where it shall depict
+what was originally received from the branches.
+(4) The information in the electronic record of the document shall be capable of being displayed in a legible form.
+(5) There shall be a proper system for storage, retrieval, display or printout of the electronic records as the Audit
+Committee, if any, or the Board may deem appropriate and such records shall not be disposed of or rendered unusable,
+unless permitted by law:
+Provided that the back-up of the books of account and other books and papers of the company maintained in electronic
+mode, including at a place outside India, if any, shall be kept in servers physically located in India on a periodic basis.
+(6) The company shall intimate to the Registrar on an annual basis at the time of filing of financial statement-
+         (a) the name of the service provider;
+         (b) the internet protocol address of service provider;
+         (c) the location of the service provider (wherever applicable);
+         (d) where the books of account and other books and papers are maintained on cloud, such address as provided
+         by the service provider.
+Explanation.- For the purposes of this rule, the expression "electronic mode" includes “electronic form” as defined in
+clause (r) of sub-section (1) of section 2 of Information Technology Act, 2000 (21 of 2000) and also includes an
+electronic record as defined in clause (t) of sub-section (1) of section 2 of the Information Technology Act, 2000 (21 of
+2000) and “books of account ” shall have the meaning assigned to it under the Act.
+  [*TFTII-^^3(i)]                                   W    ^T TTsm : STOTWr                                             31
+
+4. Conditions regarding maintenance and inspection of certain financial information by directors.- (1) The
+summarised returns of the books of account of the company kept and maintained outside India shall be sent to the
+registered office at quarterly intervals, which shall be kept and maintained at the registered office of the company and
+
+=== G.S.R. 205(E) of 24-03-2021, Companies (Accounts) Amendment Rules, 2021 (inserts the proviso to rule 3(1): the audit trail, or edit log) ===
+रजिस्ट्री सं. डी.एल.- 33004/99                                                                REGD. No. D. L.-33004/99
+
+
+
+
+                                              सी.जी.-डी.एल.-अ.-24032021-226081
+                                                         xxxGIDHxxx
+                                                  CG-DL-E-24032021-226081
+                                                          xxxGIDExxx
+
+
+                                                       असाधारण
+
+
+
+
+                                                                               e
+                                                   EXTRAORDINARY
+                                               भाग II—खण्ड 3—उप-खण्ड (i)
+                                                                           od
+                                                                   aC
+                                            PART II—Section 3—Sub-section (i)
+                                                   प्राजधकार से प्रकाजित
+                                                              di
+
+                                              PUBLISHED BY AUTHORITY
+                                                         In
+
+
+
+सं.   156]                                नई दिल्ली, बुधवार, माचय 24, 2021/चैत्र 3, 1943
+No. 156]                         NEW DELHI, WEDNESDAY, MARCH 24, 2021/CHAITRA 3, 1943
+
+
+                                                   कारपोरे ट कार्य मंत्रालर्
+                                                         अजधसूचना
+                                                नई दिल्ली, 24 माचय, 2021
+
+          सा.का.जन. 205(अ).—कें द्रीर् सरकार कं पनी अजधजनर्म, 2013 (2013 का 18) की धारा 469 के साथ पठित
+धारा 134 द्वारा प्रित्त िज‍तर्ों का प्रर्ोग करते हुए कं पनी (लेखा) जनर्म, 2014 में जनम्नजलजखत और संिोधन करती है,
+अथायत् :-
+           1. संजिप्त नाम और प्रारम्भ – (1) इन जनर्मों का संजिप्त नाम कं पनी (लेखा) संिोधन जनर्म, 2021 है।
+           (2) र्े जनर्म 1 अप्रैल, 2021 से प्रवृत्त होंगे।
+           2.         कं पनी (लेखा) जनर्म, 2014 में –
+           (1) जनर्म 3 में, उप-जनर्म (1) में, जनम्नजलजखत परं तुक अंत:स्ट्थाजपत दकर्ा िाएगा, अथायत्:-
+           ‘परं तु 1 अप्रैल, 2021 से आरंभ होने वाले जवत्तीर् वर्य के जलए र्ा उसके पश्चात् प्रत्र्ेक कं पनी िो अपनी लेखा-
+बजहर्ों के रख-रखाव के जलए एकाउं टटंग साफ्टवेर्र का उपर्ोग करती है वह के वल ऐसे एकाउं टटंग सॉफ्टवेर्र का उपर्ोग
+करे गी जिसमें प्रत्र्ेक संव्यवहार की ठरकार्डिंग लेखा-परीिा िांच की जविेर्ता हो, और ऐसे दकए गए पठरवतयनों की तारीख
+सजहत बही खातों में दकए गए प्रत्र्ेक पठरवतयन के एजडट लॉग को सृजित करने की जविेर्ता हो तादक र्ह सुजनज‍चत हो सके
+दक लेखा परीिा सत्र्ापन में कोई पठरवतयन नहीं होगा।
+
+
+
+
+1765 GI/2021                                                 (1)
+2                                        THE GAZETTE OF INDIA : EXTRAORDINARY                                         [PART II—SEC. 3(i)]
+
+            (2)        जनर्म 8 में, उप-जनर्म (5) में, खंड (x) के पश्चात्, जनम्नजलजखत खंडों को अंत:स्ट्थाजपत दकर्ा िाएगा,
+अथायत् :-
+      “(xi) जवत्तीर् वर्य के अंत में उनकी जस्ट्थजत सजहत वर्य के िौरान दिवाला और िोधन अिमता संजहता, 2016
+(2016 का 31) के अनुसार दकए गए दकसी आवेिन अथवा दकसी जवचाराधीन कार्यवाही का ब्र्ौरा।
+       (xii) संबंजधत कारणों सजहत बैंकों अथवा जवत्तीर् संस्ट्थानों से ऋण लेने के िौरान एकबारगी जनपटान के समर्
+दकए गए मूल्र्न की राजि और दकए गए मूल्र्न के बीच जभन्नता का ब्र्ौरा।”
+                                                                                                 [फा.सं. 1/19/2013-सीएल-V पाटय III]
+                                                                                                             के .वी.आर मूर्तय, संर्ु‍त सजचव
+ठटप्पण: मूल अजधसूचना संख्र्ा सा.का.जन. 239(अ), तारीख 31.03.2014 के द्वारा प्रकाजित की गई और अजधसूचना
+संख्र्ा सा.का.जन. 60(अ), तारीख 30 िनवरी, 2020 के द्वारा इसमें अंजतम संिोधन दकर्ा गर्ा।
+
+
+                                                  MINISTRY OF CORPORATE AFFAIRS
+                                                                    NOTIFICATION
+                                                          New Delhi, the 24th March, 2021
+
+
+
+
+                                                                                              e
+       G.S.R. 205(E).—In exercise of the powers conferred by section 134 read with section 469 of the
+
+                                                                                      od
+Companies Act, 2013 (18 of 2013), the Central Government hereby makes the following rules further to
+amend the Companies (Accounts) Rules, 2014, namely:-
+                                                                              aC
+     1. Short title and commencement.- (1) These rules may be called the Companies (Accounts)
+                                                                         di
+
+Amendment Rules, 2021.
+              (2) They shall come into force with effect from the 1st day of April, 2021.
+                                                                   In
+
+
+
+            2. In the Companies (Accounts) Rules, 2014,-
+            (1) in rule 3, in sub-rule (1), the following proviso shall be inserted, namely:-
+        “Provided that for the financial year commencing on or after the 1st day of April, 2021, every
+company which uses accounting software for maintaining its books of account, shall use only such
+accounting software which has a feature of recording audit trail of each and every transaction, creating an
+edit log of each change made in books of account along with the date when such changes were made and
+ensuring that the audit trail cannot be disabled.”
+            (2) in rule 8, in sub-rule (5), after clause (x), the following clauses shall be inserted namely:-
+       “(xi) the details of application made or any proceeding pending under the Insolvency and
+Bankruptcy Code, 2016 (31 of 2016) during the year alongwith their status as at the end of the financial year.
+        (xii) the details of difference between amount of the valuation done at the time of one time
+settlement and the valuation done while taking loan from the Banks or Financial Institutions along with the
+reasons thereof.”
+                                                                                                       [F. No. 1/19/2013-CL-V-Part III]
+                                                                                                                K.V.R. MURTY, Jt. Secy.
+
+
+Note: The principal notification was published in the Gazette of India vide notification number G.S.R.
+239(E), dated 31st March, 2014 and was last amended vide notification number G.S.R. 60 (E), dated the 30th
+January, 2020.
+
+
+
+                  Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                    and Published by the Controller of Publications, Delhi-110054. ALOK KUMAR Digitally  signed by ALOK KUMAR
+                                                                                                                 Date: 2021.03.24 22:31:51 +05'30'
+
+
+=== G.S.R. 247(E) of 01-04-2021, Companies (Accounts) Second Amendment Rules, 2021 (moves the proviso's date to 01-04-2022) ===
+रजिस्ट्री सं. डी.एल.- 33004/99                                                              REGD. No. D. L.-33004/99
+
+
+
+
+                                                          xxxGIDHxxx
+                                              सी.जी.-डी.एल.-अ.-01042021-226353
+                                                         xxxGIDExxx
+                                                  CG-DL-E-01042021-226353
+
+                                                         असाधारण
+                                                     EXTRAORDINARY
+
+
+
+
+                                                                               e
+                                                                           od
+                                               भाग II—खण्ड 3—उप-खण्ड (i)
+                                            PART II—Section 3—Sub-section (i)
+                                                                    aC
+                                                   प्राजधकार से प्रकाजित
+                                              PUBLISHED BY AUTHORITY
+                                                               di
+
+
+सं. 196]                               नई ददल्ली, बृहस्ट्पजतवार, अप्रैल 1, 2021/चैत्र 11, 1943
+                                                          In
+
+
+
+No. 196]                         NEW DELHI, THURSDAY, APRIL 1, 2021/CHAITRA 11, 1943
+
+
+                                                     कारपोरे ट कायय मंत्रालय
+
+                                                           अजधसूचना
+
+                                                   नई ददल्ली, 1 अप्रैल, 2021
+
+        सा.का.जन. 247(अ).—के न्द्रीय सरकार, कं पनी अजधजनयम, 2013 (2013 का 18) की धारा 469 के साथ पठित
+धारा 134 द्वारा प्रदत्त िजियों का प्रयोग करते हुए कं पनी (लेखा) जनयम, 2014 में आगे संिोधन करने के जलए
+जनम्नजलजखत जनयम बनाती है, अथायत :—
+
+1. (1) इन जनयमों का संजिप्त नाम कं पनी (लेखा) दूसरा संिोधन जनयम, 2021 है।
+
+   (2) ये जनयम 1 अप्रैल, 2021 से प्रवृत्त होंगे।
+
+2. कं पनी (लेखा) जनयम, 2014 में, जनयम 3 के उप-जनयम (1) के परन्द्तुक में, “1 अप्रैल 2021” अंकों, अिरों और िब्दों के
+स्ट्थान पर “1 अप्रैल, 2022” अंकों, अिरों और िब्दों को प्रजतस्ट्थाजपत दकया िाएगा।
+
+                                                                                [फा.सं. 1/19/2013-सीएल-V-पाटय III]
+
+                                                                                      के . वी. आर. मूर्तत, संयुि सजचव
+
+ठटप्पण : मूल जनयम भारत के रािपत्र में ददनांक 31 माचय, 2014 की अजधसूचना संख्या सा.का.जन. 239(अ) द्वारा
+         प्रकाजित दकए गए थे और इसमें ददनांक 24 माचय, 2021 की अजधसूचना संख्या सा.का.जन. 205(अ) द्वारा
+         अंजतम बार संिोधन दकया गया था।
+
+
+2021 GI/2021                                                  (1)
+2                                THE GAZETTE OF INDIA : EXTRAORDINARY                                                [PART II—SEC. 3(i)]
+
+                                         MINISTRY OF CORPORATE AFFAIRS
+                                                         NOTIFICATION
+                                                New Delhi, the 1st April, 2021
+       G.S.R. 247(E).—In exercise of the powers conferred by section 134 read with section 469 of the
+Companies Act, 2013 (18 of 2013), the Central Government hereby makes the following rules further to
+amend the Companies (Accounts) Rules, 2014, namely:—
+1. (1) These rules may be called the Companies (Accounts) Second Amendment Rules, 2021.
+    (2) They shall come into force with effect from the 1st day of April, 2021.
+2. In the Companies (Accounts) Rules, 2014, in proviso to sub-rule (1) of rule 3, for the figures, letters and
+words “1st day of April, 2021”, the figures, letters and words “1st day of April, 2022” shall be substituted.
+                                                                                                 [F. No. 1/19/2013-CL-V-Part III]
+                                                                                                           K.V.R. MURTY, Jt. Secy.
+Note : The principal rules were published in the Gazette of India vide notification number G.S.R. 239(E),
+       dated 31st March, 2014 and were last amended vide notification number G.S.R. 205(E), dated the
+       24th March, 2021.
+
+
+
+
+                                                                                           e
+                                                                                   od
+                                                                          aC
+                                                                     di
+                                                               In
+
+
+
+
+             Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                               and Published by the Controller of Publications, Delhi-110054. ALOK KUMAR Digitally  signed by ALOK KUMAR
+                                                                                                            Date: 2021.04.01 23:04:51 +05'30'
+
+
+=== G.S.R. 235(E) of 31-03-2022, Companies (Accounts) Second Amendment Rules, 2022 (moves the proviso's date to 01-04-2023) ===
+रजिस्ट्री सं. डी.एल.- 33004/99                                                             REGD. No. D. L.-33004/99
+
+
+
+
+                                               सी.जी.-डी.एल.-अ.-31032022-234733
+                                                          xxxGIDHxxx
+                                                   CG-DL-E-31032022-234733
+                                                           xxxGIDExxx
+
+
+                                                        असाधारण
+
+
+
+
+                                                                              e
+                                                    EXTRAORDINARY
+                                                भाग II—खण्ड 3—उप-खण्ड (i)
+                                                                          od
+                                                                   aC
+                                             PART II—Section 3—Sub-section (i)
+                                                    प्राजधकार से प्रकाजित
+                                                              di
+
+                                               PUBLISHED BY AUTHORITY
+                                                          In
+
+
+
+सं. 232]                                नई ददल्ली, बृहस्ट्पजतवार, माचय 31, 2022/चैत्र 10, 1944
+No. 232]                         NEW DELHI, THURSDAY, MARCH 31, 2022/CHAITRA 10, 1944
+
+                                                    कारपोरे ट कायय मंत्रालय
+                                                          अजधसूचना
+                                                  नई ददल्ली, 31 माचय, 2022
+        सा.का.जन. 235(अ).—कें द्रीय सरकार, कं पनी अजधजनयम, 2013 (2013 का 18) की धारा 128 की उप-धारा
+(1) और (3), धारा 129 की उप-धारा (3), धारा 133, धारा 134, धारा 135 की उप-धारा (4), धारा 136 की उप-धारा
+(1), धारा 137 और धारा 138, धारा 469 के साथ पठित, द्वारा प्रदत्त िजियों का प्रयोग करते हुए, कं पनी (लेखा) जनयम,
+2014 में आगे संिोधन करने के जलए जनम्नजलजखत जनयम बनाती है, अथायत:् -
+1.         संजिप्त िीर्यक और प्रारं भ.- (1) इन जनयमों का संजिप्त नाम कं पनी (लेखा) दूसरा संिोधन जनयम, 2022 है।
+           (2) ये रािपत्र में इनके प्रकािन की तारीख को प्रवृत्त होंगे।
+2.         कं पनी (लेखा) जनयम, 2014 में,-
+           (i) जनयम 3 के उप-जनयम (1) के परं तुक में, “01 अप्रैल, 2022” अंकों, अिरों और िब्दों के स्ट्थान पर
+               “01 अप्रैल, 2023” अंकों, अिरों और िब्दों को प्रजतस्ट्थाजपत दकया िाएगा।
+           (ii) जनयम 12 के उप-जनयम (1ख) के पंरतुक में, “31 माचय, 2022” अंकों, अिरों और िब्दों के स्ट्थान पर
+                “31 मई, 2022” अंकों, अिरों और िब्दों को प्रजतस्ट्थाजपत दकया िाएगा।
+                                                                              [फा. सं. 1/19/2013-सीएल-V-भाग-III]
+                                                                                      के . वी. आर. मूर्तत, संयुि सजचव
+
+
+2309 GI/2022                                                 (1)
+2                                THE GAZETTE OF INDIA : EXTRAORDINARY                                             [PART II—SEC. 3(i)]
+
+ठटप्पण : मूल जनयम तारीख 31 माचय, 2014 की अजधसूचना संख्या सा.का.जन.239(अ) के तहत भारत के रािपत्र में
+         प्रकाजित दकए गए थे और तदनुपरांत, तारीख 14 अक्टू बर, 2014 की अजधसूचना संख्या सा.का.जन.723(अ),
+         तारीख 16 िनवरी, 2015 की अजधसूचना संख्या सा.का.जन. 37(अ), तारीख 04 जसतंबर, 2015 की
+         अजधसूचना संख्या सा.का.जन. 680(अ), तारीख 27 िुलाई, 2016 की अजधसूचना संख्या सा.का.जन. 742(अ),
+         तारीख 07 नवंबर, 2017 की अजधसूचना संख्या सा.का.जन. 1371(अ), तारीख 27 फरवरी, 2018 की
+         अजधसूचना संख्या सा.का.जन. 191(अ), तारीख 31 िुलाई, 2018 की अजधसूचना संख्या सा.का.जन. 725(अ),
+         तारीख 22 अक्टू बर, 2019 की अजधसूचना संख्या सा.का.जन. 803(अ), तारीख 30 िनवरी, 2020 की
+         अजधसूचना संख्या सा.का.जन. 60(अ), तारीख 24 माचय, 2021 की अजधसूचना संख्या सा.का.जन. 205(अ),
+         तारीख 01 अप्रैल, 2021 की अजधसूचना संख्या सा.का.जन. 247(अ) तथा तारीख 11 फरवरी, 2022 की
+         अजधसूचना संख्या सा.का.जन. 107(अ) के तहत संिोजधत दकए गए।
+
+                                          MINISTRY OF CORPORATE AFFAIRS
+                                                         NOTIFICATION
+                                                New Delhi, the 31st March, 2022
+          G.S.R. 235(E).—In exercise of the powers conferred by sub-sections (1) and (3) of section 128, sub section
+(3) of section 129, section 133, section 134, sub-section (4) of section 135, sub-section (1) of section 136, section 137
+and section 138 read with section 469 of the Companies Act, 2013 (18 of 2013), the Central Government hereby
+makes the following rules further to amend the Companies (Accounts) Rules, 2014, namely:-
+
+
+
+
+                                                                                         e
+                                                                                 od
+1.    Short title and commencement.- (1) These rules may be called the Companies (Accounts) Second Amendment
+Rules, 2022.
+                                                                         aC
+      (2) They shall come into force on the date of their publication in the Official Gazette.
+2.    In the Companies (Accounts) Rules, 2014,-
+                                                                   di
+
+      (i)     in the proviso to sub-rule (1) of rule 3, for the figures, letters and words “1 st day of April, 2022”, the
+                                                              In
+
+
+             figures, letters and words “1st day of April, 2023” shall be substituted;
+      (ii)   in the proviso to sub-rule (1B) of rule 12, for the figures, letters and word “31 st March, 2022”, the figures,
+             letters and word “31st May, 2022” shall be substituted.
+
+
+                                                                                                   [F. No. 1/19/2013-CL-V-Part III]
+                                                                                                          K. V. R. MURTY, Jt. Secy.
+Note : The principal rules were published in the Gazette of India vide number G.S.R. 239(E), dated the 31st March,
+       2014 and was subsequently amended vide notifications number G.S.R. 723(E), dated the 14th October, 2014,
+       G.S.R. 37(E), dated the 16th January, 2015, G.S.R. 680(E), dated the 4th September, 2015, G.S.R. 742(E),
+       dated the 27th July, 2016, G.S.R. 1371(E), dated the 7th November, 2017, G.S.R. 191(E), dated the
+       27th February, 2018, G.S.R. 725(E), dated the 31st July, 2018, G.S.R. 803 (E), dated the 22nd October, 2019,
+       G.S.R. 60(E), dated the 30th January, 2020, G.S.R. 205(E), dated the 24th March, 2021, G.S.R. 247(E), dated
+       the 1st April, 2021 and G.S.R. 107(E), dated the 11 th February, 2022.
+
+
+
+
+              Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                and Published by the Controller of Publications, Delhi-110054.      ALOK KUMAR Digitally signed by ALOK KUMAR
+                                                                                                               Date: 2022.03.31 23:27:49 +05'30'

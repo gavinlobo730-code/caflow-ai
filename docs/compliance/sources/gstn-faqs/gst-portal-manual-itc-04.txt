@@ -1,0 +1,110 @@
+item2_ITC-04_UserManual_tutorial.gst.gov.in.htm, the GST portal's help page as served by tutorial.gst.gov.in on 19-12-2026 (IST), fetched by Claude; text from the page. No date is printed on it.
+
+ 
+ Manual 
+ Manual 
+ Click here to see this page in full context 
+ Manual > Form GST ITC-04 
+ How can I file Form GST ITC-04? 
+ Form GST ITC-04 is a declaration form to be furnished by registered persons (Principal), showing the details of inputs or capital goods dispatched to or received from a job worker in an applicable tax period. 
+ To file Form GST ITC-04 online , perform following steps:
+ 1. Access the www.gst.gov.in URL. The GST Home page is displayed. Login to the GST Portal with valid credentials. Click the Services > Returns > ITC Forms option. 
+ 2. The GST ITC Forms page gets displayed. Click the PREPARE ONLINE button on the GST ITC-04 tile. 
+ 3. Select the Financial Year and Return Filing Period from the drop-down list. Click the SEARCH button. 
+ Note: Form GST ITC-04 is required to be filed on a quarterly basis for tax periods until September 2021. However, with effect from 1st October, 2021, it is required to be filed on half yearly or annual basis depending upon the aggregate turnover of the taxpayer during preceding financial year:
+ (1) Those with an annual aggregate turnover of more than Rs.5 crore – Half-yearly from April-September- and October-March.
+ (2) Those with an annual aggregate turnover of up to Rs.5 crore – Yearly from FY 2022-23 
+ 4 . T he Form GST ITC-04 page is displayed. Click on the relevant tile to enter related details: 
+ Note: If no record has been added and all fields are zero and taxpayer clicks on PROCEED TO FILE button following error massage will be displayed on the screen.
+ 5. Table 4. Details of inputs/capital goods sent for job work (includes inputs/capital goods directly sent to place of business /premises of job worker) 
+ 6. Table 5A. Details of inputs/ capital goods received back from job worker to whom such goods were sent for job work; and losses and wastes 
+ 7. Table 5B. Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and losses and wastes 
+ 8. Table 5C. Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes 
+ 5 . Table 4. Details of inputs/capital goods sent for job work (includes inputs/capital goods directly sent to place of business /premises of job worker)
+ 5.1. Click the tile - 4. Details of inputs/capital goods sent for job work (includes inputs/capital goods directly sent to place of business /premises of job worker) . 
+ 5.2. Select the Job Worker Type as Registered or Unregistered from the drop-down list.
+ Note : If you have more than 500 challans to report, then you can use PREPARE OFFLINE upload functionality to upload the challans.
+ 5.3 (a) If Job Worker Type is Registered then: 
+ 5.3.1. In the GSTIN field, enter the GSTIN of the supplier. Once you enter the GSTIN, Supplier's name gets auto-populated. In the Challan Number field, enter the challan number. Select the Challan Date using the calendar. Enter the details of the item in the Item Details field. 
+ 5.3.2. Scroll right the Item Details table click the ADD button.
+ 5.3.3. Click the SAVE button. 
+ 5.3.4. A confirmation message is displayed and challan is added.
+ You can click edit/ delete button to edit/ delete the challan (under Actions). 
+ Note 1 : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above.
+ Note 2 : You can click View items available under the Processed Challans head to view challan details. A sample screenshot has been provided below for reference.
+ 5.3 (b) If Job Worker Type is Unregistered then: 
+ 5.3.1. Select the State from the drop-down list. In the Challan Number field, enter the challan number. Select the Challan Date using the calendar. Enter the details of the item.
+ 5.3.2. Scroll right and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 5.3.3. Click the SAVE button.
+ 5.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Taxpayers can view the details of added challan by clicking on View items hyperlink under Processed Challans head. Click the BACK button to go back.
+ 5.3.5. The tile is updated with added details. 
+ Click here to go back to main menu 
+ 6 . Table 5A. Details of inputs/ capital goods received back from job worker to whom such goods were sent for job work; and losses and wastes
+ 6.1. Click the tile - 5A. Details of inputs/ capital goods received back from job worker to whom such goods were sent for job work; and losses and wastes .
+ 6.2. Select the Job Worker Type as Registered or Unregistered from the drop-down list.
+ Note : Either details of original challan issued by principal or fresh challan issued by job worker under which goods have been received back have to be reported here.
+ 6.3 (a) If Job Worker Type is Registered then: 
+ 6.3.1. In the GSTIN field, enter the GSTIN of the supplier. Once you enter the GSTIN, supplier's name gets auto-populated. In the Original Challan Number field, enter the original challan number. Select the Original c hallan date using the calendar. Enter the details of the item. 
+ Note : Original challan number and Original challan date are non mandatory fields.
+ 6.3.2. Scroll right the Item Details table and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 6.3.3. Click the SAVE button.
+ 6.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions column). Taxpayer can click View items hyperlink to view challan details . 
+ 6.3 (b) If Job Worker Type is Unregistered then: 
+ 6.3.1. Select the State from the drop-down list. In the Original c hallan number field, enter the original challan number. Select the Original c hallan Date using the calendar. Enter the details of the item in Item Details field.
+ 6.3.2. Scroll right the Item Details table click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 6.3.3. Click the SAVE button.
+ 6.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Taxpayer can click on View items hyperlink to view the details of challan.
+ 6.3.5. The tile is updated with added details. 
+ Click here to go back to main menu 
+ 7 . Table 5B. Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and losses and wastes
+ 7.1. Click the tile - 5B. Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and losses and wastes .
+ 7.2. Select the Job Worker Type as Registered or Unregistered from the drop-down list.
+ Note : Either details of original challan issued by principal or fresh challan issued by job worker under which goods have been received back have to be reported here. 
+ 7 .3 (a) If Job Worker Type is Registered then: 
+ 7.3.1. In the GSTIN field, enter the GSTIN of the supplier. Once you enter the GSTIN, supplier's name gets auto-populated. In the Original Challan Number field, enter the original challan number. Select the Challan Date using the calendar. Enter the details of the item. 
+ 7.3.2. Scroll right the Item Details table and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 7.3.3. Click the SAVE button.
+ 7.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Taxpayer can view the details of challan by clicking on View items hyperlink under Pending Challans head.
+ 7.3 (b) If Job Worker Type is Unregistered then: 
+ 7.3.1. Select the State from the drop-down list. In the Original Challan Number field, enter the original challan number. Select the Challan Date using the calendar. Enter the details of the item.
+ 7.3.2. Scroll right the Item Details table and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 7.3.3. Click the SAVE button.
+ 7.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Tax payer can view the details of challan by clicking on View items hyperlink. Click the BACK button to go back.
+ 7.3.5. The tile is updated with added details.
+ Click here to go back to main menu 
+ 8 . Table 5C. Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes
+ 8.1. Click the tile - 5C. Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes .
+ 8.2. Select the Job Worker Type as Registered or Unregistered from the drop-down list.
+ Note : Original Challan details under which goods have been sent for job work, may not be filled in cases where one on one correspondence between goods sent for job work and received back after the job work is not possible. However, Invoice details issued by Principal for supply made from the premises of the job worker, are mandatory to be filled up in Form GSTR-1 by the Principal. 
+ 8 .3 (a) If Job Worker Type is Registered then: 
+ 8.3.1. In the GSTIN field, enter the GSTIN of the supplier. Once you enter the GSTIN, supplier's name gets auto-populated. In the Original Challan Number field, enter the original challan number. Select the Original Challan Date using the calendar. Enter the details of the item. 
+ 8.3.2. Scroll right the Item Details table and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 8.3.3. Click the SAVE button.
+ 8.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Taxpayer can view the details of challan by clicking on View items hyperlink.
+ 8.3 (b) If Job Worker Type is Unregistered then: 
+ 8.3.1. Select the State from the drop-down list. In the Original Challan Number field, enter the original challan number. Select the Original Challan Date using the calendar. Enter the details of the item.
+ 8.3.2. Scroll right and click the ADD button.
+ Note : Similarly, you can add more item details by entering the details and clicking the ADD button, as discussed above. 
+ 8.3.3. Click the SAVE button.
+ 8.3.4. A confirmation message is displayed and challan is added. You can click edit/ delete button to edit/ delete the challan (under Actions). Taxpayer can view the details of challan by clicking on View items hyperlink. Click the BACK button to go back.
+ 8.3.5. The tile is updated with added details. 
+ Click here to go back to main menu 
+ 9. Click on PROCEED TO FILE button.
+ 10. After clicking PROCEED TO FILE button, following massage will be displayed on the screen.
+ 11. Click on refresh icon on the screen and the Filing Status will be updated to Ready to File .
+ 12. Click on PROCEED TO SUMMARY button.
+ 13. Summary page will be displayed on the screen.
+ 14. Click on the verification checkbox and select authorised signatory from the Authorised Signatory dropdown list. Click on FILE ITC-04 button to proceed further or click on BACK button to go to previous page.
+ 15. A Warning massage will be displayed on the screen, click on YES button to proceed further.
+ 16. A Warning massage will be displayed on the screen. Click on FILE WITH DSC or FILE WITH EVC to proceed futher. 
+ 17. Once the verification is completed, ARN will be generated and Filing Status will be updated to Filed . An e-mail and SMS will be sent to registered mobile number and e-mail address of the taxpayer. Following massage will be displayed on the screen, click on RETURN TO ITC DASHBOARD button to go to dashboard.
+ 18. ITC Form dashboard will be opened, click on PREPARE ONLINE tab. 
+ 19. Select the Financial Year and Return Filing Period from the respective drop-down list. Click on the SEARCH button. 
+ 20. ITC Forms dashboard will be opened. Taxpayer can download the filed ITC-04 in excel format by clicking on DOWNLOAD FILED ITC-04(EXCEL) button.
+ Click here to go back to main menu

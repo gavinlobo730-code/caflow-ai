@@ -1,0 +1,240 @@
+Ministry of Labour and Employment, Additional FAQs on Labour Codes (16-03-2026), fetched by Claude on 19-12-2026 (IST) from labour.gov.in (its document interface); extracted with pdftotext -layout.
+
+                             Additional FAQs on Labour Codes
+                                       (As on 16.03.2026)
+Sl.         Query                                               Reply
+No
+Code on Wages, 2019
+1 a. Does overtime payment            Overtime allowance payment forms a part of the 50
+  form part of the 50 percent         percent wage calculation.
+  wage calculation rule?
+   What    constitutes   “total       Please refer to FAQ No-3 dated 30.12.2025 available on
+   remuneration” for applying         MoLE website.
+   the 50% wage floor?                Weblink: de4758d5bfeffc456d7de97a801891b0.pdf
+
+      1. Is actual gratuity paid      Only statutory components such as employer PF and
+       included?                      pension contributions and statutory bonus are included for
+      2. Is gratuity included         arriving at 50% of wages to form part of remuneration.
+       where shown as part of         Gratuity, ESI and other retirement benefits are not
+       CTC?                           included.
+      3. Are           employer
+       contributions to PF and        No. Statutory components such as employer share of
+       other social security          PF/Pension contribution, are prescribed under Section
+       benefits included?             2(y)(c) of the Code on Wages and difference amount of
+                                      total of (a) to (i) of Section 2(y) of the Code will be added
+     b. With reference to FAQ         back to the wages/remuneration in case it exceeds 50%
+     Question No. 7 of the MoLE       of remuneration/wages (First proviso to the Section 2(y)
+     FAQs under the Code on           of the Code on Wages).
+     Wages, 2019, clarification is
+     sought        on:     whether
+     statutory components such
+     as employer/employee PF
+     contribution,        statutory
+     bonus, ESI, or other
+     retirement benefits are
+     included      within   “Other
+     Allowances” or whether the
+     illustration is based only on
+     gross       monthly     salary
+     excluding            statutory
+     contributions.
+2. Are there any specific legal       The Code on Wages, 2019 has provisions for timely
+   provisions in place for the        payment of wages. These provisions are applicable to all
+   wage protection of white-          employees.
+   collar employees?
+Sl.         Query                                   Reply
+No
+3   Can wages and minimum No, minimum wages are the statutory wages fixed by the
+    wages be treated as the appropriate government. An employer is legally prohibited
+    same?                   from paying an employee less than the prescribed
+                            minimum wage.
+
+                                  The Wages are defined in Section 2(y) of the Code on
+                                  Wages, 2019 and can also be referred to in FAQ No- 2, 3
+                                  and 4 dated 30.12.2026 available on MoLE website.
+
+                                  Weblink: 9fb60321f0028fc2fe08d3b3d8626dd7.pdf
+4   Do annual performance- No.
+    based incentives form a part
+    of “wages” for computation Annual performance-based incentives do not form a part
+    under the Labour Codes?      of “wages” for computation under the Labour Codes.
+                                  Pl. refer to Sl. No. 3 of FAQs dated 30.12.2025 available
+                                  on the MoLE website.
+                                  Weblink: de4758d5bfeffc456d7de97a801891b0.pdf
+5   Who is eligible for overtime Yes.
+    wages—only workers or it is
+    applicable for Employees Employee, including worker, whose minimum rate of wages
+    also? If so does the is fixed under the Code on Wages, 2019 is eligible for
+    entitlement also extend to overtime.
+    supervisory and managerial
+    staff?
+6   Is the revised definition of Yes.
+    “wages” under the Code on
+    Wages, 2019 applicable for Gratuity, based on revised definition of wages will be
+    gratuity calculation from the applicable w.e.f. 21.11.2025 i.e. date of implementation
+    date of enforcement of the of the Codes.
+    Code, i.e., 21.11. 2025?
+7   From which date does the The definition of “wages” has come into effect from
+    definition     of     “wages” 21.11.2025.
+    under      the Labour Codes
+    come into effect?
+8   Whether               variable Yes.
+    components of wages such
+    as        overtime       (OT) Overtime allowance payment forms a part of components
+    allowance are included while Section 2(a) to 2(i). If such allowance, exceed 50 percent
+    calculating    the    “wages” of remuneration then excess over 50 percent is added to
+    under the Codes?               the wage calculation.
+9   What is the distinction Minimum wages are fixed by the Appropriate Government
+    between “minimum wages” for the employees, whereas wages are fixed as per Terms
+    and “wages” under the
+                            of Employment between employee and employer,
+    Labour Codes?           employed in any establishment as per the definition of
+                                 Wages as mentioned in Section 2(y) on the Code of Wages,
+                                 2019
+Sl.            Query                                            Reply
+No
+Code on Social Security, 2020
+10 Does fixed-term employment         Fixed Term Employment covers employees directly
+    cover     contract     labour     engaged by the employer.
+    engaged              through
+    contractors, or only direct
+    employees of the principal
+    employer?
+11 Whether Gratuity calculation       Gratuity calculation will be applicable w.e.f. 21.11.2025
+    will      be       applicable     i.e. date of implementation of the Codes.
+    prospectively              or     Please refer to Sl. No. 8 of FAQ dated 30.12.2025
+    retrospectively?                  available on MoLE website.
+
+                                      Weblink: de4758d5bfeffc456d7de97a801891b0.pdf
+
+12 How will the ESI coverage be With effect from 21.11.2025, the definition of wages under
+   governed until the finalization the CoSS, 2020 shall apply. At present, Rs 21,000 per
+   of Rules?                       month wages notified for ESI coverage will be applicable.
+
+13 For the calculation of gratuity, Any payment made to employee which is not part of
+   will wage components other components mentioned under section 2(88) of the Code
+   than those specified under on Social Security, 2020 shall not be considered for
+   clauses (a) to (c) of included calculation of gratuity.
+   part and (a) to (k) of excluded
+   part of Section 2(88) of the
+   Code on Social Security, 2020,
+   be included?
+14 For Fixed Term Employees Fixed Term Employee (FTE) will be eligible for gratuity if
+   (FTE), is gratuity payable on he/she renders service under the contract for a period of
+   completion of exactly one year one year (from start of contract).
+   of service or more than one
+   year of service is required for
+   calculation of gratuity under the
+   Labour Codes?
+15 Whether States can levy cess As per section 114(4) of the Code on Social Security, 2020,
+   on gig and platform workers, the contribution to be paid by the aggregators for the
+   and if so, this will results in a funding Schemes for gig workers and platform workers
+   dual financial burden on will be notified by the Central Government.
+   aggregators?
+                                     The said contribution will be credited to Social Security
+                                     Fund set up by the Central Government for social security
+                                     and welfare of the gig workers and platform workers.
+
+16 In case of contract labour,        As per the section 53 of the Code on Social Security, 2020,
+   whether gratuity liability is to   the employer (i.e. Contractor) will pay gratuity on rendering
+   be borne by the Principal          of five years continuous service at the rate of 15 days
+   Employer or the Contractor?        wages for each completed year of service based on the
+                                      last drawn wages.
+Sl.                Query                                     Reply
+No
+17 Whether gratuity for service      The employee will be paid gratuity based on the rate of
+    rendered prior to 21 November wages last drawn by the employee at the time of
+    2025 will be calculated under superannuation or retirement or resignation or death etc,
+    the Payment of Gratuity Act,     on and after 21.11.2025 as per the provisions of Code on
+    1972, and service on or after    Social Security, 2020.
+    that date under the Labour
+    Codes?
+18 What types of benefits or Benefits under the terms of employment such as food
+    facilities will be considered as coupons, ration items, mobile recharge etc. would
+    “remuneration in kind” under constitute remuneration in kind.
+    the definition of wages? Please
+    provide illustrative examples.
+
+
+Industrial Relations Code 2020
+19 Is a fixed-term employee Fixed Term Employee (FTE) will be eligible for gratuity if
+   engaged for 11 months eligible he/she renders service under the contract for a period of
+   for gratuity upon contract one year (from start of contract).
+   expiry? Is gratuity payable
+   where a fixed-term employee
+   exits before completion of the
+   contracted tenure?
+
+The Occupational Safety, Health and Working Conditions Code, 2020
+(OSH&WC)
+
+20 Are     leave    encashment Leave provisions apply to workers as per the OSH & WC
+   provisions under the OSH & Code, 2020 and only to those supervisors having wage
+   WC Code applicable only to not exceeding Rs 18,000/ per month. The definition of
+   workers, sales promotion worker includes sales promotion employees and working
+   employees, and working journalists.
+   journalists,  or     to    all
+   employees?
+  Leave-related provisions apply
+  to managerial, supervisory,
+  and corporate office staff?
+
+21 What is the maximum number A worker can carry forward up to 30 days of leave to the
+   of days of leave that can be succeeding calendar year. Further, a worker who has
+   carried   forward     to    the applied for leave with wages and has not been granted,
+   succeeding year under the can carry forward the leave refused without any limit.
+   applicable Labour Codes and
+   Rules? If Employer agrees to
+   carry forward 120 days of
+   Leave to next calendar year,
+   whether he is allowed to do so?
+Sl.                Query                                       Reply
+No
+22 Under the Labour Codes, who Worker is entitled for leave encashment.
+    is      eligible    for    leave
+    encashment—only workers or The sales promotion employees are included in the
+    employee?        Whether     the definition of Worker under Section-2(1)(zzl) of OSH&WC
+    Relationship Manager and Code, 2020.
+    Salesperson              working
+    independently           (doesn’t
+    supervises       anyone)     and
+    drawing wage of more than
+    ₹18,000 are entitled for Leave
+    Encashment?
+23 Is the provision of crèche The creche facility is available to employees, irrespective
+    facility dependent on any of gender.
+    specific gender composition of
+    the workforce?
+24 At what stage does overtime The Code prescribes working hours as 8 hours per day.
+    become payable under the
+    OSH&WC Code, when it If, a worker works for more than eight hours in any day as
+    exceeds 8 hrs of daily working daily wager, or for more than forty-eight hours in any week,
+    hours or 48 hrs of weekly limit? as the case may be, a worker shall in respect of such
+    If maximum working hours limit overtime work be entitled to wages at the rate of twice the
+    is prescribed as 12 Hours by normal rate of wages and shall be paid at the end of each
+    the appropriate government, wage period.
+    whether Overtime is applicable
+    for Hours exceeding 8 Hours
+    on a particular day?
+25 Where the OSH&WC Code             The provision of the OSH&WC, 2020 Code will prevail over
+    permits accumulation of leave the State Law for provisions which are inconsistent with the
+    up to 30 days, but a State law Code. However, an employee is entitled to benefits under
+    (e.g., Andhra Pradesh) allows State Law if more favourable to him than those under the
+    60 days, which provision will    Code.
+    prevail?
+26 What is the maximum number There is no prescribed maximum limit for leave
+    of leave days that can be        encashment under the OSH&WC Code, 2020. Leave
+    encashed under the applicable exceeding 30 days, if applied but not granted by the
+    Labour Code(s)?                  employer, can be encashed at the end of the calendar
+                                     year. At the time of separation from service, the worker is
+                                     entitled to encash the leave to his/ her credit.
+27 Where the age threshold for Central rules will be applicable on the establishments
+    annual health check-ups differs where Central Government is Appropriate Government
+    between Central Rules and and state rules will be applicable on the establishments
+    State Rules, which provision where State Government is Appropriate Government.
+    will apply?
+                                              ***
+Disclaimer: The above FAQs are for information purposes only, to enable public to have quick
+and easy access to information, and do not purport to be legal documents. In case of any variance
+between what has been stated and what is contained in the relevant Labour Code, the latter shall
+prevail.

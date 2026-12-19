@@ -1,0 +1,38 @@
+The Prevention of Money-laundering Act, 2002 (15 of 2003), consolidated "As on the 27th July, 2025", section 12 only, from India Code (indiacode.gov.in) (record handle 123456789/496293), fetched by Claude on 19-12-2026 (IST).
+
+
+
+
+    (5) Nothing in this section shall prevent the Central Government from notifying additional safeguards
+on any reporting entity in respect of verification of the identity of its client or beneficial owner.
+    Explanation.—The expressions “Aadhaar number” and “core biometric information” shall have the
+same meanings as are respectively assigned to them in clauses (a) and (j) of section 2 of the Aadhaar
+(Targeted Delivery of Financial and Other Subsidies, Benefits and Services) Act, 2016 (18 of 2016).]
+     1
+      [12. Reporting entity to maintain records.—(1) Every reporting entity shall—
+        (a) maintain a record of all transactions, including information relating to transactions covered
+     under clause (b), in such manner as to enable it to reconstruct individual transactions;
+         (b) furnish to the Director within such time as may be prescribed, information relating to such
+     transactions, whether attempted or executed, the nature and value of which may be prescribed;
+          2
+           *                            *                             *            *                *
+         (e) maintain record of documents evidencing identity of its clients and beneficial owners as well
+     as account files and business correspondence relating to its clients.
+     (2) Every information maintained, furnished or verified, save as otherwise provided under any law
+for the time being in force, shall be kept confidential.
+    (3) The records referred to in clause (a) of sub-section (1) shall be maintained for a period of five
+years from the date of transaction between a client and the reporting entity.
+    (4) The records referred to in clause (e) of sub-section (1) shall be maintained for a period of five
+years after the business relationship between a client and the reporting entity has ended or the account has
+been closed, whichever is later.
+     (5) The Central Government may, by notification, exempt any reporting entity or class of reporting
+
+1. Subs. by Act 2 of 2013, s. 9, for section 12 (w.e.f. 15-2-2013).
+2. Clauses (c) and (d) omitted by Act 14 of 2019, s. 28 (w.e.f. 25-07-2019).
+
+
+                                                               16
+entities from any obligation under this Chapter.]
+     1
+     [12A. Access to information.—(1) The Director may call for from any reporting entity any of the
+records referred to in 2[section 11A, sub-section (1) of section 12, sub-section (1) of section 12AA] and

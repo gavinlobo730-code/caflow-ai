@@ -1,0 +1,5 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+202c2f3953d792dcfb3ecb3634fc82ab75437ee596de89b8d59a211e8e42431f     434961  cert-in-directions-70b-2022-04-28.txt  (from CERT-In_Directions_70B_28.04.2022.pdf; www.cert-in.org.in/PDF/)
+f0a2805f2a3bd0745560d417ffb6d41bf2cfe9920a5fd8a45b806ff10d61979f     761919  cert-in-directions-extension-2022-06-27.txt  (from CERT-In_directions_extension_MSMEs_and_validation_27.06.2022.pdf; www.cert-in.org.in/PDF/)
+7c4ae9eab453db32a5feece63987f7606373d689755b5b2869bb367b5682d6af    1611981  cert-in-faqs-on-the-directions-2022-05.txt  (from FAQs_on_CyberSecurityDirections_May2022.pdf; www.cert-in.org.in/PDF/)
+de9a36eb53fef3146f73172bd6d0c791f158b20b35e4fbd6a3468d4595abe4a2     169352  it-spdi-rules-2011-gsr-313e.txt  (from GSR313E_10511(1)_0.pdf; indiacode.gov.in)

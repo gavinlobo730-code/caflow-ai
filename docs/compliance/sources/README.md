@@ -548,3 +548,85 @@ diffable and reviewable, and a 147-page Gazette PDF will not upload through most
 paths a human has to use to get it here. Record **where it came from and on what date**
 in the table above. A file with no provenance is worth less than no file, because it
 reads as authoritative.
+
+### Added to `accounting-standards/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from India Code: the same Rules PDF as on 06-12-2026 (identical SHA-256), and this
+time AS 3 (Cash Flow Statements), AS 15 (Employee Benefits), AS 18 (Related Party Disclosures) and AS 23 (Accounting for
+Investments in Associates in Consolidated Financial Statements) are kept, in `as-3-15-18-23-from-the-2021-rules.txt`. They
+answer POST-A-743 items (9) and (16) and POST-B-163's AS 15; each is read where its item is built.
+
+### Added to `gst-acts/` on 19-12-2026
+The IGST Act, 2017, consolidated "As on 1st September, 2026", whole, fetched by Claude on 19-12-2026 (IST) from India Code
+(`igst-act-2017-as-on-2026-09-01.txt`). It answers POST-A-743 item (13): sections 7, 8, 10, 12, 13 and 16.
+
+### Added to `companies-act/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from India Code: section 128 of the Act (POST-A-743 item (11)); rule 3 of the
+Companies (Accounts) Rules 2014 with the three notifications that insert and date the edit-log proviso to rule 3(1)
+(POST-C-003, POST-A-705; G.S.R. 624(E) of 2022 is missing because India Code's record carries the wrong file, so rule 3 is
+not proven current); rule 2(1)(t) of the Specification of Definitions Details Rules as inserted in 2021 and substituted in
+2022 (POST-A-734's half that is not MCA's instruction kits); and the XBRL Rules 2015 with their amendments to 2017
+(POST-B-256). mca.gov.in still refuses this container, so later amendments were not checked.
+
+### `pmla/` — India Code and the Enforcement Directorate
+Fetched by Claude on 19-12-2026 (IST): section 12 of the Prevention of Money-laundering Act, 2002 (India Code, consolidated
+as on 27-07-2025); the PML (Maintenance of Records) Rules, 2005 as the Enforcement Directorate and India Code both serve
+them, consolidated only to 23-10-2017; and the sixteen amending notifications India Code lists from 12-12-2017 to
+17-10-2023. They answer most of POST-A-743 item (11). **Not here:** the Ministry of Finance notification of 03-05-2023 that
+brings chartered accountants within the Act; neither site carries it, so it stays on the owner's list.
+
+### Added to `income-tax/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST). From India Code's Gazette copies: the Finance Act 2018's section 21 (s.54EC, POST-A-743
+item (10)); the Finance Act 2021's sections 50 to 58 (the TDS and TCS sections, POST-C-110); and the Finance Act 2020's First
+Schedule and sections 73 to 95 (POST-C-136). From the e-filing portal (www.incometax.gov.in, Downloads > Income Tax Returns):
+CBDT's e-Filing validation rules and the JSON schemas for ITR-3, ITR-5 and ITR-6, AY 2026-27 (for POST-A-657; the
+Department's instruction booklets themselves are on incometaxindia.gov.in, which refuses this container). POST-A-743 item
+(28) needed nothing: the first proviso to s.44AB as inserted by the Finance Act 2020 (s.23) and raised by the Finance Act
+2021 (s.13) was already stored here.
+
+### `it-act/` — CERT-In and India Code
+Fetched by Claude on 19-12-2026 (IST): CERT-In's Directions under s.70B(6) of the IT Act of 28-04-2022, its extension of
+27-06-2022 and its FAQs of May 2022 (www.cert-in.org.in; POST-A-743 item (17)); and the IT (Reasonable Security Practices
+and Procedures and Sensitive Personal Data or Information) Rules, 2011, G.S.R. 313(E), India Code's copy (POST-A-743 item
+(37), in the lawyer group).
+
+### Added to `labour-codes/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from labour.gov.in: the Code on Wages (Central) Rules, 2026 (G.S.R. 343(E) of
+08-05-2026) and its corrigendum (G.S.R. 629(E) of 15-07-2026); the Ministry's FAQs of 30-12-2025, 16-03-2026 and 25-10-2026;
+and S.O. 2442(E) and 2443(E) of 12-05-2026 naming the gratuity competent and appellate authorities. **What they settled:**
+the Central Rules carry the bonus provisions (Chapter V and Appendices A to D, for POST-A-666) and nine forms, none of them a
+bonus register or return, so nothing replaces Forms C and D (POST-B-162); no notification sets another percentage for the
+wage definition's one-half test, which the FAQs answer instead (POST-A-524); and labour.gov.in lists no notification under
+s.53 of the Code on Social Security. The four e-Gazette numbers the project cited for gratuity (272371, 272376, 272377,
+272378) are career-centre notifications under Chapter XIII, so that citation was wrong (POST-B-163).
+
+### Added to `rbi-circulars/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from www.rbi.org.in: the matching cheque-validity circulars for regional rural banks
+(RBI/2011-12/260), State and central co-operative banks (RBI/2011-12/270) and urban co-operative banks (RBI/2011-12/288);
+and the press releases of 04-07-2018 and 09-07-2018 recording that FBIL, not RBI, has published the reference rates since
+10-07-2018 (POST-B-179).
+
+### `sbi/` — State Bank of India
+Fetched by Claude on 19-12-2026 (IST) from sbi.co.in (it redirects to sbi.bank.in): the MCLR historical table, one row per
+effective date (`sbi-mclr-historical-data-2026-12-19.txt`). It is the MCLR, not the rate SBI charges on a particular kind of
+loan, so whether it answers POST-C-148 (the rate "in respect of loans for the same purpose" in the perquisite rule) is a
+reading still to be made.
+
+### `protean/` — Protean's TIN site
+Fetched by Claude on 19-12-2026 (IST) from tinpan.proteantech.in, Downloads > e-TDS/e-TCS: the regular and correction file
+formats for Forms 138, 140, 143 and 144 (tax year 2026-27 on) and for 24Q, 26Q, 27Q and 27EQ (to FY 2025-26), the sample
+files, the key-features notes for RPU and FVU 1.2, 6.0 and 9.5, and the Gazette extracts of Forms 138, 143 and 144 (Form
+140's is an image only). The spreadsheets are kept as cell dumps; the FVU zips are recorded by checksum and not stored. They
+answer POST-C-107 and POST-B-137 and the spreadsheets POST-C-199 asked for. **Not published there:** the CSI file layout and
+the consolidated ("Conso") file description (that one comes from TRACES), and Form 138's Q4 format ("expected to be released
+soon").
+
+### Added to `gst-offline-utilities/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from tutorial.gst.gov.in: the Returns Offline Tool V3.2.4's release notes and its
+"FAQs and User Manual"; the UQC list as found in the hidden master sheet of the GSTR-1 Excel template V2.2 (45 codes) and of
+the ITC-04 offline utility v2.15 (43 codes, which differ: GGR for GGK, no LTR or MTS) for POST-A-743 item (27); and the
+GSTR-3B Excel utility V5.8's VBA that writes the upload JSON, including Table 5.
+
+### Added to `gstn-faqs/` on 19-12-2026
+Fetched by Claude on 19-12-2026 (IST) from tutorial.gst.gov.in: the portal's manuals and FAQs for GSTR-1 (Table 13), ITC-04
+and GSTR-3B (POST-A-415, POST-A-432, POST-A-059). The statutory forms with their printed instructions are CBIC's and are not
+here.

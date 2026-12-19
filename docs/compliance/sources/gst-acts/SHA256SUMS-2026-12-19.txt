@@ -1,0 +1,2 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+abdcc719b796d591c41f78308ed3b4ff7e7dab30d345d3cf960daa6671db9e9e     343063  igst-act-2017-as-on-2026-09-01.txt  (from A2017-13-igst-act-2017.pdf; indiacode.gov.in/handle/123456789/496312)

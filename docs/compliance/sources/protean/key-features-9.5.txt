@@ -1,0 +1,4 @@
+Key Features 9.5.pdf, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+Key Features – File Validation Utility (FVU) version 9.5
+This version of FVU is applicable with effect from July 1, 2026 onwards.

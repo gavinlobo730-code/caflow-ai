@@ -1,0 +1,20 @@
+RBI Press Release 2018-2019/76 of 09-07-2018: RBI's last reference rate, fetched by Claude on 19-12-2026 (IST) from www.rbi.org.in (the HTML page; the PDF host served a human check instead); text from the page.
+
+Source: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=44434
+Fetched by Claude on 19-12-2026 (IST) from the site as served; the text below is extracted from the saved HTML (rbi-pr-2018-2019-76-last-rbi-reference-rate-for-usd-2018-07-09.html), site navigation removed.
+
+(163 kb)
+Date : Jul 09, 2018
+RBI Reference Rate for US $
+The Reserve Bank of India’s Reference Rate for the US Dollar is ₹ 68.6573 on July 09, 2018.
+The corresponding rate for the previous day (July 06, 2018) was ₹ 68.8757.
+Based on the reference rate for the US Dollar and the middle rates of the cross-currency quotes, the exchange rate of EUR, GBP and JPY against the Rupee are given below:
+Currency	Date
+July 06, 2018	July 09, 2018
+1 EUR	80.6328	80.7822
+1 GBP	91.1432	91.4653
+100 YEN	62.25	62.16
+Note : The SDR-Rupee rate will be based on the reference rate.
+Ajit Prasad
+Assistant Adviser
+Press Release: 2018-2019/76
