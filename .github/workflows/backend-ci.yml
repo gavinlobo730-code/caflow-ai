@@ -309,7 +309,7 @@ jobs:
 
       - name: Gather the parts' reports
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: mock-part-*
           path: apps/api/parts
@@ -676,7 +676,7 @@ jobs:
 
       - name: Gather the parts' reports
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: pg-part-*
           path: apps/api/parts
