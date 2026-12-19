@@ -66,6 +66,9 @@ interface BlockRow {
   wdv_before_depreciation_paise: number;
   depreciation_paise: number;
   additional_depreciation_paise: number;
+  /** POST-A-114, the third proviso to §32(1): last year's balance allowed this year, and this year's balance carried to next year. */
+  additional_brought_forward_paise?: number;
+  additional_carried_forward_paise?: number;
   closing_wdv_paise: number;
   /** §50: positive is a short-term capital GAIN, negative a LOSS. */
   short_term_capital_gain_paise: number;
@@ -86,6 +89,15 @@ interface Section32Answer {
   blocks: BlockRow[];
   depreciation_paise: number;
   additional_depreciation_paise: number;
+  /** POST-A-114: the third proviso's balance, carried in from last year (in the allowance) and out to next year. */
+  additional_brought_forward_paise?: number;
+  additional_carried_forward_paise?: number;
+  /** Tax year 2026-27 only: a balance from FY 2025-26 that rests on the 2025 Act's savings, shown and NOT in the allowance. */
+  additional_brought_forward_transition?: {
+    from_financial_year: string; balance_paise: number; by_block: Record<string, number>; sentence: string;
+    /** The allowance worked with the balance taken in: the server's figure for the other reading. */
+    allowance_with_balance_paise: number;
+  } | null;
   allowance_paise: number;
   short_term_capital_gain_paise: number;
   unclassified_assets: {
@@ -324,6 +336,34 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
             ))}
           </div>
 
+          {/* The third proviso to §32(1) (POST-A-114): what the allowance took from last year, what goes to next year, and in tax year
+              2026-27 a balance from FY 2025-26 that is a reading, shown both ways and added to nothing. */}
+          {((answer.additional_brought_forward_paise ?? 0) > 0 || (answer.additional_carried_forward_paise ?? 0) > 0) && (
+            <p className="text-xs text-ps-body">
+              {(answer.additional_brought_forward_paise ?? 0) > 0 && (
+                <>The allowance includes {formatPaise(answer.additional_brought_forward_paise ?? 0)} of additional depreciation carried
+                  from last year on machines put to use for less than 180 days (third proviso to §32(1)). </>
+              )}
+              {(answer.additional_carried_forward_paise ?? 0) > 0 && (
+                <>{formatPaise(answer.additional_carried_forward_paise ?? 0)}, the other half of this year&apos;s, is carried to next
+                  year.</>
+              )}
+            </p>
+          )}
+          {answer.additional_brought_forward_transition && (
+            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-state-attention space-y-1">
+              <p className="font-semibold">
+                Balance from FY {answer.additional_brought_forward_transition.from_financial_year}:{" "}
+                {formatPaise(answer.additional_brought_forward_transition.balance_paise)}, not in the allowance
+              </p>
+              <p>{answer.additional_brought_forward_transition.sentence}</p>
+              <p>
+                Without it: {formatPaise(answer.allowance_paise)}. With it:{" "}
+                {formatPaise(answer.additional_brought_forward_transition.allowance_with_balance_paise)}.
+              </p>
+            </div>
+          )}
+
           {/* §50 is NOT netted into the allowance, and the screen says so —
               it belongs in the capital-gains schedule, and §74 does not let a
               capital loss relieve business income anyway. */}
@@ -417,6 +457,16 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                       {b.additional_depreciation_paise > 0 && (
                         <span className="block text-3xs text-ps-hint">
                           + {formatPaise(b.additional_depreciation_paise)} u/s 32(1)(iia)
+                        </span>
+                      )}
+                      {(b.additional_brought_forward_paise ?? 0) > 0 && (
+                        <span className="block text-3xs text-ps-hint">
+                          + {formatPaise(b.additional_brought_forward_paise ?? 0)} carried from last year
+                        </span>
+                      )}
+                      {(b.additional_carried_forward_paise ?? 0) > 0 && (
+                        <span className="block text-3xs text-ps-hint">
+                          {formatPaise(b.additional_carried_forward_paise ?? 0)} carried to next year
                         </span>
                       )}
                     </td>

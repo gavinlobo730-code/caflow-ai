@@ -43,8 +43,9 @@ from core.db_paging import fetch_all
 from domain.income_tax import additional_depreciation as addl
 from domain.income_tax import itr_depreciation_rows as itr_rows
 from domain.income_tax.section_32 import (
-    Addition, Block, Deletion, Section32Result, compute,
+    Addition, Block, Deletion, Section32Result, compute, compute_block, half_rate_cutoff, third_proviso_balance,
 )
+from domain.income_tax.tax_audit import ACT_2025_FROM_FY
 
 
 def _d(value) -> Optional[date]:
@@ -77,6 +78,9 @@ def block_to_dict(b, itr_schedule_row: Optional[str] = None) -> dict:
         "wdv_before_depreciation_paise": b.wdv_before_depreciation_paise,
         "depreciation_paise": b.depreciation_paise,
         "additional_depreciation_paise": b.additional_depreciation_paise,
+        # The third proviso to §32(1) (POST-A-114): carried in from last year and allowed, and carried out to next year.
+        "additional_brought_forward_paise": b.additional_brought_forward_paise,
+        "additional_carried_forward_paise": b.additional_carried_forward_paise,
         "closing_wdv_paise": b.closing_wdv_paise,
         "short_term_capital_gain_paise": b.short_term_capital_gain_paise,
         # The working behind the allowance, which the return's Schedule DPM and DOA print column by column
@@ -139,14 +143,20 @@ class Section32Service:
                        .execute().data or [])
         within = addl.assessee_is_within_the_section(
             (client_rows[0] if client_rows else {}).get("section_32_1_iia_business"))
-        addl_additions: list = []
 
-        unclassified: list[dict] = []
-        additions: dict[str, list[Addition]] = {}
-        deletions: dict[str, list[Deletion]] = {}
-        blocks_seen: set[str] = set()
+        def _movements(fy_start: date, fy_end: date):
+            """The year's additions and deletions by block, from the register, and what could not be placed. One function for this
+            year and for last year, so the year the third proviso's balance is carried from is read by the same rule (POST-A-114)."""
+            unclassified: list[dict] = []
+            additions: dict[str, list[Addition]] = {}
+            deletions: dict[str, list[Deletion]] = {}
+            blocks_seen: set[str] = set()
+            addl_additions: list = []
+            for a in assets:
+                _one(a, fy_start, fy_end, unclassified, additions, deletions, blocks_seen, addl_additions)
+            return unclassified, additions, deletions, blocks_seen, addl_additions
 
-        for a in assets:
+        def _one(a, fy_start, fy_end, unclassified, additions, deletions, blocks_seen, addl_additions):
             key = a.get("it_block_key")
             bought = _d(a.get("purchase_date"))
             sold = _d(a.get("disposal_date")) if a.get("is_disposed") else None
@@ -164,7 +174,7 @@ class Section32Service:
                         "asset_category": a.get("asset_category"),
                         "purchase_cost_paise": int(a.get("purchase_cost_paise") or 0),
                     })
-                continue
+                return
             blocks_seen.add(key)
             if bought and fy_start <= bought <= fy_end:
                 additions.setdefault(key, []).append(Addition(
@@ -193,6 +203,11 @@ class Section32Service:
                     moneys_payable_paise=int(a.get("disposal_value_paise") or 0),
                 ))
 
+        unclassified, additions, deletions, blocks_seen, addl_additions = _movements(fy_start, fy_end)
+
+        carried_in, carried_notes, transition = _carried_in(db, firm_id, client_id, financial_year, fy_start, _movements)
+        transition_in = dict(transition["by_block"]) if transition else {}
+
         blocks: list[Block] = []
         without_opening: list[str] = []
         for key in sorted(set(by_key) | blocks_seen):
@@ -207,9 +222,17 @@ class Section32Service:
                 additions=tuple(additions.get(key, ())),
                 deletions=tuple(deletions.get(key, ())),
                 assets_remain=row.get("assets_remain"),
+                brought_forward_additional_paise=carried_in.get(key, 0),
             ))
 
         result: Section32Result = compute(blocks, fy_end=fy_end)
+        if transition:
+            # The other reading, worked by the same engine with the balance taken in, so the block's written-down value bounds it as it
+            # would any other year's; never this figure plus that one on a screen.
+            import dataclasses
+            with_balance = compute([dataclasses.replace(b, brought_forward_additional_paise=transition_in.get(b.key, 0))
+                                    for b in blocks], fy_end=fy_end)
+            transition["allowance_with_balance_paise"] = with_balance.total_allowance_paise
         gaps = list(result.gaps)
         # §32(1)(iia)'s own gaps come FIRST, because the business fact settles
         # every asset at once and a CA works down the list. Before IT-09 the
@@ -219,7 +242,9 @@ class Section32Service:
             section_32_1_iia_business=(
                 (client_rows[0] if client_rows else {}).get("section_32_1_iia_business")),
             additions=addl_additions)
-        gaps = list(eligibility.gaps) + gaps
+        gaps = list(eligibility.gaps) + gaps + carried_notes
+        if transition:
+            gaps.append(transition["sentence"])
         if unclassified:
             gaps.append(
                 f"{len(unclassified)} asset(s) bought or sold this year are not "
@@ -241,6 +266,11 @@ class Section32Service:
             "blocks": [block_to_dict(b, (by_key.get(b.key) or {}).get("itr_schedule_row")) for b in result.blocks],
             "depreciation_paise": result.depreciation_paise,
             "additional_depreciation_paise": result.additional_depreciation_paise,
+            # The third proviso to §32(1) (POST-A-114): last year's balance allowed this year, and this year's carried to next year.
+            "additional_brought_forward_paise": result.additional_brought_forward_paise,
+            "additional_carried_forward_paise": result.additional_carried_forward_paise,
+            # Tax year 2026-27 only: the balance from FY 2025-26 that rests on the 2025 Act's savings, shown and not added.
+            "additional_brought_forward_transition": transition,
             # What the book-to-tax bridge deducts.
             "allowance_paise": result.total_allowance_paise,
             # NOT netted into the allowance — it belongs in the capital-gains
@@ -257,6 +287,95 @@ class Section32Service:
             # is safe to put in a return.
             "is_complete": not gaps,
         }
+
+
+def _money_text(paise: int) -> str:
+    from domain.money_sentence import rupee_text
+    return rupee_text(paise)
+
+
+def _carried_in(db, firm_id: str, client_id: str, financial_year: str, fy_start: date, movements):
+    """(the balance carried in from last year by block, the sentences about it, the 2026-27 crossover or None).
+
+    `movements` is the assembly's own reader of a year's additions and deletions, so last year is read by the rule this year is."""
+    # THE THIRD PROVISO'S BALANCE, CARRIED IN FROM LAST YEAR (POST-A-114). Last year's blocks are worked by the same engine from the
+    # register's additions and deletions of that year and the block rows recorded for it, and each block's carried-out half is this
+    # year's carried-in half. Where last year has no block row, the block is worked from its additions alone, so whether it closed
+    # under §50 last year is not checked, and that is said. Last year's additions are judged with this year's record of the
+    # business, which holds no year of its own, and that is said too.
+    prior_start = date(fy_start.year - 1, 4, 1)
+    prior_end = date(fy_start.year, 3, 31)
+    prior_fy = f"{prior_start.year}-{str(prior_end.year)[2:]}"
+    prior_rows = {r["block_key"]: r for r in (db.table("income_tax_asset_blocks").select("*")
+                                              .eq("firm_id", firm_id).eq("client_id", client_id)
+                                              .eq("financial_year", prior_fy).execute().data or [])}
+    _p_uncl, p_additions, p_deletions, _p_seen, _p_addl = movements(prior_start, prior_end)
+    carried_in: dict[str, int] = {}
+    carried_notes: list[str] = []
+    for key in sorted(p_additions):
+        if not any(x.additional_depreciation_eligible for x in p_additions[key]):
+            continue
+        prow = prior_rows.get(key)
+        # With last year's block row, the block is worked as it was (opening value, additions, sales, whether assets remain); with
+        # none, from that year's additions ALONE, as the note says: a sale against a zero opening value would close the block and
+        # drop the balance without a word.
+        worked = compute_block(Block(
+            key=key, rate_percent=int(prow["rate_percent"]) if prow else 0,
+            opening_wdv_paise=int(prow["opening_wdv_paise"]) if prow else 0,
+            additions=tuple(p_additions[key]), deletions=tuple(p_deletions.get(key, ())) if prow else (),
+            assets_remain=prow.get("assets_remain") if prow else True), fy_end=prior_end)
+        carried = worked.additional_carried_forward_paise
+        if not carried and any(g for g in worked.gaps if "not carried to next year" in g):
+            # Last year's block closed under §50, so last year allowed no deduction and nothing was restricted to half: said, not
+            # left as a silent nil.
+            carried_notes.append(
+                f"Block \"{key}\": nothing is carried in from {prior_fy} under the third proviso, because the block closed under "
+                f"§50 that year and allowed no depreciation.")
+        if carried:
+            # A machine sold in the year it was put to use: §32(1) allows depreciation on an asset "owned ... and used" in the
+            # year, and the third proviso allows the balance "in respect of such asset" in the next, when it is no longer owned.
+            # The text does not settle it, so the balance is not added and is named with its amount.
+            sold = {d.label for d in p_deletions.get(key, ())}
+            gone = [a for a in p_additions[key] if a.label in sold and a.additional_depreciation_eligible
+                    and a.put_to_use_date and half_rate_cutoff(prior_end) < a.put_to_use_date <= prior_end]
+            for a in gone:
+                carried -= third_proviso_balance(a.cost_paise)
+                carried_notes.append(
+                    f"{a.label}: its {_money_text(third_proviso_balance(a.cost_paise))} balance from {prior_fy} under the third "
+                    f"proviso to §32(1) is not added, because it was sold in {prior_fy}. §32(1) allows depreciation on an asset "
+                    f"\"owned ... and used\" in the year and the proviso allows the balance \"in respect of such asset\" in the "
+                    f"next; the text does not say whether an asset no longer owned keeps it. The CA decides.")
+            carried = max(0, carried)
+        if carried:
+            carried_in[key] = carried
+            if prow is None:
+                carried_notes.append(
+                    f"Block \"{key}\": the balance carried in from {prior_fy} is worked from that year's additions alone, because "
+                    f"{prior_fy} has no opening written-down value on record for the block, so whether the block closed under §50 "
+                    f"that year was not checked.")
+    if carried_in:
+        carried_notes.append(
+            f"The balance carried in from {prior_fy} judges that year's additions with this year's record of whether the "
+            f"assessee is within §32(1)(iia); the record holds no year of its own.")
+    # TAX YEAR 2026-27, the first under the 2025 Act, takes a balance from FY 2025-26, a previous year under the 1961 Act. The 2025
+    # Act's s.33(9)(b) allows the second 10 per cent of an asset "acquired and put to use for less than one hundred and eighty days
+    # in the relevant tax year", and its s.536(2)(b) saves "any right ... accrued ... under the repealed Income-tax Act" without
+    # naming this deduction. Whether the balance is allowed in 2026-27 is a reading, so it is not added and both figures are shown.
+    transition = None
+    if financial_year == ACT_2025_FROM_FY and carried_in:
+        transition = {
+            "from_financial_year": prior_fy,
+            "balance_paise": sum(carried_in.values()),
+            "by_block": dict(carried_in),
+            "sentence": (
+                f"The balance of §32(1)(iia) additional depreciation carried from {prior_fy} under the third proviso to §32(1) of "
+                f"the 1961 Act is not added to this tax year's allowance. The 2025 Act's s.33(9)(b) allows the second half for an "
+                f"asset put to use for less than 180 days in \"the relevant tax year\", and its s.536(2)(b) saves a right accrued "
+                f"under the repealed Act without naming this deduction, so whether it is allowed in {financial_year} is a reading. "
+                f"Both allowances are shown: without the balance, and worked with it taken in. The CA decides."),
+        }
+        carried_in = {}
+    return carried_in, carried_notes, transition
 
 
 section_32_service = Section32Service()

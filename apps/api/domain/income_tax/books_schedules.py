@@ -563,7 +563,8 @@ def profit_loss(form: str, statements: dict) -> dict:
 
 # ── depreciation: Schedules DPM, DOA and DEP ───────────────────────────────────────────────────────────────────────────────────
 #: The row's boxes that a block's §32 working fills, the field of the working each one reads, and the forms whose box of that NAME
-#: means what the label says. `_total` is the allowance: depreciation plus the additional depreciation of §32(1)(iia). The names are the
+#: means what the label says. `_total` is the allowance: depreciation plus the additional depreciation of §32(1)(iia), last year's carried
+#: balance included. The names are the
 #: Department's, and a row that lacks one (ITR-6 has no `AdjustmentSec115BAC`, the 45 per cent row has fewer columns) simply does not get it.
 #:
 #: A NAME IS TRUSTED ONLY WHERE IT MEANS THE SAME THING ON EVERY FORM THAT HAS IT. The Department did not keep the names of the last
@@ -587,6 +588,10 @@ _DETAIL_FILLED: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
      "Additional depreciation on additions of 180 days or more", _ALL),
     ("AddlnDeprOnLessThan180DayAdditions", "additional_on_half_rate_additions_paise",
      "Additional depreciation on additions of less than 180 days", ("ITR-3",)),
+    # The third proviso to §32(1) (POST-A-114): last year's balance on an asset put to use for less than 180 days, allowed this year.
+    # ITR-3's own name for that column; on ITR-5 and ITR-6 it is keyed by hand (`_DETAIL_BY_HAND`), for the reason given there.
+    ("AddlnDeprOnAssetLessThan180Days", "additional_brought_forward_paise",
+     "Additional depreciation carried from last year on an asset put to use for less than 180 days", ("ITR-3",)),
     ("TotalDepreciation", "_total", "Total depreciation", _ALL),
     ("NetAggregateDepreciation", "_total", "Net aggregate depreciation", _ALL),
     ("CapGainUs50", "short_term_capital_gain_paise", "Capital gain (loss) under section 50", _ALL),
@@ -604,6 +609,8 @@ _DETAIL_BY_HAND: dict[str, tuple[tuple[tuple[str, ...], str, str, str], ...]] = 
         (("RealizationPeriodDuringYear",), "realization_against_half_paise", "Consideration out of the additions of less than 180 days", _RENAMED),
         (("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), "additional_on_half_rate_additions_paise",
          "Additional depreciation on additions of less than 180 days", _RENAMED),
+        (("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), "additional_brought_forward_paise",
+         "Additional depreciation carried from last year on an asset put to use for less than 180 days", _RENAMED),
     ),
 }
 _DETAIL_BY_HAND["ITR-6"] = _DETAIL_BY_HAND["ITR-5"]
@@ -612,8 +619,6 @@ _DETAIL_BY_HAND["ITR-6"] = _DETAIL_BY_HAND["ITR-5"]
 NOT_RECORDED_BOXES: dict[str, str] = {
     "AdjustmentSec115BAC": "The adjustment for a change to the section 115BAC regime is not recorded.",
     "Total": "The form computes it from the boxes above it.",
-    "AddlnDeprOnAssetLessThan180Days": ("The second half of the additional depreciation on an asset put to use for less than "
-                                        "180 days last year is not carried forward by the working."),
     "DepDisAllowUs38_2": ("The part of the depreciation disallowed under section 38(2) for use other than for the business is "
                           "not recorded, so net aggregate depreciation is shown equal to the total."),
     "ProportionateAggDepreciation": ("The proportionate depreciation allowable on a succession or amalgamation is not recorded."),
@@ -638,7 +643,9 @@ def _dep_summary_path(row: rows.Row) -> Optional[str]:
 
 
 def _block_allowance(block: dict) -> int:
-    return int(block.get("depreciation_paise") or 0) + int(block.get("additional_depreciation_paise") or 0)
+    # Last year's carried balance (the third proviso, POST-A-114) is §32(1)(iia) depreciation of THIS year, so it is in the total.
+    return (int(block.get("depreciation_paise") or 0) + int(block.get("additional_depreciation_paise") or 0)
+            + int(block.get("additional_brought_forward_paise") or 0))
 
 
 def _put_aside(block: dict, reason: str) -> dict:

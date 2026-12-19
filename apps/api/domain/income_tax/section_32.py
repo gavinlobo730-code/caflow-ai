@@ -69,6 +69,30 @@ WHAT THIS MODULE REFUSES TO DECIDE, AND WHY EACH ONE IS A HUMAN STEP
   * THE OPENING WDV. It comes off last year's return, and in the first year
     this software covers a client there is nothing here to derive it from.
 
+THE THIRD PROVISO, CARRIED BOTH WAYS (POST-A-114, read 19-12-2026 IST)
+
+  "where an asset referred to in clause (iia) ... is acquired by the assessee
+  during the previous year and is put to use for the purposes of business for a
+  period of less than one hundred and eighty days in that previous year, and the
+  deduction under this sub-section in respect of such asset is restricted to
+  fifty per cent of the amount calculated at the percentage prescribed for an
+  asset under clause (iia) for that previous year, then, the deduction for the
+  balance fifty per cent ... shall be allowed under this sub-section in the
+  immediately succeeding previous year in respect of such asset"
+  (§32(1), third proviso; the 2025 Act's s.33(9)(b) in the same terms:
+  "10% of the actual cost shall be allowed in the immediately succeeding tax
+  year"). So a block's answer says what it CARRIES to next year (the other half
+  of each such asset's 20 per cent, where this year's half was allowed) and
+  takes what was CARRIED IN from last year, which the caller supplies
+  (`Block.brought_forward_additional_paise`). The carried amount is the
+  statutory balance, carried where the block survived the year (a block closed
+  under §50 allowed no deduction, so nothing was "restricted to fifty per
+  cent"); where the block's written-down value held this year's figure down,
+  the full balance is still carried and that is said, because the proviso does
+  not say whether the cap reaches the balance. The amount carried in is allowed
+  only as far as the block's written-down value goes, and only while the block
+  survives, and anything held back is said.
+
 Integer paise throughout — never float.
 """
 from __future__ import annotations
@@ -141,6 +165,11 @@ class Block:
     #: depreciation. None means the caller could not say, and the result carries
     #: a gap rather than an assumption either way.
     assets_remain: Optional[bool] = True
+    #: The third proviso to §32(1) (s.33(9)(b) of the 2025 Act): the balance half
+    #: of the §32(1)(iia) additional depreciation on this block's assets that were
+    #: put to use for less than 180 days in the IMMEDIATELY PRECEDING year. The
+    #: caller supplies it, from last year's own working; nil where there is none.
+    brought_forward_additional_paise: int = 0
 
 
 @dataclass(frozen=True)
@@ -174,10 +203,25 @@ class BlockResult:
     depreciation_at_half_rate_paise: Optional[int] = 0
     additional_on_full_rate_additions_paise: Optional[int] = 0
     additional_on_half_rate_additions_paise: Optional[int] = 0
+    #: The third proviso: the balance half carried IN from last year and allowed this year (it is §32(1)(iia) depreciation of this
+    #: year, in its own column of the return's schedule), and the balance half this year's half-year additions carry OUT to next year.
+    additional_brought_forward_paise: int = 0
+    additional_carried_forward_paise: int = 0
 
     @property
     def total_allowance_paise(self) -> int:
-        return self.depreciation_paise + self.additional_depreciation_paise
+        return self.depreciation_paise + self.additional_depreciation_paise + self.additional_brought_forward_paise
+
+
+def third_proviso_balance(cost_paise: int) -> int:
+    """The balance the third proviso to §32(1) carries for one machine: the other half of its 20 per cent (POST-A-114)."""
+    return _pct(cost_paise, 20, half=True)
+
+
+def _money(paise: int) -> str:
+    """A rupee figure for a sentence a person reads, by the product's one sentence formatter (a sentence names rupees)."""
+    from domain.money_sentence import rupee_text
+    return rupee_text(paise)
 
 
 def _pct(amount: int, rate_percent: int, *, half: bool = False) -> int:
@@ -195,6 +239,44 @@ def _pct(amount: int, rate_percent: int, *, half: bool = False) -> int:
     return (numerator + denominator // 2) // denominator
 
 
+def _third_proviso(block: Block, *, block_survives: bool, room: int, carried_out: int, gaps: list[str],
+                   capped: bool = False) -> tuple[int, int]:
+    """THE THIRD PROVISO, BOTH WAYS (POST-A-114): (the balance carried in from last year and allowed, the balance carried out).
+
+    What was carried in is allowed while the block survives and as far as its written-down value goes (`room`, what is left after
+    this year's own depreciation); what this year's half-year additions carry out is the statutory balance, but only where this
+    year's half was allowed, which is the proviso's condition ("and the deduction ... is restricted to fifty per cent"). Anything
+    held back is said in `gaps`.
+    """
+    bf_in = max(0, int(block.brought_forward_additional_paise or 0))
+    bf_allowed = 0
+    if bf_in:
+        if not block_survives:
+            gaps.append(
+                f"{_money(bf_in)} of §32(1)(iia) additional depreciation carried in from last year under the third proviso is not "
+                f"allowed here: the block closed under §50 this year and allowed no depreciation. The proviso allows the balance "
+                f"\"in respect of such asset\" and does not say what becomes of it when the block ceases; the CA decides.")
+        else:
+            bf_allowed = min(bf_in, max(0, room))
+            if bf_allowed < bf_in:
+                gaps.append(
+                    f"Only {_money(bf_allowed)} of the {_money(bf_in)} of §32(1)(iia) additional depreciation carried in from last "
+                    f"year is allowed: the block's written-down value goes no further. The proviso does not say what becomes of the "
+                    f"rest; the CA decides.")
+    if carried_out and not block_survives:
+        gaps.append(
+            f"{_money(carried_out)}, the other half of this year's §32(1)(iia) additional depreciation on assets put to use for "
+            f"less than 180 days, is not carried to next year: the block closed under §50 and allowed none this year, and the "
+            f"third proviso carries the balance only where this year's deduction was restricted to half.")
+        carried_out = 0
+    if carried_out and capped:
+        gaps.append(
+            f"This year's §32(1)(iia) additional depreciation was held down by the block's written-down value. The full "
+            f"{_money(carried_out)} balance under the third proviso is carried to next year; the proviso does not say whether "
+            f"the cap reaches the balance, so the CA decides.")
+    return bf_allowed, carried_out
+
+
 def compute_block(block: Block, *, fy_end: date) -> BlockResult:
     """§32 depreciation for one block for one previous year."""
     gaps: list[str] = []
@@ -203,6 +285,7 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
 
     full, half, not_yet = 0, 0, 0
     additional = 0
+    carried_out = 0
     additional_full, additional_half = 0, 0
     for a in block.additions:
         if a.put_to_use_date is None:
@@ -233,18 +316,15 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
         if a.additional_depreciation_eligible:
             # §32(1)(iia): 20 per cent of actual cost, halved where the asset was
             # put to use for less than 180 days — and the other half is allowed
-            # in the FOLLOWING year under the third proviso, which this engine
-            # does not carry forward for the caller.
+            # in the FOLLOWING year under the third proviso, carried out below.
             if a.put_to_use_date <= cutoff:
                 additional += _pct(a.cost_paise, 20)
                 additional_full += _pct(a.cost_paise, 20)
             else:
                 additional += _pct(a.cost_paise, 20, half=True)
                 additional_half += _pct(a.cost_paise, 20, half=True)
-                gaps.append(
-                    f"{a.label}: half of the §32(1)(iia) additional depreciation "
-                    f"is allowed in the FOLLOWING previous year under the third "
-                    f"proviso. It is not carried forward here.")
+                # The balance fifty per cent: the same half of the same 20 per cent.
+                carried_out += _pct(a.cost_paise, 20, half=True)
 
     deletions = sum(d.moneys_payable_paise for d in block.deletions)
 
@@ -307,12 +387,16 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
         if additional != addl_full + addl_half:
             addl_full = addl_half = None
 
+    bf_allowed, carried_out = _third_proviso(block, block_survives=block_survives, room=wdv_before - depreciation - additional,
+                                             carried_out=carried_out, gaps=gaps,
+                                             capped=block_survives and additional < additional_full + additional_half)
+
     # Where §50 has applied, the block is GONE — the whole balance has become a
     # short-term capital gain or loss and there is nothing left to carry into
     # next year's opening written-down value. Leaving the money in would let the
     # same amount be relieved twice: once as a capital loss, then again as
     # depreciation in every year that followed.
-    closing = 0 if not block_survives else max(0, wdv_before - depreciation - additional)
+    closing = 0 if not block_survives else max(0, wdv_before - depreciation - additional - bf_allowed)
 
     return BlockResult(
         key=block.key,
@@ -336,6 +420,8 @@ def compute_block(block: Block, *, fy_end: date) -> BlockResult:
         depreciation_at_half_rate_paise=dep_half,
         additional_on_full_rate_additions_paise=addl_full,
         additional_on_half_rate_additions_paise=addl_half,
+        additional_brought_forward_paise=bf_allowed,
+        additional_carried_forward_paise=carried_out,
     )
 
 
@@ -346,11 +432,14 @@ class Section32Result:
     additional_depreciation_paise: int
     short_term_capital_gain_paise: int
     gaps: tuple[str, ...]
+    #: The third proviso: carried in from last year and allowed, and carried out to next year (POST-A-114).
+    additional_brought_forward_paise: int = 0
+    additional_carried_forward_paise: int = 0
 
     @property
     def total_allowance_paise(self) -> int:
         """What the book-to-tax bridge deducts as depreciation under §32."""
-        return self.depreciation_paise + self.additional_depreciation_paise
+        return self.depreciation_paise + self.additional_depreciation_paise + self.additional_brought_forward_paise
 
 
 def compute(blocks: Sequence[Block], *, fy_end: date) -> Section32Result:
@@ -368,5 +457,7 @@ def compute(blocks: Sequence[Block], *, fy_end: date) -> Section32Result:
         additional_depreciation_paise=sum(r.additional_depreciation_paise for r in results),
         short_term_capital_gain_paise=sum(r.short_term_capital_gain_paise for r in results),
         gaps=tuple(g for r in results for g in r.gaps),
+        additional_brought_forward_paise=sum(r.additional_brought_forward_paise for r in results),
+        additional_carried_forward_paise=sum(r.additional_carried_forward_paise for r in results),
     )
 

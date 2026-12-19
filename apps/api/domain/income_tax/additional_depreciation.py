@@ -4,8 +4,8 @@ WHAT WAS WRONG (IT-09)
 
     `domain/income_tax/section_32.py` has implemented the charge since it was
     written: 20% of the actual cost of new plant and machinery, halved by the
-    second proviso where the asset was put to use for less than 180 days, with
-    the third proviso's carry-forward named as a gap. `Addition` carries
+    second proviso where the asset was put to use for less than 180 days, and
+    (since POST-A-114) the third proviso's balance carried to the next year. `Addition` carries
     `additional_depreciation_eligible` and `compute_block` branches on it.
 
     `services/section_32_service.py` passed `False`. Hardcoded, for every
@@ -63,10 +63,11 @@ WHAT IS REFUSED RATHER THAN GUESSED
     `business_type` is the legal form; neither answers whether an assessee is
     engaged in manufacture or production, and a keyword match on "Manufacturing"
     would claim a deduction off a label somebody typed.
-  * **The THIRD proviso's carry-forward is not computed**, and `section_32`
-    already names it: where the asset was put to use for less than 180 days the
-    other half is allowed in the FOLLOWING previous year, which needs the prior
-    year's additions and is a build of its own.
+  * **The THIRD proviso's balance is carried, from the register** (POST-A-114): where the asset was put to use for less than 180
+    days the other half is allowed in the FOLLOWING previous year. `section_32` carries it out of the year and takes it in from
+    last year's own working, which `services/section_32_service` builds from last year's additions on the register, with this
+    year's record of the business. For tax year 2026-27, the first under the 2025 Act, a balance from FY 2025-26 rests on that
+    Act's s.536 savings, which do not name the deduction, so it is shown with both readings and neither is chosen.
   * **The 01-04-2005 commencement is not tested**, because an asset acquired
     before it is outside every block this product holds an opening
     written-down value for in any year it could matter, and a date test on a
@@ -145,11 +146,11 @@ COMMENCEMENT_NOT_TESTED = (
     "refuse live claims."
 )
 
-THIRD_PROVISO_NOT_CARRIED_FORWARD = (
+THIRD_PROVISO_CARRIED = (
     "Where an eligible asset was put to use for less than 180 days, the third "
     "proviso allows the OTHER half of the additional depreciation in the "
-    "FOLLOWING previous year. It is not carried forward here — claim it from "
-    "last year's working."
+    "FOLLOWING previous year. The working carries it: each block says what it "
+    "carries to next year, and takes what last year's additions carried in."
 )
 
 
