@@ -52,3 +52,4 @@ e0dd8707ee2e99a041dc5ccda6648ba1dc8c8744e1c9828aba43b9c2435a4a2a     495208  FOR
 ff1419938896d5f3a3ffe20bfc3e657d8eb92778aaf5220d270267ca5b5402f3     346504  FORM-GSTR-1-cbic-forms-page-copy.txt  (from FORM_GSTR-1.pdf, CBIC tax information site)
 e2e6c63f0edad7e1f990654c1b9a1c38e318432dba99b20b0f3670d554f3e759      81304  FORM-GSTR-1A-cbic-forms-page-copy.txt  (from FORM_GSTR-1A.pdf, CBIC tax information site)
 c8306fb2e0fbeca3c582784b0776e8ac09abf69170c6466fcd0ba089779c4413     332106  26-2022-central-tax.txt  (from ct26-2022_1.pdf, CBIC tax information site)
+bb363da79085a687bdcc4e9d16f0ae19651c6b5588b2b2ab52290d1e7ef70733     220885  FORM-GSTR-3B-cbic-forms-page-copy.txt  (from FORM_GSTR-3B.pdf, CBIC tax information site, Forms page)
