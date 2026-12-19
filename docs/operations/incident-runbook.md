@@ -94,8 +94,9 @@ the public site's "SLA" claim is recorded as unproven (`apps/api/tests/_marketin
 
 4. **Is it the front end?** Open `https://caflow-ai.pages.dev`. A blank page or a crash is the browser
    bundle; a page that loads and then fails every call is the API (steps 2 and 3). If a **reload** of a deep
-   link under `/clients/<id>/…` returns a 404 while clicking around works, the redirect file lost rules:
-   `docs/operations/post-mortems.md` row 9 and the `live-redirects` workflow.
+   link under `/clients/<id>/…` returns a 404 while clicking around works, the Pages Functions that answer
+   those addresses did not run (there is no redirect file behind them since 19-12-2026): run the `Live pages`
+   workflow (`live-redirects.yml`) by hand, and see `docs/operations/post-mortems.md` row 9 for the older cause.
 5. **What changed?** Almost every incident is the last change. Look, in this order, and write each answer down:
    Render's Events page (the last deploy and its time); the last merge to `main`; the last run of the
    `apply pending migrations — production` job in `.github/workflows/backend-ci.yml`, and whether it is red;
@@ -124,7 +125,7 @@ Each row is a symptom someone has already met, and where the evidence is.
 | an AI feature fails with a `model_not_found` style sentence | the provider retired the model. Groq retired `llama-3.3-70b-versatile` on 2026-09-29 | set `GROQ_TEXT_MODEL` in Render (it needs no deploy), or `GROQ_TEXT_MODEL_FALLBACK` for a second route. A revoked **key** stops, a retired model moves to the next | `apps/api/domain/ai/groq_text.py`, `apps/api/tests/test_the_ai_gateway_retries_falls_back_and_says_why.py` |
 | reminders and recurring invoices did not appear | the in-process scheduler was not running at 06:00 IST (a sleeping free-tier instance, or `ENABLE_SCHEDULER` unset) | `ENABLE_SCHEDULER` in Render; the next start runs a catch-up for what was missed | `.github/workflows/wake-before-scheduler.yml`, `apps/api/jobs/scheduler.py` |
 | no mail is leaving | `PRACTICE_MAIL_ENABLED` is **off unless explicitly on**; that is not a fault | confirm the switch before looking anywhere else; then `RESEND_API_KEY` | `render.yaml` ("The practice's own mail") |
-| a 404 on reload of `/clients/<id>/…` only | Cloudflare dropped redirect rules past its 100-dynamic-rule cap, silently | run the `live-redirects` workflow by hand; roll back the Pages release | `apps/web/scripts/generate-redirects.js`, `docs/operations/post-mortems.md` row 9 |
+| a 404 on reload of `/clients/<id>/…` only | the Pages Functions that answer those addresses did not run (until 19-12-2026: Cloudflare dropped redirect rules past its cap, silently) | run the `Live pages` workflow (`live-redirects.yml`) by hand; roll back the Pages release | `apps/web/lib/edge/sectionPages.ts`, `apps/web/functions/`, `docs/operations/post-mortems.md` row 9 |
 | sign-in or the authenticator prompt misbehaves for everyone | Supabase Auth, or `REQUIRE_MFA` | Supabase's status; `GET /api/security/posture`. `REQUIRE_MFA=false` is the documented rollback and logs at ERROR at boot | `render.yaml`, `apps/api/core/security_posture.py` |
 | a figure on a statutory screen looks wrong | not an outage, and possibly the worst kind | **SEV1 if a return could be prepared from it.** Tell the CAs not to use that screen, keep the evidence, find the rule in the code (`CLAUDE.md` names the authority module for each) and fix it as a defect with a test | `CLAUDE.md` |
 | someone can see another firm's or client's data | a tenancy failure | §5, "A data exposure" | `CLAUDE.md`, Tenancy and access |

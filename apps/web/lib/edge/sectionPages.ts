@@ -3,21 +3,22 @@
  *
  * WHY THIS EXISTS. The product is a static export: a page under a dynamic segment (`/clients/[id]/accounting`) is built ONCE,
  * at `/clients/_placeholder/accounting/`, and the browser reads the real id from the address. Something on the server has to
- * answer `/clients/<any id>/accounting` with that one file. Until now that was `public/_redirects`, written by
- * scripts/generate-redirects.js, and Cloudflare keeps only the first 100 dynamic rules of that file and drops the rest WITHOUT
- * A WARNING (it once 404'd every reload into a client page; see that script's module note and CLAUDE.md's Deployment section).
- * The file sat at 99 of 100, so one more page under a client was the next outage, and decision D10 forbade adding one.
+ * answer `/clients/<any id>/accounting` with that one file. Until 6-12-2026 that was `public/_redirects`, and Cloudflare kept
+ * only the first 100 dynamic rules of that file and dropped the rest WITHOUT A WARNING (on 30-09-2026 it 404'd every reload
+ * into a client page). The file sat at 99 of 100, so one more page under a client was the next outage, and decision D10
+ * forbade adding one. Once this code had answered every address live, the file and its generator were deleted and D10
+ * ended (POST-A-652, 19-12-2026).
  *
  * Doing the same thing in code has no cap. This module is the rule, pure and with no platform in it, so the same code can run
- * as a Cloudflare Pages Function or a Worker and be tested here against every address the redirect file answers
- * (lib/edge/sectionPages.test.ts holds the two identical, address by address).
+ * as a Cloudflare Pages Function or a Worker and be tested here against every page of the tree (lib/edge/sectionPages.test.ts),
+ * while scripts/check-live-redirects.mjs asks the live site for the same addresses.
  *
  * THE RULE. An address is one of four shapes the export answers (`trailingSlash: true` plus Next's page-data file):
  *     /a/b       /a/b/       (the page)       /a/b.txt       /a/b/index.txt       (its page data)
  * Its segments are matched against every page's shape (lib/workspace/knownRoutes.generated.ts, written from the app/ tree on
  * every build). Where more than one shape matches, the one with the FEWEST dynamic segments wins, so a real page such as
- * `/health/critical` is never taken for a client called "critical" (the redirect file needed literal "shadow" rules listed
- * first for the same reason). The answer is the matched shape with each dynamic segment replaced by `_placeholder`, as a
+ * `/health/critical` is never taken for a client called "critical" (the retired redirect file needed literal "shadow" rules
+ * listed first for the same reason). The answer is the matched shape with each dynamic segment replaced by `_placeholder`, as a
  * directory (`/a/b/`) or its page data (`/a/b/index.txt`). An address no page's shape matches is not rewritten at all and is
  * passed to the static files unchanged, which answer it or give the 404 page, as before.
  */

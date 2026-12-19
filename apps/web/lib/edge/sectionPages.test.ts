@@ -1,64 +1,52 @@
 /**
- * The code that picks a client page's pre-built file answers every address the redirect file answers, the same way
- * (POST-B-055, decision D26). lib/edge/sectionPages.ts is meant to REPLACE public/_redirects, so its claim is equivalence:
- * the yardstick here is the redirect file built from the same app/ tree and read by the same resolver the live check uses
- * (scripts/check-live-redirects.mjs), not a list of addresses written by hand.
+ * The code that picks a client page's pre-built file answers every page of the tree in the sections it serves, with the
+ * page's own file (POST-B-055, decision D26). Until 19-12-2026 the yardstick here was the redirect file built from the
+ * same app/ tree; once the Functions had answered every address live the file was deleted (POST-A-652), so the yardstick
+ * is now the page tree itself: each page's file is worked out here from its own shape, not by asking the code under test.
+ * The live check (scripts/check-live-redirects.mjs) asks the site the same addresses and its test holds the two equal.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildRedirectsFile } from "../../scripts/generate-redirects.js";
-import { deriveProbes, parseRules, resolve } from "../../scripts/check-live-redirects.mjs";
+import { walkPages } from "../../scripts/walk-pages.mjs";
 import { KNOWN_ROUTE_SHAPES } from "../workspace/knownRoutes.generated.ts";
 import { matchShape, pageFor, readAddress, sectionsWithDynamicPages, type PageShape } from "./sectionPages.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.join(HERE, "..", "..", "app");
-const RULES = parseRules(buildRedirectsFile(APP_DIR)).filter((r: { status: string }) => r.status === "200");
 const SHAPES: readonly PageShape[] = KNOWN_ROUTE_SHAPES;
 const SECTIONS = sectionsWithDynamicPages(SHAPES);
 const SAMPLES = ["probe", "7f3c2a1e-0b4d-4c6e-9a8f-1d2e3f4a5b6c"];
 
 const fill = (shape: PageShape, value: string) => "/" + shape.map((s) => (s.startsWith(":") ? value : s)).join("/");
 const forms = (base: string) => [base, `${base}/`, `${base}.txt`, `${base}/index.txt`];
+const ownFile = (shape: PageShape) => "/" + shape.map((s) => (s.startsWith(":") ? "_placeholder" : s)).join("/") + "/";
 
-test("the sections that need the code are the three the redirect file serves, read from the pages", () => {
+test("the shapes the Functions serve from are the page tree's, as it stands", () => {
+  const tree = (walkPages(APP_DIR) as string[][]).map((s) => s.join("/")).sort();
+  assert.deepEqual(SHAPES.map((s) => s.join("/")).sort(), tree, "knownRoutes.generated.ts is stale: run `node scripts/generate-known-routes.js`");
+});
+
+test("the sections that need the code are the three that hold a page under a dynamic segment, read from the pages", () => {
   assert.deepEqual(SECTIONS, ["clients", "health", "relationships"]);
-  const ruleSections = new Set(RULES.filter((r: { from: string }) => /[:*]/.test(r.from)).map((r: { from: string }) => r.from.split("/")[1]));
-  assert.deepEqual([...ruleSections].sort(), SECTIONS, "every dynamic rule of the redirect file is in a section the code serves");
 });
 
-test("every address the redirect file's own probes ask for gets the same file from the code", () => {
-  const { probes, misrouted } = deriveProbes(RULES);
-  assert.deepEqual(misrouted, [], "the redirect file itself answers every page");
-  assert.ok(probes.length > 100, `probes: ${probes.length}`);
-  const differ = probes
-    .map((p: { url: string; target: string }) => ({ url: p.url, file: p.target, code: pageFor(p.url, SHAPES) }))
-    .filter((d: { file: string; code: string | null }) => d.code !== d.file);
-  assert.deepEqual(differ, []);
-});
-
-test("every page in the three sections, in all four address shapes and with two kinds of id, gets the redirect file's answer", () => {
+test("every page in the three sections, in all four address shapes and with two kinds of id, gets its own file", () => {
   let checked = 0;
   const differ: object[] = [];
   for (const shape of SHAPES.filter((s) => SECTIONS.includes(s[0]))) {
+    const own = ownFile(shape);
     for (const value of SAMPLES) {
       for (const url of forms(fill(shape, value))) {
-        const hit = resolve(RULES, url);
+        checked++;
+        const want = url.endsWith(".txt") ? `${own}index.txt` : own;
         const code = pageFor(url, SHAPES);
-        if (hit) {
-          checked++;
-          if (code !== hit.target) differ.push({ url, file: hit.target, code });
-        } else {
-          // No rule: the export's own file answers it. The code must not rewrite it to some other page.
-          const own = url.endsWith(".txt") ? `${url.replace(/(\/index)?\.txt$/, "")}/index.txt` : `${url.replace(/\/$/, "")}/`;
-          if (code !== own) differ.push({ url, file: "(the file at this address)", code });
-        }
+        if (code !== want) differ.push({ url, want, code });
       }
     }
   }
-  assert.ok(checked > 300, `addresses checked against a rule: ${checked}`);
+  assert.ok(checked > 300, `addresses checked: ${checked}`);
   assert.deepEqual(differ, []);
 });
 

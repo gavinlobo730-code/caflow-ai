@@ -3,8 +3,8 @@
 /**
  * Sales Debit Note editor — client view. Handles BOTH create and edit:
  * sdnId === "new" is the create-mode sentinel (merged from the former
- * standalone sales/debit-notes/new/page.tsx — see redirect-rule-count
- * budget note in scripts/generate-redirects.js for why). Any other sdnId
+ * standalone sales/debit-notes/new/page.tsx while the redirect file's
+ * 100-rule budget, decision D10, bound; it ended on 19-12-2026, POST-A-652). Any other sdnId
  * value is a real id to edit. Mirrors sales/credit-notes/[cnId]/edit/
  * _page.tsx (same merge, same shape).
  */

@@ -3,8 +3,8 @@
 /**
  * Purchase Credit Note editor — client view. Handles BOTH create and edit:
  * pcnId === "new" is the create-mode sentinel (merged from the former
- * standalone purchases/credit-notes/new/page.tsx — see redirect-rule-count
- * budget note in scripts/generate-redirects.js for why). Any other pcnId
+ * standalone purchases/credit-notes/new/page.tsx while the redirect file's
+ * 100-rule budget, decision D10, bound; it ended on 19-12-2026, POST-A-652). Any other pcnId
  * value is a real id to edit. Mirrors purchases/debit-notes/[dnId]/edit/
  * _page.tsx (same merge, same shape).
  */

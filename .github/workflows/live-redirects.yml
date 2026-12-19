@@ -1,28 +1,29 @@
-# Asks the LIVE product site whether every redirect rule in public/_redirects is
-# actually being served (ops-25).
+# Asks the LIVE product site whether every page under a client, health or
+# relationships address answers with its own pre-built file (ops-25; restated
+# for the Pages Functions by POST-A-652, 19-12-2026).
 #
 # WHY IT EXISTS
 #     apps/web is a static export, so `/clients/<any id>/<section>/` exists only
-#     as a Cloudflare Pages rewrite to the pre-built `_placeholder` page.
-#     Cloudflare allows 100 dynamic rules, counts them by POSITION, and drops the
-#     rest WITHOUT A WORD. On 30-09-2026 it dropped 30 of them, every splat
-#     included, and every hard reload or shared link into a client page returned
-#     404 in production until #640 — while in-app navigation, which never asks
-#     the server, looked fine and `generate-redirects.test.ts` read "98 of 100".
-#     Every other check on this file is static. This one asks the site.
-#
-#     The budget now stands at 99 of 100 (since POST-A-148), so ONE more page
-#     under a dynamic prefix (two rules, 101) breaks it again, silently. The
-#     check catches that the day it happens, by request, instead of by a CA's
-#     bookmark.
+#     as ONE pre-built `_placeholder` page that something on the server answers
+#     every real id with. Until 19-12-2026 that was public/_redirects, and on
+#     30-09-2026 Cloudflare silently dropped 30 of its rules: every hard reload or
+#     shared link into a client page returned 404 in production until #640, while
+#     in-app navigation, which never asks the server, looked fine. Since
+#     6-12-2026 three Pages Functions pick the page in code, with no cap, and the
+#     redirect file was deleted once they had answered every address live. The
+#     failure this watches for is the same: a page that works when clicked to and
+#     is a 404, or the wrong page, when reloaded. Every other check is static.
+#     This one asks the site.
 #
 # WHAT IT DOES
-#     apps/web/scripts/check-live-redirects.mjs derives one real URL per rule from
-#     public/_redirects (plus every real page a splat serves, in both shapes), GETs
-#     each from the live host, and fails on a redirect, a non-200, a body of the
-#     wrong type, or a 200 that is a DIFFERENT PAGE from the one the rule points
-#     at. A path no rule matches must 404: if it does not, every green means
-#     nothing, and that is a failure too. Read its header before changing it.
+#     apps/web/scripts/check-live-redirects.mjs lists every page of the app/ tree
+#     in those three sections, asks each from the live host (a client's page in
+#     its four address shapes, a real page beside it in two), and fails on a
+#     redirect, a non-200, a body of the wrong type, a 200 that is a DIFFERENT
+#     PAGE from the file it should get, or an answer without the Functions'
+#     x-page-file header (what the site gives when a Function cannot run). A path
+#     that is no page must 404: if it does not, every green means nothing, and
+#     that is a failure too. Read its header before changing it.
 #
 # WHEN IT RUNS
 #     - on a schedule, every six hours (cron is UTC) — this is the guarantee;
@@ -46,14 +47,14 @@
 #
 # NO `paths:` FILTER, AND NOT A REQUIRED CHECK
 #     A path-filtered workflow does not run when the filter misses, and this
-#     regression arrives with a change to nothing under apps/web/public (a page
-#     added elsewhere, or Cloudflare's own behaviour). It is deliberately not a
+#     regression arrives with a change to nothing in particular (a page added
+#     elsewhere, or Cloudflare's own behaviour). It is deliberately not a
 #     required check either: it asks a third-party service that can be mid-deploy,
 #     which is the reason smoke.yml is not on pull requests. A failure here means
 #     "go and look", and the failing URLs are in the log and the run summary.
 #
 # NOTHING IS WRITTEN: GET requests to a public site, no secrets, no artefacts.
-name: Live redirects
+name: Live pages
 
 on:
   schedule:
@@ -66,7 +67,7 @@ on:
           Site to check, e.g. https://<hash>.caflow-ai.pages.dev for a preview
           deployment. Leave blank for production (https://caflow-ai.pages.dev).
           A preview is how to see this go red before merging a change that adds
-          dynamic routes.
+          pages under a client.
         required: false
         type: string
   deployment_status:
@@ -79,7 +80,7 @@ concurrency:
 
 jobs:
   probe:
-    name: every redirect rule answers on the live site
+    name: every page under a client answers on the live site
     runs-on: ubuntu-latest
     # A failure retries each URL three times fifteen seconds apart; a total outage
     # is about seven minutes of that with the URLs in parallel.
@@ -91,14 +92,14 @@ jobs:
 
     steps:
       # On `deployment_status` the default ref is the deployed commit, so the
-      # rules read below are the ones that deployment was built from.
+      # pages read below are the ones that deployment was built from.
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
-      - name: Request every rule's URL on the live site
+      - name: Request every page's URLs on the live site
         env:
           # A dispatch input wins, then the deployment being reported (a preview
           # or production), then production. On a scheduled run the first two are
@@ -112,7 +113,7 @@ jobs:
       # build command that calls `next build` directly never runs the generator). It runs even when the step
       # above failed, because the two failures are independent. The marketing site is checked on a schedule or
       # a dispatch only: a product deployment changes nothing there. A missing header is a failure; a CSP
-      # that is off or report-only, and headers absent on a /clients/<id> page Pages serves through a rewrite,
+      # that is off or report-only, and headers absent on a /clients/<id> page a Pages Function answers,
       # are printed as warnings (docs/operations/edge-protection.md says why neither is red).
       - name: Check the security headers on the live sites
         if: always()
@@ -120,7 +121,7 @@ jobs:
           LIVE_BASE_URL: ${{ inputs.base_url || github.event.deployment_status.environment_url || 'https://caflow-ai.pages.dev' }}
           # `cond && 'flag' || ''`, in that order: the other way round, an empty string is falsy and the `||`
           # would hand back the flag on a deployment_status run too. The marketing host is the SCRIPT's
-          # constant and not written here: this workflow's redirect probe must never be pointed at it
+          # constant and not written here: this workflow's page probe must never be pointed at it
           # (check-live-redirects.test.ts holds that).
           LIVE_CHECK_MARKETING: ${{ github.event_name != 'deployment_status' && '--marketing' || '' }}
         run: node apps/web/scripts/check-live-headers.mjs "$LIVE_BASE_URL" $LIVE_CHECK_MARKETING

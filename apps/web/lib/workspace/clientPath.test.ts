@@ -65,8 +65,8 @@ test("switching from outside a client workspace lands on overview", () => {
 });
 
 test("the destination always carries a trailing slash", () => {
-  // next.config.mjs sets trailingSlash: true. A bare path needs one of the 43
-  // enumerated Cloudflare rules D10 protects; the slashed form is splat-covered.
+  // next.config.mjs sets trailingSlash: true, so the slashed form is the page's
+  // own address.
   const OTHER = "11111111-2222-3333-4444-555555555555";
   for (const from of [`/clients/${UUID}/tax/computation`, `/clients/${UUID}`, "/clients"]) {
     assert.ok(switchClientPath(from, OTHER).endsWith("/"), `no trailing slash from ${from}`);

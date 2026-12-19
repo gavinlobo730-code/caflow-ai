@@ -3,8 +3,8 @@
 /**
  * Purchase Debit Note editor — client view. Handles BOTH create and edit:
  * dnId === "new" is the create-mode sentinel (merged from the former
- * standalone purchases/debit-notes/new/page.tsx — see redirect-rule-count
- * budget note in scripts/generate-redirects.js for why). Any other dnId
+ * standalone purchases/debit-notes/new/page.tsx while the redirect file's
+ * 100-rule budget, decision D10, bound; it ended on 19-12-2026, POST-A-652). Any other dnId
  * value is a real id to edit — drafts get the full editor; issued notes get
  * the same editor in its locked mode (notes/attachment only; see
  * DebitNoteEditor's isLocked). Mirrors purchases/bills/[billId]/edit/

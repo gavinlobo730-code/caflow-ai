@@ -69,7 +69,7 @@ block a track.
 | **Named palette colours** | **3,712** | *4,043 — but see below* | the guard is the authority |
 | Invisible dividers | **0** | 1,009 | `a-divider-you-cannot-see-is-not-a-divider.test.ts` |
 | Hardcoded hex (coarse) | 83 | 70 | the guard is the authority, not this grep |
-| Cloudflare redirect rules | **98** | 98 | **HARD CAP 100, fails silently** |
+| Cloudflare redirect rules | **retired** | 98 | the file went on 19-12-2026; the Pages Functions pick a client page in code, with no cap (POST-A-652) |
 
 ⚠️ **THE NAMED-PALETTE FIGURE IS NOT COMPARABLE WITH THE ONE ABOVE IT, AND
 THAT IS THE POINT.** The guard's family list was **eleven of Tailwind's
@@ -134,8 +134,10 @@ product. That is why the owner felt no change.
 
 ### Taken 24 September
 
-D10–D22 stand unchanged. In brief: **D10** the redirect rules are load-bearing
-(98 of 100, no new route under `/clients/[id]`); **D11** width by content type;
+D11–D22 stand unchanged. In brief: **D10** the redirect rules were load-bearing
+(98 of 100, no new route under `/clients/[id]`) — **ENDED 19-12-2026** with the
+redirect file, once the Pages Functions of D26 had answered every address live
+(POST-A-652); **D11** width by content type;
 **D12** convert every hand-written text size — **now complete**; **D13** keep
 `Rs.` on PDFs; **D14** tell the CA on the row AND in the confirmation;
 **D15** navigation → analytics → portals → demo firm; **D16** no fixed date;
@@ -151,7 +153,7 @@ live one; **D22** a per-client worklist for four of the five tiles.
 | **D23** | Does the firm rail stay inside a client workspace? | **Remove it completely** | Owner: *"when inside a client they should see only the client stuff and we will give the exit the client workspace button and that helps in the per person access as well right."* This REVERSES 2.6's "the rail is constant". What 2.6 actually fixed was the ABSENCE of sign-out, Settings and ⌘K, not the presence of the rail — so those three moved into `UtilityCluster`, which both shells render, and a guard asserts reachability from each. The owner's second clause is the stronger argument: a client-scoped shell is what lets migration 403's per-person grid decide what a person sees |
 | **D24** | Where does a client workspace open? | **`/clients/{id}` is a real page showing the module grid** | It was a redirect to Overview, so there was no front door. Costs **zero** of D10's budget because the route already existed. Overview is unchanged and one click away |
 | **D25** | Does the grid carry live figures per module? | **No. Plain names.** | Built with figures, removed the same day on the owner's report: *"for 10 seconds there are no numbers then suddenly the numbers come… the plain name is fine it looks good."* The defect was not the delay — it was that the grid derived its own SHAPE from the payload, so after the Render cold start (about ten seconds as the owner saw it; a full wake has been measured at 56.55 s) it re-sorted, re-banded and re-flowed every card. **Progressive loading must not move what is already on screen.** Figures may return one day in a fixed-height slot inside a card that never re-orders. The same figures are on Overview, one click away |
-| **D26** | The 100-rule redirect cap — live with it, or leave Cloudflare Pages? | **OPEN — owner's call.** My recommendation: migrate Pages → Workers | Researched 25-09 against Cloudflare's own docs. The `_redirects` cap is **identical** on both products (100 dynamic), so the migration does not raise it — but on Workers you need no `_redirects` at all: ~15 lines in a `fetch` handler do the rewrite in code and the cap disappears, along with `generate-redirects.js` and D10 as a constraint. **No new subscription**: Workers Free is 100,000 requests/day, static-asset requests are free and unlimited on both plans, and the Worker would run only on `/clients/*` page loads. Cost is a day, most of it verifying every route shape on a preview URL before the domain moves. **I cannot do the cutover** — it is the owner's Cloudflare account and it changes how the live site is served |
+| **D26** | The 100-rule redirect cap — live with it, or leave Cloudflare Pages? | **BUILT 6-12-2026 as Pages Functions on the existing project, not a Worker; the redirect file, its generator and D10 retired 19-12-2026 (POST-A-652).** The original recommendation, kept below, was a Worker | Researched 25-09 against Cloudflare's own docs. The `_redirects` cap is **identical** on both products (100 dynamic), so the migration does not raise it — but on Workers you need no `_redirects` at all: ~15 lines in a `fetch` handler do the rewrite in code and the cap disappears, along with `generate-redirects.js` and D10 as a constraint. **No new subscription**: Workers Free is 100,000 requests/day, static-asset requests are free and unlimited on both plans, and the Worker would run only on `/clients/*` page loads. Cost is a day, most of it verifying every route shape on a preview URL before the domain moves. **I cannot do the cutover** — it is the owner's Cloudflare account and it changes how the live site is served |
 | **D27** | May the nightly sweep EMAIL a client's own customers? (SALES-23) | **No — the CA presses send** | Owner, 25-09, confirming the un-numbered row above and closing SALES-23. It sends mail outward on the CLIENT's behalf, to people who are strangers to the engagement, over a figure the sweep computed and nobody read. So the bulk Remind on the sales screen stays the only door, and `a-bulk-email-is-bounded-and-nothing-schedules-it.test.ts` keeps it that way. **Nothing in the code changes**: the sweep already emails nothing and the guard already says so — what was missing was the record, which is why STUCK.md §2 still listed it as open |
 | **D28** | What does a client screen render when the id resolves to nothing? | **A named not-found state, per screen** | Owner, 25-09, from STUCK.md §3's two options: *"Each section says 'Sales — no such client' instead of spinning. Better for a real CA hitting a dead bookmark, and the gate closes as a side effect rather than by exemption."* Chosen OVER exempting the placeholder group from the smoke walk's duplicate-body check, which would have removed six screens from that guard's reach for good. Built as ONE gate in `app/clients/[id]/layout.tsx`, which all forty routes share, over one resolution hoisted into `ClientNavProvider`. `MAX_ROUTES_PER_DIGEST` is unchanged at 5 |
 | **D29** | Cost centres as a dimension on `journal_lines`? (ACC-13) | **Build it** | Owner, 25-09. A real dimension a practice asks for. Migration 418: a `cost_centres` master and a NULLABLE `journal_lines.cost_centre_id`, with `post_journal_atomic` and `edit_posted_journal` derived from **migration 384**, the last definer of both. Nullable, no backfill, for migration 411's reason — every line already posted was written by a door that did not know the column, so a default would assert a centre nobody chose |
@@ -412,7 +414,7 @@ find apps/web/app -name page.tsx | wc -l                                        
 md5sum apps/web/.smoke/*.jpg | awk '{print $1}' | sort -u | wc -l                  # distinct shots
 find apps/web/app -name error.tsx | wc -l                                          # error boundaries
 grep -rEoh 'text-\[[0-9]+px\]' apps/web/app apps/web/components | wc -l            # arbitrary font sizes
-grep -v '^#' apps/web/public/_redirects | grep -c '200$'                           # HARD CAP 100
+node apps/web/scripts/check-live-redirects.mjs --list | sed -n 2p                  # pages the Functions serve
 
 cd apps/api && python3 -c "from tests.test_every_mounted_endpoint_has_a_way_in \
   import _sources, _pattern, _routes; b=_sources(); \

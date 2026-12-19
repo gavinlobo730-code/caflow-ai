@@ -58,8 +58,8 @@
  * REAL API and Supabase hosts are in connect-src — the generator's tests hold that, from the deployed
  * configuration — only that nothing the screens do needs a directive the policy lacks.
  *
- * A dynamic segment is walked as `_placeholder`, which is the literal value
- * Cloudflare rewrites a real id to (see generate-redirects.js) — so this walks
+ * A dynamic segment is walked as `_placeholder`, which is the page the Pages
+ * Functions answer a real id with (see lib/edge/sectionPages.ts) — so this walks
  * the same HTML a CA's browser gets.
  *
  * NOT A PULL-REQUEST CHECK, AND NOT A REQUIRED ONE. It needs a Chromium and a
@@ -333,7 +333,7 @@ function serve(root, headerRules = []) {
       }
 
       // Cloudflare serves EVERY /clients/<uuid>/… from the one _placeholder
-      // build (that rewrite is what D10's redirect budget pays for), and this
+      // build (the Pages Functions answer it, lib/edge/sectionPages.ts), and this
       // server did not — so a uuid URL 404'd and the walk could only ever ask
       // for /clients/_placeholder/…, which `isClientWorkspacePath` deliberately
       // rejects. The consequence is worth spelling out: for the whole life of
@@ -341,8 +341,8 @@ function serve(root, headerRules = []) {
       // could not see the client workspace at all — the half its own header
       // says it exists for. Mirroring the rewrite is what `--real-client` needs.
       // …and so does every OTHER dynamic segment (an entry id, an invoice id): a
-      // static export builds one page per route SHAPE, and `_redirects` sends any
-      // real id to it. The named-screen scan asks for `/journal/new/edit`, the
+      // static export builds one page per route SHAPE, and the Pages Functions
+      // answer any real id with it. The named-screen scan asks for `/journal/new/edit`, the
       // create-mode sentinel, and that has to land on the one built page.
       const file = resolveBuiltFile(root, url);
       if (!file) {

@@ -100,6 +100,3 @@ test("the guard that listed the calendar as a known defect no longer lists it", 
     "the allowlist has no entry for app/calendar/page.tsx");
 });
 
-test("no route was added under /clients/[id] for it (decision D10)", () => {
-  assert.equal(fs.existsSync(path.join(ROOT, "app/clients/[id]/calendar")), false);
-});

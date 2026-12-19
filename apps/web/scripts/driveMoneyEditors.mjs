@@ -86,7 +86,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseRules, resolve as resolveRule, rulesCloudflareKeeps } from "./check-live-redirects.mjs";
 import { headersFor, parseHeadersFile } from "./security-headers.mjs";
 import { ACCOUNTS, CLIENT_ID, CLIENT_ROW, CUSTOMER, FAKE_FIRM_ROW, FAKE_SESSION, FAKE_USERS_ROW, ITEM, JOURNAL_ENTRIES, NOW, VENDOR } from "./drive/fixtures.mjs";
 import {
@@ -229,20 +228,20 @@ if (noHeaders) {
 }
 
 // ── Serving the export the way Cloudflare Pages does ─────────────────────────────────────────────────────
-// A static export has one page per route SHAPE (`/clients/_placeholder/…`), and it is `out/_redirects` that
-// answers a real id with that page. The walk imitates the rewrite from the route tree. The drive applies the
-// FILE ITSELF, with the matcher `check-live-redirects.mjs` holds for exactly this (first match wins, the
-// 100-dynamic cap honoured), because a drive follows links: a click that navigates asks for the page AND its
-// `index.txt` RSC payload, and a server that knew only the HTML would send Next's router into a hard
-// navigation and the drive would be testing a path nobody takes.
-const redirectsFile = path.join(OUT, "_redirects");
-const redirectRules = fs.existsSync(redirectsFile)
-  ? rulesCloudflareKeeps(parseRules(fs.readFileSync(redirectsFile, "utf8")))
-  : [];
+// A static export has one page per route SHAPE (`/clients/_placeholder/…`), and in production the Pages Functions
+// answer a real id with that page (functions/<section>/[[path]].js). The drive applies THE FUNCTIONS' OWN RULE
+// (lib/edge/sectionPages.ts) to the same three sections and no others, because a drive follows links: a click that
+// navigates asks for the page AND its `index.txt` page data, and a server that knew only the HTML would send
+// Next's router into a hard navigation and the drive would be testing a path nobody takes. (Until 19-12-2026 it
+// read out/_redirects; that file was retired with POST-A-652.) The rule is loaded here, after `--list` has exited, so
+// listing the runs stays a plain module load with no TypeScript in it.
+const { pageFor, sectionsWithDynamicPages } = await import("../lib/edge/sectionPages.ts");
+const { KNOWN_ROUTE_SHAPES } = await import("../lib/workspace/knownRoutes.generated.ts");
+const FUNCTION_SECTIONS = new Set(sectionsWithDynamicPages(KNOWN_ROUTE_SHAPES));
 function resolveBuilt(url) {
-  const hit = redirectRules.length ? resolveRule(redirectRules, url) : null;
-  const target = hit && hit.rule.status === "200" ? hit.target : url;
-  let file = path.join(OUT, target);
+  const pathname = url.split(/[?#]/)[0];
+  const chosen = FUNCTION_SECTIONS.has(pathname.split("/")[1]) ? pageFor(pathname, KNOWN_ROUTE_SHAPES) : null;
+  let file = path.join(OUT, chosen ?? pathname);
   if (!path.extname(file)) file = path.join(file, "index.html");
   return file.startsWith(OUT) && fs.existsSync(file) ? file : null;
 }

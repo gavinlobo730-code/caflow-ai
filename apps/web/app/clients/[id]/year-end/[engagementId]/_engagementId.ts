@@ -3,9 +3,9 @@
 /**
  * The year-end engagement id, read from the browser URL rather than useParams().
  *
- * Under `output: export` plus Cloudflare's rewrite-to-_placeholder hosting, the
- * App Router's params are anchored to the build-time shell — and
- * scripts/generate-redirects.js substitutes "_placeholder" for EVERY dynamic
+ * Under `output: export` plus the Pages Functions' answer-with-_placeholder
+ * hosting, the App Router's params are anchored to the build-time shell — and
+ * lib/edge/sectionPages.ts answers with "_placeholder" for EVERY dynamic
  * segment, so on this two-segment route useParams() yields
  * { id: "_placeholder", engagementId: "_placeholder" }. The client id has a
  * shared provider that already works around this (useClientNav, see

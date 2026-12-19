@@ -36,9 +36,9 @@ export function isClientWorkspacePath(pathname: string): boolean {
  * `scripts/a-client-switch-lands-on-the-same-section.test.ts`, so the
  * destination always exists.
  *
- * A trailing slash because `next.config.mjs` sets `trailingSlash: true` and
- * the Cloudflare rewrite for a bare path is one of the 43 enumerated rules
- * D10 exists to protect — routing to the slashed form spends none of them.
+ * A trailing slash because `next.config.mjs` sets `trailingSlash: true`, so
+ * the slashed form is the page's own address and the Pages Function answers it
+ * without a second hop (lib/edge/sectionPages.ts).
  */
 export function switchClientPath(pathname: string, newClientId: string): string {
   const frontDoor = `/clients/${newClientId}/`;

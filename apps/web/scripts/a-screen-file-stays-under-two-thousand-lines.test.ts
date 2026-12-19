@@ -2,8 +2,8 @@
 //
 // WHAT WAS WRONG
 //   Seven app files had grown past 2,000 lines, the client Sales screen to 5,308, because each new tab of a client workspace was
-//   written into the page that hosts it (decision D10 keeps new sections as query-parameter tabs of an existing route, which is why
-//   those pages grow). Every tab's code then shipped on the page's first load, whichever tab a person opened, and a file of that size
+//   written into the page that hosts it (decision D10, which ended on 19-12-2026, kept new sections as query-parameter tabs of an
+//   existing route, which is why those pages grew). Every tab's code then shipped on the page's first load, whichever tab a person opened, and a file of that size
 //   is one nobody reads whole before changing it.
 //
 // WHAT THIS HOLDS

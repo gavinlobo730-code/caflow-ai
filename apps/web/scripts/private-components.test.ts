@@ -19,8 +19,9 @@
 //        treat as a route — hence `_page.tsx`.
 //
 //     2. THE TAB CONSOLIDATION. The eight Year-End stages were eight routes;
-//        each dynamic route costs two of Cloudflare Pages' hard limit of 100
-//        _redirects rules. They are now eight tab panels imported by
+//        each dynamic route then cost two of Cloudflare Pages' hard limit of 100
+//        redirect rules (that limit ended with the file on 19-12-2026). They are
+//        now eight tab panels imported by
 //        _workspace.tsx, on one route, and the underscore is what stops them
 //        being routes again. See the comment at the top of _workspace.tsx.
 //
@@ -148,14 +149,14 @@ test("all eight Year-End stages are still wired into the one workspace route", (
     assert.match(workspace, new RegExp(`from "\\./${stage}/_page"`),
       `the ${stage} stage is no longer imported — that stage is unreachable`);
   }
-  // And none of them may become a route again: that is what the underscore buys,
-  // and the redirect budget it protects is a hard Cloudflare limit, not a
-  // preference.
+  // And none of them may become a route again: that is what the underscore buys.
+  // A stage that were both a route and a tab panel would be one screen reached two
+  // ways, and the two would drift.
   for (const stage of stages) {
     const asRoute = path.join(WEB, "app/clients/[id]/year-end/[engagementId]", stage, "page.tsx");
     assert.ok(!fs.existsSync(asRoute),
-      `${stage}/page.tsx exists again — that re-adds a dynamic route and costs ` +
-      `two of Cloudflare's 100 _redirects rules`);
+      `${stage}/page.tsx exists again — that re-adds a route beside the tab ` +
+      `panel that replaced it`);
   }
 });
 

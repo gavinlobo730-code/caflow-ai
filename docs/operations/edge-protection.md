@@ -97,10 +97,12 @@ Checked on 02-10-2026 (IST), in the sandbox where the change was written:
 
 **Not verified, and the list is part of the work:**
 
-* That Cloudflare applies `_headers` to a response it serves through a `_redirects` rewrite. Every
-  `/clients/<id>/…` page is one. Its documentation says a redirect takes priority over a header rule and is
-  silent on a rewrite. If they are not applied there, those pages carry no CSP (nothing breaks) and
-  `apps/web/scripts/check-live-headers.mjs` prints a warning naming the gap.
+* ~~That Cloudflare applies `_headers` to a page under a client.~~ Settled differently: since 6-12-2026 a
+  Pages Function answers every `/clients/<id>/…`, `/health/<id>/…` and `/relationships/<id>/…` page, Cloudflare
+  applies `_headers` to no Function's response, and `apps/web/lib/edge/serveSectionPage.ts` applies the same
+  rules itself. Seen live on 19-12-2026: `/clients/<id>/accounting/` carried all six headers (HSTS, the
+  report-only CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy). The redirect file is gone
+  since that day; `apps/web/scripts/check-live-headers.mjs` still warns if the headers are absent there.
 * The API's own headers on the deployed host: that host cannot be reached from the sandbox, and that Render
   forwards `X-Forwarded-Proto: https`, which is what makes HSTS appear.
 * Firefox and Safari under the policy. Real Supabase, Render and Sentry hosts (the walk is same-origin by

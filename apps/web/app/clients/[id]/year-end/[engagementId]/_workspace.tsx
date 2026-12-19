@@ -7,11 +7,10 @@
  *   It was already a single workspace: layout.tsx rendered a fixed eight-item
  *   nav rail and each stage was a nine-line page.tsx shim around a sibling
  *   _page.tsx client component. So the tabs were real, but they cost eight
- *   Next.js routes — and every dynamic route costs two of Cloudflare Pages'
- *   hard limit of 100 dynamic _redirects rules (see
- *   scripts/generate-redirects.js). Sixteen rules for what is one screen with
- *   a rail. Collapsing them frees fourteen and takes the route budget from
- *   99/100 back to a workable margin.
+ *   Next.js routes — and every dynamic route cost two of Cloudflare Pages'
+ *   hard limit of 100 dynamic redirect rules (decision D10, ended 19-12-2026
+ *   with the redirect file, POST-A-652). Sixteen rules for what is one screen
+ *   with a rail. Collapsing them freed fourteen.
  *
  *   Nothing about the stages themselves changed: the same eight _page.tsx
  *   components render, unmodified, in the same order behind the same rail.

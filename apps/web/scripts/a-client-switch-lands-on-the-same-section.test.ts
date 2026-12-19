@@ -14,7 +14,7 @@
 // which is exactly the shape this codebase keeps having to delete.
 //
 // Measured 24-09-2026: 40 sub-routes, 21 distinct first segments, 0 without a
-// landing page. Reusing generate-redirects.js's walker rather than a second
+// landing page. Reusing walk-pages.mjs's walker rather than a second
 // one, for the reason generate-known-routes.js gives: one piece of code knows
 // how to enumerate the route tree.
 //
@@ -23,7 +23,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { walkPages } from "./generate-redirects.js";
+import { walkPages } from "./walk-pages.mjs";
 import { switchClientPath } from "../lib/workspace/clientPath.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

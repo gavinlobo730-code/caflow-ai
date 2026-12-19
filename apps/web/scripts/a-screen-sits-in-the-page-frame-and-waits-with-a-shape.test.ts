@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { frameBaselineFrom, judgeFrame, layoutVerdict, waitingVerdict, HUGS_LEFT_BY } from "./walkAudits.mjs";
-import { walkPages } from "./generate-redirects.js";
+import { walkPages } from "./walk-pages.mjs";
 
 const web = path.join(import.meta.dirname, "..");
 const baseline = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "frame-baseline.json"), "utf8"));

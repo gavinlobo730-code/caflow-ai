@@ -17,7 +17,7 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 
 ## 0z. 19 DECEMBER 2026 (IST): the order for the weekend session
 
-Everything Claude built by 09:33 IST on 19 December is on main and live (the site serves that build); nothing of Claude's is open. 212 of the 387 open items need you (counted again after POST-A-025 closed and POST-A-758 was found the same morning). A suggested order, quickest and most useful first:
+Everything Claude built by the morning of 19 December is on main (the speed budgets merged at 11:33 IST and the redirect file's retirement after it). 212 of the 386 open items need you (counted again after POST-A-025 and POST-A-652 closed and POST-A-758 was found the same morning). A suggested order, quickest and most useful first:
 
 1. **The robot CA's setting** (section 0y, item 1, about a minute). Then I start a run by hand and watch it catch up from 6 December.
 2. **The texts** (section 0y, item 2): fourteen for the no-assumption sweep, plus the ones already asked (CERT-In's Directions of 2022, CBDT Notification 44/2017 with its yearly amendments, the Tamil Nadu and West Bengal professional-tax texts, the treaty texts, the s.393 payment-code table, and the documents of POST-A-727 and POST-A-731). Each settles figures the screens now mark unconfirmed. In all, 77 items wait on a text or a file you send; they are listed one by one, with where to find each, in documents-to-receive.md.

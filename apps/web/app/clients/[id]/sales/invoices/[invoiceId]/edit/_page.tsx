@@ -3,11 +3,11 @@
 /**
  * Sales Invoice editor — client view. Handles BOTH create and edit:
  * invoiceId === "new" is the create-mode sentinel (merged from the former
- * standalone sales/invoices/new/page.tsx — see redirect-rule-count budget
- * note in scripts/generate-redirects.js for why: a separate static "new"
- * route sitting alongside this dynamic [invoiceId] route needed its own
- * shadow-splat workaround; folding "new" into this SAME route removes that
- * route/rule entirely). Any other invoiceId value is a real id to edit —
+ * standalone sales/invoices/new/page.tsx while the redirect file's 100-rule
+ * budget, decision D10, bound: a separate static "new" route sitting alongside
+ * this dynamic [invoiceId] route needed its own shadow-splat workaround, and
+ * folding "new" into this SAME route removed that route/rule entirely; the
+ * budget ended on 19-12-2026 with the file, POST-A-652). Any other invoiceId value is a real id to edit —
  * drafts get the full editor; issued/partially-paid/paid invoices get the
  * same editor in its locked mode (soft fields only — reference, notes,
  * payment terms, due date, line units; see InvoiceEditor's isLocked). Only

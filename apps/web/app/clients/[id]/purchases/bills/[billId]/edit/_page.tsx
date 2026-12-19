@@ -3,8 +3,8 @@
 /**
  * Purchase Bill editor — client view. Handles BOTH create and edit: billId
  * === "new" is the create-mode sentinel (merged from the former standalone
- * purchases/bills/new/page.tsx — see redirect-rule-count budget note in
- * scripts/generate-redirects.js for why). Any other billId value is a real
+ * purchases/bills/new/page.tsx while the redirect file's 100-rule budget,
+ * decision D10, bound; it ended on 19-12-2026, POST-A-652). Any other billId value is a real
  * id to edit — drafts get the full editor; received/partially-paid/paid
  * bills get the same editor in its locked mode (soft fields only — our
  * reference, notes, due date, attachment; see PurchaseBillEditor's
