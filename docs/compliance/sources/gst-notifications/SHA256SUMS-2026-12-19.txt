@@ -39,3 +39,4 @@ ad816c92038b044784597c09b92190a7b39974fd8471ae2e0655a06e3983d4e5     302526  23-
 c9c27467d908aaa5fac20e88e5b85d80e053fab6e8081cf25dc1cf99c0b1c920     387173  84-2020-central-tax.txt  (from notfctn-84-central-tax-english-2020.pdf, CBIC tax information site)
 b334835ff77369127c4e1644e5a8c0c5bd4631ce906c1707f16e9600f4f137f1     384010  85-2020-central-tax.txt  (from notfctn-85-central-tax-english-2020.pdf, CBIC tax information site)
 0d7f9934c794215ba5c12558e4dca620961e1172b44b18edbbd30142118602fc     364725  82-2020-central-tax.txt  (from notfctn-82-central-tax-english-2020.pdf, CBIC tax information site)
+77c3bc403b3ad03c33a72156e88a3b5260f1318a1fe64f38bb94fdb43ea9411b     313002  16-2024-central-tax.txt  (from 16-2024-ct-eng.pdf, CBIC tax information site)
