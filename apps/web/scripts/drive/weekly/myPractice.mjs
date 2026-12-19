@@ -97,6 +97,22 @@ export const scenarios = [
     },
   },
   {
+    id: "a-manager-on-a-my-practice-address-is-not-offered-its-list-in-the-side-menu",
+    title: "a Manager on a My practice address is told it is a Partner's, and the side menu offers Home's list and not My practice's (POST-A-753)",
+    async run(env) {
+      const { page, stub } = env;
+      stub.signInAs("Manager");
+      for (const address of ["/practice/", "/practice/revenue/", "/executive-dashboard/"]) {
+        await page.goto(`${env.base}${address}`, { waitUntil: "networkidle" });
+        const side = page.locator("aside[data-side-menu]").first();
+        if (address !== "/executive-dashboard/") await page.getByText("Partner access only").first().waitFor();
+        await until(async () => (await side.innerText()).length > 0, `the side menu on ${address}`);
+        assert.doesNotMatch(await side.innerText(), /Your own firm: books, billing and revenue/, `${address}: My practice's list is offered to a Manager`);
+        assert.equal(await side.getByRole("link", { name: "Collections", exact: true }).count(), 0, `${address}: a My practice link is offered`);
+      }
+    },
+  },
+  {
     id: "a-practice-not-set-up-or-unread-draws-no-dead-tile",
     title: "not set up: the books group says so and points at Practice home; unread: it says it could not be read; the practice's screens stay",
     async run(env) {

@@ -6,6 +6,9 @@ import { Building2, BookOpen, LayoutDashboard, IndianRupee, Receipt, Wallet, Cli
 import { cn, isExactPath } from "@/lib/utils";
 import { usePracticeClient } from "@/lib/workspace/usePracticeClient";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
+import { HomePanel } from "@/components/panels/HomePanel";
 
 // Amendment v1.1 — Practice workspace (Partner-only). Revenue Operations home.
 const NAV_ITEMS = [
@@ -40,7 +43,16 @@ const NAV_ITEMS = [
  */
 const ROW = "flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors mb-0.5";
 
+/** MY PRACTICE IS A PARTNER'S (POST-A-753): anybody else on a My practice address is told so by PartnerGuard, and the side menu
+ *  draws Home's list for them, not My practice's (every link of which ends at that refusal). Nothing is drawn while the role is
+ *  read, so a Partner is not shown Home first; the books are not asked for until the menu is the Partner's. */
 export function PracticePanel() {
+  const { userRole, loading, roleLoading } = useAuth();
+  if (loading || roleLoading) return null;
+  return isPartnerOnlyAllowed(userRole) ? <PartnersPracticePanel /> : <HomePanel />;
+}
+
+function PartnersPracticePanel() {
   const pathname = usePathname();
   // The firm's own books are a client workspace whose id only the server knows (POST-A-532), so the row that opens them
   // cannot be a link until the server has answered. THE ROW KEEPS ITS PLACE WHILE IT WAITS: it used to be drawn only once the

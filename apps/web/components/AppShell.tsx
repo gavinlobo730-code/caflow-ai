@@ -12,6 +12,8 @@ import { SkipToContent } from "@/components/shell/SkipToContent";
 import { NewVersionNotice } from "@/components/shell/NewVersionNotice";
 import { isClientWorkspacePath } from "@/lib/workspace/clientPath";
 import { isPracticePath } from "@/lib/workspace/practiceWorkspace";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
 import ScreenAccessGate from "@/components/auth/ScreenAccessGate";
 import { WhereIsGuide } from "@/components/guide/WhereIsGuide";
 
@@ -109,7 +111,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // practice IS a client of itself and its books are that workspace. A wrong answer here still draws a shell with search,
   // Settings and sign-out, as the comment above getRealPathname requires.
   // The People screens are the Team area's for everybody since 10-12-2026, so the frame no longer asks who is looking.
-  const isPractice = isPracticePath(realPathname);
+  // MY PRACTICE IS A PARTNER'S (POST-A-753): once the role is known and it is not a Partner, a My practice address wears the
+  // ordinary frame, so its side menu is not My practice's list (every link of which ends at PartnerGuard's refusal) and the
+  // page says what PartnerGuard says. While the role is read the frame is kept, so a Partner's screen is not remounted.
+  const { userRole, loading: authLoading, roleLoading } = useAuth();
+  const notAPartner = !authLoading && !roleLoading && !isPartnerOnlyAllowed(userRole);
+  const isPractice = isPracticePath(realPathname) && !notAPartner;
 
   // Global ⌘K / Ctrl+K listener — opens the command palette from anywhere
   useEffect(() => {
