@@ -5757,6 +5757,9 @@ export const scenarios = [
       const { page, stub } = env;
       stub.route({ method: "POST", re: /api\/income-tax\/interest\/234ab$/, reply: () => ok(INTEREST_234AB) });
       await openAdvanceTaxRegister(env);
+      // The box is on the tracker's Interest part (the screen shows one part at a time: Instalments, Interest, Self-assessment tax), so the
+      // part is opened first, as a CA would (POST-A-757: the nightly walk of 19-12-2026 failed here and nowhere else).
+      await page.getByRole("button", { name: "Interest", exact: true }).click();
       const box = page.locator("#at-furnished-on");
       await box.waitFor();
       assert.equal(await page.locator('input[type="date"]').count(), 0, "a native <input type=\"date\"> is on the screen");
