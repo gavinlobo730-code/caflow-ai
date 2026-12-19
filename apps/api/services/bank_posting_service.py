@@ -388,7 +388,8 @@ class BankPostingService:
                                      txn.get("matched_entity_id"))
 
     def _plan(self, db, firm_id, txn, bank_account_id, account_id, to_bank_account_id,
-              gst_rate_bps: Optional[int] = None, is_interstate: bool = False):
+              gst_rate_bps: Optional[int] = None, is_interstate: bool = False,
+              blocked: bool = False):
         """Resolve accounts and build balanced lines. Returns (entry_type, lines, bank_id).
 
         `gst_rate_bps` is None for the ordinary two-line post. Supplying it splits
@@ -504,7 +505,10 @@ class BankPostingService:
             # that asked for a split and got a gross post would never find out.
             if gst_rate_bps is not None:
                 self._refuse_a_rate_the_line_cannot_carry(txn, cat)
-            if gst_rate_bps:
+            # A payment whose credit the CA says s.17(5) blocks (POST-A-615) posts its WHOLE amount to the ledger chosen, as a line with
+            # no rate does: the credit is not available, so nothing goes to GST Input. The rate and the clause are still recorded on the
+            # line, so the return shows the tax in 4(A)(5) and takes it out in 4(B)(1).
+            if gst_rate_bps and not blocked:
                 lines = self._charge_lines(db, firm_id, txn, amount, bank_id, counter_id,
                                            gst_rate_bps, is_interstate, is_credit=is_credit)
             else:
@@ -535,16 +539,32 @@ class BankPostingService:
                 ("A GST split needs an explicitly chosen ledger — it cannot go on "
                  "a control account like Trade Receivables or Trade Payables."))
 
+    @staticmethod
+    def _refuse_facts_that_do_not_fit(txn: dict, gst_rate_bps, is_interstate, facts: Optional[dict]) -> None:
+        """The s.17(5) clause, the place of supply and the recipient class a posting names (POST-A-615), refused in words where they
+        do not fit the line (`bank_charge_gst.facts_refusal`), before anything is planned or written."""
+        if not facts:
+            return
+        from domain.gst.bank_charge_gst import facts_refusal
+        _, is_credit = _amount(txn)
+        refusal = facts_refusal(rate_bps=gst_rate_bps, is_credit=is_credit, is_interstate=bool(is_interstate),
+                                blocked_clause=facts.get("blocked_clause"), place_of_supply=facts.get("place_of_supply"),
+                                recipient_class=facts.get("recipient_class"))
+        if refusal:
+            raise HTTPException(status_code=422, detail=refusal)
+
     # ── B.3 review preview (no writes) ───────────────────────────────────────
     def preview(self, db, firm_id, txn_id, bank_account_id=None, account_id=None,
-                to_bank_account_id=None, gst_rate_bps=None, is_interstate=False) -> dict:
+                to_bank_account_id=None, gst_rate_bps=None, is_interstate=False, gst_facts: Optional[dict] = None) -> dict:
         txn = self._get_txn(db, firm_id, txn_id)
         if txn.get("posted_journal_id"):
             raise HTTPException(status_code=409, detail="Transaction already posted.")
         # POST-A-579: the person is told before they press Post, in the sentence the post would refuse with.
         self._assert_matched_document_is_in_rupees(db, firm_id, txn)
+        self._refuse_facts_that_do_not_fit(txn, gst_rate_bps, is_interstate, gst_facts)
+        blocked = bool((gst_facts or {}).get("blocked_clause"))
         entry_type, lines, _ = self._plan(db, firm_id, txn, bank_account_id, account_id,
-                                          to_bank_account_id, gst_rate_bps, is_interstate)
+                                          to_bank_account_id, gst_rate_bps, is_interstate, blocked=blocked)
         amount, _ = _amount(txn)
         out = {
             "transaction_id": txn_id,
@@ -571,6 +591,9 @@ class BankPostingService:
                 "cgst_paise": split.cgst_paise, "sgst_paise": split.sgst_paise,
                 "igst_paise": split.igst_paise, "tax_paise": split.tax_paise,
             }
+            if (gst_facts or {}).get("blocked_clause"):
+                # A blocked payment posts the whole amount to the ledger chosen; the tax goes on the return and out again.
+                out["gst"]["blocked_under"] = gst_facts["blocked_clause"]
         return out
 
     def _settlement_preview(self, db, firm_id, txn, amount) -> Optional[dict]:
@@ -628,7 +651,7 @@ class BankPostingService:
     # ── B.3.2 post — categorise and post in ONE action ────────────────────────
     def post(self, db, firm_id, txn_id, bank_account_id=None, account_id=None,
              to_bank_account_id=None, actor_id=None, gst_rate_bps=None,
-             is_interstate=False, actor_auth_id=None) -> dict:
+             is_interstate=False, actor_auth_id=None, gst_facts: Optional[dict] = None) -> dict:
         """Post the bank transaction to the ledger and settle its document.
 
         actor_id MUST be the internal public.users.id — it becomes
@@ -697,10 +720,11 @@ class BankPostingService:
         # receipt/payment creation and is the path that already works.
         self._assert_postable_currency(db, firm_id, txn)
         self._assert_matched_document_is_in_rupees(db, firm_id, txn)
+        self._refuse_facts_that_do_not_fit(txn, gst_rate_bps, is_interstate, gst_facts)
 
         entry_type, lines, _bank_id = self._plan(
             db, firm_id, txn, bank_account_id, account_id, to_bank_account_id,
-            gst_rate_bps, is_interstate)
+            gst_rate_bps, is_interstate, blocked=bool((gst_facts or {}).get("blocked_clause")))
 
         journal_entry_id = phase2_journal_service._create_journal(
             db, firm_id=firm_id, client_id=client_id, entry_date=entry_date,
@@ -716,7 +740,7 @@ class BankPostingService:
         # safe, so it is reused here rather than reimplemented.
         settled = self.settle_on_post(db, firm_id, txn_id, journal_entry_id, actor_id=actor_id,
                                       gst_rate_bps=gst_rate_bps, is_interstate=is_interstate,
-                                      actor_auth_id=actor_auth_id)
+                                      actor_auth_id=actor_auth_id, gst_facts=gst_facts)
 
         try:
             from services.audit_service import log_event
@@ -726,6 +750,9 @@ class BankPostingService:
                 # credit claimed under s.16 has to be defensible years later.
                 new_data["gst_rate_bps"] = int(gst_rate_bps)
                 new_data["gst_is_interstate"] = bool(is_interstate)
+                for key, value in (gst_facts or {}).items():
+                    if value is not None:
+                        new_data[f"gst_{key}"] = value
             log_event(firm_id, "bank_transaction", txn_id, "status_change",
                       actor_id=actor_auth_id, new_data=new_data,
                       metadata={"source": "bank_post", "stage": "posted"})
@@ -740,7 +767,8 @@ class BankPostingService:
     # ── Deferred settlement — runs only when the draft journal is posted ───────
     def settle_on_post(self, db, firm_id, txn_id, journal_id, actor_id=None,
                        gst_rate_bps: Optional[int] = None,
-                       is_interstate: bool = False, actor_auth_id: Optional[str] = None) -> Optional[dict]:
+                       is_interstate: bool = False, actor_auth_id: Optional[str] = None,
+                       gst_facts: Optional[dict] = None) -> Optional[dict]:
         """Called by journal_posting_service.post_draft once the bank draft is on
         the books: mark the transaction posted and settle its invoice/bill. Idempotent.
 
@@ -780,11 +808,17 @@ class BankPostingService:
             }).eq("id", txn_id).eq("firm_id", firm_id).eq(
                 "match_status", prior_status).execute()
         else:
+            # The s.17(5) clause and the Table 3.2 place and recipient (POST-A-615, migration 857) go in the same claiming write, for the
+            # same reason as the rate; each is None where the posting did not name it.
+            facts = gst_facts or {}
             claim = privileged_for(db).table("bank_transactions").update({
                 "match_status": "posted", "posted_at": _now(), "posted_by": actor_id,
                 "posted_journal_id": journal_id, "updated_at": _now(),
                 "gst_rate_bps": int(gst_rate_bps),
                 "gst_is_interstate": bool(is_interstate),
+                "gst_credit_blocked_clause": facts.get("blocked_clause"),
+                "gst_place_of_supply": facts.get("place_of_supply"),
+                "gst_recipient_class": facts.get("recipient_class"),
             }).eq("id", txn_id).eq("firm_id", firm_id).eq(
                 "match_status", prior_status).execute()
         if not claim.data:

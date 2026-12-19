@@ -112,6 +112,18 @@ def test_a_single_pass_carries_the_gst_the_ca_chose(db, poster):
     assert r.status_code == 422
 
 
+def test_a_single_pass_carries_the_blocked_clause_and_the_table_3_2_facts(db, poster):
+    """POST-A-615: the drawer's s.17(5) clause and Table 3.2 place and recipient reach the posting
+    through the one-line pass, the route the bank screen uses; a blank box is no fact."""
+    _line(db, "t1", "NEFT CHARGES", account_id=CHARGES, category="Expense")
+    r = client.post("/api/banking/transactions/t1/pass", headers=_h("executive"),
+                    json={"gst_rate_bps": 1800, "gst_credit_blocked_clause": "b_i",
+                          "gst_place_of_supply": " ", "gst_recipient_class": ""})
+    assert r.status_code == 200, r.text
+    assert poster.calls[0]["gst_facts"] == {"blocked_clause": "b_i", "place_of_supply": None,
+                                            "recipient_class": None}
+
+
 def test_get_entry_carries_what_only_the_detail_needs(db):
     _line(db, "t1", "UPI/DR/1/RAMESH KUMAR/HDFC", payee_name="RAMESH KUMAR")
     r = client.get("/api/banking/entries/t1", headers=_h("executive")).json()["data"]

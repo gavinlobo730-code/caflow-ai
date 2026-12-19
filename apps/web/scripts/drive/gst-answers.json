@@ -423,6 +423,7 @@
     "taxable_value_paise": 0
    },
    "bank_lines": {
+    "blocked_paise": 0,
     "inward_line_count": 0,
     "itc_paise": 0,
     "output_tax_paise": 0,

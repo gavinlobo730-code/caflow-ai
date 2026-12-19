@@ -2225,7 +2225,25 @@ def posting_preview(
     return api_response(True, bank_posting_service.preview(
         db, current_user["firm_id"], txn_id, bank_account_id=data.bank_account_id,
         account_id=data.account_id, to_bank_account_id=data.to_bank_account_id,
-        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate))
+        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate, gst_facts=_gst_facts(data)))
+
+
+@router.get("/gst-facts")
+def gst_facts_vocabulary(current_user: dict = Depends(rbac("banking", "read"))):
+    """What the posting drawer offers for a bank line that carries GST (POST-A-615): the clauses of CGST Act s.17(5), each in the
+    Act's words, and GSTR-3B Table 3.2's three recipients. Served so the drawer holds no copy of either."""
+    from domain.gst.bank_charge_gst import BLOCKED_CLAUSES, RECIPIENT_CLASSES
+    return api_response(True, {
+        "blocked_clauses": [{"key": k, "label": v} for k, v in BLOCKED_CLAUSES.items()],
+        "recipient_classes": [{"key": k, "label": v} for k, v in RECIPIENT_CLASSES.items()],
+    })
+
+
+def _gst_facts(data) -> dict:
+    """The s.17(5) clause and the Table 3.2 place and recipient a posting names (POST-A-615); the posting service says whether they
+    fit the line."""
+    return {"blocked_clause": data.gst_credit_blocked_clause, "place_of_supply": data.gst_place_of_supply,
+            "recipient_class": data.gst_recipient_class}
 
 
 @router.post("/transactions/{txn_id}/post")
@@ -2258,7 +2276,7 @@ def post_transaction(
         # journal_entries_created_by_fkey. The auth id goes to audit_log only.
         actor_id=current_user.get("id"),
         actor_auth_id=current_user.get("auth_user_id"),
-        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate,
+        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate, gst_facts=_gst_facts(data),
     ))
 
 
@@ -2445,7 +2463,8 @@ def pass_entry(
         db, current_user["firm_id"], txn_id,
         actor_id=current_user.get("id"), actor_auth_id=current_user.get("auth_user_id"),
         gst_rate_bps=data.gst_rate_bps if data else None,
-        is_interstate=bool(data.is_interstate) if data else False)
+        is_interstate=bool(data.is_interstate) if data else False,
+        gst_facts=_gst_facts(data) if data else None)
     if out["status"] == "failed":
         # One line, one click: the refusal is the response, not a row in a list.
         raise HTTPException(status_code=422, detail=out["reason"])

@@ -73,13 +73,18 @@ RULE 36(4) REACHES IT, AND THAT IS RIGHT
     direction is conservative.
 
 PLACE OF SUPPLY
-    Only the head is known (IGST Act s.12(12), stated by the CA — an IFSC does
-    not encode a state). There is no recipient state and no recipient class,
-    so an outward line reaches Table 3.1(a) and never Table 3.2: that table is
-    "of the supplies shown in 3.1(a)" broken down by place of supply and
-    recipient, and a bucket built without them would assert what the books do
-    not hold. `SalesTransaction` defaults keep it out by construction; this is
-    written down so a later edit does not helpfully fill the fields in.
+    The head is the CA's statement (IGST Act s.12(12) — an IFSC does not encode a
+    state). Table 3.2 is "of the supplies shown in 3.1(a)" broken down by place of
+    supply and recipient, so an outward line reaches it ONLY where the CA recorded
+    both on the line (POST-A-615, migration 857); one without them stays in 3.1(a)
+    alone and the answer counts how many. Neither is ever inferred.
+
+BLOCKED CREDIT (POST-A-615)
+    A payment the CA marks blocked under a clause of s.17(5) posts its whole amount
+    to the ledger chosen (no GST Input leg: the credit is not available) and its
+    tax is still on the return: in Table 4(A)(5), as GSTR-2B carries the supplier's
+    invoice, and out again in Table 4(B)(1), which takes reversals absolute in
+    nature, s.17(5) among them, exactly as a purchase bill's blocked lines are.
 
 Pure: rows in, figures out, no database handle — the same shape as
 `domain/reporting/fixed_asset_movement`.
@@ -101,7 +106,8 @@ from domain.money_sentence import rupee_text
 # transaction and reading the return.
 _READS = ("id", "transaction_date", "description", "debit_paise",
           "credit_paise", "gst_rate_bps", "gst_is_interstate",
-          "posted_journal_id", "category")
+          "posted_journal_id", "category", "gst_credit_blocked_clause",
+          "gst_place_of_supply", "gst_recipient_class")
 
 _S16_2AA = (
     "Bank-line GST of {tax} is claimed with no supplier invoice or GSTIN "
@@ -119,9 +125,70 @@ _RULE_46 = (
 )
 
 _NO_HEAD_SPLIT = (
-    "No place of supply is recorded for a bank line, so these supplies are in "
-    "Table 3.1(a) and not in the Table 3.2 state-wise breakdown."
+    "No place of supply and recipient are recorded for {count} inter-State bank receipt(s), so they are in "
+    "Table 3.1(a) and not in the Table 3.2 state-wise breakdown. Record them on the line if the supply was "
+    "made to an unregistered person, a composition taxable person or a UIN holder."
 )
+
+_BLOCKED = (
+    "Bank-line GST of {tax} is blocked under section 17(5) as the CA recorded it, so it is shown in Table "
+    "4(A)(5) and taken out again in Table 4(B)(1); the line posted its whole amount to the ledger chosen."
+)
+
+
+#: CGST Act s.17(5), clause by clause, as the stored Act words each (read 18-12-2026; POST-A-615). The key is what a bank line stores
+#: (migration 857); the words are shown beside the choice so the CA picks the clause and not a paraphrase. Each clause has exceptions
+#: in the Act that the product cannot test, so the CA's choice is the statement and is never inferred.
+BLOCKED_CLAUSES: dict[str, str] = {
+    "a": "s.17(5)(a): motor vehicles for transportation of persons with seating capacity of not more than thirteen (including the "
+         "driver), except when used for further supply, transportation of passengers or driving training",
+    "aa": "s.17(5)(aa): vessels and aircraft, except when used for the supplies the clause names or for transportation of goods",
+    "ab": "s.17(5)(ab): general insurance, servicing, repair and maintenance of those motor vehicles, vessels or aircraft",
+    "b_i": "s.17(5)(b)(i): food and beverages, outdoor catering, beauty treatment, health services, cosmetic and plastic surgery, "
+           "leasing, renting or hiring of those vehicles, vessels or aircraft, life insurance and health insurance",
+    "b_ii": "s.17(5)(b)(ii): membership of a club, health and fitness centre",
+    "b_iii": "s.17(5)(b)(iii): travel benefits extended to employees on vacation such as leave or home travel concession",
+    "c": "s.17(5)(c): works contract services for construction of an immovable property (other than plant and machinery)",
+    "d": "s.17(5)(d): goods or services for construction of an immovable property on the taxable person's own account",
+    "e": "s.17(5)(e): goods or services on which tax has been paid under section 10",
+    "f": "s.17(5)(f): goods or services received by a non-resident taxable person, except goods imported by him",
+    "g": "s.17(5)(g): goods or services used for personal consumption",
+    "h": "s.17(5)(h): goods lost, stolen, destroyed, written off or disposed of by way of gift or free samples",
+    "i": "s.17(5)(i): tax paid in accordance with sections 74, 129 and 130",
+}
+
+#: GSTR-3B Table 3.2's three recipients, as the form names them: an inter-State supply to one of these is broken out of 3.1(a) by
+#: place of supply. A registered recipient is none of them and the supply stays in 3.1(a) alone.
+RECIPIENT_CLASSES: dict[str, str] = {
+    "unregistered": "Unregistered person",
+    "composition": "Composition taxable person",
+    "uin": "UIN holder",
+}
+
+
+def facts_refusal(*, rate_bps, is_credit: bool, is_interstate: bool, blocked_clause, place_of_supply,
+                  recipient_class) -> str | None:
+    """The sentence refusing the GST facts a posting names that do not fit its line, or None (POST-A-615). The table's own checks
+    (migration 857) refuse the same shapes; this says why in words before anything is written."""
+    if blocked_clause is not None:
+        if blocked_clause not in BLOCKED_CLAUSES:
+            return "That is not a clause of section 17(5). Choose the clause that blocks the credit, or none."
+        if not rate_bps or is_credit:
+            return ("Only money paid out with a GST rate can have its credit blocked under section 17(5); a receipt carries output "
+                    "tax, not credit.")
+    if place_of_supply is not None or recipient_class is not None:
+        if place_of_supply is None or recipient_class is None:
+            return ("Table 3.2 needs both the place of supply and whom the supply was made to; give both, or neither to leave the "
+                    "supply in Table 3.1(a) alone.")
+        if not rate_bps or not is_credit or not is_interstate:
+            return ("Table 3.2 lists inter-State supplies received with a GST rate; a place of supply and a recipient are recorded "
+                    "only on such a receipt.")
+        from domain.gst.gstin import VALID_STATE_CODES
+        if place_of_supply not in VALID_STATE_CODES:
+            return "The place of supply is a state's two-digit code, for example 29 for Karnataka."
+        if recipient_class not in RECIPIENT_CLASSES:
+            return "Whom the supply was made to is one of: an unregistered person, a composition taxable person or a UIN holder."
+    return None
 
 
 @dataclass(frozen=True)
@@ -137,6 +204,14 @@ class DeclaredBankGST:
     # charge_gst.build_inclusive_lines, and it is the only thing that does.
     is_inward: bool
     split: ChargeSplit
+    #: POST-A-615 (migration 857): the s.17(5) clause on a blocked payment, and the place of supply and recipient class of a receipt.
+    blocked_clause: str | None = None
+    place_of_supply: str | None = None
+    recipient_class: str | None = None
+
+    @property
+    def is_blocked(self) -> bool:
+        return self.is_inward and self.blocked_clause is not None
 
 
 @dataclass(frozen=True)
@@ -148,7 +223,12 @@ class BankGSTOnTheReturn:
 
     @property
     def itc_paise(self) -> int:
-        return sum(d.split.tax_paise for d in self.inward)
+        """The credit claimed: blocked lines are on the return (4(A)(5) and 4(B)(1)) and are not credit."""
+        return sum(d.split.tax_paise for d in self.inward if not d.is_blocked)
+
+    @property
+    def blocked_paise(self) -> int:
+        return sum(d.split.tax_paise for d in self.inward if d.is_blocked)
 
     @property
     def inward_taxable_paise(self) -> int:
@@ -214,16 +294,24 @@ def declared_gst(rows: Iterable[dict]) -> BankGSTOnTheReturn:
             is_inward=is_inward,
             split=split_inclusive_charge(
                 gross, rate, bool(row.get("gst_is_interstate"))),
+            blocked_clause=(row.get("gst_credit_blocked_clause") or None) if is_inward else None,
+            place_of_supply=(row.get("gst_place_of_supply") or None) if not is_inward else None,
+            recipient_class=(row.get("gst_recipient_class") or None) if not is_inward else None,
         )
         (inward if is_inward else outward).append(entry)
 
     caveats: list[str] = []
-    itc = sum(d.split.tax_paise for d in inward)
+    itc = sum(d.split.tax_paise for d in inward if not d.is_blocked)
+    blocked = sum(d.split.tax_paise for d in inward if d.is_blocked)
     out_tax = sum(d.split.tax_paise for d in outward)
     if itc:
         caveats.append(_S16_2AA.format(tax=_rupees(itc)))
+    if blocked:
+        caveats.append(_BLOCKED.format(tax=_rupees(blocked)))
     if out_tax:
         caveats.append(_RULE_46.format(tax=_rupees(out_tax)))
-        caveats.append(_NO_HEAD_SPLIT)
+        unplaced = [d for d in outward if d.split.igst_paise and not (d.place_of_supply and d.recipient_class)]
+        if unplaced:
+            caveats.append(_NO_HEAD_SPLIT.format(count=len(unplaced)))
 
     return BankGSTOnTheReturn(tuple(inward), tuple(outward), tuple(caveats))

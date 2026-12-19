@@ -6,7 +6,7 @@ Phase B.0: models use the canonical bank_transactions field names
 (`transaction_date`, `account_id`) — not the legacy `txn_date`/`bank_account_id`
 that never existed as columns.
 """
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import ClassVar, FrozenSet, Optional
 
 from domain.banking import account_kind
@@ -197,11 +197,23 @@ class PostBankTxnIn(BaseModel):
     # IGST Act s.12(12) — place of supply for banking services is the recipient's
     # location. Stated by the CA (a rule can prefill it); never inferred.
     is_interstate: bool = False
+    # POST-A-615 (migration 857). On money paid out with a rate: the clause of CGST Act s.17(5) that blocks the credit, so the line
+    # posts its whole amount to the ledger chosen and the return shows the tax in Table 4(A)(5) and takes it out in 4(B)(1). On an
+    # inter-State supply received with a rate: the place of supply and the recipient's class, so it reaches Table 3.2. Whether each
+    # fits the line is the posting service's to say in words, not a generic 422.
+    gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
+    gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
+    gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
 
     @field_validator("gst_rate_bps")
     @classmethod
     def known_gst_rate(cls, v: Optional[int]) -> Optional[int]:
         return _validate_gst_rate_bps(v)
+
+    @field_validator("gst_credit_blocked_clause", "gst_place_of_supply", "gst_recipient_class")
+    @classmethod
+    def blank_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v or "").strip() or None
 
 
 class BankBatchIn(BaseModel):
@@ -852,8 +864,18 @@ class PassEntryIn(BaseModel):
     earlier wording read as though a CA could code a line here."""
     gst_rate_bps: Optional[int] = None
     is_interstate: bool = False
+    # The s.17(5) clause and the Table 3.2 place and recipient, as on PostBankTxnIn (POST-A-615): the line's GST treatment, which is
+    # what this door takes from the person passing one line.
+    gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
+    gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
+    gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
 
     @field_validator("gst_rate_bps")
     @classmethod
     def known_gst_rate(cls, v: Optional[int]) -> Optional[int]:
         return _validate_gst_rate_bps(v)
+
+    @field_validator("gst_credit_blocked_clause", "gst_place_of_supply", "gst_recipient_class")
+    @classmethod
+    def blank_is_none(cls, v: Optional[str]) -> Optional[str]:
+        return (v or "").strip() or None

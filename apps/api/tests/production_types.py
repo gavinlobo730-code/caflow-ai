@@ -78,6 +78,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("vendors", "pan_inoperative_from"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
     ("payroll_employees", "esi_disability_relief_from"): "migration 847 (POST-A-746): the start of the ESI employer-share relief for an employee with a disability",
     ("capital_gains", "is_zero_coupon_bond"): "migration 851 (POST-A-741): whether a transferred bond is a notified zero coupon bond (s.2(48))",
+    ("bank_transactions", "gst_credit_blocked_clause"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
+    ("bank_transactions", "gst_place_of_supply"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
+    ("bank_transactions", "gst_recipient_class"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
 }
 
 
