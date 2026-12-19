@@ -667,6 +667,19 @@ Department's instruction booklets themselves are on incometaxindia.gov.in, which
 (28) needed nothing: the first proviso to s.44AB as inserted by the Finance Act 2020 (s.23) and raised by the Finance Act
 2021 (s.13) was already stored here.
 
+### Added to `income-tax/` on 19-12-2026, by the owner
+Downloaded by the owner on 19-12-2026 (IST) from www.incometaxindia.gov.in (Notifications) and stored as text with the
+source on the first lines; `SHA256SUMS-2026-12-19.txt` records each PDF as received. The Director General of Income-tax
+(Systems)'s Notification 2/2024 of 31-03-2024 on the time to verify a return (`cbdt-notification-02-2024-systems-e-verification-time-limit.txt`;
+POST-B-120, POST-A-068); CBDT Notification 31/2023, S.O. 2276(E) of 24-05-2023, the Rs 25 lakh leave-encashment limit
+(`cbdt-notification-31-2023-leave-encashment-25-lakh.txt`; POST-A-743 item (15)); and the cost inflation index chain
+(POST-A-743 item (18)): 44/2017 (S.O. 1790(E), the base table), 62/2022 (S.O. 2735(E), FY 2022-23), 21/2023 (S.O. 1692(E),
+FY 2023-24 marked provisional), 39/2023 (S.O. 2571(E), the same index without that word) and 44/2024 (S.O. 2103(E), FY
+2024-25), as `cii-notification-<number>-<year>.txt`. The years 2018-19 to 2021-22 are not held. The owner's search of the
+site's ITR downloads for 2026 found no instruction booklet for ITR-3, ITR-5 or ITR-6: each form's link opens the notified
+form already stored here (POST-A-657); and its search of the 2026 notifications found no e-verification notification for
+returns under the 2025 Act.
+
 ### `it-act/` — CERT-In and India Code
 Fetched by Claude on 19-12-2026 (IST): CERT-In's Directions under s.70B(6) of the IT Act of 28-04-2022, its extension of
 27-06-2022 and its FAQs of May 2022 (www.cert-in.org.in; POST-A-743 item (17)); and the IT (Reasonable Security Practices
