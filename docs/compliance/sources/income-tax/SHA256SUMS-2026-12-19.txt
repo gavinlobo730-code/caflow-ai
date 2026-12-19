@@ -15,3 +15,4 @@ f31c7cdf145747302298de783ca15b3c372dce88f7aa7ca7cea31ba18dfec888     162581  cii
 6c4d5d80d43d98c8ee917479134bcaacaf64f80a155b486a5b3e8e7d24d881ec     256534  cii-notification-44-2024.txt  (from Notification-44-2024.pdf, www.incometaxindia.gov.in Notifications)
 9231ccfbc51d8562d8ba8fe46aae18f3a15fda34bec9fd8ae46e5af3fd27fcb9     351943  cii-notification-21-2023.txt  (from Notification-21-2023.pdf, www.incometaxindia.gov.in Notifications)
 101e7aedb46ebe23f501feebfb8949ec1095d0e74f1b13b723e860cdcbc9229c     403663  cii-notification-39-2023.txt  (from Notification-39-2023.pdf, www.incometaxindia.gov.in Notifications)
+4e355b10ac40975cb04a3fddac3dfebc3a1878e646d2a59f2b4079a0866b4aba     340046  cii-notification-62-2022.txt  (from Notification-62-2022.pdf, www.incometaxindia.gov.in Notifications)
