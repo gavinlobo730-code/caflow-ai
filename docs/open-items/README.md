@@ -46,11 +46,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [pre-demo-A-mine.md](pre-demo-A-mine.md) | 0 | before the demo: Claude can do alone, with no one's help |
 | [pre-demo-B-ours.md](pre-demo-B-ours.md) | 9 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
 | [pre-demo-C-yours.md](pre-demo-C-yours.md) | 2 | before the demo: only the owner can do |
-| [post-demo-A-mine.md](post-demo-A-mine.md) | 153 | after the demo: Claude can do alone, with no one's help |
+| [post-demo-A-mine.md](post-demo-A-mine.md) | 155 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 38 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 68 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 46 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
-| [documents-to-receive.md](documents-to-receive.md) | 71 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
+| [new-findings.md](new-findings.md) | 52 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [documents-to-receive.md](documents-to-receive.md) | 63 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
 | [marketing-website-later.md](marketing-website-later.md) | 17 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [lawyer-later.md](lawyer-later.md) | 20 | SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers |
@@ -61,16 +61,16 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 270 open items** (22 before the demo, 248 after); 1 after-demo items are `high` priority; 9 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
+**THE BACKLOG: 272 open items** (22 before the demo, 250 after); 1 after-demo items are `high` priority; 9 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 182 of the 387 open items** (153 in the backlog, 29 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 176 can be started today and 6 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 205 need the owner**: 71 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 55 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 75 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 190 of the 387 open items** (155 in the backlog, 35 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 184 can be started today and 6 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 197 need the owner**: 63 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 55 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 75 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|
-| backlog | 153 | 43 | 0 | 4 | 70 | 270 |
-| new findings | 29 | 12 | 0 | 0 | 5 | 46 |
-| documents group | 0 | 0 | 71 | 0 | 0 | 71 |
-| **all** | 182 | 55 | 71 | 4 | 75 | 387 |
+| backlog | 155 | 43 | 0 | 4 | 70 | 272 |
+| new findings | 35 | 12 | 0 | 0 | 5 | 52 |
+| documents group | 0 | 0 | 63 | 0 | 0 | 63 |
+| **all** | 190 | 55 | 63 | 4 | 75 | 387 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -81,7 +81,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **All together the ledger holds 448 items**: 387 active (the table above) and 61 set aside in the three groups.
 
-**NEW FINDINGS: 46 open** (5 before the demo, 41 after; 4 `high` priority; 1 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 52 open** (5 before the demo, 47 after; 4 `high` priority; 1 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
 **BEFORE THE DEMO (the list to start from).** 27 open items are before the demo (22 of the backlog, 5 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 19 are Claude's own builds waiting on the owner for a reading or a working session, 3 wait on a document the owner sends, 0 need the owner to decide first and 8 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 
@@ -148,7 +148,7 @@ Two more were on this list until 8 December 2026 and are in the lawyer's group n
 
 ## Things in the repository that are known to be stale or wrong (so nobody trusts them)
 
-Each has its own line in the ledger (search `docs-hygiene`) or is a fact the earlier sweeps recorded; this is the short list. `docs/schema-drift.md`'s tally and the production-guards snapshot (migration 381, against 479 in the repo) are out of date. `apps/api/domain/tds/vocabulary.py` holds payment codes 1001–1067 where docs/compliance/07 and 08 report that research found 1001–1092 (both now say it is unverified either way). The Protean file-format spreadsheet, the Form 3CD source and the ESIC manual that the code cites as primary sources are not committed in `docs/compliance/sources/` (POST-C-199). The CLAUDE.md, architecture and compliance documents were brought in step with the code on 8 October 2026 (the GST, income-tax, payroll, reporting, bank and multi-currency design records, the late-fee and IFF sentences, the smoke-walk paragraphs); a new stale sentence is found by the guards each of those documents now has, or by reading.
+Each has its own line in the ledger (search `docs-hygiene`) or is a fact the earlier sweeps recorded; this is the short list. `docs/schema-drift.md`'s tally and the production-guards snapshot (migration 381, against 479 in the repo) are out of date. `apps/api/domain/tds/vocabulary.py` holds payment codes 1001–1067 where docs/compliance/07 and 08 report that research found 1001–1092 (both now say it is unverified either way). The Protean file-format spreadsheets and the Form 3CD source that the code cites as primary sources are committed in `docs/compliance/sources/` since 19-12-2026, with the CBIC notifications the late fees and interest rest on; ESIC's manual is asked under its own items. The CLAUDE.md, architecture and compliance documents were brought in step with the code on 8 October 2026 (the GST, income-tax, payroll, reporting, bank and multi-currency design records, the late-fee and IFF sentences, the smoke-walk paragraphs); a new stale sentence is found by the guards each of those documents now has, or by reading.
 
 ## How this ledger was built, and what it cannot tell you
 
