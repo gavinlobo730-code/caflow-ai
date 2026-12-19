@@ -1,0 +1,2 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+37938b78b4e623fb2599394e4bed778fb9f84e8a7a73f4444dbc63c683ab02ba     410415  sbi-mclr-historical-data-2026-12-19.txt  (from sbi_home.html; sbi.co.in -> sbi.bank.in)

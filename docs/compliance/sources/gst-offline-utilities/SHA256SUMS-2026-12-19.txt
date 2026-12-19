@@ -1,0 +1,6 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+81a819f9a1399e5057fbe14da2a1b17265c081a4516397de31ac132d3c1b972c    6369882  returns-offline-tool-v3.2.4-faqs-and-user-manual.txt  (from item1_7_ReturnsOfflineTool_V3.2.4_FAQs_and_User_Manual.pdf; tutorial.gst.gov.in/offlineutilities/returns/gst_offline_tool.zip)
+538542d701ea7912aa92e332b2cd21231da3bf9b13de8053e7e6d1f2f2034be5       1371  uqc-list-from-gstr1-excel-template-v2.2.csv  (from UQC_list_from_GSTR1_Excel_Template_V2.2_master_sheet.csv; derived from the official template's hidden 'master' sheet)
+b0c9a2032bc5d5194e240c136a46b70ccbace9a631686e900d237cd61d088beb        774  uqc-list-from-itc-04-offline-utility-v2.15.csv  (from UQC_list_from_ITC-04_Offline_Utility_v2.15_master_sheet.csv; derived from the official template's hidden 'master' sheet)
+e7d2f3f5183d4275a4455b5385baffde47d87b364ccfff2b0cd9352b6051c3ce     101870  gstr3b-excel-utility-v5.8-sheet1.bas.txt  (from item3_GSTR3B_Excel_Utility_V5.8.xlsm; tutorial.gst.gov.in/offlineutilities/returns_gstr3b/GSTR3B_Excel_Utility.zip)
+f0a7d6f66bf71b30e9ecd045a664dda428c8fac239f51127d656e6faac60e312   29217506  returns-offline-tool-release-notes-v3.2.4.txt  (from gst_offline_tool.zip; tutorial.gst.gov.in/offlineutilities/returns/gst_offline_tool.zip)

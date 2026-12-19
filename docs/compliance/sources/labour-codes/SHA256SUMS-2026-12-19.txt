@@ -1,0 +1,8 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+39fd8e7c94ea7515c285f1a5e35fe77697adce4a0f557fe0f1393bb82d9b91aa    1352183  code-on-wages-central-rules-2026-gsr-343e-2026-05-08.txt  (from code-on-wages-central-rules-2026-gsr-343e-2026-05-08.pdf; labour.gov.in)
+f808d77a75114ae8cd0a503eaadb21841137fa10ac4715b5b0f2a841d9223332     485433  code-on-wages-central-rules-2026-corrigendum-gsr-629e-2026-07-15.txt  (from code-on-wages-central-rules-2026-corrigendum-gsr-629e-2026-07-15.pdf; labour.gov.in)
+c7ac8b5f23d5b545fea2ce54268c50ecf9e4271b6494e5bf4e75f5fbfb14b584     371964  mole-faqs-on-labour-codes-2025-12-30.txt  (from mole-faqs-on-labour-codes-2025-12-30.pdf; labour.gov.in)
+d55818a3956bebf5445e515e25999d5ee5b94e58e371554b24197470cf4ee2ed     363855  mole-additional-faqs-on-labour-codes-2026-03-16.txt  (from mole-additional-faqs-on-labour-codes-2026-03-16.pdf; labour.gov.in)
+f6837ef4696609ccf20221dcf48fc83d135029d313147367c8fe2f9bd72ea90d     705008  mole-compilation-of-faqs-four-labour-codes-and-central-rules-2026-10-25.txt  (from mole-compilation-of-faqs-four-labour-codes-and-central-rules-2026-10-25.pdf; labour.gov.in)
+37bda7232c963845becf2c3abee531a26187694fc9bfd4614e00bf9873420f42     699392  coss-gratuity-competent-authorities-so-2442e-2026-05-12.txt  (from coss-2020-s2-16-s58-gratuity-competent-authorities-so-2442e-2026-05-12.pdf; labour.gov.in)
+031d55aed0d0ba71dc98aacab28ee59a5fe3319ead061f551fa328710867022b     697715  coss-gratuity-appellate-authorities-so-2443e-2026-05-12.txt  (from coss-2020-s56-8-gratuity-appellate-authorities-so-2443e-2026-05-12.pdf; labour.gov.in)

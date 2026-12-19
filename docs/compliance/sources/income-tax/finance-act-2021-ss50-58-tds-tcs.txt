@@ -1,0 +1,258 @@
+The Finance Act, 2021 (13 of 2021), sections 50 to 58 (the TDS and TCS sections: 194, 194A, 194-IB, 194P, 194Q, 196D, 206AA, 206AB, 206CCA), from the Gazette copy on India Code (indiacode.gov.in), fetched by Claude on 19-12-2026 (IST); extracted with pdftotext -layout.
+
+          following sub-section shall be inserted, namely:—                                  section 153C.
+
+
+                   “(3) Nothing contained in this section shall apply in relation to a
+              search initiated under section 132 or books of account, other documents
+              or any assets requisitioned under section 132A on or after the 1st day of
+              April, 2021.”.
+
+              50. In section 194 of the Income-tax Act, in the second proviso, after         Amendment of
+          clause (c), the following clauses shall be inserted and shall be deemed            section 194.
+          to have been inserted with effect from the 1st day of April, 2020,
+          namely:––
+                   ‘(d) a “business trust”, as defined in clause (13A) of section 2, by a
+              special purpose vehicle referred to in the Explanation to clause (23FC)
+              of section 10;
+                   (e) any other person as may be notified by the Central Government
+              in the Official Gazette in this behalf.’.
+               51. In section 194A of the Income-tax Act, in sub-section (3), in             Amendment of
+          clause (x), after the words “infrastructure capital fund or”, the words            section 194A.
+          “infrastructure debt fund or” shall be inserted.
+42                                  THE GAZETTE OF INDIA EXTRAORDINARY                                   [PART II—
+
+Amendment of               52. In section 194-IB of the Income-tax Act, in sub-section (4), for the
+section 194-IB.
+                      words, figures and letters “section 206AA, such”, the words, figures and
+                      letters “section 206AA or section 206AB, such” shall be substituted with
+                      effect from the 1st day of July, 2021.
+
+Insertion of new           53. After section 194-O of the Income-tax Act, the following section
+section 194P.
+                      shall be inserted, namely:––
+
+Deduction of tax in            ‘194P. (1) Notwithstanding anything contained in the provisions of
+case of specified
+                          Chapter XVII-B, in case of a specified senior citizen, the specified bank
+senior citizen.
+                          shall, after giving effect to the deduction allowable under Chapter VI-A
+                          and rebate allowable under section 87A, compute the total income of
+                          such specified senior citizen for the relevant assessment year and deduct
+                          income-tax on such total income on the basis of the rates in force.
+
+                              (2) The provisions of section 139 shall not apply to a specified
+                          senior citizen for the assessment year relevant to the previous year in
+                          which the tax has been deducted under sub-section (1).
+
+                               Explanation.–– For the purposes of this section,––
+
+
+
+
+                                                                               e
+                                  (a) “specified bank” means a banking company as the Central
+
+
+
+
+                                                                       od
+                               Government may, by notification in Official Gazette, specify;
+
+                                                                aC
+                                    (b) “specified senior citizen” means an individual, being a
+                               resident in India––
+                                                           di
+                                       (i) who is of the age of seventy-five years or more at any
+                                   time during the previous year;
+                                                      In
+
+
+                                        (ii) who is having income of the nature of pension and no
+                                   other income except the income of the nature of interest
+                                   received or receivable from any account maintained by such
+                                   individual in the same specified bank in which he is receiving
+                                   his pension income; and
+
+                                       (iii) has furnished a declaration to the specified bank
+                                   containing such particulars, in such form and verified in such
+                                   manner, as may be prescribed.’.
+
+Insertion of new           54. After section 194P of the Income-tax Act, the following section shall
+section 194Q.         be inserted with effect from the 1st day of July, 2021, namely:––
+
+Deduction of tax at         ‘194Q. (1) Any person, being a buyer who is responsible for paying
+source on payment        any sum to any resident (hereafter in this section referred to as the seller)
+of certain sum for
+purchase of goods.
+                         for purchase of any goods of the value or aggregate of such value
+                         exceeding fifty lakh rupees in any previous year, shall, at the time of
+                         credit of such sum to the account of the seller or at the time of payment
+                         thereof by any mode, whichever is earlier, deduct an amount equal to
+                         0.1 per cent. of such sum exceeding fifty lakh rupees as income-tax.
+
+                              Explanation.––For the purposes of this sub-section, “buyer” means a
+                         person whose total sales, gross receipts or turnover from the business
+                         carried on by him exceed ten crore rupees during the financial year
+                         immediately preceding the financial year in which the purchase of goods
+                         is carried out, not being a person, as the Central Government may, by
+                         notification in the Official Gazette, specify for this purpose, subject to
+                         such conditions as may be specified therein.
+SEC. 1]                 THE GAZETTE OF INDIA EXTRAORDINARY                                               43
+
+                  (2) Where any sum referred to in sub-section (1) is credited to any
+             account, whether called “suspense account” or by any other name, in the
+             books of account of the person liable to pay such income, such credit of
+             income shall be deemed to be the credit of such income to the account of
+             the payee and the provisions of this section shall apply accordingly.
+
+                  (3) If any difficulty arises in giving effect to the provisions of this
+             section, the Board may, with the previous approval of the Central
+             Government, issue guidelines for the purpose of removing the difficulty.
+
+                  (4) Every guideline issued by the Board under sub-section (3) shall,
+             as soon as may be after it is issued, be laid before each House of
+             Parliament, and shall be binding on the income-tax authorities and the
+             person liable to deduct tax.
+
+                 (5) The provisions of this section shall not apply to a transaction on
+             which––
+
+                     (a) tax is deductible under any of the provisions of this Act; and
+
+                     (b) tax is collectible under the provisions of section 206C other
+                 than a transaction to which sub-section (1H) of section 206C applies.’.
+
+
+
+
+                                                                      e
+               55. In section 196D of the Income-tax Act, in sub-section (1), the            Amendment of
+
+
+
+
+                                                                  od
+                                                                                             section 196D.
+          following proviso shall be inserted, namely:––
+
+                                                      aC
+                   “Provided that where an agreement referred to in sub-section (1) of
+              section 90 or sub-section (1) of section 90A applies to the payee and if
+                                                 di
+              the payee has furnished a certificate referred to in sub-section (4) of
+              section 90 or sub-section (4) of section 90A, as the case may be, then,
+                                           In
+
+              income-tax thereon shall be deducted at the rate of twenty per cent. or at
+              the rate or rates of income-tax provided in such agreement for such
+              income, whichever is lower.”.
+
+               56. In section 206AA of the Income-tax Act, in sub-section (1), after the     Amendment of
+                                                                                             section 206AA.
+          proviso, the following proviso shall be inserted with effect from the 1st day
+          of July, 2021,namely:––
+
+                   ‘Provided further that where the tax is required to be deducted under
+              section 194Q, the provisions of clause (iii) shall apply as if for the words
+              “twenty per cent.”, the words “five per cent.” had been substituted.’.
+
+               57. After section 206AA of the Income-tax Act, the following section          Insertion of new
+                                                                                             section 206AB.
+          shall be inserted with effect from the 1st day of July, 2021, namely:––
+
+                   ‘206AB. (1) Notwithstanding anything contained in any other               Special
+                                                                                             provision for
+              provisions of this Act, where tax is required to be deducted at source         deduction of tax
+              under the provisions of Chapter XVIIB, other than sections 192, 192A,          at source for
+              194B, 194BB, 194LBC or 194N on any sum or income or amount paid,               non-filers of
+              or payable or credited, by a person (hereafter referred to as deductee) to     income-tax
+                                                                                             return.
+              a specified person, the tax shall be deducted at the higher of the
+              following rates, namely:––
+
+                           (i) at twice the rate specified in the relevant provision of
+                      the Act; or
+
+                            (ii) at twice the rate or rates in force; or
+
+                            (iii) at the rate of five per cent.
+
+                   (2) If the provisions of section 206AA is applicable to a specified
+44                                    THE GAZETTE OF INDIA EXTRAORDINARY                                     [PART II—
+
+                            person, in addition to the provision of this section, the tax shall be
+                            deducted at higher of the two rates provided in this section and in section
+                            206AA.
+
+                                 (3) For the purposes of this section “specified person” means a
+                            person who has not filed the returns of income for both of the two
+                            assessment years relevant to the two previous years immediately prior to
+                            the previous year in which tax is required to be deducted, for which the
+                            time limit of filing return of income under sub-section (1) of section 139
+                            has expired; and the aggregate of tax deducted at source and tax
+                            collected at source in his case is rupees fifty thousand or more in each of
+                            these two previous years:
+
+                               Provided that the specified person shall not include a non-resident
+                            who does not have a permanent establishment in India.
+
+                                Explanation.––For the purposes of this sub-section, the expression
+                            “permanent establishment” includes a fixed place of business through
+                            which the business of the enterprise is wholly or partly carried on.’.
+
+Insertion of new             58. After section 206CC of the Income-tax Act, the following section
+section 206CCA.
+                        shall be inserted with effect from the 1st day of July, 2021, namely:––
+
+
+
+
+                                                                                  e
+                                                                               od
+Special provision                ‘206CCA. (1) Notwithstanding anything contained in any other
+for collection of tax
+at source for non-
+                            provisions of this Act, where tax is required to be collected at source
+                            under the provisions of Chapter XVII-BB, on any sum or amount
+filers of income-tax
+return.                                                             aC
+                            received by a person (hereafter referred to as collectee) from a specified
+                            person, the tax shall be collected at the higher of the following two rates,
+                                                              di
+                            namely:––
+                                                         In
+
+                                        (i) at twice the rate specified in the relevant provision of
+                                   the Act; or
+
+                                          (ii) at the rate of five per cent.
+
+                                 (2) If the provisions of section 206CC is applicable to a specified
+                            person, in addition to the provisions of this section, the tax shall be
+                            collected at higher of the two rates provided in this section and in section
+                            206CC.
+
+                                 (3) For the purposes of this section “specified person” means a
+                            person who has not filed the returns of income for both of the two
+                            assessment years relevant to the two previous years immediately prior to
+                            the previous year in which tax is required to be collected, for which the
+                            time limit of filing return of income under sub-section (1) of section 139
+                            has expired; and the aggregate of tax deducted at source and tax
+                            collected at source in his case is rupees fifty thousand or more in each of
+                            these two previous years:
+
+                               Provided that the specified person shall not include a non-resident
+                            who does not have a permanent establishment in India.
+
+                                Explanation.––For the purposes of this sub-section, the expression
+                            “permanent establishment” includes a fixed place of business through
+                            which the business of the enterprise is wholly or partly carried on.’.
+
+Amendment                   59. In section 234C of the Income-tax Act, in sub-section (1),––
+of section
+234C.
+
+
+                                   (i) in the first proviso, for clause (d), the following clause shall be
+SEC. 1]                THE GAZETTE OF INDIA EXTRAORDINARY                                                45

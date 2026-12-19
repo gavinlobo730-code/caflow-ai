@@ -1,0 +1,3 @@
+FN 140-26Q.pdf, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+

@@ -1,0 +1,6 @@
+143.txt, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+1^FH^TC1^R^06052026^1^D^BLRF02329F^1^Protean RPU 1.0^^^^^^^^
+2^BH^1^1^143^^^^^^^^BLRF02329F^^BRNPA7348H^202728^202627^Q1^FAMILY DEVELOPMENT SERVICES^INDIA^1W^^^^^37^789876^ABCD@TESTT.COM^56667^7667767676^^S^ABCD^CAA^1W^^^^^37^789876^NO@TESTT.COM^^77877^7878898909^^213000.00^^^^^N^^04^^^^^BRNPA7837H^^^^^^^^^^^^^
+3^CD^1^1^1^N^^210000.00^1000.00^1000.00^1000.00^213000.00^B^^5000032^^^^30042026^^700.00^700.00^^^^^^^^
+4^DD^1^1^1^O^^BRNPA7455N^BHAGYASHREE ^^Y^2^N^N^1070^^^^01052026^21000.00^^^^700.00^700.00^^04052026^1.0000^^^^B^^^^^^^^^^^^^

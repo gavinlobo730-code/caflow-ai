@@ -1,0 +1,195 @@
+Ministry of Labour and Employment, FAQs on Labour Codes (30-12-2025), fetched by Claude on 19-12-2026 (IST) from labour.gov.in (its document interface); extracted with pdftotext -layout.
+
+                           FAQs on Labour Codes
+
+S. No.                 Query                             Reply
+    1.   Which rules will be applicable  As per the provisions of Section 6 of
+         during the transition period?     General Clauses Act, 1897, old rules
+                                           will remain in force till final
+                                           notification of new rules under the
+                                           Code, to the extent these are in line
+                                           with Codes.
+    2.   What does the term “wages” The definition of “Wages” covers:
+         mean?                           All remuneration whether by way of
+                                           salaries, allowances or otherwise
+                                           payable to a person employed. This
+                                           includes: Basic pay, Dearness
+                                           allowance, Retaining allowance, if
+                                           any
+                                         If the payments/allowances other
+                                           than Basic pay, Dearness allowance
+                                           and Retaining allowance exceed
+                                           50% or such percentage as notified
+                                           of all remuneration, then amount
+                                           exceeding 50% or such percentage
+                                           as notified shall be added in the
+                                           “Wages”.
+    3.   Definition of wages and the The definition of “Wages” covers:
+         components it would cover.
+                                         All remuneration whether by way of
+                                           salary, allowances or otherwise.
+                                           These include Basic pay, Dearness
+                                           allowance and Retaining allowance,
+                                           if any.
+
+                                               If the allowances (except gratuity and
+                                                retrenchment          compensation)
+                                                exceeds 50% of all remuneration, the
+                                                excess amount shall be added back
+                                                to wages.
+
+                                               Performance      based incentives,
+                                                Employee Stock Option Plans
+                                                (ESOPs), variable part of the
+                                                component or reimbursement-based
+                                                payments to the employee shall not
+                                                be part of the wages.
+
+
+
+
+                                      1
+4.   What is the        50%    rule   for         If the allowances and benefits
+     allowances?                                   together (except gratuity and
+                                                   retrenchment compensation) exceed
+                                                   50% of the all remuneration, the
+                                                   excess amount shall be added back
+                                                   to wages.
+                                                  Such added amount shall be treated
+                                                   as wages for statutory purposes.
+5.   Whether Leave Encashment be                   As mentioned in Section 2(y) of
+     part of allowances?                            Code on Wages, 2019, leave
+                                                    encashment is not a part of
+                                                    allowances.
+6.   Does this definition of wages                 This single definition of wages
+     apply to all labour laws?                      applies across all four Labour Codes
+                                                   The     same      definition   applies
+                                                    uniformly for statutory calculations
+7.   Explain the allowance rule with a             Total remuneration: ₹76,000 per
+     clear illustration?                            month
+                                                   Basic Pay + Dearness Allowance:
+                                                    ₹20,000
+                                                   Allowances: ₹40,000
+                                                   Other components (Gratuity and
+                                                    retrenchment           compensation):
+                                                    ₹16,000
+                                                   Total allowance paid: ₹56,000
+                                                   Max.      allowance      allowed    for
+                                                    calculation of wages (50% of total
+                                                    remuneration): ₹38,000
+                                                   Excess allowance over 50% limit:
+                                                    ₹2000
+                                                   ₹2000 shall be added back to wages
+                                                    (Basic Pay + DA) for statutory
+                                                    compliances.
+                                                   Statutory calculations shall be made
+                                                    on revised wages: ₹22,000
+
+8.   Whether Gratuity calculation will        Gratuity will be applicable w.e.f. 21st Nov,
+     be applicable prospectively or            2025 i.e. date of enforcement of the
+     retrospectively.                          Code.
+
+9.   Clarification on gratuity calculation    Gratuity will be applicable w.e.f. 21st Nov,
+     in view of many companies                 2025 i.e. date of enforcement of the
+     considering December month as             Code. Establishments may make
+     year end.                                 provision as per accounting norms.
+
+
+
+                                        2
+10. When gratuity is payable to an Gratuity shall be payable on following
+    employee?                        events:
+                                         On termination
+                                         On superannuation (retirement due
+                                           to age)
+                                         On resignation
+                                         On death or disablement due to
+                                           accident or disease
+                                         On expiration of a fixed-term
+                                           employment contract
+                                         On any other event notified by the
+                                           Central Government
+11. Are there any special provisions     Completion of five years of
+    related to gratuity in certain         continuous service is not necessary
+    cases?                                 in case of:
+                                               Death (paid to nominee or legal
+                                                heirs)
+                                               Disablement
+                                               Expiration     of      fixed-term
+                                                employment
+                                               Other events notified by the
+                                                Central Government
+                                         If the nominee or heir is a minor, the
+                                           share shall be deposited with a
+                                           competent authority and invested in
+                                           bank/financial institution for the
+                                           benefit of such minor until majority
+12. How is gratuity calculated?          For every completed year of service
+                                            or part thereof in excess of six
+                                            months:
+                                         15 days’ wages per year (or such
+                                            number as notified by Central
+                                            Government) based on the rate of
+                                            wages last drawn.
+
+                                        Special cases:
+                                           Piece-rated employees: Daily wages
+                                              calculated as average of total wages
+                                              for the three months preceding
+                                              termination (excluding overtime)
+                                           Seasonal employees: 7 days’ wages
+                                              per season
+                                           Fixed-term employment or deceased
+                                              employees: Gratuity paid on pro-rata
+                                              basis
+
+                                    3
+                                                        The maximum gratuity is as notified
+                                                         by the Central Government which is
+                                                         currently ₹ 20 lakhs.
+                                                        For employees re-employed after
+                                                         disablement:
+                                                           Wages for the period preceding
+                                                            his disablement shall be taken to
+                                                            be the wage received by him
+                                                            during that period.
+                                                           Wages for the period subsequent
+                                                            to his disablement shall be taken
+                                                            to be the wages as so reduced.
+   13. Does   gratuity   affect       other           Nothing shall affect the right of an
+       agreements or awards?                           employee to receive better gratuity
+                                                       terms under any:
+                                                      Award
+                                                      Agreement
+                                                      Contract with employer
+   14. Whether the person drawing                   Any person, who is employed in a
+       wages ₹18,000/- or more will be               supervisory capacity drawing wages
+       covered under the definition of               exceeding ₹18,000/- (or an amount as
+       worker as per OSH & WC Code.                  may be notified by the Central
+                                                     Government from time to time) is not
+                                                     included in the definition of worker.
+
+   15. Clarity on Core and Non-core                   Core and non-core activities are
+       activities.                                     clearly defined under the OSH & WC
+                                                       Code, 2020 [Section 57]. Principal
+                                                       employer may engage contract labour
+                                                       for core activities which are ordinarily
+                                                       carried out through contractor, or of
+                                                       intermittent nature or involve sudden
+                                                       increase in volume of work requiring
+                                                       time-bound completion.
+   16. Whether Journey Allowance for                  As per OSH & WC Code, 2020, the
+       ISMW within the State for the long-             employer shall pay to and fro journey
+       distance workers may be allowed.                allowance to ISMW once in a year
+                                                       from his native place to place of
+                                                       employment.
+   17. How will the ESI coverage be                   The definition of wage has come into
+       governed until the finalisation of              force with notification of the Code
+       Rules?                                          w.e.f. 21st Nov, 2025.
+
+
+                                    **************
+Disclaimer: The above FAQs are for information purposes only, to enable public to have quick
+and easy access to information, and do not purport to be legal documents. In case of any
+variance between what has been stated and what is contained in the relevant Labour Code,
+the latter shall prevail.                 4

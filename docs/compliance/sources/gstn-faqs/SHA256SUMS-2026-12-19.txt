@@ -1,0 +1,7 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (19-12-2026, IST)
+bea9419bd327fab92a080f6dbc741eae986fac0705bd27bfdfa37a28f8ef9d6b     293091  gst-portal-manual-gstr-1.txt  (from item1_GSTR-1_UserManual_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)
+24a5cd66509595c2ef9c4bdffdd9999ad98bf4b0707fa2496df667d889cf06ec      54299  gst-portal-faqs-gstr-1.txt  (from item1_GSTR-1_FAQs_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)
+e27003fcedc41017bc2512d52e15fa60857e61e7e4ff997c37f1f4c82789b412      48821  gst-portal-manual-itc-04.txt  (from item2_ITC-04_UserManual_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)
+38e90cebdfef9859e20ab82398ecc88fd2a7426118e62985988b7f7c17f2ce5b      13041  gst-portal-faqs-itc-04.txt  (from item2_ITC-04_FAQs_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)
+6a92cff0a5f902e0a1bf1d0a191c345393016e66fd46d1e689cc8f3dccadab47     101151  gst-portal-manual-gstr-3b.txt  (from item3_GSTR-3B_UserManual_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)
+3bf88b58f1478c674ffd1f8e99e6d10676f9b00ed715ee0043c6b66fc671721e      64861  gst-portal-faqs-gstr-3b.txt  (from item3_GSTR-3B_FAQs_tutorial.gst.gov.in.htm; tutorial.gst.gov.in/userguide/)

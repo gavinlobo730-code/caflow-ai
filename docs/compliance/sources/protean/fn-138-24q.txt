@@ -1,0 +1,341 @@
+FN 138-24Q.pdf, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+                                               FORM NO.
+
+
+
+
+Quarterly statement of deduction of tax under section 397(3)(b) of the Act in respect of salary paid to employee
+  under section 392, or income of specified senior citizen under section 393(1) [Table: Sl. No. 8(iii)], for the
+
+
+                                                   PART A
+
+Row No.                                         Particulars of the deductor
+
+  1.                                                                       Government
+                                                                           Non-Government
+  2.      Name                                                                      (refer Note 1)
+
+  3.      Address                                                                     (refer Note 2)
+
+  4.      Permanent Account Number                                                    (refer Note 3)
+
+  5.      Tax Deduction and Collection Account number
+
+  6.      Email id
+
+  7.      Contact number                                                      Country Code             Number
+
+  8.      Tax year
+
+  9.                                                                                      Yes/No
+
+  10.     If answer to (9) is yes, then Return Receipt Number of
+          original statement
+
+  11.
+
+
+
+
+          Name                                                                        (refer Note 1)
+
+          Permanent Account Number
+
+          Address                                                                     (refer Note 2)
+
+          Email id
+
+          Contact number                                                      Country Code             Number
+[          ]
+
+         PART B:
+
+1.                                   Date on which
+                                         amount
+                                        deposited
+                                         through
+                             Form     challan/ Date
+                           No. 137     of transfer
+                                         voucher      Form
+                                                       No.
+                                     (dd/mm/yyyy)
+                                                       137
+
+
+
+
+                                                             K
+
+
+
+2.
+
+               -
+
+
+                   -
+
+
+                   -
+
+
+
+
+    1.
+
+
+
+
+2.
+
+3.                     -
+
+4.
+                              ANNEXURE I:
+
+
+
+Sl.                 Permanen          Name of         Employee       Section        Date of         Date of      Amount
+No                  t Account            the          reference       Code         payment /       deduction     Paid or
+ .                   Number          employee/          number                       credit      (dd/mm/yyyy     Credite
+                                                                      (refer                           )            d
+                       of the         specified        provided                  (dd/mm/yyyy
+                                                                     Note 1)
+                    employee/          senior             by                           )
+                     specified         citizen        employer/
+                      senior
+                                                         PPO
+                      citizen
+                                                      number, if
+                                                       available
+
+(A                     (C)              (D)              (E)           (F)              (G)          (H)            (I)
+ )
+
+
+
+
+        Total Tax       Whether total          Total        Date of            Reason for       Certificate number of the
+                        amount of tax           Tax          deposit         non-deduction /     certificate issued under
+        Deducted
+                         deducted as          deposite    (dd/mm/yyyy            lower           section 395(1) for non-
+      (refer Note 2)     mentioned in            d              )              deduction/      deduction/lower deduction
+                        column (J) has                                           higher
+                        been deposited                                         deduction
+
+                             (Yes/No)                                        (refer Notes 3
+                                                                                 and 4)
+
+           (J)                 (K)              (L)            (M)                (N)                      (O)
+[                     ]
+
+
+
+1. List of section codes is as under:
+
+            Section                                        Nature of Payment                  Section Code
+              392               Payment to Government employees other than Union Government      1001
+                                employees
+              392               Payment to employees other than Government employees             1002
+              392               Payment to Indian Government employees                           1003
+     393(1) [Table: Sl. No.     Payment to Specified Senior Citizen                              1032
+             8(iii)]
+
+2.
+3.
+                                                                                -
+
+
+
+
+    ANNEXURE II:
+
+
+                              Wheth                     Date from
+                              er opt-                   which em-
+                              ing out                  ployed with
+                               from                    current em-
+                               taxa-                   ployer in the
+                                tion                   current
+                               under                       Year
+                              section
+
+
+
+
+                                        Permanent
+                                          Account
+                                          Number
+                                          of land-
+                                         lord(s), if
+                                        exemption
+                                        is claimed
+                                           under
+                                        section
+                                                                                                                        Deduction in
+                                                                                                                        respect of life
+                                                                                                                     insurance premia,
+                                                                                                                      contributions to
+                                                                                                               -       provident fund,
+                                                                                                                       certain pension
+                                                                                                                       funds, notified
+                                                           -                                                          pension schemes
+                                                                                                                     etc. under section
+                                                                                                                             123
+
+
+
+
+                   Deduction in       Deduction in      Deduction in     Deduction in     Deduction in       Total Deduction in
+                     respect of        respect of         respect of      respect of        respect of     respect of donations to
+                    contribution      health insur-      interest on     contribution      contribution     certain funds, charita-
+                   by Employer        ance premia      loan taken for     by the em-      by the Central     ble institutions, etc.
+                     to pension       under section    higher educa-       ployee to       Government         under section 133
+                   scheme under           126            tion under        Agnipath        to Agnipath
+                       section                          section 129      Scheme un-        Scheme un-
+                      124(1)(a)                                           der section       der section
+       124(3)                                                               125 (1)           125 (2)
+
+
+
+
+ Deduction in respect of in-         Amount deductible under any         Total    Total      In-     Rebate          Sur-     Health
+terest on deposits in savings      other provision(s) of Chapter VIII   Amount    taxa-     come      under        charge,     and
+ account under section 153                                              deduct-     ble      Tax     section       wherev-    Educa-
+                                                                          ible      in-      on      156, if        er ap-     tion
+                                                                         under    come      total     appli-       plicable    Cess
+                                                                        Chapter    (AD       in-      cable
+                                                                          VIII    - BC)     come
+                                                                         [AF +
+                                                                         AH +
+                                                                          AJ +
+                                                                         AL +
+                                                                         AN +
+                                                                         AP +
+                                                                         AR +
+                                                                         AU +
+                                                                         AX +
+                                                                          BB]
+[                  ]
+
+     Form 39 Ac-        Income
+    knowledgment       (Arrears/      tax
+       Number          Advance      relief
+                          paid      under                                           392(4),
+                        etc.) on   section
+                         which       157,
+                         relief     when                                                                           -
+                         under     salary,
+                        section     etc. is                                                                 [BL-BP]
+                         157 is    paid in
+                        claimed     arrear
+                                    or ad-
+                                    vance
+
+
+
+
+1. Salary includes wages, annuity, pension, gratuity (other than exempted under section 19(1) [Table: Sl. No. 4, 5 and
+6], fees, commission, bonus, repayment of amount deposited under the Additional Emoluments (Compulsory
+Deposit) Act, 1974 (37 of 1974), perquisites, profits in lieu of or in addition to any salary or wages including
+payments made at or in connection with termination of employment, advance of salary, any payment received in
+respect of any period of leave not availed (other than exempted under section 19(1) [Table: Sl. No. 13 and 14], the
+aggregate of all sums that are comprised in the transferred balance as referred to in paragraph 11(2) of Part A of
+Schedule XI of an employee participating in a recognised provident fund(to the extent to which it is chargeable to tax
+under sub-paragraphs (4) and (5) thereof, any contribution made by the Central Government to the account of the
+employee under a pension scheme referred to in section 124 or any other sums chargeable to income-tax under the
+head 'Salaries'. Where an employer deducts from the emoluments paid to an employee or pays on his behalf any
+contributions of that employee to any approved superannuation fund, all such deductions or payments should be
+included in the statement.
+2. Where an employer deducts from the emoluments paid to an employee or pays on his behalf any contributions of
+that employee to any approved superannuation fund, all such deductions or payments should be included in the
+statement.
+3. Permanent account number of landlord(s) shall be mandatorily furnished where the aggregate rent paid during the
+Tax Year exceeds one lakh rupees.
+4. Permanent account number of lender(s) shall be mandatorily furnished where the housing loan, on which interest is
+paid, is taken from a person other than a Financial Institution or the Employer.
+5. List of section is as under:
+ Sl. No.     Section                                               Particulars
+                       Deduction in respect of maintenance including medical treatment of a dependent who is a person
+    1
+                       with disability
+    2                  Deduction in respect of interest on loan taken for residential house property
+                       Deduction in respect of interest on loan taken for certain house property (not covered under
+    3
+                       section     )
+    4                  Deduction in respect of rents paid
+    5                  Deduction in respect of contributions given by any person to political parties
+    6                  Deduction in case of a person with disability
+
+
+
+
+ANNEXURE III: Details of pension and interest income paid or credited to the specified senior citizen during
+                                                                    393(1) [Table: Sl. No. 8(iii)]
+
+                                                                                      Deduction under section 19
+                                                                                  Tax on         Standard         Total
+                                                                                employment       deduction       [G + H]
+                                                                               under section       under
+                                                under      section16(b)        19(1) [Table:   section 19(1)
+                                               section                           Sl. No. 1]     [Table: Sl.
+                                              202                                                 No. 2]
+
+
+
+
+ Income        Interest    Gross       Deduction in        Deductions in             Deduction in         Deduction in
+under the      Income      Total       respect of life   respect of amount         respect of health   respect of interest
+   head         under     Income    insurance premia,    paid / deposited to      insurance premia     on loan taken for
+"Salaries"    the other   [J + K]    contributions to     notified pension        under section 126     higher education
+  [F - I]      sources                provident fund,      scheme under                                under section 129
+               paid by                certain pension      section 124(3)
+                 the                  funds, notified
+              specified              pension schemes
+                bank                etc. under section
+                                            123
+                                     Gross                Gross   Deductible      Gross   Deductible    Gross   Deductible
+                                    amount               amount    amount        amount    amount      amount    amount
+[                       ]
+
+    Total Deduction in respect of                                        Amount deductible under any other     Aggregate
+     donations to certain funds,                                           provision(s) of Chapter VIII            of
+     charitable institutions, etc.                   153(2)(b)                                                 deductible
+          under section 133                                                                                     amount
+                                                                                                                 under
+                                                                                                                Chapter
+                                                                                                               VIII [N +
+                                                                                                               P+R+T
+                                                                                                                +W+Z
+                                                                                                                 + AD]
+
+
+
+
+      Total         Income Tax          Rebate        Surcharge,   Health and       Tax                       Net Tax
+     taxable          on total           under         wherever    Education      Payable         relief      Payable
+     income           income         section 156,     applicable     Cess        [AG + AI         under      [AK - AL]
+       -                             if applicable                                 + AJ -        section
+                                                                                    AH]            157
+
+
+
+
+Notes:
+       1.   Where the specified senior citizen is
+
+
+       2.   List of section is as under:
+    Sl. No. Section Particulars
+                    Deduction in respect of maintenance including medical treatment of a dependent who is a person
+       1
+                    with disability
+       2            Deduction in respect of interest on loan taken for residential house property
+                    Deduction in respect of interest on loan taken for certain house property (not covered under section
+       3
+                        )
+       4            Deduction in respect of rents paid
+       5            Deduction in respect of contributions given by any person to political parties
+       6            Deduction in case of a person with disability

@@ -1,0 +1,1368 @@
+Attribute VB_Name = "Sheet1"
+Attribute VB_Base = "0{00020820-0000-0000-C000-000000000046}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Attribute VB_TemplateDerived = False
+Attribute VB_Customizable = True
+'------------------------------------------------------------------------------------------------------------------------------------------------------' Company: GSTN
+' Authors: Saurabh Sanjay Talawdekar & Mononito Goswami
+' Title: GSTR3B Macro-Enabled Excel Work Template
+' Copyright © 2017
+'------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Option Explicit
+Sub CreateJson()
+On Error GoTo Error_Handler_Create:
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+Validate_json ("CREATE")
+export_in_json_format
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+Exit Sub
+Error_Handler_Create:
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+MsgBox "Error occurred while validating the sheet", vbCritical
+End Sub
+
+Sub ValidateJson()
+On Error GoTo Error_Handler_Validate:
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+Validate_json ("VALIDATE")
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+Exit Sub
+Error_Handler_Validate:
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+MsgBox "Error occurred while validating the sheet", vbCritical
+End Sub
+
+Sub ClearAll()
+Dim answer As Integer
+On Error GoTo Error_Handler:
+answer = MsgBox("All the data entered in the sheet will be cleared. Do you wish to continue?", vbYesNo + vbQuestion, "Clear All")
+If answer = vbYes Then
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+clearsheet
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+Else
+ 'do nothing
+ End If
+Exit Sub
+Error_Handler:
+ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+MsgBox "Error occurred while clearing the data", vbCritical
+End Sub
+Private Sub clearsheet()
+
+Range("A4:I125").ClearComments
+
+Range("C5:D5").ClearContents
+Range("C6:D6").ClearContents
+Range("G5:G6").ClearContents
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+Range("I5:J6").ClearContents
+Range("H7:M7").ClearContents
+
+
+'Clear section 3.1
+Range("C11:G11").value = "0"
+Range("C12:D12").value = "0"
+Range("G12").value = "0"
+Range("C13").value = "0"
+Range("C14:G14").value = "0"
+Range("C15").value = "0"
+
+Range("F11").Formula = "=E11"
+Range("F14").Formula = "=E14"
+
+'CR21773C starts - Clear section 3.1.1
+Range("C22:G22").value = "0"
+Range("C23").value = "0"
+Range("F22").Formula = "=E22"
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+Range("19:25").EntireRow.Hidden = True
+Range("B84").value = "3.2  Of the supplies shown in 3.1 (a), details of inter-state supplies made to unregistered persons, composition taxable person and UIN holders"
+ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+'CR21773C ends
+
+'Clear section 4
+Range("C31").value = "0"
+Range("F31").value = "0"
+Range("C32").value = "0"
+Range("F32").value = "0"
+Range("C33:F35").value = "0"
+Range("C37:F38").value = "0"
+Range("C41:F42").value = "0"
+
+Range("E33").Formula = "=D33"
+Range("E34").Formula = "=D34"
+Range("E35").Formula = "=D35"
+Range("E37").Formula = "=D37"
+Range("E41").Formula = "=D41"
+Range("E42").Formula = "=D42"
+
+'Clear section 5
+Range("D48:E49").value = "0"
+
+'Clear section 5.1
+Range("C65:F65").value = "0"
+Range("D66").ClearContents
+Range("E66").ClearContents
+
+'Clear section 3.2
+Range("B88:B124").ClearContents
+Range("C88:H124").ClearContents
+
+'Clear font
+Range("C5").Font.Color = vbBlack
+Range("D11").Font.Color = vbBlack
+
+Dim cell As Range
+Dim outinwsupprng As Range: Set outinwsupprng = Range("OutwardInwardSuppliesRange")
+For Each cell In outinwsupprng
+    cell.Font.Color = vbBlack
+Next cell
+
+'CR21773C starts - Setting color to black on clear all
+Dim ecoSuppRange As Range: Set ecoSuppRange = Range("EcoSuppliesRange")
+For Each cell In ecoSuppRange
+    cell.Font.Color = vbBlack
+Next cell
+'CR21773C ends
+
+Dim interStateSuppliesRange As Range: Set interStateSuppliesRange = Range("InterStateSuppliesValuesRange")
+For Each cell In interStateSuppliesRange
+    cell.Font.Color = vbBlack
+Next cell
+
+Dim itcrange As Range: Set itcrange = Range("ITCRange")
+For Each cell In itcrange
+    cell.Font.Color = vbBlack
+Next cell
+
+Dim exemptNilRatedRange As Range: Set exemptNilRatedRange = Range("ExemptNilRatedRange")
+For Each cell In exemptNilRatedRange
+    cell.Font.Color = vbBlack
+Next cell
+
+Dim interestRange As Range: Set interestRange = Range("InterestRange")
+For Each cell In interestRange
+    cell.Font.Color = vbBlack
+Next cell
+
+
+'Dim rng As Range: Set rng = Range("StateUTRange")
+'Dim i As Integer
+'Dim rangeStart
+'rangeStart = 78
+'For i = 1 To rng.Rows.Count
+'      Range("B" & i + rangeStart).Font.Color = vbBlack
+'Next
+    
+
+
+End Sub
+
+
+Private Sub export_in_json_format()
+
+Dim fs As Object, jsonfile, jsonfile1, path, Filename, Count
+Dim MyGSTIN, MyGross, ctin, Yearfp, Yearfp2, Monthfp
+Dim linedata, temp, TempArry, row, i, address, endrow
+
+If Range("I5").value = "Validation Failed" Then
+    MsgBox "Please rectify all the errors before generating JSON file", vbCritical
+    Exit Sub
+End If
+
+temp = 0
+Count = 0
+
+MyGSTIN = Range("C5").value
+Yearfp = Left(Range("G5").value, 4)
+Yearfp2 = Right(Range("G5").value, 2)
+Monthfp = Range("G6").value
+
+Set fs = CreateObject("Scripting.FileSystemObject")
+
+If Not (fs.FolderExists(Environ("USERPROFILE") + "\Desktop\GSTR")) Then
+fs.CreateFolder (Environ("USERPROFILE") + "\Desktop\GSTR")
+End If
+
+If Not (fs.FolderExists(Environ("USERPROFILE") + "\Desktop\GSTR\GSTR3B_JSON")) Then
+fs.CreateFolder (Environ("USERPROFILE") + "\Desktop\GSTR\GSTR3B_JSON")
+End If
+
+If Not (fs.FolderExists(Environ("USERPROFILE") + "\Desktop\GSTR\GSTR3B_JSON\" & Monthfp)) Then
+fs.CreateFolder (Environ("USERPROFILE") + "\Desktop\GSTR\GSTR3B_JSON\" & Monthfp)
+End If
+   
+address = "\Desktop\GSTR\GSTR3B_JSON\" & Monthfp & "\" & Monthfp & "_" & Yearfp & "-" & "GSTR3B" & MyGSTIN & "-Details"
+Set jsonfile = fs.CreateTextFile(Environ("USERPROFILE") & address & ".json", True)
+
+linedata = "{" & vbCrLf
+linedata = linedata & """gstin""" & " : """ & MyGSTIN & """," & vbCrLf
+    
+    
+    Select Case Monthfp
+    Case "January"
+    linedata = linedata & """ret_period""" & ": ""01" & Left(Yearfp, 2) & Right(Yearfp2, 2) & """," & vbCrLf
+    Case "February"
+    linedata = linedata & """ret_period""" & ": ""02" & Left(Yearfp, 2) & Right(Yearfp2, 2) & """," & vbCrLf
+    Case "March"
+    linedata = linedata & """ret_period""" & ": ""03" & Left(Yearfp, 2) & Right(Yearfp2, 2) & """," & vbCrLf
+    Case "April"
+    linedata = linedata & """ret_period""" & ": ""04" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "May"
+    linedata = linedata & """ret_period""" & ": ""05" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "June"
+    linedata = linedata & """ret_period""" & ": ""06" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "July"
+    linedata = linedata & """ret_period""" & ": ""07" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "August"
+    linedata = linedata & """ret_period""" & ": ""08" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "September"
+    linedata = linedata & """ret_period""" & ": ""09" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "October"
+    linedata = linedata & """ret_period""" & ": ""10" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "November"
+    linedata = linedata & """ret_period""" & ": ""11" & Left(Yearfp, 4) & """," & vbCrLf
+    Case "December"
+    linedata = linedata & """ret_period""" & ": ""12" & Left(Yearfp, 4) & """," & vbCrLf
+End Select
+    
+jsonfile.WriteLine linedata
+linedata = ""
+
+'------------------------------------------------------------------------------------------------------------------
+'sup_details
+
+linedata = linedata & """sup_details"": {" & vbCrLf
+
+For i = 11 To 15
+If i = 11 Then
+linedata = linedata & """osup_det"":{" & vbCrLf
+End If
+If i = 12 Then
+linedata = linedata & """osup_zero"":{" & vbCrLf
+End If
+If i = 13 Then
+linedata = linedata & """osup_nil_exmp"":{" & vbCrLf
+End If
+If i = 14 Then
+linedata = linedata & """isup_rev"":{" & vbCrLf
+End If
+If i = 15 Then
+linedata = linedata & """osup_nongst"":{" & vbCrLf
+End If
+
+
+If Not Range("C" & i).value = "" Then
+linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("C" & i).value, 2) & ","
+Else
+linedata = linedata & """txval"":0,"
+End If
+If Not Range("D" & i).value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("D" & i).value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("E" & i).value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("E" & i).value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+
+If Not Range("F" & i).value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("F" & i).value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+If Not Range("G" & i).value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("G" & i).value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+
+linedata = Left(linedata, Len(linedata) - 1)
+
+If i = 15 Then
+linedata = linedata & "}},"
+Else
+linedata = linedata & "},"
+End If
+jsonfile.WriteLine linedata
+linedata = ""
+Next
+
+jsonfile.WriteLine linedata
+linedata = ""
+'------------------------------------------------------------------------------------------------------------------
+'CR21773C starts - For adding 3.1.1 in json from July 2022 rtn prd
+        
+If (isAfterEcoSupGoLive()) Then
+    linedata = linedata & """eco_dtls"":{" & vbCrLf
+    
+    linedata = linedata & """eco_sup"":{" & vbCrLf
+    If Not Range("C" & 22).value = "" Then
+    linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("C" & 22).value, 2) & ","
+    Else
+    linedata = linedata & """txval"":0,"
+    End If
+    If Not Range("D" & 22).value = "" Then
+    linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("D" & 22).value, 2) & ","
+    Else
+    linedata = linedata & """iamt"":0,"
+    End If
+    If Not Range("E" & 22).value = "" Then
+    linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("E" & 22).value, 2) & ","
+    Else
+    linedata = linedata & """camt"":0,"
+    End If
+    If Not Range("F" & 22).value = "" Then
+    linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("F" & 22).value, 2) & ","
+    Else
+    linedata = linedata & """samt"":0,"
+    End If
+    If Not Range("G" & 22).value = "" Then
+    linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("G" & 22).value, 2) & ","
+    Else
+    linedata = linedata & """csamt"":0,"
+    End If
+    linedata = Left(linedata, Len(linedata) - 1)
+    linedata = linedata & "}," & vbCrLf
+    
+    linedata = linedata & """eco_reg_sup"":{" & vbCrLf
+    If Not Range("C" & 23).value = "" Then
+    linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("C" & 23).value, 2) & ","
+    Else
+    linedata = linedata & """txval"":0,"
+    End If
+    linedata = Left(linedata, Len(linedata) - 1)
+    linedata = linedata & "}},"
+    
+    jsonfile.WriteLine linedata
+    linedata = ""
+    
+    jsonfile.WriteLine linedata
+    linedata = ""
+End If
+'CR-21773C ends
+
+'------------------------------------------------------------------------------------------------------------------
+''itc_elg
+linedata = linedata & """itc_elg"":{ " & vbCrLf
+linedata = linedata & """itc_avl"":[ " & vbCrLf
+jsonfile.WriteLine linedata
+linedata = ""
+For i = 31 To 35
+If i = 31 Then
+linedata = linedata & "{""ty"":""IMPG""," & vbCrLf
+End If
+If i = 32 Then
+linedata = linedata & "{""ty"":""IMPS""," & vbCrLf
+End If
+If i = 33 Then
+linedata = linedata & "{""ty"":""ISRC""," & vbCrLf
+End If
+If i = 34 Then
+linedata = linedata & "{""ty"":""ISD""," & vbCrLf
+End If
+If i = 35 Then
+linedata = linedata & "{""ty"":""OTH""," & vbCrLf
+End If
+
+If Not Range("C" & i).value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C" & i).value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D" & i).value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D" & i).value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E" & i).value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E" & i).value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F" & i).value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F" & i).value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+If i = 35 Then
+linedata = linedata & "}"
+Else
+linedata = linedata & "},"
+End If
+jsonfile.WriteLine linedata
+linedata = ""
+Next
+linedata = linedata & "],"
+jsonfile.WriteLine linedata
+linedata = ""
+
+
+linedata = linedata & """itc_rev"":[ " & vbCrLf
+jsonfile.WriteLine linedata
+linedata = ""
+
+linedata = linedata & "{""ty"":""RUL""," & vbCrLf
+If Not Range("C37").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C37").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D37").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D37").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E37").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E37").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F37").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F37").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "},"
+jsonfile.WriteLine linedata
+linedata = ""
+
+linedata = linedata & "{""ty"":""OTH""," & vbCrLf
+If Not Range("C38").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C38").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D38").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D38").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E38").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E38").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F38").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F38").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "}],"
+jsonfile.WriteLine linedata
+linedata = ""
+
+
+linedata = linedata & """itc_net"":{ " & vbCrLf
+If Not Range("C39").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C39").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D39").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D39").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E39").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E39").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F39").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F39").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "},"
+jsonfile.WriteLine linedata
+linedata = ""
+
+
+linedata = linedata & """itc_inelg"":[ " & vbCrLf
+jsonfile.WriteLine linedata
+linedata = ""
+
+linedata = linedata & "{""ty"":""RUL""," & vbCrLf
+If Not Range("C41").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C41").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D41").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D41").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E41").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E41").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F41").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F41").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "},"
+jsonfile.WriteLine linedata
+linedata = ""
+
+linedata = linedata & "{""ty"":""OTH""," & vbCrLf
+If Not Range("C42").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C42").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D42").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D42").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E42").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E42").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+
+If Not Range("F42").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F42").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "}]},"
+jsonfile.WriteLine linedata
+linedata = ""
+
+'------------------------------------------------------------------------------------------------------------------
+'inward_sup
+If Range("D48").value = "" Then
+Range("D48").value = "0"
+End If
+If Range("D49").value = "" Then
+Range("D49").value = "0"
+End If
+If Range("E48").value = "" Then
+Range("E48").value = "0"
+End If
+If Range("E49").value = "" Then
+Range("E49").value = "0"
+End If
+
+linedata = linedata & """inward_sup"":{" & vbCrLf
+linedata = linedata & """isup_details"":[" & vbCrLf
+
+jsonfile.WriteLine linedata
+linedata = ""
+If Not Range("D48").value = "" Or Not Range("E48").value = "" Then
+
+linedata = linedata & "{""ty"":""GST""," & vbCrLf
+
+If Not Range("D48").value = "" Then
+linedata = linedata & """inter"":" & Application.WorksheetFunction.Round(Range("D48").value, 2) & ","
+End If
+If Not Range("E48").value = "" Then
+linedata = linedata & """intra"":" & Application.WorksheetFunction.Round(Range("E48").value, 2) & ","
+End If
+linedata = Left(linedata, Len(linedata) - 1) & "},"
+End If
+
+If Not Range("D49").value = "" Or Not Range("E49").value = "" Then
+
+linedata = linedata & "{""ty"":""NONGST""," & vbCrLf
+
+
+If Not Range("D49").value = "" Then
+linedata = linedata & """inter"":" & Application.WorksheetFunction.Round(Range("D49").value, 2) & ","
+End If
+If Not Range("E49").value = "" Then
+linedata = linedata & """intra"":" & Application.WorksheetFunction.Round(Range("E49").value, 2) & ","
+End If
+linedata = Left(linedata, Len(linedata) - 1) & "}"
+End If
+linedata = linedata & "]},"
+jsonfile.WriteLine linedata
+linedata = ""
+'------------------------------------------------------------------------------------------------------------------
+'intr_ltfee
+
+linedata = linedata & """intr_ltfee"":{" & vbCrLf
+linedata = linedata & """intr_details"":{" & vbCrLf
+
+If Not Range("C65").value = "" Then
+linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("C65").value, 2) & ","
+Else
+linedata = linedata & """iamt"":0,"
+End If
+If Not Range("D65").value = "" Then
+linedata = linedata & """camt"":" & Application.WorksheetFunction.Round(Range("D65").value, 2) & ","
+Else
+linedata = linedata & """camt"":0,"
+End If
+If Not Range("E65").value = "" Then
+linedata = linedata & """samt"":" & Application.WorksheetFunction.Round(Range("E65").value, 2) & ","
+Else
+linedata = linedata & """samt"":0,"
+End If
+If Not Range("F65").value = "" Then
+linedata = linedata & """csamt"":" & Application.WorksheetFunction.Round(Range("F65").value, 2) & ","
+Else
+linedata = linedata & """csamt"":0,"
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+
+linedata = linedata & "}," & vbCrLf
+
+linedata = linedata & """ltfee_details"":{" & vbCrLf
+If Not Range("D66").value = "" Then
+linedata = linedata & """camt"":" & Range("D66").value & ","
+End If
+If Not Range("E66").value = "" Then
+linedata = linedata & """samt"":" & Range("E66").value & ","
+End If
+linedata = Left(linedata, Len(linedata) - 1)
+linedata = linedata & "}" & vbCrLf
+
+'28570A changes
+If (Not removeInterSupValidation()) Then
+linedata = linedata & "}," & vbCrLf
+Else
+linedata = linedata & "}" & vbCrLf
+End If
+
+jsonfile.WriteLine linedata
+linedata = ""
+
+'------------------------------------------------------------------------------------------------------------------
+'isup_inter
+If (Not removeInterSupValidation()) Then
+    Dim rng As Range: Set rng = Range("StateUTRange")
+    Dim ic As Integer
+    Dim rangeStart As Integer
+    rangeStart = 87
+    
+    linedata = linedata & """inter_sup"":{" & vbCrLf
+    
+    row = 88
+    
+    
+    linedata = linedata & """unreg_details"":[" & vbCrLf
+    
+    For ic = 1 To rng.Rows.Count
+        row = ic + rangeStart
+        If Not Range("B" & row).value = "" Then
+            If Not Range("C" & row).value = "" Or Not Range("D" & row).value = "" Then
+            temp = Range("B" & row).value
+            TempArry = Split(temp, "-")
+            linedata = linedata & "{""pos"":" & """" & TempArry(0) & ""","
+    
+            If Range("C" & row).value = "" Then
+              Range("C" & row).value = "0"
+            End If
+            linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("C" & row).value, 2) & ","
+    
+            If Range("D" & row).value = "" Then
+              Range("D" & row).value = "0"
+            End If
+    
+            linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("D" & row).value, 2)
+    
+            linedata = linedata & "},"
+            End If
+        End If
+    Next
+      
+       
+    
+    
+    linedata = Left(linedata, Len(linedata) - 1)
+    linedata = linedata & "],"
+    
+    row = 88
+    linedata = linedata & """comp_details"":[" & vbCrLf
+    
+    For ic = 1 To rng.Rows.Count
+        row = ic + rangeStart
+        If Not Range("B" & row).value = "" Then
+            If Not Range("E" & row).value = "" Or Not Range("F" & row).value = "" Then
+                temp = Range("B" & row).value
+                TempArry = Split(temp, "-")
+                linedata = linedata & "{""pos"":" & """" & TempArry(0) & ""","
+                
+                If Range("E" & row).value = "" Then
+                      Range("E" & row).value = "0"
+                End If
+                    
+                linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("E" & row).value, 2) & ","
+                
+                If Range("F" & row).value = "" Then
+                      Range("F" & row).value = "0"
+                End If
+                
+                linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("F" & row).value, 2)
+                
+                
+                linedata = linedata & "},"
+            End If
+            row = row + 1
+        End If
+    Next
+    
+    linedata = Left(linedata, Len(linedata) - 1)
+    linedata = linedata & "],"
+    
+    row = 88
+    linedata = linedata & """uin_details"":[" & vbCrLf
+    
+   For ic = 1 To rng.Rows.Count
+        row = ic + rangeStart
+        If Not Range("B" & row).value = "" Then
+            If Not Range("G" & row).value = "" Or Not Range("H" & row).value = "" Then
+            temp = Range("B" & row).value
+            TempArry = Split(temp, "-")
+            linedata = linedata & "{""pos"":" & """" & TempArry(0) & ""","
+            
+            If Range("G" & row).value = "" Then
+                      Range("G" & row).value = "0"
+            End If
+            
+            linedata = linedata & """txval"":" & Application.WorksheetFunction.Round(Range("G" & row).value, 2) & ","
+            
+            If Range("H" & row).value = "" Then
+                      Range("H" & row).value = "0"
+            End If
+            
+            linedata = linedata & """iamt"":" & Application.WorksheetFunction.Round(Range("H" & row).value, 2)
+            
+            
+            linedata = linedata & "},"
+            End If
+            row = row + 1
+        End If
+    Next
+    
+    linedata = Left(linedata, Len(linedata) - 1)
+    linedata = linedata & "]}"
+    
+    jsonfile.WriteLine linedata
+    linedata = ""
+End If
+
+linedata = linedata & "}"
+jsonfile.WriteLine linedata
+linedata = ""
+jsonfile.Close
+
+'------------------------------------------------------------------------------------------------------------------
+
+
+Yearfp = Left(Range("G5").value, 4)
+
+Dim successmsg As String
+successmsg = "JSON file has been generated! " & vbCrLf & Environ("USERPROFILE") & address & ".json"
+MsgBox successmsg, vbInformation
+
+
+End Sub
+
+Private Sub Validate_json(srcValidation As String)
+
+
+Dim MyGSTIN, bMatch, days, interest, Monthfp, fail, Yearfp, row, dates, errorMessage
+Yearfp = Left(Range("G5").value, 4)
+
+
+'---Checking GSTIN----------------------------------------------
+
+MyGSTIN = Range("C5").value
+Monthfp = Range("G6").value
+
+Range("A4:I125").ClearComments
+Range("C5").Font.Color = vbBlack
+
+Dim objRE As Object
+    Set objRE = CreateObject("VBScript.RegExp")
+    objRE.Global = True
+    objRE.IgnoreCase = False
+
+If Left(MyGSTIN, 2) < 39 And Len(MyGSTIN) = 15 And Not Left(MyGSTIN, 2) = 28 Then
+
+    'Check the regex pattern with the users eligible GSTIN
+    'objRE.Pattern = "[0-3][0-9][A-Z][A-Z][A-Z][A-Z][A-Z][0-9][0-9][0-9][0-9][A-Z][0-9][Z]([0-9]|[A-Z])"
+    objRE.Pattern = "[0-9]{2}[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}[1-9A-Za-z]{1}[Zz1-9A-Ja-j]{1}[0-9a-zA-Z]{1}"
+
+    bMatch = objRE.Test(MyGSTIN)
+    If bMatch Then
+    Else
+    'MsgBox "Please enter valid GSTIN", vbCritical
+    errorMessage = errorMessage & "Please enter valid GSTIN" & vbCrLf
+    Range("C5").AddComment ("Please enter valid GSTIN")
+    Range("C5").Font.Color = vbRed
+    'Range("I5").Value = "Sheet Erroneous"
+    'Exit Sub
+    End If
+Else
+'MsgBox "Please enter valid GSTIN", vbCritical
+errorMessage = errorMessage & "Please enter valid GSTIN" & vbCrLf
+Range("C5").AddComment ("Please enter valid GSTIN")
+'Range("C5:D5").Font.Color = vbRed
+'Range("I5").Value = "Sheet Erroneous"
+'Exit Sub
+End If
+
+If Range("G5") = "" Then
+'MsgBox "Please select return file year and month", vbCritical
+errorMessage = errorMessage & "Please select return file year" & vbCrLf
+Range("G5").AddComment ("Please select return file year")
+'Exit Sub
+End If
+
+If Range("G6") = "" Then
+'MsgBox "Please select return file year and month", vbCritical
+errorMessage = errorMessage & "Please select return file month" & vbCrLf
+Range("G6").AddComment ("Please select return file month")
+'Exit Sub
+End If
+'---------------------------------------------------------------
+
+'Validation and calculation
+
+
+Dim outinwsupprng As Range: Set outinwsupprng = Range("OutwardInwardSuppliesRange")
+Dim cell As Range
+
+Dim outinsupvalid
+'CR-21773C starts - allow negative values in 3.1
+If isAfterPartCGoLive() Then
+    For Each cell In outinwsupprng
+        cell.Font.Color = vbBlack
+        If Not isValidAmount(cell.value, cell.address, "Y") Then
+           cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+           cell.Font.Color = vbRed
+           outinsupvalid = "no"
+        End If
+    Next cell
+Else
+'CR-21773C ends
+    For Each cell In outinwsupprng
+        cell.Font.Color = vbBlack
+        If Not isValidAmount(cell.value, cell.address, "N") Then
+           cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+           cell.Font.Color = vbRed
+           outinsupvalid = "no"
+        End If
+    Next cell
+End If
+If outinsupvalid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 3.1" & vbCrLf
+End If
+
+'CR-21773C starts - Validation for table 3.1.1
+Dim ecoSuppRange As Range: Set ecoSuppRange = Range("EcoSuppliesRange")
+Dim ecoSuppValid
+      
+If isAfterEcoSupGoLive() Then
+    If isAfterPartCGoLive() Then
+        For Each cell In ecoSuppRange
+            cell.Font.Color = vbBlack
+            If Not isValidAmount(cell.value, cell.address, "Y") Then
+               cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+               cell.Font.Color = vbRed
+               ecoSuppValid = "no"
+            End If
+        Next cell
+    Else
+        For Each cell In ecoSuppRange
+            cell.Font.Color = vbBlack
+            If Not isValidAmount(cell.value, cell.address, "N") Then
+               cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+               cell.Font.Color = vbRed
+               ecoSuppValid = "no"
+            End If
+        Next cell
+    End If
+End If
+    
+If ecoSuppValid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 3.1.1" & vbCrLf
+End If
+'CR-21773C end
+
+Dim interStateSuppliesValid
+Dim interStateSuppliesRange As Range: Set interStateSuppliesRange = Range("InterStateSuppliesValuesRange")
+'CR-21773C starts - allow negative values in 3.2
+If isAfterPartCGoLive() Then
+    For Each cell In interStateSuppliesRange
+        cell.Font.Color = vbBlack
+        If Not isValidAmount(cell.value, cell.address, "Y") Then
+           cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+           cell.Font.Color = vbRed
+           interStateSuppliesValid = "no"
+        End If
+    Next cell
+Else
+'CR-21773C ends
+    For Each cell In interStateSuppliesRange
+        cell.Font.Color = vbBlack
+        If Not isValidAmount(cell.value, cell.address, "N") Then
+           cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+           cell.Font.Color = vbRed
+           interStateSuppliesValid = "no"
+        End If
+    Next cell
+End If
+If interStateSuppliesValid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 3.2" & vbCrLf
+End If
+
+Dim itcvalid
+Dim itcrange As Range: Set itcrange = Range("ITCRange")
+For Each cell In itcrange
+    cell.Font.Color = vbBlack
+    If Not isValidAmount(cell.value, cell.address, "Y") Then
+       cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+       cell.Font.Color = vbRed
+       itcvalid = "no"
+    End If
+Next cell
+If itcvalid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 4" & vbCrLf
+End If
+
+Dim exemptNilRatedValid
+Dim exemptNilRatedRange As Range: Set exemptNilRatedRange = Range("ExemptNilRatedRange")
+For Each cell In exemptNilRatedRange
+    cell.Font.Color = vbBlack
+    If Not isValidAmount(cell.value, cell.address, "N") Then
+       cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+       cell.Font.Color = vbRed
+       exemptNilRatedValid = "no"
+     End If
+Next cell
+If exemptNilRatedValid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 5" & vbCrLf
+End If
+
+Dim interestValid
+Dim interestRange As Range: Set interestRange = Range("InterestRange")
+For Each cell In interestRange
+    cell.Font.Color = vbBlack
+    If Not isValidAmount(cell.value, cell.address, "N") Then
+       cell.AddComment ("Please enter a valid amount. Field accepts only numeric value. Maximum: 13 digits with two decimal places.")
+       cell.Font.Color = vbRed
+       interestValid = "no"
+    End If
+Next cell
+If interestValid = "no" Then
+    errorMessage = errorMessage & "Please enter valid amounts in section 5.1" & vbCrLf
+End If
+
+
+
+'--- Supplier State code and POS cannot be same in 3.2
+'---Making values in 3.2 mandatory
+
+Dim strings
+    'row = 79
+    'While Not Range("B" & row).Value = ""
+    'If Left(Range("B" & row).Value, 2) = Left(MyGSTIN, 2) Then
+    'MsgBox "Table 3.2 regards only inter-state supplies, supplies within the same state cannot be declared here.", vbCritical
+    'Range("I5").Value = "Sheet Erroneous"
+    'End If
+    'row = row + 1
+    'Wend
+    
+    'Check if any state/UT is selected but no tax is entered
+    Dim rng As Range: Set rng = Range("StateUTRange")
+    Dim i As Integer
+    Dim rangeStart
+    Dim taxentered
+    rangeStart = 87
+    For i = 1 To rng.Rows.Count
+      'Range("B" & i + rangeStart).Font.Color = vbBlack
+        If Not rng.Cells(RowIndex:=i, ColumnIndex:="A").value = "" Then
+            If Range("C" & i + rangeStart).value = "" And Range("D" & i + rangeStart).value = "" And Range("E" & i + rangeStart).value = "" And Range("F" & i + rangeStart).value = "" And Range("G" & i + rangeStart).value = "" And Range("H" & i + rangeStart).value = "" Then
+            'MsgBox "Please enter Taxable value or amount of integrated tax in Table 3.2 for the selected Place of Supply", vbCritical
+            'errorMessage = errorMessage & "Please enter Taxable value or amount of integrated tax in Table 3.2 for the selected Place of Supply" & vbCrLf
+            taxentered = "no"
+           
+            Range("B" & i + rangeStart).AddComment ("Please enter Taxable value or amount of integrated tax")
+            'Range("B" & i + rangeStart).Font.Color = vbRed
+            'Range("I5").Value = "Sheet Erroneous"
+            'Exit Sub
+            'Exit For
+             End If
+         End If
+    Next
+    If taxentered = "no" Then
+       errorMessage = errorMessage & "Please enter Taxable value or amount of integrated tax in Table 3.2 for the selected Place of Supply" & vbCrLf
+    End If
+    
+    'Check for any row where tax amount is added but State/UT is not selected
+    Dim stateSelectedForTax
+    For i = 1 To rng.Rows.Count
+        'Range("B" & i + rangeStart).Font.Color = vbBlack
+        If Not Range("C" & i + rangeStart).value = "" Or Not Range("D" & i + rangeStart).value = "" Or Not Range("E" & i + rangeStart).value = "" Or Not Range("F" & i + rangeStart).value = "" Or Not Range("G" & i + rangeStart).value = "" Or Not Range("H" & i + rangeStart).value = "" Then
+            If rng.Cells(RowIndex:=i, ColumnIndex:="A").value = "" Then
+            'MsgBox "Please select Place of Supply in Table 3.2 for which Taxable value or amount of integrated tax is entered", vbCritical
+            stateSelectedForTax = "no"
+            Range("B" & i + rangeStart).AddComment ("Please select Place of Supply")
+            'Range("B" & i + rangeStart).Font.Color = vbRed
+            'errorMessage = errorMessage & "Please select Place of Supply in Table 3.2 for which Taxable value or amount of integrated tax is entered" & vbCrLf
+            'Range("I5").Value = "Sheet Erroneous"
+            'Exit Sub
+            'Exit For
+             End If
+         End If
+    Next
+    If stateSelectedForTax = "no" Then
+      errorMessage = errorMessage & "Please select Place of Supply in Table 3.2 for which Taxable value or amount of integrated tax is entered" & vbCrLf
+    End If
+    
+    'CR-21773C starts
+    Dim igstSum, igstTotal As Double
+    igstSum = Worksheets("GSTR-3B").Range("D11").value + Worksheets("GSTR-3B").Range("D22").value
+    igstTotal = Worksheets("Master").Range("U3").value
+    'CR28570A
+    If (isAfterEcoSupGoLive() And Not removeInterSupValidation() And igstTotal <> 0 And igstTotal > igstSum) Then
+        errorMessage = errorMessage & "Total amount of Integrated Tax in section 3.2 should be less than or equal to the sum of Integrated tax declared in section 3.1(a) and 3.1.1(i) which is Rs. " & igstSum & vbCrLf
+        If Worksheets("GSTR-3B").Range("D11").Comment Is Nothing Then
+            Worksheets("GSTR-3B").Range("D11").AddComment ("Total amount of Integrated Tax in section 3.2 should be less than or equal to the section 3.1(a) and section 3.1.1(i) Integrated Tax.")
+            Worksheets("GSTR-3B").Range("D11").Comment.Shape.TextFrame.AutoSize = True
+            Worksheets("GSTR-3B").Range("D11").Font.Color = vbRed
+        End If
+        If Worksheets("GSTR-3B").Range("D22").Comment Is Nothing Then
+            Worksheets("GSTR-3B").Range("D22").AddComment ("Total amount of Integrated Tax in section 3.2 should be less than or equal to the section 3.1(a) and section 3.1.1(i) Integrated Tax.")
+            Worksheets("GSTR-3B").Range("D22").Comment.Shape.TextFrame.AutoSize = True
+            Worksheets("GSTR-3B").Range("D22").Font.Color = vbRed
+        End If
+     'Worksheets("GSTR-3B").Range("D11").Font.Color = vbBlack
+    ElseIf (Not isAfterEcoSupGoLive() And (Not Worksheets("GSTR-3B").Range("D11").value >= Worksheets("Master").Range("U3").value)) Then
+        'MsgBox "Total amount of Integrated Tax in section 3.2 should be less than or equal to the section 3.1(a) Integrated Tax", vbCritical
+        errorMessage = errorMessage & "Total amount of Integrated Tax in section 3.2 should be less than or equal to the section 3.1(a) Integrated Tax" & vbCrLf
+        Worksheets("GSTR-3B").Range("D11").AddComment ("Total amount of Integrated Tax in section 3.2 should be less than or equal to the section 3.1(a) Integrated Tax")
+        Worksheets("GSTR-3B").Range("D11").Comment.Shape.TextFrame.AutoSize = True
+        Worksheets("GSTR-3B").Range("D11").Font.Color = vbRed
+        'Range("I5").Value = "Sheet Erroneous"
+        'Exit Sub
+    End If
+    
+    
+
+'If fail > 0 Then
+If Not errorMessage = "" Then
+Range("I5").value = "Validation Failed"
+Range("H7").value = "Fields with errors have been marked with comments"
+MsgBox errorMessage, vbExclamation
+'MsgBox "Sheet checked! Please go through highlighted erroneous cells.", vbExclamation
+Else
+Range("I5").value = "Validation Successful"
+Range("H7:M7").ClearContents
+If Not srcValidation = "CREATE" Then
+    MsgBox "Sheet validated. Please proceed to generate JSON file.", vbExclamation
+End If
+Range("A4:I125").ClearComments
+End If
+
+End Sub
+
+Private Sub Worksheet_Change(ByVal Target As Range)
+On Error Resume Next
+
+'CR28570A clearing data in table 3.2 if rtnprd selected is after golive
+Dim disablecells As Range
+Set disablecells = Me.Range("disable3.2")
+If Not Application.Intersect(Target, Range("G5,G6")) Is Nothing Then
+    If removeInterSupValidation() Then
+        disablecells.ClearContents
+        Call GreyOutCells
+    Else
+    Call GreyOutCells
+    End If
+End If
+
+'Checking if state/UT is seleced in section 3.2
+If Not Application.Intersect(Target, Range("StateUTRange")) Is Nothing Then
+ 'Check if any data is copied into the cell by checking if the cell has validation post pasting
+ If HasValidation(Range("StateUTRange")) Then
+        'Exit Sub
+        'Checking if any duplicate entries are there in section 3.2
+        checkDuplicateState (Target.address)
+    Else
+        Application.Undo
+        MsgBox "Paste is not allowed into this cell." & _
+        "Please use the drop-down to enter data instead.", vbCritical
+    End If
+    End If
+     
+    If Target.Column = 7 And Target.row = 6 Then
+        Dim monthNumber As String
+        Dim imonth As Integer
+        Dim OldStr As String
+        Dim NewStr As String
+        Dim fy As String
+        Dim Result() As String
+        Dim monthArray As Variant
+        Dim monthIndex As Long
+        
+        monthArray = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+        OldStr = "(1) As per Rule 42 & 43 of SGST/CGST rules"
+        NewStr = "(1) As per rules 38,42 & 43 of CGST Rules and section 17(5)"
+        monthNumber = Range("G6").value
+        monthIndex = IsInArray(monthNumber, monthArray)
+        monthNumber = month(DateValue("01 " & monthNumber & " 2012"))
+        fy = Range("G5").value
+        Result = Split(fy, "-")
+        imonth = CInt(monthNumber)
+        If fy = "2022-23" Then
+            If imonth >= 4 And imonth <= 7 And monthIndex >= 0 And monthIndex <= 3 Then
+                'Debug.Print "old"
+                Range("B37").value = OldStr
+                Range("B40").value = "(D) Ineligible ITC"
+                Range("B41").value = "(1) As per section 17(5) of CGST//SGST Act"
+                Range("B42").value = "(2) Others"
+            ElseIf imonth >= 8 Or imonth <= 3 And monthIndex >= 4 And monthIndex < 11 Then
+                Range("B37").value = NewStr
+                Range("B40").value = "(D) Other Details"
+                Range("B41").value = "(1) ITC reclaimed which was reversed under Table 4(B)(2) in earlier tax period"
+                Range("B42").value = "(2) Ineligible ITC under section 16(4) & ITC restricted due to PoS rules"
+            End If
+        ElseIf CInt(Result(0)) >= 2022 Then
+            Range("B37").value = NewStr
+            Range("B40").value = "(D) Other Details"
+            Range("B41").value = "(1) ITC reclaimed which was reversed under Table 4(B)(2) in earlier tax period"
+            Range("B42").value = "(2) Ineligible ITC under section 16(4) & ITC restricted due to PoS rules"
+        ElseIf CInt(Result(0)) <= 2021 Then
+            Range("B37").value = OldStr
+            Range("B40").value = "(D) Ineligible ITC"
+            Range("B41").value = "(1) As per section 17(5) of CGST//SGST Act"
+            Range("B42").value = "(2) Others"
+        End If
+    End If
+    
+    'CR21773C starts
+    If Target.Column = 7 And (Target.row = 5 Or Target.row = 6) Then
+        Dim yr As Integer
+        Dim mnthArr As Variant
+        Dim mnthIndex As Integer
+        yr = Left(Range("G5").value, 4)
+        mnthArr = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+        mnthIndex = IsInArray(Range("G6").value, mnthArr) + 1
+        If ((yr = 2022 And mnthIndex >= 4) Or (yr >= 2023 And mnthIndex > 0 And mnthIndex < 13)) Then
+            ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+            Range("19:25").EntireRow.Hidden = False
+            Range("B84").value = "3.2  Of the supplies shown in 3.1 (a) and 3.1.1(i), details of inter-state supplies made to unregistered persons, composition taxable person and UIN holders"
+            ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+        Else
+            ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+            Range("19:25").EntireRow.Hidden = True
+            Range("B84").value = "3.2  Of the supplies shown in 3.1 (a), details of inter-state supplies made to unregistered persons, composition taxable person and UIN holders"
+            ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+        End If
+    End If
+    'CR21773 ends
+    
+End Sub
+Function IsInArray(stringToBeFound As String, arr As Variant) As Long
+  Dim i As Long
+  ' default return value if value not found in array
+  IsInArray = -1
+
+  For i = LBound(arr) To UBound(arr)
+    If StrComp(stringToBeFound, arr(i), vbTextCompare) = 0 Then
+      IsInArray = i
+      Exit For
+    End If
+  Next i
+End Function
+
+
+Private Function HasValidation(r) As Boolean
+    Dim x
+    On Error Resume Next
+    x = r.Validation.Type
+    If Err.Number = 0 Then HasValidation = True Else HasValidation = False
+End Function
+
+Private Sub checkDuplicateState(address)
+Dim rng As Range: Set rng = Range("StateUTRange")
+Dim i As Integer
+Dim cell As Range
+For Each cell In Range(address)
+    'If Range(address).Count = 1 Then
+        If Not cell.value = "" Then
+            For i = 1 To rng.Rows.Count
+                If Not cell.address = rng.Cells(RowIndex:=i, ColumnIndex:="A").address Then
+                    If cell.value = rng.Cells(RowIndex:=i, ColumnIndex:="A").value Then
+                        Application.Undo
+                        MsgBox "Duplicate entries not allowed for Place of Supply(State/UT)", vbCritical
+                        Exit Sub
+                     End If
+                End If
+            Next
+        End If
+    'End If
+Next cell
+End Sub
+Private Function isValidAmount(value, address, isNeg)
+Dim isValid
+Dim yr, mnthIndex As Integer
+yr = Left(Range("G5").value, 4)
+Dim mnthArr As Variant
+Dim minVal
+mnthArr = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+mnthIndex = IsInArray(Range("G6").value, mnthArr) + 1
+Dim rng As Variant, address1 As String
+
+'CR21773 starts
+If (isAfterPartCGoLive() And isNeg = "Y") Then
+    Dim rng2, rng3 As Variant
+        address1 = Replace(address, "$", "")
+        rng = Array("C31", "C32", "C33", "C34", "C35", "C42", "D31", "D32", "D33", "D34", "D35", "D42", "E31", "E32", "E33", "E34", "E35", "E42", "F31", "F32", "F33", "F34", "F35", "F42", "C22", "D22", "E22", "F22", "G22", "C23", "C11", "D11", "E11", "F11", "G11", "C12", "D12", "G12", "C13", "C14", "D14", "E14", "F14", "G14", "C15")
+        rng2 = Array("C88", "D88", "E88", "F88", "G88", "H88", "C89", "D89", "E89", "F89", "G89", "H89", "C90", "D90", "E90", "F90", "G90", "H90", "C91", "D91", "E91", "F91", "G91", "H91", "C92", "D92", "E92", "F92", "G92", "H92", "C93", "D93", "E93", "F93", "G93", "H93", "C94", "D94", "E94", "F94", "G94", "H94", "C95", "D95", "E95", "F95", "G95", "H95", "C96", "D96", "E96", "F96", "G96", "H96", "C97", "D97", "E97", "F97", "G97", "H97", "C98", "D98", "E98", "F98", "G98", "H98", "C99", "D99", "E99", "F99", "G99", "H99", "C100", "D100", "E100", "F100", "G100", "H100", "C101", "D101", "E101", "F101", "G101", "H101", "C102", "D102", "E102", "F102", "G102", "H102", "C103", "D103", "E103", "F103", "G103", "H103", "C104", "D104", "E104", "F104", "G104", "H104", "C105", "D105", "E105", "F105", "G105", "H105", "C106", "D106", "E106", "F106", "G106", "H106", "C107", "D107", "E107", "F107", "G107", "H107", "C108", "D108", "E108", "F108", "G108", "H108", "C109", "D109", "E109", "F109", "G109", "H109")
+        rng3 = Array("C110", "D110", "E110", "F110", "G110", "H110", "C111", "D111", "E111", "F111", "G111", "H111", "C112", "D112", "E112", "F112", "G112", "H112", "C113", "D113", "E113", "F113", "G113", "H113", "C114", "D114", "E114", "F114", "G114", "H114", "C115", "D115", "E115", "F115", "G115", "H115", "C116", "D116", "E116", "F116", "G116", "H116", "C117", "D117", "E117", "F117", "G117", "H117", "C118", "D118", "E118", "F118", "G118", "H118", "C119", "D119", "E119", "F119", "G119", "H119", "C120", "D120", "E120", "F120", "G120", "H120", "C121", "D121", "E121", "F121", "G121", "H121", "C122", "D122", "E122", "F122", "G122", "H122", "C123", "D123", "E123", "F123", "G123", "H123", "C124", "D124", "E124", "F124", "G124", "H124")
+        If (IsInArray(address1, rng) Or IsInArray(address1, rng2) Or IsInArray(address1, rng3) >= 0) Then
+            minVal = -9999999999999.99
+        Else
+            minVal = 0
+        End If
+    
+'CR21773 ends
+ElseIf ((yr = 2022 And mnthIndex >= 10) Or (yr >= 2023 And mnthIndex > 0 And mnthIndex < 13)) And isNeg = "Y" Then
+
+        address1 = Replace(address, "$", "")
+        rng = Array("C31", "C32", "C33", "C34", "C35", "C42", "D31", "D32", "D33", "D34", "D35", "D42", "E31", "E32", "E33", "E34", "E35", "E42", "F31", "F32", "F33", "F34", "F35", "F42")
+        If IsInArray(address1, rng) >= 0 Then
+            minVal = -9999999999999.99
+        Else
+            minVal = 0
+        End If
+Else
+    minVal = 0
+End If
+
+isValid = "True"
+If Not IsEmpty(value) Then
+    If IsNumeric(value) Then
+       If value < minVal Or value > 9999999999999.99 Then
+         isValid = "False"
+       End If
+    Else
+       isValid = "False"
+    End If
+End If
+
+If isValid = "False" Then isValidAmount = False Else isValidAmount = True
+End Function
+
+
+'CR21773C starts
+Private Function isAfterPartCGoLive()
+Dim yr As Integer
+Dim mnthArr As Variant
+Dim mnthIndex As Integer
+      
+If Not IsEmpty(Range("G5").value) Then
+    yr = Left(Range("G5").value, 4)
+End If
+mnthArr = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+mnthIndex = IsInArray(Range("G6").value, mnthArr) + 1
+      
+If (yr <> -1 And ((yr = 2024 And mnthIndex >= 6))) Then
+    isAfterPartCGoLive = True
+Else
+    isAfterPartCGoLive = False
+End If
+End Function 'CR21773C ends
+
+'CR21773C starts
+Private Function isAfterEcoSupGoLive()
+Dim yr As Integer
+Dim mnthArr As Variant
+Dim mnthIndex As Integer
+      
+If Not IsEmpty(Range("G5").value) Then
+    yr = Left(Range("G5").value, 4)
+End If
+mnthArr = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+mnthIndex = IsInArray(Range("G6").value, mnthArr) + 1
+      
+If (yr <> -1 And ((yr = 2022 And mnthIndex >= 4) Or (yr >= 2023 And mnthIndex > 0 And mnthIndex < 13))) Then
+    isAfterEcoSupGoLive = True
+Else
+    isAfterEcoSupGoLive = False
+End If
+End Function
+'CR21773C ends
+
+'CR28570A changes
+Private Function removeInterSupValidation()
+Dim yr As Integer
+Dim mnthArr As Variant
+Dim mnthIndex As Integer
+If Not IsEmpty(Range("G5").value) And Not IsEmpty(Range("G6").value) Then
+yr = Left(Range("G5").value, 4)
+mnthArr = Array("April", "May", "June", "July", "August", "September", "October", "November", "December", "January", "February", "March")
+mnthIndex = IsInArray(Range("G6").value, mnthArr) + 1
+If (yr <> -1 And ((yr >= 2025 And mnthIndex >= 8) Or (yr >= 2026 And mnthIndex > 0 And mnthIndex < 13))) Then
+    removeInterSupValidation = True
+Else
+    removeInterSupValidation = False
+End If
+End If
+End Function
+ 
+Private Sub Worksheet_SelectionChange(ByVal Target As Range)
+    If Not Intersect(Target, Me.Range("disable3.2")) Is Nothing Then
+        If Me.ProtectContents And removeInterSupValidation() Then
+            MsgBox "Table 3.2 is auto-populated based on the supplies reported on GSTR-1/1A/IFF. Therefore, manual entry of details for this table is not required.", _
+                   vbExclamation, "Protected Cell"
+            Me.Range("A1").Select
+        End If
+    Else
+            ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+            Me.Range("disable3.2").Locked = False
+            ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+    End If
+End Sub
+ 
+Private Sub GreyOutCells()
+    Dim rng As Range
+    On Error Resume Next
+    Set rng = Me.Range("greyout3.2fields")
+    On Error GoTo 0
+    If Not rng Is Nothing Then
+     If removeInterSupValidation() Then
+        ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+        rng.Interior.Color = RGB(240, 240, 240)
+        ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+    Else
+        ActiveSheet.Unprotect Password:=ThisWorkbook.sheetpwd
+        rng.Interior.Color = RGB(255, 255, 255)
+        ActiveSheet.Protect Password:=ThisWorkbook.sheetpwd
+    End If
+    End If
+End Sub
+ 
+'CR28570A changes end
+
+

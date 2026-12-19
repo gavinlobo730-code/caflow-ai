@@ -1,0 +1,742 @@
+File_Format_27Q_Regular_Q1_to_Q4_Version_7.5_27052025_201011.xls, from Protean's TIN site (tinpan.proteantech.in, Downloads > e-TDS/e-TCS), fetched by Claude on 19-12-2026 (IST); spreadsheets dumped cell by cell, PDFs extracted with pdftotext -layout, sample files as served.
+
+# text dump of File_Format_27Q_Regular_Q1_to_Q4_Version_7.5_27052025_201011.xlsx (all sheets, cell values only)
+
+===== SHEET: File Format_R [visible] rows=760 cols=255
+Prescribed File Format by Income Tax Department
+File Format for Non-Salary TDS File - Form  27Q - Q1 to Q4 (Version 7.5)
+ | General Notes -
+1 | File should be generated in ASCII Format with "txt" as filename extension.
+2 | Each Record (including last record) must start on new line and must end with a newline character. Hex Values : "0D" & "0A".
+3 | The constant values as mentioned in the file format below (values of fields viz. 'Record Type', 'Upload Type' etc.) need to be mentioned  In BLOCK letters only. i.e. value of field 'Record Type' in case of 'File Header' should be specified as 'FH' and not 'fh'.
+4 | For all amount fields decimal value with precision of 2 should be provided e.g. 1000.50, 2345.00. It may be noted that in case of certain amount fields where fractional portion is not allowed, the value should contain decimal point followed by two zeros i.e. value - 2345 will not be allowed, whereas value - 2345.00 will be allowed.
+5 | For Rate at which tax Deducted (DD), decimal with precision value 4 should be provided e.g. if the rate is 2 then the same should be mentioned as 2.0000
+7 | M indicates mandatory field and  O indicates - Optional.
+8 | All dates should be in 'ddmmyyyy' format. No date should be a future date.
+9 | This is a ^ delimited variable field width file. This means that in case of empty spaces there is no need to provide leading '0' for numerals and trailing spaces for character fields.
+10 | The total number of delimiters (i.e. "^") in any type of record should be one less than the total number of fields in the respective record. For example the total number of fields in "File Header record" is 16, hence the total no. of delimiters in 'File Header record' would be 15.
+11 | Nil challans/transfer vouchers need to mandatorily have deductee records with flag  'A', 'B' or 'S', in the remarks for lower or non-deduction.
+12 | It is mandatory to import .csi file downloaded from TIN website (under Challan Status Inquiry tab) to verify the correctness of Challan details mentioned in the statement.
+13 | TAN & TAN name present in TDS Statement should match with TAN & TAN name present under .csi file downloaded from TIN website.
+14 | Changes/ Updates done in the file format is highlighted in green.
+15 | At least one deductee/collectee details should be mentioned in regular statement. Statements with zero/no deductee/collectee details should not be allowed to validate through FVU.
+ | TDS Statement for Non Salary category (File Header Record)
+Sr. No. | Field  | 3 digit Column Number as printed in the Existing Form  27EQ | Data Type | Size | M/O                  ……...R         e          g          u           l            a           r       (R) | Remarks
+1 | Line Number |  | INTEGER | 9 | M | Running Sequence Number for each line in the file.
+2 | Record Type |  | CHAR | 2 | M | Value should be "FH" signifying 'File Header' record
+3 | File Type |  | CHAR | 4 | M | Value should be  "NS1" 
+4 | Upload Type |  | CHAR | 2 | M | Value should be R
+5 | File Creation Date |  | DATE | 8 | M | Specifies the date of creation of the file in ddmmyyyy format. 
+6 | File Sequence No. |  | INTEGER | 9 | O | Indicates the running sequence number for the file. (Should be unique across all the files)
+7 | Uploader Type |  | CHAR | 1 | M | Value should be D
+8 | TAN of Deductor |  | CHAR | 10 | M | TAN of Deductor  
+9 | Total No. of Batches  |  | INTEGER | 9 | M | Indicates the number of batches that the file contains.
+10 | Name of Return Preparation Utility |  | CHAR | 75 | M | Name of the software used for preparing the Quarterly e-TDS/TCS statement should be mentioned.
+11 | Record Hash  (Not applicable) |  | NA | 0 | O | No value should be specified
+12 | FVU Version (Not applicable) |  | NA | 0 | O | No value should be specified
+13 | File Hash (Not applicable) |  | NA | 0 | O | No value should be specified
+14 | Sam Version (Not applicable) |  | NA | 0 | O | No value should be specified
+15 | SAM Hash  (Not applicable) |  | NA | 0 | O | No value should be specified
+16 | SCM Version (Not applicable) |  | NA | 0 | O | No value should be specified
+17 | SCM Hash (Not applicable) |  | NA | 0 | O | No value should be specified
+18 | Consolidated file hash |  | NA | 0 | NA | No value should be specified
+Note: | Single File Header record for the entire file.
+ | TDS Statement for Non Salary category (Batch Header Record)
+1 | Line Number |  | INTEGER | 9 | M | Running Sequence Number for each line in the file
+2 | Record Type |  | CHAR | 2 | M | Value should be "BH" (Batch Header) for the batch header record
+3 | Batch Number |  | INTEGER | 9 | M | Value must start with 1. 
+4 | Count of Challan/transfer voucher Records |  | INTEGER | 9 | M | Count of total number of challans/transfer vouchers contained within the batch. Must be equal to the total number of 'Challans' included in this batch.
+5 | Form Number |  | CHAR | 4 | M | Value should be 27Q
+6 | Transaction Type (Not applicable) |  | NA | 0 | O | No value should be specified
+7 | Batch Updation Indicator |  | NA | 0 | O | No value should be specified
+8 | Original Token Number (Token Number of Regular statement) - (Not applicable) of the statement |  | NA | 0 | O | No value should be specified
+9 | Token no. of previous regular statement (Form no. 27Q) |  | INTEGER | 15 | O | If value present in field no. 52 is "Y", mandatory to mention 15 digit Token number of immediate previous regular statement for Form 27Q, else no value to be provided.
+10 | Token Number of the statement submitted - (Not applicable) |  | NA | 0 | O | No value should be specified
+11 | Token Number date - (Not applicable) |  | NA | 0 | O | No value should be specified
+12 | Last TAN of Deductor / Employer / Collector ( Used for Verification) (Not applicable) |  | NA | 0 | O | No value should be specified
+13 | TAN of Deductor |  | CHAR | 10 | M | Specifies the 10 Character  TAN of the deductor.  Should be all CAPITALS. 
+14 | Receipt number (eight digit) provided by TIN |  | CHAR | 8 | NA | No value should be specified
+15 | PAN of Deductor / Employer |  | CHAR | 10 | M | Mandatory to mention the PAN  of the Deductor. If deductor is not required to have a PAN mention PANNOTREQD 
+16 | Assessment Yr |  | INTEGER | 6 | M | Assessment year e.g. value should be 200809 for Assessment Year 2008-09. Value should be greater than or equal to 200809.
+17 | Financial Yr |  | INTEGER | 6 | M | Financial year e.g. value should be 200708 for Financial Yr 2007-08. 'Assessment year' - 'Financial Year' must be = 1. The financial Year cannot be a future financial year. Value should be greater than or equal to 200708
+18 | Period |  | CHAR | 2 | M | Valid values Q1, Q2, Q3, Q4 of the financial Year.
+19 | Name of  Deductor |  | CHAR | 75 | M | Mention the Name of the Employer / Deductor I.e. Employer / Deductor who deducts tax. Only blank values or only special characters or only dots, spaces etc. (i.e. `~!@#$%^&*( )_+,./?;:’”[{]}\|) are not allowed under this field.
+20 |  Deductor /  Branch/ Division |  | CHAR | 75 | M | Branch/Division of Deductor. Only blank values or only special characters or only dots, spaces etc. (i.e. `~!@#$%^&*( )_+,./?;:’”[{]}\|) are not allowed under this field. Please enter the name of the location (i.e. city/area name where the office is located), otherwise value "NA" is to be mentioned.
+21 | Deductor's  Address1 |  | CHAR  | 25 | M | Mention the address line 1 of the Employer. Only special characters are not allowed under this field.
+22 | Deductor's  Address2 |  | CHAR  | 25 | O | Mention the address line 2 of the Employer. Only special characters are not allowed under this field.
+23 | Deductor's  Address3 |  | CHAR  | 25 | O | Mention the address line 3 of the Employer. Only special characters are not allowed under this field.
+24 | Deductor's  Address4 |  | CHAR  | 25 | O | Mention the address line 4 of the Employer. Only special characters are not allowed under this field.
+25 | Deductor's  Address5 |  | CHAR  | 25 | O | Mention the address line 5 of the Employer. Only special characters are not allowed under this field.
+26 | Deductor's Address - State |  | INTEGER | 2 | M | Numeric code for state. For list of State codes, refer to the Annexure 1 below.   
+27 | Deductor's Address - Pincode |  | INTEGER | 6 | M | PIN Code of  Deductor.   
+28 | Deductor's Email ID |  | CHAR | 75 | M | Valid E-mail  should be provided.                                    1. Email format must be checked -atleast @ and '.' should be mentioned.  2. Both @ and '.' should be preceded and succeeded by atleast one character. 3. At least one '.' should come after '@'. 4. All printable characters allowed except '^' and space. 5. This field is mandatory if no value is provided under field no. 42 i.e. "Responsible Person's Email ID -1" of Batch Header.  E-mail id of deductor/collector or person responsible for deducting/collecting tax should be provided.
+29 | Deductor 's STD code |  | INTEGER | 5 | O | Mention STD code if value present in field no.30 (Employer / Deductor's Tel-Phone No.). 
+30 | Deductor 's Tel-Phone No |  | INTEGER | 10 | O | Mention telephone number if value present in field no.29 (Employer / Deductor's STD code). Either mobile no. should be provided or Telephone no. and STD code of deductor or responsible person should be provided.
+31 | Change of Address of  Deductor /   since last Return |  | CHAR | 1 | M | "Y" if address of employer has changed after filing last return, "N" otherwise.  
+32 | Deductor   Type |  | CHAR | 1 | M | Deductor category code to be mentioned as per Annexure 4 
+33 | Name of Person responsible for Deduction  |  | CHAR | 75 | M | Mention the Name of Person responsible for Deduction on behalf of the deductor. Only blank values or only special characters or only dots, spaces etc. (i.e. `~!@#$%^&*( )_+,./?;:’”[{]}\|) are not allowed under this field.
+34 | Designation of the Person responsible for Deduction  |  | CHAR | 20 | M | Mention the designation of Person responsible on behalf of the deductor. Only blank values or only special characters or only dots, spaces etc. (i.e. `~!@#$%^&*( )_+,./?;:’”[{]}\|) are not allowed under this field.
+35 | Responsible Person's  Address1 |  | CHAR  | 25 | M | Mention the address line 1 of the responsible Person. Only special characters are not allowed under this field.
+36 | Responsible Person's  Address2 |  | CHAR  | 25 | O | Mention the address line 2 of the responsible Person. Only special characters are not allowed under this field.
+37 | Responsible Person's  Address3 |  | CHAR  | 25 | O | Mention the address line 3 of the responsible Person. Only special characters are not allowed under this field.
+38 | Responsible Person's  Address4 |  | CHAR  | 25 | O | Mention the address line 4 of the responsible Person. Only special characters are not allowed under this field.
+39 | Responsible Person's  Address5 |  | CHAR  | 25 | O | Mention the address line 5 of the responsible Person. Only special characters are not allowed under this field.
+40 | Responsible Person's State |  | INTEGER | 2 | M | Numeric code for state. For list of State codes, refer to the Annexure below . 
+41 | Responsible Person's PIN |  | INTEGER | 6 | M | PIN Code of Responsible Person . 
+42 | Responsible Person's Email ID -1 |  | CHAR | 75 | M | Valid E-mail  should be provided. 1. Email format must be checked -atleast @ and '.' should be mentioned.  2. Both @ and '.' should be preceded and succeeded by atleast one character. 3. At least one '.' should come after '@'. 4. All printable characters allowed except '^' and space. 5. This field is mandatory if no value is provided under field no. 28 i.e. "Deductor's Email ID" of Batch Header.  E-mail id of deductor/collector or person responsible for deducting/collecting tax should be provided.
+43 | Mobile number |  | CHAR | 75 | M | Mention 10 digit mobile no.  Mandatory for Deductor category other than Central Govt. and State Govt.  For deductor category Central Govt. and State Govt. either mobile no. should be provided or Telephone no. and STD code of deductor or responsible person should be provided.
+44 | Responsible Person's STD CODE |  | INTEGER | 5 | O | Mention STD code if value present in field no.45 (Responsible Person's Tel-Phone No.). 
+45 | Responsible Person's Tel-Phone No: |  | INTEGER | 10 | O | Mention telephone number if value present in field no.44 (Responsible Person's STD code). Either mobile no. should be provided or Telephone no. and STD code of deductor or responsible person should be provided.
+46 | Change of Address of Responsible person since last Return |  | CHAR | 1 | M | "Y" if address has changed after filing last return, "N" otherwise  . 
+47 | Batch Total of - Total of Deposit Amount as per Challan |  | INTEGER | 15 | M |  Specifies the Total of Deposit Amount as per Challan.The value here should be same as sum of values in field 'Total of Deposit Amount as per Challan'  in the 'Challan Detail' record ( please refer to the Challan Detail' record section below ).  Paisa Field (Decimal Value) of the Amount must be 00 . Example Valid Value 3647.00 / 1000.00 Example Invalid Value 1234.60 / 898.00 
+48 | Unmatched challan count |  | CHAR | 9 | O | No value should be specified
+49 | Count of Salary Details  Records (Not applicable) |  | NA | 0 | O | No value should be specified
+50 | Batch Total of - Gross Total Income as per Salary Detail (Not applicable) |  | NA | 0 | O | No value should be specified
+51 | AO Approval  |  | CHAR | 1 | M | Value should be "N"
+52 | Whether regular statement for Form 27Q filed for earlier period |  | CHAR | 1 | M | "Y" if regular statement for Form 27Q has been filed for earlier period, else value "N" should be provided.
+53 | Last Deductor Type |  | CHAR | 1 |  | No value should be specified
+54 | State Name |  | CHAR | 2 | O | Numeric code for state should be mentioned as per Annexure 5. Mandatory if deductor type is State Govt. (code S), Statutory body - State Govt. (code E), Autonomous body - State Govt. (code H) and Local Authority - State Govt. (code N). For other deductor category no value should be provided.
+55 | PAO Code |  | CHAR | 20 | O | Mandatory for central govt (A). Optional for deductor type State Govt. (S), Statutory body - Central Govt. (D), Statutory body - State Govt. (E), Autonomous body - Central Govt. (G), Autonomous body - State Govt. (H), Local Authority - Central Govt. (L) & Local Authority - State Govt. (N). For other deductor type no value should be provided.
+56 | DDO Code |  | CHAR  | 20 | O | Mandatory for deductor type Central Government (A). Optional for deductor type State Government (S), Statutory body - Central Govt. (D), Statutory body - State Govt. (E), Autonomous body - Central Govt. (G), Autonomous body - State Govt. (H), Local Authority -Central Govt. (L) & Local Authority - State Govt. (N). For other deductor type no value should be provided.
+57 | Ministry Name |  | CHAR  | 3 | O | Numeric code for Ministry name should be provided. For list of Ministry name codes, refer to the Annexure 3 below. Mandatory for deductor type Central Govt (A), Statutory body - Central Govt. (D) & Autonomous body - Central Govt. (G). Optional for deductor type Statutory body - State Govt. (E), Autonomous body - State Govt. (H), Local Authority - Central Govt. (L) & Local Authority -State Govt. (N). For other deductor type no value should be provided.
+58 | Ministry Name Other |  | CHAR | 150 | O | If numeric code '99' (i.e. Other) is provided in Ministry Name field then value in Ministry Name "Other" field should be provided
+59 | PAN of Responsible Person |  | CHAR | 10 | M | Quote ten digit valid PAN of the person responsible (as quoted in field no. 33 above) for deducting tax.
+60 | PAO Registration No |  | INTEGER | 7 | O | Optional for deductor type Central Govt. (A), State Govt. (S), Statutory Body - Central Govt. (D), Statutory Body - State Govt. (E), Autonomous body - Central Govt. (G), Autonomous body - State Govt. (H), Local Authority - Central Govt. (L) & Local Authority - State  Govt. (N). For other deductor type no value should be provided.
+61 | DDO Registration No |  | CHAR | 10 | O | Optional for deductor type Central Govt. (A), State Govt. (S), Statutory Body - Central Govt. (D), Statutory Body - State Govt. (E), Autonomous body - Central Govt. (G), Autonomous body - State Govt. (H), Local Authority - Central Govt. (L) & Local Authority - State  Govt. (N). For other deductor type no value should be provided.
+62 | Employer  / Deductor's STD code (Alternate) |  | INTEGER | 5 | O | Mention STD code if value present in field no.63 (Employer / Deductor's Tel-Phone No. - Alternate). Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+63 | Employer  / Deductor 's Tel-Phone No. (Alternate) |  | INTEGER | 10 | O | Mention telephone number if value present in field no.62 (Employer / Deductor's STD code - Alternate). Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+64 | Employer  / Deductor Email ID (Alternate) |  | CHAR | 75 | O | Valid E-mail  should be provided. 1. Email format must be checked -atleast @ and '.' should be mentioned.  2. Both @ and '.' should be preceded and succeeded by atleast one character. 3. At least one '.' should come after '@'. 4. All printable characters allowed except '^' and space. Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+65 | Responsible Person's STD Code (Alternate) |  | INTEGER | 5 | O | Mention STD code if value present in field no.66 (Responsible Person's Tel-Phone No. -  Alternate). Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+66 | Responsible Person's Tel-Phone No. (Alternate) |  | INTEGER | 10 | O | Mention telephone number if value present in field no.65 (Responsible Person's STD code - Alternate). Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+67 | Responsible Person's Email ID (Alternate) |  | CHAR | 75 | O | Valid E-mail  should be provided. 1. Email format must be checked -atleast @ and '.' should be mentioned.  2. Both @ and '.' should be preceded and succeeded by atleast one character. 3. At least one '.' should come after '@'. 4. All printable characters allowed except '^' and space. Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+68 | Account Office Identification Number (AIN) of PAO/ TO/ CDDO |  | CHAR | 7 | O | Applicable only in case the deductor category is "Central Govt." or "State Govt.". Mention AIN of the below: 1) Pay and Account Office (PAO) 2) Treasure Office (TO) 3) Cheque Drawing and Disbursing Officer (CDDO) Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+69 | Goods and Service Tax Number (GSTN) |  | CHAR | 15 | O | Mention 15 digit valid Goods and Service Tax Number (GSTIN).
+70 | Count of Section 194P Details  Records  |  | INTEGER | 9 | M | No value to be specified.
+71 | Batch Total of - Gross Total Income as per Section 194P Detail Records |  | DECIMAL | 15 | O | No value to be specified.
+72 | Record Hash (Not applicable) |  | NA | 0 | O | No value should be specified
+ | TDS Statement for Non Salary category (Challan / Transfer Voucher Detail Record)
+1 | Line Number |  | INTEGER | 9 | M | Running sequence number for each line in the file
+2 | Record Type |  | CHAR | 2 | M | Value "CD" (Challan Detail) for Challan Detail record
+3 | Batch Number |  | INTEGER | 9 | M | Value should be same as 'Batch Number' field in 'Batch Header' record
+4 | Challan-Detail Record Number | 701 | INTEGER | 9 | M | Running serial number for 'Challan Detail' records in a batch. 
+5 | Count of Deductee / Party Records |  | INTEGER | 9 | M | Count of total number of 'Deductee Detail Records' within e-TDS statement
+6 | NIL Challan Indicator |  | CHAR | 1 | M | Value should be "N". In cases where no tax has been deposited in bank, value should be "Y" (applicable in case of NIL return)
+7 | Challan Updation Indicator |  | INTEGER | 1 | O | This field is required only in case of 'Correction file'
+8 | Filler 3 |  | NA | 0 |  | No value should be specified
+9 | Filler 4 |  | NA | 0 |  | No value should be specified
+10 | Filler 5 |  | NA | 0 |  | No value should be specified
+11 | Last Bank Challan No ( Used for Verification) (Not applicable) |  | NA | 0 |  | No value should be specified
+12 | Bank Challan No | 711 | INTEGER | 5 | O | Challan Number issued by Bank . Applicable to both Govt and Non Govt, Non-Nil statements.  No value is required to be provided in case of a NIL return (I.e. the cases in which the value in field 'NIL Challan Indicator' is "Y"). Also, no value is required
+13 | Last Transfer Voucher No ( Used for Verification) (Not applicable) |  | NA | 0 |  | No value should be specified
+14 | DDO serial number of Form No. 24G | 711 | INTEGER | 9 | O | 1) Applicable only in case of a Government deductor/collector where TDS/TCS has been deposited by Book entry. 2) Quote the five digit DDO serial number provided by Accounts Officer (AO) 3) No value should be present in this column in case of a NIL Statement  (value in field "NIL Challan Indicator" field is "Y")
+15 | Last Bank-Branch Code/ Form 24G Receipt Number ( Used for Verification) (Not applicable) |  | NA | 0 |  | No value should be specified
+16 | Bank-Branch Code/ Form 24G Receipt Number | 710 | INTEGER | 7 | M | In case TDS deposited by  1) Challan:BSR Code of the receiving branch 2) Transfer voucher: Quote seven digit receipt number provided by AO. Applicable for govt deductor/ collector where TDS is deposited by book entry.  3) No value to be quoted in case of Nil Statement (the value in field "NIL Challan Indicator" field is "Y"). 
+17 | Last Date of 'Bank Challan No / Transfer Voucher No' ( Used for Verification) (Not applicable) |  | NA | 0 |  | No value should be specified
+18 | Date of 'Bank Challan No / Transfer Voucher No' | 712 | DATE | 8 | M | Date of payment of tax to Govt. It can be any date on or after 1st April of immediate previous financial year for which the return is prepared. Value should be equal to last date of respective quarter if the value in field "NIL Challan Indicator" is "Y".
+19 | Filler 6 |  | NA | 0 |  | No value should be specified
+20 | Filler 7 |  | NA | 0 |  | No value should be specified
+21 | Section |  | NA | NA | NA | Mention section code as per Annexure 2. Applicable for the statements upto FY 2012-13. No value to be provided for the statements from FY 2013-14 onwards.
+22 |  'Oltas  TDS / TCS -Income Tax ' | 702 | INTEGER | 15 | M | Specifies the amount of "Income Tax" out of the 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value.
+23 |  'Oltas TDS / TCS  -Surcharge ' | 703 | INTEGER | 15 | M | Specifies the amount of "Surcharge" out of the 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value.
+24 |  'Oltas TDS / TCS - Cess' | 704 | INTEGER | 15 | M | Specifies the amount of "Education Cess" out of the 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value.
+25 | Oltas TDS / TCS - Interest Amount | 705 | INTEGER | 15 | M | Specifies the amount of "Interest" out of the 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value.
+26 | Oltas TDS / TCS - Others (amount) | 707 | INTEGER | 15 | M | Specifies the amount of "Other Amount" out of the 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value.
+27 | Total of Deposit Amount as per Challan/Transfer Voucher Number  (  'Oltas TDS/ TCS -Income Tax ' +   'Oltas TDS/ TCS -Surcharge '   +    'Oltas TDS/ TCS - Cess'  +  Oltas TDS/ TCS - Interest Amount + Fee + Oltas TDS/ TCS - Others (amount) ) | 708 | INTEGER | 15 | M | Mention the amount of 'Total tax deposited' through Challan. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value. Value in this field should be equal to total of values in fields with field nos. 22, 23, 24, 25, 39 and 26 In case of challan, value in this field should be greater than or equal to: Total tax deposited amount (field no. 19 of deductee details) + Interest amount (field no. 34 of challan details) + Others amount (field no. 35 of challan details) + Fee amount (field no. 39 of challan details) In case of transfer voucher (tax deposited by book entry), value in this field should be greater than or equal to Total tax deposited amount (field no. 19 of deductee details).
+28 | Last Total of Deposit Amount as per Challan ( Used for Verification) (Not applicable) |  | NA | 0 |  | No value should be specified
+29 | Total Tax Deposit Amount as per deductee annexure  (Total Sum of 726) |  | DECIMAL | 15 | M | Specifies the sum of  'Deductee Deposit Amount' of the underlying Deductee Records                                                                                                                 
+30 |  'TDS / TCS -Income Tax ' |  | DECIMAL | 15 | M | Total sum of field no. 14 (of the deductee details) for the respective Challan
+31 |  'TDS / TCS -Surcharge ' |  | DECIMAL | 15 | M | Total sum of field no. 15 (of the deductee details) for the respective Challan.
+32 |  'TDS / TCS - Cess' |  | DECIMAL | 15 | M | Total sum of field no. 16 (of the deductee details) for the respective Challan
+33 | Sum of 'Total Income Tax Deducted at Source' (TDS / TCS  - Income Tax + TDS / TCS - Surcharge + TDS / TCS - Cess )  |  | DECIMAL | 15 | M | Total sum of field no. 17 (of the deductee details) for the respective Challan
+34 | TDS / TCS - Interest Amount |  | INTEGER | 15 | M | Statement Interest amount as per the respective deductee Annexure. Only integer values are allowed for this field. The value of 1000 should be represented as 1000.00 in this field. Mention value as provided n field no. 25.
+35 | TDS / TCS - Others (amount) |  | INTEGER | 15 | M | Statement Other amount as per the respective deductee Annexure. Only integer values are allowed for this field. The value of 1000 should be represented as 1000.00 in this field. Mention value as provided n field no. 26.
+36 | Cheque / DD No. (if any) |  | NA | NA | NA | Applicable for the statements upto FY 2012-13. No value to be provided for the statements from FY 2013-14 onwards.
+37 | By Book entry / Cash | 709 | CHAR | 1 | O | Allowed values - Y/N. If Transfer Voucher Number is provided this is mandatory and only allowed value is 'Y'. If Bank Challan Number is provided , then mention value as "N". For a Nil statement no value to be provided.
+38 | Remarks |  | CHAR  | 14 | O | No value should be specified
+39 | Fee | 706 | INTEGER | 15 | O | Fee paid under section 234E for late filing of TDS statement.Mention the amount of "Late filing Fee" out of the total tax deposited deposited through Challan/ Transfer Voucher. No fractional portion is allowed in this field (value should be integer) , I.e. value "1000.50" will not be allowed, whereas value "1000.00" will be considered to be valid value. Value to be mentioned only for statements pertaining to FY 2012-13 onwards. If not applicable mention "0.00".
+40 | Minor Head of Challan | 713 | INTEGER | 3 | O | Mention value as per Annexure 7. No value to be quoted for statements pertaining prior to FY 2013-14. Mandatory to mention value for statements pertaining to FY 2013-14 onwards, if the deposit of tax is through challan. No value to be quoted for nil challan/ transfer voucher.
+41 | Record Hash |  | NA | 0 | O | No value should be specified
+Note: |  |  |  | Vas
+ | A TDS Statement corresponds to a TDS Challan I.e. 1 TDS Statement will always contain 1 Challan only
+TDS Statement for Non Salary category (Deductee Detail Record)
+1 | Line Number |  | INTEGER | 9 | M | Running Sequence Number for each line in the file
+2 | Record Type |  | CHAR | 2 | M | Value "DD"(Deductee Detail) for Deductee-detail record
+3 | Batch Number |  | INTEGER | 9 | M | Value should be same as 'Batch Number' field in 'Batch Header' record
+4 | Challan-Detail Record Number |  | INTEGER | 9 | M | Running serial number for 'Challan Detail' records in a batch. 
+5 | Deductee / Party Detail Record No | 714 | INTEGER | 9 | M | Running serial no to indicate detail record no. 
+6 | Mode |  | CHAR | 1 | M | Value should be O
+7 | Employee Serial No (Not applicable) |  | NA | 0 |  | No value should be specified
+8 | Deductee code | 716 | INTEGER | 2 | M | Refer Annexure 11- List of deductee codes
+9 | Last Deductee PAN ( Used for Verification) (Not applicable) |  | NA | 0 | O | No value should be specified
+10 | PAN of the deductee | 717 | CHAR | 10 | M | PAN of the deductee. If available should be Valid PAN Format. There may be deductees who have not been issued PAN however who have applied for a PAN and have given adequate declaration to the deductor indicating the same.  In such cases, deduction schedule in the statement will not reflect PAN and instead state PAN Ref. Number for the deductee.  The deductor will however have to mention ‘PANAPPLIED’ in place of PAN. If the deductee is not sure of the PAN format he will have to mention 'PANINVALID'.  However if the deductee has not given any declaration, deductor will have to mention ‘PANNOTAVBL’ in place of PAN.  
+11 | Last  Deductee PAN Ref. No. (Not applicable) |  | NA | 0 | O | No value should be specified
+12 | Deductee Ref. No. | 715 | CHAR | 10 | O | The PAN Ref No is a unique identifier to identify a deductee record/ transaction where PAN is not available. This is quoted by the deductor. (A deductee may have multiple entries in a Statement)
+13 | Name of the Deductee | 718 | CHAR | 75 | M | Specifies the Name of the deductee. 
+14 | TDS -Income Tax for the period   | 722 | DECIMAL | 15 | M | Decimal with precision value 2 is  allowed.  In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+15 | TDS  -Surcharge  for the period  | 723 | DECIMAL | 15 | M | Decimal with precision value 2 is  allowed. In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+16 | Health and Education Cess | 724 | DECIMAL | 15 | M | Decimal with precision value 2 is  allowed.  In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+17 | Total Income Tax Deducted at Source (TDS / TCS Income Tax+ TDS / TCS Surcharge + TDS/TCS Cess)  | 725 | DECIMAL | 15 | M | Total of fields 14, 15 and 16. Value in this field should be equal to Total Tax Deposited in field no. 19 (pertaining to deductee details). In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+18 | Last Total Income Tax Deducted at Source (Income Tax+Surcharge+Cess)  (Used for Verification) (Not applicable) |  | NA | 0 | O | No value should be specified
+19 | Total Tax Deposited | 726 | DECIMAL | 15 | M | Mention the Total Tax Deposited for the Deductee.  Value in this field should be equal to Total Tax deducted mentioned in field no. 17 (pertaining to deductee details) .In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+20 | Last Total Tax Deposited  ( Used for Verification) (Not applicable) |  | NA | 0 | O | No value should be specified
+21 | Total Value of Purchase (Not applicable) |  | NA | 0 | O | No value should be specified
+22 | Amount of Payment  / Credit  ( Rs.) | 721 | DECIMAL | 15 | M | Specifies the Amount paid to deductee. Value should always be greater than 0.00
+23 | Date on which Amount paid / Credited / Debited | 720 | DATE | 8 | M | Date on which Amount paid/ Credited /Debited to deductee.
+24 | Date on which tax Deducted  | 727 | DATE | 8 | O | Date of tax deduction. Mandatory  if 'Total Income Tax Deducted at Source' is greater than Zero (0.00) . No value needs to be specified if 'Total Income Tax Deducted at Source' is Zero (0.00) . Date to be mentioned in DDMMYYYY format. Also, this date should not be less than the relevant quarter. E.g. If the statement is being prepared for Q2 of FY 2013-14, then date of deduction should be greater than or equal to 01/07/2013.
+25 | Date of Deposit |  | NA | 0 | O | No value should be specified
+26 | Rate at which Tax Deducted  | 728 | DECIMAL | 7 | M | Rate at which Tax is deducted, with  decimal precision of 4 point e.g. if the rate is 2 then the same should be mentioned as 2.0000. In case value present under field 33 is '4BP', '4AP' , then value under this field should be 0.00.
+27 | Grossing up Indicator |  | CHAR  | 1 | O | Applicable only in case of Form-27Q (values- Y, N or Null). 
+28 | Book Entry / Cash Indicator |  | CHAR | 1 | O | Specifies whether it is paid by Book entry or otherwise ('Y' or 'N'). Mention "Y" for Book entry and "N" otherwise.Applicable for the statements upto FY 2012-13. No value to be provided for the statements from FY 2013-14 onwards.
+29 | Date of furnishing Tax Deduction Certificate (Not applicable) |  | NA | 0 | O | No value should be specified
+30 | Remarks 1 (Reason for non-deduction / lower deduction/ grossing up/ higher deduction) | 729 | CHAR | 1 | O | If applicable quote value (code) as per Annexure 6 else no value to be provided.
+31 | Remarks 2 (For future use) |  | CHAR | 1 | O | No value should be specified
+32 | Remarks 3 (For future use) |  | CHAR | 14 | O | No value should be specified
+33 | Section Code under which payment made | 719A | CHAR  | 3 | O | Mention section code as per Annexure 2. Not applicable for statements pertaining prior to FY 2013-14 onwards. Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+34 | Certificate number issued by the Assessing Officer u/s 197 for non-deduction/lower deduction. | 730 | CHAR | 10 | O | Mandatory to mention 10 digit alphanumeric value if, "A" or "B" is mentioned in field no. 30. Value to be mentioned only for statements pertaining to FY 2013-14 onwards. Quoting of Certificate no.is applicable only if the corresponding section code in deductee details is 195.
+35 | Whether TDS rate of TDS is IT act (a) and DTAA (b) | 731 | CHAR | 1 | O | Mention value as per Annexure 10.Value to be mentioned only for statements pertaining to FY 2013-14 onwards.
+36 | Nature of remittance | 732 | CHAR | 3 | M | Mention numeric code of nature of remittance as per the Annexure 8. Mandatory to mention value only for statements pertaining to FY 2013-14 onwards. 
+37 | Unique acknowledgement of the corrosponding form no 15CA (if available) | 733 | CHAR | 12 | O | Mention acknowledgement number generated after uploaded Form 15CA. Value to be mentioned only for statements pertaining to FY 2013-14 onwards. (Alpha-numerica (it can be number, alphabets or alpha-numeric) values between 12 to 15 characters to be entered)
+38 | Country of residence of the deductee | 734 | CHAR | 3 | O | Name of the resident country of the deductee should be mentioned. Mention numeric code as per Annexure 9. Value to be mentioned only for statements pertaining to FY 2013-14 onwards. Mandatory to mention value for statements pertaining to FY 2013-14 onwards.
+39 | Email ID of deductee | 735 | CHAR | 75 | O | Important Note:  This field will be mandatory only in case of below conditions are satisfied. a. if rate of deduction is less than 20% b. remark value as 'C' c. PAN of the deductee is not available (i.e. 'PANNOTAVBL', 'PANAPPLIED' or 'PANINVALID').  d. Value under field no. 36 above (i.e. Nature of remittances) is 16,27, 49, 21, 52 & 31 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY 2016-17 onwards. No value to be provided for statements pertaining prior to FY 2016-17. e. Value under field no. 36 above (i.e. Nature of remittances) is 66, 67, 68, 69 & 70 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY FY 2019-20 onwards. No value to be provided for statements pertaining prior to FY 2019-20. Email Format: Valid E-mail  should be provided. 1. Email format must be checked -atleast @ and '.' should be mentioned.  2. Both @ and '.' should be preceded and succeeded by atleast one character. 3. At least one '.' should come after '@'. 4. All printable characters allowed except '^' and space.
+40 | Contact number of deductee | 736 | INTEGER | 15 | O | Important Note:  This field will be mandatory only in case of below conditions are satisfied. a. if rate of deduction is less than 20% b. remark value as 'C' c. PAN of the deductee is not available (i.e. 'PANNOTAVBL', 'PANAPPLIED' or 'PANINVALID').  d. Value under field no. 36 above (i.e. Nature of remittances) is 16,27, 49, 21, 52 & 31 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY 2016-17 onwards. No value to be provided for statements pertaining prior to FY 2016-17. e. Value under field no. 36 above (i.e. Nature of remittances) is 66, 67, 68, 69 & 70 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY FY 2019-20 onwards. No value to be provided for statements pertaining prior to FY 2019-20. Mention telephone number of deductee along with ISD code of country of residence. If telephone number not available, mention mobile number.
+41 | Address of deductee in country of residence | 737 | CHAR  | 150 | O | Important Note:  This field will be mandatory only in case of below conditions are satisfied. a. if rate of deduction is less than 20% b. remark value as 'C' c. PAN of the deductee is not available (i.e. 'PANNOTAVBL', 'PANAPPLIED' or 'PANINVALID').  d. Value under field no. 36 above (i.e. Nature of remittances) is 16,27, 49, 21, 52 & 31 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY 2016-17 onwards. No value to be provided for statements pertaining prior to FY 2016-17. e. Value under field no. 36 above (i.e. Nature of remittances) is 66, 67, 68, 69 & 70 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY FY 2019-20 onwards. No value to be provided for statements pertaining prior to FY 2019-20. Mention the address of the deductee. Only special characters are not allowed under this field.
+42 | Tax Identification Number /Unique identification number of deductee | 738 | CHAR | 25 | O | Important Note:  This field will be mandatory only in case of below conditions are satisfied. a. if rate of deduction is less than 20% b. remark value as 'C' c. PAN of the deductee is not available (i.e. 'PANNOTAVBL', 'PANAPPLIED' or 'PANINVALID').  d. Value under field no. 36 above (i.e. Nature of remittances) is 16,27, 49, 21, 52 & 31 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY 2016-17 onwards. No value to be provided for statements pertaining prior to FY 2016-17. e. Value under field no. 36 above (i.e. Nature of remittances) is 66, 67, 68, 69 & 70 (Please refer Annexure 8 below). Value in this field is applicable for statements pertaining to FY FY 2019-20 onwards. No value to be provided for statements pertaining prior to FY 2019-20. Tax Identification Number of the deductee in the country or specified territory of his residence and in case no such number is available, then a unique number on the basis of which the deductee is identified by the Government of that country or the specified territory of which he claims to be a resident. Only zero's or special characters or only spaces are not allowed under this field.
+43 | Amount of cash withdrawal in excess of Rs. 1 crore as referred to in section 194N (in cases not covered by the first proviso or third proviso to section 194N)  | 720A | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "94N", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 46.
+44 | Amount of cash withdrawal which is in excess of Rs. 20 lakh but does not exceed Rs. 1 crore for cases covered by sub- clause (a) of clause (ii) of first proviso to section 194N (except co-operative societies)  | 720B | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "4NF", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 45, 47 & 48.
+45 | Amount of cash withdrawal in excess of Rs. 1 crore for cases covered by sub clause (b) of clause (ii) of first proviso to section 194N (except co-operative societies)  | 720C | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "4NF", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 44, 47 & 48.
+46 | Amount of cash withdrawal in excess of Rs. 3 crore in case of co-operative societies as covered by third proviso to section 194N (in cases not covered by the first proviso to section 194N)  | 720D | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "4NC", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 43. Applicable from FY 2023-24 onwards.
+47 | Amount of cash withdrawal which is in excess of Rs. 20 lakh but does not exceed Rs. 3 crore for cases covered by sub-clause (a) of clause (ii) of first proviso read with third proviso to section 194N (in case of co-operative societies)  | 720E | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "9FT", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 44, 45 & 48. Applicable from FY 2023-24 onwards.
+48 | Amount of cash withdrawal which is in excess of Rs. 3 crore for cases covered by sub-clause (b) of clause (ii) of first proviso read with third proviso to section 194N (in case of co-operative societies)   | 720F | DECIMAL | 15 | O | Mandatory to mention value under this field only when value under field no. 33 of DD records is "9FT", else no value should be specified.  Value greater than 0.00 allowed under this field only when 0.00 value present under field no. 44, 45 & 47. Applicable from FY 2023-24  onwards.
+49 | Whether deductee opting out of taxation regime u/s 115BAC (1A)? (Y/N) | 719B | CHAR | 1 | M | Value Y or N to be allowed in text file Applicable for statements pertains to FY 2023-24 onwards
+50 | Filler 15 |  | NA | NA | NA | No value should be specified
+51 | Filler 16 |  | NA | NA | NA | No value should be specified
+52 | Filler 17 |  | NA | NA | NA | No value should be specified
+53 | Filler 18 |  | NA | NA | NA | No value should be specified
+54 | Record Hash (Not applicable) |  | NA | 0 | NA | No value should be specified
+ | Annexure 1
+ | State Name | State Code
+ | ANDAMAN AND NICOBAR ISLANDS | 1
+ | ANDHRA PRADESH | 2
+ | ARUNACHAL PRADESH | 3
+ | ASSAM | 4
+ | BIHAR | 5
+ | CHANDIGARH | 6
+ | DADRA & NAGAR HAVELI AND DAMAN & DIU | 7
+ | DELHI | 9
+ | GOA | 10
+ | GUJARAT | 11
+ | HARYANA | 12
+ | HIMACHAL PRADESH | 13
+ | JAMMU & KASHMIR | 14
+ | KARNATAKA | 15
+ | KERALA | 16
+ | LAKSHWADEEP | 17
+ | MADHYA PRADESH | 18
+ | MAHARASHTRA | 19
+ | MANIPUR | 20
+ | MEGHALAYA | 21
+ | MIZORAM | 22
+ | NAGALAND | 23
+ | ODISHA | 24
+ | PONDICHERRY | 25
+ | PUNJAB | 26
+ | RAJASTHAN | 27
+ | SIKKIM | 28
+ | TAMIL NADU | 29
+ | TRIPURA | 30
+ | UTTAR PRADESH | 31
+ | WEST BENGAL | 32
+ | CHHATTISGARH | 33
+ | UTTARAKHAND | 34
+ | JHARKHAND | 35
+ | TELANGANA | 36
+ | LADAKH | 37
+ | Annexure 2
+ | Section under which Tax has been deducted | Section code to be used in the return
+ | 194E | 94E
+ | 195 | 195
+ | 196A | 96A
+ | 196B | 96B
+ | 196C | 96C
+ | 196D- Income of foreign institutional investors from securities. Nature of remmitance code "16" and "27" will be aplicable to this section code for statements pertains to FY 2021-22 onwards. | 96D
+ | 194LB (Applicable from FY 2011-12 onwards) | 4LB
+ | 194LC (Applicable from FY 2012-13 onwards). This section is applicable only for corporate deductors i.e. for deductor category “Company” (category code  ‘K’) and “Branch of company” (category code ‘M’). Section 194LC will be available for users till FY 2022-23. | 4LC
+ | 194LC (2)(i) and (ia)- Income under clause (i) and (ia) of sub-section (2) of section 194LC  If user selects FY 2023-24 & Q1 or Q2 onwards, then these newly added section codes will be available for users. - Section LC1 will be applicable from FY 2023-24 onwards | LC1
+ | 194LC (2)(ib)- Income under clause (ib) of sub-section (2) of section 194LC  If user selects FY 2023-24 & Q1 or Q2 onwards, then these newly added section codes will be available for users. - Section LC2 will be applicable from FY 2023-24 onwards | LC2
+ | 194LC (2)(ic)- Income under clause (ic) of sub-section (2) of section 194LC - Section LC3 will be applicable from FY 2023-24 Q2 onwards | LC3
+ | 194LD Income by way of interest on certain bonds and Government securities (Applicable from FY 2013-14 onwards) | 4LD
+ | 192A Payment of accumulated balance due to an employee made by the trustees of the Recognized Provident Fund (RPF). Applicable for statements pertaining to FY 2015-16 onwards & where the date of payment is on or after 01/06/2015. | 2AA
+ | 194LBA Applicable from FY 2014-15 Q3 onwards. | 4BA
+ | 194LBB - Income in respect of units of investment fund - Is applicable for statements pertaining to FY 2015-16 onwards & where the date of payment is on or after 01/06/2015  | LBB 
+ | 194LBC - Income in respect of investment in securitization trust. Applicable for statements pertaining to FY 2016-17 onwards & where the date of payment is on or after 01/06/2016. | LBC
+ | 194N - Payment of certain amounts in cash  other than cases covered by first proviso or third proviso - Applicable from FY 2019-20 onwards & where the date of payment is on or after 01/09/2019. | 94N
+ | 194LBA(a) -Income referred to in section 10(23FC)(a) from units of a business trust (Applicable from FY 2020-21 onwards) | BA1
+ | 194LBA(b) - Income referred to in section 10(23FC)(b) from units of a business trust (Applicable from FY 2020-21 onwards) | BA2
+ | 194LBA(c) - Income referred to in section 10(23FCA) from units of a business trust (Applicable from FY 2020-21 onwards) | BA3
+ | 194NF - Payment of certain amounts in cash to non-filers except in case of co-operative societies  -  Applicable from FY 2020-21 and Q2 onwards | 4NF
+ | 196D(1A)- Income of specified fund from securities referred to in clause (a) of sub-section (1) of section 115AD (other than interest income referred to in section 194LD - Applicable from FY 2020-21 and Q3 onwards where date of payment is on or after 01/11/2020 | 6DA
+ | 194B - Winnings from lottery or crossword puzzle, etc (Applicable for statements pertains to FY 2023-24 onwards) | 94B
+ | 194B-P Winnings from  lottery or crossword puzzle, etc where consideration is made in kind or cash is not sufficient to meet the tax liability and tax has been paid before such winnings are released -  Applicable from FY 2023-24 | 4BP
+ | 194BA- Winnings from online games  Applicable from FY 2023-24 | 9BA
+ | 194BA-P- Net Winnings from online games where the net winnings are made in kind or cash is not sufficient to meet the tax liability and tax has been paid before such net winnings are released  Applicable from FY 2023-24 | 4AP
+ | 194BB- Winnings from horse race   Applicable from FY 2023-24 | 4BB
+ | 194NC - Payment of certain amounts in cash to co-operative societies not covered by first proviso  Applicable from FY 2023-24 | 4NC
+ | 194N-FT First Proviso read with Third Proviso- Payment of certain amount in cash to non-filers being co-operative societies  Applicable from FY 2023-24 | 9FT
+ | 194T - Payment of salary, remuneration, commission, bonus or interest to a partner of the firm - Applicable for statements pertains  FY 2025-26 Q1 | 94T
+ | Annexure - 3
+ | Ministry name | Ministry code
+ | Agriculture | 01
+ | Atomic Energy | 02
+ | Fertilizers | 03
+ | Chemicals and Petrochemicals | 04
+ | Civil Aviation and Tourism | 05
+ | Coal | 06
+ | Consumer Affairs, Food and Public Distribution | 07
+ | Commerce and Textiles | 08
+ | Environment and Forests and Ministry of Earth Science | 09
+ | External Affairs and Overseas Indian Affairs | 10
+ | Finance | 11
+ | Central Board of Direct Taxes | 12
+ | Central Board of Excise and Customs | 13
+ | Contoller of Aid Accounts and Audit | 14
+ | Central Pension Accounting Office | 15
+ | Food Processing Industries | 16
+ | Health and Family Welfare | 17
+ | Home Affairs and Development of North Eastern Region | 18
+ | Human Resource Development | 19
+ | Industry | 20
+ | Information and Broadcasting | 21
+ | Telecommunication and Information Technology | 22
+ | Labour | 23
+ | Law and Justice and Company Affairs | 24
+ | Personnel, Public Grievances and Pesions | 25
+ | Petroleum and Natural Gas | 26
+ | Plannning, Statistics and Programme Implementation | 27
+ | Power | 28
+ | New and Renewable Energy | 29
+ | Rural Development and Panchayati Raj | 30
+ | Science And Technology | 31
+ | Space | 32
+ | Steel | 33
+ | Mines | 34
+ | Social Justice and Empowerment | 35
+ | Tribal Affairs | 36
+ | D/o Commerce (Supply Division) | 37
+ | Shipping and Road Transport and Highways | 38
+ | Urban Development, Urban Employment and Poverty Alleviation | 39
+ | Water Resources | 40
+ | President's Secretariat | 41
+ | Lok Sabha Secretariat | 42
+ | Rajya Sabha secretariat | 43
+ | Election Commission | 44
+ | Ministry of Defence (Controller General of Defence Accounts) | 45
+ | Ministry of Railways | 46
+ | Department of Posts | 47
+ | Department of Telecommunications | 48
+ | Andaman and Nicobar Islands Administration    | 49
+ | Chandigarh Administration | 50
+ | Dadra and Nagar Haveli | 51
+ | Goa, Daman and Diu | 52
+ | Lakshadweep | 53
+ | Pondicherry Administration | 54
+ | Pay and Accounts Officers (Audit) | 55
+ | Ministry of Non-conventional energy sources  | 56
+ | Government Of NCT of Delhi  | 57
+ | Others | 99
+ | Annexure 4
+ | Category (deductor/collector) description   | Value for Category in database / FVU
+ | Central Government | A
+ | State Government | S
+ | Statutory body (Central Govt.) | D
+ | Statutory body (State Govt.) | E
+ | Autonomous body (Central Govt.) | G
+ | Autonomous body (State Govt.) | H
+ | Local Authority (Central Govt.) | L
+ | Local Authority (State Govt.) | N
+ | Company | K
+ | Branch / Division of Company | M
+ | Association of Person (AOP) | P
+ | Association of Person (Trust) | T
+ | Artificial Juridical Person | J
+ | Body of Individuals | B
+ | Individual/HUF | Q
+ | Firm | F
+ | Annexure 5
+ | State Name | State Code
+ | ANDAMAN AND NICOBAR ISLANDS | 1
+ | ANDHRA PRADESH | 2
+ | ARUNACHAL PRADESH | 3
+ | ASSAM | 4
+ | BIHAR | 5
+ | CHANDIGARH | 6
+ | DADRA & NAGAR HAVELI AND DAMAN & DIU | 7
+ | DELHI | 9
+ | GOA | 10
+ | GUJARAT | 11
+ | HARYANA | 12
+ | HIMACHAL PRADESH | 13
+ | JAMMU & KASHMIR | 14
+ | KARNATAKA | 15
+ | KERALA | 16
+ | LAKSHWADEEP | 17
+ | MADHYA PRADESH | 18
+ | MAHARASHTRA | 19
+ | MANIPUR | 20
+ | MEGHALAYA | 21
+ | MIZORAM | 22
+ | NAGALAND | 23
+ | ODISHA | 24
+ | PONDICHERRY | 25
+ | PUNJAB | 26
+ | RAJASTHAN | 27
+ | SIKKIM | 28
+ | TAMIL NADU | 29
+ | TRIPURA | 30
+ | UTTAR PRADESH | 31
+ | WEST BENGAL | 32
+ | CHHATTISGARH | 33
+ | UTTARAKHAND | 34
+ | JHARKHAND | 35
+ | TELANGANA | 36
+ | LADAKH | 37
+ | Annexure 6 
+ | Particulars | Code
+ | In case of lower deduction/no deduction on account of certificate under section 197 Applicable for secions LBB, LBC, 195, 94N, BA1, BA2, BA3, 4NF, 96D, 6DA, 2AA, LC1, LC2, LC3, 4BB, 94B, 9BA, 4NC, 9FT, 4BP, 4AP, LCC,  194LBA(a), 194LBA(b), 194LBA(c) | A
+ | In case of no deduction on account of declaration under section 197A | B
+ | In case of deduction of tax at higher rate due to non-availability of PAN ‘C’ remark is allowed only if deductee PAN quoted is structurally invalid. (i.e. "PANAPPLIED", "PANINVALID" or "PANNOTAVBL"). If the section code in the deductee details is 194LC then "C" remark is not applicable i.e., deduction of tax at higher rate is not applicable due to non-availability of deductee PAN. - This remark is applicable to section code 194T for statements pertains to FY 2025-26 Q1 onwards | C
+ | For software acquired under section 195 (Notification 21/2012). Applicable from FY 2012-13 onwards. | S
+ | In case of no deduction on account of payment made to a person referred to in clause (iii) or clause (iv) of the provision to section 194N or on account of notification issued under clause (v) of the provision to section 194N”   This is applicable for section code 194NC, 194NFT from  FY 23-24 and Q1 onwards | N
+ | In case of no deduction is as per the provisions of sub-section (2A) of section 194LBA | O
+ | In case of no deduction or lower deduction is on account of notification issued under second provison to section 194N This is applicable for section code 194NFT from  FY 23-24 and Q1 onwards | M
+ | In case of No deduction is in view of clause (a) or clause (b) of sub-section (1D) of section 197A | G
+ | In case of no deduction is in view of sub-section (2) of section 196D in respect of income of the nature of capital gains on transfer of securities referred to in section 115AD paid or payable to a Foreign Institutional Investor For Section 196D 2021-22 onwards For Section 196D(1A) 2020-21 Q3 onwards | I
+ | In case of  no deduction is in view of proviso to sub-section (1A) of section 196D in respect of an income paid to a specified fund which is exempt under clause (4D) of section 10. | H
+ | If deduction is at higher rate in view of section 206AB for non-filing of return of income by the non-resident having a permanent establishment in India (Applicable to to all section codes except 192A, 194LBC, 194N and 194NF from FY 2021-22 and Q2 onwards) - This remark will not be applicable for statements pertaining to FY 2025-26 Q1 onwards  | J
+ | Transaction where tax not been deducted as amount paid/credited to the vendor/party has not exceeded the threshold limit (as per the provisions of income tax act). (Applicable for sections  194B-P and 194BA-P from FY 23-24 and Q1 onwards ) -This remark is applicable to section code 194T for statements pertains to FY 2025-26 Q1 onwards - This remark will not be applicable to Section code 194B and 194BB from FY 2025-26 Q1 onwards | Y
+ | If lower deduction or no deduction is in view of notification issued under sub-section (1F) of section 197A. This is applicable for section code 195, Nature of Remittance is ‘Interest Payment’ (i.e. ‘27’) and statement pertains to FY 2024-25 and Q1 onwards  | P
+ | Annexure 7 - Minor head code
+ | Particulars | Code
+ | TDS payable by taxpayer | 200
+ | TDS regular assessment (Raised by I. T, Dept.) | 400
+ | Advance Tax ( Applicable if value under field no. 33 of DD details are ‘4BP’ & '4AP' ) | 100
+ | Annexure 8 - Nature of Remittances
+ | Particulars | Code | Financial Year Onwards
+ | DIVIDEND | 16
+ | FEES FOR TECHNICAL SERVICES/ FEES FOR INCLUDED SERVICES  | 21
+ | INTEREST PAYMENT | 27
+ | INVESTMENT INCOME  | 28
+ | LONG TERM CAPITAL GAINS (Others) | 31 | 2013-14 onwards
+ | Long Term Capital Gain u/s 115E in case of Non Resident Indian Citizen | 66 | 2013-14 onwards
+ |  Long Term Capital Gain u/s 112(1)(c)(iii) | 67 | 2013-14 onwards
+ |  Long Term Capital Gain u/s 112 | 68 | 2013-14 onwards
+ | Long Term Capital Gain u/s 112A  | 69 | 2013-14 onwards
+ | ROYALTY | 49
+ | SHORT TERM CAPITAL GAINS | 52 | 2019-20 onwards
+ | SHORT TERM CAPITAL GAINS U/S 111A | 70 | 2019-20 onwards
+ | OTHER INCOME / OTHER (NOT IN THE NATURE OF INCOME) | 99
+ | Long-Term Capital Gains arising from Transfer of units referred to in section 115AB | 71 | 2024-25 onwards
+ | Long-Term Capital Gains arising from Transfer of such bond or Global Depository Receipts referred to in section 115AC | 72 | 2024-25 onwards
+ | Annexure 9 - Country name
+ | Particulars | Country code
+ | AFGHANISTAN | 01
+ | AKROTIRI | 02
+ | ALBANIA | 03
+ | ALGERIA | 04
+ | AMERICAN SAMOA | 05
+ | ANDORRA | 06
+ | ANGOLA | 07
+ | ANGUILLA | 08
+ | ANTARCTICA | 09
+ | ANTIGUA AND BARBUDA | 10
+ | ARGENTINA | 11
+ | ARMENIA | 12
+ | ARUBA | 13
+ | ASHMORE AND CARTIER ISLANDS | 14
+ | AUSTRALIA | 15
+ | AUSTRIA | 16
+ | AZERBAIJAN | 17
+ | BAHRAIN | 18
+ | BAILIWICK OF GUERNSEY | 19
+ | BAILIWICK OF JERSEY | 20
+ | BAKER ISLAND | 21
+ | BANGLADESH | 22
+ | BARBADOS | 23
+ | BELARUS | 24
+ | BELGIUM | 25
+ | BELIZE | 26
+ | BENIN PORTO | 27
+ | BERMUDA | 28
+ | BHUTAN | 29
+ | BOLIVIA | 30
+ | BOSNIAAND HERZEGOVINA | 31
+ | BOTSWANA | 32
+ | BOUVET ISLAND | 33
+ | BRAZIL | 34
+ | BRITISH INDIAN OCEAN TERRITORY | 35
+ | BRUNEI | 36
+ | BULGARIA | 37
+ | BURKINA FASO | 38
+ | BURUNDI | 39
+ | CAMBODIA | 40
+ | CAMEROON | 41
+ | CANADA | 42
+ | CAPE VERDE | 43
+ | CAYMAN ISLANDS | 44
+ | CENTRAL AFRICAN REPUBLIC | 45
+ | CHAD | 46
+ | CHILE | 47
+ | CHINA | 48
+ | CHRISTMAS ISLAND | 49
+ | CLIPPERTON ISLAND | 50
+ | COCOS (KEELING) ISLANDS | 51
+ | COLOMBIA | 52
+ | COMMONWEALTH OF PUERTO RICO | 53
+ | COMMONWEALTH OF THE NORTHERN MARIANA ISLANDS | 54
+ | COMOROS | 55
+ | CONGO,DEMOCRATIC REPUBLIC OF THE | 56
+ | CONGO,REPUBLIC OF THE | 57
+ | COOK ISLANDS | 58
+ | CORAL SEA ISLANDS | 59
+ | CORAL SEA ISLANDS TERRITORY | 60
+ | COSTA RICA | 61
+ | COTE D'IVOIRE | 62
+ | CROATIA | 63
+ | CUBA | 64
+ | CYPRUS | 65
+ | CZECH REPUBLIC | 66
+ | DENMARK | 67
+ | DEPARTMENTAL COLLECTIVITY OF MAYOTTE | 68
+ | DHEKELIA | 69
+ | DJIBOUTI | 70
+ | DOMINICA | 71
+ | DOMINICAN REPUBLIC | 72
+ | EAST TIMOR (TIMORLASTE) | 73
+ | ECUADOR | 74
+ | EGYPT | 75
+ | ELSALVADOR | 76
+ | EQUATORIAL GUINEA | 77
+ | ERITREA | 78
+ | ESTONIA | 79
+ | ETHIOPIA | 80
+ | FALKLAND ISLANDS (ISLAS MALVINAS) | 81
+ | FAROE ISLANDS | 82
+ | FIJI | 83
+ | FINLAND | 84
+ | FRANCE | 85
+ | FRENCH GUIANA | 86
+ | FRENCH POLYNESIA | 87
+ | FRENCH SOUTHERN ISLANDS | 88
+ | GABON | 89
+ | GEORGIA | 90
+ | GERMANY | 91
+ | GEURNSEY | 92
+ | GHANA | 93
+ | GIBRALTAR | 94
+ | GREECE | 95
+ | GREENLAND | 96
+ | GRENADA | 97
+ | GUADELOUPE | 98
+ | GUAM | 100
+ | GUATEMALA | 101
+ | GUERNSEY | 102
+ | GUINEA | 103
+ | GUINEABISSAU | 104
+ | GUYANA | 105
+ | HAITI | 106
+ | HEARD ISLAND AND MCDONALD ISLANDS | 107
+ | HONDURAS | 108
+ | HONG KONG | 109
+ | HOWLAND ISLAND | 110
+ | HUNGARY | 111
+ | ICELAND | 112
+ | INDIA | 113
+ | INDONESIA | 114
+ | IRAN | 115
+ | IRAQ | 116
+ | IRELAND | 117
+ | ISLE OF MAN | 118
+ | ISRAEL | 119
+ | ITALY | 120
+ | JAMAICA | 121
+ | JAN MAYEN | 122
+ | JAPAN | 123
+ | JARVIS ISLAND | 124
+ | JERSEY | 125
+ | JOHNSTON ATOLL | 126
+ | JORDAN | 127
+ | KAZAKHSTAN | 128
+ | KENYA | 129
+ | KINGMAN REEF | 130
+ | KIRIBATI | 131
+ | KOREA, NORTH | 132
+ | KOREA, SOUTH | 133
+ | KOSOVO | 134
+ | KUWAIT | 135
+ | KYRGYZSTAN | 136
+ | LAOS | 137
+ | LATVIA | 138
+ | LEBANON | 139
+ | LESOTHO | 140
+ | LIBERIA | 141
+ | LIBYA | 142
+ | LIECHTENSTEIN | 143
+ | LITHUANIA | 144
+ | LUXEMBOURG | 145
+ | MACAU | 146
+ | MACEDONIA | 147
+ | MADAGASCAR | 148
+ | MALAWI | 149
+ | MALAYSIA | 150
+ | MALAYSIA (LABUAN) | 151
+ | MALDIVES | 152
+ | MALI | 153
+ | MALTA | 154
+ | MARSHALLISLANDS | 155
+ | MARTINIQUE | 156
+ | MAURITANIA | 157
+ | MAURITIUS | 158
+ | MAYOTTE | 159
+ | UNITED MEXICAN STATES | 160
+ | MICRONESIA, FEDERATED STATES OF | 161
+ | MIDWAY ISLANDS | 162
+ | MOLDOVA | 163
+ | MONACO | 164
+ | MONGOLIA | 165
+ | MONTENEGRO | 166
+ | MONTSERRAT | 167
+ | MOROCCO | 168
+ | MOZAMBIQUE | 169
+ | MYANMAR (BURMA) | 170
+ | NAMIBIA | 171
+ | NAURU | 172
+ | NAVASSA ISLAND | 173
+ | NEPAL | 174
+ | NETHERLANDS | 175
+ | NETHERLANDS ANTILLES | 176
+ | NEW CALEDONIA | 177
+ | NEWZEALAND | 178
+ | NICARAGUA | 179
+ | NIGER | 180
+ | NIGERIA | 181
+ | NIUE | 182
+ | NORFOLK ISLAND | 183
+ | NORTHERN MARIANA ISLANDS | 184
+ | NORWAY | 185
+ | OMAN | 186
+ | PAKISTAN | 187
+ | PALAU | 188
+ | PALMYRA ATOLL | 189
+ | PANAMA | 190
+ | PAPUA NEW GUINEA | 191
+ | PARACEL ISLANDS | 192
+ | PARAGUAY | 193
+ | PERU | 194
+ | PHILIPPINES | 195
+ | PITCAIRN ISLANDS | 196
+ | PITCAIRN, HENDERSON, DUCIE, AND OENO ISLANDS | 197
+ | POLAND | 198
+ | PORTUGAL | 199
+ | PUERTO RICO | 200
+ | QATAR | 201
+ | REUNION | 202
+ | ROMANIA | 203
+ | RUSSIA | 204
+ | RWANDA | 205
+ | SAINT BARTHELEMY | 206
+ | SAINT HELENA | 207
+ | SAINT KITTS AND NEVIS | 208
+ | SAINT LUCIA | 209
+ | SAINT MARTIN | 210
+ | SAINT PIERRE AND MIQUELON | 211
+ | SAINT VINCENT AND THE GRENADINES | 212
+ | SAMOA | 213
+ | SANMARINO | 214
+ | SAO TOME AND PRINCIPE | 215
+ | SAUDI ARABIA | 216
+ | SENEGAL | 217
+ | SERBIA | 218
+ | SEYCHELLES | 219
+ | SIERRA LEONE | 220
+ | SINGAPORE | 221
+ | SLOVAKIA | 222
+ | SLOVENIA | 223
+ | SOLOMON ISLANDS | 224
+ | SOMALIA | 225
+ | SOUTH AFRICA | 226
+ | SOUTH GEORGIA AND SOUTH SANDWICH ISLANDS | 227
+ | SPRATLY ISLANDS | 228
+ | SPAIN | 229
+ | SRI LANKA | 230
+ | ST. VINCENT & GRENADINES | 231
+ | SUDAN | 232
+ | SURINAME | 233
+ | SVALBARD | 234
+ | SWAZILAND | 235
+ | SWEDEN | 236
+ | SWITZERLAND | 237
+ | SYRIA | 238
+ | TAIWAN | 239
+ | TAJIKISTAN | 240
+ | TANZANIA | 241
+ | TERRITORIAL COLLECTIVITY OF ST. PIERRE & MIQUELON | 242
+ | TERRITORY OF AMERICAN SAMOA | 243
+ | TERRITORY OF ASHMORE AND CARTIER ISLANDS | 244
+ | TERRITORY OF CHRISTMAS ISLAND | 245
+ | TERRITORY OF COCOS (KEELING) ISLANDS | 246
+ | TERRITORY OF GUAM | 247
+ | TERRITORY OF HEARD ISLAND & MCDONALD ISLANDS | 248
+ | TERRITORY OF NORFOLK ISLAND | 249
+ | THAILAND | 250
+ | THE BAHAMAS | 251
+ | THE GAMBIA | 252
+ | TOGO | 253
+ | TOKELAU | 254
+ | TONGA | 255
+ | TRINIDAD AND TOBAGO | 256
+ | TUNISIA | 257
+ | TURKEY | 258
+ | TURKMENISTAN | 259
+ | TURKS AND CAICOS ISLANDS | 260
+ | TUVALU | 261
+ | UGANDA | 262
+ | UKRAINE | 263
+ | UNITED ARAB EMIRATES | 264
+ | UNITED KINGDOM | 265
+ | UNITED STATES VIRGIN ISLANDS | 266
+ | UNITED STATES OF AMERICA | 267
+ | URUGUAY | 268
+ | UZBEKISTAN | 269
+ | VANUATU | 270
+ | VATICAN CITY (HOLYSEE) | 271
+ | VENEZUELA | 272
+ | VIETNAM | 273
+ | VIRGIN ISLANDS, BRITISH | 274
+ | VIRGIN ISLANDS, U.S. | 275
+ | WAKE ISLAND | 276
+ | WALLIS AND FUTUNA | 277
+ | WESTERN SAHARA | 278
+ | YEMEN | 279
+ | ZAMBIA | 280
+ | ZIMBABWE | 281
+ | COMBODIA | 282
+ | CONGO | 283
+ | IVORY COAST | 284
+ | WEST INDIES | 285
+ | BRITISH VIRGIN ISLANDS | 286
+ | Annexure 10 - Applicability of TDS
+ | Particulars | Code
+ | If TDS rate is as per Income Tax Act | A
+ | If TDS rate is as per DTAA | B
+ | Annexure 11 - List of deductee codes 
+ | Particulars | Validation (4th character of PAN is) | Code
+ | Company, other than domestic company  | C | 01
+ | Individual  | P | 02
+ | Hindu Undivided Family  | H | 03
+ | Association of Persons (AOP) except in case of AOP consisting of only companies as its members  | A | 04
+ | Association of Persons (AOP) consisting of only companies as its members  | A | 05
+ | Co-operative Society | C, H, A, F, B & J | 06
+ | Firm | F | 07
+ | Body of individuals | B | 08
+ | Artificial juridical person referred to in sub-clause (vii) of clause (31) of  section 2 of the Income-tax Act 1961 | J | 09
+ | Others | G, T & L | 10
+ | INVALID PAN ( "PANAPPLIED", "PANINVALID" or "PANNOTAVBL" ) | Not Applicable  | 01, 02, 03, 04, 05, 06, 07, 08, 09, 10
