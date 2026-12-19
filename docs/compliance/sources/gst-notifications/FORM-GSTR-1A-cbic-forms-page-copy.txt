@@ -1,0 +1,417 @@
+FORM GSTR-1A (amendment of outward supplies of goods or services for the current tax period) as CBIC's tax information site serves it on its Forms page, downloaded by the owner on 19-12-2026, with its instructions. The form was inserted by Notification 12/2024-Central Tax (held). The site refuses this container. Text extracted with pdftotext -layout.
+
+                                                                                                                                                                  “FORM GSTR-1A [See proviso to rule 59(1)]
+
+
+Amendment of outward supplies of goods or services for current tax period
+ [Financial
+ Year]
+
+ [Tax
+ Period]
+
+
+ 1.                    GSTIN
+ 2.                    Legal name of the
+        (a)
+                       registered person
+        (b)            Trade name, if any
+ 3.     (a)            ARN                                      <Auto>
+        (b)            Date of ARN                              <Auto>
+
+
+4. Taxable outward supplies made to registered persons (including UIN-holders) other than supplies covered by Table 6
+                                                                                                                                                                                                                                                                    (Amount in Rs. for all Tables)
+
+ GSTIN/ Invoice details Rate Taxable Amount                                                                                                        Place
+ UIN                         value                                                     of
+        No. Date Valu                Integrat Central State                     Supply                                                  Cess
+                     e               ed Tax Tax       / UT
+                                                                                (Name
+                                                      Tax                            of
+                                                                                State/UT)
+ 1       2     3      4       5     6         7         8         9      10     11
+ 4A. Supplies other than those [attracting reverse charge (including supplies made through
+ e-commerce operator attracting TCS)]
+
+
+ 4B. Supplies attracting tax on reverse charge basis
+
+
+
+
+5. Taxable outward inter-State supplies to un-registered persons where the invoice value is more than Rs 1 lakh
+ Place         Invoice details             Rate     Taxable   Amount
+ of                                                 Value
+               No.       Date     Valu                        Integra     Cess
+ Supply                                                       ted Tax
+                                  e
+ (State/UT)
+ 1             2         3        4        5             6    7           8
+ 5. Outward supplies (including supplies made through e-commerce operator, rate wise)
+
+
+
+
+6. Zero rated supplies and Deemed Exports
+ GS            Invoice                         Shippi               Integrated                        Central Tax               State / UT                  C
+ TIN           details                         ng                   Tax                                                         Tax                         e
+ of                                            bill/                                                                                                        s
+ reci                                          Bill of                                                                                                      s
+ pien                                          export
+ t             N           D       V           N D                  R         T          A            R      T        A         R        T         A
+               o           a       a           o     a              at        a          m            at     a        m         at       a         m
+               .           t       l           .     t              e         x          t            e      x        t         e        x         t
+                           e       u                 e                        a                              a                           a
+                                   e                                          bl                             bl                          bl
+                                                                              e                              e                           e
+                                                                              v                              v                           v
+                                                                              al                             al                          al
+                                                                              u                              u                           u
+                                                                              e                              e                           e
+ 1             2           3       4           5           6        7         8          9            1      1        1         1        1         1        1
+                                                                                                      0      1        2         3        4         5        6
+ 6A. Exports
+
+
+ 6B. Supplies made to SEZ unit or SEZ
+ Developer
+
+ 6C. Deemed exports
+
+
+
+7. Taxable supplies (Net of debit notes and credit notes) to unregistered persons other than the supplies covered in Table 5
+  Rate                     Total Taxable                        Amount
+  of                       value
+  tax                                                           Integrated                       Central                  State Tax/UT                     Ce
+                                                                                                                          Tax                              ss
+  1            2                 3                4              5                6
+  7A. Intra-State supplies
+  Consolidated rate wise outward supplies [including supplies made through e-commerce
+  operator attracting
+  TCS]
+
+  7B. Inter-State Supplies where invoice value is upto Rs 1 Lakh [Rate wise]–
+  Consolidated rate wise outward supplies [including supplies made through e-commerce
+  operator attracting TCS]
+  Place of Supply (Name of
+  State)
+
+
+
+
+8. Nil rated, exempted and non-GST outward supplies
+ Description                                                                 Nil Rated                Exempted                                Non-GST
+                                                                             Supplies                 (Other than Nil                         supplies
+                                                                                                      rated/nonGST supply)
+  1                                                                          2                        3                                       4
+ 8A. Inter-State supplies to registered
+ persons
+ 8B. Intra- State supplies to registered
+ persons
+ 8C. Inter-State supplies to
+ unregistered persons
+ 8D.       Intra-State         supplies
+ to            unregistered persons
+
+
+
+9. Amendments to taxable outward supply details furnished in FORM- GSTR-1 for the current tax periods in Table 4, 5 and 6 [including debit and credit notes issued during current
+period and amendments thereof]
+ Details                    Revised details of document                                  R Taxa Amount                                                     Plac
+        of                  or details of original Debit                                 at ble                                                            e of
+ original                   or Credit Notes                                              e Value                                                           supp
+ document                                                                                                                                                  ly
+ G Do Do                    GS Docume Shipping Va                                                                     Cent           Stat         Cess
+ ST c. c.                   TI nt     bill     lue                                                          Inte      ral           e
+ IN No Da                   N No Da No Da                                                                   grat      Tax
+      .    te                      te .    te                                                               ed                   / UT
+                                                                                                            Tax                   Tax
+  1 2 3      4     5    6    7    8 9 10 11             12                                                            13        14                15       16
+  9A. Amendment of invoice/Shipping bill details furnished
+
+
+
+  9B. Debit Notes/Credit Notes [original]
+
+
+  9C. Debit Notes/Credit Notes [Amended]
+
+
+
+10. Amendments to taxable outward supplies to unregistered persons furnished in FORM GSTR-1 for current tax periods in Table 7
+  Rate of tax                          Total                           Amount
+                                       Taxable                          Integrated                    Central Tax
+                                                                                                      State/UT     Cess
+                                       value                            Tax                           Tax
+                                                                                                      UT Tax
+  1                   2                                                  3              4             5             6
+  Tax period for which the                                               current tax period should be auto populated here)
+  details are being revised
+ 10A. Intra-State Supplies[including supplies made through e-commerce operator attracting
+ TCS] [Rate wise]
+
+  10B. Inter-State Supplies[including supplies made through e-commerce operator
+  attracting TCS] [Rate wise]
+  Place of Supply (Name of
+  State)
+
+
+
+
+11. Consolidated Statement of Advances Received/Advance adjusted in the current tax period/ Amendments of information furnished in current tax period [(Net of refund vouchers, if
+   any)]
+ Rate        Gross                  Place     Amount
+           Advance                  of
+            Received/adjusted       supply Integr Centr State/U Cess
+                                    (Name ated      al  T Tax
+                                              Tax   Tax UT
+                                     of                  Tax
+                                     State
+                                     /UT)
+  1      2                           3         4     5   6       7
+  I Information for the current tax period
+  11A. Advance amount received in the tax period for which invoice has not been issued (tax
+  amount to be added to output tax liability)
+  11A (1). Intra-State supplies(Rate Wise)
+
+  11A (2). Inter-State Supplies(Rate Wise)
+
+  11B. Advance amount received in earlier tax period and adjusted against the supplies being
+  shown in this tax period in Table Nos. 4, 5, 6 and 7
+  11B (1). Intra-State Supplies (Rate Wise)
+
+  11B (2). Inter-State Supplies(Rate Wise)
+
+
+II Amendment of information furnished in Table No. 11[1] in GSTR-1 statement for current
+tax period
+
+[Furnish revised information]
+  Mon                                                              Amendment relating to                                       11A( 11A( 11B( 11B(
+  th                                                                information furnished in S.                                 1)   2)   1)   2)
+                                                                    No.(select)
+
+
+
+
+12. HSN-wise summary of outward supplies
+ Sr.       H           Descriptio                  U           Total             Rat Total                   Amount
+ No.       S           n                           Q           Quantit           e of Taxab
+           N                                       C           y                 Tax le                      Integr           Centra        State/         Cess
+                                                                                       Valu                  ated             l Tax          UT
+                                                                                       e                     Tax                             Tax
+
+ 1         2           3                           4       5                     6           7              8              9                10             11
+
+
+
+
+13. Documents issued during the tax period
+ Sr.           Nature of document                                      Sr. No.                            Total           Cancelled Net issued
+ No.                                                                                                      number
+                                          From To
+ 1             2                          3    4                                                       5                  6                    7
+ 1             Invoices for outward
+               supply
+               Invoices for inward supply
+ 2
+               from unregistered person
+ 3             Revised Invoice
+ 4             Debit Note
+ 5             Credit Note
+ 6             Receipt voucher
+ 7             Payment Voucher
+ 8             Refund voucher
+ 9             Delivery Challan for job
+               work
+ 10            Delivery Challan for
+               supply on
+               approval
+ 11            Delivery Challan in case
+               of liquid gas
+ 12            Delivery Challan in cases
+               other than by way of
+               supply (excluding at S no.
+               9 to 11)
+
+
+
+14. Details of the supplies made through e-commerce operators on which e-commerce operators are liable to collect tax under section 52 of the Act or liable to pay tax u/s 9(5) [Supplier
+to report]
+ Nature of supply                      GSTIN of e- Net                                              Tax amount
+                                       commerce    value of                              Integrated Central State /                           Cess
+                                       operator    supplies                              tax        tax      UT
+                                                                                                             tax
+ 1                     2                                            3                    4          5       6                                 7
+ (a) Supplies on
+ which ecommerce
+ operator is
+ liable to collect tax
+ u/s 52
+ (b) Supplies on
+ which ecommerce
+ operator is
+ liable to pay tax u/s
+ 9(5)
+
+
+14A. Amendment to details of the supplies made through e-commerce operators on which e-commerce operators are liable to collect tax
+under section 52 of the Act or liable to pay tax u/s 9(5) [Supplier to report]
+ Nature of Original details   Revised                                                        Net      Tax amount
+ supply                       details                                                        value of
+           Month GSTIN GSTIN of                                                              supplies
+              /      of e-    ecommerce
+           Quarter commerc operator                                                                             Integra Central State Cess
+                     e                                                                                          ted     tax     /
+                     operator                                                                                   tax              UT
+                                                                                                                                 tax
+ 1            2                                3                   4                         5                  6       7       8     9
+ (a)
+ Supplies
+ on which
+ ecommerce
+ operator is
+ liable    to
+ collect tax
+ u/s 52
+ (b)
+ Supplies
+ on which
+ ecommerce
+ operator is
+ liable to
+ pay tax u/s
+ 9(5)
+
+
+15. Details of the supplies made through e-commerce operators on which e-commerce operator is liable to pay tax u/s 9(5) [e-commerce operator to report]
+                                                                                                 R
+                                                                                                 at                    Tax
+                                                                                                          Valu
+                    GST                                                                          e                     amount                               Pla
+                                                       GSTI                                               e of
+ Type of Type of IN                                          Docu Docu                                                                                      ce
+                                                       N of                                               supp Integra Ce St                           C
+   suppli           of                                       ment ment                                                                                      of
+   er     recipient                                    recip no.  date                                    lies ted     ntra at                         e
+                    supp                                                                                                                                    sup
+                                                       ient                                               mad tax      l    e/                         s    ply
+                    lier
+                                                                                                          e            tax UT                          s
+                                                                                                                            tax
+ 1                 2                   3               4           5             6               7        8    9       10 11                           1    13
+                                                                                                                                                       2
+ Register Register
+ ed       ed
+          Unregist
+          ered
+ Unregist Register
+ ered     ed
+          Unregist
+          ered
+
+
+15A (I). Amendment to details of the supplies made through e-commerce operators on which e-commerce operator is liable to pay tax u/s
+9(5) [e-commerce operator to report, for registered recipients]
+ Type of           Original details                            Revised details                                  Va                  Tax                     Pl
+ supplier          GS GS Do Do                                 GS GS Do Do                             R        lue                 amount                  ac
+                   TI TI c. c.                                 TI TI c. c.                             a        of                                          e
+                   N    N no. Da                               N N no. Da                              t        su                                          of
+                   of of            te                         of of           te                      e        ppl                                         su
+                   sup  rec                                    su   rec                                         ies                                         pp
+                   plie ipi                                    ppl ipi                                          ma                                          ly
+                   r    ent                                    ier ent                                          de
+                                                                                                                      Integ Ce              S      C
+                                                                                                                      rated ntr             ta     e
+                                                                                                                      tax   al              te     ss
+                                                                                                                            tax             /
+                                                                                                                                             U
+                                                                                                                                             T
+                                                                                                                                             ta
+                                                                                                                                             x
+ 1                 2           3           4           5       6         7           8       9         1        11    12            1       1      1        1
+                                                                                                       0                            3       4      5        6
+ Registere
+ d
+ Unregist
+ ered
+
+ 15A (II). Amendment to details of the supplies made through e-commerce operators on which ecommerce operator is liable to pay tax u/s 9(5) [e-commerce operator to report, for unregistered recipients]
+ Type      of Original      Revise Rat        Value             Tax            Place
+ supplier     details       d          e      of                amount         of
+                            details           supplie                          suppl
+              GSTI Tax      GSTIN             s                                y
+              N of perio of                   made
+                      d                               Integrate Centr Stat Ce
+              suppli        supplie                   d tax     al     e / ss
+              er            r                                   tax     UT
+                                                                      tax
+ 1            2       3     4          5      6       7         8      9   10 11
+ Registered
+ Unregistered
+
+
+
+Instructions for filing of GSTR-1A:
+
+      1.    It is an additional facility provided to add any particulars of current tax period missed out in reporting in FORM GSTR-1 of current tax period or amend any particulars already declared FORM GSTR-1 of current tax period (including those declared in IFF, for the first and second
+           months of a quarter, if any,for quarterly taxpayers)The form is an optional form without levy of late fees.
+      2.    The FORM will be available on the portal after due date of filing of FORM GSTR -1 or the actual date of filing of FORM GSTR -1 ,whichever is later, till filing of corresponding FORM GSTR-3B of the same tax period. Similarly, for quarterly taxpayers, the FORM GSTR-1A shall
+           be opened quarterly after filing of the FORM GSTR-1 (Quarterly) or the due date of filing of FORM GSTR -1 ( Quaterly),whichever is later, till filing of FORM GSTR-3B of the same tax period.
+      3.    The particulars declared in FORM GSTR-1A along with particulars declared in FORM GSTR-1 shall be made available in FORM GSTR-3B. In case of taxpayers opting for filing of quarterly returns the same shall be made available in FORM GSTR-3B (Quarterly) along with
+           particular furnished in FORM GSTR-1 and IFF of Month M1 and M2 (if filed).
+      4.    Amendment of a document which is related to change of Recipient‘s GSTIN shall not be allowed in GSTR-1A.
+      5.    In addition to the GSTR-2B already generated, GSTR-2B shall also consist of all the supplies declared by the respective suppliers in GSTR-1A. However, supplies declared or amended in FORM GSTR-1A shall be made available in the next open FORM GSTR-2B. For example,
+
+           (i)     a supplier issues two invoices INV1 and INV2 in the month of January 2023. Then he furnished the details of the invoice INV1 on 8th Feb 2023 in FORM GSTR-1. However, he misses one invoice INV2 and furnishes the details of the same in FORM GSTR-1A on 15th Feb
+           2023. In this case, INV1 will go to the FORM GSTR-2B of the recipient for the month of January made available on 14th Feb 2023. Further, INV2 will be made available in FORM GSTR-2B of the recipient for the month of February made available on 14th March 2023.
+
+           (ii)   a supplier issues two invoices INV3 and INV4 in the month of January 2023. Then he furnished the details of the invoice INV3 on 15th Feb 2023 in FORM GSTR-1. However, he declared INV 4 in FORM GSTR-1A on 16th Feb 2023. In this case, both INV3 and INV4 will be
+           made available in FORM GSTR-2B of the recipient for the month of February made available on 14th March 2023.
+
+    6. Instructions for specific tables:-
+Table No.                       Instructions
+4A, 4B, 5, 6, 9B (for           Taxpayers may declare additional details of invoices /
+registered recipients)             documents for the current tax period other than those
+                                   already declared in FORM GSTR-1.
+7                               • Taxpayers may declare additional details of invoices/
+                                   documents for the current tax period other than those
+                                   already declared in FORM GSTR-1.
+                                • In case a POS with any combination of rate has
+                                   already been declared in FORM GSTR-1, then a new
+                                   rate cannot be added through Table 7 and the taxpayer
+                                   will have to use amendment facility in Table 10 for the
+                                   same.
+8,                              Taxpayers may declare additional details of Nil rated,
+                                   Exempted and Non-GST supplies for the current tax
+                                   period other than those already declared in FORM
+                                   GSTR-1.
+9A and 9C                           Amendment of values reported in table 4A, 4B, 5,
+                                        6A, 6B 6C and 9B in IFF, for the first and second
+                                        months of a quarter, if any, and FORM GSTR-1
+                                        of the current tax period.
+12                                  HSN details as per additional/amendments details
+                                        reported in FORM GSTR 1A shall be declared
+                                        here. In case of any downward amendment, entry
+                                        can be made with the minus sign for the
+                                        differential part.
+11A(1) & 11A(2), 11B(1) & • Taxpayers may declare details of advances received or
+11B(2)                             adjusted for the current tax period other than those
+                                   already declared in FORM GSTR-1.
+                                • In case a POS with any combination of rate has
+                                   already been declared in FORM GSTR-1, then a new
+                                   rate cannot be added through these tables and the
+                                   taxpayer will have to use amendment Table 11(II) as
+                                   the case may be.
+14                              Taxpayers may declare additional details of supplies
+                                   made through e-commerce operator for the current tax
+                                   period
+15                               ECO Taxpayers may declare additional details of
+                                   supplies for unregistered recipients (rate wise) for the
+                                   current tax period other than those already declared in
+                                   FORM GSTR-1.
+10, 11(II), 14A, 15A(I),         Taxpayers may amend details already declared in
+15A(II)                            FORM GSTR1 of the current period.‖.
+

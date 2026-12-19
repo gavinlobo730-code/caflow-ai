@@ -49,3 +49,5 @@ ac0edf1a831cb046cb7c36cd5f88158bc97721dbc91bf317bea38a1714687dbc     242496  06-
 d8db7332c2afff83ffbf7e79362d59996e2a6cd2e98f9804815640ea1da95bcd      73125  11-2017-central-tax.txt  (from download_23.pdf, CBIC tax information site)
 d8558679c9de28ef872802653cdce5ddbe78dd8e3ea0ebdf8981f86d541b3ab7     240079  30-2021-central-tax.txt  (from notfctn-30-central-tax-english-2021.pdf, CBIC tax information site)
 e0dd8707ee2e99a041dc5ccda6648ba1dc8c8744e1c9828aba43b9c2435a4a2a     495208  FORM-GSTR-9C-cbic-forms-page-copy.txt  (from FORM_GSTR-9C.pdf, CBIC tax information site)
+ff1419938896d5f3a3ffe20bfc3e657d8eb92778aaf5220d270267ca5b5402f3     346504  FORM-GSTR-1-cbic-forms-page-copy.txt  (from FORM_GSTR-1.pdf, CBIC tax information site)
+e2e6c63f0edad7e1f990654c1b9a1c38e318432dba99b20b0f3670d554f3e759      81304  FORM-GSTR-1A-cbic-forms-page-copy.txt  (from FORM_GSTR-1A.pdf, CBIC tax information site)
