@@ -76,3 +76,4 @@ cda0baf40a88e0097782163f9aa76a8a843a0192213a71143511424b2f9c0ca2     120493  06-
 7d9b9fd8a583370a6b64da206197ea2d4964a9385d32ea0b3e1f476e6aa255e4     192009  07-2017-compensation-cess-rate.txt  (from download_34.pdf, CBIC tax information site)
 d463907041a5c4d4d0759e93bdd6cafab3c2ea0c99648480273969e320d512c0     120202  03-2023-compensation-cess-rate.txt  (from Cess03-2023-Eng.pdf, CBIC tax information site)
 2a99a25f01aeeeecd3cf2a95ce63ade296378fad89c2a390c1865ebe00a802d5     131578  02-2023-compensation-cess-rate.txt  (from Cess02_2023_eng.pdf, CBIC tax information site)
+fd62df6728f1806adbb61bb8a47832beb7abf7a7ff5057f81482e61b98389046     802489  finance-act-2022-gazette.txt  (from The_Finance_Act__2022_2.pdf, CBIC tax information site)
