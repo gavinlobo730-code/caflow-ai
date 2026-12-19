@@ -1743,14 +1743,12 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
     <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
+          {/* The year's own names, from the server (POST-A-629): Form 24Q Annexure II and Form 16 up to FY 2025-26, Form 138
+              and Form 130 from tax year 2026-27. Until the answer comes, the panel names the detail without a form. */}
           <p className="text-xs font-semibold text-ps-ink">
-            Form 24Q Annexure II — annual salary detail
+            {data?.heading ?? "Annual salary detail"}
           </p>
-          <p className="text-3xs text-ps-hint mt-1 max-w-[60ch]">
-            Filed with Q4. TRACES builds each employee&apos;s Form 16 Part B from it —
-            nothing here issues a certificate, and Part B is downloaded from TRACES
-            (CBDT Notification 09/2019).
-          </p>
+          {data?.note && <p className="text-3xs text-ps-hint mt-1 max-w-[60ch]">{data.note}</p>}
         </div>
         <div className="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:shrink">
           <YearPicker value={fy} onChange={setFy} anchorMonth={month} size="sm" className="w-auto" />

@@ -131,7 +131,7 @@ def test_a_firm_or_llp_has_no_cushion_at_any_income(assessee):
                         claimed_specified_deduction=True, fy=FY)
     assert small.applies is True
     assert small.minimum_tax_paise > 0
-    assert any("no §115JEE threshold" in x for x in small.reasons)
+    assert any("no threshold under §115JEE(2)" in x for x in small.reasons)
 
 
 # ── The higher applies, and the excess is a credit ───────────────────────────

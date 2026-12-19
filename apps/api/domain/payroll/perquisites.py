@@ -302,3 +302,30 @@ def value_gifts(*, total_gifts_paise: int) -> Perquisite:
         rule="Rule 3(7)(iv)",
         note="₹5,000 of the year's aggregate is exempt; only the excess is "
              "chargeable.")
+
+
+# ── The statement of perquisites the employee is given (POST-A-629) ─────────────────────────────────────────────────────
+#
+# READ in the stored texts: rule 26A(2) of the Income-tax Rules 1962 ("a statement giving correct and complete particulars of
+# perquisites or profits in lieu of salary and the value thereof in,— (a) relevant columns provided in Form No. 16, if the amount
+# of salary paid or payable to the employee is not more than one lakh and fifty thousand rupees; or (b) Form No. 12BA, if ... more
+# than one lakh and fifty thousand rupees", salary as rule 3 defines it) and rule 204(2) of the Income-tax Rules 2026, the same
+# rule in Form No. 130 and Form No. 123 (salary as rule 15 defines it). The rule's "salary" is its own defined term and not
+# payroll's gross, so the sentence names both forms with the condition and chooses neither.
+STATEMENT_SALARY_LIMIT_PAISE = 1_50_000_00
+
+
+def statement_note(fy: str) -> str:
+    """Where a year's recorded perquisites reach, and which statement of them the employee is given, by the Act of the year."""
+    from domain.tds import vocabulary
+    certificate = vocabulary.certificate_form("salary_certificate", fy_label=fy)
+    statement = vocabulary.statement_form("salary", fy_label=fy)
+    limit = rupee_whole_text(STATEMENT_SALARY_LIMIT_PAISE)
+    if vocabulary.act_for_fy(fy) == "1961":
+        return (f"These reach the employee's Form {certificate} through {statement} Annexure II. Rule 26A(2) has the employer "
+                f"give the employee the particulars of perquisites in the columns of Form {certificate} where the year's salary "
+                f"(as rule 3 defines it) is not more than {limit}, and in Form No. 12BA where it is more.")
+    return (f"These reach the employee's Form {certificate} through the year's salary statement, Form {statement}. Rule 204(2) "
+            f"of the Income-tax Rules 2026 has the employer give the employee the particulars of perquisites in the columns of "
+            f"Form {certificate} where the year's salary (as rule 15 defines it) is not more than {limit}, and in Form No. 123 "
+            "where it is more.")

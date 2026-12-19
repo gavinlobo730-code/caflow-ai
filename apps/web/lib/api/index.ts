@@ -1914,6 +1914,8 @@ export type PerquisiteResult = {
   fy?: string;
   items?: { label: string; value_paise: number; rule: string; note?: string }[];
   total_paise?: number;
+  /** Where the year's perquisites reach and which statement of them the employee is given, by the year's Act (POST-A-629). */
+  statement_note?: string;
   /** What Rule 3 needs and payroll cannot supply — the SBI rate for a
    *  concessional loan, the actual running expenditure for a wholly private
    *  car. A gap, never a guessed number. */
@@ -1981,6 +1983,9 @@ export type AnnexureIIRow = {
 export type AnnexureIIResponse = {
   client_id: string;
   financial_year: string;
+  /** What the year's salary detail is called and what TRACES makes of it, by the year's Act (POST-A-629). */
+  heading?: string;
+  note?: string;
   rows: AnnexureIIRow[];
   /** Block filing. */
   problems: string[];
