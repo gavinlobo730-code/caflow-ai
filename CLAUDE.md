@@ -1871,42 +1871,32 @@ _Longer design records for this area were moved to `docs/design-record/engineeri
   cannot change; people use `app.jlgsfinance.com`); **`practicesync.pages.dev` is the
   MARKETING site**, a different project built from `apps/marketing`. Both build from
   this repo, so every PR shows two Cloudflare checks and two bot comments.
-- **THE REDIRECT FILE IS A 100-RULE BUDGET THAT FAILS SILENTLY, AND CLOUDFLARE COUNTS IT
-  BY POSITION** (30-09-2026). A static export cannot serve `/clients/<any id>/...` by
-  itself, so `apps/web/public/_redirects` rewrites every such URL to the pre-built
-  `_placeholder` page; `scripts/generate-redirects.js` writes it from the `app/` tree on
-  every build (never hand-edit). Cloudflare Pages allows 2,000 static and **100
-  dynamic** rules, and **once its parser has met the first dynamic rule (one with a
-  `:placeholder` or `*`) every later rule counts as dynamic — a plain literal rule
-  included.** Rules past the cap are dropped with no warning. The generator used to sort
-  its 32 literal shadow-leaf rules in among the dynamic ones, so Cloudflare counted 98 +
-  32 = 130 and silently dropped rules 109-138: `/relationships/*` and all twelve splats,
-  including `/clients/:id/*`. Every reload, bookmark or shared link into
-  `/clients/<id>/<section>/` returned 404 in production while in-app navigation (the
-  client router never asks the server) looked fine, and the old "98 of 100" test stayed
-  green because it counted by SYNTAX. **Literal rules are emitted FIRST now**, and
-  `scripts/generate-redirects.test.ts` measures `cloudflareDynamicCount` (rules from the
-  first dynamic one onward) and asserts the order on a synthetic tree as well as `app/`.
-  **Do not interleave them again, and do not read the budget off a count of lines that
-  contain `:` or `*`.** Budget: 99 dynamic + 40 static, so **one more page under a
-  dynamic prefix costs 2 and lands on 101, past the cap, and one that opens a new splat
-  group costs 3 and lands on 102** — decision D10: no new dynamic route under `/clients/[id]`; a new
-  section there is a QUERY PARAMETER on an existing route. A route with no `:` of its
-  own can still be shadowed by a sibling's placeholder (`/health/critical` vs
-  `/health/:client_id`), which is what `staticLeafShadowRules` is for.
-  **D26 IS BUILT AS PAGES FUNCTIONS, NOT A WORKER** (6-12-2026): `functions/<section>/[[path]].js`
-  pick the `_placeholder` file in code (`lib/edge/sectionPages.ts`, held to every address the
-  redirect file answers by its test) for `/clients/*`, `/health/*` and `/relationships/*` only,
-  and set the security headers themselves, since Cloudflare applies `_headers` to no Function's
-  response. Not a Worker: a Worker custom domain needs Cloudflare DNS and `jlgsfinance.com` is at
-  GoDaddy. `_redirects` stays as the fail-open fallback until the Functions have run live;
-  deleting it then ends D10.
-  **To verify a redirect change live**, request every rule's own URL on
-  `caflow-ai.pages.dev` after the deploy lands (about 4 minutes) — but a splat's test URL
-  must be a REAL page under it (`/clients/x/accounting/`, not `/clients/x/a/b/`), or it
-  404s with the rule working. This sandbox's egress allows only that exact host, so
-  preview-deployment URLs (`<hash>.caflow-ai.pages.dev`) cannot be reached from here:
-  the check happens on production after the merge.
+- **A CLIENT PAGE IS PICKED IN CODE BY THREE PAGES FUNCTIONS, AND THE REDIRECT FILE IS
+  GONE** (D26 built 6-12-2026; the file, its generator and decision D10 retired 19-12-2026,
+  POST-A-652). A static export cannot serve `/clients/<any id>/...` by itself: each page
+  under a dynamic segment is built once, as `_placeholder`. `functions/<section>/[[path]].js`
+  answer `/clients/*`, `/health/*` and `/relationships/*` with that file in code
+  (`lib/edge/sectionPages.ts`, which prefers the shape with the fewest dynamic segments, so
+  `/health/critical` is never a client called "critical"); `lib/edge/serveSectionPage.ts`
+  serves it, sets the security headers itself (Cloudflare applies `_headers` to no
+  Function's response) and names the file in `x-page-file`. There is no cap, so a page
+  under `/clients/[id]` costs nothing; a new SECTION holding a page under a dynamic segment
+  needs a Function of its own, and `scripts/check-live-redirects.test.ts` fails without
+  one. Not a Worker: a Worker custom domain needs Cloudflare DNS and `jlgsfinance.com` is at
+  GoDaddy. Why the file went: Cloudflare kept only its first 100 dynamic rules, counted by
+  POSITION from the first dynamic one, and dropped the rest without a word; on 30-09-2026
+  that 404'd every reload, bookmark or shared link into a client page while in-app
+  navigation (the client router never asks the server) looked fine, and the file sat at 99
+  of 100 for the rest of its life (`docs/operations/post-mortems.md`, row 9). **The risk
+  left**: with no fallback file, an address a Function does not answer (the project fails
+  open, for instance past the free daily allowance) is a 404 on reload, which the live
+  check sees because it requires `x-page-file`. If Cloudflare's "No such module
+  node:stream" publish error appears, add the `nodejs_compat` flag. **To verify live**, run
+  `node apps/web/scripts/check-live-redirects.mjs` once the deploy lands (about 4 minutes):
+  it asks every page of the three sections in its address shapes on `caflow-ai.pages.dev`,
+  and the `Live pages` workflow runs it every six hours. This sandbox's egress allows only
+  that exact host, so preview-deployment URLs (`<hash>.caflow-ai.pages.dev`) cannot be
+  reached from here: the check happens on production after the merge.
 - `render.yaml` must declare every environment variable the backend reads —
   `tests/test_render_manifest_matches_code.py` enforces this in both directions
   (nothing read-but-undeclared, nothing declared-but-unread).

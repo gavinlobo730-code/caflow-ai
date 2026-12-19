@@ -11,14 +11,13 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 /**
  * Cash Book — every Cash ledger in date order, and the one rule cash has.
  *
- * A COMPONENT ON THE BANK BOOK ROUTE, NOT ITS OWN PAGE, and that is a routing
- * constraint rather than a design preference. public/_redirects sits at the
- * Cloudflare Pages cap of 100 dynamic rules; every new /clients/[id]/* page
- * costs 2 more, and rules past the cap are SILENTLY IGNORED —
- * scripts/generate-redirects.js's module doc records that this once took out
- * the whole client workspace. The one remaining static-sibling merge
- * (year-end/xbrl into :engagementId) would mean calling "xbrl" an engagement
- * id, so the cheap lever is spent.
+ * A COMPONENT ON THE BANK BOOK ROUTE, NOT ITS OWN PAGE. That was a routing
+ * constraint when it was built: the redirect file sat at the Cloudflare Pages
+ * cap of 100 dynamic rules, every new /clients/[id]/* page cost 2 more, and
+ * rules past the cap were SILENTLY IGNORED (it once took out the whole client
+ * workspace). The Pages Functions that replaced the file have no cap, and the
+ * file and decision D10 went on 19-12-2026 (POST-A-652); the component stays
+ * where it is because it works there.
  *
  * It also happens to be the better report: "where is my money" is one question,
  * and Tally pairs the Cash Book and Bank Book for exactly that reason.

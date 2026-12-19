@@ -3,11 +3,10 @@
 /**
  * Sales Credit Note editor — client view. Handles BOTH create and edit:
  * cnId === "new" is the create-mode sentinel (merged from the former
- * standalone sales/credit-notes/new/page.tsx — see redirect-rule-count
- * budget note in scripts/generate-redirects.js for why: a separate static
- * "new" route sitting alongside this dynamic [cnId] route needed its own
- * shadow-splat workaround; folding "new" into this SAME route removes that
- * route/rule entirely). Any other cnId value is a real id to edit.
+ * standalone sales/credit-notes/new/page.tsx while the redirect file's
+ * 100-rule budget, decision D10, bound: a separate static "new" route sitting
+ * alongside this dynamic [cnId] route needed its own shadow-splat workaround;
+ * the budget ended on 19-12-2026 with the file, POST-A-652). Any other cnId value is a real id to edit.
  * Mirrors sales/debit-notes/[sdnId]/edit/_page.tsx (same merge, same shape).
  */
 import Link from "next/link";

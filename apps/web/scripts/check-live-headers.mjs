@@ -7,17 +7,17 @@
  *     and a browser is somebody else's: the Cloudflare Pages build command has to run the script (package.json's
  *     `build` and `pages:build` do; a dashboard command that calls `next build` directly does not), Pages has to
  *     accept the file (a line over 2,000 characters is ignored without a word), and Pages has to apply it to the
- *     response (it documents that a redirect takes priority over a header rule and is silent about the `200`
- *     rewrite every /clients/<id>/… page is). Every check in the repository on this file is static. This asks
- *     the site, the same reason check-live-redirects.mjs exists.
+ *     response (it applies none of it to a page a Pages Function answers, which every /clients/<id>/… page is;
+ *     lib/edge/serveSectionPage.ts applies the same rules itself). Every check in the repository on this file is
+ *     static. This asks the site, the same reason check-live-redirects.mjs exists.
  *
  * WHAT IT CHECKS, per site
  *     the six headers the generator writes. A missing one is a FAILURE: `x-content-type-options` alone is not
  *     evidence (Cloudflare sends it by default), so the others are what show the file was applied. The CSP is
  *     reported as enforced, REPORT-ONLY or none; none is a warning and not a failure, because
  *     SECURITY_CSP_MODE=off is the documented way back and must not turn a monitor red for ever.
- *     For the product, also one URL that Pages serves through a rewrite; headers missing THERE is a warning
- *     naming the gap, not a failure, since whether Pages applies them to a rewrite is the open question.
+ *     For the product, also one URL a Pages Function answers with its built `_placeholder` page; headers missing
+ *     THERE is a warning naming the gap, not a failure.
  *
  *     Usage: node scripts/check-live-headers.mjs <product-url> [--marketing]
  *     `--marketing` also checks the marketing site (MARKETING_URL below), a different Cloudflare project with its
@@ -28,7 +28,7 @@
  */
 import { pathToFileURL } from "node:url";
 
-/** The path the product serves through a `_redirects` 200 rewrite to its built `_placeholder` page. */
+/** A path the product answers through a Pages Function with its built `_placeholder` page. */
 export const REWRITTEN_PATH = "/clients/00000000-0000-4000-8000-000000000001/accounting/";
 
 /** The marketing site, which is apps/marketing and its own Cloudflare Pages project. */
@@ -109,7 +109,7 @@ async function main(argv) {
   }
   const targets = [
     { label: "product /login/", url: new URL("/login/", product).href, failing: true },
-    { label: "product, through a rewrite", url: new URL(REWRITTEN_PATH, product).href, failing: false },
+    { label: "product, through a Pages Function", url: new URL(REWRITTEN_PATH, product).href, failing: false },
   ];
   if (marketing) targets.push({ label: "marketing /", url: new URL("/", marketing).href, failing: true });
 

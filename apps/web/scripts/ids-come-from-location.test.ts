@@ -3,9 +3,9 @@
 //
 // THE MISTAKE THIS EXISTS TO CATCH
 //     apps/web is a static export (`output: "export"`). Every dynamic route is
-//     pre-rendered ONCE, with scripts/generate-redirects.js substituting the
-//     literal string "_placeholder" for each dynamic segment, and Cloudflare
-//     serves that one shell for every real URL behind a 200-rewrite. So the
+//     pre-rendered ONCE, with the literal string "_placeholder" for each
+//     dynamic segment, and the Pages Functions (lib/edge/sectionPages.ts) serve
+//     that one shell for every real URL, in place. So the
 //     App Router's params are anchored to the build-time shell:
 //
 //         /clients/eac1c949-.../year-end     ->  useParams().id === "_placeholder"

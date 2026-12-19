@@ -297,9 +297,9 @@ function getClientIdFromLocation(): string {
 }
 
 export default function ClientHealthDetailPage() {
-  // NOT useParams(): apps/web is a static export and Cloudflare's 200-rewrite
+  // NOT useParams(): apps/web is a static export and the Pages Function
   // serves the pre-rendered "_placeholder" HTML for every real /health/{id}
-  // URL (see scripts/generate-redirects.js), so useParams().client_id is the
+  // URL (see lib/edge/sectionPages.ts), so useParams().client_id is the
   // literal string "_placeholder" — every select below then filtered a uuid
   // column on it and the page showed "Failed to load" instead of the client.
   // window.location.pathname is always the real browser URL; usePathname() is

@@ -18,15 +18,15 @@ import { StuckLoadingNotice } from "@/components/ui/stuck-loading-notice";
  * click away; what changed is that it is no longer the only thing a client
  * workspace can open on.
  *
- * ⚠️ IT COSTS ZERO OF D10's REDIRECT BUDGET, which is why it is here rather
- * than at a new path. Cloudflare Pages caps dynamic `_redirects` rules at 100,
- * the cap FAILS SILENTLY, and 98 are in use — but `/clients/:id` is already
- * rule #1, because something had to serve the redirect this page replaces.
- * A `/clients/:id/modules/` would have cost two and left none.
+ * It is here rather than at a new path because, when it was built, the redirect
+ * file's 100-rule budget (decision D10) had no room for a `/clients/:id/modules/`
+ * and `/clients/:id` already had a rule. The file and the budget went on
+ * 19-12-2026 (POST-A-652): the Pages Functions now pick every client page in
+ * code, with no cap.
  *
  * THE `_placeholder` BRANCH STAYS EXACTLY AS IT WAS. `output: export`
- * pre-renders this route once under that id and Cloudflare rewrites every real
- * client onto it; the literal string in the address bar means no client was
+ * pre-renders this route once under that id and the Pages Function answers every
+ * real client with it; the literal string in the address bar means no client was
  * resolved, so the list is the honest destination. The smoke walk pins that
  * bounce as correct (`EXPECTED_LANDINGS["/clients/_placeholder"]`), and it
  * feeds every :id the placeholder, so removing this would fail the walk as

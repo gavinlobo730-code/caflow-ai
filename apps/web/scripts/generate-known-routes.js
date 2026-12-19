@@ -2,10 +2,11 @@
 /**
  * Generates lib/workspace/knownRoutes.generated.ts: every real page's route,
  * as a segment shape (":name" matches any single Next.js dynamic segment).
- * Reuses generate-redirects.js's app/ walker so there is exactly one piece
- * of code that knows how to enumerate the route tree — this script and
- * generate-redirects.js just consume it for two different purposes (a
- * Cloudflare rewrite list vs. a "does this page still exist" manifest).
+ * Reuses walk-pages.mjs so there is exactly one piece of code that knows how
+ * to enumerate the route tree. The manifest has two readers: the Pages
+ * Functions pick a client, health or relationships page from it
+ * (lib/edge/sectionPages.ts), and the workspace asks it whether a page
+ * still exists.
  *
  * Consumed by lib/workspace/routeManifest.ts's isKnownAppRoute(), which
  * WorkspaceContext's sanitizeLastRoute() uses to catch a persisted
@@ -21,7 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { walkPages } from "./generate-redirects.js";
+import { walkPages } from "./walk-pages.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.join(__dirname, "..", "app");

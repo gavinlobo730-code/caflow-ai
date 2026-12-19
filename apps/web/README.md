@@ -24,11 +24,12 @@ Cloudflare Pages serves them (the project is `practicesync-ai`, served at `caflo
 2. **There is no business logic here.** Computation, validation and statutory rules live in `apps/api`. A screen
    asks the backend and renders the answer; where the browser holds a copy of a rule it is a keystroke mirror,
    pinned to the Python authority by a shared fixture (`shared/*.json`, or a test in `apps/api/tests`), and says so.
-3. **Dynamic routes are scarce.** A static export cannot serve `/clients/<any id>/...`, so
-   `scripts/generate-redirects.js` writes `public/_redirects` from the `app/` tree on every build (never edit it).
-   Cloudflare Pages allows 100 dynamic rules and drops the rest silently. Do not add a page under a dynamic
-   prefix such as `/clients/[id]`; a new client section is a query parameter on an existing route. The budget and
-   the reason are in `CLAUDE.md`, "Deployment".
+3. **A page under a client is answered by a Pages Function.** A static export cannot serve `/clients/<any id>/...`
+   by itself: each such page is built once as `_placeholder`, and `functions/<section>/[[path]].js` answer
+   `/clients/*`, `/health/*` and `/relationships/*` with it, picked in code (`lib/edge/sectionPages.ts`) from the
+   page shapes `scripts/generate-known-routes.js` writes on every build. There is no rule budget: the redirect file
+   that had one (decision D10) was retired on 19-12-2026. A new section holding a page under a dynamic segment
+   needs a Function of its own. `CLAUDE.md`, "Deployment", has the reason and the live check.
 4. **The security headers are generated, not written.** `scripts/security-headers.mjs` writes `out/_headers` after
    `next build`, and its `connect-src` names the API, Supabase and error-tracker hosts the bundle was built with.
    A new kind of outbound connection (a socket, a worker, an iframe that loads a URL) needs a directive there first
@@ -80,7 +81,7 @@ run in CI as "browser contract" when only `apps/web` changed).
 | `lib/data/`, `lib/supabase/` | direct database access and its pager |
 | `lib/monitoring/` | browser error reporting (errors only, scrubbed by shape, no session replay) |
 | `scripts/` | build scripts (`generate-*.js`) and the guard tests |
-| `public/` | static assets and the generated `_redirects` |
+| `public/` | static assets |
 
 ## Rules that bite
 

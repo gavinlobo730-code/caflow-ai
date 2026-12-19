@@ -111,15 +111,16 @@ environment variable in Render's dashboard, and flipping one is faster and safer
 
 1. Cloudflare dashboard, Workers & Pages, the project (`practicesync-ai` for the product), Deployments.
 2. Find the last good **Production** deployment, and use its Rollback to this deployment control (from memory).
-3. Verify with the `live-redirects` workflow (Actions, Run workflow, leave the URL blank for production): it asks
-   the live site about every redirect rule.
+3. Verify with the `Live pages` workflow (Actions, Live pages, Run workflow, leave the URL blank for production):
+   it asks the live site for every page under a client, health or relationships address.
 
 **What it does and does not do:**
 
 * **The whole earlier build comes back**, including the `NEXT_PUBLIC_*` values baked into it. Changing a build
   variable needs a **new build**; a rollback cannot do it, and a variable edited since is not part of the old bundle.
-* It restores that build's `_redirects` file. The file has a budget of 100 dynamic rules that fails silently
-  (`CLAUDE.md`, Deployment; `docs/operations/post-mortems.md` row 9), so after any rollback request a deep link
+* It restores that build's Pages Functions, which answer every page under `/clients/<id>/…` (`CLAUDE.md`,
+  Deployment). A build from before 19-12-2026 also carries the retired `_redirects` file, whose 100-rule budget
+  failed silently (`docs/operations/post-mortems.md` row 9). Either way, after any rollback request a deep link
   under `/clients/<id>/…` and **reload** it.
 * **Front end and API are deployed independently**, so a rolled-back site may be talking to a newer API, or a
   newer site to a rolled-back API. The browser's list and object guards (`lib/api/shape.ts`) exist because the

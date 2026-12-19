@@ -21,9 +21,11 @@
  * header are the static file's own. A request that is not a page read (a POST, an address no page's shape matches) is handed to
  * the static files untouched, headers still applied.
  *
- * IT SAYS WHICH FILE ANSWERED, in PAGE_FILE_HEADER, on every page it picked. Its answers are meant to be identical to the redirect
- * file's, so without it nothing outside could tell this code answered rather than the old file (the preview of 6-12-2026 could
- * not), and a live check could not prove the code is running. The value is the pre-built file's own path, which is public.
+ * IT SAYS WHICH FILE ANSWERED, in PAGE_FILE_HEADER, on every page it picked. Its answers were meant to be identical to the
+ * redirect file's, so without it nothing outside could tell this code answered rather than the old file (the preview of
+ * 6-12-2026 could not). The file is gone since 19-12-2026 (POST-A-652), and the header is now how the live check
+ * (scripts/check-live-redirects.mjs) tells an answer from this code from the static files served unchanged, which is what
+ * the site gives when a Function cannot run. The value is the pre-built file's own path, which is public.
  */
 import { pageFor, type PageShape } from "./sectionPages.ts";
 

@@ -97,7 +97,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** A hidden limit of 100 rewrite rules already broke every reload of a client page once, and the budget now sits at 99 of 100, so one more client page goes past it. Workers removes the limit; it needs your account and a cutover.
 - **Cost or time:** About a day of work per the plan; no new subscription per the plan's own research (not re-checked). The repo says it is your call.
 - **Roadmap points it unlocks:** ops-26, frontend_ux-27, new client sections without breaking reloads
-- **Open ledger items carrying them:** None open. BUILT 6-12-2026 as Pages Functions on the existing project, not a Worker (a Worker's custom domain needs Cloudflare to manage the domain's DNS, which is at GoDaddy); live the same evening, every one of 215 addresses answered. POST-A-652 deletes the old redirect file after two weeks.
+- **Open ledger items carrying them:** None open. BUILT 6-12-2026 as Pages Functions on the existing project, not a Worker (a Worker's custom domain needs Cloudflare to manage the domain's DNS, which is at GoDaddy); live the same evening, every one of 215 addresses answered. The old redirect file, its generator and decision D10 were retired on 19-12-2026, after the live check found every page answered by the Functions (the closed item is in checked-closed.md).
 
 ## 2. Parked by the owner until after the demo (2 Oct 2026)
 

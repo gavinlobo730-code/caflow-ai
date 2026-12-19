@@ -163,7 +163,9 @@ cannot reach `ready` in its first month.
 Payroll becomes the **13th top-level workspace**, not a link inside Accounting.
 Six sections.
 
-> **A hard constraint that shaped this.** `apps/web/public/_redirects` holds
+> **A hard constraint that shaped this** (it ended on 19-12-2026, when the redirect
+> file was retired and the Pages Functions began picking every client page in code,
+> POST-A-652). `apps/web/public/_redirects` then held
 > **99 dynamic rules against Cloudflare Pages' cap of 100.** Every route below is
 > therefore **static**, and per-employee and per-run detail are **drawers on a
 > query parameter**, not routes. A per-client route tree is unbuildable at any

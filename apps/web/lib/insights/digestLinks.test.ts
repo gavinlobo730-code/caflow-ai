@@ -55,9 +55,9 @@ test("a key the map does not know falls back to the client's overview and no sec
   assert.equal(digestSectionHref("something_new"), null);
 });
 
-test("no client route adds a dynamic segment under /clients/[id]", () => {
+test("every digest link opens an existing client section, a tab chosen by a query parameter", () => {
   for (const [key, r] of Object.entries(DIGEST_ROUTES)) {
-    // Decision D10: a new section there is a query parameter on an existing route.
+    // Built under decision D10 (no new route under /clients/[id]), which ended on 19-12-2026; the links still open these.
     assert.match(r.client("x"), /^\/clients\/x\/(compliance(\/gst)?|tasks|accounting|purchases|overview|reports)(\?(tab|report)=[a-z-]+)?$/, key);
   }
 });

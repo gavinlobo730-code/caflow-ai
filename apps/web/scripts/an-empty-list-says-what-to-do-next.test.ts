@@ -28,8 +28,7 @@
 //      defect, and the permission is a required prop so that leaving it out is a
 //      type error rather than a review comment.
 //   4. Every `href` an empty-state action carries is a route that exists under
-//      `app/`. Nothing is offered that leads nowhere, and no new route was added
-//      (decision D10: no new page under /clients/[id]; the redirect budget is full).
+//      `app/`. Nothing is offered that leads nowhere.
 //
 // THE TWO KINDS OF FROZEN ENTRY, AND WHY THEY ARE KEPT APART
 //   `nothing-to-do-here`: the absence is the finished state, or is made by something

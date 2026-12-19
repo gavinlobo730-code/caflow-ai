@@ -58,9 +58,9 @@ export interface ClientSectionConfig {
 // "reports" IS BACK, and the reasons it was pulled are worth keeping in view.
 // It was a static "Coming in Phase 1" placeholder with no data behind it, so
 // every client saw a permanent dead nav link, and it cost 2 of Cloudflare Pages'
-// 100 dynamic _redirects rules to serve a card nobody could use — that budget is
-// the binding constraint on adding real routes (see scripts/generate-redirects.js),
-// and overrunning it once made the whole client workspace 404.
+// 100 dynamic redirect rules to serve a card nobody could use — that budget was
+// then the binding constraint on adding real routes, and overrunning it once made
+// the whole client workspace 404 (it ended with the redirect file on 19-12-2026).
 //
 // What is different: it is not a placeholder this time. The section opens onto
 // the reports that ALREADY exist across the workspace, so it is useful on the
@@ -111,8 +111,8 @@ export const CLIENT_SECTIONS: ClientSectionConfig[] = [
   // move. The section is the input side of the AS 18 disclosure, Companies Act
   // s.185 and s.188 — a compliance note a statutory audit cannot omit — and the
   // old name read as CRM, which is most of why it looked like dead weight.
-  // Renaming the SEGMENT would cost 2 of D10's 2 remaining redirect rules and
-  // buy nothing: the label is what a CA reads.
+  // Renaming the SEGMENT would break links people hold and buy nothing: the
+  // label is what a CA reads.
   { id: "relationships",label: "Related Parties", href: (id) => `/clients/${id}/relationships/` },
   { id: "health",       label: "Health",         href: (id) => `/clients/${id}/health/` },
   { id: "knowledge",    label: "Knowledge",      href: (id) => `/clients/${id}/knowledge/` },

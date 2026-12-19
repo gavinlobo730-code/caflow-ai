@@ -3,11 +3,11 @@
 /**
  * Journal entry page — client view. Handles BOTH create and edit:
  * entryId === "new" is the create-mode sentinel, exactly as sales invoices and
- * purchase bills do it. That is not a stylistic choice — a separate static
- * /journal/new route sitting beside this dynamic [entryId] one would need its
- * own shadow-splat rule, and _redirects is capped at 100 dynamic rules by
- * Cloudflare Pages (see scripts/generate-redirects.js). One route costs three
- * rules; two would cost six.
+ * purchase bills do it. It was not a stylistic choice: a separate static
+ * /journal/new route sitting beside this dynamic [entryId] one would have needed
+ * its own shadow-splat rule in the redirect file Cloudflare capped at 100
+ * dynamic rules (decision D10). The file and the cap went on 19-12-2026
+ * (POST-A-652); the one route stays because it works.
  *
  * Ids come from window.location.pathname, NOT useParams(): under
  * `output: export` plus Cloudflare's rewrite-to-_placeholder hosting the App

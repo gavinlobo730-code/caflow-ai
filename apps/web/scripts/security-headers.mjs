@@ -82,10 +82,10 @@
  *     preload, for the reason apps/api/middleware/security_headers.py gives: a browser told HSTS cannot be
  *     told otherwise, and nobody has shown that every sibling hostname is https-only.
  *
- * ⚠️ NOT VERIFIED HERE: whether Cloudflare applies `_headers` to a response it serves through a `_redirects`
- * 200 rewrite (every /clients/<id>/… page is one). The documentation says a redirect takes priority over a
- * header rule and is silent on a rewrite. If it does not, those pages carry no CSP — fail-safe, nothing
- * breaks — and `scripts/check-live-headers.mjs` is how to find out.
+ * A PAGE UNDER A CLIENT IS ANSWERED BY A PAGES FUNCTION (every /clients/<id>/…, /health/<id>/… and
+ * /relationships/<id>/… address, since 6-12-2026), and Cloudflare applies `_headers` to no Function's
+ * response. So the same rules are published as EDGE_RULES_PATH and lib/edge/serveSectionPage.ts applies
+ * them itself; `scripts/check-live-headers.mjs` asks the live site whether they arrive.
  *
  * Pure parts are exported and tested by scripts/the-sites-send-security-headers.test.ts.
  */

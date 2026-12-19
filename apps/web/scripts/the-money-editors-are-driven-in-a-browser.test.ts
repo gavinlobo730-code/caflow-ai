@@ -255,13 +255,14 @@ test("the date scenarios run under three contexts that straddle UTC, at a clock 
   assert.match(dates, /15\/01\/2027/, "the short-form claim (15/1 is 15 January of the next year) is no longer asserted");
 });
 
-test("the runner pins the clock for every scenario and applies out/_headers as Cloudflare would", () => {
+test("the runner pins the clock for every scenario, applies out/_headers and picks pages as Cloudflare would", () => {
   const src = read(DRIVE);
   assert.match(src, /context\.clock\.setFixedTime\(new Date\(NOW\)\)/, "scenarios no longer run at a pinned clock");
   assert.match(src, /parseHeadersFile\(/, "out/_headers is not applied");
   assert.match(src, /securitypolicyviolation/, "a policy violation no longer fails a scenario");
   assert.match(src, /out\/_headers does not exist/, "a build without out/_headers is no longer refused");
-  assert.match(src, /_redirects/, "the export is no longer served through its own _redirects rules");
+  assert.match(src, /pageFor\(pathname, KNOWN_ROUTE_SHAPES\)/, "the export is no longer served through the Pages Functions' own rule");
+  assert.doesNotMatch(src, /_redirects"/, "the drive reads the retired redirect file again");
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

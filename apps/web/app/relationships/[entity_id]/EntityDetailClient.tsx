@@ -276,9 +276,9 @@ function getEntityIdFromLocation(): string {
 }
 
 export default function EntityDetailPage() {
-  // NOT useParams(): apps/web is a static export and Cloudflare's 200-rewrite
+  // NOT useParams(): apps/web is a static export and the Pages Function
   // serves the pre-rendered "_placeholder" HTML for every real
-  // /relationships/{id} URL (see scripts/generate-redirects.js), so
+  // /relationships/{id} URL (see lib/edge/sectionPages.ts), so
   // useParams().entity_id is the literal string "_placeholder" — both fetches
   // below then requested entity "_placeholder" and the page showed "Entity not
   // found" for every entity. window.location.pathname is always the real

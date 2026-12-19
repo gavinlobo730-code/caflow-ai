@@ -55,9 +55,9 @@ const TABS: { id: AccountingTab; label: string; requires?: readonly [string, str
   { id: "journal",       label: "Journal" },
   { id: "approvals",     label: "Approvals" },
   { id: "opening-balances", label: "Opening Balances" },
-  // ACC-13. A TAB rather than a route, which costs zero of D10's
-  // redirect budget — and it belongs here because a cost centre is a
-  // dimension of the LEDGER, not a report of its own.
+  // ACC-13. A TAB rather than a route (chosen while D10's redirect budget
+  // bound, before 19-12-2026) — and it belongs here because a cost centre is
+  // a dimension of the LEDGER, not a report of its own.
   { id: "cost-centres", label: "Cost Centres" },
   // POST-A-678: two tools that were firm pages with a client picker. Each tab is that client's; the firm's lists across
   // clients stay at /accounting/loans and /accounting/recurring.

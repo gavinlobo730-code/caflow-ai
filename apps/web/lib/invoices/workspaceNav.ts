@@ -33,8 +33,8 @@ export function salesListFlashHref(clientId: string, message: string, kind?: "wa
 }
 
 /** Edit a draft invoice — or create one, via the "new" id sentinel (the
- * create and edit routes were merged into one to cut the app's redirect
- * rule count; see scripts/generate-redirects.js's budget note). */
+ * create and edit routes were merged into one to cut the redirect rule count
+ * while decision D10 bound, before 19-12-2026). */
 export function editInvoiceHref(clientId: string, invoiceId: string): string {
   return `/clients/${clientId}/sales/invoices/${invoiceId}/edit`;
 }
