@@ -76,7 +76,11 @@ def test_stale_is_a_warning_and_never_a_refusal():
                                 today=TODAY) is None
     row = P.register_row({"status": P.HELD, "cheque_date": old, "direction": P.RECEIVED,
                           "amount_paise": 1, "cheque_no": "1"}, TODAY)
-    assert row["is_stale"] and "three months" in row["stale_note"] and "[S]" in row["stale_note"]
+    # The period is read (RBI's circular of 4 November 2011, POST-A-729), so the note names the circular and the banks it binds, and says
+    # the directions to co-operative and regional rural banks are not read, instead of grading the period unread.
+    note = row["stale_note"]
+    assert row["is_stale"] and "three months" in note and "4 November 2011" in note and "1 April 2012" in note
+    assert "scheduled commercial banks" in note and "co-operative" in note and "[S]" not in note
 
 
 def test_a_finished_cheque_is_never_called_stale():

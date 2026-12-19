@@ -151,8 +151,7 @@ def list_register(db, firm_id: str, client_id: str, *, today=None,
         "notes": [
             "A post-dated cheque is a memorandum. Nothing on this register is in the books "
             "until a due cheque is converted into a receipt or a payment.",
-            f"A cheque is valid for {P.CHEQUE_VALIDITY_MONTHS} months from its date "
-            f"(RBI; {P.VALIDITY_GRADE}).",
+            f"A cheque is valid for {P.CHEQUE_VALIDITY_MONTHS} months from its date ({P.VALIDITY_SOURCE}).",
         ],
         "includes_finished": include_finished,
     }

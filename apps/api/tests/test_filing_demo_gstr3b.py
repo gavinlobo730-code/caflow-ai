@@ -918,3 +918,14 @@ def test_a_working_saved_before_these_fields_existed_still_walks_through():
     after = _stage(_build(_db(summary_json=_working_with_cash(0, 0))), "Table 6.1")
     assert before["rows"] == after["rows"]
     assert before["footer"] == after["footer"]
+
+
+def test_the_table_4_stage_says_the_portal_keeps_it_editable_and_names_the_two_announced_checks():
+    """POST-A-729 (read 19-12-2026, IST): GSTN advisory 535 locked the auto-populated LIABILITY and deferred the ITC lock to an advisory of
+    its own, which none of 536 to 694 is; advisory 643 announced two checks instead. A CA who expects the ITC to be locked as the
+    liability is, or who reclaims more than the reclaim statement holds, is told so on the stage where Table 4 is shown."""
+    stage = _stage(_build(), "Table 4")
+    note = " ".join(str(v) for v in stage.values() if isinstance(v, str))
+    assert "TABLE 4 STAYS EDITABLE" in note and "advisory 535 of 17-10-2024" in note and "advisory 694" in note
+    assert "advisory 643" in note and "4(D)(1)" in note and "Re-claimed Statement" in note
+    assert "4(A)(2)" in note and "3.1(d)" in note and "RCM Liability/ITC Statement" in note

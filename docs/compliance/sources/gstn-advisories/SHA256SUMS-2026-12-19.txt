@@ -1,0 +1,3 @@
+# SHA-256 and size of each advisory as the GST portal served it (19-12-2026, IST); the text beside it was extracted from its JSON
+651b53a9a3dd03e4de5054e40c9675a4c2a77a1dfe385b7e5e4bf64c11cfbcd3        1825  advisory-535-hard-locking-of-auto-populated-liability-in-gstr-3b-2024-10-17.txt  (www.gst.gov.in/fomessage/newsupdates/535, the portal's News and Updates feed, JSON as served, fetched by Claude on 19-12-2026)
+020d63a3276f39a6de5a8a6274294127b1bee69ac7bcb2524d0994a93dfe8a62        9167  advisory-643-credit-reversal-and-reclaimed-statement-and-rcm-liability-itc-statement-2025-12-29.txt  (www.gst.gov.in/fomessage/newsupdates/643, the portal's News and Updates feed, JSON as served, fetched by Claude on 19-12-2026)
