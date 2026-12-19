@@ -12,3 +12,4 @@ e48fd81e61b238437d1856e8d342fb49f3b17f3708b2aabf70620cdd268a406d    1264173  efi
 cb02df338ccfee321cd475b72d8e6ff07b15d53aeb7fb3ddc6c90239763a78dd     543210  cbdt-notification-02-2024-systems-e-verification-time-limit.txt  (from Notification-No-2_2024.pdf, www.incometaxindia.gov.in Notifications)
 f3d5280a466713adc9cf10c4f168432556778a273add0be920354fc5fed09333     211038  cbdt-notification-31-2023-leave-encashment-25-lakh.txt  (from Notification-31-2023.pdf, www.incometaxindia.gov.in Notifications)
 f31c7cdf145747302298de783ca15b3c372dce88f7aa7ca7cea31ba18dfec888     162581  cii-notification-44-2017.txt  (from Notification44_2017.pdf, www.incometaxindia.gov.in Notifications)
+6c4d5d80d43d98c8ee917479134bcaacaf64f80a155b486a5b3e8e7d24d881ec     256534  cii-notification-44-2024.txt  (from Notification-44-2024.pdf, www.incometaxindia.gov.in Notifications)
