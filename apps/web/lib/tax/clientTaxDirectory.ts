@@ -67,6 +67,14 @@ export const FIRM_TOOLS = [
     badge: "Chapter VI-A",
   },
   {
+    id: "section-80jjaa",
+    title: "Additional Employee Cost",
+    desc: "Thirty per cent of the cost of new employees for three years, worked from payroll",
+    icon: Percent,
+    path: "/income-tax/section-80jjaa",
+    badge: "IT Act §80JJAA",
+  },
+  {
     id: "section-32",
     title: "Section 32 Depreciation",
     desc: "Block-of-assets depreciation, separate from the Schedule II charge",
@@ -120,7 +128,8 @@ export const FIRM_TOOLS = [
  *  decision D10). The owner's rule of 11-12-2026 (IST): a tool opens where the client is, never on another page. All nine
  *  are drawn there; a tool added to FIRM_TOOLS and not here opens on its firm page with the client chosen, and says so. */
 export const TOOLS_DRAWN_IN_CLIENT_TAX: readonly string[] = [
-  "advance-tax", "capital-gains", "deductions", "section-32", "book-to-tax", "tax-audit", "form-3cd", "ais", "notices",
+  "advance-tax", "capital-gains", "deductions", "section-80jjaa", "section-32", "book-to-tax", "tax-audit", "form-3cd", "ais",
+  "notices",
 ];
 
 /** Where a firm tool opens for one client: inside the client's Tax where it is drawn there, else its firm page with the

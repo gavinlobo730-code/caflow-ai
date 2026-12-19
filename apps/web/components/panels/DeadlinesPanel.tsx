@@ -79,6 +79,7 @@ const FILING_WORKSPACE_ITEMS: Array<{
       { href: "/income-tax/book-to-tax", label: "Book to Tax", icon: ArrowLeftRight },
       { href: "/income-tax/capital-gains", label: "Capital Gains", icon: TrendingUp },
       { href: "/income-tax/section-32", label: "Depreciation (§32)", icon: Percent },
+      { href: "/income-tax/section-80jjaa", label: "Additional employee cost (§80JJAA)", icon: Percent },
       { href: "/income-tax/deductions", label: "Chapter VI-A", icon: PiggyBank },
       { href: "/income-tax/tax-audit", label: "Tax Audit (§44AB)", icon: ClipboardCheck },
       { href: "/income-tax/tax-audit/form-3cd", label: "Form 3CD", icon: FileText },

@@ -549,6 +549,17 @@
   ]
  },
  {
+  "id": "firm:/income-tax/section-80jjaa",
+  "name": "Additional employee cost (section 80JJAA)",
+  "section": "Income tax",
+  "words": [
+   "80jjaa",
+   "146",
+   "additional employee",
+   "new employees"
+  ]
+ },
+ {
   "id": "firm:/income-tax/tax-audit",
   "name": "Tax audit",
   "section": "Income tax",

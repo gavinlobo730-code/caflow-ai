@@ -100,6 +100,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["income-tax","notices"],
   ["income-tax","season"],
   ["income-tax","section-32"],
+  ["income-tax","section-80jjaa"],
   ["income-tax","tax-audit"],
   ["income-tax","tax-audit","form-3cd"],
   ["insights"],

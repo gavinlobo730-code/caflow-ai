@@ -66,7 +66,7 @@ test("each tax desk is opened by its own tick, and the three computation screens
     assert.equal(mayOpen(address, holding(["compliance:read", pair])).allowed, true, address);
     assert.equal(mayOpen(address, holding(["compliance:read"])).allowed, false, `${address} opened without ${pair}`);
   }
-  for (const address of ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/deductions"]) {
+  for (const address of ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/section-80jjaa", "/income-tax/deductions"]) {
     assert.equal(mayOpen(address, holding(["income_tax:read"])).allowed, false, `${address}: the server refuses its read to somebody who cannot compute`);
     assert.equal(mayOpen(address, holding(["income_tax:read", "income_tax:compute"])).allowed, true, address);
   }
