@@ -292,7 +292,12 @@ class Payroll:
         run = self.runs.get(month)
         if run and int(run.get("total_tds_paise") or 0) > 0:
             owed.append(("192", int(run["total_tds_paise"])))
-        for section, amount in owed:
+        for section, owed_paise in owed:
+            # A challan is paid in whole rupees and the counterfoil prints that figure, so the robot deposits the owed amount
+            # rounded UP to the rupee: never less than it deducted, as tax.py and year_end.py already do. The deposit worksheet
+            # answers in paise (ten per cent of a month's interest by the day is seldom a whole rupee), and the route refuses a
+            # fraction (19 December 2026: November's 194A deposit of Rs 1,972.60 stopped two nights).
+            amount = -(-owed_paise // 100) * 100
             serial = challan_serial(self.client, month, section)
             if any(str(c.get("challan_no")) == serial for c in self.challans):
                 continue
