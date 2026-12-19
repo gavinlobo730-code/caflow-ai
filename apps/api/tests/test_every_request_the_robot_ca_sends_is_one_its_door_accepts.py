@@ -138,7 +138,9 @@ class _Product:
             return [{"id": f"acc-{n}", "account_name": n} for n in
                     ("PF Payable", "ESI Payable", "TDS Payable", "TDS Payable - Salary", "Net Salary Payable")]
         if path == "/api/tds-workspace/deposit-due":
-            return {"sections": [{"section": "194A", "outstanding_paise": 2_000_00}]}
+            # Paise and all, as the live worksheet answers: ten per cent of a month's interest by the day is seldom a whole
+            # rupee (19 December 2026: November's was Rs 1,972.60, and the robot sent it as it stood and was refused).
+            return {"sections": [{"section": "194A", "outstanding_paise": 1_972_60}]}
         if path.startswith("/api/accounting/journal/"):
             return {"lines": [{"account_name": "PF Payable", "credit_paise": 4_000_00, "debit_paise": 0},
                               {"account_name": "ESI Payable", "credit_paise": 1_200_00, "debit_paise": 0}]}
@@ -382,6 +384,10 @@ def test_each_months_payroll_interest_deposits_and_returns_are_done_in_their_ord
     assert pays == ["2025-11-01", "2025-12-01", "2026-01-01", "2026-02-02"], "the first working day: 1 February 2026 is a Sunday"
     challan_days = sorted({b["challan_date"] for m, path, b in product.writes if path == "/api/tds-workspace/challans"})
     assert challan_days == ["2025-11-07", "2025-12-06", "2026-01-07"], "the seventh, or the working day before a Sunday"
+    # A challan is paid in whole rupees, rounded UP so the deposit is never less than the Rs 1,972.60 the worksheet says is owed.
+    tds_194a = [b["amount_paise"] for m, path, b in product.writes
+                if path == "/api/tds-workspace/challans" and b["section"] == "194A"]
+    assert tds_194a and set(tds_194a) == {1_973_00}, tds_194a
     # The statements, the PF returns and the ESI payments are recorded through each module's own door, under the
     # SIM-NOT-FILED reference: their walk-throughs were retired on 17-12-2026 (POST-A-476), and no path reaches them.
     filed = [b for m, path, b in product.writes
