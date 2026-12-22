@@ -448,6 +448,8 @@ def test_only_update_record_moves_an_obligation_to_filed():
         ("services/compliance_obligation_service.py", "generate_for_the_practice"): "born 'Not Started' (the practice's own payroll dates)",
         ("services/compliance_obligation_service.py", "add_one"): "born 'Not Started' (a return added by hand on a firm-level tracker, POST-B-326)",
         ("services/compliance_obligation_service.py", "redate_roc_obligations"): "the due date only, of an open AOC-4 or MGT-7 (POST-A-664)",
+        ("services/compliance_obligation_service.py", "redate_opc_financial_statements"): (
+            "the due date only, of an open AOC-4 of a One Person Company (POST-A-734)"),
         ("services/compliance_obligation_service.py", "redate_salary_deposit_obligation"): (
             "the due date only (its rule date where an extension covers it), of an open salary TDS deposit (POST-A-466)"),
     }

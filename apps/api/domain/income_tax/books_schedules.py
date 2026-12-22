@@ -198,8 +198,8 @@ def _funds_unplaced(form: str) -> tuple[Unplaced, ...]:
     payables = ('"Income received in advance" or "Other payables" under current liabilities, ' if form == "ITR-5" else "")
     return (
         Unplaced("other_long_term_liabilities",
-                 f'The form has no row of this name. A deposit taken is an "Unsecured loan (including deposits)", an advance taken is '
-                 f'under "Advances", and what is owed for goods or services is a sundry creditor'
+                 'The form has no row of this name. A deposit taken is an "Unsecured loan (including deposits)", an advance taken is '
+                 'under "Advances", and what is owed for goods or services is a sundry creditor'
                  + (f"; it also has {payables}for the rest" if payables else "")
                  + ". Which of these the balance is depends on what is owed, which the books do not record."),
         Unplaced("other_non_current_assets",
@@ -235,7 +235,7 @@ def _funds_slots(form: str, reserves_are_a_debit: bool = False) -> tuple[tuple[S
                        ("trade_receivables",), group=ca + ".CurrAsset.SundryDebtorDtls", question=_NOT_SPLIT_DEBTORS)
     else:
         debtors = Slot("sundry_debtors", "Sundry debtors", ca + ".CurrAsset.SndryDebtors", ("trade_receivables",))
-    applications = (
+    applications: tuple[Slot, ...] = (
         Slot("fixed_assets", "Fixed assets", "PARTA_BS.FundApply.FixedAsset.TotFixedAsset",
              ("tangible_assets", "intangible_assets", "capital_wip"), group="PARTA_BS.FundApply.FixedAsset",
              parts=(Part("PARTA_BS.FundApply.FixedAsset.NetBlock", "Net block", ("tangible_assets", "intangible_assets")),
