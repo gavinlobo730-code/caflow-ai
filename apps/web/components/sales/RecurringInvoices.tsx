@@ -21,6 +21,7 @@ import { classificationFrom, toClassificationPayload, isNonStandard, SUPPLY_TYPE
 import { serviceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import { apiCall, apiGet, getAuthToken, fmt, type Customer, HELD_DIALOG_MS } from "@/lib/invoices/shared";
+import { gstRateOptions } from "@/lib/invoices/gst";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -546,20 +547,20 @@ function RecurringEditor({
                     ariaLabel={`Line ${i + 1} product or service`}
                     placeholder="Product/Service…"
                   />
-                  <div className="grid grid-cols-12 gap-2 items-center">
+                  <div className="grid grid-cols-12 max-sm:grid-cols-2 gap-2 items-center">
                     <input aria-label={`Line ${i + 1} description`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Description"
-                      className="col-span-4 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+                      className="col-span-3 max-sm:col-span-2 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
                     <input aria-label={`Line ${i + 1} HSN or SAC code`} value={l.hsn_sac} onChange={(e) => setLine(i, { hsn_sac: e.target.value })} placeholder="HSN/SAC"
-                      className="col-span-2 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
                     <input aria-label={`Line ${i + 1} quantity`} value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} placeholder="Qty" inputMode="decimal"
-                      className="col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
+                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
                     <input aria-label={`Line ${i + 1} rate (₹)`} value={l.rate} onChange={(e) => setLine(i, { rate: e.target.value })} placeholder="Rate ₹" inputMode="decimal"
-                      className="col-span-2 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
+                      className="col-span-2 max-sm:col-span-1 px-2 py-1.5 border border-ps-border rounded text-xs text-right focus:outline-none focus:ring-1 focus:ring-brand" />
                     <select aria-label={`Line ${i + 1} GST rate`} value={l.gst} onChange={(e) => setLine(i, { gst: parseFloat(e.target.value) })}
-                      className="col-span-2 px-1 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand">
-                      {[0, 5, 12, 18, 28].map((g) => <option key={g} value={g}>{g}%</option>)}
+                      className="col-span-2 max-sm:col-span-1 px-1 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand">
+                      {gstRateOptions(l.gst).map((g) => <option key={g} value={g}>{g}%</option>)}
                     </select>
-                    <button type="button" onClick={() => removeLine(i)} className="col-span-1 text-ps-disabled hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
+                    <button type="button" onClick={() => removeLine(i)} className="col-span-1 max-sm:col-span-2 max-sm:justify-end text-ps-disabled hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
                   </div>
                 </div>
               ))}

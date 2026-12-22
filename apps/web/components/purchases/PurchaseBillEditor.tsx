@@ -1651,7 +1651,7 @@ export function PurchaseBillEditor({
               through any wrapper markup. */}
           <fieldset disabled={isLocked} className="border-0 p-0 m-0 min-w-0">
           <div className="overflow-x-auto">
-            <table className="ps-stack w-full text-xs min-w-[860px]">
+            <table className="ps-stack w-full text-xs min-w-[876px]">
               <thead>
                 <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-36">Product/Service *</th>
@@ -1660,7 +1660,7 @@ export function PurchaseBillEditor({
                   <th className="pb-2 text-left font-semibold w-28">Expense Account</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
+                  <th className="pb-2 text-right font-semibold w-28">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* GST (Compensation to States) Act 2017 s.8(2) — "on the
                       basis of VALUE, QUANTITY or on such basis". Two limbs,
@@ -1801,7 +1801,7 @@ export function PurchaseBillEditor({
                         <input data-cell="qty" type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           placeholder={unreadOn(line, "quantity") ? "?" : undefined}
                           title={unreadOn(line, "quantity") ? NOT_STATED_TITLE : undefined}
-                          className={`w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
+                          className={`figure-box w-full min-w-[4.25rem] px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
                         <select value={unreadOn(line, "unit") ? "" : (line.unit || "")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
@@ -1823,7 +1823,7 @@ export function PurchaseBillEditor({
                         <div className="flex items-center gap-1">
                           <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
                             title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
-                            className={`w-full min-w-0 px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
+                            className={`figure-box w-full min-w-[5.5rem] px-1 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
                           {/* A price that includes GST, worked back by the server (POST-A-587). Not offered on a bill that is no
                               longer a draft, nor in a foreign currency (an import carries no GST on the supplier's bill, and the rate
                               is not in rupees), nor under reverse charge (the supplier charges no tax, so the printed total has none in it),
