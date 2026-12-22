@@ -46,16 +46,20 @@ WHICH PERIOD APPLIES IS THE SERVICE'S, FROM THE RULE AND THE TURNOVER RECORDED
 
 ⚠️  GRADING. The cadences and the due date are read (above; the consolidated
     Rules run to 26-12-2022 and later amendments have not all been read, which the
-    answer says). The form's table numbers and column names are still `[S]`: the
-    notified form itself is not stored, so `VERIFIED` stays False for them and
+    answer says). The form, as substituted by Notification 39/2018-Central Tax, and
+    GSTN's ITC-04 Offline Tool v2.15 were read on 22-12-2026 (POST-A-432,
+    POST-A-765), so `VERIFIED` is True. The two letter the parts of Table 5
+    differently: the printed form leaves the first part unlettered and calls the
+    next two (A) and (B), while its own instructions name (A), (B) and (C), and
+    the portal and the tool say 5A, 5B and 5C. This module uses the portal's and
     `FORM_NUMBERING` says so on every answer.
     `tests/test_itc_04_is_derived_from_the_challans_already_entered.py` pins
     each so a later correction is deliberate. The arithmetic is not `[S]`.
 
 WHAT IS REFUSED, AND NAMED ON THE ANSWER
     * Which cadence applies (above).
-    * Tables 5B (goods sent from one job worker to another) and 5C (goods
-      supplied from a job worker's premises): this product records neither
+    * Tables 5B (goods received back from a job worker other than the one they
+      were first sent to) and 5C (goods supplied from a job worker's premises): this product records neither
       movement. A nil there would declare that none happened.
     * Moulds, dies, jigs, fixtures and tools. §143(1)(a) and (b) and §143(4)
       take them out of the capital goods' three years ("other than moulds and
@@ -80,9 +84,14 @@ from typing import Iterable, Optional
 from domain.gst import delivery_challan as dc
 from domain.gst import uqc as _uqc
 
-#: The FORM's table numbers and column names are not read (the notified form is not stored); its cadences and due date are
-#: (Rule 45(3), see the module docstring). False for the form.
-VERIFIED = False
+#: The form, its instructions and GSTN's own offline tool are read, and so are the cadences and due date (Rule 45(3)); see the
+#: module docstring for what was read and how the parts of Table 5 are lettered.
+VERIFIED = True
+
+#: The State codes GSTN's ITC-04 Offline Tool v2.15 offers for a job worker with no GSTIN (the hidden 'master' sheet, stored as
+#: gst-offline-utilities/itc-04-offline-utility-v2.15-states-tables-and-instructions.txt). It holds 97 (Other Territory) and the
+#: old 25 (Daman & Diu), and has neither 96 (outside India) nor 28 (Andhra Pradesh before its division).
+FORM_STATE_CODES = frozenset(f"{n:02d}" for n in range(1, 39) if n != 28) | {"97"}
 
 #: The two job-work statuses a challan can be in once it has actually left.
 #: A draft has not been issued and a cancelled one never moved goods.
@@ -103,12 +112,13 @@ CADENCES = (
     (ANNUAL, "Annually — where it is at or below the limit"),
 )
 
-#: The form's tables, named as the CA reads them. `[S]`.
+#: The form's tables, named as the portal and its offline tool name them.
 TABLE_4 = "Table 4 — goods sent to a job worker"
 TABLE_5A = "Table 5A — goods received back from a job worker"
 
 TABLE_5B_NOT_DERIVED = (
-    "Table 5B (goods sent from one job worker to another) is not derived: this "
+    "Table 5B (goods received back from a job worker other than the one they "
+    "were first sent to) is not derived: this "
     "product records a movement between job workers nowhere, so a nil here "
     "would declare that none happened."
 )
@@ -118,9 +128,11 @@ TABLE_5C_NOT_DERIVED = (
     "nil would declare that none was made."
 )
 FORM_NUMBERING = (
-    "The form's table numbers and column names are written from knowledge and "
-    "have not been read off the notified form. Check them against the utility "
-    "before keying anything."
+    "The tables are named as the GST portal and its ITC-04 offline tool name "
+    "them. The printed form letters the parts of Table 5 differently: it leaves "
+    "the first part (goods received back from the same job worker) without a "
+    "letter and calls the next two (A) and (B), where the portal says 5B and 5C. "
+    "The tool takes a quantity to two decimal places."
 )
 WASTE_IS_NOT_SUBTRACTED = (
     "Losses and wastes are recorded and shown, but are NOT subtracted from what "
@@ -246,6 +258,25 @@ def _job_worker(ch: dict) -> dict:
             "identified": bool(gstin or state)}
 
 
+def _state_the_form_does_not_offer(worker: dict) -> Optional[str]:
+    """Why the recorded State cannot be keyed as it stands, or None (POST-A-432).
+
+    The form's column asks for "GSTIN / State in case of unregistered job worker" and its instructions say nothing more, so
+    what it takes is what GSTN's own tool offers. CGST s.143 speaks of sending goods to "a job worker" and does not say
+    whether one outside India is meant; that is said to the CA and not decided here."""
+    code = worker["state_code"]
+    if worker["gstin"] or not code or code in FORM_STATE_CODES:
+        return None
+    if code == "96":
+        return ("The place recorded for the job worker is outside India (96), and GSTN's ITC-04 tool offers no such entry: its list "
+                "holds the States, the Union Territories and Other Territory. CGST s.143 does not say whether goods sent to a job "
+                "worker outside India come under it. Decide whether this movement belongs on the statement before keying it.")
+    if code == "28":
+        return ("The State recorded for the job worker is the old code for Andhra Pradesh (28), which GSTN's ITC-04 tool does not "
+                "offer. Record 37 on the challan's panel on the Delivery Challans tab.")
+    return f"GSTN's ITC-04 tool offers no State with the code recorded for the job worker ({code}). Record their State on the challan's panel."
+
+
 def _type_of_goods(kind: Optional[str]) -> tuple[Optional[str], Optional[str]]:
     """(the form's type, why there is none)."""
     if kind == dc.GOODS_KIND_INPUTS:
@@ -316,6 +347,10 @@ def table_4(challans: list[dict], lines: list[dict], window: Window) -> dict:
                          "reason": ("Neither the job worker's GSTIN nor their State is "
                                     "recorded, and the form asks for one of them. Record the State on the "
                                     "challan's panel on the Delivery Challans tab.")})
+        state_gap = _state_the_form_does_not_offer(worker)
+        if state_gap:
+            gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_state_not_on_the_form",
+                         "reason": state_gap})
         if kind_gap:
             gaps.append({"challan_no": ch.get("document_no"), "kind": "type_of_goods",
                          "reason": kind_gap})
@@ -362,6 +397,10 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
         if ch is None or ln is None or not window.contains(r.get("returned_on")):
             continue
         worker = _job_worker(ch)
+        state_gap = _state_the_form_does_not_offer(worker)
+        if state_gap:
+            gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_state_not_on_the_form",
+                         "reason": state_gap})
         if not r.get("job_worker_challan_no"):
             gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_challan",
                          "reason": ("The challan the job worker issued when the goods came "

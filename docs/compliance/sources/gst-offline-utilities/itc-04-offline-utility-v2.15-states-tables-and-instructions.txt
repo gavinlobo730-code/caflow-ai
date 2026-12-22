@@ -1,0 +1,149 @@
+GSTN's FORM GST ITC-04 Offline Tool v2.15: the State list, the table headings and the data entry instructions, read from the workbook itself.
+Source: ITC_04_Offline_Utility.zip from tutorial.gst.gov.in (offline utilities), fetched 19-12-2026 (IST); sha256 of the .xlsm inside it
+0f6c45407280472c0c3810cacdeebf0ece21227c62c15b491513dbbd7dc428c1. Extracted 22-12-2026 (IST) with openpyxl, cell values only, no macro run.
+The State list is column E of the hidden sheet 'master' (heading 'JWS'). The list has no entry for a place outside India and none for the old Andhra Pradesh code 28.
+
+## State list (master, column E)
+01-Jammu & Kashmir
+02-Himachal Pradesh
+03-Punjab
+04-Chandigarh
+05-Uttarakhand
+06-Haryana
+07-Delhi
+08-Rajasthan
+09-Uttar Pradesh
+10-Bihar
+11-Sikkim
+12-Arunachal Pradesh
+13-Nagaland
+14-Manipur
+15-Mizoram
+16-Tripura
+17-Meghalaya
+18-Assam
+19-West Bengal
+20-Jharkhand
+21-Odisha
+22-Chhattisgarh
+23-Madhya Pradesh
+24-Gujarat
+25-Daman & Diu
+26-Dadra & Nagar Haveli & Daman & Diu
+27-Maharashtra
+29-Karnataka
+30-Goa
+31-Lakshdweep
+32-Kerala
+33-Tamil Nadu
+34-Puducherry
+35-Andaman & Nicobar Islands
+36-Telangana
+37-Andhra Pradesh
+38-Ladakh
+97-Other Territory
+
+## Table 4
+Goods and Services Tax - GST ITC-04 Offline Tool (v2.15)
+Details of inputs/capital goods sent for job-work * indicates mandatory field
+Only one is mandatory *
+GSTIN of Job Worker (JW) | State (in case of unregistered JW) | Job Worker's Type | Challan Number * | Challan Date (dd-mm-yyyy) * | Types of Goods * | Description of Goods * | Unique Quantity Code (UQC) * | Quantity * | Taxable Value * (in Rupees) | Integrated Tax Rate in (%) * | Central Tax Rate in (%) * | State/UT Tax Rate in (%) * | Cess | Action | Sheet Validation Error(s) | GST Portal Validation Error(s)
+ctin | jw_stcd | sez | chnum | chdt | goods_ty | desc | uqc | qty | txval | tx_i | tx_c | tx_s | tx_cs | flag | error_flag | error
+
+## Table 5A
+Goods and Services Tax - GST ITC-04 Offline Tool (v2.15)
+5 (A) Details of inputs/ capital goods received back from job worker to whom such goods were sent for job work; and losses and wastes * indicates mandatory field
+Either of one is mandatory * | Either one of Challan detail is mandatory* | Losses and wastes
+GSTIN of Job Worker(JW) | State (in case of unregistered JW) | Original Challan Number issued by Prinicpal | Original Challan Date issued by Principal (dd-mm-yyyy) | Challan Number issued by Job worker | Challan Date issued by worker (dd-mm-yyyy) | Nature of Job Work done * | Description of Goods * | Unique Quantity Code (UQC) * | Quantity * | Unique Quantity Code (UQC) | Quantity | Action | Sheet Validation Error(s) | GST Portal Validation Error(s)
+ctin | jw_stcd | o_chnum | o_chdt | jw2_chnum | jw2_chdt | nat_jw | desc | uqc | qty | lwuqc | lwqty | flag | errorFlag2 | error2
+
+## Table 5B
+Goods and Services Tax - GST ITC-04 Offline Tool (v2.15)
+5(B) Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and losses and wastes: * indicates mandatory field
+Either of one is mandatory * | Either one of Challan detail is mandatory* | Losses and wastes
+GSTIN of Job Worker(JW) | State (in case of unregistered JW) | Original Challan Number issued by Prinicpal | Original Challan Date issued by Principal (dd-mm-yyyy) | Challan Number issued by Job worker | Challan Date issued by worker (dd-mm-yyyy) | Nature of Job Work done * | Description of Goods * | Unique Quantity Code (UQC) * | Quantity * | Unique Quantity Code (UQC) | Quantity | Action | Sheet Validation Error(s) | GST Portal Validation Error(s)
+ctin | jw_stcd | o_chnum | o_chdt | jw2_chnum | jw2_chdt | nat_jw | desc | uqc | qty | lwuqc | lwqty | flag | errorFlag2 | error2
+
+## Table 5C
+Goods and Services Tax - GST ITC-04 Offline Tool (v2.15)
+5(C) Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes: * indicates mandatory field
+Either of one is mandatory * | Invoice No. is mandatory * | Losses and wastes
+GSTIN of Job Worker(JW) | State (in case of unregistered JW) | Original Challan Number issued by Prinicpal | Original Challan Date issued by Principal (dd-mm-yyyy) | Invoice Number issued by Principal * | Invoice Date issued by Principal* (dd-mm-yyyy) | Nature of Job Work done * | Description of Goods * | Unique Quantity Code (UQC) * | Quantity * | Unique Quantity Code (UQC) | Quantity | Action | Sheet Validation Error(s) | GST Portal Validation Error(s)
+ctin | jw_stcd | o_chnum | o_chdt | inum | idt | nat_jw | desc | uqc | qty | lwuqc | lwqty | flag | errorFlag2 | error2
+
+## Instruction Sheet
+Goods and Services Tax - GST ITC-04 Offline Tool (v2.15)
+When should a Taxpayer fill GST ITC-04 form?
+1.The Excel based ITC-04 Offline Tool is designed to help taxpayer to prepare his ITC-04 declaration offline. 2. Details for following Tables of ITC-04 declaration can be added by taxpayer using the offline Tool: Table 4 - It is applicable for taxpayer sending inputs/capital goods to Job worker. Table 5A - It is applicable for taxpayer when inputs/capital goods received back from Job worker. Table 5B - It is applicable for taxpayer when inputs/capital goods sent out to another Job worker. Table 5C - It is applicable for taxpayer when inputs/capital goods sold from Job worker premises. 3.The Offline tool has following features to help taxpayer in Return Preparation: 1. 'Open downloaded file or Error file into excel' : To open ITC-04 details file downloaded from GST portal in to the Offline Tool. Upon successful import of file the details would be populated to respective Table wise worksheets. 2. 'Generate JSON File to Upload': To generate JSON file for upload of ITC-04 details prepared offline 3. 'Validate Sheet’: To validate the data entered in respective worksheet of this offline Tool. Successful validation is notified to taxpayer via pop-up while upon failure of validation the cells that fail validation would be marked in Red. 4. This Offline tool has 6 excel worksheets : Worksheet 1: Instruction_sheet - Contains introduction and help instructions. Worksheet 2: Home - Import and edit existing JSON file or Generate JSON file from the data entered in Sheet. Worksheet 3: Table 4 - To fill the details of inputs/capital goods which have sent to another job worker. Worksheet 4: Table 5A - To fill the details of inputs/capital goods which have been received back. Worksheet 5: Table 5B - To fill the details of inputs/capital goods sent out to another job worker. Worksheet 6: Table 5C - To fill the details of inputs/capital goods sold from Job worker premises.
+Preparing ITC-04 Return Using Offline Tool
+1. Please ensure you download the latest version of ITC-04 Offline Tool from download drop down on GST portal https://www.gst.gov.in/. 2. Launch the ITC-04 Excel based Offline Tool and navigate to worksheet named 'Home' . 3. Enter your GSTIN and mention whether you have registered yourself as SEZ (Special Economic Zone) Unit/Developer or not. Entered GSTIN would be validated for correct structure. 4. Select the Financial year and Financial period from drop-down. 6. Enter details as in sheets applicable. In each row challan number should be there and no rows should be left blank in between. 7. Click on 'Validate sheet' to validate each worksheet post all details are captured for the sheet. Check the status of validation. In case of validation failure; please check for cells that have failed validation and correct errors as per help text in the column ‘Sheet Validation Errors’. 8. Click on ' Generate JSON File to Upload ' to generate JSON file for upload of ITC-04 declaration details prepared offline on GST portal 9.Please make sure to Empty the sheet(s) before importing any file into tool. 10.To make change to an invoice uploaded earlier, please create JSON with all new invoice item and upload again. Note: In case different types of good are sent for Job-work on multiple challan for Job-work and are returned back to Manufacturer as one composite entity; the manufacturer may report receipt of the composite good in Table 5A (Details of goods received back) against the challan number with primary good while other challans can be declared with description, UQC and taxable value as reported earlier in Table 4 with quantity as Zero.
+ITC-04 JSON Upload on GST Portal
+1. Login to GST Portal and select in home page "Returns". 2. Select ITC Forms and Select ITC-04 'Prepare Offline' . 3. Upload the JSON prepared using offline Tool using upload option. 4. The uploaded JSON file would be validated and processed. The validation and Processing may take sometime based on number of records . 5. The details that are successfully validated and processed would be added to your ITC-04 return for the selected Tax period. 6. In case of validation failure of one or more details upon processing; a file would be generated with status of Uploaded JSON file as 'Processed with Error'. Error handling is detailed in next section. 7. Upon successful validation of all details required to be declared; select 'Preview' to see Table wise summary of all records processed successfully on GST Portal. 8. Post successful validation of 'Preview' you may Submit and file ITC-04.
+Error File Handling
+1. In case of validation failure of one or more details upon processing of uploaded JSON file; the upload status would be updated as 'Processed with Error'. 2. A link would be available to download the Error file beside the ‘Processed with Error’ status. 3. Download the Error File and save on your system. 4. Open the records with errors in offline tool using 'Open Downloaded ITC-04 JSON/Error File' from 'Home' worksheet. 5. Correct the errors and validate the sheets again post making corrections. 6. Click on 'Generate JSON File to upload' to generate JSON file for upload of ITC-04 return details prepared offline on GST portal. 7. Follow steps mentioned in ITC-04 JSON upload on GST Portal section to file ITC-04.
+Important points to be noted
+While filling the Excel Sheet: 1) The row is valid only if there is any challan number. File generation will not read the details after the row where challan number is not given. 2) Please start writing data from ROW 7 and DO NOT SKIP any row. JSON creation won't read any data after any row skipped. So please fill your invoice details in continues manner. 3) Please make sure to Empty the sheet(s) before importing any file. 4) While Opening the Excel sheet, if you see error message box like: "Compilation error in module due to incompatibility with the version, platform or architecture" please ignore this message and see if it works or not. In case it does not work, you need latest MS Office for successful export of your data. 5) Maximum allowed entries are 14000, including data from both the sheets. User can upload JSON multiple times if has more than 14000 invoice items. 6) This tool takes time in validation and creation of JSON of large data entries. Please close other applications if it stocks and give it sometime to process.
+Important: Do not tamper with the excel template. This might generate erroneous JSON file and create problems while filing GST Please note, all invoice items from one invoice should be uploaded together in single JSON.
+ITC-04 Data Entry Instructions
+Worksheet Name | ITC-04 Table Reference | Field name | Help Instruction
+Table 4 | Registered person enters into Composition/taxable supplied become exempt | GSTIN of Job Worker (JW) | Enter the GSTIN of Job worker as applicable.
+State (in case of unregistered JW) | Enter the State code for unregistered Job worker.
+Job Worker's Type | Where the Job worker belong to SEZ or Non SEZ dropdown is available:- SEZ Non SEZ
+Challan Number * | Enter the Challan number issued to Job worker. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-) .The total number of characters should not be more than 16.
+Challan Date (dd-mm-yyyy) * | Enter the Challan date. Challan date should not be prior to 01-Jul-2017.
+Goods Type* | Select from drop down (1)Inputs (2)Capital goods
+Description of goods* | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+UQC* | Dropdown available as per master data.
+Quantity* | Restricted to 13 number and 2 decimal places.
+Taxable Value* | Enter the total value mentioned in the challan of the received goods or services- with 13 number and 2 decimal places.
+Supplier's Type* | Mention whether supplier belongs to SEZ (Special Economic Zone). By default it is Non-SEZ which means, if left blank, it will be treated as Non-SEZ.
+Tax Rate%* | Depends on place of supply if it is Intra state CGST & SGST will come into picture and if it is Inter state IGST will come into picture. Note:-1)CGST and SGST rate should be same 2)For SEZ Job worker/SEZ Manufacturer only IGST needs to be mentioned.
+Cess | Enter the total Cess amount with 13 number and 2 decimal places
+Action | Value from this column determines whether user wants to add or delete that challan detail in database. If value from this cell is "Add", system will treat challan from that row as new data and will add in database. By default, even if left blank, system will assume it is new challan and will send the challan with "Add" value, so user can leave this column empty for large number of data. If value from this cell is "Delete", challan from that row will be deleted from database after upload.
+Sheet validation Error(s) | If any row has some error after validation, the erroneous cell from that row becomes red and this field will show error message "There is some error in this row". Please check the cell with red color in corresponding row. User can use filter, given at the column header to get all the rows which has error(s). If validation is successful, this field will have message, "This row is validated".
+GST Portal validation error(s) | After downloading and importing the error report from GST portal, cell from this column will shows error message and corresponding to that row detail. User can use filter, to filter error(s). After correction, user can re-upload the updated details .
+Table 5A | Details of inputs/ capital goods received back from job worker to whom such goods were sent for job work; and losses and wastes | GSTIN of Job Worker (JW) | Enter the GSTIN of Job worker as applicable.
+State (in case of unregistered JW) | Enter the State code for unregistered Job worker .
+Original Challan Number issued by Principal | Enter the Challan number issued to Job worker. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-) .The total number of characters should not be more than 16.
+Original Challan Date issued by Principal (dd-mm-yyyy) | Enter the Challan date. Challan date should not be prior to 01-Jul-2017.
+Challan Number issued by Job worker | Enter the challan number issued by job work. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-). The total number of characters should not be more than 16.
+Challan Date issued by worker (dd-mm-yyyy) | Enter challan date issued by job worker.
+Nature of Job Work done* | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+Description of Goods * | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+UQC* | Dropdown available as per master data.
+Quantity* | Restricted to 13 number and 2 decimal places.
+UQC (Losses and wastes) | Dropdown available as per master data.
+Quantity (Losses and wastes) | Restricted to 13 number and 2 decimal places.
+Action | Value from this column determines whether user wants to add or delete that challan detail in database. If value from this cell is "Add", system will treat challan from that row as new data and will add in database. By default, even if left blank, system will assume it is new challan and will send the challan with "Add" value, so user can leave this column empty for large number of data. If value from this cell is "Delete", challan from that row will be deleted from database after upload.
+Sheet validation Error(s) | If any row has some error after validation, the erroneous cell from that row becomes red and this field will show error message "There is some error in this row". Please check the cell with red color in corresponding row. User can use filter, given at the column header to get all the rows which has error(s). If validation is successful, this field will have message, "This row is validated".
+GST Portal validation error(s) | After downloading and importing the error report from GST portal, cell from this column will shows error message and corresponding to that row detail. User can use filter, to filter error(s). After correction, user can re-upload the updated details .
+Table 5B | Details of inputs / capital goods received back from job worker other than the job worker to whom such goods were originally sent for job work; and losses and wastes | GSTIN of Job Worker (JW) | Enter the GSTIN of Job worker as applicable.
+State (in case of unregistered JW) | Enter the State code for unregistered Job worker .
+Original Challan Number issued by Principal | Enter the Challan number issued to Job worker. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-) .The total number of characters should not be more than 16.
+Original Challan Date issued by Principal (dd-mm-yyyy) | Enter the Challan date. Challan date should not be prior to 01-Jul-2017.
+Challan Number issued by Job worker | Enter the challan number issued by job work. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-). The total number of characters should not be more than 16.
+Challan Date issued by worker (dd-mm-yyyy) | Enter challan date issued by job worker.
+Nature of Job Work done* | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+Description of Goods * | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+UQC* | Dropdown available as per master data.
+Quantity* | Restricted to 13 number and 2 decimal places.
+UQC (Losses and wastes) | Dropdown available as per master data.
+Quantity (Losses and wastes) | Restricted to 13 number and 2 decimal places.
+Action | Value from this column determines whether user wants to add or delete that challan detail in database. If value from this cell is "Add", system will treat challan from that row as new data and will add in database. By default, even if left blank, system will assume it is new challan and will send the challan with "Add" value, so user can leave this column empty for large number of data. If value from this cell is "Delete", challan from that row will be deleted from database after upload.
+Sheet validation Error(s) | If any row has some error after validation, the erroneous cell from that row becomes red and this field will show error message "There is some error in this row". Please check the cell with red color in corresponding row. User can use filter, given at the column header to get all the rows which has error(s). If validation is successful, this field will have message, "This row is validated".
+GST Portal validation error(s) | After downloading and importing the error report from GST portal, cell from this column will shows error message and corresponding to that row detail. User can use filter, to filter error(s). After correction, user can re-upload the updated details .
+Table 5C | 5(C) Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker; and losses and wastes | GSTIN of Job Worker (JW) | Enter the GSTIN of Job worker as applicable.
+State (in case of unregistered JW) | Enter the State code for unregistered Job worker .
+Original Challan Number issued by Principal | Enter the Challan number issued to Job worker. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-) .The total number of characters should not be more than 16.
+Original Challan Date issued by Principal (dd-mm-yyyy) | Enter the Challan date. Challan date should not be prior to 01-Jul-2017.
+Invoice Number issued by Principal * | Enter the challan number issued by job work. Ensure that the format is alpha-numeric with allowed special characters of slash(/) and dash(-). The total number of characters should not be more than 16.
+Invoice Date issued by Principal* (dd-mm-yyyy) | Enter challan date issued by job worker.
+Nature of Job Work done* | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+Description of Goods * | Alphanumeric characters, with allowed special characters of slash(/) , dash(-) and whitespace and restricted to maximum length 70.
+UQC* | Dropdown available as per master data.
+Quantity* | Restricted to 13 number and 2 decimal places.
+UQC (Losses and wastes) | Dropdown available as per master data.
+Quantity (Losses and wastes) | Restricted to 13 number and 2 decimal places.
+Action | Value from this column determines whether user wants to add or delete that challan detail in database. If value from this cell is "Add", system will treat challan from that row as new data and will add in database. By default, even if left blank, system will assume it is new challan and will send the challan with "Add" value, so user can leave this column empty for large number of data. If value from this cell is "Delete", challan from that row will be deleted from database after upload.
+Sheet validation Error(s) | If any row has some error after validation, the erroneous cell from that row becomes red and this field will show error message "There is some error in this row". Please check the cell with red color in corresponding row. User can use filter, given at the column header to get all the rows which has error(s). If validation is successful, this field will have message, "This row is validated".
+GST Portal validation error(s) | After downloading and importing the error report from GST portal, cell from this column will shows error message and corresponding to that row detail. User can use filter, to filter error(s). After correction, user can re-upload the updated details .

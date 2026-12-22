@@ -62,6 +62,7 @@ import {
   type VendorHistory,
 } from "@/lib/purchases/vendorHistory";
 import { Callout } from "@/components/ui/callout";
+import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
 import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
@@ -239,6 +240,8 @@ export interface PurchaseBillDetail {
   // INCREASES the payable: outstanding = (net_payable + credit_note_paise) − paid − debited.
   credit_note_paise?: number;
   journal_entry_id?: string | null;
+  /** The server's sentence when the bill charges a compensation cess after the rate went Nil (POST-A-764). */
+  cess_notice?: string | null;
   received_at?: string | null;
   created_at?: string | null;
   lines: PurchaseBillLineDetail[];
@@ -1893,6 +1896,7 @@ export function PurchaseBillEditor({
           {fieldErr(validation.errors.unread)}
           {fieldErr(validation.errors.lines)}
           {fieldErr(validation.errors.itc)}
+          {!isLocked && <CessInForceNotice on={billDate} lines={lines} side="purchase" />}
         </section>
 
         {!nearDupes && dupeAhead.length > 0 && (

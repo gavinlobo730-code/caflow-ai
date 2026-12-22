@@ -759,11 +759,9 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
             </p>
 
             {!statement.gstr8_rates_verified && (
-              <Callout tone="note" title="Rate band not independently verified">
-                The s.52 TCS rate applied here is recorded from the Finance
-                (No. 2) Act 2024 and the GSTN offline utility&apos;s own
-                validation rather than confirmed against the CBIC portal.
-                Check it before relying on this figure.
+              <Callout tone="note" title="State half of the rate not checked">
+                {statement.gstr8_rates_note ??
+                  "The State half of the s.52 TCS rate is set by each State's own notification, which is not held here. Check it before relying on this figure."}
               </Callout>
             )}
 

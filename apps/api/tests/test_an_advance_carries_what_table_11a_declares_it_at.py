@@ -31,7 +31,7 @@ WHAT IS STILL REFUSED
 
 WHY THE DEFAULT STAYS OFF
     Notification 66/2017-Central Tax removed the charge on advances for GOODS,
-    where the liability arises at the invoice instead (s.12(2) proviso). Most
+    where the liability arises at the invoice instead (s.12(2)(a)). Most
     registered persons therefore have no Table 11 at all, and demanding a rate
     on every receipt would be three boxes of noise on every goods client.
 """

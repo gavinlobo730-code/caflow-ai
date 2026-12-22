@@ -43,11 +43,22 @@ def test_what_the_texts_held_do_not_settle_is_said():
     p = pack(form="AOC-4", financial_year="2025-26")
     assert any("One Person Company" in n and "not given" in n for n in p["notes"])
     assert any("XBRL" in n and "not read here" in n for n in p["notes"])
-    assert "Who must certify AOC-4 is not confirmed" in p["who"]
+    assert "certified by a chartered accountant, a company secretary or a cost accountant in whole-time practice" in p["who"]
+    assert "except for a One Person Company or a small company (rule 8(12)(b)(iv))" in p["who"]
     assert "not confirmed by any text read" in p["not_confirmed"] and "this form's kit is not held" in p["not_confirmed"]
     assert "credit card, internet banking or at the counter of an authorised bank" in p["payment"] and "rule 13" in p["payment"]
     assert "fifteen days" in p["registrar"] and "thirty days of the notice" in p["registrar"] and "rule 10(6)" in p["registrar"]
     assert p["steps"][-1]["text"].startswith("Record the filing here") and all(s["source"] for s in p["steps"])
+
+
+def test_who_certifies_aoc_4_is_the_rules_own_words():
+    from pathlib import Path
+    rule = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/companies-act"
+                     / "registration-offices-and-fees-rules-2014-rules-7-8-8a-10-13.txt").read_text().split())
+    assert ("(b) The following e-forms filed by companies, other than one person companies and small companies, under sub-rule (1) of "
+            "rule 9, shall be pre-certified in the following manner") in rule
+    assert ('"AOC-4 certification by the Chartered Accountant or the Company Secretary or asthe case may be by the Cost Accountant, in '
+            'whole-time practise."') in rule
 
 
 def test_a_form_that_is_not_annual_is_refused():

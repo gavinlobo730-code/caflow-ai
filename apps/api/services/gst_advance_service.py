@@ -15,9 +15,10 @@ WHAT A ROW NEEDS, AND WHERE IT COMES FROM
     payload's `gaps` with this list.
 
 WHY A BLANKET RULE WOULD BE WRONG EVEN WITH A RATE
-    Notification 66/2017-Central Tax (15 November 2017) exempts a registered
-    person from paying tax on an advance received for a supply of GOODS — the
-    liability arises at the invoice instead (CGST Act §12(2) proviso). For
+    Notification 66/2017-Central Tax (15 November 2017, made under §148) has a
+    registered person who has NOT opted for the composition levy pay tax on a
+    supply of GOODS at the time of supply in §12(2)(a), the invoice, so an
+    advance for goods bears none when it is received. For
     SERVICES it does not: §13(2) puts the time of supply at the earlier of
     invoice or payment, so an advance for services is taxable when received.
 
@@ -420,8 +421,9 @@ def advances_report(db, firm_id: str, client_id: str, period: str) -> dict:
             "Table 11 is not computed for this client, because advances here "
             "are not marked as bearing tax. CGST Act §13(2) makes an "
             "advance for SERVICES taxable when it is received; Notification "
-            "66/2017-Central Tax removed the charge for GOODS, where the "
-            "liability arises at the invoice instead (§12(2) proviso). "
+            "66/2017-Central Tax removed the charge for GOODS for a person not "
+            "under the composition levy, whose liability arises at the invoice "
+            "instead (§12(2)(a)). "
             "Which applies is a fact about the client's business, not about "
             "the receipt, so it is the client setting "
             "'Advances received bear GST' that turns Table 11 on."

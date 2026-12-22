@@ -131,3 +131,27 @@ def test_without_the_collectors_gstin_the_identity_checks_are_not_asked_and_the_
     found = _problems(stmt)
     assert OTHER_STATE not in found and "290000000001ES1" not in found, "a check that cannot be asked says nothing"
     assert any("not in the form" in p for p in found["EID123"])
+
+
+def test_the_rate_sentence_says_which_rates_are_read_and_the_notifications_print_them():
+    """POST-A-765: the integrated and Union Territory halves are read off the stored notifications; the State half is not held."""
+    from pathlib import Path
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+    text = lambda n: " ".join((held / n).read_text().split())
+    assert "at a rate of one per cent. of the net value of inter-State" in text("02-2018-integrated-tax.txt")
+    assert "the words “half per cent.” shall be substituted" in text("01-2024-integrated-tax.txt")
+    assert "“0.25 per cent.” shall be substituted" in text("01-2024-union-territory-tax.txt")
+    assert "at a rate of one per cent. of the net value of inter-Union Territory (without legislature)" in text("13-2018-union-territory-tax.txt")
+    stmt = gstr8.compute_gstr8(period=JUNE, supply_rows=[_row(cgst_paise=100, sgst_paise=100)], unregistered_rows=[], collector_gstin=OPERATOR)
+    (says,) = [p for ps in _problems(stmt).values() for p in ps]
+    assert "0.5 per cent integrated tax" in says and "0.25 per cent Union Territory tax" in says
+    assert "each State's own notification is not held" in says
+    assert "between two Union Territories" not in says
+
+
+def test_a_supply_between_two_union_territories_without_a_legislature_names_its_own_rate():
+    row = _row(supplier_gstin="04" + SAME_STATE[2:], place_of_supply="31", cgst_paise=0, sgst_paise=0, igst_paise=100)
+    assert "13/2018-Union Territory Tax" in gstr8._between_union_territories_note(row, JUNE)
+    assert gstr8._between_union_territories_note(row, "062024") == ""
+    assert gstr8._between_union_territories_note(_row(supplier_gstin="04" + SAME_STATE[2:], place_of_supply="27"), JUNE) == ""
+    assert gstr8._between_union_territories_note(_row(supplier_gstin="04" + SAME_STATE[2:], place_of_supply="04"), JUNE) == ""

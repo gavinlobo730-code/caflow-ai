@@ -32,7 +32,7 @@ AND THE COUNT WAS A CHARACTER COUNT
 THE TWO TABLES, AND WHY BOTH ARE KEPT
 
     Notification 78/2020-Central Tax (15-10-2020), in force from 01-04-2021,
-    substituted the table in Notification 12/2017-Central Tax:
+    substituted the table in Notification 12/2017-Central Tax (both read and stored, 19-12-2026):
 
         AATO above ₹5 crore        6 digits, every supply
         AATO up to ₹5 crore        4 digits on B2B; optional on B2C

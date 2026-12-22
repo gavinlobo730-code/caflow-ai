@@ -202,25 +202,75 @@ def test_esi_follows_the_codes_wage_from_21_november_2025():
     assert governed["esi_employer_paise"] == 325_00, "3.25% of Rs 10,000"
 
 
-def test_a_one_time_bonus_does_not_shrink_the_add_back():
-    """One-time earnings are outside the §2(88) denominator, on purpose.
+def _paid(kind, amount_paise, *, pf=False, esi=False):
+    from domain.payroll.one_time_earnings import bundle
+    return bundle([{"kind": kind, "amount_paise": amount_paise, "pf_wages": pf, "esi_wages": esi, "taxable": True}])
 
-    Putting a bonus into total remuneration would raise the 50% half and
-    SHRINK the add-back — the direction that under-deducts. A bonus is an
-    exclusion at clause (a) anyway.
-    """
-    from domain.payroll.one_time_earnings import Bundle
 
+def test_a_commission_left_out_of_wages_counts_toward_the_one_half():
+    """POST-A-524, the item's own example. Wages of 10,000 and house rent of 8,000 add back nothing; a commission of 6,000 in
+    the same month makes the exclusions 14,000 against a half of 12,000, so 2,000 is deemed wages (s.2(88), first proviso)."""
+    emp = dict(basic_paise=10_000_00, hra_percent=80, da_percent=0, pf_applicable=True, esi_applicable=True, pt_applicable=False)
+    plain = _compute_slip(emp, fy="2026-27", pt_month=12)
+    paid = _compute_slip(emp, fy="2026-27", pt_month=12, one_time=_paid("commission", 6_000_00))
+    assert plain["pf_wages_addback_paise"] == 0 and plain["pf_employee_paise"] == 1_200_00
+    assert paid["pf_wages_addback_paise"] == 2_000_00
+    assert paid["pf_wages_paise"] == 12_000_00
+    assert paid["pf_employee_paise"] == 1_440_00
+    assert paid["esi_employee_paise"] == 90_00, "0.75% of the same s.2(88) wage"
+
+
+@pytest.mark.parametrize("kind, counts", [
+    ("commission", True), ("bonus", True), ("incentive", True), ("other", True),
+    ("reimbursement", False),   # the Ministry's FAQs: no part of it
+    ("ex_gratia", False),       # left out only when paid on termination, exclusion (k), which the proviso does not reach
+    ("arrears", False),         # another month's pay
+])
+def test_which_payments_left_out_of_wages_count_toward_the_one_half(kind, counts):
     plain = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12)
-    with_bonus = _compute_slip(
-        _breaching_employee(), fy="2025-26", pt_month=12,
-        one_time=Bundle(total_paise=50_000_00, taxable_paise=50_000_00,
-                        lines=("a-bonus",)))
-    # The bonus reaches gross, so the slip is genuinely different...
-    assert with_bonus["gross_paise"] > plain["gross_paise"]
-    # ...but it did not move the wage test.
-    assert with_bonus["pf_wages_addback_paise"] == plain["pf_wages_addback_paise"] == 4_000_00
-    assert with_bonus["pf_wages_paise"] == plain["pf_wages_paise"]
+    paid = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12, one_time=_paid(kind, 1_000_00))
+    assert paid["pf_wages_addback_paise"] - plain["pf_wages_addback_paise"] == (500_00 if counts else 0)
+
+
+def test_a_payment_counted_as_wages_is_not_also_counted_toward_the_one_half():
+    plain = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12)
+    paid = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12, one_time=_paid("incentive", 1_000_00, pf=True, esi=True))
+    assert paid["pf_wages_addback_paise"] == plain["pf_wages_addback_paise"]
+    assert paid["one_time_pf_wages_paise"] == 1_000_00
+
+
+def test_a_row_that_is_wages_for_one_scheme_only_is_tested_for_each():
+    """ESI wages and not PF wages: PF's base carries it as an exclusion, ESI's carries it as a wage and not as both."""
+    emp = dict(basic_paise=10_000_00, hra_percent=80, da_percent=0, pf_applicable=True, esi_applicable=True, pt_applicable=False)
+    slip = _compute_slip(emp, fy="2026-27", pt_month=12, one_time=_paid("commission", 6_000_00, esi=True))
+    assert slip["pf_wages_paise"] == 12_000_00
+    assert slip["esi_employee_paise"] == 120_00, "0.75% of 10,000 and the 6,000, with nothing added back"
+
+
+def test_before_the_code_a_commission_moves_no_wage_base():
+    plain = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=10)
+    paid = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=10, one_time=_paid("commission", 6_000_00))
+    assert paid["pf_employee_paise"] == plain["pf_employee_paise"]
+    assert paid["pf_wages_addback_paise"] == 0
+
+
+def test_a_recovered_commission_takes_its_share_of_the_add_back_away_again():
+    """Amounts are signed. A recovery larger than the month's other exclusions leaves none, never a negative one."""
+    plain = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12)
+    back = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12, one_time=_paid("commission", -1_000_00))
+    assert back["pf_wages_addback_paise"] == plain["pf_wages_addback_paise"] - 500_00
+    gone = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12, one_time=_paid("commission", -90_000_00))
+    assert gone["pf_wages_addback_paise"] == 0
+
+
+def test_the_month_and_the_excluded_payments_are_what_the_stored_answers_say():
+    from pathlib import Path
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "labour-codes"
+    later = " ".join((held / "mole-compilation-of-faqs-four-labour-codes-and-central-rules-2026-10-25.txt").read_text().split())
+    assert "24. Whether the 50% wage threshold Monthly is to be tested" in later
+    march = " ".join((held / "mole-additional-faqs-on-labour-codes-2026-03-16.txt").read_text().split())
+    assert "Overtime allowance payment forms a part of components" in march
+    assert "statutory bonus are included for" in march
 
 
 def test_arrears_of_basic_still_reach_the_pf_base_on_top():

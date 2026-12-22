@@ -158,6 +158,25 @@ def test_the_route_is_gstr_1a_before_the_3b_and_amendments_after(db):
     assert "GSTR-1A has closed" in " ".join(filed["route"])
 
 
+def test_a_filed_gstr1_with_more_tax_than_the_build_names_rule_88c_and_the_reverse_does_not(db):
+    """POST-A-765. Rule 88C (26/2022-Central Tax) asks whether the GSTR-1's tax EXCEEDS the GSTR-3B's, by an amount and percentage the
+    rule leaves to the Council, so the sentence is said in that direction only and never says the limits are reached."""
+    from pathlib import Path
+    rule = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/gst-notifications/26-2022-central-tax.txt").read_text().split())
+    assert "by such amount and such percentage, as may be recommended by the Council" in rule
+    assert "within a period of seven days" in rule and "shall not be allowed to furnish the details of outward supplies" in rule
+    _invoice(db, "INV-1", 5_55_555_00, cgst=50_000_00, sgst=50_000_00)
+    _invoice(db, "INV-2", 1_00_000_00, cgst=9_000_00, sgst=9_000_00)
+    _file(db, _filed_payload(db))
+    kept = [r for r in db._tables["client_sales_invoices"] if r["invoice_no"] != "INV-2"]
+    db._tables["client_sales_invoices"][:] = kept
+    text = " ".join(_tie(db)["route"])
+    assert "Rule 88C" in text and "within seven days" in text and "neither is held here" in text
+
+    _invoice(db, "INV-3", 3_00_000_00, cgst=27_000_00, sgst=27_000_00)
+    assert "Rule 88C" not in " ".join(_tie(db)["route"])
+
+
 def test_neither_return_is_changed(db):
     _invoice(db, "INV-1", 5_55_555_00, cgst=50_000_00, sgst=50_000_00)
     payload = _filed_payload(db)

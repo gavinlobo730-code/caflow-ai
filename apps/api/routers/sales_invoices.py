@@ -23,7 +23,7 @@ from domain.sales import inclusive_price
 from domain.sales import credit_limit
 from domain.accounting import journal_figures, journal_source as JS, opening_documents
 from domain.inventory import stock_effect as stock_effects
-from domain.gst import compensation_cess
+from domain.gst import cess_in_force, compensation_cess
 from core.authz import assert_client_access, filter_by_client
 from core.db_provider import privileged_for
 from core.permissions import rbac
@@ -1753,6 +1753,7 @@ def get_invoice(
             inv["lines"] = [ln for ln in MOCK_SALES_INVOICE_LINES if ln["invoice_id"] == invoice_id]
             inv["eway_assessment"] = _eway_assessment(inv["lines"])
             inv["gst_treatment"] = _gst_treatment(inv)
+            inv["cess_notice"] = cess_in_force.for_document(inv.get("invoice_date"), inv["lines"])
             # No `db` in mock mode, so no recorded turnover: the answer is the
             # strict reading with the gap naming it, which is honest about a
             # fixture rather than asserting a figure nobody holds.
@@ -1783,6 +1784,7 @@ def get_invoice(
         invoice["lines"] = lines_resp.data or []
         invoice["eway_assessment"] = _eway_assessment(invoice["lines"])
         invoice["gst_treatment"] = _gst_treatment(invoice)
+        invoice["cess_notice"] = cess_in_force.for_document(invoice.get("invoice_date"), invoice["lines"])
         invoice["irn_assessment"] = _irn_assessment(
             invoice, invoice["gst_treatment"], db, current_user.get("firm_id"))
         # Resolve a human "Created By" for the detail view (UX only). Prefer the

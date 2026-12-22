@@ -1,0 +1,4 @@
+# SHA-256 and size of the ORIGINAL files the stored text was taken from (22-12-2026, IST)
+488b4f84108a1b9ec30593b012d7c2c69dfc6df598eb3ea3c29fddcc630e5ccb     527331  interest-rates-perquisite-calculation-2026-12-22.txt  (from perq.html, sbi.bank.in)
+51c56e836c879a61075d63471b85313c57a5d085aea3d7d19372fef7ff819e11      39510  interest-rates-perquisite-calculation-2026-12-22.txt  (from home2026.png, sbi.bank.in)
+dfb1e50628c5450f2b5141f5f9efab4f2d35a2f70208b1489ed3055ebc2cecca      40427  interest-rates-perquisite-calculation-2026-12-22.txt  (from home2025.png, sbi.bank.in)

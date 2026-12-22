@@ -43,10 +43,11 @@ SAME WAY
       it accepts a BAND between 0.5% and 1% rather than tightening to an exact
       0.5% — transcribed as read, not narrowed, because narrowing it here
       would refuse a figure the portal itself accepts. Notification
-      15/2024-Central Tax, read on 05-12-2026 (below), halves the CENTRAL tax
-      rate under s.52 to 0.25 per cent from 10-07-2024. The integrated-tax and
-      State-tax notifications that make the other half are not stored, so
-      `VERIFIED` stays False and the refusal sentence says which half is read.
+      15/2024-Central Tax halves the CENTRAL tax rate under s.52 to 0.25 per
+      cent from 10-07-2024; 1/2024-Integrated Tax halves the integrated rate to
+      0.5 per cent and 1/2024-Union Territory Tax the Union Territory's to 0.25,
+      the same day (all read, 19-12-2026). Each State's own notification is not
+      stored, so `VERIFIED` stays False and the sentence says which is unread.
 
 TABLE 4 / 4.1 — AN AMENDMENT OF AN EARLIER MONTH'S ROW (POST-A-056)
     The same utility's `tcsa` (Table 4) and `urda` (Table 4.1) arrays carry a
@@ -138,8 +139,19 @@ VERIFIED = False
 #: the State's mirror that is 1% before and 0.5% after, as held below. The month
 #: the band starts is still the offline utility's (July 2024, coarse to the
 #: month, so a supply of 1 to 9 July 2024 at 1% is inside the band too).
+#:
+#: READ 19-12-2026 (POST-A-765): 2/2018-Integrated Tax (1 per cent) amended by 1/2024-Integrated Tax (half per cent), and
+#: 12/2018-Union Territory Tax (half per cent) amended by 1/2024-Union Territory Tax (0.25 per cent). 13/2018-Union Territory Tax
+#: sets 1 per cent BETWEEN Union Territories without a legislature, and no 2024 change to it was found: said on such a row.
 TCS_RATE_BPS_BEFORE_CHANGE = 100   # 1% — 0.5% CGST + 0.5% SGST, or 1% IGST
 TCS_RATE_BPS_FROM_CHANGE = 50      # 0.5% — 0.25% + 0.25%, or 0.5% IGST
+
+#: What is read and what is not, in words, for the panel (POST-A-765).
+RATE_NOTE = (
+    "The central, integrated and Union Territory rates are read from their notifications: 0.5, 1 and 0.5 per cent, and from 10 July "
+    "2024 0.25, 0.5 and 0.25 per cent. The State half is set by each State's own notification, which is not held here, so it is taken "
+    "at the central rate. Check it against the State's notification."
+)
 
 #: The month the offline utility's own validation stops requiring an exact 1%
 #: and starts accepting a band — read from ValidateMod.bas.txt as "FY < 2024,
@@ -280,6 +292,21 @@ def _enrolment_problems(eid: str, collector_gstin: Optional[str], which: str) ->
 #: The utility's own two answers for an amendment row ("Add" / "Delete" in the sheet, `A` / `D` in the file). Kept as the filer chose; what
 #: the portal does with each is not recorded here.
 ACTIONS = ("add", "delete")
+
+
+#: The Union Territories without a legislature (13/2018-Union Territory Tax reaches a supply between two of them): Chandigarh, Dadra
+#: and Nagar Haveli and Daman and Diu, Lakshadweep, Andaman and Nicobar Islands, Ladakh (and 25, the old Daman and Diu code).
+_UT_WITHOUT_LEGISLATURE = frozenset({"04", "25", "26", "31", "35", "38"})
+
+
+def _between_union_territories_note(row, period: str) -> str:
+    """The one rate the 2024 notifications did not touch, said where it can apply and never decided (POST-A-765)."""
+    seller, pos = (row.supplier_gstin or "")[:2], (row.place_of_supply or "")
+    if (_month_key(period) < SECTION_52_TCS_RATE_BAND_FROM or seller == pos
+            or not {seller, pos} <= _UT_WITHOUT_LEGISLATURE):
+        return ""
+    return (" This supply is between two Union Territories without a legislature: Notification 13/2018-Union Territory Tax sets "
+            "1 per cent for it and no 2024 change to that notification was found, so check which rate applies.")
 
 
 def _month_key(period: str) -> tuple[int, int]:
@@ -437,10 +464,11 @@ def _row_problems(row: SupplyRow, period: str, pos_required: bool) -> list[str]:
                     f"Tax collected ({rupee_text(tax)}) is outside the expected "
                     f"range for this period ({rupee_text(low)} to {rupee_text(high)} on a net "
                     f"amount of {rupee_text(net)}). The range is the GST offline "
-                    f"tool's. Its central-tax half is read from Notification "
-                    f"15/2024-Central Tax (0.25 per cent from 10 July 2024); the "
-                    f"integrated-tax and State-tax notifications are not held, so "
-                    f"check those halves before relying on this.")
+                    f"tool's. From 10 July 2024 the notified rates are 0.25 per "
+                    f"cent central tax, 0.5 per cent integrated tax and 0.25 per "
+                    f"cent Union Territory tax; each State's own notification is "
+                    f"not held, so check the State half before relying on this."
+                    + _between_union_territories_note(row, period))
 
     if pos_required and not row.place_of_supply:
         problems.append(

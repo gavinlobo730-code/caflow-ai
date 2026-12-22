@@ -8,10 +8,11 @@ show them before filing.
 
 WHAT IS COMPUTED HERE AND WHAT IS REFUSED
 
-The INTEREST is computed. Its rates are in the Act itself — §50(1) "at such
-rate not exceeding eighteen per cent as may be notified" (notified at 18% by
-Notification 13/2017-Central Tax) and §50(3) at twenty-four per cent — and the
-rule that decides the BASE is textual rather than numeric.
+The INTEREST is computed. The Act sets a ceiling and Notification 13/2017-
+Central Tax the rate: 18% under §50(1) ("not exceeding eighteen per cent"), and
+18% under §50(3) too ("not exceeding twenty-four per cent"), because section 116
+of the Finance Act 2022 rewrote the notification's 24 as 18 from 1 July 2017 —
+and the rule that decides the BASE is textual rather than numeric.
 
 The LATE FEE is computed where its notified figures are held and REFUSED, with
 a NAMED GAP, where they are not. §47(1) sets a statutory ₹100 per day per Act
@@ -24,9 +25,8 @@ tax period. GSTR-9's §47(2) fee is `_annual_late_fee`, from FY 2022-23
 held rate is `verified=True`, which is a claim about PROVENANCE: the
 notifications were read on 18-09-2026 (`docs/compliance/sources/
 gst-notifications/README.md`), and each figure is pinned exactly by a test. What
-still returns the named gap is any other return (GSTR-4, GSTR-6, GSTR-7, GSTR-8,
-CMP-08 and GSTR-9C have no fee entered here; whether and what each carries is
-open, see the open-items ledger and that return's own notification), a GSTR-1
+still returns the named gap is any other return (GSTR-6 and GSTR-9C have no fee
+entered here), CMP-08 (no fee found: `CMP08_LATE_FEE_NOTE`), a GSTR-1
 or GSTR-3B year the table does not hold, and a GSTR-9 year before FY 2022-23
 outside the amnesty window;
 its sentence is built from the table's own range, so it cannot go on naming one
@@ -49,7 +49,7 @@ gross would routinely demand several times what is due.
 Rule 88B(2) is the other case — tax NOT declared in that return, found later —
 and there the charge is on the whole tax from the date it fell due.
 
-§50(3) with Rule 88B(3) is narrower still: 24% on input tax credit "wrongly
+§50(3) with Rule 88B(3) is narrower still: 18% on input tax credit "wrongly
 availed AND UTILISED", from the date of utilisation. Credit availed and never
 utilised carries nothing, and this module refuses to guess the utilised portion
 rather than charging the availed one.
@@ -73,10 +73,11 @@ TWO CONVENTIONS, BOTH STATED RATHER THAN ASSUMED
   • The divisor is 365 even in a leap year, which is what the portal's own
     formula uses; if a leap year should divide by 366 this OVER-states by
     0.27%, which is the safe direction.
-  • The COVID concessional rates (Notification 31/2020 and its siblings, which
-    gave nil and 9% for specified 2020 periods) are NOT held. A period covered
-    by them is charged at 18% here — over-stated, and named in the result's
-    caveats rather than silently applied.
+  • The COVID concessional rates of s.50(1) (Notifications 31/2020, 51/2020,
+    08/2021 and 18/2021-Central Tax, all stored in `docs/compliance/sources/
+    gst-notifications/`) are NOT APPLIED here yet. A period covered by them is
+    charged at 18% — over-stated, and named in the result's caveats rather
+    than silently applied. Applying them is POST-A-763.
 """
 from __future__ import annotations
 
@@ -93,85 +94,70 @@ SECTION_50_1_RATE_BPS = 1800
 # per cent as may be notified". The CEILING is in the Act and is held here.
 SECTION_50_3_CEILING_BPS = 2400
 #
-# ⚠️ THE NOTIFIED RATE IS 24%, AND THIS IS THE THIRD AND LAST CORRECTION —
-# THE FIRST ONE MADE AGAINST THE PRIMARY DOCUMENTS THEMSELVES.
+# THE NOTIFIED RATE IS 18% FROM 1 JULY 2017, AND THE ACT ITSELF SET IT. This is
+# the fourth statement of the rate in this module, and the documents behind it
+# are stored (docs/compliance/sources/gst-notifications/):
 #
-# The history matters because the wrong answer survived two deliberate reviews.
-# This module first stated 24% on Notification 13/2017-Central Tax. It then
-# REFUSED to state any rate, because the Finance Act 2022 substituted §50(3)
-# retrospectively and the rate for the substituted sub-section was believed to
-# have become 18% — a quarter of the charge apart on a sum a CA pays over on a
-# client's behalf. It then stated 18%, on several independent secondary sources
-# that agreed with each other and with a chain that read: s.111 substituted the
-# sub-section, s.116 with the Sixth Schedule cut the rate to 18%, and
-# Notification 9/2022-CT commenced both.
+#   * **Notification 13/2017-Central Tax** (G.S.R. 661(E), 28-06-2017), made
+#     under "sub-sections (1) and (3) of section 50", fixed 24 against serial
+#     number 2, the §50(3) row.
+#   * **Finance Act 2022 s.111** substituted §50(3) from 01-07-2017 and
+#     delegates the rate with a ceiling: "not exceeding twenty-four per cent.
+#     as may be notified". Notification 9/2022-Central Tax commenced it.
+#   * **Finance Act 2022 s.116(1) with the Sixth Schedule** then amended the
+#     NOTIFICATION: G.S.R. 661(E) "shall stand amended and shall be deemed to
+#     have been amended retrospectively", "against serial number 2, in column
+#     (3), for the figures "24", the figures "18" shall be substituted", with
+#     effect from 1st July, 2017. Section 1(2) leaves only "sections 100 to
+#     114" to a notified date, so s.116 was in force on assent, 30-03-2022, and
+#     needed no notification.
+#   * **CBIC's own text of 13/2017** "as amended up to 30.03.2022" prints [18]
+#     against sub-section (3) of section 50.
 #
-# THAT CHAIN IS FALSE IN ITS SECOND AND THIRD LINKS, and all three documents
-# were read on 18-09-2026:
+# WHY IT WAS WRONG BEFORE, because the reading that failed was a careful one.
+# On 18-09-2026 the module moved from 18% to 24% after s.111, 9/2022-CT and
+# 13/2017-CT were read. s.116 was then struck out as a false link because
+# 9/2022-CT does not commence it. That is true and beside the point: a section
+# outside 100 to 114 never waited for a notification. And CBIC's amendment
+# history for 13/2017 lists amending NOTIFICATIONS, so an amendment made by the
+# Act itself is not on it. An amendment history that shows nothing is not proof
+# that nothing changed. (No screen or return used the 24: nothing calls
+# `interest_on_wrongly_availed_credit` yet outside the tests.)
 #
-#   * **Finance Act 2022 s.111** (Gazette, p.65) substitutes §50(3) and is
-#     deemed substituted from 01-07-2017. Its operative words are "at such rate
-#     **not exceeding twenty-four per cent. as may be notified** by the
-#     Government, on the recommendations of the Council". It DELEGATES the rate
-#     and fixes no figure. There is no 18% in the Act.
-#   * **Notification 9/2022-Central Tax (05-07-2022)** appoints 05-07-2022 as
-#     the date on which "clause (c) of section 110 and section 111" come into
-#     force. It does NOT commence s.116, it carries no Schedule and it states
-#     no percentage. The earlier note here had it commencing the rate change;
-#     it commences the substitution alone.
-#   * **Notification 13/2017-Central Tax (28-06-2017)**, made under "sub-
-#     sections (1) and (3) of section 50", fixes **§50(1) at 18% and §50(3) at
-#     24%**. CBIC's own amendment history for it lists exactly four amendments
-#     — 31/2020, 51/2020, 08/2021 and 18/2021, all COVID-period concessions —
-#     and **nothing after July 2022**.
-#
-# So the delegation was never exercised again. The retrospective substitution
-# takes effect from the very date 13/2017 came into force, so there is no
-# window in which the notification lacked a parent provision, and s.24 of the
-# General Clauses Act carries it forward under the re-enacted sub-section. The
-# notified rate is 24%, which sits exactly AT the Act's ceiling rather than
-# below it — internally consistent, and the reason the ceiling and the rate are
-# now the same number.
-#
-# THE ERROR RAN THE UNSAFE WAY, WHICH IS WHY IT IS WORTH THIS MANY WORDS. 18%
-# UNDER-states the charge by a quarter, so for as long as it stood this engine
-# would have told a CA their client owed less than they do on credit wrongly
-# availed and utilised, leaving a residual demand to surface later with the
-# §50(1) clock still running on it. The original refusal was reasoning about
-# the right risk and reached the wrong conclusion about which direction it lay
-# in; the documents settle it.
-#
-# `VERIFIED` IS NOW TRUE, AND THAT IS A CLAIM ABOUT PROVENANCE, NOT CONFIDENCE.
-# It means these figures were read off the Gazette text and the notifications
-# rather than recalled or corroborated — the first constant in this module for
-# which that is so. The constant stays `Optional` so a later notification can
-# move it or a later reader can withdraw it to a refusal, and a test exercises
-# the refusal branch so it cannot rot.
-SECTION_50_3_NOTIFIED_RATE_BPS: Optional[int] = 2400
-#: Where the 24% comes from, carried on every answer that uses it.
+# The constant stays `Optional` so a later notification can move it or a later
+# reader can withdraw it to a refusal, and a test exercises the refusal branch.
+SECTION_50_3_NOTIFIED_RATE_BPS: Optional[int] = 1800
+#: Where the 18% comes from, carried on every answer that uses it.
 SECTION_50_3_RATE_SOURCE = (
-    "Finance Act 2022 s.111 substituted s.50(3) from 01-07-2017 and delegates "
-    "the rate — 'at such rate not exceeding twenty-four per cent. as may be "
-    "notified'. Notification 9/2022-Central Tax (05-07-2022) commenced s.110(c) "
-    "and s.111 only and notified no rate. Notification 13/2017-Central Tax "
-    "(28-06-2017), made under sub-sections (1) and (3) of section 50, fixes "
-    "s.50(3) at 24%, and CBIC's amendment history for it records no amendment "
-    "after July 2022."
+    "Section 50(3), as substituted by s.111 of the Finance Act 2022 from "
+    "01-07-2017, delegates the rate: 'at such rate not exceeding twenty-four "
+    "per cent. as may be notified'. Notification 13/2017-Central Tax "
+    "(28-06-2017) fixed 24 per cent, and s.116 of the Finance Act 2022 with "
+    "its Sixth Schedule replaced that 24 with 18 with effect from 1 July 2017, "
+    "so 18 per cent applies to every period."
 )
-#: Read off the Gazette text of Finance Act 2022 s.111 and off Notifications
-#: 13/2017-CT and 9/2022-CT, with CBIC's own amendment history for 13/2017 —
-#: not recalled and not corroborated from secondary sources. True means
-#: PROVENANCE: a primary document was read.
+#: Read off the Gazette text of the Finance Act 2022 (ss.1(2), 111 and 116 and
+#: the Sixth Schedule), Notification 13/2017-CT and CBIC's amended text of it.
+#: True means PROVENANCE: the primary documents were read.
 SECTION_50_3_RATE_VERIFIED = True
 GAP_SECTION_50_3_RATE_NOT_HELD = "gst_section_50_3_rate_not_held"
 # The portal's own divisor. See the leap-year caveat in the module docstring.
 DAYS_IN_YEAR = 365
 
-# The concessional-rate window nobody has transcribed. A return for a period
+# The 2020 concessional-rate window this module does not apply yet (POST-A-763). A return for a period
 # inside it is charged at the full 18% and SAYS SO.
 _COVID_RELIEF_FROM = date(2020, 2, 1)
 _COVID_RELIEF_TO = date(2020, 8, 31)
 
+GAP_NO_LATE_FEE_FOUND_FOR_CMP08 = "no_late_fee_found_for_cmp08"
+#: POST-A-765. s.47(1) charges "the details of outward ... supplies required under section 37" and "returns required under section 39
+#: or section 45 or section 52"; Rule 62(1)(i) makes CMP-08 a STATEMENT of the payment of self-assessed tax and (ii) makes GSTR-4 the
+#: return. CBIC's search of notification titles found none naming CMP-08 (the owner, 19-12-2026). Interest under s.50(1) is separate.
+CMP08_LATE_FEE_NOTE = (
+    "No late fee is shown for FORM GST CMP-08. It is the quarterly statement of tax paid (Rule 62(1)(i)); section 47(1) charges a "
+    "late fee on returns, and the composition return is GSTR-4. A search of CBIC's notification titles on 19 December 2026 found "
+    "none that names CMP-08. Interest on tax paid late is a separate charge under section 50(1)."
+)
 GAP_LATE_FEE_RATES_NOT_HELD = "gst_late_fee_rates_not_held"
 
 
@@ -251,7 +237,7 @@ def interest_on_late_return(
         caveats.append(
             "This period falls in the window the 2020 concessional-rate "
             "notifications covered (Notification 31/2020 and its siblings gave "
-            "nil and 9% for specified months). Those rates are NOT held here, "
+            "nil and 9% for specified months). Those rates are not applied here, "
             "so 18% has been applied — the figure is an over-statement. Check "
             "the notification for this class of taxpayer and this month."
         )
@@ -391,11 +377,11 @@ def interest_on_wrongly_availed_credit(
 ) -> InterestCharge | dict:
     """§50(3) with Rule 88B(3) — on the credit UTILISED, never the availed.
 
-    THE RATE IS 24%, READ OFF THE PRIMARY DOCUMENTS — see
-    SECTION_50_3_NOTIFIED_RATE_BPS above for the three of them and for why this
-    module said 18% for a while. Every charge still carries the source as a
-    caveat, because the reader needs to know WHICH notification produced the
-    figure when the Act's own ceiling is the same number.
+    THE RATE IS 18%, READ OFF THE PRIMARY DOCUMENTS — see
+    SECTION_50_3_NOTIFIED_RATE_BPS above for the four of them and for why this
+    module said 24% for a while. Every charge carries the source as a caveat,
+    because a reader who knows the sub-section's own ceiling, or the
+    notification as first issued, expects 24%.
 
     ONE REFUSAL REMAINS, and it is about the FACTS rather than the rate. Credit
     wrongly availed and NEVER UTILISED bears no interest at all — Rule
@@ -456,12 +442,9 @@ def interest_on_wrongly_availed_credit(
             f"The §50(3) rate of "
             f"{SECTION_50_3_NOTIFIED_RATE_BPS / 100:g}% is read off the "
             f"notification and the Gazette text of the Act. "
-            f"{SECTION_50_3_RATE_SOURCE} It sits AT the sub-section's own "
-            f"ceiling of {SECTION_50_3_CEILING_BPS / 100:g}% rather than below "
-            f"it, because the delegation has not been exercised since. The "
-            f"2020 and 2021 concessional-rate notifications amending 13/2017 "
-            f"are not held, so a tax period they covered may be charged less "
-            f"than this."
+            f"{SECTION_50_3_RATE_SOURCE} The "
+            f"{SECTION_50_3_CEILING_BPS / 100:g}% still printed in the "
+            f"sub-section is its ceiling, not the rate."
         ],
         basis=(
             f"Section 50(3) with Rule 88B(3): "
@@ -1053,6 +1036,15 @@ def late_fee(
         # 19/2021 and 20/2021); an earlier period is governed by 4/2018", which
         # was wrong for a year AFTER the table and for the 2018 notifications).
         held_years = sorted({held_fy for (_rt, held_fy) in LATE_FEE_RATES})
+        if return_type.lower() in ("cmp08", "cmp-08"):
+            return {
+                "refused": True,
+                "code": GAP_NO_LATE_FEE_FOUND_FOR_CMP08,
+                "return_type": return_type,
+                "financial_year": financial_year,
+                "days": days,
+                "reason": CMP08_LATE_FEE_NOTE,
+            }
         return {
             "refused": True,
             "code": GAP_LATE_FEE_RATES_NOT_HELD,

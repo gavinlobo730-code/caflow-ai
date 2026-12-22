@@ -216,7 +216,8 @@ def _build(db, firm_id: str, client_id: str, gstin: str, *, window: Any,
         "causes": causes,
         "route": tie.routes_for(
             portal_locks_outward=base["portal_locks_outward_tables"],
-            gstr3b_filed=gstr3b_filed, drift_documents=drift_docs),
+            gstr3b_filed=gstr3b_filed, drift_documents=drift_docs,
+            gstr1_tax_is_higher=sum(tie.tax_difference(comparison["rows"]).values()) < 0),
         "message": ("The books-built GSTR-3B's outward figures differ from the "
                     "filed GSTR-1's. Neither return has been changed."),
     })

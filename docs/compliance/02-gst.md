@@ -183,7 +183,8 @@ test is turnover exceeding ₹5 crore in *any* FY from 2017-18 onward, and once
 crossed you stay in. `[P/S]`
 
 Six authorised IRPs, `einvoice1`–`einvoice6`: NIC runs 1 and 2 (free); ClearTax,
-Cygnet, EY and IRIS run 3–6. `[P/S]`
+Cygnet, EY and IRIS run 3–6. `[S]`, unconfirmed: the CBIC notification under rule
+48 that names the portals is not stored, and nothing the product computes rests on it.
 
 **Here is where the model diverges from returns, and it is the most actionable
 finding in this file:**

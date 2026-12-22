@@ -7,14 +7,18 @@ composite and mixed supply rule) and is right for an ordinary domestic
 supply and wrong for the two classes IGST §7(5) makes inter-State by statute
 whatever the geography:
 
+(Read 22-12-2026 in the stored IGST Act as on 01-09-2026, gst-acts/, POST-A-759:
+§7(5)(a) and (b), the proviso to §8(1) for goods and the one to §8(2) for
+services.)
+
   * **§7(5)(a)** — supplier in India, place of supply OUTSIDE India. An export.
   * **§7(5)(b)** — a supply **to or by** a Special Economic Zone developer or
     unit. Location is irrelevant; the SEZ is deemed to be outside the customs
     frontier for this purpose.
 
-And §8(1)'s own definition of an intra-State supply carries a proviso excluding
-"supplies made to or by a Special Economic Zone developer or a Special Economic
-Zone unit" — so the two sections agree and neither leaves room for a state
+And §8(1) for goods and §8(2) for services each carry a proviso excluding a
+supply "to or by a Special Economic Zone developer or a Special Economic Zone
+unit" from an intra-State supply — so the two sections agree and neither leaves room for a state
 comparison to decide it.
 
 WHAT THAT COST, MEASURED. A supply to an SEZ unit inside the supplier's own
@@ -63,7 +67,7 @@ _EXPORTS = frozenset({
     _treatment.EXPORT_WITHOUT_PAYMENT,
 })
 
-#: IGST §7(5)(b) with the proviso to §8(1). A supply to or by an SEZ developer
+#: IGST §7(5)(b) with the provisos to §8(1) and §8(2). A supply to or by an SEZ developer
 #: or unit, wherever both parties sit.
 _SEZ = frozenset({
     _treatment.SEZ_WITH_PAYMENT,
@@ -86,7 +90,7 @@ _EXPORT_REASON = (
     "inter-State supply however the supplier's own state compares."
 )
 _SEZ_REASON = (
-    "IGST §7(5)(b) with the proviso to §8(1): a supply to a Special Economic "
+    "IGST §7(5)(b) with the provisos to §8(1) and (2): a supply to a Special Economic "
     "Zone developer or unit is inter-State wherever both parties are."
 )
 _REASON = {

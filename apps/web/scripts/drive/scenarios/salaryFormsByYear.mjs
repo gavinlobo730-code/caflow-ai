@@ -3,6 +3,8 @@
  *
  *   1. valuing perquisites shows the server's sentence for the year under the valued lines, in place of a fixed "Form 16" sentence;
  *   2. recording shows what the record means and the same sentence, both the server's;
+ *   2b. a loan with no SBI rate is not valued and the server's list of SBI's published rates is shown; the electric-car and the
+ *       gifts boxes are sent as ticked (POST-A-761);
  *   3. the Outputs tab's annual salary detail is headed and described by the server for the year, not "Form 24Q Annexure II"
  *      and "Form 16 Part B" for every year.
  *
@@ -24,12 +26,12 @@ async function valued(env) {
   const { page, stub } = env;
   stub.route({ method: "POST", re: /employees\/emp-1\/perquisites\/value$/, reply: () => ok({
     employee_id: "emp-1", fy: "2026-27", total_paise: 500000, gaps: [], statement_note: NOTE,
-    items: [{ label: "Gifts", value_paise: 500000, rule: "Rule 3(7)(iv)", note: "₹5,000 of the year's aggregate is exempt." }] }) });
+    items: [{ label: "Gifts", value_paise: 500000, rule: "Rule 15(5) Table IV Sl. No. 4", note: "Nil below ₹15,000." }] }) });
   stub.route({ method: "PUT", re: RECORD, reply: () => ok({ employee_id: "emp-1", fy: "2026-27", recorded: 1, total_value_paise: 500000,
     what_it_means: "₹5,000 of §17(2) perquisites is now part of this employee's §192 estimate for 2026-27.", statement_note: NOTE }) });
   await openEmployeeDrawer("Perquisites")(env);
   await page.getByLabel("Gifts and vouchers for the year").fill("10000");
-  await page.getByRole("button", { name: "Value under Rule 3" }).click();
+  await page.getByRole("button", { name: "Value these benefits" }).click();
   await page.getByText("Record for", { exact: false }).first().waitFor();
 }
 
@@ -53,6 +55,33 @@ export const scenarios = [
       await page.getByRole("button", { name: "Record for the year" }).click();
       await until(async () => stub.writesTo(RECORD, "PUT").length === 1, "the record");
       await page.getByText(/is now part of this employee's §192 estimate for 2026-27\. These reach the employee's Form 130/).first().waitFor();
+    },
+  },
+  {
+    id: "a-loan-with-no-rate-lists-sbis-and-the-new-boxes-are-sent",
+    title: "a loan with no SBI rate shows SBI's published rates for the year, and Electric car and the gifts choice reach the server",
+    async run(env) {
+      const { page, stub } = env;
+      const VALUE = /employees\/emp-1\/perquisites\/value$/;
+      const RATES = "The loan is not valued yet: Rule 15(5) Table IV Sl. No. 1 values it at the rate the STATE BANK OF INDIA charged on the first day of the year "
+        + "for a loan for the same purpose. SBI's own published figures for 1 April 2026 are: Home loan 7.25%; Personal loan 10.00% to 15.00%.";
+      stub.route({ method: "POST", re: VALUE, reply: () => ok({ employee_id: "emp-1", fy: "2026-27", total_paise: 0, gaps: [RATES], statement_note: NOTE, items: [] }) });
+      await openEmployeeDrawer("Perquisites")(env);
+      await page.getByText("Motor car", { exact: true }).click();
+      await page.getByLabel("Car provided").check();
+      await page.getByLabel("Electric car").check();
+      await page.getByText("Interest-free or low-interest loan", { exact: true }).click();
+      await page.getByLabel("Loan provided").check();
+      await page.getByLabel("Maximum monthly outstanding").fill("500000");
+      await page.getByLabel("Gifts and vouchers for the year").fill("20000");
+      await page.getByLabel(/Charge only the amount over the yearly limit/).check();
+      await page.getByRole("button", { name: "Value these benefits" }).click();
+      await page.getByText(/Home loan 7\.25%; Personal loan 10\.00% to 15\.00%/).first().waitFor();
+      const sent = JSON.parse(stub.writesTo(VALUE, "POST")[0].body);
+      assert.equal(sent.car_is_electric, true);
+      assert.equal(sent.gifts_only_the_excess, true);
+      assert.equal(sent.sbi_rate_bps, null, "an empty rate was sent as a figure");
+      assert.equal(await page.getByText("Rule 3(", { exact: false }).count(), 0, "a 1962 rule number is still fixed on the screen");
     },
   },
   {

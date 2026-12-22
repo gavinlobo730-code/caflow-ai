@@ -622,7 +622,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
-             "note": "OTP to the authorised signatory's registered mobile and email"},
+             "note": "OTP to the authorised signatory's registered mobile and email. The portal also takes a code from Aadhaar or "
+                     "from a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
             # GSTN's GSTR-3B manual, step 25.1: PROCEED, select the certificate, SIGN (POST-A-733 (13), POST-A-728 (4)).
             {"key": "dsc", "label": "File with DSC", "otp": False,
              "note": "Select the signatory's registered digital signature "

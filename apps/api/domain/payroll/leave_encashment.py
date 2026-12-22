@@ -17,9 +17,11 @@ in-service one understates the employee's income by up to the whole amount.
 
   §10(10AA)(ii)  Anyone else: exempt to the LEAST of four figures —
                    1. the amount actually received;
-                   2. ₹25,00,000 — raised from ₹3,00,000 by CBDT Notification
-                      31/2023 of 24-05-2023, with effect from 01-04-2023, and
-                      unchanged for twenty-five years before that;
+                   2. ₹25,00,000 — CBDT Notification 31/2023 (S.O. 2276(E) of
+                      24-05-2023, stored), "with effect from the 1st day of
+                      April, 2023". The limit before that day was lower and
+                      its notification is not held, so a retirement before it
+                      gets NO figure here (POST-A-766);
                    3. ten months' average salary;
                    4. the cash equivalent of the leave standing to credit,
                       counted at no more than THIRTY DAYS for each completed
@@ -44,9 +46,11 @@ absent, because assuming the full limit is available under-taxes.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 
-# §10(10AA)(ii), limb 2 — Notification 31/2023 w.e.f. 01-04-2023.
+# §10(10AA)(ii), limb 2 — Notification 31/2023, for "employees ... who retire", in force from the day below.
 LIFETIME_CEILING_PAISE: int = 25_00_000 * 100
+LIFETIME_CEILING_FROM = date(2023, 4, 1)
 
 # limb 3 — ten months' average salary.
 AVERAGE_SALARY_MONTHS: int = 10
@@ -85,6 +89,7 @@ def compute(
     completed_years_of_service: int,
     leave_days_encashed: int,
     on_retirement: bool,
+    retired_on: date | None,
     is_government_employee: bool = False,
     exemption_already_used_paise: int | None = None,
 ) -> LeaveEncashmentResult:
@@ -93,6 +98,11 @@ def compute(
     `on_retirement` False means encashment during service — outside the section
     entirely, and fully taxable. It is a required argument rather than a
     defaulted one precisely because it decides the answer.
+
+    `retired_on` is required for the same reason: the ₹25,00,000 is in force from 01-04-2023. The payment follows the
+    retirement, so a retirement on or after that day settles both dates; one before it leaves open whether the day that
+    decides is the retirement's or the payment's, and the earlier limit is not held, so no exemption is worked out.
+    None (the day is not known) is said and the limit is applied.
     """
     out = LeaveEncashmentResult()
     received = max(0, amount_received_paise)
@@ -114,6 +124,21 @@ def compute(
             "encashment on retirement is wholly exempt. No formula and no limit."
         )
         return out
+
+    if retired_on is not None and retired_on < LIFETIME_CEILING_FROM:
+        out.taxable_paise = received
+        out.gaps.append(
+            "No exemption under §10(10AA)(ii) is worked out. The ₹25,00,000 limit is in force from 1 April 2023 "
+            "(CBDT Notification 31/2023) and this retirement is before that day. The earlier limit was lower and its "
+            "notification has not been read here, and the text does not say whether the day of retirement or the day of "
+            "payment decides. The whole amount is shown as taxable until you work the exemption out."
+        )
+        return out
+    if retired_on is None:
+        out.gaps.append(
+            "The day of retirement is not known. The ₹25,00,000 limit applies to a retirement from 1 April 2023 "
+            "(CBDT Notification 31/2023); an earlier one had a lower limit."
+        )
 
     limit = LIFETIME_CEILING_PAISE
     if exemption_already_used_paise is None:

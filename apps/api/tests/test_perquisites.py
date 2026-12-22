@@ -1,7 +1,16 @@
 """
-Perquisites — IT Act §17(2), valued under Rule 3 of the Income-tax Rules 1962.
+Perquisites — valued under Rule 3 of the Income-tax Rules 1962 to FY 2025-26 and Rule 15 of the Income-tax Rules 2026 after it.
 """
+import re
+from pathlib import Path
+
+import pytest
+
 from domain.payroll import perquisites as P
+from domain.payroll import sbi_loan_rates as SBI
+
+SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+OLD, NEW = "2025-26", "2026-27"
 
 SALARY = 10_00_000 * 100      # Rule 3's "salary", not gross and not §17(1)
 
@@ -65,32 +74,32 @@ def test_part_year_accommodation_is_apportioned():
 # ── Rule 3(2): motor car ─────────────────────────────────────────────────────
 
 def test_the_car_table_is_a_monthly_figure_not_a_percentage():
-    small, _ = P.value_motor_car(engine_litres=1.4)
+    small, _ = P.value_motor_car(fy=OLD, engine_litres=1.4)
     assert small.value_paise == 1_800 * 100 * 12
 
-    large, _ = P.value_motor_car(engine_litres=2.0)
+    large, _ = P.value_motor_car(fy=OLD, engine_litres=2.0)
     assert large.value_paise == 2_400 * 100 * 12
 
 
 def test_the_threshold_is_1_6_litres():
-    assert P.value_motor_car(engine_litres=1.6)[0].value_paise == 1_800 * 100 * 12
-    assert P.value_motor_car(engine_litres=1.61)[0].value_paise == 2_400 * 100 * 12
+    assert P.value_motor_car(fy=OLD, engine_litres=1.6)[0].value_paise == 1_800 * 100 * 12
+    assert P.value_motor_car(fy=OLD, engine_litres=1.61)[0].value_paise == 2_400 * 100 * 12
 
 
 def test_who_bears_the_running_costs_changes_the_figure():
-    employer, _ = P.value_motor_car(engine_litres=1.4, employer_bears_running_costs=True)
-    employee, _ = P.value_motor_car(engine_litres=1.4, employer_bears_running_costs=False)
+    employer, _ = P.value_motor_car(fy=OLD, engine_litres=1.4, employer_bears_running_costs=True)
+    employee, _ = P.value_motor_car(fy=OLD, engine_litres=1.4, employer_bears_running_costs=False)
     assert employer.value_paise == 1_800 * 100 * 12
     assert employee.value_paise == 600 * 100 * 12
 
 
 def test_a_driver_adds_nine_hundred_a_month():
-    with_driver, _ = P.value_motor_car(engine_litres=2.0, with_driver=True)
+    with_driver, _ = P.value_motor_car(fy=OLD, engine_litres=2.0, with_driver=True)
     assert with_driver.value_paise == (2_400 + 900) * 100 * 12
 
 
 def test_wholly_official_use_is_nil_but_conditional():
-    p, _ = P.value_motor_car(wholly_official=True)
+    p, _ = P.value_motor_car(fy=OLD, wholly_official=True)
     assert p.value_paise == 0
     assert "records" in p.note
 
@@ -98,7 +107,7 @@ def test_wholly_official_use_is_nil_but_conditional():
 def test_wholly_personal_use_is_refused_not_guessed():
     """Sl. No. 1(b) needs the actual running expenditure, 10% a year of the
     car's cost and the driver's salary — none of which payroll holds."""
-    item, gaps = P.value_motor_car(wholly_personal=True)
+    item, gaps = P.value_motor_car(fy=OLD, wholly_personal=True)
     assert item is None
     assert any("actual running" in g for g in gaps)
 
@@ -107,6 +116,7 @@ def test_wholly_personal_use_is_refused_not_guessed():
 
 def test_the_loan_is_valued_at_the_sbi_rate_less_what_was_charged():
     p, _ = P.value_concessional_loan(
+        fy=OLD,
         maximum_monthly_outstanding_paise=5_00_000 * 100,
         sbi_rate_bps_on_first_day=890,
         interest_actually_charged_paise=10_000 * 100)
@@ -117,6 +127,7 @@ def test_a_missing_sbi_rate_refuses_the_valuation():
     """The rate is published annually and is not derivable. Guessing it would
     put an invented figure in someone's Form 16."""
     item, gaps = P.value_concessional_loan(
+        fy=OLD,
         maximum_monthly_outstanding_paise=5_00_000 * 100,
         sbi_rate_bps_on_first_day=None)
     assert item is None
@@ -125,6 +136,7 @@ def test_a_missing_sbi_rate_refuses_the_valuation():
 
 def test_twenty_thousand_or_less_is_outside_the_charge():
     p, _ = P.value_concessional_loan(
+        fy=OLD,
         maximum_monthly_outstanding_paise=20_000 * 100,
         sbi_rate_bps_on_first_day=890)
     assert p.value_paise == 0
@@ -132,6 +144,7 @@ def test_twenty_thousand_or_less_is_outside_the_charge():
 
 def test_a_loan_for_a_specified_disease_is_outside_the_charge():
     p, _ = P.value_concessional_loan(
+        fy=OLD,
         maximum_monthly_outstanding_paise=5_00_000 * 100,
         sbi_rate_bps_on_first_day=890, for_specified_disease=True)
     assert p.value_paise == 0
@@ -141,14 +154,109 @@ def test_a_loan_for_a_specified_disease_is_outside_the_charge():
 # ── Rule 3(7)(iii) and (iv): the small ones ──────────────────────────────────
 
 def test_meals_are_exempt_to_fifty_rupees_each():
-    p = P.value_meals(meals_provided=200, cost_per_meal_paise=80 * 100)
+    p = P.value_meals(fy=OLD, meals_provided=200, cost_per_meal_paise=80 * 100)
     assert p.value_paise == 30 * 100 * 200
 
-    assert P.value_meals(meals_provided=200, cost_per_meal_paise=45 * 100).value_paise == 0
+    assert P.value_meals(fy=OLD, meals_provided=200, cost_per_meal_paise=45 * 100).value_paise == 0
 
 
-def test_gifts_lose_only_the_excess_over_five_thousand():
-    """The ₹5,000 is exempt IN AGGREGATE and is not lost by exceeding it —
-    ₹6,000 of gifts is taxable as to ₹1,000, not as to ₹6,000."""
-    assert P.value_gifts(total_gifts_paise=6_000 * 100).value_paise == 1_000 * 100
-    assert P.value_gifts(total_gifts_paise=5_000 * 100).value_paise == 0
+def test_gifts_are_nil_below_the_limit_and_the_whole_amount_once_they_reach_it():
+    """The rule's value is "the sum equal to the amount of such gift", nil where the aggregate is "below" the limit: a threshold,
+    not a deduction. So ₹5,000 exactly is charged, and as to the whole of it."""
+    assert P.value_gifts(fy=OLD, total_gifts_paise=4_999 * 100).value_paise == 0
+    assert P.value_gifts(fy=OLD, total_gifts_paise=5_000 * 100).value_paise == 5_000 * 100
+    whole = P.value_gifts(fy=OLD, total_gifts_paise=6_000 * 100)
+    assert whole.value_paise == 6_000 * 100
+    assert "₹1,000" in whole.note                       # the other figure is stated, not chosen
+
+
+def test_charging_only_the_excess_of_gifts_is_the_cas_choice_and_says_what_the_rule_says():
+    p = P.value_gifts(fy=OLD, total_gifts_paise=6_000 * 100, only_the_excess=True)
+    assert p.value_paise == 1_000 * 100
+    assert "₹6,000" in p.note and "as chosen" in p.note
+
+
+# ── From FY 2026-27: rule 15 of the Income-tax Rules 2026 ─────────────────────
+
+@pytest.mark.parametrize("kw, monthly", [
+    (dict(engine_litres=1.4), 5_000), (dict(engine_litres=2.0), 7_000),
+    (dict(engine_litres=1.4, employer_bears_running_costs=False), 2_000),
+    (dict(engine_litres=2.0, employer_bears_running_costs=False), 3_000),
+    (dict(engine_litres=1.4, with_driver=True), 8_000), (dict(engine_litres=2.0, with_driver=True), 10_000),
+])
+def test_the_2026_car_table(kw, monthly):
+    p, _ = P.value_motor_car(fy=NEW, **kw)
+    assert p.value_paise == monthly * 100 * 12
+    assert p.rule == "Rule 15(3)"
+
+
+def test_an_electric_car_is_with_the_smaller_engines_only_from_2026():
+    new, gaps = P.value_motor_car(fy=NEW, engine_litres=2.0, is_electric=True)
+    assert (new.value_paise, gaps) == (5_000 * 100 * 12, [])
+    old, gaps = P.value_motor_car(fy=OLD, engine_litres=2.0, is_electric=True)
+    assert old.value_paise == 2_400 * 100 * 12
+    assert any("electric" in g for g in gaps)
+
+
+def test_the_2026_loan_meal_and_gift_limits():
+    def loan(fy, rupees):
+        return P.value_concessional_loan(fy=fy, maximum_monthly_outstanding_paise=rupees * 100, sbi_rate_bps_on_first_day=890)[0]
+    assert loan(NEW, 2_00_000).value_paise == 0 and "₹2,00,000" in loan(NEW, 2_00_000).note
+    assert loan(NEW, 2_00_001).value_paise > 0
+    assert loan(OLD, 2_00_000).value_paise > 0                    # the 1962 limit is ₹20,000
+    assert P.value_meals(fy=NEW, meals_provided=10, cost_per_meal_paise=250 * 100).value_paise == 50 * 100 * 10
+    assert P.value_gifts(fy=NEW, total_gifts_paise=14_999 * 100).value_paise == 0
+    assert P.value_gifts(fy=NEW, total_gifts_paise=15_000 * 100).value_paise == 15_000 * 100
+
+
+def test_the_disease_rule_and_every_reference_are_the_years_own():
+    p, _ = P.value_concessional_loan(fy=NEW, maximum_monthly_outstanding_paise=5_00_000 * 100,
+                                     sbi_rate_bps_on_first_day=890, for_specified_disease=True)
+    assert "rule 18" in p.note
+    acc, _ = P.value_accommodation(fy=NEW, salary_for_rule_3_paise=SALARY, population_lakh=50)
+    assert (acc.value_paise, acc.rule) == (SALARY // 10, "Rule 15(2)")
+    assert "Cost Inflation Index" in acc.note                     # the cap for a second year is said, not worked out
+    assert "Rule 15(5)" in P.loan_notice(NEW) and "₹2,00,000" in P.loan_notice(NEW)
+    assert "Rule 3(7)(i)" in P.loan_notice(OLD) and "₹20,000" in P.loan_notice(OLD)
+
+
+def _flat(name: str) -> str:
+    return re.sub(r"\s+", " ", (SOURCES / name).read_text(encoding="utf-8"))
+
+
+def test_the_figures_are_the_stored_rules():
+    new = _flat("income-tax/income-tax-rules-2026-pages-001-100.txt")
+    for words in ("Rs. 5,000 (plus Rs. 3,000, if chauffeur", "Rs. 7,000 (plus Rs. 3,000, if chauffeur",
+                  "Rs. 2,000 (plus Rs. 3,000, if chauffeur", "Rs. 3,000 (plus Rs. 3,000, if chauffeur",
+                  "exceeding Rs. 2,00,000 in the aggregate", "exceed Rs. 200 per meal", "is below Rs. 15,000 in",
+                  "1.6 litres or the motor car is an electric vehicle"):
+        assert words in new, words
+    old = _flat("income-tax/income-tax-rules-1962-part-1.txt")
+    for words in ("Rs. 1,800 (plus Rs. 900, if chauffeur", "Rs. 2,400 (plus Rs. 900, if chauffeur",
+                  "does not exceed fifty rupees per meal", "is below five thousand rupees in the aggregate"):
+        assert words in old, words
+
+
+# ── What SBI published for the first day of the year (POST-A-761) ─────────────
+
+@pytest.mark.parametrize("fy, said", [("2026-27", ("Home loan 7.25%", "Personal loan 10.00% to 15.00%", "1 April 2026")),
+                                      ("2025-26", ("Home loan 8.25%", "Personal loan 10.30% to 15.30%", "1 April 2025"))])
+def test_a_loan_with_no_rate_lists_what_sbi_published_for_the_year_and_chooses_none(fy, said):
+    item, gaps = P.value_concessional_loan(fy=fy, maximum_monthly_outstanding_paise=5_00_000 * 100, sbi_rate_bps_on_first_day=None)
+    assert item is None
+    for words in said:
+        assert words in gaps[0]
+
+
+def test_a_year_sbis_table_is_not_transcribed_for_is_said():
+    assert "are not held here" in SBI.rates_sentence("2023-24")
+    assert "%" not in SBI.rates_sentence("2023-24")
+
+
+def test_every_sbi_figure_is_in_the_stored_page():
+    """Each figure of the table, against the stored copy of the page it was read from, inside that year's own part of it."""
+    text = (SOURCES / "sbi" / "interest-rates-perquisite-calculation-2026-12-22.txt").read_text(encoding="utf-8")
+    for fy, rates in SBI.RATES_BY_FY.items():
+        part = text.split(f"== AS ON 1 APRIL {fy[:4]} ==")[1].split("== AS ON")[0]
+        for r in rates:
+            assert f"{r.low_bps / 100:.2f}%" in part and f"{r.high_bps / 100:.2f}%" in part, (fy, r)

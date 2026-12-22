@@ -19,7 +19,7 @@ from domain.purchases import near_duplicate
 from domain.gst.uqc import recorded as unit_recorded
 from domain.sales import inclusive_price
 from domain.inventory import stock_effect as stock_effects
-from domain.gst import compensation_cess, draft_bill_from_2b, gstr2b_intake
+from domain.gst import cess_in_force, compensation_cess, draft_bill_from_2b, gstr2b_intake
 from domain.gst.gstr2b import parse_gstr2b
 from domain.extraction_lines import LABELS, UNIT, read_line
 from models.clearable import patch_dict
@@ -1462,6 +1462,7 @@ def get_purchase_bill(
             if not bill:
                 raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
             bill["lines"] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") == bill_id]
+            bill["cess_notice"] = cess_in_force.for_document(bill.get("bill_date"), bill["lines"], cess_in_force.PURCHASE)
             return api_response(True, bill)
 
         from core.supabase_client import get_supabase
@@ -1472,6 +1473,7 @@ def get_purchase_bill(
         bill = resp.data[0]
         lines_resp = db.table("purchase_bill_lines").select("*").eq("bill_id", bill_id).execute()
         bill["lines"] = lines_resp.data or []
+        bill["cess_notice"] = cess_in_force.for_document(bill.get("bill_date"), bill["lines"], cess_in_force.PURCHASE)
         return api_response(True, bill)
     except HTTPException:
         raise

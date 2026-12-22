@@ -684,8 +684,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   thereon under section 50", and `rule37_report` stated the tax and stopped.
   The RATE is settled: §50(3) reaches credit "wrongly availed AND UTILISED",
   which Rule 37 credit is not — it was validly availed and the consideration
-  went unpaid — so §50(1)'s 18% applies, and that also matters because §50(3)'s
-  own notified rate is a named gap here. ⚠️ **The PERIOD is not settled**:
+  went unpaid — so §50(1)'s 18% applies, (§50(3)'s
+  own notified rate is 18% too, POST-A-762, so today the two charges differ in their base and not in their rate). ⚠️ **The PERIOD is not settled**:
   Notification 19/2022-Central Tax substituted the whole of Rule 37 from
   01-10-2022 and its sub-rule (3), which ran the clock "from the date of
   availing credit on such supplies", did not survive the substitution. So
@@ -749,41 +749,21 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   availed **AND UTILISED** (Rule 88B(3)), never the availed figure — credit
   availed and never utilised bears nothing, so the substitution would charge a
   taxpayer who owes nothing. That refusal STANDS and is not about a rate.
-  **ITS RATE IS 24%, READ OFF THE PRIMARY DOCUMENTS, AND WAS WRONG HERE THREE
-  TIMES BEFORE THAT.** The module stated 24% (13/2017-CT against the ORIGINAL
-  sub-section), then refused entirely because the Finance Act 2022 substituted
-  §50(3) retrospectively from 01-07-2017, then stated **18%** on several
-  independent secondary sources that agreed with each other and with a chain
-  reading s.111 → s.116 with the Sixth Schedule → Notification 9/2022-CT.
-  **THE SECOND AND THIRD LINKS OF THAT CHAIN ARE FALSE**, and all three
-  documents were read on 18-09-2026: FA 2022 **s.111** (Gazette p.65)
-  substitutes §50(3) and **DELEGATES** the rate — "at such rate **not
-  exceeding twenty-four per cent. as may be notified**" — fixing no figure, so
-  there is no 18% in the Act at all; **Notification 9/2022-CT** appoints
-  05-07-2022 for "clause (c) of section 110 and **section 111**" alone, never
-  reaching s.116, carrying no Schedule and stating no percentage; and
-  **Notification 13/2017-CT**, made under sub-sections (1) **and (3)** of
-  section 50, fixes §50(1) at 18% and **§50(3) at 24%**, with CBIC's own
-  amendment history recording four amendments (31/2020, 51/2020, 08/2021,
-  18/2021 — all COVID-period concessions) and **nothing after July 2022**. So
-  the delegation was never exercised again; the substitution takes effect from
-  the very date 13/2017 came into force, so no window exists in which the
-  notification lacked a parent provision, and General Clauses Act s.24 carries
-  it forward. **THE CEILING AND THE RATE ARE THEREFORE THE SAME NUMBER**, and
-  the test asserting they must DIFFER — "collapsing them is how the module got
-  it wrong the first time" — was an invariant inferred from a bug rather than
-  from the sub-section; it now asserts the equality and says why. **THE ERROR
-  RAN THE UNSAFE WAY**: 18% UNDER-states the charge by a quarter, so the engine
-  was telling a CA their client owed less than they do on credit wrongly
-  availed and utilised, leaving a residual demand with the clock still running
-  — the original refusal reasoned about the right risk and misjudged which
-  direction it lay in. `SECTION_50_3_RATE_VERIFIED` is now **True**, which is a
-  claim about **PROVENANCE** (a primary document was read) and not about
-  confidence — the first constant in the module for which that holds. The
-  constant stays `Optional` so a later notification can move it or a later
-  reader withdraw it to a refusal, and a test exercises that branch. ⚠️ The
-  2020/2021 concessional notifications are still **not held**, so a tax period
-  they covered is charged at 24% and the caveat on every charge says so.
+  **ITS RATE IS 18% FROM 1 JULY 2017, AND THE ACT ITSELF SET IT** (POST-A-762, 22-12-2026; the fourth statement of
+  this rate). Notification 13/2017-CT, made under sub-sections (1) **and (3)** of section 50, fixed 24 against serial
+  number 2. FA 2022 **s.111** substituted §50(3) and delegates the rate with a ceiling ("not exceeding twenty-four per
+  cent. as may be notified"), and **s.116(1) with the Sixth Schedule** then amended the NOTIFICATION: "for the figures
+  "24", the figures "18" shall be substituted", effective 1st July, 2017. The Act's s.1(2) leaves only "sections 100 to
+  114" to a notified date, so s.116 was law on assent (30-03-2022) and never needed Notification 9/2022-CT; CBIC's own
+  text of 13/2017 "as amended up to 30.03.2022" prints [18]. ⚠️ **THE READING OF 18-09-2026 WAS A CAREFUL ONE AND WAS
+  WRONG**: it read s.111, 9/2022-CT and 13/2017-CT, found that 9/2022-CT does not commence s.116, and struck s.116 out as
+  a false link. True and beside the point, because a section outside 100 to 114 waits for no notification. And CBIC's
+  amendment history lists amending NOTIFICATIONS, so an amendment made by the Act is not on it: **a history that shows
+  nothing is not proof that nothing changed**. The 24 was never used (nothing outside the tests calls
+  `interest_on_wrongly_availed_credit`). The ceiling stays 2400 and the rate 1800, both pinned, and
+  `test_the_18_is_what_the_stored_act_and_notification_print` reads the stored Act. The constant stays `Optional` so a
+  later notification can move it or a later reader withdraw it to a refusal. ⚠️ The 2020/2021 concessional provisos of
+  13/2017 are stored and speak of a person who fails to PAY tax, which is §50(1) only; applying them there is POST-A-763.
   **THE §47 LATE FEE IS NOW COMPUTED FOR EVERY PERIOD THE CHARGE HAS EXISTED,
   AND §47(2) IS A DIFFERENT SUB-SECTION WITH A DIFFERENT SHAPE.** Four
   notifications were read on 18-09-2026; what each settled is recorded in
@@ -1571,3 +1551,9 @@ real document with wrong figures.
 - **THE DEMO RECORDS AS UNREGISTERED ONLY THE SUPPLIER OF A POSTED REVERSE-CHARGE BILL, AND ISSUES ITS SELF-INVOICE THROUGH THE SCREEN'S DOOR** (PRE-A-004, slice 3f, 17-11-2026). The seeder left every party without a GSTIN with its registration unrecorded, which `domain/gst/rcm_documents` rightly reads as a named gap, so the reverse-charge client's bill from its unregistered supplier never had a section 31(3)(f) self-invoice due and the demo showed none. `fixture._recorded_where_reverse_charge_needs_it` records as unregistered exactly the GSTIN-less vendor of a posted reverse-charge bill (no random draw, so nothing else moves) and leaves every other unregistered party unrecorded, so the gap still shows; `seed_demo_firm._self_invoices` issues the self-invoice for each such received bill at `POST /api/rcm-documents`, sending only the client, the kind and the bill (the door decides that it is due, its number and its date), straight after the documents and before the client's GST returns are filed, because the door asks whether the period is open. Not done: the section 31(3)(g) payment voucher for the payments of those bills. Verified on the recorder; all five new tests fail on the code before.
 
 - **RULE 42 IS BUILT AS A WORKING: THE CA DECLARES T1 TO T4, THE BOOKS GIVE E AND F, AND THE REVERSAL IS D1 + D2 HEAD BY HEAD** (POST-B-093, 12-12-2026; no migration). Read from the CGST Rules as consolidated to 26-12-2022 (`docs/compliance/sources/gst-notifications/`, [P] as that text stands). `domain/gst/rule_42.py` computes Rule 42(1) for one period and one head at a time (42(1)(l)): C1 = T less T1, T2 and T3; C2 = C1 less T4; D1 = (E/F) x C2; D2 = five per cent of C2 only where common inputs are used partly for non-business purposes (42(1)(j)); C3 = C2 less D1 and D2; the reversal is D1 + D2 (42(1)(m)), for GSTR-3B Table 4(B)(1). **T1 to T4 are taken, never derived**, because 42(1)(g) makes them the registered person's own determination "at summary level in FORM GSTR-3B" and no ledger records how a purchase is used: guessing either way is wrong for someone (Rule 43's reasoning about an unclassified asset). E and F come from `gst_return_service.outward_turnover`, the same documents that build Table 3.1, unless the second proviso to 42(1)(i) applies (no turnover in the period), when the CA sends the last period's: a nil F is refused in words, never substituted. **The annual true-up (42(2))** takes the year's own T to T4, E and F and what was reversed month by month: a further reversal is due by the September return after the year with section 50(1) interest "from the first day of April of the succeeding financial year till the date of payment" (`late_filing.interest_on_rule_42_true_up`, at Notification 13/2017's 18%), and a shortfall is claimed back by the same return. `POST /api/gst-workspace/itc/rule-42` and `/itc/rule-42/year` compute and write nothing; D1 + D2 reaches the return only when the CA raises the reversal and registers it with ground 'rule_42'. **NOT MODELLED, and said on every answer:** the real-estate sub-rules (carpet areas project by project), the Explanation to 42(1)(i) (excise and VAT on petroleum, tobacco and alcohol out of E and F), and any rounding the rule does not name (paisa, half up). **The screen:** a Rule 42 panel on the GSTR-3B screen (`components/gst/Rule42Panel.tsx`) takes T to T4 for each head as typed rupees (the one rupee reader), the non-business tick, and shows C2, D1, D2, the reversal and C3 the server worked out, with the caveats; the browser computes nothing. The annual true-up has its route and no panel yet. Held by `tests/test_rule_42_apportions_common_input_credit.py` (a worked example by hand, the refusals, the true-up and its interest, the two routes).
+
+- **A CESS ON A DOCUMENT DATED AFTER ITS RATE WENT NIL IS QUESTIONED, NEVER REFUSED** (POST-A-764, 22-12-2026; no migration). Compensation cess ended in two steps: Notification 2/2025-Compensation Cess (Rate) made the entries it names Nil from 22-09-2025 and 3/2025 made the rest Nil from 01-02-2026 (every notification in the chain is stored; services follow the goods, 2/2017). The product took any cess on any date. `domain/gst/cess_in_force.py` answers with a sentence by date and HSN, asked by the invoice and bill editors (`GET /api/hsn/cess-in-force`, only while a line carries a cess), carried as `cess_notice` on a saved invoice or bill, and named in the warnings of the GSTR-1 and GSTR-3B builds. **It warns and does not block**, because the rate is the time of supply's (s.14) and only the CA knows whether goods supplied earlier were billed late. A credit or debit note is not questioned: s.34 adjusts the original supply, which may rightly have carried the cess.
+
+- **FORM GST ITC-04 HAS ITS OWN LIST OF STATES, AND A JOB WORKER IT CANNOT TAKE IS A NAMED GAP** (POST-A-432, 22-12-2026; no migration). GSTN's ITC-04 offline tool v2.15 (stored) lists 01 to 38 without 28, and 97; it offers no 96. A challan's place of supply may hold 96 (an export's) or 28 (retired), so a job worker identified by either is named (`job_worker_state_not_on_the_form`) on Tables 4 and 5A. The row stays and no State is chosen: whether goods may go for job work outside India at all is s.143's question and the form does not answer it.
+
+- **A FILED GSTR-1 CARRYING MORE TAX THAN THE GSTR-3B NAMES RULE 88C, IN THAT DIRECTION ONLY** (POST-A-765, 22-12-2026; no migration). Rule 88C (Notification 26/2022-CT) has the portal ask a person whose GSTR-1 tax exceeds the GSTR-3B's to pay or explain within seven days. The amount and percentage that trigger it are the Council's and are not held, so the tie-out says the rule exists and that the limits are not known here, and never that they are reached.

@@ -48,7 +48,8 @@ from domain.gst.gstr1_builder import CancelledDocument, InvoiceForGSTR1, build_g
 import domain.gst.return_period as return_period
 import domain.gst.iff as iff
 from domain.gst.classifier import classify_transaction, TransactionForClassification
-from domain.gst.validator import GSTValidator, InvoiceToValidate
+from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
+from domain.gst import cess_in_force
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
 
@@ -519,6 +520,28 @@ def _issued_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
 
 def _bills_cancelled_in(db, firm_id, client_id, start, end) -> list[dict]:
     return gst_registration_scope.keep(_bills_cancelled_in_unscoped(db, firm_id, client_id, start, end))
+
+
+def _bills_with_a_cess_that_has_ended(db, bills: list[dict]) -> list[ValidationError]:
+    """A warning for each supplier's bill that charges a compensation cess after the rate went Nil (POST-A-764): Table 4(A) is about to
+    claim it. The rule and the sentence are `domain/gst/cess_in_force`; the lines are read only for the bills that carry a cess on a
+    day it could have ended, which for almost every client is none of them."""
+    asked = [b for b in bills if int(b.get("cess_paise") or 0) > 0
+             and str(b.get("bill_date") or "")[:10] >= cess_in_force.MOST_ITEMS_NIL_FROM.isoformat()]
+    if not asked:
+        return []
+    by_bill: dict[str, list[dict]] = {}
+    for ln in gst_read_memo.rows_by_id(
+            "purchase_bill_lines", "bill_id, hsn_sac, cess_paise", [str(b["id"]) for b in asked],
+            lambda ids: fetch_all(lambda: db.table("purchase_bill_lines").select("id, bill_id, hsn_sac, cess_paise").in_("bill_id", list(ids))),
+            id_field="bill_id") or []:
+        by_bill.setdefault(str(ln.get("bill_id")), []).append(ln)
+    found = []
+    for b in asked:
+        said = cess_in_force.for_document(b.get("bill_date"), by_bill.get(str(b["id"]), []), cess_in_force.PURCHASE)
+        if said:
+            found.append(ValidationError("cess", said, str(b.get("bill_no") or b.get("our_reference") or ""), severity="warning"))
+    return found
 
 
 def _posted_bills(db, firm_id, client_id, start, end) -> list[dict]:
@@ -1628,6 +1651,7 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
     could be). A `gstin` the client does not hold, or one that is not
     COMPOSITION, is refused rather than silently answered as GSTR-3B would be.
     """
+    from domain.gst.late_filing import CMP08_LATE_FEE_NOTE
     from services.client_gst_registration_service import resolve as _resolve_registration
     from domain.gst.registrations import QUARTERLY, COMPOSITION
     from domain.gst import composition as cmp
@@ -1697,6 +1721,7 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         "gaps": stmt.gaps + outward["caveats"] + _cmp08_reverse_charge_gap(outward),
         "composition_rates_verified": cmp.VERIFIED,
         "composition_rates_note": cmp.RATE_NOTE,
+        "late_fee_note": CMP08_LATE_FEE_NOTE,
     }
 
 
@@ -1802,6 +1827,7 @@ def gstr8_statement(db, firm_id: str, client_id: str, period: str,
         "amendments": amendment_rows,
         "unregistered_amendments": unregistered_amendment_rows,
         "gstr8_rates_verified": gstr8.VERIFIED,
+        "gstr8_rates_note": gstr8.RATE_NOTE,
     }
 
 
@@ -2328,7 +2354,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         itc_igst=result.itc_net_igst,
         itc_cgst=result.itc_net_cgst,
         itc_sgst=result.itc_net_sgst,
-    )
+    ) + _bills_with_a_cess_that_has_ended(db, bills)
 
     # A CLIENT WITH SEVERAL REGISTRATIONS (GST-05): asked once, because the
     # return carries it AND the tie-out below repeats it among its gaps.
@@ -3010,6 +3036,14 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
         )
         for inv in invoices
     ])
+    # A cess on an invoice dated after the rate went Nil (POST-A-764). Invoices only: a note adjusts its original supply's tax, so its
+    # own date does not decide it (`domain/gst/cess_in_force`).
+    for inv in invoices:
+        if inv.transaction_type != "sales_invoice":
+            continue
+        ended = cess_in_force.notice(inv.transaction_date, [ln.hsn_sac_code for ln in inv.lines if ln.cess_paise > 0])
+        if ended:
+            validation.append(ValidationError("cess", ended, inv.reference_no, severity="warning"))
 
     # THE CALLER'S FIGURE WINS, AND THE BOOKS ANSWER WHERE THERE IS NONE —
     # `domain/tds/deductor.resolve`'s shape. A screen that has one (a CA typing

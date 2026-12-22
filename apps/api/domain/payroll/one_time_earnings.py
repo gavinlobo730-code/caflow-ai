@@ -132,9 +132,17 @@ def governed_by_code(month: Optional[str]) -> bool:
 #: exceeding two months" is not in s.2(88), and ESIC applies s.2(88) itself.
 _CODE_SAME_FOR_ESI = (" ESIC applies the same s.2(88) definition from 21-11-2025 (its circular of 11-12-2025), so the "
                       "ESI answer is the PF answer and the payment interval no longer decides it.")
-_CODE_HALF_NOT_APPLIED = (" Whether a one-time payment counts toward the one-half in s.2(88)'s first proviso is not "
-                          "settled by the text, which names no period, so this run keeps one-time payments outside "
-                          "that test.")
+#: What the Ministry of Labour says about the period of the one-half test, and what kind of statement it is.
+_MONTH_IS_THE_MINISTRYS_READING = ("The Code names no period for that test; the month is the Ministry of Labour's answer "
+                                   "(FAQs of 25-10-2026, question 24), which is guidance and not a notification.")
+_CODE_COUNTS_TOWARD_THE_HALF = (" Left out of wages, it still counts toward the one-half in s.2(88)'s first proviso for the "
+                                "month it is paid in, so a large one can raise that month's PF and ESI wage. "
+                                + _MONTH_IS_THE_MINISTRYS_READING)
+
+#: The kinds whose row, once left out of wages, is one of s.2(88)'s exclusions (a) to (i) and so counts toward the one-half
+#: (POST-A-524). Not `reimbursement` (the Ministry's FAQs: reimbursements are no part of it), not `ex_gratia` (left out only
+#: where it is paid on termination, exclusion (k), which the proviso does not reach) and not `arrears` (another month's pay).
+_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "other"})
 
 
 def _code_defaults(k: str) -> Defaults:
@@ -148,7 +156,7 @@ def _code_defaults(k: str) -> Defaults:
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=True,
             reason="s.2(88)(i) of the Code on Social Security leaves out \"any commission payable to the employee\", "
-                   "so it is not wages for PF or ESI." + _CODE_SAME_FOR_ESI + _CODE_HALF_NOT_APPLIED
+                   "so it is not wages for PF or ESI." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF
                    + " Salary under IT Act s.17(1)(iv).")
     if k == "bonus":
         return Defaults(
@@ -157,7 +165,7 @@ def _code_defaults(k: str) -> Defaults:
                    "time being in force, which does not form part of the remuneration payable under the terms of "
                    "employment\": a statutory bonus is not wages. A bonus the terms of employment promise is wages, "
                    "and the text leaves that to the facts: tick PF and ESI wages if this bonus is one the contract "
-                   "promises." + _CODE_SAME_FOR_ESI + _CODE_HALF_NOT_APPLIED + " Salary under IT Act s.17(1).")
+                   "promises." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + " Salary under IT Act s.17(1).")
     if k == "ex_gratia":
         return Defaults(
             pf_wages=True, esi_wages=True, taxable=True,
@@ -175,7 +183,10 @@ def _code_defaults(k: str) -> Defaults:
         pf_wages=True, esi_wages=True, taxable=True,
         reason="s.2(88) of the Code on Social Security counts \"all remuneration\" payable in respect of the "
                "employment unless one of its exclusions (a) to (k) names it, and none names this kind of payment. "
-               "Untick PF and ESI wages if one of them applies." + _CODE_SAME_FOR_ESI
+               "The Ministry of Labour's FAQs of 30-12-2025 (question 3) say performance-based incentives and one-time "
+               "payments are not wages, which the Code's text does not say. Untick PF and ESI wages if you follow the "
+               "Ministry or if an exclusion applies (overtime is one): the payment then counts toward the one-half in "
+               "s.2(88)'s first proviso for the month." + _CODE_SAME_FOR_ESI
                + " Salary under IT Act s.17(1)(iv).")
 
 
@@ -245,6 +256,10 @@ class Bundle:
     pf_wages_paise: int = 0
     esi_wages_paise: int = 0
     taxable_paise: int = 0
+    #: What s.2(88) leaves out of PF wages at (a) to (i), and so counts toward its one-half (POST-A-524). Two figures, because
+    #: a row may be PF wages and not ESI wages; `wage_base` ignores both for a month before the Code.
+    pf_excluded_paise: int = 0
+    esi_excluded_paise: int = 0
     lines: tuple = field(default=())
 
     def __bool__(self) -> bool:
@@ -264,7 +279,7 @@ def bundle(rows: Iterable[dict]) -> Bundle:
     Amounts are signed — a negative row recovers an earlier overpayment of the
     same kind, and it has to reduce the same bases it inflated.
     """
-    total = pf = esi = taxable = 0
+    total = pf = esi = taxable = pf_out = esi_out = 0
     lines = []
     for r in rows or ():
         amount = int(r.get("amount_paise") or 0)
@@ -277,13 +292,17 @@ def bundle(rows: Iterable[dict]) -> Bundle:
             esi += amount
         if r.get("taxable"):
             taxable += amount
+        if str(r.get("kind") or "").strip().lower() in _COUNTS_TOWARD_THE_HALF:
+            pf_out += 0 if r.get("pf_wages") else amount
+            esi_out += 0 if r.get("esi_wages") else amount
         lines.append({
             "kind": r.get("kind"),
             "label": r.get("label"),
             "amount_paise": amount,
         })
     return Bundle(total_paise=total, pf_wages_paise=pf, esi_wages_paise=esi,
-                  taxable_paise=taxable, lines=tuple(lines))
+                  taxable_paise=taxable, pf_excluded_paise=pf_out, esi_excluded_paise=esi_out,
+                  lines=tuple(lines))
 
 
 def bundles_by_employee(rows: Iterable[dict]) -> dict:

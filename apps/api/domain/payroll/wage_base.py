@@ -78,13 +78,23 @@ WHICH COMPONENTS ARE EXCLUDED, AND THE ONE RULE FOR DECIDING
 
 WHAT IS DELIBERATELY OUT OF THE TEST
 
-    ONE-TIME AND VARIABLE EARNINGS. They are not in total remuneration for this
-    purpose, and leaving them out is the conservative choice both ways: a bonus
-    is excluded at (a) and a commission at (i), so they would be exclusions
-    rather than wages — but including them in the DENOMINATOR would raise the
-    50% half and SHRINK the add-back, which is the direction that under-deducts.
-    The monthly test is about the recurring structure. Arrears of basic and DA
-    still reach the PF base the way they always did, added after this function.
+    ONE-TIME EARNINGS THAT ARE WAGES (arrears, and an incentive the CA counts as wages). They are added after this
+    function and never enter its total. Counting them would raise the one-half and SHRINK the add-back, so leaving
+    them out can only leave the base the same or higher.
+
+    ONE-TIME PAYMENTS THE CLAUSE EXCLUDES ARE IN THE TEST SINCE 22-12-2026 (POST-A-524), and this docstring used to say
+    the opposite: that leaving out a bonus (a) or a commission (i) was "conservative both ways". It was not. Such a
+    payment B is in the excluded total AND in all remuneration, so it raises the add-back by half of B wherever there is
+    one: wages of 10,000 with house rent of 8,000 add back nothing, and a commission of 6,000 in the same month makes
+    the exclusions 14,000 against a half of 12,000, so 2,000 is deemed wages. The proviso says so ("payments made by
+    the employer to the employee under sub-clauses (a) to (i)"), and the Ministry of Labour's FAQs say it of overtime
+    and of a statutory bonus (16-03-2026, questions 1 and 8). The text names no period; the MONTH is the Ministry's
+    answer ("Monthly", FAQs of 25-10-2026, question 24), which is guidance and not a notification, and the one-time
+    earnings screen says that. `one_time_earnings.bundle` decides which rows these are.
+
+    THE EMPLOYER'S OWN PF CONTRIBUTION, clause (c). The same FAQ of 16-03-2026 counts it toward the one-half. The
+    proviso speaks of payments made "to the employee", which a contribution is not, and none of the Ministry's worked
+    examples counts it. It is NOT counted here; POST-A-768 is the open item to show both readings.
 
     ESI. CONFIRMED 18-12-2026 AND BUILT (POST-A-751): ESIC's circular
     P-11/12/MinistryMol&E/2024-RevII of 11-12-2025 (stored,
@@ -209,7 +219,8 @@ def compute(
 
     `wage_components_paise` is everything that is remuneration and NOT in the
     exclusion list — basic, DA, and by the default above anything unclassified.
-    `excluded_components_paise` is the clause (a)-(i) total: here, HRA and LTA.
+    `excluded_components_paise` is the clause (a)-(i) total: HRA, LTA and the month's one-time payments the clause
+    excludes.
 
     `pre_code_wages_paise` is what the EPF Act s.6 charged BEFORE 21-11-2025:
     "basic wages, dearness allowance and retaining allowance". It is a separate

@@ -26,10 +26,9 @@ three things in Schedule III Division I:
 THIS MODULE READS NOTHING AND POSTS NOTHING. It takes projects and additions
 that have already been fetched and returns the two schedules.
 
-⚠️ [S] — the form's own row labels and the four band captions are written from
-knowledge, because every `.gov.in` is refused at this environment's egress
-proxy. The FIGURES are not affected: each is a total of amounts this product
-recorded. A test pins the labels so a later correction is deliberate.
+The row labels and the four band captions are Schedule III's own, read on
+22-12-2026 in the stored text (companies-act-2013-schedule-iii.txt, Division I,
+"(iv) Capital-Work-in Progress (CWIP)"; POST-A-759), and a test reads them there.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """

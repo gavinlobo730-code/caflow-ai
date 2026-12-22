@@ -6,6 +6,8 @@ Figures worked from the statutes by hand.
 """
 from datetime import date
 
+import pytest
+
 
 from domain.payroll import bonus as B
 from domain.payroll import gratuity as G
@@ -112,7 +114,34 @@ def _leave(**kw):
     kw.setdefault("completed_years_of_service", 20)
     kw.setdefault("leave_days_encashed", 400)
     kw.setdefault("on_retirement", True)
+    kw.setdefault("retired_on", date(2025, 9, 30))
     return L.compute(**kw)
+
+
+def test_the_25_lakh_limit_is_in_force_from_1_april_2023_and_an_earlier_retirement_gets_no_figure():
+    """POST-A-766. The limit was applied to every date, so a retirement of March 2023 was exempted up to a limit that was not
+    in force for it. The notification's own words, from the stored copy, say what day it starts on."""
+    from pathlib import Path
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    text = " ".join(next(held.glob("*31-2023*")).read_text().split())
+    assert "Rs. 25,00,000 (twenty-five lakhs rupees only)" in text
+    assert "with effect from the 1st day of April, 2023" in text
+
+    first = _leave(retired_on=date(2023, 4, 1))
+    assert first.limb_statutory_paise == 25_00_000 * 100 and first.exempt_paise > 0
+    before = _leave(retired_on=date(2023, 3, 31))
+    assert before.exempt_paise == 0 and before.limb_statutory_paise == 0
+    assert before.taxable_paise == before.received_paise
+    assert "1 April 2023" in before.gaps[0] and "until you work the exemption out" in before.gaps[0]
+    unknown = _leave(retired_on=None)
+    assert unknown.exempt_paise > 0 and any("not known" in g for g in unknown.gaps)
+
+
+@pytest.mark.parametrize("on", [date(2023, 3, 31), None])
+def test_the_date_changes_nothing_for_a_government_employee_or_for_leave_encashed_in_service(on):
+    assert _leave(retired_on=on, is_government_employee=True).taxable_paise == 0
+    in_service = _leave(retired_on=on, on_retirement=False)
+    assert in_service.exempt_paise == 0 and in_service.gaps == []
 
 
 def test_encashment_during_service_is_fully_taxable():
@@ -174,7 +203,7 @@ def _settlement(**kw):
     l = L.compute(amount_received_paise=1_50_000 * 100,
                   average_monthly_salary_paise=50_000 * 100,
                   completed_years_of_service=10, leave_days_encashed=60,
-                  on_retirement=True)
+                  on_retirement=True, retired_on=date(2025, 9, 30))
     b = _bonus(months_worked=6, working_days_in_year=130)
     kw.setdefault("salary_to_last_day_paise", 50_000 * 100)
     kw.setdefault("gratuity", g)

@@ -20,10 +20,10 @@ TODO(compliance): docs/compliance/04-mca-epfo-esic.md
         CEILING moved too, later and for a different reason: it is notified, and
         became Rs 25,000 on 17-09-2026 (PF_WAGE_CEILINGS, POST-A-516).
 
-        ESI may err the OTHER way — _compute_esi uses gross, and the Code's
-        definition is narrower — but that is UNCONFIRMED and deliberately NOT
-        changed. Gratuity is computed on "wages" too and is likewise untouched.
-        Both are pinned by tests so a later change is a deliberate act.
+        ESI follows the same definition from 21-11-2025 (built 18-12-2026,
+        POST-A-751): before that day `_compute_esi` charges gross pay. Gratuity
+        is computed on "wages" too and is likewise untouched, pinned by a test
+        so a later change is a deliberate act.
 
 Payroll statutory rates and ceilings, versioned by financial year.
 

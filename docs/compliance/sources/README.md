@@ -705,8 +705,12 @@ and the press releases of 04-07-2018 and 09-07-2018 recording that FBIL, not RBI
 ### `sbi/` — State Bank of India
 Fetched by Claude on 19-12-2026 (IST) from sbi.co.in (it redirects to sbi.bank.in): the MCLR historical table, one row per
 effective date (`sbi-mclr-historical-data-2026-12-19.txt`). It is the MCLR, not the rate SBI charges on a particular kind of
-loan, so whether it answers POST-C-148 (the rate "in respect of loans for the same purpose" in the perquisite rule) is a
-reading still to be made.
+loan, so it is not the rate "in respect of loans for the same purpose" the perquisite rule asks for (read 22-12-2026).
+
+Fetched by Claude on 22-12-2026 (IST) from sbi.bank.in: SBI's page "Interest Rates for the purpose of computing perquisite
+valuation", which is that rate, for 1 April of each year by kind of loan. The parts for 2025 and 2026 are stored
+(`interest-rates-perquisite-calculation-2026-12-22.txt`); the home-loan sheets are pictures there and were transcribed by eye.
+The page also carries 2022, 2023 and 2024. Used by `domain/payroll/sbi_loan_rates.py` (POST-A-761).
 
 ### `protean/` — Protean's TIN site
 Fetched by Claude on 19-12-2026 (IST) from tinpan.proteantech.in, Downloads > e-TDS/e-TCS: the regular and correction file
@@ -727,3 +731,8 @@ GSTR-3B Excel utility V5.8's VBA that writes the upload JSON, including Table 5.
 Fetched by Claude on 19-12-2026 (IST) from tutorial.gst.gov.in: the portal's manuals and FAQs for GSTR-1 (Table 13), ITC-04
 and GSTR-3B (POST-A-415, POST-A-432, POST-A-059). The statutory forms with their printed instructions are CBIC's and are not
 here.
+
+### Added to `gst-offline-utilities/` on 22-12-2026
+From GSTN's ITC-04 offline tool v2.15 (tutorial.gst.gov.in, already recorded on 19-12-2026): its State list, table headings and
+instructions (`itc-04-offline-utility-v2.15-states-tables-and-instructions.txt`). The list is 01 to 38 without 28, and 97; it
+has no 96. Used by `domain/gst/itc_04.py` (POST-A-432).
