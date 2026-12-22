@@ -60,6 +60,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.income_tax import form_26
+
 
 @dataclass(frozen=True)
 class ClauseDefinition:
@@ -346,10 +348,14 @@ class Form3cdRegister:
             "client_id": self.client_id,
             "derived_count": self.derived_count,
             "manual_count": self.manual_count,
+            # From tax year 2026-27 the report is Form No. 26, not Form 3CD: the register says so and names each clause's item
+            # there (POST-A-629). None, and no items, for a year still reported on Form 3CD.
+            "form_26": form_26.notice(self.financial_year),
             "clauses": [
                 {"code": c.code, "heading": c.heading, "derived": c.derived,
                  "value": c.value, "note": c.note,
-                 "ca_completes": c.ca_completes, "ca_answer": c.ca_answer}
+                 "ca_completes": c.ca_completes, "ca_answer": c.ca_answer,
+                 "form_26_items": form_26.items_for(c.code, self.financial_year)}
                 for c in self.clauses
             ],
         }

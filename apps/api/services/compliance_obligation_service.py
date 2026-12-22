@@ -349,20 +349,70 @@ def agm_date_for(client_id: str, firm_id: Optional[str], financial_year: str) ->
         return None
 
 
+def company_kinds_for(client_id: str, firm_id: Optional[str]) -> tuple[bool, bool]:
+    """(whether a company of the client is a One Person Company, whether one is any other kind), from the Company Master's category
+    (POST-A-734). (False, False) in mock mode and on a failed read: the AGM's date is then kept, and the failure is logged."""
+    if _USE_MOCK:
+        return False, False
+    try:
+        from core.supabase_client import get_supabase
+        q = get_supabase().table("mca_companies").select("company_category, is_active").eq("client_id", client_id)
+        if firm_id:
+            q = q.eq("firm_id", firm_id)
+        kinds = {str(r.get("company_category") or "") for r in q.execute().data or [] if r.get("is_active") is not False}
+        return "OPC" in kinds, bool(kinds - {"OPC", "LLP"})
+    except Exception:  # noqa: BLE001 - an unreadable company record must not stop generation
+        _logger.warning("company_kinds_for: could not read the companies of client %s", client_id)
+        return False, False
+
+
+def aoc4_due_date(financial_year: str, agm: date, kinds: tuple[bool, bool]) -> date:
+    """When the client's AOC-4 for a year is due: thirty days after the AGM (s.137(1)), or for a One Person Company one hundred
+    eighty days after the year closed (its third proviso). A client with both kinds of company has one obligation, dated by the
+    earlier of the two, so neither filing is shown late."""
+    has_opc, has_other = kinds
+    by_agm = ce.mca_due_date(agm, "AOC-4")
+    if not has_opc:
+        return by_agm
+    by_close = ce.opc_financial_statements_due_date(fy_end_year(financial_year))
+    return min(by_close, by_agm) if has_other else by_close
+
+
+def redate_opc_financial_statements(firm_id: str, client_id: str) -> list[dict]:
+    """Move the open AOC-4 obligations of a client that has just recorded a One Person Company to the date s.137(1)'s third proviso
+    sets, which needs no meeting's date. A filed or not-required one is not moved. Returns what moved."""
+    kinds = company_kinds_for(client_id, firm_id)
+    if not kinds[0]:
+        return []
+    moved = []
+    for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id):
+        if r.get("obligation_type") != "MCA_AOC4" or is_settled(r.get("status")) or not r.get("period_start"):
+            continue
+        fy = ist_fy_label(ce_date(str(r["period_start"])[:10]))
+        agm = agm_date_for(client_id, firm_id, fy)
+        due = aoc4_due_date(fy, ce_date(agm) if agm else date(fy_end_year(fy), 9, 30), kinds).isoformat()
+        if str(r.get("due_date") or "")[:10] != due:
+            compliance_records_repo.update(r["id"], {"due_date": due}, firm_id=firm_id, client_id=client_id)
+            moved.append({"id": r["id"], "obligation_type": "MCA_AOC4", "due_date": due})
+    return moved
+
+
 def redate_roc_obligations(firm_id: str, client_id: str, agm: date) -> list[dict]:
-    """Move the open AOC-4 and MGT-7 of the year an AGM adopts to the days that AGM sets (POST-A-664).
+    """Move the open AOC-4 and MGT-7 of the year an AGM adopts to the days that AGM sets (POST-A-664), except that a One Person
+    Company's AOC-4 is counted from the close of its year and not from its member's resolution (POST-A-734).
 
     A filed or not-required one is not moved: what was filed was filed against the date it had. Returns what moved."""
     fy = financial_year_of_agm(agm)
     if fy is None:
         return []
     start, _ = fy_bounds(fy)
+    kinds = company_kinds_for(client_id, firm_id)
     moved = []
     for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id):
         form = _ROC_FORMS.get(r.get("obligation_type") or "")
         if form is None or str(r.get("period_start") or "")[:10] != start or is_settled(r.get("status")):
             continue
-        due = ce.mca_due_date(agm, form).isoformat()
+        due = (aoc4_due_date(fy, agm, kinds) if form == "AOC-4" else ce.mca_due_date(agm, form)).isoformat()
         if str(r.get("due_date") or "")[:10] != due:
             compliance_records_repo.update(r["id"], {"due_date": due}, firm_id=firm_id, client_id=client_id)
             moved.append({"id": r["id"], "obligation_type": r["obligation_type"], "due_date": due})
@@ -601,6 +651,12 @@ def has_gstin(client_id: str, firm_id: Optional[str] = None) -> bool:
     if c is None:
         return True
     return bool((c.get("gstin") or "").strip())
+
+
+def names_annual_mca_filings(service_type: Optional[str]) -> bool:
+    """Whether an engagement's service generates the company's annual filings (AOC-4 and MGT-7)."""
+    s = (service_type or "").lower()
+    return _names(s, "roc") or _names(s, "mca")
 
 
 def _names(service_type: str, abbreviation: str) -> bool:
@@ -1096,15 +1152,18 @@ def _advance_tax_obligations(financial_year: str) -> list[dict]:
     return out
 
 
-def _roc_obligations(financial_year: str, agm_date: Optional[str] = None) -> list[dict]:
+def _roc_obligations(financial_year: str, agm_date: Optional[str] = None,
+                     company_kinds: tuple[bool, bool] = (False, False)) -> list[dict]:
     """ROC annual filings. AOC-4 within 30 days of AGM, MGT-7 within 60 (Companies Act
     §137/§92). When the AGM date is unknown, fall back to the statutory latest AGM
-    (30 Sep following FY end)."""
+    (30 Sep following FY end). A One Person Company's AOC-4 is due 180 days from the close of
+    the year whatever the date (§137(1), third proviso; `aoc4_due_date`)."""
     fye = fy_end_year(financial_year)
     agm = ce_date(agm_date) if agm_date else date(fye, 9, 30)
     ps, pe = date(fye - 1, 4, 1), date(fye, 3, 31)
     return [
-        _spec("MCA_AOC4", "MCA", f"AOC-4 FY {financial_year}", ps, pe, ce.mca_due_date(agm, "AOC-4")),
+        _spec("MCA_AOC4", "MCA", f"AOC-4 FY {financial_year}", ps, pe,
+              aoc4_due_date(financial_year, agm, company_kinds)),
         _spec("MCA_MGT7", "MCA", f"MGT-7 FY {financial_year}", ps, pe, ce.mca_due_date(agm, "MGT-7")),
     ]
 
@@ -1157,7 +1216,8 @@ def obligations_for_service(service_type: str, financial_year: str,
                             gst_registered_from: Optional[date] = None,
                             salary_paid_on: Optional[dict] = None,
                             gst_registration_type: Optional[str] = None,
-                            gst_owes_9c: Optional[bool] = None) -> list[dict]:
+                            gst_owes_9c: Optional[bool] = None,
+                            company_kinds: tuple[bool, bool] = (False, False)) -> list[dict]:
     """Deterministic, pure: the statutory obligations a service engagement implies for
     one FY. Keyword-matched on service_type. Accounting and bookkeeping imply no
     filing obligations and return [].
@@ -1211,8 +1271,8 @@ def obligations_for_service(service_type: str, financial_year: str,
             # so a single "Income Tax Return and Tax Audit" engagement answers
             # its own question without a second lookup.
             has_tax_audit_engagement=client_has_tax_audit_engagement or "audit" in s)
-    if _names(s, "roc") or _names(s, "mca"):
-        specs += _roc_obligations(financial_year, agm_date)
+    if names_annual_mca_filings(s):
+        specs += _roc_obligations(financial_year, agm_date, company_kinds)
     if "audit" in s:
         specs += _tax_audit_obligation(financial_year)
     if "payroll" in s or "salary" in s:
@@ -1507,7 +1567,9 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     gst_registered_from=gst_registered_from(client_id, firm_id),
                                     salary_paid_on=_salary_paid_on_for(engagement.get("service_type", ""), client_id,
                                                                        firm_id, financial_year),
-                                    gst_registration_type=reg_type, gst_owes_9c=owes_9c)
+                                    gst_registration_type=reg_type, gst_owes_9c=owes_9c,
+                                    company_kinds=(company_kinds_for(client_id, firm_id)
+                                                   if names_annual_mca_filings(engagement.get("service_type")) else (False, False)))
     specs = owed_since(specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])

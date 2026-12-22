@@ -759,8 +759,8 @@ def filing_books_schedules(
 
     It reads the year-end statements, the §32 working and the fixed-asset register as they stand and DERIVES NOTHING of its own: a
     figure is placed in a box only where the books settle the box, the rest is shown whole with what would split it, and the `tie_out`
-    says that every line of the statements is accounted for. `mapping_confirmed` is false on every answer: the line-to-box table has not
-    been read against the form's instructions (docs/open-items), so it is a keying aid and not a return.
+    says that every line of the statements is accounted for. `mapping_confirmed` says whether the line-to-box table was read
+    against this assessment year's printed forms (POST-A-657). It is a keying aid and not a return either way.
 
     THE BOOKS ARE READ UNDER TWO PERMISSIONS, not one. `income_tax` compute is who prepares a return; `year_end` read is who may see the
     financial statements, and this sheet is those statements re-laid, so a person the Partner has kept from the one is kept from the

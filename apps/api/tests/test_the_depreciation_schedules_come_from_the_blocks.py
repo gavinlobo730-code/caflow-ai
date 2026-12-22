@@ -21,6 +21,7 @@ WHAT THIS FILE HOLDS
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
@@ -31,6 +32,8 @@ from domain.income_tax import itr_schema
 from domain.income_tax.section_32 import Addition, Block, Deletion, compute
 from services.section_32_service import block_to_dict
 from tests._books_statements import L, balanced_statements
+
+ROOT = Path(__file__).resolve().parents[3]
 
 FORMS = list(R.FORMS)
 FY_END = date(2026, 3, 31)
@@ -113,44 +116,48 @@ def test_a_form_that_carries_no_such_schedule_is_refused():
 def test_every_box_the_assembly_fills_or_names_exists_in_a_row_of_the_form(form):
     union = set().union(*(r.boxes for r in R.rows_for(form)))
     trusted = {b for b, _src, _label, forms in B._DETAIL_FILLED if form in forms}
-    by_hand = {n for names, *_ in B._DETAIL_BY_HAND.get(form, ()) for n in names}
     assert trusted <= union, trusted - union
-    assert by_hand <= union, by_hand - union
-    assert not (trusted & by_hand), "a box is both filled by name and left to the CA"
     assert set(B.NOT_RECORDED_BOXES) - union <= {"Total", "AdjustmentSec115BAC", "AddlnDeprOnAssetLessThan180Days"}
 
 
-def test_a_name_that_means_different_columns_on_different_forms_is_never_filled_by_name():
-    """ITR-3's order is (on 180+, on <180, last year's carry-forward) and ITR-5/6's is (on 180+, during the year, on <180): the same name
-    `AddlnDeprOnLessThan180DayAdditions` is the second column on one form and the third on the other."""
-    def order(form):
-        node = itr_schema.resolve(form, B.root_path(form, "ScheduleDPM.PlantMachinery.Rate15.DepreciationDetail"))
-        return [k for k in node["properties"] if k.startswith("Addln")]
-    assert order("ITR-3") == ["AddlnDeprOnGT180DayAdditions", "AddlnDeprOnLessThan180DayAdditions", "AddlnDeprOnAssetLessThan180Days"]
-    assert order("ITR-5") == order("ITR-6") == ["AddlnDeprOnGT180DayAdditions", "AddlnDeprDuringYearAdditions",
-                                                "AddlnDeprOnLessThan180DayAdditions"]
-    filled = {(b, tuple(forms)) for b, _s, _l, forms in B._DETAIL_FILLED}
-    assert ("AddlnDeprOnLessThan180DayAdditions", ("ITR-3",)) in filled
-    assert not any(b in ("AddlnDeprOnLessThan180DayAdditions", "AddlnDeprDuringYearAdditions", "RealizationPeriodDuringYear")
-                   and ("ITR-5" in forms or "ITR-6" in forms) for b, _s, _l, forms in B._DETAIL_FILLED)
+#: The printed columns of Schedule DPM that hold a box of the schema, in the form's order, with the words that identify each.
+PRINTED_COLUMNS = {
+    "7": "Additions for a period of less than 180 days in the previous year", "8": "during the year out of 7",
+    "9": "half rate to be allowed", "10": "Depreciation on 6 at full rate", "11": "Depreciation on 9 at half rate",
+    "12": "Additional depreciation, if any, on 4", "13": "Additional depreciation, if any, on 7",
+    "14": "Additional depreciation relating to immediately preceding year", "15": "Total depreciation",
+}
+FROM_COLUMN_7 = {
+    "ITR-3": ["AdditionsLessThan180Days", "RealizationPeriodLessThan180days", "HalfRateDeprAmt", "DepreciationAtFullRate",
+              "DepreciationAtHalfRate", "AddlnDeprOnGT180DayAdditions", "AddlnDeprOnLessThan180DayAdditions",
+              "AddlnDeprOnAssetLessThan180Days", "TotalDepreciation"],
+    "ITR-5": ["AdditionsLessThan180Days", "RealizationPeriodDuringYear", "HalfRateDeprAmt", "DepreciationAtFullRate",
+              "DepreciationAtHalfRate", "AddlnDeprOnGT180DayAdditions", "AddlnDeprDuringYearAdditions",
+              "AddlnDeprOnLessThan180DayAdditions", "TotalDepreciation"],
+}
+FROM_COLUMN_7["ITR-6"] = FROM_COLUMN_7["ITR-5"]
 
 
 @pytest.mark.parametrize("form", FORMS)
-def test_every_row_has_its_summary_box_in_schedule_dep_except_land(form):
-    for r in R.rows_for(form):
-        path = B._dep_summary_path(r)
-        if r.nature == "Land":
-            assert path is None
-            continue
-        node = itr_schema.resolve(form, B.root_path(form, path))
-        assert node is not None and node.get("type") == "integer", f"{form}: {r.key} -> {path}"
+def test_a_box_is_the_printed_column_at_its_place_in_the_row(form):
+    """POST-A-657. `AddlnDeprOnLessThan180DayAdditions` is column 13 on ITR-3 and column 14 on ITR-5 and ITR-6, so a name settles nothing:
+    the schema's order of a row's boxes and the form's printed order of its columns do, and they are read here from both documents."""
+    node = itr_schema.resolve(form, B.root_path(form, "ScheduleDPM.PlantMachinery.Rate15.DepreciationDetail"))
+    names = list(node["properties"])
+    at = names.index("AdditionsLessThan180Days")
+    assert names[at:at + 9] == FROM_COLUMN_7[form]
 
+    n = {"ITR-3": "3-ay2026-27-gsr-228e", "ITR-5": "5-ay2026-27-gsr-229e", "ITR-6": "6-ay2026-27-gsr-230e"}[form]
+    text = " ".join((ROOT / f"docs/compliance/sources/income-tax/itr-{n}.txt").read_text(encoding="utf-8").replace("’", "").split())
+    text = text[text.index("Schedule DPM"):]
+    where = [text.index(words) for words in PRINTED_COLUMNS.values()]
+    assert where == sorted(where), "the form no longer prints these columns in this order"
 
-@pytest.mark.parametrize("form", FORMS)
-def test_every_dep_total_box_is_in_the_schema(form):
-    for tail, _label, _natures in B._DEP_TOTALS:
-        node = itr_schema.resolve(form, B.root_path(form, f"{B._DEP}.{tail}"))
-        assert node is not None and node.get("type") == "integer", (form, tail)
+    filled = {b: source for b, source, _l, forms in B._DETAIL_FILLED if form in forms}
+    eighth, thirteenth, fourteenth = names[at + 1], names[at + 6], names[at + 7]
+    assert filled[eighth] == "realization_against_half_paise"
+    assert filled[thirteenth] == "additional_on_half_rate_additions_paise"
+    assert filled[fourteenth] == "additional_brought_forward_paise"
 
 
 # ── a block on its row ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -168,19 +175,9 @@ def test_a_block_fills_its_row_from_the_engines_working_hand_computed(form):
     assert box["DepreciationAtFullRate"] == 1_95_000_00              # 15% of 13 lakh
     assert box["DepreciationAtHalfRate"] == 15_000_00                # 7.5% of 2 lakh
     assert box["AddlnDeprOnGT180DayAdditions"] == 80_000_00          # 20% of the 4 lakh machine
-    by_hand = {tuple(h["boxes"]): h["amount_paise"] for h in dep["rows"][0]["to_key_by_hand"]}
-    if form == "ITR-3":
-        # ITR-3's names say what they are, so they are filled.
-        assert box["RealizationPeriodLessThan180days"] == 0
-        assert box["AddlnDeprOnLessThan180DayAdditions"] == 0
-        assert by_hand == {}
-    else:
-        # ITR-5 and ITR-6 rename those columns and swap two of them, so the working's figures are SHOWN against the possible boxes and
-        # written into none of them.
-        assert "RealizationPeriodDuringYear" not in box and "AddlnDeprDuringYearAdditions" not in box
-        assert "AddlnDeprOnLessThan180DayAdditions" not in box
-        assert by_hand == {("RealizationPeriodDuringYear",): 0,
-                           ("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"): 0}
+    eighth, thirteenth, fourteenth = (FROM_COLUMN_7[form][i] for i in (1, 6, 7))
+    assert box[eighth] == 0 and box[thirteenth] == 0 and box[fourteenth] == 0
+    assert dep["rows"][0]["to_key_by_hand"] == []
     assert box["TotalDepreciation"] == 2_90_000_00 == box["NetAggregateDepreciation"]
     assert box["CapGainUs50"] == 0
     assert box["WDVLastDay"] == 12_10_000_00                         # 15 lakh before depreciation, less 2.9 lakh
@@ -219,7 +216,7 @@ def test_a_section_50_block_fills_the_gain_and_no_depreciation_base():
     dep = B.depreciation("ITR-3", _result(block, rows={"old": "PlantMachinery.Rate15"}))
     box = _boxes(dep["rows"][0])
     assert box["CapGainUs50"] == 1 * L and box["WDVLastDay"] == 0 and box["TotalDepreciation"] == 0
-    assert box["FullRateDeprAmt"] == 0 and box["HalfRateDeprAmt"] == 0 and box["RealizationTotalPeriod"] == 5 * L
+    assert box["FullRateDeprAmt"] == 0 and box["HalfRateDeprAmt"] == 0 and box["RealizationTotalPeriod"] == 6 * L
 
 
 # ── a figure of the working that the row has no box for is listed, with its number ───────────────────────────────────────────────
@@ -260,11 +257,10 @@ def test_a_row_that_has_every_box_the_working_needs_lists_nothing(form):
 
 
 @pytest.mark.parametrize("form", FORMS)
-def test_the_half_rate_columns_shown_by_hand_on_itr_5_and_6_are_not_reported_as_lacking_a_box(form):
+def test_the_half_rate_consideration_and_additional_depreciation_are_in_their_columns(form):
     # Opening 1 lakh; 1 lakh put to use in June and 5 lakh in January (both eligible for additional depreciation); 3 lakh realised. The
     # moneys payable bite the full-rate part first (opening 1 + addition 1 = 2 lakh) and the last lakh comes out of the January addition,
-    # so the half-rate realization is 1 lakh and the half-rate additional depreciation is not nil: the two figures ITR-5 and ITR-6 print
-    # under renamed columns and this module shows by hand.
+    # so the half-rate realization is 1 lakh and the half-rate additional depreciation is not nil.
     block = Block(key="P&M 15%", rate_percent=15, opening_wdv_paise=1 * L,
                   additions=(Addition("a", 1 * L, date(2025, 6, 1), additional_depreciation_eligible=True),
                              Addition("b", 5 * L, date(2026, 1, 10), additional_depreciation_eligible=True)),
@@ -274,16 +270,9 @@ def test_the_half_rate_columns_shown_by_hand_on_itr_5_and_6_are_not_reported_as_
     assert worked["realization_against_half_paise"] == 1 * L and worked["additional_on_half_rate_additions_paise"] > 0
     row = B.depreciation(form, result)["rows"][0]
     assert row["figures_without_a_box"] == [], row["figures_without_a_box"]
-    if form == "ITR-3":
-        assert _boxes(row)["RealizationPeriodLessThan180days"] == 1 * L
-        assert _boxes(row)["AddlnDeprOnLessThan180DayAdditions"] == worked["additional_on_half_rate_additions_paise"]
-    else:
-        # Keyed by what the figure IS: two figures (this year's half-rate additional depreciation and last year's carried balance,
-        # POST-A-114) share the same two candidate boxes on ITR-5 and ITR-6, so the boxes do not tell them apart.
-        shown = {h["label"]: (tuple(h["boxes"]), h["amount_paise"]) for h in row["to_key_by_hand"]}
-        assert shown["Consideration out of the additions of less than 180 days"] == (("RealizationPeriodDuringYear",), 1 * L)
-        assert shown["Additional depreciation on additions of less than 180 days"] == (
-            ("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), worked["additional_on_half_rate_additions_paise"])
+    assert _boxes(row)[FROM_COLUMN_7[form][1]] == 1 * L
+    assert _boxes(row)[FROM_COLUMN_7[form][6]] == worked["additional_on_half_rate_additions_paise"]
+    assert _boxes(row)[FROM_COLUMN_7[form][7]] == 0
 
 
 def test_land_with_an_addition_names_the_figures_its_two_boxes_cannot_hold():
@@ -293,20 +282,35 @@ def test_land_with_an_addition_names_the_figures_its_two_boxes_cannot_hold():
         "Additions put to use for 180 days or more": 5 * L, "Amount on which depreciation at the full rate is allowed": 35 * L}
 
 
-# ── §50: the moneys payable above the block are told, and the form's column is not decided for the CA ───────────────────────────────
-def test_a_section_50_excess_says_what_the_realization_boxes_carry_and_what_they_do_not():
+# ── §50: the consideration column takes the whole sale price, because the form works the gain out from it ───────────────────────────
+@pytest.mark.parametrize("form", FORMS)
+def test_a_section_50_excess_is_in_the_consideration_column_and_the_forms_own_sum_holds(form):
     block = Block(key="old", rate_percent=15, opening_wdv_paise=5 * L, deletions=(Deletion("sold", 6 * L),))
-    row = _row_of("ITR-3", block, rows={"old": "PlantMachinery.Rate15"})["rows"][0]
+    row = _row_of(form, block, rows={"old": "PlantMachinery.Rate15"})["rows"][0]
+    box = _boxes(row)
+    assert box["RealizationTotalPeriod"] == 6 * L and box["CapGainUs50"] == 1 * L and box["FullRateDeprAmt"] == 0
     assert len(row["notes"]) == 1
     note = row["notes"][0]
-    assert "₹6,00,000.00" in note and "₹5,00,000.00" in note and "₹1,00,000.00" in note and "CA's to confirm" in note
-    assert _boxes(row)["RealizationTotalPeriod"] == 5 * L          # unchanged: the box carries what was set against the block
-    # The sentence is in the answer's list of what the CA has to settle too, under the row it is about.
-    dep = B.depreciation("ITR-3", _result(block, rows={"old": "PlantMachinery.Rate15"}))
+    assert "₹6,00,000.00" in note and "₹1,00,000.00" in note and "less than 180 days" in note
+    dep = B.depreciation(form, _result(block, rows={"old": "PlantMachinery.Rate15"}))
     assert f"{row['caption']}: {note}" in dep["gaps"]
-    out = B.assemble(form="ITR-3", assessment_year="2026-27", financial_year="2025-26", statements=balanced_statements(),
-                     section_32=_result(block, rows={"old": "PlantMachinery.Rate15"}))
-    assert f"{row['caption']}: {note}" in out["gaps"]
+
+
+@pytest.mark.parametrize("form", FORMS)
+@pytest.mark.parametrize("opening, june, january, sold", [
+    (10, 4, 2, 1), (5, 0, 0, 6), (1, 1, 5, 3), (3, 2, 4, 9), (3, 2, 4, 12), (0, 0, 7, 9), (8, 0, 0, 8)])
+def test_a_row_keeps_the_departments_own_arithmetic(form, opening, june, january, sold):
+    """CBDT's e-Filing validation rules: 6 = 3 + 4 - 5 or nil, 9 = 7 - 8 or nil, and a gain in 20 is 5 + 8 - 3 - 4 - 7 - 19."""
+    block = Block(key="b", rate_percent=15, opening_wdv_paise=opening * L,
+                  additions=tuple(Addition(k, n * L, d) for k, n, d in (("a", june, date(2025, 6, 1)), ("b", january, date(2026, 1, 10))) if n),
+                  deletions=(Deletion("sold", sold * L),))
+    box = _boxes(_row_of(form, block, rows={"b": "PlantMachinery.Rate15"})["rows"][0])
+    col = {3: box["WDVFirstDay"], 4: box["AdditionsGrThan180Days"], 5: box["RealizationTotalPeriod"], 7: box["AdditionsLessThan180Days"],
+           8: box[FROM_COLUMN_7[form][1]]}
+    assert box["FullRateDeprAmt"] == max(0, col[3] + col[4] - col[5])
+    assert box["HalfRateDeprAmt"] == max(0, col[7] - col[8])
+    if box["CapGainUs50"]:
+        assert box["CapGainUs50"] == col[5] + col[8] - col[3] - col[4] - col[7]
 
 
 def test_a_depreciation_box_the_schema_would_refuse_is_said_on_its_row(monkeypatch):

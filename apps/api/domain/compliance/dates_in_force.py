@@ -184,6 +184,12 @@ def mca(agm_date: date, form_type: str, financial_year_end: int, state_code: Opt
     return in_force(_MCA_TYPE[form_type], date(financial_year_end - 1, 4, 1), ce.mca_due_date(agm_date, form_type), state_code, clock=clock)
 
 
+def opc_financial_statements(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
+    """AOC-4 of a One Person Company: counted from the close of the year and not from a meeting (s.137(1), third proviso)."""
+    return in_force("MCA_AOC4", date(financial_year_end - 1, 4, 1), ce.opc_financial_statements_due_date(financial_year_end),
+                    state_code, clock=clock)
+
+
 def mca_for_agm(agm_date: date, form_type: str, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
     """An ROC filing's date where only the AGM is known. The year it is filed under is the one the calendar names for that AGM
     (`compliance_obligation_service.financial_year_of_agm`, the same rule, held to it by a test): the year that ended on the

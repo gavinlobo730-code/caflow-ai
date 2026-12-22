@@ -41,7 +41,6 @@ def test_without_an_agm_date_no_date_is_invented():
 
 def test_what_the_texts_held_do_not_settle_is_said():
     p = pack(form="AOC-4", financial_year="2025-26")
-    assert any("One Person Company" in n and "not given" in n for n in p["notes"])
     assert any("XBRL" in n and "not read here" in n for n in p["notes"])
     assert "certified by a chartered accountant, a company secretary or a cost accountant in whole-time practice" in p["who"]
     assert "except for a One Person Company or a small company (rule 8(12)(b)(iv))" in p["who"]

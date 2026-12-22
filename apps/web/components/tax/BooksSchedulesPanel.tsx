@@ -6,13 +6,12 @@
  *
  * WHAT IT IS AND IS NOT. It is a READ of `GET /api/itr/filings/{id}/books-schedules`: it computes nothing, saves nothing and produces no
  * file. Every figure, every box, every "not recorded" and every sentence is the server's (`domain/income_tax/books_schedules.py`). What
- * this screen adds is the order a CA works down the form in, and the three things it will not let a reader mistake:
+ * this screen adds is the order a CA works down the form in, and the two things it will not let a reader mistake:
  *
  *   * A TOTAL WHOSE PARTS THE BOOKS DO NOT HOLD is shown as a total, with the sentence saying why and the box the parts are keyed under.
  *     It is never shown as a figure to key into that box, because the form splits it and the books do not.
- *   * A FIGURE THE FORM'S NAMES DO NOT PLACE (ITR-5 and ITR-6 rename two columns of the depreciation schedule and swap their order) is
- *     shown beside the boxes it could be, with the number, and in none of them.
- *   * THE PLACEMENT TABLE IS NOT CONFIRMED against the form's instructions, and the sheet says so at the top, on the printed page too.
+ *   * WHERE THE PLACEMENTS COME FROM is the server's sentence (`mapping_basis`), and it is a warning when the forms of this return's own
+ *     year were not the ones read. It is on the printed page too.
  *
  * IT PRINTS, like the keying sheet beside it: `data-print-scope` makes Print carry this and the client's name, not the filing screen
  * around it.
@@ -66,7 +65,6 @@ interface BooksDepRow {
   block_key: string;
   allowance_paise: number;
   boxes: BooksDepBox[];
-  to_key_by_hand: { boxes: string[]; label: string; reason: string; amount_paise: number | null; amount_rupees: number | null }[];
   /** Figures of the working that this row of the return has no box for: in no box of the return, so the CA is told. */
   figures_without_a_box: { label: string; amount_paise: number; amount_rupees: number; reason: string }[];
   notes: string[];
@@ -87,6 +85,8 @@ export interface BooksSchedules {
   assessment_year: string;
   financial_year: string;
   mapping_confirmed: boolean;
+  /** Which year's printed forms the placements were read from. Absent from a server older than POST-A-657. */
+  mapping_basis?: string;
   framework: string;
   status?: string | null;
   balance_sheet: {
@@ -152,7 +152,8 @@ function SlotRows({ slots }: { slots: BooksSlot[] }) {
     <>
       {slots.map(s => (
         <tr key={s.key} className="border-b border-ps-border align-top">
-          <td className="px-3 py-2">
+          {/* A width of its own: the box path beside it is one long word, and without this the notes here ran one word to a line. */}
+          <td className="px-3 py-2 min-w-[16rem]">
             <p className="text-ps-ink">{s.deduct ? `Less: ${s.label}` : s.label}</p>
             <p className="text-3xs text-ps-hint">
               {s.lines.map(l => `${l.label} ${formatPaiseBare(l.amount_paise)}`).join(" + ")}
@@ -244,7 +245,7 @@ function UnplacedTable({ lines, heading }: { lines: BooksUnplaced[]; heading: st
         <tbody>
           {lines.map(u => (
             <tr key={u.line} className="border-b border-ps-border align-top">
-              <td className="px-3 py-2 text-ps-ink">{u.label}</td>
+              <td className="px-3 py-2 min-w-[8rem] text-ps-ink">{u.label}</td>
               <td className="px-3 py-2 text-right tabular-nums text-ps-ink whitespace-nowrap">{formatPaiseBare(u.amount_paise)}</td>
               <td className="px-3 py-2 text-3xs text-ps-body">{u.question}</td>
             </tr>
@@ -302,8 +303,7 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
 
       <p className="px-4 py-2 text-3xs text-state-attention bg-state-attention-surface border-b border-state-attention-border">
         A keying aid, not a return. This software prepares; it does not file, and nothing here has been submitted.
-        {!sheet.mapping_confirmed
-          && " Which box each line of the books answers has NOT been read against the form's instructions — check each placement before relying on it."}
+        {sheet.mapping_basis && ` ${sheet.mapping_basis}`}
       </p>
 
       <div className="px-4 py-3 space-y-3">
@@ -371,13 +371,6 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
               ))}
               {r.notes.map(n => (
                 <p key={n} className="px-4 pb-2 text-3xs text-state-attention">{n}</p>
-              ))}
-              {r.to_key_by_hand.map(h => (
-                // Keyed by the figure and its boxes: two figures share the same candidate boxes on ITR-5 and ITR-6 (POST-A-114).
-                <p key={`${h.label}|${h.boxes.join("|")}`} className="px-4 pb-2 text-3xs text-state-attention">
-                  {h.label}: <span className="tabular-nums"><Rupees value={h.amount_rupees} /></span> — not written into a box.{" "}
-                  Could be {h.boxes.join(" or ")}. {h.reason}
-                </p>
               ))}
             </div>
           ))}

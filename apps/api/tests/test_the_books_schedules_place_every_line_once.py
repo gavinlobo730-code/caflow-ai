@@ -16,13 +16,12 @@ WHAT THIS FILE HOLDS
       produce, and it is NOT zero when a line is dropped or counted twice (the negative controls at the foot).
     * A FIGURE IS PLACED ONLY WHERE THE BOOKS SETTLE THE BOX: a group the books keep whole is a total with the split NOT RECORDED, the
       fixed-asset register fills the gross block and the depreciation only where it ties to the ledger, and the answer never says the
-      line-to-box table has been confirmed against the form's instructions.
+      line-to-box table was read against a year's forms it was not read against.
 """
 from __future__ import annotations
 
 import ast
 import copy
-import re
 from pathlib import Path
 
 import pytest
@@ -51,7 +50,7 @@ def _slot(out: dict, key: str) -> dict:
 
 # ── every box named is the Department's, with the type its figure needs ───────────────────────────────────────────────────────
 def _paths(form: str):
-    plan = B.plan_for(form)
+    plan = B.plan_for(form, reserves_are_a_debit=True)      # with the row a debit balance in reserves adds
     for key in ("liability_slots", "asset_slots", "pl_slots"):
         for slot in plan[key]:
             yield (slot.path, "integer", f"{key}:{slot.key}")
@@ -109,8 +108,9 @@ def test_the_modules_line_vocabulary_is_the_statements_vocabulary():
 
 
 @pytest.mark.parametrize("form", FORMS)
-def test_every_balance_sheet_line_is_in_exactly_one_slot_or_unplaced(form):
-    plan = B.plan_for(form)
+@pytest.mark.parametrize("reserves_are_a_debit", [False, True])
+def test_every_balance_sheet_line_is_in_exactly_one_slot_or_unplaced(form, reserves_are_a_debit):
+    plan = B.plan_for(form, reserves_are_a_debit=reserves_are_a_debit)
     placed = [n for s in plan["liability_slots"] + plan["asset_slots"] for n in s.lines] + [u.line for u in plan["unplaced"]]
     assert sorted(placed) == sorted(B.BS_LIABILITY_LINES + B.BS_ASSET_LINES)
 
@@ -126,7 +126,7 @@ def test_the_company_form_has_a_place_for_every_line_and_the_firm_forms_name_wha
     assert B.plan_for("ITR-6")["unplaced"] == ()
     for form in ("ITR-3", "ITR-5"):
         assert {u.line for u in B.plan_for(form)["unplaced"]} == {
-            "other_long_term_liabilities", "long_term_provisions", "other_non_current_assets"}
+            "other_long_term_liabilities", "other_non_current_assets"}
 
 
 # ── the tie-out ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -151,12 +151,11 @@ def test_the_funds_layout_hand_computed(form):
     assert _slot(out, "other_current_assets")["amount_paise"] == 35_000_00
     assert _slot(out, "loans_and_advances")["amount_paise"] == 50_000_00
     cl = _slot(out, "current_liabilities_and_provisions")
-    assert cl["amount_paise"] == 4 * L and cl["deduct"] is True
+    assert cl["amount_paise"] == 4_05_000_00 and cl["deduct"] is True      # with the five thousand rupees of long-term provisions
     rec = out["balance_sheet"]["reconciliation"]
     assert rec["funds_sourced_paise"] == 18_60_000_00
-    assert rec["funds_applied_paise"] == 18_65_000_00
-    # They differ by the five thousand rupees of long-term provisions the form has no box for, and by nothing else.
-    assert rec["unplaced_liabilities_paise"] == 5_000_00 and rec["difference_paise"] == 0
+    assert rec["funds_applied_paise"] == 18_60_000_00
+    assert rec["unplaced_liabilities_paise"] == 0 and rec["difference_paise"] == 0
 
 
 def test_the_company_layout_hand_computed():
@@ -233,20 +232,106 @@ def test_a_single_box_is_keyed_directly_and_carries_no_split(form):
 def test_funds_applied_sets_the_current_liabilities_against_the_assets():
     out = _assemble("ITR-3")
     rec = out["balance_sheet"]["reconciliation"]
-    assert rec["funds_applied_paise"] == 22_65_000_00 - 4 * L
+    assert rec["funds_applied_paise"] == 22_65_000_00 - 4_05_000_00
     out = _assemble("ITR-3", _statements(liabilities={"trade_payables": 3 * L + 1, "reserves_and_surplus": 2_50_000_00 - 1}))
-    assert out["balance_sheet"]["reconciliation"]["funds_applied_paise"] == 22_65_000_00 - 4 * L - 1
+    assert out["balance_sheet"]["reconciliation"]["funds_applied_paise"] == 22_65_000_00 - 4_05_000_00 - 1
 
 
-def test_a_debit_balance_in_reserves_is_not_keyed_as_a_negative_reserve():
+@pytest.mark.parametrize("form, box", [("ITR-3", "AccumaltedLosses"), ("ITR-5", "AccumultedLosses")])
+def test_a_debit_balance_in_reserves_is_the_forms_own_row_on_the_application_side(form, box):
     # Reserves of minus one lakh instead of plus 2.5 lakh: the tangible assets fall by the same 3.5 lakh so the books still balance.
-    out = _assemble("ITR-3", _statements(liabilities={"reserves_and_surplus": -1 * L},
-                                          assets={"tangible_assets": 9 * L - 3_50_000_00}))
+    out = _assemble(form, _statements(liabilities={"reserves_and_surplus": -1 * L}, assets={"tangible_assets": 9 * L - 3_50_000_00}))
+    loss = _slot(out, "accumulated_loss")
+    assert loss["amount_paise"] == 1 * L and loss["json_path"].endswith("PARTA_BS.FundApply.MiscAdjust." + box)
+    assert loss["lines"] == [{"line": "reserves_and_surplus", "label": "Reserves and surplus", "amount_paise": -1 * L}]
+    assert "accumulated loss" in loss["note"] and "below_form_minimum" not in loss
     owners = _slot(out, "owners_fund")
-    # The group itself is positive (capital outweighs the deficit): the note is about the LINE, not the total.
-    assert owners["amount_paise"] > 0
-    assert len(owners["negative_notes"]) == 1 and "accumulated loss" in owners["negative_notes"][0]
-    assert "negative_notes" not in _slot(_assemble("ITR-3"), "owners_fund")
+    assert [ln["line"] for ln in owners["lines"]] == ["share_capital"]
+    assert out["tie_out"]["ok"] is True and out["balance_sheet"]["reconciliation"]["difference_paise"] == 0
+    # A credit balance stays in the owners' fund, and the row is not there to be keyed at nil.
+    assert not [s for s in _assemble(form)["balance_sheet"]["asset_slots"] if s["key"] == "accumulated_loss"]
+
+
+def test_the_company_form_keeps_a_debit_balance_in_reserves_as_a_negative_figure():
+    """ITR-6 prints "Debit balance to be shown as -ve figure" on that very row."""
+    out = _assemble("ITR-6", _statements(liabilities={"reserves_and_surplus": -1 * L}, assets={"tangible_assets": 9 * L - 3_50_000_00}))
+    assert _slot(out, "reserves_and_surplus")["amount_paise"] == -1 * L and out["tie_out"]["ok"] is True
+
+
+@pytest.mark.parametrize("form", ["ITR-3", "ITR-5"])
+def test_long_term_provisions_are_in_the_forms_one_provisions_group(form):
+    out = _assemble(form)
+    slot = _slot(out, "current_liabilities_and_provisions")
+    assert "long_term_provisions" in [ln["line"] for ln in slot["lines"]] and slot["deduct"] is True
+    assert [u["line"] for u in out["balance_sheet"]["unplaced"]] == ["other_long_term_liabilities", "other_non_current_assets"]
+
+
+# ── every placement is the printed form's (POST-A-657) ────────────────────────────────────────────────────────────────────────
+SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+PRINTED = {"ITR-3": "itr-3-ay2026-27-gsr-228e.txt", "ITR-5": "itr-5-ay2026-27-gsr-229e.txt", "ITR-6": "itr-6-ay2026-27-gsr-230e.txt"}
+_FUNDS_ROWS = {
+    "loan_funds": "Loan funds", "deferred_tax_liability": "Deferred tax liability", "fixed_assets": "Fixed assets",
+    "inventories": "Inventories", "sundry_debtors": "Sundry Debtors", "other_current_assets": "Other Current Assets",
+    "loans_and_advances": "Loans and advances", "deferred_tax_asset": "Deferred tax asset",
+    "current_liabilities_and_provisions": "Current liabilities and provisions", "investments": "Investments",
+    "cash_and_bank": "Cash and Bank Balances",
+}
+_PL_ROWS = {"other_income": "14 Other income", "employee_benefit_expense": "22 Compensation to employees", "finance_costs": "Interest",
+            "depreciation_and_amortisation": "Depreciation and amortization", "current_tax": "Provision for current tax",
+            "deferred_tax": "Provision for Deferred Tax"}
+PRINTED_ROWS = {
+    "ITR-3": {**_FUNDS_ROWS, **_PL_ROWS, "owners_fund": "Total proprietor’s fund", "accumulated_loss": "Profit and loss account/ Accumulated balance"},
+    "ITR-5": {**_FUNDS_ROWS, **_PL_ROWS, "owners_fund": "Partners’ / members’ fund", "accumulated_loss": "Debit balance in Profit and loss account/"},
+    "ITR-6": {**_PL_ROWS, "share_capital": "Share capital", "reserves_and_surplus": "Reserves and Surplus",
+              "long_term_borrowings": "Total Long-term borrowings", "deferred_tax_liabilities": "Deferred tax liabilities (net)",
+              "other_long_term_liabilities": "Other long-term liabilities", "long_term_provisions": "Long-term provisions",
+              "short_term_borrowings": "Short-term borrowings", "trade_payables": "Trade payables",
+              "other_current_liabilities": "Other current liabilities", "short_term_provisions": "Short-term provisions",
+              "tangible_assets": "Tangible assets", "intangible_assets": "Intangible assets", "capital_wip": "Capital work-in-progress",
+              "long_term_investments": "Non-current investments", "deferred_tax_assets": "Deferred tax assets (Net)",
+              "long_term_loans_and_advances": "Long-term loans and advances", "other_non_current_assets": "Other non-current assets",
+              "current_investments": "Current investments", "inventories": "Inventories", "trade_receivables": "Trade receivables",
+              "cash_and_bank": "Cash and cash equivalents", "short_term_loans_and_advances": "Short-term loans and advances",
+              "other_current_assets": "Other current assets"},
+}
+
+
+def _printed(form: str) -> str:
+    """The form from its balance sheet to its profit and loss account's end, one space between words."""
+    text = " ".join((SOURCES / PRINTED[form]).read_text(encoding="utf-8").split())
+    return text[text.index("BALANCE SHEET AS ON 31ST DAY OF MARCH, 2026"):]
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_every_slot_is_a_row_the_notified_form_prints(form):
+    text = _printed(form).casefold()
+    plan = B.plan_for(form, reserves_are_a_debit=True)
+    keys = [s.key for s in (*plan["liability_slots"], *plan["asset_slots"], *plan["pl_slots"])]
+    assert set(keys) == set(PRINTED_ROWS[form]), "a slot with no printed row named, or a row for no slot"
+    missing = {k: PRINTED_ROWS[form][k] for k in keys if PRINTED_ROWS[form][k].casefold() not in text}
+    assert not missing, missing
+
+
+def test_the_texts_behind_the_settled_placements_say_what_the_module_says():
+    for form in ("ITR-3", "ITR-5"):
+        text = _printed(form)
+        assert text.count("Provision for Leave") >= 1 and "encashment/Superannuation/Gratuity" in text
+        for row in ("Unsecured loans (including deposits)", "Miscellaneous expenditure not written off or", "Other Current Assets"):
+            assert row in text, (form, row)
+    five = _printed("ITR-5")
+    assert "Income received in advance" in five and "Other payables" in five
+    assert "Income received in advance" not in _printed("ITR-3").split("Net current assets")[0]
+    act = " ".join((SOURCES / "ita-1961-pages-0001-0100.txt").read_text(encoding="utf-8").split())
+    assert "includes any service fee or other charge in respect of the moneys borrowed or debt incurred" in act
+
+
+@pytest.mark.parametrize("form", ["ITR-3", "ITR-5"])
+def test_what_the_form_leaves_open_names_the_rows_it_could_be(form):
+    asked = {u.line: u.question for u in B.plan_for(form)["unplaced"]}
+    assert set(asked) == {"other_long_term_liabilities", "other_non_current_assets"}
+    assert "Unsecured loan (including deposits)" in asked["other_long_term_liabilities"]
+    assert ("Other payables" in asked["other_long_term_liabilities"]) is (form == "ITR-5")
+    assert "Miscellaneous expenditure not written off or adjusted" in asked["other_non_current_assets"]
 
 
 # ── the fixed-asset register fills the gross block only where it ties to the ledger ─────────────────────────────────────────────
@@ -308,17 +393,15 @@ def test_a_register_that_disagrees_is_reported_in_the_tie_out_without_failing_it
 
 # ── what it does not know, it says ────────────────────────────────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("form", FORMS)
-def test_the_mapping_is_never_presented_as_confirmed(form):
-    out = _assemble(form)
-    assert out["mapping_confirmed"] is False and B.MAPPING_CONFIRMED is False
-    assert any("has not been read against the form's instructions" in g for g in out["gaps"])
-    assert any("Ind AS" in g for g in out["gaps"]) and out["framework"] == "AS (Schedule III, Division I)"
-
-
-def test_the_module_does_not_claim_the_table_is_confirmed():
-    text = MODULE.read_text()
-    assert "MAPPING_CONFIRMED = False" in text
-    assert not re.search(r"MAPPING_CONFIRMED\s*=\s*True", text)
+def test_the_mapping_is_confirmed_only_for_the_year_whose_forms_were_read(form):
+    read = _assemble(form)
+    assert read["assessment_year"] == "2026-27" and read["mapping_confirmed"] is True
+    assert "assessment year 2026-27" in read["mapping_basis"] and "no separate instructions" in read["mapping_basis"]
+    assert not any("Where each figure goes was read from the forms" in g for g in read["gaps"])
+    assert any("Ind AS" in g for g in read["gaps"]) and read["framework"] == "AS (Schedule III, Division I)"
+    later = B.assemble(form=form, assessment_year="2027-28", financial_year="2026-27", statements=_statements())
+    assert later["mapping_confirmed"] is False and later["mapping_basis"] in later["gaps"]
+    assert any("assessment year 2026-27, not from this year's" in g for g in later["gaps"])
 
 
 def test_the_assembly_reads_no_database_and_computes_no_tax():
@@ -427,7 +510,7 @@ def test_the_placed_once_checks_are_counts_and_the_money_difference_is_money_onl
     # A line placed twice is one misplaced LINE: the count says one, and the paise difference is not made of it.
     real = B.plan_for
 
-    def doubled(f):
+    def doubled(f, **kw):
         plan = dict(real(f))
         first = plan["liability_slots"][0]
         plan["liability_slots"] = (first,) + tuple(plan["liability_slots"])
@@ -471,7 +554,7 @@ def test_any_balanced_books_tie_out_on_every_form(liab, asset, income, expense, 
 def test_a_line_dropped_from_the_plan_is_caught_by_the_tie_out(monkeypatch):
     real = B.plan_for
 
-    def without_trade_receivables(form):
+    def without_trade_receivables(form, **kw):
         plan = dict(real(form))
         key = "asset_slots"
         plan[key] = tuple(s for s in plan[key] if "trade_receivables" not in s.lines)
@@ -486,7 +569,7 @@ def test_a_line_dropped_from_the_plan_is_caught_by_the_tie_out(monkeypatch):
 def test_a_line_counted_twice_is_caught_by_the_tie_out(monkeypatch):
     real = B.plan_for
 
-    def twice(form):
+    def twice(form, **kw):
         plan = dict(real(form))
         extra = B.Slot("again", "Again", plan["asset_slots"][0].path + "X", ("inventories",))
         plan["asset_slots"] = plan["asset_slots"] + (extra,)

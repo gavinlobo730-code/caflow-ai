@@ -1,0 +1,2 @@
+SHA-256 and size in bytes of the file each text was extracted from, read on 22-12-2026 (IST).
+5786935b5fa67608ccfafc313e58b5be59cf7744351f7b1089cc78610c234785    5387830  companies-act-2013-s137-1-and-2.txt  (from A2013-18.pdf, the Act as on 01-09-2026, page 96)

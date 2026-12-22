@@ -24,12 +24,23 @@ WHAT THIS DOES, AND THE ONE RULE THAT SHAPES IT
 
 WHAT IS NOT KNOWN, AND SAYS SO
 
-    * THE LINE-TO-BOX TABLE IS NOT CONFIRMED AGAINST THE FORM'S INSTRUCTIONS. The Department's schemas name every box and the table
-      below places a Schedule III line only where the box's own name is that line's name (Sundry debtors for Trade receivables, Deferred
-      tax for Deferred tax liabilities), or where the box is the form's total of a group the line belongs to. The instructions that
-      would settle the doubtful ones are not reachable from this environment (the Department's site is refused at the proxy), so
-      `MAPPING_CONFIRMED` is False and every answer carries it. A practising CA must read the table against the instructions before
-      the first return is keyed from it; it is on the owner's list.
+    * WHERE EACH LINE GOES IS READ FROM THE PRINTED FORMS, AND FOR ONE ASSESSMENT YEAR (POST-A-657). The Department publishes no
+      instructions for these forms for AY 2026-27 (its downloads page was searched on 19-12-2026), so what settles a placement is the
+      form as notified (G.S.R. 228(E), 229(E) and 230(E) of 30-03-2026), the Department's e-Filing validation rules and its schemas,
+      all stored under docs/compliance/sources/income-tax/. `MAPPING_READ_FOR` names the years read; for any other year the answer
+      says the table is not confirmed. What the forms settled, each held to the stored text by a test:
+        - a debit balance in reserves is ITR-3 and ITR-5's own row 4c on the application side, "Profit and loss account/ Accumulated
+          balance", and not a negative reserve, which their schemas refuse;
+        - long-term provisions are in the one Provisions group those two forms have, which has a row for leave encashment,
+          superannuation and gratuity;
+        - finance costs are the Interest row: section 2(28A) of the 1961 Act counts "any service fee or other charge in respect of the
+          moneys borrowed or debt incurred" as interest, which is what Schedule III's "other borrowing costs" are;
+        - the renamed depreciation columns of ITR-5 and ITR-6 are the printed columns 8, 13 and 14, because the schema lists a row's
+          boxes in the printed order;
+        - the consideration columns take the whole sale price, because the form computes the section 50 gain from them (5 + 8 - 3 - 4 -
+          7 - 19).
+      What they leave open is listed unplaced with the rows it could be: other long-term liabilities and other non-current assets on
+      ITR-3 and ITR-5, and the trading and expense lines of the profit and loss account.
     * AS OR IND AS. The statements are Schedule III Division I. A company that follows Ind AS files the Ind AS balance sheet and
       profit and loss account, which are different parts of the same form, and the product records no accounting framework. The
       answer says which parts it filled and that the framework is the CA's to confirm.
@@ -66,8 +77,9 @@ from domain.income_tax import itr_schema
 from domain.income_tax.itr_json import _to_rupees
 from domain.money_sentence import rupee_text
 
-#: See the module docstring. A named constant so a test can hold the claim: nothing in this module says the table is confirmed.
-MAPPING_CONFIRMED = False
+#: The assessment years whose printed forms the line-to-box table was read against. See the module docstring. A year is added here only
+#: by reading that year's notified forms, because a row moves between years.
+MAPPING_READ_FOR = ("2026-27",)
 
 FORMS = rows.FORMS
 
@@ -141,10 +153,8 @@ class Slot:
     #: A liability set against the assets in the funds-applied layout (the form's net current assets).
     deduct: bool = False
     note: str = ""
-    #: (line, sentence) pairs: the sentence is said when THAT LINE comes out negative, which is a balance on the other side of the
-    #: account and not a figure to be keyed as it stands. Asked of the line and not of the slot's total, because capital can carry a
-    #: deficit in reserves without the group turning negative.
-    line_notes: tuple[tuple[str, str], ...] = ()
+    #: The books hold the line on the other side from this box, so the box carries the line's debit as a positive figure.
+    reverse: bool = False
 
 
 @dataclass(frozen=True)
@@ -170,7 +180,7 @@ _NOT_SPLIT_INVESTMENTS = ("The books keep investments as two lines (long-term an
                           "quoted nor its kind (equity, preference, bonds, mutual funds), which is how the form splits them.")
 _NOT_SPLIT_LA = ("The books keep loans and advances as two lines and record neither the purpose nor the kind (advances recoverable, "
                  "deposits, balances with the revenue authorities), which is how the form splits them.")
-_NOT_SPLIT_CL = ("The books keep trade payables, other current liabilities and short-term provisions as three lines. The form takes "
+_NOT_SPLIT_CL = ("The books keep trade payables, other current liabilities and the provisions as their own lines. The form takes "
                  "sundry creditors, leased-asset liabilities, interest accrued, provision for tax and the other provisions apart, "
                  "and the books do not record which of the liabilities in each line is which.")
 _NOT_SPLIT_FUND = ("The books keep the capital account and the reserves as two lines, and the surplus in the profit and loss account "
@@ -181,29 +191,40 @@ _NOT_SPLIT_DEBTORS = ("The books keep trade receivables as one line. The form ta
 _NOT_SPLIT_CREDITORS = ("The books keep trade payables as one line. The form takes those outstanding for more than the stated period "
                         "apart from the rest, which is a question of each bill's age and not of the ledger's balance.")
 _NOT_SPLIT_SIII = "The books hold this Schedule III line whole; the form splits it into its parts, which the books do not record."
-_NO_BOX_FUNDS = ("The funds-sourced-and-applied form has no box for this line of Schedule III, and which of its groups it belongs in "
-                 "(a source of funds, a provision, a loan or an advance) is a reading of the form's instructions.")
-
-_FUNDS_UNPLACED = (
-    Unplaced("other_long_term_liabilities", _NO_BOX_FUNDS),
-    Unplaced("long_term_provisions", _NO_BOX_FUNDS),
-    Unplaced("other_non_current_assets", _NO_BOX_FUNDS),
-)
-
-_NEGATIVE_RESERVES = ("Reserves and surplus is a debit balance here (an accumulated loss). The funds-sourced-and-applied form takes "
-                      "accumulated losses on the application side, not as a negative reserve, and where it is shown is the CA's "
-                      "decision, so the figure is left as the books hold it.")
 
 
-def _funds_slots(form: str) -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
-    """(sources, applications) for ITR-3 and ITR-5, whose boxes differ in four names only."""
+def _funds_unplaced(form: str) -> tuple[Unplaced, ...]:
+    """The two lines the printed form leaves open, each with the rows it could be. The rows are the form's own words."""
+    payables = ('"Income received in advance" or "Other payables" under current liabilities, ' if form == "ITR-5" else "")
+    return (
+        Unplaced("other_long_term_liabilities",
+                 'The form has no row of this name. A deposit taken is an "Unsecured loan (including deposits)", an advance taken is '
+                 'under "Advances", and what is owed for goods or services is a sundry creditor'
+                 + (f"; it also has {payables}for the rest" if payables else "")
+                 + ". Which of these the balance is depends on what is owed, which the books do not record."),
+        Unplaced("other_non_current_assets",
+                 'The form has no row of this name. A deposit given is under "Deposits, loans and advances to corporates and others", '
+                 'a cost carried forward is "Miscellaneous expenditure not written off or adjusted", and the rest is "Other Current '
+                 'Assets". Which of these the balance is depends on what it is, which the books do not record.'),
+    )
+
+
+_ACCUMULATED_LOSS = ("Reserves and surplus is a debit balance (an accumulated loss), and the form takes that here, on the application "
+                     "side. The books hold one net figure: if part of it is a reserve set apart, key the reserve in its own row under "
+                     "the owners' fund and make this loss larger by the same amount.")
+
+
+def _funds_slots(form: str, reserves_are_a_debit: bool = False) -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
+    """(sources, applications) for ITR-3 and ITR-5, whose boxes differ in five names only. A debit balance in reserves leaves the
+    owners' fund for the form's own row on the application side."""
     itr5 = form == "ITR-5"
     owner_group = "PARTA_BS.FundSrc." + ("PartnerOrMemberFund" if itr5 else "PropFund")
     owner_total = owner_group + (".TotPartnerOrMemberFund" if itr5 else ".TotPropFund")
     owner_label = "Partners' / members' fund" if itr5 else "Proprietor's fund"
     sources = (
-        Slot("owners_fund", owner_label, owner_total, ("share_capital", "reserves_and_surplus"), group=owner_group,
-             question=_NOT_SPLIT_FUND, line_notes=(("reserves_and_surplus", _NEGATIVE_RESERVES),)),
+        Slot("owners_fund", owner_label, owner_total,
+             ("share_capital",) if reserves_are_a_debit else ("share_capital", "reserves_and_surplus"), group=owner_group,
+             question=_NOT_SPLIT_FUND),
         Slot("loan_funds", "Loan funds", "PARTA_BS.FundSrc.LoanFunds.TotLoanFund",
              ("long_term_borrowings", "short_term_borrowings"), group="PARTA_BS.FundSrc.LoanFunds", question=_NOT_SPLIT_LOANS),
         Slot("deferred_tax_liability", "Deferred tax liability", "PARTA_BS.FundSrc.DeferredTax", ("deferred_tax_liabilities",)),
@@ -214,7 +235,7 @@ def _funds_slots(form: str) -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
                        ("trade_receivables",), group=ca + ".CurrAsset.SundryDebtorDtls", question=_NOT_SPLIT_DEBTORS)
     else:
         debtors = Slot("sundry_debtors", "Sundry debtors", ca + ".CurrAsset.SndryDebtors", ("trade_receivables",))
-    applications = (
+    applications: tuple[Slot, ...] = (
         Slot("fixed_assets", "Fixed assets", "PARTA_BS.FundApply.FixedAsset.TotFixedAsset",
              ("tangible_assets", "intangible_assets", "capital_wip"), group="PARTA_BS.FundApply.FixedAsset",
              parts=(Part("PARTA_BS.FundApply.FixedAsset.NetBlock", "Net block", ("tangible_assets", "intangible_assets")),
@@ -236,10 +257,18 @@ def _funds_slots(form: str) -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
         Slot("deferred_tax_asset", "Deferred tax asset", "PARTA_BS.FundApply.MiscAdjust.DefTaxAsset", ("deferred_tax_assets",)),
         Slot("current_liabilities_and_provisions", "Current liabilities and provisions",
              ca + ".CurrLiabilitiesProv.TotCurrLiabilitiesProvision",
-             ("trade_payables", "other_current_liabilities", "short_term_provisions"), group=ca + ".CurrLiabilitiesProv",
-             question=_NOT_SPLIT_CL, deduct=True,
-             note="Set against the current assets in the form's net current assets, so it reduces the funds applied."),
+             ("trade_payables", "other_current_liabilities", "short_term_provisions", "long_term_provisions"),
+             group=ca + ".CurrLiabilitiesProv", question=_NOT_SPLIT_CL, deduct=True,
+             note="Set against the current assets in the form's net current assets, so it reduces the funds applied. Long-term provisions "
+                  "are here because the form has one Provisions group, with a row for leave encashment, superannuation and gratuity."),
     )
+    if reserves_are_a_debit:
+        # The two forms print the row in their own words and their schemas misspell its box two ways.
+        applications += (Slot(
+            "accumulated_loss",
+            "Debit balance in profit and loss account / accumulated balance" if itr5 else "Profit and loss account / accumulated balance",
+            "PARTA_BS.FundApply.MiscAdjust." + ("AccumultedLosses" if itr5 else "AccumaltedLosses"), ("reserves_and_surplus",),
+            reverse=True, note=_ACCUMULATED_LOSS),)
     return sources, applications
 
 
@@ -304,8 +333,10 @@ _PL_NOT_SPLIT_EMPLOYEE = ("The books keep employee benefit expense whole. The fo
                           "contributions to each fund and the other benefits apart, which the payroll holds but the ledger line does not.")
 _PL_NOT_SPLIT_INCOME = ("The books keep other income whole. The form takes rent, commission, dividends, interest, profit on sale of "
                         "assets and investments, and the rest apart, which the books do not record account by account.")
-_PL_NOT_SPLIT_INTEREST = ("The books keep finance costs whole. The form takes interest paid to non-residents apart from the rest, and "
-                          "finance costs include borrowing costs other than interest, which the books do not tell from interest.")
+_PL_NOT_SPLIT_INTEREST = ("The books keep finance costs whole, and the form takes interest paid to non-residents apart from the rest. "
+                          "Charges on a borrowing are interest too (section 2(28A) counts a service fee or other charge on moneys "
+                          "borrowed), so they stay in this figure. An exchange difference included in finance costs is not named by that "
+                          "section: whether it stays here is for the CA.")
 
 _PL_UNPLACED = (
     Unplaced("revenue_from_operations",
@@ -367,7 +398,7 @@ def _pl_checks(form: str) -> tuple[Check, ...]:
     return (Check(p["pbt"], "Profit before tax", "pbt"), Check(p["pat"], "Profit after tax", "pat"))
 
 
-def plan_for(form: str) -> dict[str, Any]:
+def plan_for(form: str, reserves_are_a_debit: bool = False) -> dict[str, Any]:
     """Every table the assembly reads for one form. Public so the tests can hold each path against the schema."""
     if form not in FORMS:
         raise ValueError(f"{form} is not one of {', '.join(FORMS)}.")
@@ -378,8 +409,8 @@ def plan_for(form: str) -> dict[str, Any]:
                 "bs_checks": (Check("PARTA_BSFor6FrmAY13.EquityAndLiablities.TotEquityAndLiabilities",
                                     "Total equity and liabilities", "total_equity_and_liabilities"),
                               Check("PARTA_BSFor6FrmAY13.TotalAssets", "Total assets", "total_assets"))}
-    sources, applications = _funds_slots(form)
-    return {"layout": LAYOUT_FUNDS, "liability_slots": sources, "asset_slots": applications, "unplaced": _FUNDS_UNPLACED,
+    sources, applications = _funds_slots(form, reserves_are_a_debit)
+    return {"layout": LAYOUT_FUNDS, "liability_slots": sources, "asset_slots": applications, "unplaced": _funds_unplaced(form),
             "pl_slots": _pl_slots(form), "pl_unplaced": _PL_UNPLACED, "pl_checks": _pl_checks(form), "bs_checks": ()}
 
 
@@ -427,7 +458,7 @@ def _box(form: str, path: str, label: str, amount: Optional[int]) -> dict:
 
 def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[dict]) -> tuple[dict, list[str]]:
     gaps: list[str] = []
-    amount = _amount(lines, slot.lines)
+    amount = _amount(lines, slot.lines) * (-1 if slot.reverse else 1)
     parts_out: list[dict] = []
     placed = 0
     for part in slot.parts:
@@ -450,19 +481,18 @@ def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[d
         "not_split_paise": amount - placed if slot.group else 0,
         "question": slot.question, "note": slot.note, "deduct": slot.deduct,
     }
-    negative = [note for line, note in slot.line_notes if int(lines.get(line, 0) or 0) < 0]
     below = [b["below_form_minimum"]["sentence"] for b in [out, *parts_out] if "below_form_minimum" in b]
-    if negative or below:
-        out["negative_notes"] = negative + below
+    if below:
+        out["negative_notes"] = below
     gaps += below
     return out, gaps
 
 
 def balance_sheet(form: str, statements: dict, register: Optional[dict] = None) -> dict:
     """Part A-BS for one form from the year-end statements, with its reconciliation."""
-    plan = plan_for(form)
     bs = statements["balance_sheet"]
     liab_lines = {k: int(v or 0) for k, v in bs["equity_and_liabilities"].items()}
+    plan = plan_for(form, reserves_are_a_debit=liab_lines.get("reserves_and_surplus", 0) < 0)
     asset_lines = {k: int(v or 0) for k, v in bs["assets"].items()}
 
     gaps: list[str] = []
@@ -567,12 +597,14 @@ def profit_loss(form: str, statements: dict) -> dict:
 #: balance included. The names are the
 #: Department's, and a row that lacks one (ITR-6 has no `AdjustmentSec115BAC`, the 45 per cent row has fewer columns) simply does not get it.
 #:
-#: A NAME IS TRUSTED ONLY WHERE IT MEANS THE SAME THING ON EVERY FORM THAT HAS IT. The Department did not keep the names of the last
-#: columns: ITR-3 has `RealizationPeriodLessThan180days`, `AddlnDeprOnLessThan180DayAdditions` and `AddlnDeprOnAssetLessThan180Days`,
-#: and ITR-5 and ITR-6 have `RealizationPeriodDuringYear`, `AddlnDeprDuringYearAdditions` and `AddlnDeprOnLessThan180DayAdditions`, in
-#: that order, so the SAME NAME (`AddlnDeprOnLessThan180DayAdditions`) is the second of the three additional-depreciation columns on
-#: one form and the third on the other. Filling by name would put this year's half-rate additional depreciation into last year's
-#: carried-forward column on two forms of three, and validate. See `_DETAIL_BY_HAND`.
+#: A BOX IS THE PRINTED COLUMN AT ITS PLACE IN THE ROW, NOT WHAT ITS NAME SAYS. The Department did not keep the names of three columns:
+#: ITR-3 has `RealizationPeriodLessThan180days`, `AddlnDeprOnLessThan180DayAdditions` and `AddlnDeprOnAssetLessThan180Days` for columns
+#: 8, 13 and 14, and ITR-5 and ITR-6 have `RealizationPeriodDuringYear`, `AddlnDeprDuringYearAdditions` and
+#: `AddlnDeprOnLessThan180DayAdditions`, so ONE NAME is column 13 on one form and column 14 on the others. Filling by name would put
+#: this year's half-rate additional depreciation into last year's carried-forward column on two forms of three, and validate. The
+#: printed schedules settle it (POST-A-657): the schema lists a row's boxes in the order the form prints its columns, and all three
+#: forms print 8 "Consideration or other realizations during the year out of 7", 13 "Additional depreciation, if any, on 7" and 14
+#: "Additional depreciation relating to immediately preceding year". A test reads both orders.
 _ALL = FORMS
 _DETAIL_FILLED: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("WDVFirstDay", "opening_wdv_paise", "Written down value on the first day of the year", _ALL),
@@ -589,31 +621,18 @@ _DETAIL_FILLED: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("AddlnDeprOnLessThan180DayAdditions", "additional_on_half_rate_additions_paise",
      "Additional depreciation on additions of less than 180 days", ("ITR-3",)),
     # The third proviso to §32(1) (POST-A-114): last year's balance on an asset put to use for less than 180 days, allowed this year.
-    # ITR-3's own name for that column; on ITR-5 and ITR-6 it is keyed by hand (`_DETAIL_BY_HAND`), for the reason given there.
     ("AddlnDeprOnAssetLessThan180Days", "additional_brought_forward_paise",
      "Additional depreciation carried from last year on an asset put to use for less than 180 days", ("ITR-3",)),
+    ("RealizationPeriodDuringYear", "realization_against_half_paise", "Consideration out of those additions", ("ITR-5", "ITR-6")),
+    ("AddlnDeprDuringYearAdditions", "additional_on_half_rate_additions_paise",
+     "Additional depreciation on additions of less than 180 days", ("ITR-5", "ITR-6")),
+    ("AddlnDeprOnLessThan180DayAdditions", "additional_brought_forward_paise",
+     "Additional depreciation carried from last year on an asset put to use for less than 180 days", ("ITR-5", "ITR-6")),
     ("TotalDepreciation", "_total", "Total depreciation", _ALL),
     ("NetAggregateDepreciation", "_total", "Net aggregate depreciation", _ALL),
     ("CapGainUs50", "short_term_capital_gain_paise", "Capital gain (loss) under section 50", _ALL),
     ("WDVLastDay", "closing_wdv_paise", "Written down value on the last day of the year", _ALL),
 )
-
-#: The figures the working HAS and the form's names do not place, by form: (the boxes it could be, the field, what it is, why). They are
-#: shown on the row with the number, so the CA keys it, and are not written into a box: a figure in the wrong column of a schedule the
-#: portal accepts is the failure this repository records most often.
-_RENAMED = ("The Department names this column differently on ITR-5 and ITR-6, and the names of the three additional-depreciation "
-            "columns are in a different order from ITR-3's, so the name does not settle which column it is. The figure is the working's; "
-            "key it into the column the form prints for it.")
-_DETAIL_BY_HAND: dict[str, tuple[tuple[tuple[str, ...], str, str, str], ...]] = {
-    "ITR-5": (
-        (("RealizationPeriodDuringYear",), "realization_against_half_paise", "Consideration out of the additions of less than 180 days", _RENAMED),
-        (("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), "additional_on_half_rate_additions_paise",
-         "Additional depreciation on additions of less than 180 days", _RENAMED),
-        (("AddlnDeprDuringYearAdditions", "AddlnDeprOnLessThan180DayAdditions"), "additional_brought_forward_paise",
-         "Additional depreciation carried from last year on an asset put to use for less than 180 days", _RENAMED),
-    ),
-}
-_DETAIL_BY_HAND["ITR-6"] = _DETAIL_BY_HAND["ITR-5"]
 
 #: The boxes of a row the books do NOT hold, and why. Shown once on the schedule so a blank is a recorded absence and not a nil.
 NOT_RECORDED_BOXES: dict[str, str] = {
@@ -681,6 +700,17 @@ def _why_not_placeable(form: str, block: dict, by_row: dict[str, dict]) -> tuple
     return row, None
 
 
+def _excess_consideration(block: dict) -> int:
+    """What the assets sold fetched above everything the block held (section 50), which the engine sets against nothing.
+
+    IT IS IN THE FORM'S CONSIDERATION COLUMN. The form works its column 20 out as "5 + 8 - 3 - 4 - 7 - 19" and the Department's
+    validation rules refuse a return where it does not (ITR-5 rule 279, ITR-6 rule 278), so a column 5 cut down to what the block could
+    take would give a nil gain beside the gain keyed. Column 6 is "enter 0, if result is negative", so nothing else moves.
+    """
+    set_against = int(block.get("realization_against_full_paise") or 0) + int(block.get("realization_against_half_paise") or 0)
+    return max(0, int(block.get("deletions_paise") or 0) - set_against)
+
+
 def _row_entry(form: str, row: rows.Row, block: dict) -> dict:
     """One row of Schedule DPM or DOA from one block's working."""
     boxes = []
@@ -688,21 +718,14 @@ def _row_entry(form: str, row: rows.Row, block: dict) -> dict:
         if box not in row.boxes or form not in forms:
             continue
         value = _block_allowance(block) if source == "_total" else block.get(source)
+        if source == "realization_against_full_paise" and value is not None:
+            value = int(value) + _excess_consideration(block)
         boxes.append({**_box(form, row.path(box), label, None if value is None else int(value)),
                       "box": box, "state": "placed" if value is not None else "not_recorded"})
-    by_hand = []
-    for names, source, label, why in _DETAIL_BY_HAND.get(form, ()):
-        present = [n for n in names if n in row.boxes]
-        if present:
-            value = block.get(source)
-            by_hand.append({"boxes": present, "label": label, "reason": why,
-                            "amount_paise": None if value is None else int(value),
-                            "amount_rupees": None if value is None else _to_rupees(int(value))})
     # A figure of the working that this row has NO box for, on this form: the 45 per cent row has no half-rate columns and Land has two
     # boxes in all, so a block there that carries additions or half-rate depreciation would otherwise lose them without a word, with the
     # allowance still tying (the allowance is the sum, not the columns). Listed with the number so the CA sees what the form cannot hold.
     has_a_box = {source for box, source, _l, forms in _DETAIL_FILLED if box in row.boxes and form in forms}
-    has_a_box |= {source for names, source, _l, _w in _DETAIL_BY_HAND.get(form, ()) if any(n in row.boxes for n in names)}
     without_a_box = []
     for _box_name, source, label, _forms in _DETAIL_FILLED:
         value = block.get(source)
@@ -711,20 +734,20 @@ def _row_entry(form: str, row: rows.Row, block: dict) -> dict:
         without_a_box.append({"label": label, "amount_paise": int(value), "amount_rupees": _to_rupees(int(value)),
                               "reason": f"This row has no box for the figure on {form}; it is the working's and is in no box of the return."})
     notes = [b["below_form_minimum"]["sentence"] for b in boxes if "below_form_minimum" in b]
-    deleted = int(block.get("deletions_paise") or 0)
-    set_against = int(block.get("realization_against_full_paise") or 0) + int(block.get("realization_against_half_paise") or 0)
-    if deleted > set_against:
-        # §50: where the moneys payable exceed the block, the block is nil and the excess is a short-term capital gain. The realization
-        # columns carry what was set against the block; whether the form wants the whole consideration in them is a reading of the form's
-        # instructions this environment cannot reach, so the CA is told the two figures and not given a choice made for them.
-        notes.append(f"The moneys payable for assets sold ({rupee_text(deleted)}) exceed what the block could take. The realization "
-                     f"boxes carry the {rupee_text(set_against)} set against the block, and the {rupee_text(deleted - set_against)} "
-                     f"excess is in the capital gain under section 50. Whether the form's consideration column takes the whole "
-                     f"{rupee_text(deleted)} is the CA's to confirm from the form's instructions.")
+    excess = _excess_consideration(block)
+    if excess:
+        # Worded with this row's own column 8: the 45 per cent row has none, and there the whole of it is in column 5.
+        other = (" If any of the assets sold were this year's additions put to use for less than 180 days, their part belongs in the "
+                 "consideration column beside those additions instead; the gain is the same either way."
+                 if any(b in row.boxes for b in ("RealizationPeriodLessThan180days", "RealizationPeriodDuringYear")) else "")
+        notes.append(f"The consideration for assets sold ({rupee_text(int(block.get('deletions_paise') or 0))}) is more than the block "
+                     f"held, so the block is nil and the {rupee_text(excess)} above it is the gain under section 50. The whole "
+                     f"consideration is keyed, as the form works the gain out from it.{other}")
     return {
         "row_key": row.key, "schedule": row.schedule, "caption": row.caption, "rate_percent": row.rate_percent,
         "block_key": block["block_key"], "allowance_paise": _block_allowance(block), "boxes": boxes,
-        "to_key_by_hand": by_hand, "figures_without_a_box": without_a_box, "notes": notes,
+        # Always empty since POST-A-657 placed the three columns it held. Still sent because a page opened before that deploy maps it.
+        "to_key_by_hand": [], "figures_without_a_box": without_a_box, "notes": notes,
         "not_recorded": sorted(b for b in row.boxes if b in NOT_RECORDED_BOXES),
     }
 
@@ -995,8 +1018,13 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
                     "record them, so they are left for the CA to key.")
     gaps.append(f"The statements are {FRAMEWORK}. The product records no accounting framework, so whether this company or firm files "
                 f"the Ind AS parts of the form instead is the CA's to confirm.")
-    gaps.append("The line-to-box table has not been read against the form's instructions. Check each placement before the first "
-                "return is keyed from it.")
+    confirmed = assessment_year in MAPPING_READ_FOR
+    basis = (f"Each figure is placed by the printed forms for assessment year {assessment_year}; the Department has published no separate "
+             f"instructions for them. A figure the form does not settle is listed and placed in no box." if confirmed else
+             f"Where each figure goes was read from the forms for assessment year {', '.join(MAPPING_READ_FOR)}, not from this year's. "
+             f"Check each placement against the form before keying a return from it.")
+    if not confirmed:
+        gaps.append(basis)
     unsplit = [s for s in bs["liability_slots"] + bs["asset_slots"] if s["not_split_paise"]]
     if unsplit:
         gaps.append(f"{len(unsplit)} balance sheet figure(s) are totals whose parts the books do not record; the CA splits them.")
@@ -1007,7 +1035,7 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
     return {
         "form": form, "assessment_year": assessment_year, "financial_year": financial_year,
         "period": {"start": statements.get("fy_start"), "end": statements.get("fy_end")},
-        "framework": FRAMEWORK, "mapping_confirmed": MAPPING_CONFIRMED,
+        "framework": FRAMEWORK, "mapping_confirmed": confirmed, "mapping_basis": basis,
         "balance_sheet": bs, "profit_loss": pl, "depreciation": dep,
         "tie_out": {
             "checks": checks,

@@ -1379,6 +1379,9 @@ export interface Form3cdClause {
   ca_completes?: boolean;
   /** What the CA recorded beside the figures, where the clause takes it; null when nothing is recorded. */
   ca_answer?: unknown;
+  /** The items of Form No. 26 this clause's answer goes to, for a year under the 2025 Act; empty where that form does not ask
+   *  it, null for a year still reported on Form 3CD. */
+  form_26_items?: string[] | null;
 }
 export interface Form3cdRegister {
   financial_year: string;
@@ -1387,6 +1390,9 @@ export interface Form3cdRegister {
   manual_count: number;
   clauses: Form3cdClause[];
   checklist_status?: "draft" | "review" | "finalised";
+  /** For a year under the 2025 Act: which form the audit report is, in the server's words, and what that form asks that no clause
+   *  here does. Null for a year reported on Form 3CD. */
+  form_26?: { form: string; sentence: string; asked_only_here: { item: string; asks: string }[] } | null;
 }
 
 /** GET /api/income-tax/msme-43bh — what §43B(h) adds back this year, DERIVED

@@ -39,7 +39,7 @@ test("the panel does no arithmetic on a figure and holds no rate or box path of 
 test("the panel is typed to the server's answer and shows its sentences", () => {
   // Comments out: a field named only in a comment is a field the panel never reads.
   const src = code(PANEL);
-  for (const field of ["tie_out", "mapping_confirmed", "to_key_by_hand", "not_split_paise", "question", "parts_under", "unplaced",
+  for (const field of ["tie_out", "mapping_basis", "not_split_paise", "question", "parts_under", "unplaced",
                        "negative_notes", "figures_without_a_box", "notes"]) {
     assert.ok(new RegExp(`\\b${field}\\b`).test(src), `the panel never reads ${field}`);
   }
@@ -64,13 +64,13 @@ test("a depreciation figure the row has no box for is shown on the row, and the 
   assert.equal((src.match(/<GapList gaps=\{(sheet|dep)\.gaps\}/g) ?? []).length, 1, "the gaps are listed more than once");
 });
 
-test("the printed sheet says it is a keying aid, that nothing was submitted, and that the table is not confirmed", () => {
+test("the printed sheet says it is a keying aid, that nothing was submitted, and where the placements came from", () => {
   const src = read(PANEL);
   assert.match(src, /data-print-scope/);
   assert.match(src, /A keying aid, not a return/);
   assert.match(src, /does not file, and nothing here has been submitted/);
-  assert.match(src, /NOT been read against the form's instructions/);
-  assert.match(src, /!sheet\.mapping_confirmed/, "the unconfirmed notice must depend on the server's flag, not be a constant");
+  assert.match(src, /\{sheet\.mapping_basis && /, "where the placements came from is the server's sentence, not one typed here");
+  assert.doesNotMatch(code(PANEL), /printed form|instructions/i, "the panel words the basis itself");
 });
 
 test("a total whose parts the books do not hold is not offered as a figure to key", () => {
@@ -78,8 +78,6 @@ test("a total whose parts the books do not hold is not offered as a figure to ke
   assert.match(src, /s\.role === "box"/);
   assert.match(src, /Key its parts under/);
   assert.match(src, /is not split in the books/);
-  // A figure the form's names do not place is shown beside the boxes it could be, and not written into one.
-  assert.match(src, /not written into a box/);
 });
 
 test("a single box that carries parts beside it says where each part is keyed", () => {
