@@ -17,14 +17,14 @@ const w = (over: Partial<W>): W => ({
 });
 
 test("a window with days left says how many, to what date", () => {
-  assert.equal(windowText(w({})), "1 day left, until 2026-10-02");
+  assert.equal(windowText(w({})), "1 day left, until 02 Oct 2026");
   assert.equal(windowText(w({ days_left: 12, deadline: "2026-10-13" })),
-    "12 days left, until 2026-10-13");
+    "12 days left, until 13 Oct 2026");
 });
 
 test("the last day is its own state", () => {
   assert.match(windowText(w({ status: "last_day", days_left: 0, deadline: "2026-10-01" })),
-    /Last day to report to the IRP — 2026-10-01/);
+    /Last day to report to the IRP — 01 Oct 2026/);
 });
 
 test("a lapsed window says the IRP's limit, in days past", () => {

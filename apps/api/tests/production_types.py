@@ -93,6 +93,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("gstr2b_reconciliations", "credit_note_cess_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
     ("gstr2b_reconciliations", "credit_documents_left_out"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
     ("gstr9c_reconciliations", "turnover_in_state_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("einvoice_records", "sales_credit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
+    ("einvoice_records", "sales_debit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
+    ("eway_bill_records", "delivery_challan_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
 }
 
 

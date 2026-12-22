@@ -86,8 +86,12 @@ def create_einvoice_record(
     lut_number: str | None = None,
     rcm_document_id: str | None = None,
     irp_supply_type: str | None = None,
+    sales_credit_note_id: str | None = None,
+    sales_debit_note_id: str | None = None,
 ) -> dict:
     """Create e-invoice record in draft state.
+
+    Or it names a credit or debit note to a customer (`sales_credit_note_id`, `sales_debit_note_id`, migration 860, POST-A-067).
 
     A record names a sales invoice OR an s.31(3)(f) self-invoice (`rcm_document_id`, migration 844), and a self-invoice's
     record carries the INV-01 supply type it is prepared under (RCMDOM or RCMIMP, POST-A-711); the database refuses any other
@@ -116,6 +120,8 @@ def create_einvoice_record(
             "lut_number": lut_number,
             "rcm_document_id": rcm_document_id,
             "irp_supply_type": irp_supply_type,
+            "sales_credit_note_id": sales_credit_note_id,
+            "sales_debit_note_id": sales_debit_note_id,
             "ca_review_required": True,
             "created_by": created_by,
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -141,6 +147,11 @@ def create_einvoice_record(
         # Only when used, so a sales invoice's record writes exactly what it wrote before migration 844.
         row["rcm_document_id"] = rcm_document_id
         row["irp_supply_type"] = irp_supply_type
+    # Likewise the notes' two columns (migration 860): written only by a record that names one.
+    if sales_credit_note_id:
+        row["sales_credit_note_id"] = sales_credit_note_id
+    if sales_debit_note_id:
+        row["sales_debit_note_id"] = sales_debit_note_id
     res = sb.table("einvoice_records").insert(row).execute()
     return res.data[0] if res.data else row
 
@@ -232,6 +243,8 @@ def list_einvoices(
     sales_invoice_id: str | None = None,
     limit: int | None = None,
     rcm_document_id: str | None = None,
+    sales_credit_note_id: str | None = None,
+    sales_debit_note_id: str | None = None,
 ) -> list[dict]:
     """The client's e-invoice records, newest first. `sales_invoice_id` asks for one invoice's own (POST-A-263): the
     invoice drawer used to read every record the client had ever had and look for its invoice among them, which grows
@@ -246,6 +259,9 @@ def list_einvoices(
             records = [r for r in records if r.get("sales_invoice_id") == sales_invoice_id]
         if rcm_document_id:
             records = [r for r in records if r.get("rcm_document_id") == rcm_document_id]
+        for column, wanted in (("sales_credit_note_id", sales_credit_note_id), ("sales_debit_note_id", sales_debit_note_id)):
+            if wanted:
+                records = [r for r in records if r.get(column) == wanted]
         records.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
         return records[:limit] if limit else records
 
@@ -257,6 +273,10 @@ def list_einvoices(
         q = q.eq("sales_invoice_id", sales_invoice_id)
     if rcm_document_id:
         q = q.eq("rcm_document_id", rcm_document_id)
+    if sales_credit_note_id:
+        q = q.eq("sales_credit_note_id", sales_credit_note_id)
+    if sales_debit_note_id:
+        q = q.eq("sales_debit_note_id", sales_debit_note_id)
     # `id` breaks a tie between two records made in the same instant, so the same rows come back in the same order.
     q = q.order("created_at", desc=True).order("id", desc=True)
     if limit:
@@ -295,5 +315,24 @@ def live_einvoice_for_self_invoice(firm_id: str, rcm_document_id: str) -> dict |
     sb = _supabase()
     res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
            .eq("rcm_document_id", rcm_document_id).neq("status", "cancelled")
+           .order("created_at", desc=True).order("id", desc=True).limit(1).execute())
+    return (res.data or [None])[0]
+
+
+#: The column an e-invoice record names a note by (migration 860), and the IRP's own document type for it.
+NOTE_COLUMNS = {"credit_note": "sales_credit_note_id", "debit_note": "sales_debit_note_id"}
+
+
+def live_einvoice_for_note(firm_id: str, kind: str, note_id: str) -> dict | None:
+    """The record for this credit or debit note that is not cancelled, or None (POST-A-067): the same rule as an invoice's, held by the
+    two unique indexes of migration 860."""
+    column = NOTE_COLUMNS[kind]
+    if _USE_MOCK:
+        live = [r for r in _MOCK_RECORDS.values() if r["firm_id"] == firm_id and r.get(column) == note_id and r["status"] != "cancelled"]
+        live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
+        return live[0] if live else None
+    sb = _supabase()
+    res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
+           .eq(column, note_id).neq("status", "cancelled")
            .order("created_at", desc=True).order("id", desc=True).limit(1).execute())
     return (res.data or [None])[0]

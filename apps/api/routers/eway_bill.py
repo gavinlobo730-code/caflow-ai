@@ -49,6 +49,8 @@ class CreateEWayBillRequest(BaseModel):
     goods_description: str
     taxable_value_paise: int = Field(..., ge=0)
     sales_invoice_id: Optional[str] = None
+    # POST-A-439: the Rule 55 delivery challan the goods move on, in place of a sales invoice (migration 860).
+    delivery_challan_id: Optional[str] = None
     hsn_code: Optional[str] = None
     vehicle_number: Optional[str] = None
     # The two vocabularies the table's own CHECKs allow (migration 156, restated
@@ -125,6 +127,28 @@ class CancelEWBRequest(BaseModel):
     cancellation_reason: str
 
 
+def _challan_the_bill_is_for(req: CreateEWayBillRequest, firm_id: str) -> None:
+    """The delivery challan is this client's, is not cancelled, and is the document the request describes.
+
+    A DRAFT may have one: Rule 138(1) wants the e-way bill "before commencement of such movement", and issuing a challan here records
+    that the goods left on it. The number and the value are the challan's own, so a request that disagrees is told so."""
+    if req.sales_invoice_id:
+        raise HTTPException(422, detail="An e-way bill is for one document: a sales invoice or a delivery challan.")
+    from core.supabase_client import get_supabase
+    from services import named_row_ownership
+    db = get_supabase()
+    named_row_ownership.recorded_document_is_the_clients(db, firm_id, req.client_id, "delivery challan", req.delivery_challan_id)
+    rows = (db.table("delivery_challans").select("id, document_no, status, taxable_paise")
+            .eq("id", req.delivery_challan_id).eq("firm_id", firm_id).eq("client_id", req.client_id).limit(1).execute().data or [{}])
+    challan = rows[0]
+    if challan.get("status") == "cancelled":
+        raise HTTPException(422, detail="This delivery challan is cancelled, so no goods move on it.")
+    if (req.invoice_number or "").strip() != str(challan.get("document_no") or "").strip():
+        raise HTTPException(422, detail=f"This challan is numbered {challan.get('document_no')}; the record takes the challan's own number.")
+    if req.taxable_value_paise != int(challan.get("taxable_paise") or 0):
+        raise HTTPException(422, detail="The record takes the value the challan declares. The challan has changed since this was opened: open it again.")
+
+
 @router.post("/records")
 @audited("eway_bill_record", "create")
 def create_eway_bill(
@@ -141,6 +165,8 @@ def create_eway_bill(
             from services import named_row_ownership
             named_row_ownership.sales_invoice_is_the_clients(
                 get_supabase(), current_user["firm_id"], req.client_id, req.sales_invoice_id)
+    if req.delivery_challan_id:
+        _challan_the_bill_is_for(req, current_user["firm_id"])
     from domain.income_tax.eway_service import create_eway_bill as _create
     try:
         rec = _create(
@@ -153,6 +179,7 @@ def create_eway_bill(
             taxable_value_paise=req.taxable_value_paise,
             created_by=current_user["id"],
             sales_invoice_id=req.sales_invoice_id,
+            delivery_challan_id=req.delivery_challan_id,
             hsn_code=req.hsn_code,
             vehicle_number=req.vehicle_number,
             vehicle_type=req.vehicle_type,
@@ -172,16 +199,18 @@ def list_eway_bills(
     client_id: str,
     status: Optional[str] = None,
     sales_invoice_id: Optional[str] = None,
+    delivery_challan_id: Optional[str] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIST_LIMIT)] = DEFAULT_LIST_LIMIT,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     """A client's e-way bill records, newest first, as a WINDOW: `{records, returned, has_more, limit, max_limit}`
-    (core/list_window). `sales_invoice_id` asks for one invoice's own. An invoice may carry several e-way bills (a second
-    consignment, a new vehicle), so nothing here or at create treats a second as a duplicate (POST-A-263)."""
+    (core/list_window). `sales_invoice_id` asks for one invoice's own and `delivery_challan_id` for one challan's (POST-A-439).
+    An invoice may carry several e-way bills (a second consignment, a new vehicle), so nothing here or at create treats a second as a
+    duplicate (POST-A-263)."""
     assert_client_access(current_user, client_id)
     from domain.income_tax.eway_service import list_eway_bills as _list
     records, has_more = split(_list(
-        current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, limit=probe(limit)), limit)
+        current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, delivery_challan_id=delivery_challan_id, limit=probe(limit)), limit)
     return api_response(True, {
         "records": records, "returned": len(records), "has_more": has_more,
         "limit": limit, "max_limit": MAX_LIST_LIMIT,

@@ -478,7 +478,9 @@ def test_no_migration_other_than_the_three_that_made_or_wrote_the_table_touches_
                "585_a_delivery_challan_is_written_in_one_transaction_and_says_when_it_was_issued.sql",
                "585_a_delivery_challan_is_written_in_one_transaction_and_says_when_it_was_issued_rollback.sql",
                "651_a_lot_recorded_on_itc_04_can_be_retracted.sql", "651_a_lot_recorded_on_itc_04_can_be_retracted_rollback.sql",
-               "652_issuing_a_delivery_challan_locks_its_order_and_holds_the_over_delivery_rule.sql"}
+               "652_issuing_a_delivery_challan_locks_its_order_and_holds_the_over_delivery_rule.sql",
+               # 860 only points at the table: an e-way bill record names a challan by a foreign key (POST-A-439)
+               "860_an_irn_record_names_a_note_and_an_e_way_record_names_a_challan.sql"}
     assert named <= allowed, f"a migration touches delivery_challans: {sorted(named - allowed)}. Read it: if it issues a challan, a draft is no longer the state the product makes."
 
 

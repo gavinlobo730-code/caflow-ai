@@ -384,7 +384,7 @@ def test_every_answer_says_what_it_cannot_see(db):
     out = _list(db)
     text = " ".join(out["caveats"])
     assert "advisory of 5 November 2024" in text
-    assert "Credit notes and debit notes are not listed" in text
+    assert "Credit and debit notes to a registered customer or for an export are listed" in text
     # The limits were read (POST-A-632); how far a later change was looked for is said.
     assert "11/2025" in text
     assert out["verified"] is True and out["ca_review_required"] is True
@@ -398,3 +398,54 @@ def test_a_record_linked_to_another_invoice_does_not_lend_its_irn_by_number(db):
     _record(db, draft)
     _invoice(db, "INV-REUSED", 10)
     assert "INV-REUSED" in _by_no(_list(db, client_id=CLIENT))
+
+
+# ── Credit and debit notes (POST-A-067) ──────────────────────────────────────
+
+def _note(db, kind, no, days_old, invoice, **extra):
+    table, number, day = {"credit": ("credit_notes", "credit_note_no", "credit_note_date"),
+                          "debit": ("sales_debit_notes", "debit_note_no", "debit_note_date")}[kind]
+    return db.seed(table, {"firm_id": FIRM, "client_id": invoice["client_id"], "customer_id": invoice["customer_id"], "sales_invoice_id": invoice["id"],
+                           number: no, day: d(days_old), "status": "issued", "total_paise": 11_800_00, "igst_paise": 1_800_00, "cgst_paise": 0,
+                           "sgst_paise": 0, "deleted_at": None, "customers": {"id": invoice["customer_id"], "name": "Registered Buyer",
+                           "gstin": None if invoice["customer_id"] == "CUST-B2C" else B2B_GSTIN}, "sales_invoices": dict(invoice), **extra})
+
+
+def test_a_note_to_a_registered_customer_is_listed_beside_the_invoices(db):
+    inv = _invoice(db, "INV-A", 20)
+    _record(db, inv)
+    credit = _note(db, "credit", "CN-1", 12, inv)
+    debit = _note(db, "debit", "DN-1", 31, inv)
+    walk_in = _invoice(db, "INV-W", 20, customer="CUST-B2C")
+    _note(db, "credit", "CN-W", 12, walk_in)
+    rows = _by_no(_list(db))
+    assert set(rows) == {"CN-1", "DN-1"}
+    assert (rows["CN-1"]["document_kind"], rows["CN-1"]["note_id"]) == ("credit_note", credit["id"])
+    assert (rows["DN-1"]["document_kind"], rows["DN-1"]["note_id"]) == ("debit_note", debit["id"])
+    assert rows["CN-1"]["window"] != rows["DN-1"]["window"], "thirty-one days old is past the window and twelve is not"
+
+
+def test_a_note_with_a_live_record_is_not_listed_and_a_cancelled_one_is(db):
+    inv = _invoice(db, "INV-A", 20)
+    _record(db, inv)
+    note = _note(db, "credit", "CN-1", 12, inv)
+    record = db.seed("einvoice_records", {"firm_id": FIRM, "client_id": CLIENT, "sales_credit_note_id": note["id"], "invoice_number": "CN-1",
+                                          "invoice_date": note["credit_note_date"], "status": "generated", "irn": "b" * 64})
+    assert _by_no(_list(db)) == {}
+    record["status"] = "cancelled"
+    assert set(_by_no(_list(db))) == {"CN-1"}
+
+
+def test_a_draft_note_and_another_clients_note_are_not_listed(db):
+    inv = _invoice(db, "INV-A", 20)
+    _record(db, inv)
+    _note(db, "credit", "CN-D", 12, inv, status="draft")
+    _note(db, "debit", "DN-X", 12, inv, client_id="CLI-ELSE", firm_id=OTHER_FIRM)
+    assert _by_no(_list(db)) == {}
+
+
+def test_a_note_that_reverses_no_tax_of_a_taxed_invoice_is_listed_and_questioned(db):
+    inv = _invoice(db, "INV-A", 20, igst_paise=18_000_00)
+    _record(db, inv)
+    _note(db, "credit", "CN-C", 12, inv, igst_paise=0)
+    assert _by_no(_list(db))["CN-C"]["note"] == wl.NOTE_WITHOUT_TAX

@@ -43,7 +43,7 @@ const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 const TAX = "components/tax/AdvanceTaxTracker.tsx";
 const CG = "components/tax/CapitalGains.tsx";
-const PANEL = "components/invoices/CompliancePanel.tsx";
+const PANEL = "components/invoices/ComplianceForms.tsx";
 const BILL = "components/purchases/PurchaseBillEditor.tsx";
 const DATA = "lib/data/income-tax.ts";
 const ITC04 = "components/gst/Itc04Panel.tsx";

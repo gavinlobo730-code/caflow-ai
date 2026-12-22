@@ -17,7 +17,7 @@ CGST Act Section 31B, Rule 48(4) — E-Invoice mandate.
 from __future__ import annotations
 import logging
 from typing import Annotated, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from models.iso_date import IsoDate
 from core.exceptions import _sqlstate
@@ -77,6 +77,9 @@ class CreateEInvoiceRequest(BaseModel):
     # POST-A-711: the s.31(3)(f) self-invoice this record is for, in place of a sales invoice (migration 844). Its supply type
     # (RCMDOM or RCMIMP) is derived from the supplier on the server, never taken from the request.
     rcm_document_id: Optional[str] = None
+    # POST-A-067: the credit or debit note to a customer this record is for, in place of a sales invoice (migration 860).
+    sales_credit_note_id: Optional[str] = None
+    sales_debit_note_id: Optional[str] = None
 
     @field_validator("gst_treatment")
     @classmethod
@@ -183,6 +186,8 @@ def create_record(
 ):
     """Create e-invoice record in draft state."""
     assert_client_access(current_user, req.client_id)
+    if req.sales_credit_note_id or req.sales_debit_note_id:
+        return _create_note_record(req, current_user)
     if req.rcm_document_id:
         return _create_self_invoice_record(req, current_user)
     # THE INVOICE MUST BE THIS CLIENT'S (POST-A-337). `_invoice_treatment` answers None for an invoice it cannot find under the client,
@@ -242,6 +247,66 @@ def create_record(
         raise HTTPException(500, detail=str(e)) from e
 
 
+#: Each kind of note: its number and date columns, and the word a sentence uses.
+_NOTES = {
+    "credit_note": ("credit_note_no", "credit_note_date", "credit note"),
+    "debit_note": ("debit_note_no", "debit_note_date", "debit note"),
+}
+
+
+def _issued_note(db, firm_id: str, client_id: str, kind: str, note_id: str) -> dict:
+    """The note under the firm and the client, or a refusal in words: a draft is not issued, so no IRN is obtained for it yet."""
+    from services import named_row_ownership
+    number, day, word = _NOTES[kind]
+    named_row_ownership.recorded_document_is_the_clients(db, firm_id, client_id, word, note_id)
+    if kind == "credit_note":
+        query = db.table("credit_notes").select("id, credit_note_no, credit_note_date, status")
+    else:
+        query = db.table("sales_debit_notes").select("id, debit_note_no, debit_note_date, status")
+    rows = query.eq("id", note_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or []
+    note = {"number": rows[0].get(number), "day": str(rows[0].get(day) or "")[:10], "status": rows[0].get("status")} if rows else {}
+    if note.get("status") != "issued":
+        raise HTTPException(422, detail=f"This {word} is not issued, so no IRN is obtained for it yet. Issue it first.")
+    return note
+
+
+def _create_note_record(req: "CreateEInvoiceRequest", current_user: dict):
+    """A draft e-invoice record for a credit or debit note to a customer (POST-A-067, migration 860).
+
+    The note is read under the firm and the client; its number and date are the note's own, and a request that disagrees is told so.
+    It carries no treatment of its own: what the supply is comes from the invoice the note is against. One live record per note, as for
+    an invoice.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    from core.supabase_client import get_supabase
+    from domain.income_tax.einvoice_service import create_einvoice_record, live_einvoice_for_note
+    named = [v for v in (req.sales_invoice_id, req.rcm_document_id, req.sales_credit_note_id, req.sales_debit_note_id) if v]
+    if len(named) > 1:
+        raise HTTPException(422, detail="A record is for one document: an invoice, a self-invoice, a credit note or a debit note.")
+    if req.gst_treatment or req.lut_number:
+        raise HTTPException(422, detail="A note's record takes its export or SEZ treatment from the invoice it is against, so it carries none of its own.")
+    kind = "credit_note" if req.sales_credit_note_id else "debit_note"
+    note_id, word = named[0], _NOTES[kind][2]
+    note = _issued_note(get_supabase(), current_user["firm_id"], req.client_id, kind, note_id)
+    if (req.invoice_number or "").strip() != str(note["number"] or "").strip() or str(req.invoice_date)[:10] != note["day"]:
+        raise HTTPException(422, detail=(
+            f"This {word} is numbered {note['number']} and dated {note['day']}; the record takes the document's own number and date."))
+    existing = live_einvoice_for_note(current_user["firm_id"], kind, note_id)
+    if existing:
+        raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", f"This {word}").replace("the invoice", f"the {word}"))
+    try:
+        rec = create_einvoice_record(
+            firm_id=current_user["firm_id"], client_id=req.client_id, invoice_number=str(note["number"]), invoice_date=note["day"],
+            created_by=current_user["id"], provider=req.provider,
+            sales_credit_note_id=req.sales_credit_note_id, sales_debit_note_id=req.sales_debit_note_id)
+    except Exception as e:
+        if _sqlstate(e) == "23505":
+            raise HTTPException(409, detail=f"This {word} already has an e-invoice record that is not cancelled, made a moment ago.") from e
+        raise HTTPException(500, detail=str(e)) from e
+    return api_response(True, {**rec, "ca_review_required": True})
+
+
 def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict):
     """A draft e-invoice record for an s.31(3)(f) self-invoice (POST-A-711, migration 844).
 
@@ -296,6 +361,85 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
                 "This self-invoice already has an e-invoice record that is not cancelled, made a moment ago.")) from e
         raise HTTPException(500, detail=str(e)) from e
     return api_response(True, {**rec, "ca_review_required": True, "irp_type_gap": _gap})
+
+
+class ImportedIrn(BaseModel):
+    """One IRN the CA confirmed. Which document it belongs to is worked out again by the server and is not sent."""
+    irn: str = Field(..., min_length=64, max_length=64)
+    ack_number: str = Field(..., min_length=1, max_length=20)
+    ack_date: str
+    qr_data: Optional[str] = Field(None, max_length=8000)
+
+    @field_validator("ack_date")
+    @classmethod
+    def _a_day_that_has_come(cls, v: str) -> str:
+        return RecordIRNRequest._the_day_the_portal_printed(v)
+
+
+class ImportIrnsRequest(BaseModel):
+    client_id: str
+    rows: list[ImportedIrn] = Field(..., min_length=1, max_length=2000)
+
+
+def _import_db():
+    from core.db_provider import request_db_or_none
+    db = request_db_or_none()
+    if db is None:
+        raise HTTPException(503, detail="The books cannot be read here, so an IRN cannot be matched to its document.")
+    return db
+
+
+@router.post("/import/preview")
+def preview_irn_import(
+    client_id: str = Form(...),
+    file: UploadFile = File(...),
+    ack_number_column: Optional[int] = Form(None),
+    ack_date_column: Optional[int] = Form(None),
+    current_user: dict = Depends(rbac("gst", "read")),
+):
+    """The IRNs in a file, each with the document it belongs to and what would be done with it (POST-B-117). Stores nothing.
+
+    For a CSV or Excel file the answer carries its headings and which column each fact was read from, so the CA can point at the right
+    one and ask again.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, client_id)
+    from core.uploads import accept_upload
+    from domain.gst import irn_import
+    from services import irn_import_service
+    upload = accept_upload(file, allowed=("json", "csv", "xlsx"))
+    try:
+        read = irn_import.read_file(upload.display_name, upload.content, {"ack_number": ack_number_column, "ack_date": ack_date_column})
+    except irn_import.UnreadableFile as e:
+        raise HTTPException(422, detail=str(e)) from e
+    rows = irn_import_service.preview(_import_db(), current_user["firm_id"], client_id, read.rows)
+    return api_response(True, {"rows": rows, "ready": sum(1 for r in rows if r["state"] == "ready"),
+                               "headings": read.headings, "columns": read.columns})
+
+
+@router.post("/import")
+def import_irns(req: ImportIrnsRequest, current_user: dict = Depends(rbac("gst", "approve"))):
+    """Record the IRNs the CA confirmed, each on the document whose IRN it is (POST-B-117). A second import of the same rows records
+    nothing. Each record made is written to the audit log.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: the CA's own tool obtained these IRNs and nothing here reaches a portal.
+    """
+    assert_client_access(current_user, req.client_id)
+    from domain.gst.irn_import import Imported
+    from services import irn_import_service
+    from services.audit_service import log_event
+    firm_id = current_user["firm_id"]
+    rows = irn_import_service.apply(
+        _import_db(), firm_id, req.client_id, current_user["id"],
+        [Imported(irn=r.irn.strip().lower(), ack_number=r.ack_number.strip(), ack_date=r.ack_date, qr_data=r.qr_data) for r in req.rows],
+        treatment_of=lambda invoice_id: _invoice_treatment(firm_id, req.client_id, invoice_id))
+    for r in rows:
+        if r["recorded"]:
+            log_event(firm_id, "einvoice_record", r["recorded"], "irn_recorded", actor_id=current_user.get("auth_user_id"),
+                      actor_email=current_user.get("email"),
+                      new_data={"irn": r["irn"], "ack_number": r["ack_number"], "ack_date": r["ack_date"], "from": "import"})
+    return api_response(True, {"rows": rows, "recorded": sum(1 for r in rows if r["recorded"])})
 
 
 @router.get("/missing-irn")
@@ -362,6 +506,8 @@ def list_records(
     sales_invoice_id: Optional[str] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIST_LIMIT)] = DEFAULT_LIST_LIMIT,
     rcm_document_id: Optional[str] = None,
+    sales_credit_note_id: Optional[str] = None,
+    sales_debit_note_id: Optional[str] = None,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     """A client's e-invoice records, newest first, as a WINDOW: `{records, returned, has_more, limit, max_limit}`
@@ -373,7 +519,7 @@ def list_records(
     assert_client_access(current_user, client_id)
     records, has_more = split(list_einvoices(
         current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, limit=probe(limit),
-        rcm_document_id=rcm_document_id), limit)
+        rcm_document_id=rcm_document_id, sales_credit_note_id=sales_credit_note_id, sales_debit_note_id=sales_debit_note_id), limit)
     return api_response(True, {
         "records": records, "returned": len(records), "has_more": has_more,
         "limit": limit, "max_limit": MAX_LIST_LIMIT,

@@ -22,6 +22,7 @@ import {
   type ActivityItem, type ActivityStatus,
 } from "@/lib/documents/activity";
 import { ActivityNote } from "@/components/documents/ActivityNote";
+import { NoteIrn } from "@/components/gst/IrnRecordSection";
 
 const DN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -35,7 +36,7 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
   return (
     <div className="flex items-start justify-between gap-3">
       <span className="text-xs text-ps-hint flex-shrink-0">{label}</span>
-      <span className={`text-xs text-ps-body text-right break-all ${mono ? "font-mono" : ""}`}>{value}</span>
+      <span className={`text-xs min-w-0 text-ps-body text-right ${mono ? "font-mono break-all" : "break-words"}`}>{value}</span>
     </div>
   );
 }
@@ -250,6 +251,11 @@ export function SalesDebitNoteViewDrawer({
             {/* Its own row, never folded into the GST heads (Compensation Act s.11(2) proviso; migration 615). */}
             {Number(dn.cess_paise ?? 0) > 0 && <DetailRow label="Compensation cess" value={fmt(Number(dn.cess_paise))} />}
           </section>
+
+          {/* ── The note's own IRN record (POST-A-067) ─────────────────────── */}
+          {dn.status === "issued" && dn.debit_note_no && (
+            <NoteIrn clientId={clientId} kind="debit_note" note={{ id: dn.id, number: dn.debit_note_no, date: dn.debit_note_date }} />
+          )}
 
           {/* ── Accounting / View Journal drill-through ─────────────────── */}
           <section className="space-y-2">

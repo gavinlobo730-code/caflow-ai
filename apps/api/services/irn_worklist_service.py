@@ -139,6 +139,63 @@ def _self_invoice_rows(db, firm_id: str, candidates: list, floor: str, names: di
     return rows
 
 
+def _note_rows(db, firm_id: str, candidates: list, floor: str, names: dict, turnover: dict, as_at: date) -> list:
+    """The credit and debit notes to a customer that owe an IRN and have none (POST-A-067), for the same clients and the same look-back
+    as the invoices. A note's records are read by the note they name (migration 860) and, for a record made before a note could be
+    named, by its number."""
+    rows: list = []
+    credit = fetch_all_in(
+        lambda: db.table("credit_notes")
+        .select("id, client_id, customer_id, sales_invoice_id, credit_note_no, credit_note_date, total_paise, igst_paise, cgst_paise, sgst_paise, cess_paise")
+        .eq("firm_id", firm_id).eq("status", "issued").is_("deleted_at", "null").gte("credit_note_date", floor),
+        "client_id", candidates, key="id", label="irn_worklist.credit_notes")
+    debit = fetch_all_in(
+        lambda: db.table("sales_debit_notes")
+        .select("id, client_id, customer_id, sales_invoice_id, debit_note_no, debit_note_date, total_paise, igst_paise, cgst_paise, sgst_paise, cess_paise")
+        .eq("firm_id", firm_id).eq("status", "issued").is_("deleted_at", "null").gte("debit_note_date", floor),
+        "client_id", candidates, key="id", label="irn_worklist.debit_notes")
+    notes = [{**n, "kind": "credit_note", "number": n.get("credit_note_no"), "day": n.get("credit_note_date")} for n in credit]
+    notes += [{**n, "kind": "debit_note", "number": n.get("debit_note_no"), "day": n.get("debit_note_date")} for n in debit]
+    if not notes:
+        return rows
+    customers = {str(c["id"]): c for c in fetch_all_in(
+        lambda: db.table("customers").select("id, name, gstin").eq("firm_id", firm_id),
+        "id", {str(n["customer_id"]) for n in notes if n.get("customer_id")}, key="id", label="irn_worklist.note_customers")}
+    against = {str(i["id"]): i for i in fetch_all_in(
+        lambda: db.table("client_sales_invoices")
+        .select("id, invoice_no, supply_type, invoice_type, igst_paise, cgst_paise, sgst_paise, cess_paise").eq("firm_id", firm_id),
+        "id", {str(n["sales_invoice_id"]) for n in notes if n.get("sales_invoice_id")}, key="id", label="irn_worklist.note_invoices")}
+    by_note: dict[tuple, list] = {}
+    for r in fetch_all_in(
+            lambda: db.table("einvoice_records").select("id, sales_credit_note_id, status, irn").eq("firm_id", firm_id),
+            "sales_credit_note_id", [n["id"] for n in credit], key="id", label="irn_worklist.credit_note_records"):
+        by_note.setdefault(("credit_note", str(r["sales_credit_note_id"])), []).append(r)
+    for r in fetch_all_in(
+            lambda: db.table("einvoice_records").select("id, sales_debit_note_id, status, irn").eq("firm_id", firm_id),
+            "sales_debit_note_id", [n["id"] for n in debit], key="id", label="irn_worklist.debit_note_records"):
+        by_note.setdefault(("debit_note", str(r["sales_debit_note_id"])), []).append(r)
+    # An unlinked record names its document by number alone, so it is read for the notes that carry a number and are not named by one.
+    unnamed = {str(n.get("number")) for n in notes if n.get("number") and (n["kind"], str(n["id"])) not in by_note}
+    by_number: dict[tuple, list] = {}
+    for r in fetch_all_in(
+            lambda: db.table("einvoice_records")
+            .select("id, client_id, invoice_number, status, irn, sales_invoice_id, rcm_document_id, sales_credit_note_id, sales_debit_note_id")
+            .eq("firm_id", firm_id),
+            "invoice_number", unnamed, key="id", label="irn_worklist.note_records_by_number"):
+        if not any(r.get(k) for k in ("sales_invoice_id", "rcm_document_id", "sales_credit_note_id", "sales_debit_note_id")):
+            by_number.setdefault((str(r["client_id"]), str(r["invoice_number"])), []).append(r)
+    for n in notes:
+        n["customers"] = customers.get(str(n.get("customer_id")))
+        n["sales_invoices"] = against.get(str(n.get("sales_invoice_id")))
+        aato = _highest_within_rule_48_4(turnover.get(str(n["client_id"])) or {}, str(n.get("day") or ""))
+        records = by_note.get((n["kind"], str(n["id"]))) or by_number.get((str(n["client_id"]), str(n.get("number"))), [])
+        row = wl.assess_note(n, records, aato, as_at, kind=n["kind"])
+        if row is not None:
+            row["client_name"] = names.get(str(n["client_id"]), "")
+            rows.append(row)
+    return rows
+
+
 def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
              scope: Optional[set] = None, since: Optional[str] = None,
              as_at: Optional[date] = None) -> dict:
@@ -185,7 +242,7 @@ def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
         "verified": wl.VERIFIED and irn_scope.VERIFIED,
         "ca_review_required": True,   # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     }
-    caveats = [wl.WINDOW_SOURCE, wl.WINDOW_TURNOVER_BASIS, wl.NOT_COVERED,
+    caveats = [wl.WINDOW_SOURCE, wl.WINDOW_TURNOVER_BASIS, wl.NOTES_ARE_LISTED,
                irn_scope.LATER_CHANGES_CHECKED_TO]
     if not candidates:
         return {**base, "invoices": [], "counts": wl.counts([]),
@@ -257,6 +314,7 @@ def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
             row["client_name"] = names.get(str(inv["client_id"]), "")
             rows.append(row)
     rows.extend(_self_invoice_rows(db, firm_id, candidates, floor, names, turnover, as_at))
+    rows.extend(_note_rows(db, firm_id, candidates, floor, names, turnover, as_at))
     rows = wl.sort_oldest_first(rows)
 
     # Said ONCE, not per row — every row would otherwise repeat the same

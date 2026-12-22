@@ -23,7 +23,7 @@ const STATE: Record<string, string> = {
 
 /** A client's e-way bill register, newest first: each record's number, date, invoice, vehicle, distance, validity and state, as
  *  stored. The validity is the date the CA recorded off the portal; the portal remains the authority on it. It reads only, and
- *  each record is prepared or recorded on its invoice, in Sales. */
+ *  each record is prepared or recorded on its invoice or its delivery challan, in Sales. */
 export default function EwayBillRegister({ clientId }: { clientId: string }) {
   const [limit, setLimit] = useState<number | undefined>(undefined);
   const [win, setWin] = useState<EwayBillRecordWindow | null>(null);
@@ -49,7 +49,7 @@ export default function EwayBillRegister({ clientId }: { clientId: string }) {
     return (
       <EmptyState className="rounded-xl border border-ps-border bg-white py-10"
         title="No e-way bill is in the register for this client"
-        description="An e-way bill is prepared on its invoice, in Sales, and recorded there once it is generated on the portal."
+        description="An e-way bill is prepared on its invoice or its delivery challan, in Sales, and recorded there once it is generated on the portal."
         action={
           <EmptyStateActions>
             <EmptyStateAction requires={["gst", "read"]} label="Open Sales" href={`/clients/${clientId}/sales`} variant="secondary" />
@@ -66,7 +66,7 @@ export default function EwayBillRegister({ clientId }: { clientId: string }) {
           <thead>
             <tr className="bg-ps-bg text-left text-xs font-medium text-ps-label">
               <th className="px-3 py-2.5">E-way bill</th>
-              <th className="px-3 py-2.5">Invoice</th>
+              <th className="px-3 py-2.5">Document</th>
               <th className="px-3 py-2.5 max-sm:hidden">Vehicle</th>
               <th className="px-3 py-2.5 text-right max-sm:hidden">Distance</th>
               <th className="px-3 py-2.5 text-right max-sm:hidden">Taxable value</th>
@@ -82,7 +82,10 @@ export default function EwayBillRegister({ clientId }: { clientId: string }) {
                   <span className="block text-2xs text-ps-hint">{r.ewb_date ? formatDate(r.ewb_date) : "Not generated"}</span>
                   <span className="block text-2xs text-ps-hint sm:hidden">{STATE[r.status] ?? r.status}</span>
                 </td>
-                <td className="px-3 py-2.5 text-xs text-ps-body whitespace-nowrap">{r.invoice_number ?? NO_FIGURE}</td>
+                <td className="px-3 py-2.5 text-xs text-ps-body whitespace-nowrap">
+                  {r.invoice_number ?? NO_FIGURE}
+                  {r.delivery_challan_id && <span className="block text-2xs text-ps-hint">Delivery challan</span>}
+                </td>
                 <td className="px-3 py-2.5 text-xs text-ps-body max-sm:hidden">{r.vehicle_number ?? NO_FIGURE}</td>
                 <td className="px-3 py-2.5 text-right text-xs tabular-nums max-sm:hidden">{r.distance_km != null ? `${r.distance_km} km` : NO_FIGURE}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums max-sm:hidden">{r.taxable_value_paise != null ? formatPaise(r.taxable_value_paise) : NO_FIGURE}</td>

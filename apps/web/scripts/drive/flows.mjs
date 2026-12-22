@@ -94,7 +94,8 @@ export async function openNoteDrawer(env, kind) {
   await page.getByLabel(/Actions for/).first().click();
   await page.getByRole("button", { name: "View details" }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByRole("button", { name: "Issue", exact: true }).waitFor();
+  // Issue is offered on a draft only; Edit is on every note, so it is what says an issued one has loaded.
+  await drawer.getByRole("button", { name: kind.row.status === "draft" ? "Issue" : "Edit", exact: true }).waitFor();
   return drawer;
 }
 

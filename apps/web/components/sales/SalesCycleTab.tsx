@@ -35,6 +35,7 @@ import { StateLookup } from "@/components/lookups/StateLookup";
 import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DraftChallanEditor } from "@/components/sales/DraftChallanEditor";
+import { ChallanEwayBill } from "@/components/sales/ChallanEwayBill";
 import { JobWorkerStateBox } from "@/components/sales/JobWorkerStateBox";
 import { jobWorkerHasNoGstin, owesItsBackDay } from "@/lib/sales/challanOffers";
 import { DateInput } from "@/components/ui/date-input";
@@ -1179,6 +1180,10 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   {detail.copies.map((c) => <li key={c.copy}>{c.legend}</li>)}
                 </ul>
               </div>
+              {detail.challan && detail.eway && (
+                <ChallanEwayBill key={detail.challan.id} clientId={clientId} challan={detail.challan} verdict={detail.eway}
+                  hsn={String(detail.lines.find((l) => !l.is_service)?.hsn_sac ?? "")} />
+              )}
               {detail.clock.applies && (
                 <p className="mt-3 text-xs text-ps-body">{detail.clock.consequence}</p>
               )}
