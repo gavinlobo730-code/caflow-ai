@@ -170,7 +170,8 @@ price list for anything in this tier.** What was found:
 
 **Eligibility, and the sentence that matters.** GSP criteria have loosened across
 five batches: batch 1 wanted **₹5 crore paid-up capital and ₹10 crore average
-turnover over three years**; batch 2 relaxed to **₹2 crore and ₹5 crore** `[S]`.
+turnover over three years**; batch 2 relaxed to **₹2 crore and ₹5 crore** `[S]`, both unconfirmed: only
+batch 5's criteria are stored.
 Non-financial criteria are consistent and harder: Indian company in IT/ITeS/BFSI;
 **backend infrastructure in India**; capacity for **≥ 1 lakh GST transactions per
 month**; a data privacy policy; IT Act compliance; three years of audited
@@ -181,10 +182,9 @@ through subsidiaries or parents** `[S]`.
 
 A batch-5 eligibility PDF exists at an official URL
 (`https://www.gstn.org.in/assets/mainDashboard/Pdf/eligibility-batch-5.pdf`,
-`[S-gov]`, **not fetched**). `02` §1 records a claim that batch 5 asks only ₹50
-lakh average turnover. **Four differently-phrased searches this session failed to
-surface that figure from any source.** It is neither confirmed nor refuted —
-treat it as `[U]` and read the PDF before it enters a plan.
+stored since 16-12-2026 under `sources/gstn-partner/`). Batch 5 asks "Average turnover
+of at least 50 lakh", as `02` §1 records (this paragraph said the figure was neither
+confirmed nor refuted until 22-12-2026).
 
 > **So, plainly: a startup does not qualify as a GSP directly, and applications
 > appear to be closed anyway.** Two independent secondary sources state that
@@ -221,7 +221,7 @@ rather than from a CA typing it"*. That shape does not need changing.
 ### 3.2 e-invoice IRN — the one that is open today
 
 **Channel.** Direct API to an IRP. Six authorised IRPs, `einvoice1`–`einvoice6`;
-NIC runs 1 and 2. `[S]`
+NIC runs 1 and 2. `[S]`, unconfirmed (the naming notification is not stored).
 
 **Registration.** `https://einv-apisandbox.nic.in/` — **self-service, free, any
 GSTIN, no empanelment**. Register, get Client Id and Client Secret for the

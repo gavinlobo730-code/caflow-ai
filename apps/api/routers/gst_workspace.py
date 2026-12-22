@@ -1820,6 +1820,7 @@ def compute_cmp08(
     assert_client_access(current_user, client_id)
     if _USE_MOCK:
         from domain.gst.composition import RATE_NOTE as cmp_rate_note
+        from domain.gst.late_filing import CMP08_LATE_FEE_NOTE
         return api_response(True, {
             "period": period, "gstin": gstin, "financial_year": None,
             "quarter": None, "category": None, "rate_bps": None,
@@ -1835,6 +1836,7 @@ def compute_cmp08(
             "interest_paise": interest_paise, "gaps": [],
             "composition_rates_verified": False,
             "composition_rates_note": cmp_rate_note,
+            "late_fee_note": CMP08_LATE_FEE_NOTE,
         })
     from core.supabase_client import get_supabase
     from services import gst_return_service
@@ -1866,12 +1868,13 @@ def compute_gstr8(
 
     This CHECKS the CA-entered IGST/CGST/SGST split against the statutory
     rate band rather than deriving it — see `domain/gst/gstr8.py` for why.
-    Rates are `[S]`-graded — `gstr8_rates_verified` on the response says so —
+    The State half of the rate is not read — `gstr8_rates_verified` on the response says so —
     and reads and writes nothing but this request.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
     if _USE_MOCK:
+        from domain.gst.gstr8 import RATE_NOTE as gstr8_rate_note
         return api_response(True, {
             "period": period, "period_window": None, "gstin": gstin,
             "registration_type": None, "financial_year": None,
@@ -1882,6 +1885,7 @@ def compute_gstr8(
             "unregistered_supplier_count": 0, "findings": [],
             "supplies": [], "unregistered_supplies": [],
             "gstr8_rates_verified": False,
+            "gstr8_rates_note": gstr8_rate_note,
         })
     from core.supabase_client import get_supabase
     from services import gst_return_service

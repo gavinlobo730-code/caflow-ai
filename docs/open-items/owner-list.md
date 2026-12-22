@@ -868,13 +868,14 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S31. FORM GST ITC-04: may a job worker's State be "Other Country" or "Other Territory"?
 
-- **NOTHING MORE NEEDED FROM YOU, 19-12-2026 (IST):** you fetched FORM GST ITC-04 from CBIC: its column reads 'GSTIN / State in case of unregistered job worker' and says nothing on a job worker outside India. Under your rule of 14-12-2026 Claude reads and decides with s.143 and Rule 45 (stored), and what the text leaves open is shown to the CA. POST-A-432 is on Claude's list.
+- **ANSWERED AND BUILT, 22-12-2026 (IST):** GSTN's own ITC-04 offline tool lists the States the form takes: 01 to 38 without 28, and 97 (Other Territory). It has no 96 (Other Country), so a job worker recorded in 96 or 28 is shown to the CA as one the form cannot take, and nothing is chosen for them.
+- **NOTHING MORE NEEDED FROM YOU, 19-12-2026 (IST):** you fetched FORM GST ITC-04 from CBIC: its column reads 'GSTIN / State in case of unregistered job worker' and says nothing on a job worker outside India. Under your rule of 14-12-2026 Claude read and decided with s.143 and Rule 45 (stored), and what the text leaves open is shown to the CA.
 
 - **Question:** For a job worker with no GSTIN, the ITC-04 statement identifies them by the State the goods go to, read from the challan's place of supply. The product's place-of-supply list also holds 96 (Other Country, used on an export) and 97 (Other Territory), and the server accepts them there; the State box added with POST-A-423 offers the current States only and shows a recorded value it cannot offer in words. (1) Can a job worker's State on ITC-04 be 96 or 97, that is, can goods go for job work under section 143 to someone outside India or in another territory? (2) If so, how does the form's table take it, as a code or a name? (3) Are the retired codes 25 and 28 still acceptable for a challan dated before they were retired?
 - **Needed:** Section 143 of the CGST Act and Rule 45, the notified FORM GST ITC-04 with its instructions, and the portal's current help page on it.
 - **Who can supply it:** a practising CA for the reading; Claude once the government sites are reachable (section 1) for the text.
 - **Stays unbuilt meanwhile:** Any refusal of 96, 97, 25 or 28 as a job worker's State, and any change to what the statement counts as identified: today it treats any recorded place of supply as the State. The box offers current States only and says in words when a recorded value is not one of them.
-- **Ledger:** POST-A-432
+- **Ledger:** closed 22-12-2026 (checked-closed.md)
 
 ### S32. Schedule II: is depreciation charged for the part of the month an asset is sold or discarded in, and is the day itself charged?
 

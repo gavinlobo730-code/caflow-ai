@@ -409,3 +409,15 @@ def test_a_cwip_subtype_naming_plant_does_NOT_become_a_tangible_fixed_asset():
 def test_the_caveat_says_why_it_is_not_depreciated():
     assert "available for use" in cwip.CWIP_DOES_NOT_DEPRECIATE
     assert "AS-10" in cwip.CWIP_DOES_NOT_DEPRECIATE
+
+
+def test_the_ageing_labels_are_schedule_iiis_own():
+    """POST-A-759: read in the stored Schedule III, where the table is laid out in columns, so the words are asked for one by one."""
+    from pathlib import Path
+    from domain.fixed_assets import cwip
+    text = (Path(__file__).resolve().parents[3] / "docs/compliance/sources/companies-act/companies-act-2013-schedule-iii.txt").read_text()
+    table = " ".join(text.split("(iv) Capital-Work-in Progress (CWIP)", 1)[1].split("*Total shall tally", 1)[0].split())
+    assert "Less than 1 1-2 years 2-3 years More than 3 years" in table
+    assert "Projects in progress" in table and "Projects temporarily suspended" in table
+    assert set(cwip.ROW_LABELS.values()) == {"Projects in progress", "Projects temporarily suspended"}
+    assert list(cwip.BUCKET_LABELS.values()) == ["Less than 1 year", "1-2 years", "2-3 years", "More than 3 years"]

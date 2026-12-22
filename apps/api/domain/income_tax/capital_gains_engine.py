@@ -166,14 +166,13 @@ CII_BY_FY: dict[str, int] = {
 # applying to tax year 2026-27 and later.
 LATEST_CII_FY = "2026-27"
 
-#: The years whose index was READ off its own notification (stored under
-#: docs/compliance/sources/income-tax/). Every other entry above came from an
-#: older table and was checked only against secondary publishers; the base
-#: notification (CBDT Notification 44/2017, S.O. 1790(E) of 05-06-2017) and its
-#: yearly amendments for 2018-19 to 2024-25 are not stored, because the
-#: Department's notification site refuses this environment. An answer whose
-#: indexation rests on any other year says so (POST-A-732).
-CII_READ_FROM_NOTIFICATION = frozenset({"2025-26", "2026-27"})
+#: The years whose index was READ off its own notification, all stored under docs/compliance/sources/income-tax/
+#: (POST-A-767): 44/2017 (S.O. 1790(E) of 05-06-2017) for 2001-02 to 2017-18, 62/2022 for 2022-23, 39/2023 for 2023-24
+#: (21/2023 had inserted the same figure in April as "provisional"), 44/2024, 70/2025 and 85/2026. The notifications for
+#: the four years below are not held; those entries were checked only against secondary publishers, and an answer whose
+#: indexation rests on one of them says so (POST-A-732).
+CII_NOT_READ = frozenset({"2018-19", "2019-20", "2020-21", "2021-22"})
+CII_READ_FROM_NOTIFICATION = frozenset(CII_BY_FY) - CII_NOT_READ
 
 #: The newest year the TABLE holds, which is a different fact from the newest
 #: year a human has verified, and is what an unknown year must fall back to.
@@ -766,10 +765,10 @@ def compute_capital_gains(
     if unread:
         result = replace(result, index_source_note=(
             f"The Cost Inflation Index for {' and '.join(unread)} is in this "
-            f"build's table but has not been read off its CBDT notification: only "
-            f"{' and '.join(sorted(CII_READ_FROM_NOTIFICATION))} have been "
-            "(Notifications 70/2025 and 85/2026). Check the index against the "
-            "notification before relying on the indexed figures."))
+            f"build's table but has not been read off its CBDT notification. "
+            f"Every year's has been except {', '.join(sorted(CII_NOT_READ))}. "
+            "Check the index against the notification before relying on the "
+            "indexed figures."))
     missing = [fy for fy in (purchase_fy, sale_fy) if not cii_is_notified(fy)]
     if not missing:
         return result
@@ -783,7 +782,8 @@ def compute_capital_gains(
             "year is notified partway through it, usually around June, so "
             "this indexed cost is provisional: it understates the indexed "
             "cost and overstates the gain until the notification is "
-            "recorded."),
+            "recorded. A year's first notification can itself be provisional, "
+            "as the one of April 2023 was, so use the final one."),
     )
 
 

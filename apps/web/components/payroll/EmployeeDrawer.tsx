@@ -11,7 +11,7 @@
  *   POST   /employees/{id}/settlement/record   …and recorded: withheld, posted, closed
  *   GET/POST /employees/{id}/salary-revisions  pay history and a new revision
  *   GET/POST /employees/{id}/loans             an advance recovered through the payslip
- *   POST   /employees/{id}/perquisites/value   Rule 3 valuation
+ *   POST   /employees/{id}/perquisites/value   the valuation, by the year's own Rules
  *   POST   /employees/{id}/arrears-relief      §89(1) relief, Rule 21A(2)
  *
  * docs/audits/2026-09-01-payroll-can-it-run-a-year.md answers its own question
@@ -92,7 +92,7 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "loans", label: "Loans & advances",
     hint: "Recovered through the payslip, after the statutory deductions." },
   { key: "perquisites", label: "Perquisites",
-    hint: "§17(2) benefits valued under Rule 3, then recorded for the year." },
+    hint: "Benefits valued by the year's own rule, then recorded for the year." },
   { key: "relief", label: "§89 arrears relief",
     hint: "Rule 21A(2). Needs a Form 10E acknowledgement before relief is available." },
 ];
@@ -936,8 +936,8 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
             <input value={ratePercent} onChange={(e) => setRatePercent(e.target.value)}
               type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
             <span className="text-3xs text-ps-hint">
-              Zero is interest-free — and Rule 3(7)(i) makes the shortfall against the
-              SBI rate a perquisite. Recording the recovery does not value it.
+              Zero is interest-free, and the shortfall against the SBI rate is then a
+              perquisite. Recording the recovery does not value it.
             </span>
           </label>
           <label className={LABEL}>Started on
@@ -996,7 +996,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
   );
 }
 
-// ─── §17(2) perquisites, Rule 3 ──────────────────────────────────────────────
+// ─── Perquisites: rule 3 of the 1962 Rules, rule 15 of the 2026 Rules ──────────────────────────────────────────────
 
 function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   employee: DrawerEmployee; clientId: string; onDirtyChange: (dirty: boolean) => void;
@@ -1017,6 +1017,9 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   const [sbiRatePercent, setSbiRatePercent] = useState("");
   const [loanInterestCharged, setLoanInterestCharged] = useState("");
   const [gifts, setGifts] = useState("");
+  // The rule charges the whole of the year's gifts once they reach its limit; charging only the excess is the CA's own choice.
+  const [giftsOnlyExcess, setGiftsOnlyExcess] = useState(false);
+  const [electricCar, setElectricCar] = useState(false);
 
   const [result, setResult] = useState<PerquisiteResult | null>(null);
   const [busy, setBusy] = useState<"value" | "record" | null>(null);
@@ -1025,14 +1028,14 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   const { dirty, markSaved } = useDirtyFields({
     fy, salaryForRule3, accommodation, populationLakh, employerOwns, leaseRent, rentRecovered,
     motorCar, engineLitres, withDriver, employerBearsRunning, loan, loanOutstanding,
-    sbiRatePercent, loanInterestCharged, gifts,
+    sbiRatePercent, loanInterestCharged, gifts, giftsOnlyExcess, electricCar,
   });
   useReportDirty(onDirtyChange, dirty);
 
   async function value() {
     // What is valued here is what Record then stores, so a box that cannot be read stops the valuation and is named (POST-A-571).
     const unreadable = unreadableBoxesSentence([
-      ["Salary for Rule 3", salaryForRule3], ["Actual lease rent", leaseRent], ["Rent recovered from the employee", rentRecovered],
+      ["Salary for valuing benefits", salaryForRule3], ["Actual lease rent", leaseRent], ["Rent recovered from the employee", rentRecovered],
       ["Maximum loan outstanding", loanOutstanding], ["SBI rate", sbiRatePercent, "percent"], ["Interest charged on the loan", loanInterestCharged],
       ["Gifts", gifts], ["Engine capacity (litres)", engineLitres, "quantity"],
     ]);
@@ -1050,15 +1053,16 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         motor_car: motorCar,
         engine_litres: parseQuantity(engineLitres) ?? 0,   // blank is nil; text that cannot be read was refused above
         with_driver: withDriver,
+        car_is_electric: electricCar,
         employer_bears_running_costs: employerBearsRunning,
         loan,
         loan_maximum_outstanding_paise: paiseFromRupeeInput(loanOutstanding) ?? 0,
-        // ABSENT, not zero. The SBI rate is published by the bank on the first
-        // day of the previous year and cannot be derived; sending 0 would claim
-        // the rate is nil, and the server refuses instead of valuing at a guess.
+        // ABSENT, not zero. Sending 0 would claim SBI lends free; absent, the server values nothing and lists what SBI
+        // published for the first day of the year, by kind of loan.
         sbi_rate_bps: sbiRatePercent.trim() === "" ? null : bpsFromPercentInput(sbiRatePercent),
         loan_interest_charged_paise: paiseFromRupeeInput(loanInterestCharged) ?? 0,
         gifts_total_paise: paiseFromRupeeInput(gifts) ?? 0,
+        gifts_only_the_excess: giftsOnlyExcess,
       });
       if (!res?.success) throw new Error(res?.error ?? "That did not compute.");
       setResult(objectWithLists<PerquisiteResult>(res.data, "items"));
@@ -1100,12 +1104,16 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           <YearPicker className="mt-1" value={fy}
           onChange={v => { setFy(v); setResult(null); setDone(null); }} />
         </label>
-        <Money label="Salary for Rule 3" value={salaryForRule3} onChange={setSalaryForRule3} />
+        <Money label="Salary for valuing benefits" value={salaryForRule3} onChange={setSalaryForRule3} />
       </div>
+      <p className="text-3xs text-ps-hint">
+        The rule&apos;s own meaning of salary, not gross: basic, dearness allowance that counts for retirement, bonus,
+        commission, fees and taxable allowances. Only accommodation uses it.
+      </p>
 
       <details className="rounded-xl border border-ps-border p-3">
         <summary className="text-2xs font-semibold text-ps-ink cursor-pointer">
-          Rule 3(1) — accommodation
+          Accommodation
         </summary>
         <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-2">
           <input type="checkbox" checked={accommodation}
@@ -1131,7 +1139,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
 
       <details className="rounded-xl border border-ps-border p-3">
         <summary className="text-2xs font-semibold text-ps-ink cursor-pointer">
-          Rule 3(2) — motor car
+          Motor car
         </summary>
         <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-2">
           <input type="checkbox" checked={motorCar} onChange={(e) => setMotorCar(e.target.checked)} />
@@ -1154,6 +1162,11 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
                   onChange={(e) => setWithDriver(e.target.checked)} />
                 With driver
               </label>
+              <label className="text-2xs text-ps-label flex items-center gap-1.5">
+                <input type="checkbox" checked={electricCar}
+                  onChange={(e) => setElectricCar(e.target.checked)} />
+                Electric car
+              </label>
             </div>
           </div>
         )}
@@ -1161,7 +1174,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
 
       <details className="rounded-xl border border-ps-border p-3">
         <summary className="text-2xs font-semibold text-ps-ink cursor-pointer">
-          Rule 3(7)(i) — concessional loan
+          Interest-free or low-interest loan
         </summary>
         <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-2">
           <input type="checkbox" checked={loan} onChange={(e) => setLoan(e.target.checked)} />
@@ -1172,11 +1185,12 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
             <Money label="Maximum monthly outstanding" value={loanOutstanding} onChange={setLoanOutstanding} />
             <label className={LABEL}>SBI rate %
               <input value={sbiRatePercent} onChange={(e) => setSbiRatePercent(e.target.value)}
-                type="text" inputMode="decimal" placeholder="leave blank if not known"
+                type="text" inputMode="decimal" placeholder="leave blank to see SBI's rates"
                 className={`${FIELD} mt-1`} />
               <span className="text-3xs text-ps-hint">
-                Published by SBI on the first day of the previous year. Left blank, the
-                loan is refused rather than valued at a guess.
+                SBI&apos;s rate on the first day of the year for the same kind of loan. Leave it
+                blank and press the button below: the loan is not valued, and what SBI
+                published for that year is listed.
               </span>
             </label>
             <Money label="Interest actually charged" value={loanInterestCharged} onChange={setLoanInterestCharged} />
@@ -1184,12 +1198,19 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         )}
       </details>
 
-      <Money label="Gifts and vouchers for the year" value={gifts} onChange={setGifts} />
+      <div>
+        <Money label="Gifts and vouchers for the year" value={gifts} onChange={setGifts} />
+        <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-1.5">
+          <input type="checkbox" checked={giftsOnlyExcess}
+            onChange={(e) => setGiftsOnlyExcess(e.target.checked)} />
+          Charge only the amount over the yearly limit (the rule itself charges the whole amount)
+        </label>
+      </div>
 
       <div className="flex items-center gap-2">
         <button onClick={value} disabled={busy !== null}
           className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body disabled:opacity-40">
-          {busy === "value" ? "Valuing…" : "Value under Rule 3"}
+          {busy === "value" ? "Valuing…" : "Value these benefits"}
         </button>
       </div>
 
@@ -1218,7 +1239,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
                     </tr>
                   ))}
                   <tr className="font-semibold text-ps-ink">
-                    <td className="py-1.5 pr-2" colSpan={2}>Total §17(2)</td>
+                    <td className="py-1.5 pr-2" colSpan={2}>Total perquisites</td>
                     <td className="py-1.5 text-right">{fmt(result.total_paise)}</td>
                   </tr>
                 </tbody>

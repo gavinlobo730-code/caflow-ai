@@ -57,7 +57,7 @@ deem the supply "on the day when the said inputs [or capital goods] were sent
 out"; s.31(7): "six months from the date of removal". Rule 55(1) lists nine
 particulars, (2) the three copy markings and (5) the four steps for goods in
 semi or completely knocked-down condition or in batches or lots. Every figure
-matched. ITC-04's periodicity above is still NOT read. Each figure is pinned
+matched. ITC-04's periodicity above is read (POST-A-631). Each figure is pinned
 by a test so a later change is deliberate.
 """
 from __future__ import annotations

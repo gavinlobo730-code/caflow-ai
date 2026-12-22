@@ -21,6 +21,7 @@ import { formatDateTime } from "@/lib/services/formatting";
 import { termLabelForDays } from "@/lib/sales/paymentTerms";
 import { diffDaysISO } from "@/lib/sales/dateMath";
 import type { PurchaseBillDetail } from "@/components/purchases/PurchaseBillEditor";
+import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
 import { FormSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 import { todayIstISO } from "@/lib/dates/format";
@@ -341,6 +342,7 @@ export function PurchaseBillViewDrawer({
           )}
 
           {/* ── Line items ──────────────────────────────────────────────── */}
+          <SavedCessNotice notice={bill.cess_notice} />
           <section>
             <h4 className="text-xs font-semibold text-ps-body mb-2">Line items</h4>
             <div className="overflow-x-auto border border-ps-border rounded-lg">

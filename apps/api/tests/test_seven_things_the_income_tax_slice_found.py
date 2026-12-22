@@ -25,6 +25,7 @@ reaches yet, on a path that will be reached.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from pathlib import Path
 
@@ -157,27 +158,50 @@ def test_the_flag_is_a_different_fact_from_the_slab_estimate():
 
 
 def test_an_index_held_but_not_read_off_its_notification_says_so():
-    """Only 2025-26 and 2026-27 were read off their CBDT notifications; every
-    older year in the table rests on secondary publishers, and an answer
-    indexed on one of them now says which (POST-A-732). A held, read year
-    says nothing; a not-yet-notified year keeps its own provisional note."""
-    older = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
-                                  10_00_000_00, 30_00_000_00)
-    assert "2015-16" in older.index_source_note
-    assert "not been read off its CBDT notification" in older.index_source_note
-    assert "2025-26" not in older.index_source_note.split(":")[0]
-    read = compute_capital_gains("property", date(2025, 5, 1), date(2026, 8, 1),
+    """2018-19 to 2021-22 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
+    read year says nothing; a not-yet-notified year keeps its own provisional note."""
+    unread = compute_capital_gains("property", date(2019, 5, 1), date(2025, 5, 1),
+                                   10_00_000_00, 30_00_000_00)
+    assert unread.index_source_note.startswith("The Cost Inflation Index for 2019-20 is in this")
+    assert "not been read off its CBDT notification" in unread.index_source_note
+    assert "except 2018-19, 2019-20, 2020-21, 2021-22" in unread.index_source_note
+    read = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
                                  10_00_000_00, 30_00_000_00)
     assert read.index_source_note == ""
+
+
+def test_every_index_marked_read_is_the_figure_its_stored_notification_prints():
+    """POST-A-767. The read set is exactly what the stored notifications print, each figure equal to the table's."""
+    from pathlib import Path
+    from domain.income_tax import capital_gains_engine as cg
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    printed: dict[str, set[int]] = {}
+    for f in held.glob("cii-notification-*.txt"):
+        for line in f.read_text().splitlines():
+            m = re.match(r"^\s*[“\"]?\d{1,2}\.?\s+(20\d\d-\d\d)\s+(\d{3})\b", line)
+            if m:
+                printed.setdefault(m.group(1), set()).add(int(m.group(2)))
+    assert set(printed) == set(cg.CII_READ_FROM_NOTIFICATION)
+    assert {fy: {cg.CII_BY_FY[fy]} for fy in printed} == printed
+    assert not cg.CII_READ_FROM_NOTIFICATION & cg.CII_NOT_READ
+    assert "(provisional)" in (held / "cii-notification-21-2023.txt").read_text()
+    assert "(provisional)" not in (held / "cii-notification-39-2023.txt").read_text()
+
+
+def test_the_provisional_note_says_a_first_notification_can_be_provisional_too():
+    from domain.income_tax import capital_gains_engine as cg
+    beyond = str(int(max(cg.CII_BY_FY)[:4]) + 1)
+    note = compute_capital_gains("property", date(2015, 5, 1), date(int(beyond), 5, 1), 10_00_000_00, 30_00_000_00).indexation_note
+    assert "can itself be provisional" in note and "use the final one" in note
 
 
 def test_the_api_answer_carries_the_unread_index_sentence():
     import routers.income_tax as it
     data = it.compute_capital_gains_endpoint(it.ComputeCapitalGainsRequest(
-        asset_type="property", purchase_date=date(2015, 5, 1), sale_date=date(2025, 5, 1),
+        asset_type="property", purchase_date=date(2019, 5, 1), sale_date=date(2025, 5, 1),
         purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),
         {"firm_id": "f", "id": "u"})["data"]
-    assert "2015-16" in data["index_source_note"]
+    assert "2019-20" in data["index_source_note"]
 
 
 def test_cii_is_notified_answers_what_cii_for_cannot():

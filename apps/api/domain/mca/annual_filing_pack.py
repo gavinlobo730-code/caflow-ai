@@ -22,7 +22,9 @@ EVERY SENTENCE IS FROM A TEXT READ, OR SAYS IT IS NOT (docs/compliance/sources/c
       of a listed company, or of one with paid-up capital of ten crore rupees or more or turnover of fifty crore rupees or more, is
       certified by a company secretary in practice in Form MGT-8. Every e-form is authenticated with a digital signature by an
       authorised signatory (Fees Rules rule 8(1), (4)), on the company's behalf by the managing director, a director, the secretary
-      or other key managerial personnel (rule 8(5)). Who certifies AOC-4 is not confirmed by a text read (correction (41)).
+      or other key managerial personnel (rule 8(5)). AOC-4 of a company other than a One Person Company or a small company is
+      certified by a chartered accountant, company secretary or cost accountant in whole-time practice (rule 8(12)(b)(iv), as
+      substituted on 7-11-2016; read 22-12-2026, POST-A-759).
     * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification, not read here (correction (40)).
     * Paying: rule 13 of the Fees Rules, by credit card, internet banking or at an authorised bank's counter, or another mode the
       Central Government approves. The windows a form's own instruction kit gives for uploading and paying against its reference
@@ -80,8 +82,8 @@ def _who(form: str) -> str:
     if form == "AOC-4":
         return ("The e-form is authenticated with a digital signature by an authorised signatory: on the company's behalf the "
                 "managing director, a director, the secretary or other key managerial personnel (rule 8(1), (4) and (5) of the "
-                "Registration Offices and Fees Rules). Who must certify AOC-4 is not confirmed by a text read here: confirm it "
-                "against the form.")
+                "Registration Offices and Fees Rules). It is certified by a chartered accountant, a company secretary or a cost "
+                "accountant in whole-time practice, except for a One Person Company or a small company (rule 8(12)(b)(iv)).")
     return ("The annual return is signed by a director and the company secretary, or where there is no company secretary, by a "
             "company secretary in practice; for a One Person Company or a small company, by the company secretary, or where there "
             "is none, by the director (section 92(1)). The return of a listed company, or of one with paid-up share capital of ten "

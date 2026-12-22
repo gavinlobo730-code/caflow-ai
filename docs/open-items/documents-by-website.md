@@ -116,7 +116,7 @@ with 9/2019 and 18/2019); GST interest (13/2017 with its four amendments and CBI
 rule 37A and GSTR-1 changes (26/2022); the four forms GSTR-9C, GSTR-1 (with 1A), GSTR-3B and ITC-04; the e-commerce TCS rates for
 central, integrated and Union Territory tax; the compensation cess tables in full; and the Finance Act 2022. CMP-08 has no late-fee
 notification (searched). What each settled is on the ledger: POST-C-047, POST-C-050, POST-C-055 and POST-C-199 are closed, POST-A-059,
-POST-A-064, POST-A-415 and POST-A-432 are back on my list, and the code they correct is POST-A-762 to POST-A-765.
+POST-A-064 and POST-A-415 are back on my list. The code the documents correct was built on 22-12-2026 (POST-A-432, POST-A-762, POST-A-764 and POST-A-765, closed); the late-fee waivers are POST-A-763.
 
 Left here, and decided to wait until a client actually imports goods:
 

@@ -55,6 +55,11 @@ READ_RULES = {
         "(a) In case of a political party; Electronically under digital signature;",
         "(a) Accounts are required to be audited under section 44AB of Electronically under digital signature;",
     ]),
+    "Rule 26(1)": ("gst-notifications/11-2017-central-tax.txt", [
+        "In pursuance of sub-rule (1) of rule 26 of the Central Goods and Services Tax Rules, 2017",
+        "Electronic verification code generated through net banking login on the common portal;",
+        "Electronic verification code generated on the common portal.",
+    ]),
 }
 
 

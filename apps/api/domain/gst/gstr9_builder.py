@@ -67,10 +67,11 @@ WHAT IS REFUSED, AND NAMED
     availed in the next; 8I is G less (H + H1); Table 9 splits what was paid by
     head and Table 14 gains a Difference column; Part V (10 to 14) is the next
     year's April to October returns filed up to 30 November. A year before
-    2024-25 keeps the earlier layout, which is `[S]`-graded: it was written
-    from knowledge and pinned by tests rather than read off a notified form.
-    The FIGURES are not affected — each is a total of figures this product
-    itself computed and the CA filed.
+    2024-25 keeps the earlier layout, read on 22-12-2026 in the same utility,
+    which carries both (POST-A-759): its old labels put 6J at "Difference (I -
+    A) above" and 8B at "ITC as per sum total of 6(B) and 6(H) above", and its
+    export places the rows of Tables 6, 7 and 8 without 6A1, 6A2, 7A1, 7A2 and
+    8H1. The form as it was notified for those years is not itself stored.
 
 NOTHING IS FILED, AND NOTHING IS POSTED. This builds a working for a CA to
 check against the portal's own auto-population.

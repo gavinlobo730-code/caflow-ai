@@ -146,7 +146,7 @@ def test_an_inter_state_advance_goes_to_igst(db):
 
 def test_a_goods_client_declares_no_advance(db):
     """Notification 66/2017-Central Tax removed the charge on an advance for
-    GOODS — the liability arises at the invoice (§12(2) proviso). Most clients
+    GOODS — the liability arises at the invoice (§12(2)(a)). Most clients
     are this one, which is why the flag defaults off."""
     _advances_on(db, False)
     _receipt(db, "RCT-1", "2025-06-10", 1_18_000)

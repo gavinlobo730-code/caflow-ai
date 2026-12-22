@@ -241,14 +241,14 @@ Three more points are contradicted only by rulings read on 15-12-2026 on indiank
 | 135 | l.275 | A holiday 7th: General Clauses Act s.10 relief | NOT HELD | none |
 | 136 | l.292; design-record/tax-tds.md:283 | A minor-head-400 (demand) challan settling deducted tax; counted as a deposit today | NOT HELD | none (ITNS 281 / OLTAS definitions) |
 | 137 | l.348 | Well-formed PANs that can never be a real payee's (POST-A-078) | NOT HELD | none |
-| 138 | l.409 | GSTR-3B Table 4 locked on the portal? | NOT HELD | the only stored text (circular 170, l.111-114) says Table 4 is "editable"; advisories 535 to 673 not all read |
+| 138 | l.409 | GSTR-3B Table 4 locked on the portal? | SETTLED 19-12-2026 (POST-A-729: advisories 535 to 694 read, none locks it; Table 4 stays editable). Before: NOT HELD | the only stored text (circular 170, l.111-114) says Table 4 is "editable"; advisories 535 to 673 not all read |
 | 139 | l.431, 441; point 7; design-record/fixed-assets-and-inventory.md:80-90 | s.18(6): Rule 40(2) or Rule 44(6); which head; both reported (35% against 36.67% at 38 months) | OPEN; record `[S]` | both texts confirmed (`cgst-rules ... part-1`), their conflict open; point 7 settles nothing |
 | 140 | l.463; point 8 | Rule 37 interest start: availment or day 181 | OPEN | point 8 settles nothing |
 | 141 | l.530; point 9; design-record/tax-gst.md:540 | Rule 43 one-sixtieth "tax period" for a QRMP filer | OPEN | point 9 settles nothing |
 | 142 | l.562; point 10; design-record/tax-gst.md:724-730 | Rule 37A s.50 interest start when the reversal is late | OPEN | point 10 partly favours 1 December |
 | 143 | l.592 | The Board's notification naming EVC as a verification mode, and for whom | NOT HELD | none |
 | 144 | l.618; point 11; design-record/banking-and-multicurrency.md:183-189 | A company credit card under Short-term borrowings | OPEN (accounting judgement); record `[S]` | Schedule III stored (`companies-act-2013-schedule-iii.txt`); the text allows either caption |
-| 145 | l.631; design-record/ledger-and-money.md:113 | A post-dated cheque is stale after three calendar months | NOT HELD; record `[S]` | none (RBI cheque-validity circular not reached) |
+| 145 | l.631; design-record/ledger-and-money.md:113 | A post-dated cheque is stale after three calendar months | SETTLED 19-12-2026 (POST-A-729: RBI/2011-12/251 stored). Before: NOT HELD; record `[S]` | none (RBI cheque-validity circular not reached) |
 | 146 | l.669 | Everything resting on the DPDP Rules 2025 | NOT HELD | none (rows 82-96) |
 | 147 | l.701 | s.36 retention anchor for a client exempt from GSTR-9 (Notif 15/2025) | OPEN edge | texts stored; the edge is a reading |
 | 148 | l.708 | PMLA s.12 record retention | NOT HELD | none |

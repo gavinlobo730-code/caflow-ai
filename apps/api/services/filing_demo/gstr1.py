@@ -141,7 +141,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
-             "note": "OTP to the authorised signatory's registered mobile and email"},
+             "note": "OTP to the authorised signatory's registered mobile and email. The portal also takes a code from Aadhaar or "
+                     "from a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
             # GSTN's GSTR-1 manual (part J 2.1): PROCEED, select the certificate, SIGN. The "Class 3 via emSigner" and the "companies
             # and LLPs are generally expected to use DSC" sentences rested on no source read; Notification 32/2021-Central Tax omitted
             # every proviso to Rule 26 from 01-11-2021, the company-DSC one included (POST-A-733 (2), POST-A-728 (4)).

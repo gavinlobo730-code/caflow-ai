@@ -909,7 +909,7 @@ class ReceiptIn(BaseModel):
     #
     # CGST Act s.13(2) makes an advance for SERVICES taxable when it is
     # received; Notification 66/2017-Central Tax removed the charge for GOODS,
-    # where the liability arises at the invoice instead (s.12(2) proviso). So
+    # where the liability arises at the invoice instead (s.12(2)(a), for a person not under composition). So
     # these matter only for a client marked gst_advance_tax_applicable, and are
     # optional for everyone else.
     #

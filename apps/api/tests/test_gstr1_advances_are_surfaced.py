@@ -23,7 +23,7 @@ WHAT `advances_report` IS, AND IS NOT
     Whether an advance bears tax at all is a fact about the client's business:
     CGST Act §13(2) makes an advance for SERVICES taxable when received, and
     Notification 66/2017-Central Tax removed the charge for GOODS, where the
-    liability arises at the invoice instead (§12(2) proviso). Two clients with
+    liability arises at the invoice instead (§12(2)(a)). Two clients with
     identical receipts can owe different tax.
 """
 import pytest

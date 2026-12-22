@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import re
 from pathlib import Path
 from datetime import date
 
@@ -243,7 +244,6 @@ def test_the_windows_and_due_dates_are_pinned(db):
         ("2026-10-01", "2027-03-31", "2027-04-25")]
     assert [(x.start, x.end, x.due_date) for x in w[itc.ANNUAL]] == [
         ("2026-04-01", "2027-03-31", "2027-04-25")]
-    assert itc.VERIFIED is False
 
 
 def test_the_window_counts_say_where_there_is_something_to_open(db):
@@ -405,7 +405,7 @@ def test_the_named_refusals_travel_on_every_answer(db):
     out = _statement(db)
     assert out["table_5b"]["derived"] is False and out["table_5c"]["derived"] is False
     assert out["nothing_is_filed"] is True and out["ca_review_required"] is True
-    assert out["verified"] is False
+    assert out["verified"] is True
 
 
 def test_a_missing_particular_is_named_not_printed_as_a_blank(db):
@@ -747,7 +747,46 @@ def test_the_windows_are_laid_out_whatever_is_chosen(db):
         assert [r["cadence"] for r in readings if r["chosen"]] == chosen
 
 
-def test_the_form_is_graded_unverified_and_says_so_on_every_answer(db):
-    assert itc.VERIFIED is False
+_TOOL = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-offline-utilities"
+         / "itc-04-offline-utility-v2.15-states-tables-and-instructions.txt")
+
+
+def test_the_form_is_read_and_the_answer_says_how_its_parts_are_lettered(db):
+    """POST-A-765. The names are the tool's own, read from the stored extract, and the printed form's lettering differs."""
     out = _statement(db)
-    assert out["period"]["verified"] is False and out["verified"] is False
+    assert out["period"]["verified"] is True and out["verified"] is True
+    tool = _TOOL.read_text()
+    assert "5(B) Details of inputs / capital goods received back from job worker other than the job worker" in tool
+    assert "received back from a job worker other than the one they" in itc.TABLE_5B_NOT_DERIVED
+    form = " ".join((_TOOL.parents[1] / "gst-notifications" / "FORM-GST-ITC-04-cbic-forms-page-copy.txt").read_text().split())
+    assert "(A) Details of inputs / capital goods received back from job worker other than the job worker" in form
+    assert "Table (A), Table (B) and Table (C)" in form
+    assert "without a letter" in itc.FORM_NUMBERING and "5B and 5C" in itc.FORM_NUMBERING
+
+
+def test_the_state_codes_are_the_ones_gstns_tool_offers():
+    listed = _TOOL.read_text().split("## State list", 1)[1].split("\n## ", 1)[0]
+    codes = set(re.findall(r"^(\d\d)-", listed, re.M))
+    assert codes == set(itc.FORM_STATE_CODES)
+    assert {"25", "97"} <= codes and not {"28", "96"} & codes
+
+
+@pytest.mark.parametrize("code,says", [("96", "outside India"), ("28", "Record 37"), ("99", "(99)")])
+def test_a_state_the_tool_does_not_offer_is_named_on_both_tables_and_the_row_stays(db, code, says):
+    """POST-A-432: the CA is told before keying, nothing is dropped and nothing is decided for them."""
+    c = _challan(db, "JW/060", "2026-05-10", gstin=None, place_of_supply=code)
+    ln = _line(db, c)
+    _came_back(db, c, ln, "10", "2026-06-10")
+    out = _statement(db, window="2026-27:Q1")
+    for table in ("table_4", "table_5a"):
+        assert len(out[table]["rows"]) == 1
+        (gap,) = [g for g in out[table]["gaps"] if g["kind"] == "job_worker_state_not_on_the_form"]
+        assert gap["challan_no"] == "JW/060" and says in gap["reason"]
+
+
+@pytest.mark.parametrize("code,gstin", [("97", None), ("25", None), ("37", None), ("96", "27AAPFU0939F1ZV")])
+def test_a_state_the_tool_offers_or_a_job_worker_with_a_gstin_is_not_named(db, code, gstin):
+    c = _challan(db, "JW/061", "2026-05-10", gstin=gstin, place_of_supply=code)
+    _line(db, c)
+    kinds = {g["kind"] for g in _statement(db, window="2026-27:Q1")["table_4"]["gaps"]}
+    assert "job_worker_state_not_on_the_form" not in kinds

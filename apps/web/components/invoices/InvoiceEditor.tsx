@@ -55,6 +55,7 @@ import {
 import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
 import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
+import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
 import { HELD_SENTENCE, holdsTheIssue, type ReadinessState } from "@/lib/invoices/issueReadiness";
@@ -1760,6 +1761,7 @@ export function InvoiceEditor({
             </button>
           )}
           {fieldErr(validation.errors.lines)}
+          {!isLocked && <CessInForceNotice on={invoiceDate} lines={lines} side="sale" />}
           {priceNotice && !isLocked && (
             <p className="mt-2 text-xs text-ps-label" role="status">{priceNotice}</p>
           )}

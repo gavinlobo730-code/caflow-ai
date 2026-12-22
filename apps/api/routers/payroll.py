@@ -1525,7 +1525,7 @@ def _pension_age_gaps(emps: list, month: str) -> list[str]:
 
 
 def _compute_esi(gross_paise: int, fy: Optional[str] = None,
-                 covered_at_period_start: bool = False) -> dict:
+                 covered_at_period_start: bool = False, *, coverage_wages_paise: Optional[int] = None) -> dict:
     """
     ESI on the month's ESI wages: s.2(88) of the Code on Social Security for a
     month from 21-11-2025 and ESI Act s.2(22) before it (`_esi_wage_base`).
@@ -1555,6 +1555,10 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     taught the rule behaves as before rather than silently over-deducting
     someone who was never covered.
 
+    `coverage_wages_paise` is the wage the ceiling is tested on where it is not the wage charged: a one-off bonus or
+    commission that is not itself wages can lift one month's wage past the ceiling through the one-half test, and
+    `_esi_one_off_gap` says why that alone does not end cover. None tests the wage charged.
+
     BOTH SHARES ROUND UP TO THE NEXT WHOLE RUPEE — NOT TO THE PAISE
 
     ESIC's own manual for filing the monthly contribution says of the figure the
@@ -1580,7 +1584,8 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     rupee figure here.
     """
     r = payroll_rates_for(fy).esi
-    if gross_paise > r.wage_ceiling_paise and not covered_at_period_start:
+    tested = gross_paise if coverage_wages_paise is None else coverage_wages_paise
+    if tested > r.wage_ceiling_paise and not covered_at_period_start:
         return {"employee": 0, "employer": 0}
     return {"employee": _esi_share_paise(gross_paise, r.employee_rate_bps),
             "employer": _esi_share_paise(gross_paise, r.employer_rate_bps)}
@@ -1613,6 +1618,31 @@ def _esi_wage_base(wb, recurring_paise: int, fy: Optional[str], month: Optional[
     if wage_base.rule_in_force(fy, month):
         return int(wb.wages_paise)
     return int(recurring_paise)
+
+
+def _esi_one_off_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[str]) -> list[str]:
+    """The run's gap where a one-off payment, and nothing else, lifts the month's ESI wage past the ceiling (POST-A-524).
+
+    A bonus or commission left out of wages still counts toward s.2(88)'s one-half, so in the month it is paid part of it is
+    deemed wages. The Code's s.2(26) makes an employee one "drawing wages less than or equal to the wage ceiling" and the
+    Ministry's answer is Rs 21,000 "per month wages" (FAQs of 25-10-2026, question 97); neither says whether one month's
+    deemed wage ends cover, and no text held restates ESI Rule 50 for the Code. So the person is KEPT COVERED, because the
+    other mistake leaves them uninsured and the employer owing both shares with interest, and the CA is told it is a reading.
+    Nothing is said of somebody who contributed earlier in the period: they stay covered either way.
+
+    Read off the SLIP, so the draft and the release ask one question: `_compute_esi` charges nothing past the ceiling to a
+    person with no earlier contribution unless this rule kept them in, so a contribution there can have no other cause.
+    """
+    if covered_earlier or not slip.get("pf_wages_rule_applied") or not int(slip.get("esi_employee_paise") or 0):
+        return []
+    charged = int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_esi_wages_paise") or 0)
+    ceiling = payroll_rates_for(fy).esi.wage_ceiling_paise
+    if charged <= ceiling:
+        return []
+    return [f"{emp.get('name') or 'An employee'}: a one-off payment this month counts toward the one-half test and lifts the ESI wage to "
+            f"{rupee_text(charged)}, above the {rupee_whole_text(ceiling)} limit. Their pay without it is within the limit, so they are kept "
+            "in ESI and both shares are charged on the higher wage. The Code on Social Security does not say whether one such month ends "
+            "cover, so check it before releasing."]
 
 
 def _percent_of(base_paise: int, percent) -> int:
@@ -1659,7 +1689,7 @@ def _with_full_month_gross(emp: dict) -> dict:
 def _pf_wage_base(*, basic_paise: int, da_paise: int, hra_paise: int,
                   lta_paise: int, medical_paise: int,
                   special_allowance_paise: int, other_allowances_paise: int,
-                  fy: Optional[str], month: Optional[int]):
+                  fy: Optional[str], month: Optional[int], one_time_excluded_paise: int = 0):
     """The PF wage base for one employee-month, and its §2(88) working.
 
     Until 21-11-2025: EPF Act §6, PF wages = Basic + DA (task #229 — basic alone
@@ -1686,7 +1716,8 @@ def _pf_wage_base(*, basic_paise: int, da_paise: int, hra_paise: int,
     return wage_base.compute(
         wage_components_paise=(basic_paise + da_paise + medical_paise
                                + special_allowance_paise + other_allowances_paise),
-        excluded_components_paise=hra_paise + lta_paise,
+        # A commission or a statutory bonus left out of wages counts toward the one-half too (POST-A-524).
+        excluded_components_paise=hra_paise + lta_paise + one_time_excluded_paise,
         # EPF Act §6 for any month before the Codes commenced: basic wages,
         # dearness allowance and retaining allowance, and nothing else. The
         # §2(88) aggregate above is the right base only from 21-11-2025 — passing
@@ -1778,20 +1809,13 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # THE PF WAGE BASE, WHICH CHANGED ON 21-11-2025 — see _pf_wage_base, which
     # holds the rule and which /statutory-position calls too, so there is one
     # classification rather than the two that had drifted apart.
-    _wb = _pf_wage_base(
-        basic_paise=basic, da_paise=da, hra_paise=hra, lta_paise=lta,
-        medical_paise=medical, special_allowance_paise=special,
-        other_allowances_paise=other,
-        fy=fy, month=pt_month,
-    )
-    # One-time earnings are deliberately outside the §2(88) test — a bonus is an
-    # exclusion at (a) and a commission at (i), and putting them in the
-    # DENOMINATOR would raise the half and shrink the add-back. Arrears of basic
-    # and DA still reach the base here exactly as they always did, which under
-    # EPF Act §2(b) is in practice all `ot.pf_wages_paise` ever holds: the
-    # section excludes "any bonus, commission or any other similar allowance"
-    # from basic wages, so an incentive or a festival bonus does not belong here
-    # however large it is.
+    components = dict(basic_paise=basic, da_paise=da, hra_paise=hra, lta_paise=lta, medical_paise=medical,
+                      special_allowance_paise=special, other_allowances_paise=other, fy=fy, month=pt_month)
+    _wb = _pf_wage_base(**components, one_time_excluded_paise=ot.pf_excluded_paise)
+    # One-time earnings that ARE wages stay outside the §2(88) test and are added after it: putting them in the total
+    # would raise the half and shrink the add-back. Before the Code that was in practice arrears of basic and DA alone,
+    # EPF Act §2(b) excluding "any bonus, commission or any other similar allowance". One-time earnings the clause
+    # EXCLUDES are inside the test (POST-A-524): see wage_base, "ONE-TIME PAYMENTS THE CLAUSE EXCLUDES".
     pf_wages = _wb.wages_paise + ot.pf_wages_paise
     pf, pf_elected = _pf_for_slip(emp, pf_wages, fy, pt_month)
     # THE ESI WAGE CHANGED ON 21-11-2025 TOO (POST-A-751). For a month the Code
@@ -1803,8 +1827,15 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # earnings paid at intervals not exceeding two months. Either way this is
     # the figure the coverage ceiling is tested against, and the one-time
     # earnings counted are the ones the row marks as ESI wages.
-    esi_wages = _esi_wage_base(_wb, recurring, fy, pt_month) + ot.esi_wages_paise
-    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start)
+    # The same figure unless a row was marked wages for one of the two and not the other.
+    _esi_wb = _wb if ot.esi_excluded_paise == ot.pf_excluded_paise else _pf_wage_base(
+        **components, one_time_excluded_paise=ot.esi_excluded_paise)
+    esi_wages = _esi_wage_base(_esi_wb, recurring, fy, pt_month) + ot.esi_wages_paise
+    # Cover is tested on the month's wage WITHOUT what a one-off exclusion adds to it, and charged on the wage with it: see
+    # `_esi_one_off_gap`, which names each person this decides.
+    _coverage_wb = _pf_wage_base(**components) if ot.esi_excluded_paise else _esi_wb
+    coverage_wages = _esi_wage_base(_coverage_wb, recurring, fy, pt_month) + ot.esi_wages_paise
+    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start, coverage_wages_paise=coverage_wages)
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
     esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
@@ -2986,6 +3017,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
         statutory_gaps.extend(_opening_position_gap(emp, month, fy, tds_ytd))
+        statutory_gaps.extend(_esi_one_off_gap(emp, slip, emp["id"] in esi_covered_earlier, fy))
         attendance_gaps.extend(_attendance_gap(emp, attendance is not None))
         slip["run_id"]      = run_id
         slip["employee_id"] = emp["id"]
@@ -3803,13 +3835,16 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # attendance row added afterwards did not go into the figures being
     # released. NULL predates migration 324 and is genuinely unknown, so it is
     # reported rather than assumed in either direction.
-    slips = (db.table("payroll_slips").select("employee_id, attendance_entered")
+    slips = (db.table("payroll_slips").select("employee_id, attendance_entered, esi_employee_paise, pf_wages_paise, "
+                                              "pf_wages_rule_applied, one_time_esi_wages_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
+    contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
         emp = by_id.get(str(slip.get("employee_id")))
         who = (emp or {}).get("name") or slip.get("employee_id") or "employee"
+        gaps.extend(_esi_one_off_gap(emp or {"name": who}, slip, str(slip.get("employee_id")) in contributed_earlier, current_fy(on)))
         if entered is False:
             gaps.extend(_attendance_gap(emp or {"name": who}, False))
         elif entered is None:
@@ -8920,6 +8955,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn"):
             completed_years_of_service=grat.completed_years,
             leave_days_encashed=body.leave_days_encashed,
             on_retirement=body.on_retirement,
+            retired_on=leaving,
             is_government_employee=body.is_government_employee,
             exemption_already_used_paise=body.leave_exemption_already_used_paise,
         )
@@ -9424,12 +9460,14 @@ class PerquisiteValuationIn(BaseModel):
     car_wholly_official: bool = False
     car_wholly_personal: bool = False
     car_amount_recovered_paise: int = 0
+    # Rule 15(3) puts an electric car with the smaller engines, from FY 2026-27.
+    car_is_electric: bool = False
 
     # Rule 3(7)(i) — concessional loan
     loan: bool = False
     loan_maximum_outstanding_paise: int = 0
-    # Published by SBI on the first day of the previous year. Not derivable —
-    # absent it the loan is refused rather than valued at a guess.
+    # SBI's rate on the first day of the year for a loan for the same purpose. Absent, the loan is not valued and the answer
+    # lists what SBI published for that day (domain/payroll/sbi_loan_rates).
     sbi_rate_bps: Optional[int] = None
     loan_interest_charged_paise: int = 0
     loan_months: int = 12
@@ -9439,6 +9477,8 @@ class PerquisiteValuationIn(BaseModel):
     meals_provided: int = 0
     cost_per_meal_paise: int = 0
     gifts_total_paise: int = 0
+    # The rule makes the whole of the year's gifts the value once they reach its limit. True charges only what is over it.
+    gifts_only_the_excess: bool = False
 
 
 @router.post("/employees/{employee_id}/perquisites/value")
@@ -9447,7 +9487,7 @@ def value_perquisites(
     body: PerquisiteValuationIn,
     current_user: dict = Depends(rbac("payroll", "read"))
 ):
-    """Value an employee's §17(2) perquisites under Rule 3. Computes only.
+    """Value an employee's perquisites under Rule 3 of the 1962 Rules, or Rule 15 of the 2026 Rules from FY 2026-27. Computes only.
 
     Separate from recording them, because the two are different decisions: what
     Rule 3 says a benefit is worth, and whether the firm accepts that valuation
@@ -9479,6 +9519,7 @@ def value_perquisites(
 
     if body.motor_car:
         item, gaps = perq_domain.value_motor_car(
+            fy=body.fy, is_electric=body.car_is_electric,
             months=body.car_months, engine_litres=body.engine_litres,
             employer_bears_running_costs=body.employer_bears_running_costs,
             with_driver=body.with_driver,
@@ -9492,6 +9533,7 @@ def value_perquisites(
 
     if body.loan:
         item, gaps = perq_domain.value_concessional_loan(
+            fy=body.fy,
             maximum_monthly_outstanding_paise=body.loan_maximum_outstanding_paise,
             sbi_rate_bps_on_first_day=body.sbi_rate_bps,
             interest_actually_charged_paise=body.loan_interest_charged_paise,
@@ -9504,11 +9546,13 @@ def value_perquisites(
 
     if body.meals_provided:
         result.items.append(perq_domain.value_meals(
+            fy=body.fy,
             meals_provided=body.meals_provided,
             cost_per_meal_paise=body.cost_per_meal_paise))
 
     if body.gifts_total_paise:
         result.items.append(perq_domain.value_gifts(
+            fy=body.fy, only_the_excess=body.gifts_only_the_excess,
             total_gifts_paise=body.gifts_total_paise))
 
     return api_response(True, {
@@ -9751,8 +9795,8 @@ def add_employee_loan(
     first, and a recovery that pushed net pay below zero would be an overdrawn
     payslip rather than a debt collected.
 
-    An interest-free or concessional loan is also a PERQUISITE under Rule
-    3(7)(i), valued at the SBI rate less what was charged. Recording the
+    An interest-free or concessional loan is also a PERQUISITE (Rule 3(7)(i) of the 1962 Rules, Rule 15(5) Table IV of the 2026
+    Rules), valued at the SBI rate less what was charged. Recording the
     recovery does not value it — that is /perquisites/value — and the response
     says so when the rate is nil, because an employer who lends interest-free
     and records only the recovery has an unvalued perquisite in the employee's
@@ -9771,13 +9815,8 @@ def add_employee_loan(
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
     notices = []
     if body.interest_rate_bps == 0:
-        notices.append(
-            "This loan is interest-free, which makes it a perquisite under Rule "
-            "3(7)(i) — valued at the State Bank of India's rate for the same kind "
-            "of loan as on the first day of the previous year, less any interest "
-            "charged. Nothing is chargeable where the aggregate does not exceed "
-            "₹20,000. Value it before Q4 so it reaches the employee's Form 16."
-        )
+        # The Rules of the year it is valued in: this one, or the year it starts in where that is later.
+        notices.append(perq_domain.loan_notice(ist_fy_label(max(str(body.started_on or ""), ist_today().isoformat()))))
     if not db:
         return api_response(True, {"employee_id": employee_id, "notices": notices})
     _employee_of_client(db, current_user, employee_id, body.client_id)

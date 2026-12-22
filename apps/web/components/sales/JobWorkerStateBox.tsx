@@ -15,7 +15,7 @@
  * IT IS OFFERED WHILE NO GSTIN IS HELD, EMPTY OR HOLDING THE STATE ALREADY RECORDED (`jobWorkerHasNoGstin`, defined in `lib/sales/challanOffers.ts` and pinned to the statement's own test by
  * `shared/challan-offer-vectors.json`), so a wrong pick can be changed and not only a missing one filled in. It lists the current States and Union Territories (`INDIAN_STATES`) and not the
  * place-of-supply list, which adds "Other Country" and "Other Territory". A place of supply already recorded that is NOT on this list (the inter-State form offers the longer one) is SHOWN, in words,
- * and never as an empty picker; whether the form accepts such a value for a job worker is a statutory question that is on the owner's list and is not decided here.
+ * and never as an empty picker; the statement names a value GSTN's own ITC-04 tool does not offer (`itc_04._state_the_form_does_not_offer`, POST-A-432), and this box decides nothing about it.
  *
  * THIS SCREEN DECIDES NOTHING: the server judges the code and says a refusal in a sentence, which is shown here. The words follow the challan's status, because a draft is not on the statement yet.
  */

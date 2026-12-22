@@ -1,5 +1,22 @@
 """
-Perquisites — IT Act §17(2), valued under Rule 3 of the Income-tax Rules 1962.
+Perquisites — valued under Rule 3 of the Income-tax Rules 1962 (IT Act 1961 §17(2)) up to FY 2025-26, and under Rule 15 of the
+Income-tax Rules 2026 (IT Act 2025 s.17(1)) from FY 2026-27.
+
+THE TWO RULES ARE THE SAME RULE WITH DIFFERENT FIGURES, AND THE FIGURES MOVED A LONG WAY (POST-A-761, read 22-12-2026 in both stored
+texts). `figures_for(fy)` is the one place that knows which year takes which:
+
+                                                    1962 Rules (to 2025-26)     2026 Rules (from 2026-27)
+        car up to 1.6 litres, employer runs it          1,800 a month               5,000 (an electric car too)
+        car over 1.6 litres, employer runs it           2,400                       7,000
+        car up to 1.6 litres, employee runs it            600                       2,000 (an electric car too)
+        car over 1.6 litres, employee runs it             900                       3,000
+        a chauffeur                                      +900                      +3,000
+        loans not exceeding, in aggregate              20,000                    2,00,000
+        food, a meal                                       50                         200
+        gifts below, in aggregate for the year          5,000                      15,000
+
+    The accommodation percentages did not move. Until this was read every year took the 1962 column, so a car or a chauffeur was
+    under-valued by more than half from April 2026 and a small loan or a gift was charged that the 2026 Rules leave out.
 
 WHY THIS IS THE LAST ANNEXURE II GAP
 
@@ -10,7 +27,7 @@ the employer's to value: the employer provides the car, the flat, the
 interest-free loan, and Rule 3 tells the employer what each is worth. No
 employee declaration can supply it.
 
-WHAT IS MODELLED, AND WHAT EACH RULE ACTUALLY SAYS
+WHAT IS MODELLED, AND WHAT EACH RULE ACTUALLY SAYS (the rule numbers below are the 1962 Rules')
 
   Rule 3(1) — ACCOMMODATION. Substantially rewritten by Notification 65/2023 of
     18-08-2023, with effect from 01-09-2023. For accommodation OWNED by a
@@ -51,14 +68,15 @@ WHAT IS MODELLED, AND WHAT EACH RULE ACTUALLY SAYS
     monthly balance. Nothing is chargeable where the aggregate of such loans
     does not exceed ₹20,000, or for medical treatment of a specified disease.
 
-    The SBI rate is published annually and is not derivable — it is an input,
-    and where it is absent this module refuses the valuation rather than
-    inventing a rate.
+    SBI publishes that rate for 1 April of each year by kind of loan (`sbi_loan_rates`, which also says why the MCLR is not
+    it). It is an input: most kinds have a range that depends on the borrower, so where it is absent this module refuses the
+    valuation and lists SBI's figures for the year rather than choosing one.
 
   Rule 3(7)(iii) — FREE OR CONCESSIONAL FOOD: exempt to ₹50 per meal.
-  Rule 3(7)(iv) — GIFTS: exempt to ₹5,000 in aggregate for the year. Note it is
-    the aggregate that is exempt, so a ₹6,000 gift is taxable as to ₹1,000, not
-    as to ₹6,000.
+  Rule 3(7)(iv) — GIFTS. The value is "the sum equal to the amount of such gift", and it is nil where the year's gifts are
+    BELOW ₹5,000 in aggregate. The words give a threshold and not a deduction: once the year reaches the limit the whole
+    amount is the value. This module said the opposite until POST-A-761 (₹6,000 taxed as to ₹1,000) with no text behind it.
+    Charging only the excess is nevertheless common, so the CA may choose it, and the answer always states the other figure.
 
 WHAT "SALARY" MEANS HERE
 
@@ -101,18 +119,51 @@ ACCOMMODATION_TRANSITION_FY: str = "2023-24"
 # Rule 3(1) — employer-leased accommodation: lower of actual rent and this.
 LEASED_ACCOMMODATION_CAP_BPS: int = 1000     # 10% of salary
 
-# ── Rule 3(2) — the motor car table, per MONTH ──────────────────────────────
-CAR_SMALL_EMPLOYER_BEARS_PAISE: int = 1_800 * 100
-CAR_LARGE_EMPLOYER_BEARS_PAISE: int = 2_400 * 100
-CAR_SMALL_EMPLOYEE_BEARS_PAISE: int = 600 * 100
-CAR_LARGE_EMPLOYEE_BEARS_PAISE: int = 900 * 100
-CAR_DRIVER_PAISE: int = 900 * 100
 CAR_ENGINE_LITRES_THRESHOLD: float = 1.6
 
-# ── Rule 3(7) — the small exemptions ────────────────────────────────────────
-LOAN_DE_MINIMIS_PAISE: int = 20_000 * 100     # 3(7)(i)
-MEAL_EXEMPT_PER_MEAL_PAISE: int = 50 * 100    # 3(7)(iii)
-GIFT_EXEMPT_PER_YEAR_PAISE: int = 5_000 * 100  # 3(7)(iv)
+
+@dataclass(frozen=True)
+class RuleFigures:
+    """The rupee figures and the rule references of one set of Rules. Amounts in paise; the car table is per calendar month."""
+    car_small_employer_bears: int
+    car_large_employer_bears: int
+    car_small_employee_bears: int
+    car_large_employee_bears: int
+    car_driver: int
+    electric_car_is_small: bool      # the 2026 table's first column reads "or the motor car is an electric vehicle"
+    loan_limit: int                  # nil where the aggregate does not EXCEED this
+    meal_limit: int
+    gift_limit: int                  # nil where the aggregate is BELOW this
+    accommodation_rule: str
+    car_rule: str
+    car_private_rule: str
+    loan_rule: str
+    meal_rule: str
+    gift_rule: str
+    disease_rule: str
+
+
+# Income-tax Rules 1962, rule 3 (docs/compliance/sources/income-tax/income-tax-rules-1962-part-1.txt).
+FIGURES_1962 = RuleFigures(
+    car_small_employer_bears=1_800_00, car_large_employer_bears=2_400_00,
+    car_small_employee_bears=600_00, car_large_employee_bears=900_00, car_driver=900_00, electric_car_is_small=False,
+    loan_limit=20_000_00, meal_limit=50_00, gift_limit=5_000_00,
+    accommodation_rule="Rule 3(1)", car_rule="Rule 3(2)", car_private_rule="Rule 3(2) Sl. No. 1(b)",
+    loan_rule="Rule 3(7)(i)", meal_rule="Rule 3(7)(iii)", gift_rule="Rule 3(7)(iv)", disease_rule="rule 3A")
+# Income-tax Rules 2026, rule 15 (income-tax-rules-2026-pages-001-100.txt): Table II for the car, Table IV for the rest.
+FIGURES_2026 = RuleFigures(
+    car_small_employer_bears=5_000_00, car_large_employer_bears=7_000_00,
+    car_small_employee_bears=2_000_00, car_large_employee_bears=3_000_00, car_driver=3_000_00, electric_car_is_small=True,
+    loan_limit=2_00_000_00, meal_limit=200_00, gift_limit=15_000_00,
+    accommodation_rule="Rule 15(2)", car_rule="Rule 15(3)", car_private_rule="Rule 15(3) Table II Sl. No. 1(b)",
+    loan_rule="Rule 15(5) Table IV Sl. No. 1", meal_rule="Rule 15(5) Table IV Sl. No. 3",
+    gift_rule="Rule 15(5) Table IV Sl. No. 4", disease_rule="rule 18")
+
+
+def figures_for(fy: str) -> RuleFigures:
+    """The Rules a financial year's perquisites are valued under: the Act of the year decides (IT Act 2025 from 1 April 2026)."""
+    from domain.tds import vocabulary
+    return FIGURES_1962 if vocabulary.act_for_fy(fy) == "1961" else FIGURES_2026
 
 
 @dataclass
@@ -138,8 +189,8 @@ def accommodation_rate_bps(fy: str, population_lakh: int) -> tuple[int, str]:
     table = (ACCOMMODATION_RATES_FROM_2023_24
              if fy >= ACCOMMODATION_NEW_RATES_FROM_FY
              else ACCOMMODATION_RATES_BEFORE_2023_24)
-    which = ("Notification 65/2023 rates" if table is ACCOMMODATION_RATES_FROM_2023_24
-             else "the pre-2023 rates")
+    which = ("the pre-2023 rates, population at the 2001 census" if table is ACCOMMODATION_RATES_BEFORE_2023_24
+             else "the rates in force, population at the 2011 census")
     for threshold, bps in table:
         if population_lakh > threshold:
             return bps, which
@@ -158,6 +209,7 @@ def value_accommodation(
 ) -> tuple[Perquisite, list[str]]:
     """Rule 3(1) — rent-free or concessional accommodation, non-government."""
     gaps: list[str] = []
+    rule = figures_for(fy).accommodation_rule
     months = max(0, min(12, int(months)))
     salary = max(0, salary_for_rule_3_paise) * months // 12
 
@@ -173,8 +225,7 @@ def value_accommodation(
     if employer_owns:
         bps, which = accommodation_rate_bps(fy, population_lakh)
         gross = salary * bps // 10000
-        note = (f"{bps / 100:g}% of salary — {which}, population "
-                f"{population_lakh} lakh (2011 census).")
+        note = f"{bps / 100:g}% of salary for a city of {population_lakh} lakh ({which})."
     else:
         # Lower of the actual rent and 10% of salary.
         cap = salary * LEASED_ACCOMMODATION_CAP_BPS // 10000
@@ -183,13 +234,19 @@ def value_accommodation(
         note = ("Taken on lease: the lower of the rent paid "
                 f"({rupee_text(rent)}) and 10% of salary ({rupee_text(cap)}).")
 
+    if fy >= ACCOMMODATION_NEW_RATES_FROM_FY:
+        # The third proviso to rule 3(1) and rule 15(2)(d). Said and not worked out: the first year's own value is not held here.
+        note += (" Where the same accommodation was also provided in an earlier year, the rule caps this at the first year's value "
+                 "raised by the Cost Inflation Index; that cap is not worked out here.")
+
     value = max(0, gross - max(0, rent_recovered_from_employee_paise))
     return Perquisite(label="Accommodation", value_paise=value,
-                      rule="Rule 3(1)", note=note), gaps
+                      rule=rule, note=note), gaps
 
 
 def value_motor_car(
     *,
+    fy: str,
     months: int = 12,
     engine_litres: float = 1.4,
     employer_bears_running_costs: bool = True,
@@ -197,14 +254,16 @@ def value_motor_car(
     wholly_official: bool = False,
     wholly_personal: bool = False,
     amount_recovered_paise: int = 0,
+    is_electric: bool = False,
 ) -> tuple[Perquisite | None, list[str]]:
-    """Rule 3(2) — a car provided by the employer."""
+    """Rule 3(2), or rule 15(3) from FY 2026-27: a car provided by the employer."""
     gaps: list[str] = []
+    figures = figures_for(fy)
     months = max(0, min(12, int(months)))
 
     if wholly_official:
         return Perquisite(
-            label="Motor car", value_paise=0, rule="Rule 3(2)",
+            label="Motor car", value_paise=0, rule=figures.car_rule,
             note="Wholly for official use — nil, provided the employer keeps the "
                  "records the rule requires: details of journeys, and a "
                  "certificate that the expenditure was wholly official."), gaps
@@ -215,59 +274,63 @@ def value_motor_car(
             "running and maintenance expenditure, plus 10% a year of the car's "
             "cost (or the hire charges), plus the driver's salary, less anything "
             "recovered. None of those figures is in payroll, so this cannot be "
-            "valued here — Rule 3(2) Sl. No. 1(b)."
+            f"valued here — {figures.car_private_rule}."
         )
         return None, gaps
 
-    large = engine_litres > CAR_ENGINE_LITRES_THRESHOLD
+    counts_as_small = is_electric and figures.electric_car_is_small
+    large = engine_litres > CAR_ENGINE_LITRES_THRESHOLD and not counts_as_small
     if employer_bears_running_costs:
-        monthly = CAR_LARGE_EMPLOYER_BEARS_PAISE if large else CAR_SMALL_EMPLOYER_BEARS_PAISE
+        monthly = figures.car_large_employer_bears if large else figures.car_small_employer_bears
         who = "employer bears the running costs"
     else:
-        monthly = CAR_LARGE_EMPLOYEE_BEARS_PAISE if large else CAR_SMALL_EMPLOYEE_BEARS_PAISE
+        monthly = figures.car_large_employee_bears if large else figures.car_small_employee_bears
         who = "employee bears the running costs"
     if with_driver:
-        monthly += CAR_DRIVER_PAISE
+        monthly += figures.car_driver
 
+    engine = "electric" if counts_as_small else f"engine {'over' if large else 'up to'} 1.6 litre"
+    if is_electric and not figures.electric_car_is_small:
+        gaps.append("Rule 3(2) sets the car's monthly value by engine size and says nothing about an electric car, so the size "
+                    "entered was used. Rule 15(3), from FY 2026-27, puts an electric car with the smaller engines.")
     value = max(0, monthly * months - max(0, amount_recovered_paise))
     return Perquisite(
-        label="Motor car", value_paise=value, rule="Rule 3(2)",
-        note=(f"Part official, part personal; {who}; engine "
-              f"{'over' if large else 'up to'} 1.6 litre"
+        label="Motor car", value_paise=value, rule=figures.car_rule,
+        note=(f"Part official, part personal; {who}; {engine}"
               f"{'; with driver' if with_driver else ''}. "
               f"{rupee_whole_text(monthly)} a month for {months} months.")), gaps
 
 
 def value_concessional_loan(
     *,
+    fy: str,
     maximum_monthly_outstanding_paise: int,
     sbi_rate_bps_on_first_day: int | None,
     interest_actually_charged_paise: int = 0,
     months: int = 12,
     for_specified_disease: bool = False,
 ) -> tuple[Perquisite | None, list[str]]:
-    """Rule 3(7)(i) — an interest-free or concessional loan."""
+    """Rule 3(7)(i), or rule 15(5) Table IV Sl. No. 1 from FY 2026-27: an interest-free or concessional loan."""
     gaps: list[str] = []
+    figures = figures_for(fy)
     outstanding = max(0, maximum_monthly_outstanding_paise)
 
     if for_specified_disease:
         return Perquisite(
-            label="Concessional loan", value_paise=0, rule="Rule 3(7)(i)",
+            label="Concessional loan", value_paise=0, rule=figures.loan_rule,
             note="Nil — a loan for the medical treatment of a disease specified "
-                 "in rule 3A is outside the charge."), gaps
+                 f"in {figures.disease_rule} is outside the charge."), gaps
 
-    if outstanding <= LOAN_DE_MINIMIS_PAISE:
+    if outstanding <= figures.loan_limit:
         return Perquisite(
-            label="Concessional loan", value_paise=0, rule="Rule 3(7)(i)",
-            note="Nil — the aggregate does not exceed ₹20,000."), gaps
+            label="Concessional loan", value_paise=0, rule=figures.loan_rule,
+            note=f"Nil — the aggregate does not exceed {rupee_whole_text(figures.loan_limit)}."), gaps
 
     if sbi_rate_bps_on_first_day is None:
+        from domain.payroll.sbi_loan_rates import rates_sentence
         gaps.append(
-            "Rule 3(7)(i) values the benefit at the STATE BANK OF INDIA's rate "
-            "for the same kind of loan as on the FIRST DAY of the previous year, "
-            "less any interest actually charged. That rate is published annually "
-            "and is not derivable here, so the loan is not valued. Supplying a "
-            "guess would put an invented figure in someone's Form 16."
+            f"The loan is not valued yet: {figures.loan_rule} values it at the rate the STATE BANK OF INDIA charged on the first "
+            f"day of the year for a loan for the same purpose, less the interest actually charged. {rates_sentence(fy)}"
         )
         return None, gaps
 
@@ -275,33 +338,54 @@ def value_concessional_loan(
     notional = outstanding * max(0, sbi_rate_bps_on_first_day) * months // (10000 * 12)
     value = max(0, notional - max(0, interest_actually_charged_paise))
     return Perquisite(
-        label="Concessional loan", value_paise=value, rule="Rule 3(7)(i)",
+        label="Concessional loan", value_paise=value, rule=figures.loan_rule,
         note=(f"SBI rate {sbi_rate_bps_on_first_day / 100:g}% on a maximum "
               f"outstanding of {rupee_text(outstanding)} for {months} months, "
               f"less {rupee_text(interest_actually_charged_paise)} charged.")), gaps
 
 
-def value_meals(*, meals_provided: int, cost_per_meal_paise: int) -> Perquisite:
-    """Rule 3(7)(iii) — free or concessional food, exempt to ₹50 a meal."""
-    excess = max(0, cost_per_meal_paise - MEAL_EXEMPT_PER_MEAL_PAISE)
+def loan_notice(fy: str) -> str:
+    """What recording an interest-free loan says about its value as a perquisite, by the Rules of the year it starts in."""
+    figures = figures_for(fy)
+    return (f"This loan is interest-free, which makes it a perquisite under {figures.loan_rule}: the State Bank of India's rate for "
+            "a loan for the same purpose on the first day of the year, less any interest charged. Nothing is chargeable where the "
+            f"employee's loans together do not exceed {rupee_whole_text(figures.loan_limit)}. Value it before the last quarter's "
+            "salary statement, so that it reaches the employee's salary certificate.")
+
+
+def value_meals(*, fy: str, meals_provided: int, cost_per_meal_paise: int) -> Perquisite:
+    """Rule 3(7)(iii), or rule 15(5) Table IV Sl. No. 3 from FY 2026-27: free food, exempt to a sum a meal."""
+    figures = figures_for(fy)
+    excess = max(0, cost_per_meal_paise - figures.meal_limit)
+    note = f"{rupee_text(cost_per_meal_paise)} a meal, of which {rupee_whole_text(figures.meal_limit)} is exempt."
+    if figures is FIGURES_1962:
+        # The second proviso to rule 3(7)(iii), which rule 15 does not repeat.
+        note += " The exemption for meals given by paid voucher does not reach an employee on the new tax regime."
     return Perquisite(
         label="Free or concessional meals", value_paise=excess * max(0, meals_provided),
-        rule="Rule 3(7)(iii)",
-        note=f"{rupee_text(cost_per_meal_paise)} a meal, of which ₹50 is exempt.")
+        rule=figures.meal_rule, note=note)
 
 
-def value_gifts(*, total_gifts_paise: int) -> Perquisite:
-    """Rule 3(7)(iv) — gifts, with ₹5,000 exempt IN AGGREGATE for the year.
+def value_gifts(*, fy: str, total_gifts_paise: int, only_the_excess: bool = False) -> Perquisite:
+    """Rule 3(7)(iv), or rule 15(5) Table IV Sl. No. 4 from FY 2026-27: gifts and vouchers for the year.
 
-    The aggregate is exempt, not each gift, and the exemption is not lost by
-    exceeding it: ₹6,000 of gifts is taxable as to ₹1,000.
+    Nil where the year's aggregate is BELOW the limit, otherwise "the sum equal to the amount of such gift": the whole of it.
+    `only_the_excess` is the CA's own choice to charge just what is over the limit, which the rule's words do not say; whichever
+    is used, the note states the other figure.
     """
-    total = max(0, total_gifts_paise)
-    return Perquisite(
-        label="Gifts", value_paise=max(0, total - GIFT_EXEMPT_PER_YEAR_PAISE),
-        rule="Rule 3(7)(iv)",
-        note="₹5,000 of the year's aggregate is exempt; only the excess is "
-             "chargeable.")
+    figures = figures_for(fy)
+    total, limit = max(0, total_gifts_paise), figures.gift_limit
+    if total < limit:
+        return Perquisite(label="Gifts", value_paise=0, rule=figures.gift_rule,
+                          note=f"Nil — the year's gifts are below {rupee_whole_text(limit)} in all.")
+    excess = total - limit
+    if only_the_excess:
+        note = (f"Charged on the amount over {rupee_whole_text(limit)}, as chosen. The rule's own words make the whole "
+                f"{rupee_text(total)} the value once the year's gifts reach the limit.")
+    else:
+        note = (f"The year's gifts reach {rupee_whole_text(limit)}, so the rule makes the whole amount the value. If you charge only "
+                f"the amount over the limit, it is {rupee_text(excess)}.")
+    return Perquisite(label="Gifts", value_paise=excess if only_the_excess else total, rule=figures.gift_rule, note=note)
 
 
 # ── The statement of perquisites the employee is given (POST-A-629) ─────────────────────────────────────────────────────

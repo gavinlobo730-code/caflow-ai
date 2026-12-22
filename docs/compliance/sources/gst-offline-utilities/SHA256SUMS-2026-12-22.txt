@@ -1,0 +1,2 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (22-12-2026, IST)
+0f6c45407280472c0c3810cacdeebf0ece21227c62c15b491513dbbd7dc428c1     262760  itc-04-offline-utility-v2.15-states-tables-and-instructions.txt  (from ITC-04_Offline_Utility_v2.15.xlsm; tutorial.gst.gov.in, inside ITC_04_Offline_Utility.zip)

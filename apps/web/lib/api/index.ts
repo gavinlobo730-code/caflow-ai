@@ -1916,9 +1916,8 @@ export type PerquisiteResult = {
   total_paise?: number;
   /** Where the year's perquisites reach and which statement of them the employee is given, by the year's Act (POST-A-629). */
   statement_note?: string;
-  /** What Rule 3 needs and payroll cannot supply — the SBI rate for a
-   *  concessional loan, the actual running expenditure for a wholly private
-   *  car. A gap, never a guessed number. */
+  /** What the rule needs and payroll cannot supply: the SBI rate for a low-interest loan (the gap lists SBI's own figures for
+   *  the year), the actual running expenditure for a wholly private car. A gap, never a guessed number. */
   gaps?: string[];
   disclaimer?: string;
 };
@@ -3625,6 +3624,8 @@ export type Cmp08Working = {
   composition_rates_verified: boolean;
   /** Which half of the rate is read and which is not, in words (the no-assumption sweep). Absent from an older server. */
   composition_rates_note?: string;
+  /** Why no late fee is shown for CMP-08 (POST-A-765). Absent from an older server. */
+  late_fee_note?: string;
   /** Table 3's outward rows from 1 November 2026 (POST-A-748): goods, services, and services through an e-commerce operator under
    *  s.9(5), which is not read (null). Null for a quarter that ends before then; absent from an older server. */
   outward_rows?: {
@@ -3738,6 +3739,8 @@ export type Gstr8Working = {
   amendments?: Gstr8Amendment[];
   unregistered_amendments?: Gstr8UnregisteredAmendment[];
   gstr8_rates_verified: boolean;
+  /** Which rates are read from their notifications and which is not, in words (POST-A-765). Absent from an older server. */
+  gstr8_rates_note?: string;
 };
 
 /** One counterparty/rate line — GSTR-4 Annual Table 4A or 4B (GST-25). Both
@@ -8606,6 +8609,9 @@ export const api = {
       if (opts?.limit) params.set("limit", String(opts.limit));
       return request(`/api/hsn/search?${params.toString()}`);
     },
+    /** Whether a document of this date can still carry the compensation cess typed on it (POST-A-764). `question` is
+     *  `lib/gst/cessInForce.cessQuestion`'s query string. */
+    cessInForce: (question: string) => request<ApiResp<{ notice: string | null }>>(`/api/hsn/cess-in-force?${question}`),
   },
   serviceCatalogue: {
     // Product & Service master (goods + services) — client-owned

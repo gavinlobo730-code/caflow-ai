@@ -128,9 +128,8 @@ claim this module should not make for free.
 
 SOURCING
 
-Search results only; no primary source could be fetched (indiankanoon and
-taxinformation.cbic.gov.in are both blocked by the network egress proxy from
-this environment). Grades follow docs/compliance/00-how-to-read-this.md and are
+Each rule names what it rests on: `PRIMARY` rules name the stored text they were
+read from, and the rest rest on search results. Grades follow docs/compliance/00-how-to-read-this.md and are
 carried per rule in `confidence`, so a reader can see which numbers are
 corroborated and which are one source deep. Verified 2026-09-05; see
 docs/compliance/06-data-protection-dpdp.md.
@@ -379,16 +378,21 @@ _RULES: tuple[Rule, ...] = (
     Rule(
         key="dpdp_access_logs",
         statute="DPDP Rules 2025",
-        provision="r. 6",
+        provision="r. 6(1)(e) and r. 8(3)",
         duty_holder=DUTY_PLATFORM,
         anchor=Anchor.EVENT,
         years=1,
-        period_words="logs of personal-data access retained for at least one year",
-        confidence=CORROBORATED,
-        note=("A FLOOR, not a ceiling — the only rule here that sets a minimum "
-              "rather than releasing anything. audit_log is append-only by "
-              "trigger, so the floor is met by construction; the risk is "
-              "somebody adding a purge later. In force 13-05-2027."),
+        period_words="logs of personal-data access retained for a period of one year",
+        confidence=PRIMARY,
+        sources=("docs/compliance/sources/dpdp/dpdp-rules-2025-gsr-846e-2025-11-13.txt",),
+        note=("Rule 6(1)(e) keeps the logs one year \"unless compliance with any "
+              "law for the time being in force requires otherwise\", and rule "
+              "8(3) makes one year the minimum and then has them ERASED unless "
+              "another law requires them kept. audit_log is append-only by "
+              "trigger, so the year is met by construction; the erasure after it "
+              "is not built, and which other law keeps each row (the Companies "
+              "(Accounts) Rules 2014 edit log, the books of account) has to be "
+              "read before it is. In force 13-05-2027."),
     ),
 )
 

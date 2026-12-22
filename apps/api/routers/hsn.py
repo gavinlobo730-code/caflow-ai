@@ -18,12 +18,14 @@ import asyncio
 import os
 import re
 import logging
-from typing import Optional
+from datetime import date
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access
+from domain.gst import cess_in_force
 from domain.gst.goods_or_services import kind_word
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -93,6 +95,19 @@ def _rank_library_rows(term: str, rows: list[dict]) -> list[dict]:
         return (bucket, has_no_rate, len(code), code)
 
     return sorted(rows, key=rank)
+
+
+@router.get("/cess-in-force")
+def cess_in_force_notice(
+    on: Annotated[date, Query(description="The document's date")],
+    hsn: Annotated[list[str], Query(max_length=200, description="The HSN or SAC of each line that carries a cess; blank where it has none")],
+    side: Annotated[Literal["sale", "purchase"], Query()] = "sale",
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """Whether a document of this date can still carry the compensation cess typed on it (POST-A-764): `{notice}`, null when there is
+    nothing to say. The invoice and bill editors ask it while a cess is being typed; the rule and its sentences are
+    `domain/gst/cess_in_force`. It reads no row and refuses nothing."""
+    return api_response(True, {"notice": cess_in_force.notice(on, hsn, side)})
 
 
 @router.get("/search")

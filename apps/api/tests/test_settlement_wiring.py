@@ -32,7 +32,7 @@ def _settlement():
     l = L.compute(amount_received_paise=1_50_000 * 100,
                   average_monthly_salary_paise=50_000 * 100,
                   completed_years_of_service=10, leave_days_encashed=60,
-                  on_retirement=True)
+                  on_retirement=True, retired_on=date(2025, 9, 30))
     return S.build(salary_to_last_day_paise=50_000 * 100, gratuity=g, leave=l)
 
 

@@ -118,10 +118,11 @@ def gst_period_month_in_quarter(period_month: int) -> int:
 #   monthly    11th of the following month
 #   quarterly  13th of the month following the quarter (QRMP)
 # WHAT BACKS THESE DATES (the no-assumption sweep, 18-12-2026): s.37(1) as stored (consolidated to 28-09-2022) says the details are
-# furnished "on or before the tenth day of the month succeeding the said tax period", and its first proviso lets the Commissioner
-# "by notification, extend the time limit". Rule 59 as stored gives no date for GSTR-1 itself. So the 11th and the 13th rest on the
-# Commissioner's extension notifications, which are not among the stored texts (POST-A-743 asks for them): they are the dates the
-# portal and practice use, kept, and not called read.
+# furnished "on or before the tenth day of the month succeeding the said tax period", and a proviso lets the Commissioner "by
+# notification, extend the time limit". Rule 59 as stored gives no date for GSTR-1 itself. READ 19-12-2026: Notification 83/2020-
+# Central Tax, made under the second proviso to s.37(1), extends it to the eleventh day of the month after the tax period, and to the
+# thirteenth day of the month after the quarter for a person furnishing quarterly returns. The printed form's own instruction still
+# says the 10th; the notification supersedes it.
 def gstr1_due_date(period_year: int, period_month: int,
                    frequency: str = MONTHLY) -> date:
     if frequency == QUARTERLY:

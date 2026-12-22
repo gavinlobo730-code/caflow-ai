@@ -122,6 +122,16 @@ NOT_EDITABLE = (
     "be typed to agree with this build."
 )
 
+#: CGST Rule 88C, inserted by Notification 26/2022-Central Tax from 26-12-2022 (stored; POST-A-765), with rule 59(6)(d). It asks the
+#: tax of the GSTR-1 (or IFF) against the tax of the GSTR-3B, so it is said only where the GSTR-1's is the higher. The amount and the
+#: percentage are the Council's and are not in the rule, so whether THIS difference reaches them is not said.
+RULE_88C = (
+    "The filed GSTR-1 declares more tax than this build. Where a GSTR-3B is furnished with less tax than the GSTR-1 by more than the "
+    "amount and percentage the GST Council recommends (neither is in the rule, and neither is held here), CGST Rule 88C has the "
+    "portal send an intimation in FORM GST DRC-01B: pay the difference with section 50 interest, or explain it, within seven days. "
+    "Until one of the two is done, the next period's GSTR-1 or IFF cannot be furnished (Rule 59(6)(d))."
+)
+
 #: What the comparison could not see, said on every answer rather than only
 #: where it happened to matter.
 NOT_HELD = (
@@ -448,7 +458,7 @@ def attribute(*, filed: Gstr1Outward, books_3b: Gstr3bOutward,
 
 
 def routes_for(*, portal_locks_outward: bool, gstr3b_filed: Optional[bool],
-               drift_documents: dict) -> list[str]:
+               drift_documents: dict, gstr1_tax_is_higher: bool = False) -> list[str]:
     """What a CA can DO about a difference, in the order the portal allows.
 
     The route depends on two facts and neither is a guess: whether the portal
@@ -484,6 +494,8 @@ def routes_for(*, portal_locks_outward: bool, gstr3b_filed: Optional[bool],
         steps.append("A filed entry that has changed, or that is no longer in "
                      "the books, is corrected in the amendment tables — each "
                      "document below names the one (9A, 9C or 10).")
+    if gstr1_tax_is_higher:
+        steps.append(RULE_88C)
     return steps
 
 

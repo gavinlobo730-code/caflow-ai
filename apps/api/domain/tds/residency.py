@@ -178,9 +178,14 @@ SECTIONS_REACHING_NON_RESIDENTS = frozenset({"194B"})
 #: again: that withholding a flat 10% and stamping the row 27Q is RIGHT for a
 #: non-resident partner. §195 charges a payment to a non-resident at the rates
 #: in force under Part II with surcharge and cess and NO threshold, and which
-#: provision governs where a §194-series section carries no resident limb
-#: could not be settled here — egress is refused at this environment's proxy.
-#: 10% flat is the LOWER figure, and under-deduction on a foreign payment
+#: provision governs where a §194-series section carries no resident limb is
+#: not settled by either Act's text. READ 22-12-2026 in the 2025 Act (POST-A-759),
+#: which governs from FY 2026-27: the partner's sum is Sl. No. 7 of the table
+#: "FOR PAYMENTS TO ANY PERSON" under §393(3), at 10% over ₹20,000, and a sum
+#: "chargeable under the provisions of this Act" paid to a non-resident is Sl.
+#: No. 17 of the §393(2) table, at the rates in force. Both reach the payment
+#: and neither yields to the other. (The ledger had put Sl. No. 7 in §393(1),
+#: the residents' table; it is not there.) 10% flat is the LOWER figure, and under-deduction on a foreign payment
 #: disallows the WHOLE expenditure under §40(a)(i).
 #:
 #: So the section is REFUSED against a non-resident payee, with the reason.
@@ -193,7 +198,9 @@ SECTIONS_UNSETTLED_FOR_A_NON_RESIDENT: dict[str, str] = {
         "resident limitation, so unlike s.194C it is not simply inapplicable "
         "to a non-resident partner — but s.195 charges a payment to a "
         "non-resident at the rates in force with surcharge and cess and no "
-        "threshold, and which of the two governs has not been settled here. "
+        "threshold. The Income-tax Act 2025 keeps both from FY 2026-27 (section "
+        "393(3), Table Sl. No. 7, payments to any person; section 393(2), Table "
+        "Sl. No. 17, payments to a non-resident) and does not say which governs. "
         "10% flat is the smaller figure and an under-deduction disallows the "
         "whole payment under s.40(a)(i), so this software will not compute it: "
         "work out s.195 on this payment and deduct outside the bill."

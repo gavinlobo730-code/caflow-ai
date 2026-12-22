@@ -170,7 +170,8 @@ handoff, never automation.
 - **General Circular 03/2026 dated 8 July 2026** extended the Companies
   Compliance Facilitation Scheme 2026 to **31 August 2026**, citing data-centre
   restoration. ICSI sought a further extension on 20 August 2026; **none had been
-  notified** as at the sources seen. `[S]`
+  notified** as at the sources seen. `[S]`, unconfirmed: the circular is not
+  stored, and nothing the product computes rests on it.
 - ICSI has filed **repeated representations** about V3 session timeouts, lost
   drafts and attachment failures. `[S]`
 

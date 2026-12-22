@@ -90,6 +90,13 @@ def test_a_section_with_no_resident_limb_is_not_silently_allowed():
     refusal = section_refusal("194T", NON_RESIDENT)
     assert refusal and "NON-RESIDENT" in refusal
     assert "195" in refusal and "40(a)(i)" in refusal
+    # The 2025 Act keeps both entries, and the stored text says so (POST-A-759).
+    from pathlib import Path
+    act = (Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax/income-tax-act-2025.txt").read_text()
+    anyone = act.split("FOR PAYMENTS TO ANY PERSON", 1)[1].split("FOR NO DEDUCTION AT SOURCE", 1)[0]
+    residents = act.split("FOR PAYMENTS TO RESIDENT", 1)[1].split("FOR PAYMENTS TO NON-RESIDENT", 1)[0]
+    assert "interest paid to a partner" in " ".join(anyone.split()) and "to a partner" not in " ".join(residents.split())
+    assert "393(3)" in refusal and "393(2)" in refusal and "does not say which governs" in refusal
     # And it does NOT refuse a resident partner, which is the ordinary case.
     assert section_refusal("194T", RESIDENT) is None
     assert section_refusal("194T", None) is None

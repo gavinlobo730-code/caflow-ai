@@ -209,8 +209,8 @@ class AdvanceTaxOnReceipts:
         filed a GSTR-1 declaring a liability and a GSTR-3B that discharged
         none of it.
 
-        Notification 66/2017-Central Tax removed the charge for GOODS (the
-        proviso to §12(2) puts that liability at the invoice), which is why the
+        Notification 66/2017-Central Tax removed the charge for GOODS (a person
+        not under composition pays at §12(2)(a)'s invoice), which is why the
         default is no Table 11 and why the client flag exists.
 
     WHY 11B IS SUBTRACTED, AND WHY OMITTING IT WOULD BE WORSE THAN THE BUG

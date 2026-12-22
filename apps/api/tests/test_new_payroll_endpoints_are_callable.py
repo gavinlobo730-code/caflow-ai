@@ -108,14 +108,14 @@ def test_list_salary_revisions_is_callable():
 
 
 def test_add_employee_loan_is_callable_and_flags_an_interest_free_one():
-    """Rule 3(7)(i): an interest-free loan is a perquisite. An employer who
-    records only the recovery has an unvalued perquisite in the Form 16."""
+    """An interest-free loan is a perquisite. An employer who records only the recovery has an unvalued perquisite in the
+    employee's salary certificate. The notice names the Rules of the year (rule 3(7)(i), or rule 15(5) from FY 2026-27)."""
     body = pr.EmployeeLoanIn(client_id=CLIENT, principal_paise=1_00_000 * 100,
                           monthly_instalment_paise=10_000 * 100,
                           interest_rate_bps=0)
     out = pr.add_employee_loan(EMPLOYEE, body, USER)
     assert out["success"]
-    assert any("Rule 3(7)(i)" in n for n in out["data"]["notices"])
+    assert out["data"]["notices"] == [pr.perq_domain.loan_notice(pr.ist_fy_label())]
 
 
 def test_list_employee_loans_is_callable():

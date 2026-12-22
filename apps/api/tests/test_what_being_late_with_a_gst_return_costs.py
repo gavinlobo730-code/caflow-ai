@@ -10,6 +10,7 @@ for the years whose notifications were read and refused (with the range that IS
 held, derived from the table) for the rest, because a fee written from memory is
 a number a CA would pay over.
 """
+import re
 from datetime import date
 
 import pytest
@@ -27,53 +28,44 @@ from domain.gst.late_filing import (
 
 # ── the rates ────────────────────────────────────────────────────────────────
 
-def test_section_50_1_is_18_and_section_50_3_is_24_at_its_own_ceiling():
-    """§50(1) is 18%, notified by 13/2017-CT and unmoved since.
+def test_section_50_1_and_section_50_3_are_both_18_and_the_ceiling_is_not_the_rate():
+    """§50(1) is 18%, notified by 13/2017-CT, and §50(3) is 18% too.
 
-    §50(3) HAS BEEN CORRECTED THREE TIMES and the third correction is the only
-    one made against the documents rather than about them. The module stated
-    24%, then refused, then stated 18% on several secondary sources that agreed
-    with one another. All three primary documents were then read:
+    §50(3) HAS BEEN CORRECTED FOUR TIMES. The module stated 24%, then refused,
+    then stated 18%, then (18-09-2026) 24% again after reading s.111,
+    9/2022-CT and 13/2017-CT. That last reading struck s.116 out because
+    9/2022-CT does not commence it. The Act was read whole on 19-12-2026:
 
-      * Finance Act 2022 **s.111** substitutes §50(3) from 01-07-2017 and
-        DELEGATES the rate — "at such rate not exceeding twenty-four per cent.
-        as may be notified". No 18% appears in the Act.
-      * **Notification 9/2022-CT** commences "clause (c) of section 110 and
-        section 111" and nothing else. It does not reach s.116, carries no
-        Schedule and states no percentage.
-      * **Notification 13/2017-CT**, made under sub-sections (1) AND (3) of
-        section 50, fixes §50(3) at 24%, and CBIC's amendment history for it
-        records four amendments — all 2020/2021 COVID concessions — and none
-        after July 2022.
+      * **s.111** delegates the rate with a ceiling: "not exceeding twenty-four
+        per cent. as may be notified".
+      * **s.116(1) with the Sixth Schedule** amends Notification 13/2017 itself:
+        "against serial number 2, in column (3), for the figures "24", the
+        figures "18" shall be substituted", with effect from 1st July, 2017.
+      * **s.1(2)** leaves only "sections 100 to 114" to a notified date, so
+        s.116 was law on assent and never needed 9/2022-CT.
 
-    THE CEILING AND THE RATE ARE NOW THE SAME NUMBER, and this test asserts
-    that deliberately where it used to assert the opposite. The earlier version
-    said "collapsing them is how the module got it wrong the first time", which
-    reasoned from the shape of the mistake rather than from the sub-section:
-    a delegation that has never been exercised again leaves the notified rate
-    sitting AT the ceiling, and there is nothing incoherent about that. An
-    invariant inferred from a bug is not an invariant.
-
-    VERIFIED is True, and that is a claim about PROVENANCE — a primary document
-    was read — not about confidence."""
+    VERIFIED is True, and that is a claim about PROVENANCE: the primary
+    documents were read, and the test below reads the stored copies again."""
     assert SECTION_50_1_RATE_BPS == 1800
     assert SECTION_50_3_CEILING_BPS == 2400          # "not exceeding 24%"
-    assert SECTION_50_3_NOTIFIED_RATE_BPS == 2400    # 13/2017-CT, never amended
-    assert SECTION_50_3_NOTIFIED_RATE_BPS == SECTION_50_3_CEILING_BPS, (
-        "the delegation has not been exercised since the substitution, so the "
-        "notified rate sits at the Act's own ceiling"
-    )
-    assert lf.SECTION_50_3_RATE_VERIFIED is True, (
-        "the Gazette text of s.111 and both notifications were read; False "
-        "here would understate what is actually held"
-    )
-    for cite in ("s.111", "9/2022", "13/2017", "not exceeding twenty-four"):
+    assert SECTION_50_3_NOTIFIED_RATE_BPS == 1800    # 13/2017-CT as s.116 rewrote it
+    assert lf.SECTION_50_3_RATE_VERIFIED is True
+    for cite in ("s.111", "s.116", "Sixth Schedule", "13/2017", "not exceeding twenty-four"):
         assert cite in lf.SECTION_50_3_RATE_SOURCE
-    assert "Sixth Schedule" not in lf.SECTION_50_3_RATE_SOURCE, (
-        "s.116 and the Sixth Schedule were the false link in the old chain — "
-        "9/2022-CT commences s.110(c) and s.111 only"
-    )
     assert DAYS_IN_YEAR == 365
+
+
+def test_the_18_is_what_the_stored_act_and_notification_print():
+    """The rate against the texts, so a fifth correction starts from them."""
+    from pathlib import Path
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    act = " ".join((held / "gst-notifications" / "finance-act-2022-gazette.txt").read_text().split())
+    assert "sections 100 to 114 shall come into force" in act
+    schedule = act[act.rindex("THE SIXTH SCHEDULE"):]
+    schedule = schedule[:schedule.index("THE SEVENTH SCHEDULE")]
+    # The table's three columns run together in the extracted text, so the words are asked for in order and not as one sentence.
+    assert re.search(r"661 ?\(E\).*serial number 2, in column \(3\).*for the figures “24”, the figures “18”", schedule), schedule
+    assert "1st July, 2017" in schedule
 
 
 # ── §50(1) on a late return ──────────────────────────────────────────────────
@@ -181,24 +173,22 @@ def test_a_recorded_utilisation_is_now_CHARGED_and_carries_its_source():
     """Every fact §50(3) needs is stated, so it computes — and the answer says
     which notification produced the figure.
 
-    The caveat travels ON the charge rather than living in a comment. That
-    matters MORE now that the rate and the Act's ceiling are the same number:
-    a bare "24%" cannot be told from somebody having quoted the ceiling by
-    mistake, so the charge names 13/2017-CT and says the delegation has not
-    been exercised since."""
+    The caveat travels ON the charge rather than living in a comment, because
+    the sub-section still prints twenty-four (its ceiling) and the notification
+    as first issued said 24: a reader who knows either would take an unexplained
+    18% for a mistake."""
     c = interest_on_wrongly_availed_credit(
         utilised_on=date(2025, 5, 10), reversed_on=date(2025, 8, 10),
         utilised_paise=1_00_000_00)
     assert not isinstance(c, dict), "with the rate held this is a charge, not a refusal"
-    assert c.rate_bps == 2400
+    assert c.rate_bps == 1800
     assert c.caveats, "the source must not be dropped"
     caveat = " ".join(c.caveats)
     assert "13/2017" in caveat, "the notification that fixes the rate is named"
-    assert "ceiling" in caveat, "the reader is told the rate sits at the ceiling"
-    assert "concessional" in caveat, (
-        "the 2020/2021 amendments to 13/2017 are not held, and a period they "
-        "covered may be charged less — an over-statement the answer must own"
-    )
+    assert "s.116" in caveat, "and the section that rewrote it"
+    assert "ceiling, not the rate" in caveat, "the 24 still in the sub-section is explained"
+    assert "concessional" not in caveat, (
+        "the 2020/2021 provisos of 13/2017 speak of a person who fails to PAY tax, which is s.50(1); none reaches s.50(3)")
 
 
 def test_the_rate_can_be_withdrawn_again_and_the_refusal_still_works():
@@ -534,7 +524,7 @@ def test_an_unknown_return_type_is_still_refused_rather_than_defaulted():
     ("gstr3b", "2027-28"),   # a year AFTER the table: the sentence used to say the figures were "held from FY 2017-18"
     ("gstr1", "2016-17"),    # a year BEFORE it
     ("gstr4", "2020-21"),    # a return held only from a later year
-    ("cmp08", "2025-26"),
+    ("gstr6", "2025-26"),
 ])
 def test_the_refusal_names_the_range_the_table_actually_holds(return_type, financial_year):
     """The refusal's sentence is what a CA reads on Table 5.1 beside a late return, and it used to say the notified
@@ -665,3 +655,17 @@ def test_a_malformed_period_does_not_raise():
     from datetime import date as _d
     from services.gst_return_service import _late_filing_block
     assert _late_filing_block(_result(), "not-a-period", _d(2026, 9, 4))["available"] is False
+
+
+@pytest.mark.parametrize("spelling", ["cmp08", "CMP-08"])
+def test_cmp_08_shows_no_late_fee_and_says_why(spelling):
+    """POST-A-765. Section 47(1) charges returns; Rule 62(1)(i) makes CMP-08 a statement of tax paid. Both read from the stored texts."""
+    from pathlib import Path
+    held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    act = " ".join((held / "gst-acts/cgst-act-2017-consolidated-to-2022-09-28.txt").read_text().split())
+    assert "required under section 39 or section 45 2 [or section 52 ] by the due date shall pay a late fee" in act
+    rules = " ".join((held / "gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text().split())
+    assert "containing the details of payment of self-assessed tax in FORM GST CMP-08" in rules
+    out = late_fee(return_type=spelling, financial_year="2026-27", due_date=date(2026, 7, 18), filed_on=date(2026, 8, 1))
+    assert out["refused"] is True and out["code"] == "no_late_fee_found_for_cmp08" and out["days"] == 14
+    assert "fee_paise" not in out and "GSTR-4" in out["reason"] and "section 50(1)" in out["reason"]

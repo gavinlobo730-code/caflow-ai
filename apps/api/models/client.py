@@ -231,8 +231,8 @@ class ClientUpdate(BaseModel):
     # Whether this client's ADVANCES bear tax — GSTR-1 Tables 11A and 11B.
     #
     # CGST s.13(2) charges an advance for SERVICES when it is received;
-    # Notification 66/2017-Central Tax removed the charge for GOODS, where the
-    # liability arises at the invoice (s.12(2) proviso). So it is a fact about
+    # Notification 66/2017-Central Tax removed the charge for GOODS (a person not
+    # under composition), whose liability arises at the invoice, s.12(2)(a). So it is a fact about
     # the client's business, not about their ledger, and two clients with
     # identical receipts can owe different tax.
     #

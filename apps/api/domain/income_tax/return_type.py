@@ -31,8 +31,8 @@ THE ONE THING THIS MODULE WILL NOT DO IS GUESS A YEAR IT DOES NOT HOLD.
 a missing year is a confidently wrong number rather than an error (CLAUDE.md,
 "the trap that makes this list necessary"). §140B is additional tax a client
 PAYS OVER, so `additional_tax` REFUSES an assessment year the band table does
-not hold and names it, exactly as `late_filing.SECTION_50_3_NOTIFIED_RATE_BPS`
-refuses rather than substituting 24% for 18%.
+not hold and names it, exactly as `late_filing` refuses when
+`SECTION_50_3_NOTIFIED_RATE_BPS` is withdrawn rather than falling back on the Act's ceiling.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to the Income Tax Portal
 """

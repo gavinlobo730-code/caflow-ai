@@ -133,6 +133,7 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
 
           <GapList gaps={data.gaps} tone="attention" title="Cannot be computed in full" />
 
+          {data.late_fee_note && <p className="text-2xs text-ps-hint">{data.late_fee_note}</p>}
 
           <div className="overflow-x-auto">
             <table className="w-full text-2xs">
