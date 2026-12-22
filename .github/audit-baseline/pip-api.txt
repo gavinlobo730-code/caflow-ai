@@ -15,7 +15,11 @@
 #
 # Format: one advisory id per line, then `# package version [severity] - title (fix: ...)`.
 #
-# EMPTY SINCE 29-10-2026. fastapi 0.141.1 moved starlette from 0.36.3 to 1.10.0 (POST-A-171), which took the last seven advisories with
+# EMPTY FROM 29-10-2026 TO 22-12-2026. fastapi 0.141.1 moved starlette from 0.36.3 to 1.10.0 (POST-A-171), which took the last seven advisories with
 # it; pip-audit 2.10.1 reports none against the lock. The file stays, with this header, so that the next advisory is a NEW one the gate
 # fails on and not a line somebody adds here. Adding a line is still a decision with its reason beside it.
-
+#
+# 23-12-2026 (IST): one line, because Pillow has no fixed release to move to. The flaw is a crash inside ImageMath's integer divide and
+# modulo, reached only by a program that runs an ImageMath expression. Nothing here does: no file of apps/api names ImageMath, and of the
+# installed packages only Pillow's own module does. DELETE THE LINE, and raise Pillow, as soon as a fixed version is published.
+CVE-2026-137940  # pillow 13.0.0 — ImageMath integer divide/modulo of INT32_MIN by -1 crashes the process (fix: none published)
