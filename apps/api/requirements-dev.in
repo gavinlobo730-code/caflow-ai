@@ -25,8 +25,8 @@ pytest>=9.2.0
 #   mypy          the type check of domain/ and core/ holds a baseline of what it finds today
 #                 (tests/test_the_type_checker_finds_nothing_new.py), and a newer release finds new things in code
 #                 that did not change. Bump it by hand, together with the baseline (POST-A-035).
-ruff==0.17.6
-hypothesis==6.170.16
+ruff==0.17.8
+hypothesis==6.177.1
 pytest-cov==7.1.0
-pytest-xdist==3.8.0
-mypy==2.3.1
+pytest-xdist==3.9.0
+mypy==2.5.0
