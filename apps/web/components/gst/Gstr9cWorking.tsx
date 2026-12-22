@@ -75,7 +75,7 @@ type MoneyKey =
   | "unreconciled_itc_tax_igst_paise" | "unreconciled_itc_tax_cgst_paise"
   | "unreconciled_itc_tax_sgst_paise" | "unreconciled_itc_tax_cess_paise"
   | "unreconciled_itc_interest_paise" | "unreconciled_itc_penalty_paise"
-  | "late_fee_paid_igst_paise" | "late_fee_paid_cgst_paise" | "late_fee_paid_sgst_paise";
+  | "late_fee_paid_igst_paise" | "late_fee_paid_cgst_paise" | "late_fee_paid_sgst_paise" | "turnover_in_state_paise";
 
 /** Whether a GSTR-9C is due, as the CA states it: "" is not stated, never "no". */
 type DueKey = "" | "yes" | "no";
@@ -102,7 +102,7 @@ function emptyForm(): Record<MoneyKey, string> & Record<ReasonsKey, string>
     unreconciled_itc_tax_igst_paise: "", unreconciled_itc_tax_cgst_paise: "",
     unreconciled_itc_tax_sgst_paise: "", unreconciled_itc_tax_cess_paise: "",
     unreconciled_itc_interest_paise: "", unreconciled_itc_penalty_paise: "",
-    late_fee_paid_igst_paise: "", late_fee_paid_cgst_paise: "", late_fee_paid_sgst_paise: "",
+    late_fee_paid_igst_paise: "", late_fee_paid_cgst_paise: "", late_fee_paid_sgst_paise: "", turnover_in_state_paise: "",
     turnover_reasons: "", taxable_turnover_reasons: "", itc_reasons: "", itc_reasons_16: "",
   };
 }
@@ -141,6 +141,7 @@ const TABLE16_FIELDS: [MoneyKey, string][] = [
 
 // Table 17 (Notification 13/2025-Central Tax): the fee PAID under each head is the CA's; the payable fee is worked out by the server.
 const TABLE17_FIELDS: [MoneyKey, string][] = [
+  ["turnover_in_state_paise", "Turnover in this State for the year, which limits the fee"],
   ["late_fee_paid_igst_paise", "17A · Late fee paid, integrated tax"],
   ["late_fee_paid_cgst_paise", "17B · Late fee paid, central tax"],
   ["late_fee_paid_sgst_paise", "17C · Late fee paid, State or UT tax"],
@@ -446,6 +447,11 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
         <p className="text-3xs text-ps-hint">
           Where a GSTR-9C is due and was furnished after the GSTR-9, the fee runs to the GSTR-9C&apos;s day
           (Circular 246/03/2025-GST).
+        </p>
+        <p className="text-3xs text-ps-hint">
+          The fee stops at a share of this registration&apos;s turnover in its own State: taxable, exempt, export and inter-State
+          supplies made from it, without tax and without purchases under reverse charge (CGST Act s.2(112), s.47(2)). Left blank,
+          the fee is shown with no limit and says so.
         </p>
         {TABLE17_FIELDS.map(([key, label]) => (
           <MoneyRow key={key} label={label} value={form[key]}

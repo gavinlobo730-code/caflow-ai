@@ -132,6 +132,8 @@ def _line_rows(lines: list[dict]) -> list[dict]:
             # not of the month.
             "itc_eligible": bool(ln.get("itc_eligible", True)),
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
+            # Why a 0% line bears no GST (POST-A-059): a rent or a subscription is exempt every month, so it is said once.
+            "untaxed_kind": ln.get("untaxed_kind"),
             "tds_applicable": bool(ln.get("tds_applicable", False)),
             "expense_account_id": ln.get("expense_account_id"),
             "service_catalogue_id": ln.get("service_catalogue_id"),
@@ -164,6 +166,7 @@ def _insert_lines(db, template_id: str, rows: list[dict]):
         "is_service": r["is_service"],
         "itc_eligible": r["itc_eligible"],
         "blocked_credit_reason": r["blocked_credit_reason"],
+        "untaxed_kind": r["untaxed_kind"],
         "tds_applicable": r["tds_applicable"],
         "expense_account_id": r["expense_account_id"],
         "service_catalogue_id": r["service_catalogue_id"],
@@ -483,6 +486,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict,
             service_catalogue_id=ln.get("service_catalogue_id"),
             itc_eligible=bool(ln.get("itc_eligible", True)),
             blocked_credit_reason=ln.get("blocked_credit_reason"),
+            untaxed_kind=ln.get("untaxed_kind"),
         )
         for ln in _template_lines(template, db)
     ]

@@ -343,14 +343,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   because goods-or-services changes the PLACE OF SUPPLY rules (IGST §§10-13),
   which is a question about the transaction and not a label on a line.
 
-- **A NIL ON A GSTR-3B SAYS WHICH KIND OF NIL IT IS.** Four rows of this
+- **A NIL ON A GSTR-3B SAYS WHICH KIND OF NIL IT IS.** Some rows of this
   product's GSTR-3B are nil because nothing here can DERIVE them, and on a
   filed return that is indistinguishable from a client who had none: **3.1.1(i)
   and 3.1.1(ii)** (§9(5) e-commerce — nothing marks a supply as made through an
   operator, so an aggregator's sales are counted in 3.1(a) like any other
-  outward supply), **Table 5** (exempt / nil-rated / non-GST INWARD supplies — a
-  purchase bill is not classified that way here) and **4(D)(2)** (§16(4) and the
-  place-of-supply rules, neither tracked). Each carried its reason in a source
+  outward supply) and **4(A)(4)** (an Input Service Distributor's credit).
+  **Table 5 and 4(D)(2) left that list on 23-12-2026** (POST-A-059, POST-A-064)
+  and are named only when something is missing from them (the entry after this one
+  says how). Each carried its reason in a source
   COMMENT beside the literal zero, which is the right place for the next
   programmer and no place at all for the CA about to file. `_undeclarable_rows`
   in `services/gst_return_service.py` is the one list and it CALLS
@@ -368,6 +369,22 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   failed on a move that did not break their rule — `scripts/panelSource.ts`
   resolves a panel by a phrase only it contains and asserts there is exactly
   one, which is the same rule stated once instead of three times.
+
+- **TABLE 5 IS WHAT A 0% PURCHASE LINE SAYS OF ITSELF, AND 4(D)(2) IS WHAT THE
+  GSTR-2B SAYS** (POST-A-059, POST-A-064, migration 859). `untaxed_kind` on a
+  bill's line takes one of four answers and only where the line charges no GST;
+  `domain/gst/inward_untaxed.py` puts each in the form's two rows and
+  `services/inward_untaxed_service.py` reads the period's lines. NULL is "not
+  said": it is named with its bill and value and is in no row, never guessed
+  from the HSN, because the same rice is exempt from one supplier and a
+  composition supply from another. A RECEIVED bill takes the answer, because the
+  return is what asks for it and it moves no amount; the edit is audited and the
+  filed-return lock still refuses it. A purchase return takes back its own
+  bill's kind where the bill has only one. A cell that goes below nil is left nil
+  and named: no text read says whether the portal takes a negative there.
+  4(D)(2) reads EVERY 2B row, not the rows the credit was matched from, or it
+  would always be nil; an amended document is left out and named, because the
+  file gives it whole and the row takes the difference.
 
 - **GSTR-3B TABLE 4(A) HAS FIVE ROWS, AN IMPORT OF SERVICES OWNS ONE OF THEM,
   AND TWO ARE STRUCTURALLY NIL** (GST-24). `itc_avl_rows` emits all five in the
@@ -480,10 +497,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the apportionment is not), **6C against 6D** (recorded on
   `vendors.gst_registration_status` but not carried by the monthly 3B being
   consolidated), **Rule 39 / 6G** (no ISD invoice is modelled), **TRAN-I and
-  TRAN-II**, **8C** (a fact about the NEXT year's returns), and **8A** (the
-  portal auto-populates it; totalling a year of `gstr2a_records` is a read
-  proportional to transaction volume for a four-number answer — a stored
-  per-period total is the right next step and is a migration). **A month FILED
+  TRAN-II**, and **8C** (a fact about the NEXT year's returns).
+  **8A IS THE YEAR'S TWELVE STORED TOTALS** (POST-A-063, migration 859): adding
+  up a year of `gstr2a_records` is a read proportional to transaction volume for
+  a four-number answer, so a reconciliation keeps its file's Table 3 on the
+  header, the credit and its credit notes APART. The form says "table 3 thereof"
+  and does not say whether the notes come off, so the row takes them off and its
+  note gives both. A year before FY 2023-24 was filled from GSTR-2A and is never
+  filled from 2B; a month with no total is named and leaves the row empty,
+  because eleven months under the name of a year is a wrong figure; a month
+  outside the registration's own life is not missing. **A month FILED
   but whose payload this product never held** is named too: its tax is in the
   3B row and its Table 4 breakdown is not.
   **Tables 10–14, 15, 16, 18 and 19 are NOT built and each says why** —
@@ -816,9 +839,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   cannot silently find nothing. **THE CAP NEEDS A DIFFERENT TURNOVER FROM THE
   BAND**: the band is CGST §2(6) aggregate turnover, PAN-level and all-India,
   which `client_gst_turnover` (migration 401) holds; the cap is "turnover in the
-  STATE or Union territory", which nothing here holds and which differs per
-  registration. So `cap_gap` names it and the answer is the **UNCAPPED**
-  accrual — the one figure in this module that errs HIGH, and it says so,
+  STATE or Union territory", which differs per registration and is
+  `gstr9c_reconciliations.turnover_in_state_paise` since migration 859
+  (POST-A-061), typed by the CA in Table 17. Where it is blank, `cap_gap` names
+  it and the answer is the **UNCAPPED** accrual — the one figure in this module that errs HIGH, and it says so,
   because the alternative is no figure at all and a CA told what is missing
   knows both their maximum and what to record. The **amnesty proviso** (FY
   2017-18 to 2021-22 furnished 1 Apr – 30 Jun 2023, capped ₹20,000) is asked

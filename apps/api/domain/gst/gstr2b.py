@@ -176,6 +176,8 @@ class GSTR2BFile:
     #: fact from the absence of a string is how the two got confused in the first
     #: place (migration 341).
     docdata_seen: bool = False
+    #: section -> rows, for each section in the file this parser does not read.
+    unread_sections: dict[str, int] = field(default_factory=dict)
 
 
 def _iso_date(value: Any) -> Optional[str]:
@@ -268,6 +270,37 @@ def _document(*, section: str, document_type: str, supplier_gstin: str,
     )
 
 
+#: Sections whose documents FORM GSTR-2B puts elsewhere in Table 3 (an ISD's credit is Part A section II), so their absence from the
+#: totals below is not a document left out.
+_NOT_SECTION_I = frozenset({"isd", "isda"})
+
+
+def table_3_totals(parsed: GSTR2BFile) -> dict[str, int]:
+    """FORM GSTR-2B Table 3 for supplies from registered persons other than reverse charge, off the file's own documents (POST-A-063).
+
+    The form (Notification 12/2024-Central Tax): Part A section I is the invoices and debit notes "on which input tax credit is
+    available"; Part B holds the credit notes, to be "net-off". Kept as two totals, the second positive, because what GSTR-9 Table 8A
+    takes is worded "table 3(I)" in one notification and "table 3" in the next.
+
+    AN AMENDED DOCUMENT IS LEFT OUT AND COUNTED. The form shows the difference an amendment makes ("Negative credit, if any may arise
+    due to amendment") and the file carries the amended document whole, so adding it would count the original twice. A section this
+    parser does not read (an e-commerce operator's documents) is counted the same way.
+    """
+    out = {f"{part}_{h}_paise": 0 for part in ("credit", "credit_note") for h in ("igst", "cgst", "sgst", "cess")}
+    left_out = 0
+    for d in parsed.documents:
+        if d.section not in ("b2b", "b2ba", "cdnr", "cdnra") or d.reverse_charge or d.itc_available == "N":
+            continue
+        if d.is_amendment:
+            left_out += 1
+            continue
+        note = d.document_type == "credit_note"
+        for h in ("igst", "cgst", "sgst", "cess"):
+            paise_ = int(getattr(d, f"{h}_paise"))
+            out[f"credit_note_{h}_paise" if note else f"credit_{h}_paise"] += -paise_ if note else paise_
+    return {**out, "credit_documents_left_out": left_out + sum(n for s, n in parsed.unread_sections.items() if s not in _NOT_SECTION_I)}
+
+
 def parse_gstr2b(raw: Any) -> GSTR2BFile:
     """One GSTR-2B JSON → its documents. Never raises on a malformed file.
 
@@ -310,6 +343,7 @@ def parse_gstr2b(raw: Any) -> GSTR2BFile:
 
     for unknown in sorted(set(docdata) - set(SECTIONS)):
         n = len(docdata[unknown]) if isinstance(docdata.get(unknown), list) else 0
+        out.unread_sections[unknown] = n
         out.problems.append(
             f"`{unknown}` carries {n} row(s) and is not read by this version — "
             f"its documents are NOT in the reconciliation below.")

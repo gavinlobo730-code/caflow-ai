@@ -1005,8 +1005,9 @@ def _annual_late_fee(
         # which is not recorded" knows both what they owe at most and what to
         # go and record.
         caveats.append(
-            "The cap is 0.02 per cent of this client's turnover in THIS STATE "
-            "or Union territory under each Act, which is not recorded. That is "
+            f"The cap is {band.cap_bps_of_state_turnover / 200:.2f} per cent of this client's turnover in THIS STATE "
+            "or Union territory under each Act, which is not recorded: enter it "
+            "in Table 17 of the annual reconciliation. That is "
             "a different figure from CGST §2(6) aggregate turnover, which is "
             "PAN-level and all-India, so it cannot be derived from what is "
             "held. The fee below is the accrual with NO ceiling applied and may "

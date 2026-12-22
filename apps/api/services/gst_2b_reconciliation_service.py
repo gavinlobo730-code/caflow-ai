@@ -45,7 +45,7 @@ from domain.accounting import opening_documents as _opening
 from domain.gst import draft_bill_from_2b, gstr2b_intake, itc_probable
 from domain.gst.gstr2b_routing import Holder, normalise as _normalise_gstin
 from services import gst_registration_scope
-from domain.gst.gstr2b import GSTR2BFile, parse_gstr2b
+from domain.gst.gstr2b import GSTR2BFile, parse_gstr2b, table_3_totals
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, Reconciliation, defaulters, reconcile,
 )
@@ -579,6 +579,8 @@ def _header_row(parsed: GSTR2BFile, document_count: int,
         "book_bill_count": int(book_bill_count),
         "parsed_ok": True,
         "problems": list(problems),
+        # GSTR-9 Table 8A reads these twelve times a year instead of a year of documents (POST-A-063, migration 859).
+        **table_3_totals(parsed),
     }
 
 
@@ -719,6 +721,15 @@ def _record_reconciliation(db, *, firm_id: str, client_id: str, period: str,
         "book_bill_count": header["book_bill_count"],
         "parsed_ok": header["parsed_ok"],
         "problems": header["problems"],
+        "credit_igst_paise": header["credit_igst_paise"],
+        "credit_cgst_paise": header["credit_cgst_paise"],
+        "credit_sgst_paise": header["credit_sgst_paise"],
+        "credit_cess_paise": header["credit_cess_paise"],
+        "credit_note_igst_paise": header["credit_note_igst_paise"],
+        "credit_note_cgst_paise": header["credit_note_cgst_paise"],
+        "credit_note_sgst_paise": header["credit_note_sgst_paise"],
+        "credit_note_cess_paise": header["credit_note_cess_paise"],
+        "credit_documents_left_out": header["credit_documents_left_out"],
         "reconciled_at": now,
         "updated_at": now,
     }).execute()
@@ -749,6 +760,17 @@ def reconciled_periods(db, *, firm_id: str, client_id: str) -> list[str]:
     """
     return sorted(reconciled_at_by_period(db, firm_id=firm_id,
                                           client_id=client_id))
+
+
+def table_3_by_period(db, *, firm_id: str, client_id: str, periods: list[str]) -> dict[str, dict]:
+    """{period: the reconciliation header's Table 3 totals}, for GSTR-9 Table 8A (POST-A-063, migration 859).
+
+    A month reconciled before the totals were kept holds NULL and is ABSENT here, so its reader names it rather than adding nothing."""
+    rows = gst_registration_scope.keep_by(fetch_all(lambda: db.table("gstr2b_reconciliations").select(
+        "id, return_period, gstin, credit_igst_paise, credit_cgst_paise, credit_sgst_paise, credit_cess_paise, credit_note_igst_paise, "
+        "credit_note_cgst_paise, credit_note_sgst_paise, credit_note_cess_paise, credit_documents_left_out")
+        .eq("firm_id", firm_id).eq("client_id", client_id).in_("return_period", list(periods))), "gstin")
+    return {str(r["return_period"]): r for r in rows if r.get("credit_igst_paise") is not None}
 
 
 def reconciled_at_by_period(db, *, firm_id: str, client_id: str) -> dict[str, str]:

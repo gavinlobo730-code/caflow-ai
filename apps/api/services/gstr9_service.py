@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from domain.gst import gstr9_builder as g9
+from services import gst_2b_reconciliation_service, gst_registration_scope
 from services.gst_return_service import gstr9_fy_periods
 
 _logger = logging.getLogger("caflow.gstr9")
@@ -86,27 +87,24 @@ def _reversals(db, firm_id: str, client_id: str,
     ]
 
 
-#: WHY TABLE 8A IS LEFT FOR THE PORTAL, AND IS NOT A DEFECT.
-#:
-#: 8A is "ITC as per GSTR-2A / 2B", and GSTN AUTO-POPULATES it from the 2B it
-#: issued — the taxpayer does not compute it. This product does hold the year's
-#: 2B documents (`gstr2a_records`, one row per document), but summing a year of
-#: them is a read proportional to TRANSACTION VOLUME, which CLAUDE.md's
-#: reporting rule forbids outright: 8A is four numbers and the read would be
-#: thousands of rows for a real client. A stored per-period total on
-#: `gstr2b_reconciliations` would make it twelve rows and is the right next
-#: step; it is a migration, and a figure that is right only for periods
-#: reconciled after it lands would be worse than none.
-#:
-#: What IS derived is 8B, which is the figure the CA compares 8A against — so
-#: the comparison happens on the portal, with both halves known.
-TABLE_8A_IS_THE_PORTALS = (
-    "Table 8A is auto-populated by the portal from the GSTR-2B it issued. This "
-    "product holds the year's 2B documents per period, and totalling a year of "
-    "them is a read proportional to transaction volume rather than to the "
-    "four-number answer, so it is not done here — 8B is derived, which is the "
-    "half the portal cannot supply."
-)
+def _year_of_2b(db, firm_id: str, client_id: str, *, gstin: str, financial_year: str, periods: list[str]) -> Optional[g9.YearOf2B]:
+    """Table 8A's twelve headers, never a year of documents (POST-A-063). None where the portal does not use GSTR-2B for the year.
+
+    A month in which the registration was not yet in force, or no longer was, has no GSTR-2B to be missing."""
+    if financial_year < g9.TWO_B_FROM_FY:
+        return None
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin) as registration:
+        held = gst_2b_reconciliation_service.table_3_by_period(db, firm_id=firm_id, client_id=client_id, periods=periods)
+    began = str(getattr(registration, "effective_from", None) or "")[:7]
+    ended = str(getattr(registration, "effective_to", None) or "")[:7]
+    live = [p for p in periods if (not began or f"{p[2:]}-{p[:2]}" >= began) and (not ended or f"{p[2:]}-{p[:2]}" <= ended)]
+    rows = [held[p] for p in live if p in held]
+    heads = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
+    return g9.YearOf2B(
+        credit={h: sum(int(r.get(f"credit_{h}") or 0) for r in rows) for h in heads},
+        credit_notes={h: sum(int(r.get(f"credit_note_{h}") or 0) for r in rows) for h in heads},
+        documents_left_out=sum(int(r.get("credit_documents_left_out") or 0) for r in rows),
+        months_missing=tuple(p for p in live if p not in held))
 
 
 def build(db, firm_id: str, client_id: str, *, financial_year: str,
@@ -140,9 +138,9 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
     out = g9.build_gstr9(
         financial_year=financial_year, gstin=gstin, months=months,
         reversals=_reversals(db, firm_id, client_id, periods),
-        two_b=None,
+        two_b=_year_of_2b(db, firm_id, client_id, gstin=gstin, financial_year=financial_year, periods=periods),
         inputs=inputs).as_dict()
-    out["not_built"] = {**g9.NOT_BUILT, "8A": TABLE_8A_IS_THE_PORTALS}
+    out["not_built"] = dict(g9.NOT_BUILT)
     out["source"] = ("consolidated from this client's own filed GSTR-1 and "
                      "GSTR-3B for the year, and the ITC reversal register")
     return out

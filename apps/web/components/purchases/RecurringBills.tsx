@@ -41,6 +41,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
+import { UNTAXED_KINDS } from "@/lib/purchases/untaxedKinds";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "The end date cannot be before the start date.";
@@ -71,6 +72,7 @@ export interface RecurringBillLine {
   is_service: boolean;
   itc_eligible: boolean;
   blocked_credit_reason: string | null;
+  untaxed_kind?: string | null;
   tds_applicable: boolean;
   expense_account_id: string | null;
 }
@@ -416,6 +418,7 @@ interface DraftLine {
   is_service: boolean;
   itc_eligible: boolean;
   blocked_credit_reason: string;
+  untaxed_kind: string;
   tds_applicable: boolean;
 }
 
@@ -423,7 +426,7 @@ function blankLine(): DraftLine {
   return {
     service_catalogue_id: "", description: "", hsn_sac: "", unit: "",
     quantity: "1", rate: "", gst_rate: "18", is_service: false,
-    itc_eligible: true, blocked_credit_reason: "", tds_applicable: false,
+    itc_eligible: true, blocked_credit_reason: "", untaxed_kind: "", tds_applicable: false,
   };
 }
 
@@ -489,6 +492,7 @@ function RecurringBillEditor({
           is_service: Boolean(l.is_service),
           itc_eligible: l.itc_eligible !== false,
           blocked_credit_reason: l.blocked_credit_reason ?? "",
+          untaxed_kind: l.untaxed_kind ?? "",
           tds_applicable: Boolean(l.tds_applicable),
         }))
       : [blankLine()]
@@ -547,6 +551,7 @@ function RecurringBillEditor({
         is_service: l.is_service,
         itc_eligible: l.itc_eligible,
         blocked_credit_reason: l.itc_eligible ? undefined : (l.blocked_credit_reason || undefined),
+        untaxed_kind: gstBps === 0 && !reverseCharge ? (l.untaxed_kind || undefined) : undefined,
         tds_applicable: l.tds_applicable,
       });
     }
@@ -719,6 +724,17 @@ function RecurringBillEditor({
                         onChange={(e) => setLine(i, { blocked_credit_reason: e.target.value })}
                         placeholder="Which clause of §17(5)?"
                         className="flex-1 min-w-[12rem] px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
+                    )}
+                    {bpsFromPercentInput(l.gst_rate) === 0 && !reverseCharge && (
+                      <label className="flex items-center gap-2 text-2xs text-ps-label">
+                        Why no GST?
+                        <select value={l.untaxed_kind} aria-label={`Why line ${i + 1} bears no GST`}
+                          onChange={(e) => setLine(i, { untaxed_kind: e.target.value })}
+                          className="px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand">
+                          <option value="">Not said</option>
+                          {UNTAXED_KINDS.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}
+                        </select>
+                      </label>
                     )}
                     {lines.length > 1 && (
                       <button type="button" aria-label={`Remove line ${i + 1}`}

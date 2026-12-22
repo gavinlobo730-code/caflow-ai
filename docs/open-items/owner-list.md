@@ -736,13 +736,12 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S17. GSTR-3B Table 5 and Table 4(D)(2): which facts fill them
 
-- **NOTHING MORE NEEDED FROM YOU, 19-12-2026 (IST):** you fetched FORM GSTR-3B from CBIC; read with 14/2022-CT (stored) it gives Table 5's two rows and Table 4(D)(2)'s heading. Under your rule of 14-12-2026 Claude reads and decides, and what the form leaves open is shown to the CA on screen. POST-A-059 and POST-A-064 are on Claude's list.
+- **NOTHING MORE NEEDED FROM YOU, 19-12-2026 (IST):** you fetched FORM GSTR-3B from CBIC; read with 14/2022-CT (stored) it gives Table 5's two rows and Table 4(D)(2)'s heading. Under your rule of 14-12-2026 Claude reads and decides, and what the form leaves open is shown to the CA on screen. **BUILT 23-12-2026 (IST).**
 
 - **Question:** (a) Table 5 (exempt, nil-rated and non-GST inward supplies): which class of inward supply goes in the portal's two rows (the one headed for composition-scheme, exempt and nil-rated supplies, and the non-GST one), and is the split inter-state or intra-state by the supplier's state against the recipient's? (b) Table 4(D)(2) (ineligible credit under s.16(4) and the place-of-supply rules): which facts about a purchase must be recorded to derive it, and how is a bill outside the s.16(4) time limit told from one inside?
 - **Needed:** The GSTR-3B form, its instructions and the GSTN JSON schema for the period; CGST Act s.16(4) and s.17(5) in force; the circular on Table 4 (170/02/2022-GST).
 - **Who can supply it:** Claude once the government sites are reachable (section 1) for the texts; a practising CA for the reading of the rows.
-- **Stays unbuilt meanwhile:** A classification field on purchase bills for Table 5 and the per-bill s.16(4) facts for 4(D)(2). Both rows stay nil and are named to the CA as rows this product cannot derive.
-- **Ledger:** POST-A-059, POST-A-064
+- **Ledger:** POST-A-059, POST-A-064 (closed)
 
 ### S18. E-invoice: does the 30-day reporting limit reach credit and debit notes?
 
@@ -768,10 +767,9 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** Table 8A (input credit as per the auto-populated statements) is derived from the GSTR-2B statements for the year. For which years is 8A filled from GSTR-2B and for which from GSTR-2A, and may the product store one total per month from the 2B reconciliation to fill it?
 - **Needed:** The GSTR-9 form and instructions for each year in the correction window; the notifications that moved 8A from 2A to 2B.
 - **Who can supply it:** Claude once the government sites are reachable (section 1); a practising CA for the reading.
-- **Stays unbuilt meanwhile:** The stored per-month 2B totals and the derived 8A. The return names 8A as a figure the product cannot see.
-- **Ledger:** POST-A-063
+- **Ledger:** POST-A-063 (closed)
 
-- **Answered 14-12-2026 (IST):** 8A is filled from GSTR-2B from FY 2023-24 (Notification 20/2024-Central Tax substitutes "ITC as per GSTR-2B (table 3 thereof)"; GSTN's advisory 557 and GSTR-9 manual) and from GSTR-2A for FY 2022-23 and earlier. POST-A-063 is Claude's to build, for FY 2023-24 on.
+- **Answered 14-12-2026 (IST):** 8A is filled from GSTR-2B from FY 2023-24 (Notification 20/2024-Central Tax substitutes "ITC as per GSTR-2B (table 3 thereof)"; GSTN's advisory 557 and GSTR-9 manual) and from GSTR-2A for FY 2022-23 and earlier. **BUILT 23-12-2026 (IST), for FY 2023-24 on.**
 
 ### S21. A revised and an updated return: how does each one's set-off of a brought-forward loss sit beside the return it follows?
 

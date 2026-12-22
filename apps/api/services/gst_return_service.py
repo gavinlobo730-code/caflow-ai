@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone, timedelta
-from typing import Optional
+from typing import Optional, Sequence
 
 from core.ist_clock import ist_fy_label, ist_date_of
 
@@ -27,6 +27,7 @@ import services.gst_2b_reconciliation_service as gst_2b_reconciliation_service
 import services.gst_advance_service as gst_advance_service
 import services.table_13_coverage_service as table_13_coverage_service
 import services.gst_read_memo as gst_read_memo
+import services.inward_untaxed_service as inward_untaxed_service
 import services.itc_register_service as itc_register_service
 import services.bill_of_entry_service as bill_of_entry_service
 import services.client_gst_turnover_service as client_gst_turnover_service
@@ -50,6 +51,7 @@ import domain.gst.iff as iff
 from domain.gst.classifier import classify_transaction, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
 from domain.gst import cess_in_force
+from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
 
@@ -705,7 +707,7 @@ def _gstr2a_for_periods(db, firm_id, client_id, periods) -> list[dict]:
     # the documents reported to it; `registration_gstin` is in the projection because the filter reads it off the row.
     keys = [str(p) for p in (periods or []) if p]
     return gst_registration_scope.keep(fetch_all(lambda: db.table("gstr2a_records")
-            .select("id, taxable_value_paise, igst_paise, cgst_paise, "
+            .select("id, document_type, is_amendment, taxable_value_paise, igst_paise, cgst_paise, "
                     "sgst_paise, cess_paise, purchase_bill_id, match_status, "
                     "itc_available, itc_unavailable_reason_code, registration_gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -725,6 +727,21 @@ def _2a_counting_towards_the_cap(rows) -> list[dict]:
     """
     return [r for r in rows
             if (r.get("itc_available") or "").strip().upper() != "N"]
+
+
+def _2b_barred(rows) -> list[dict]:
+    return [r for r in rows if (r.get("itc_available") or "").strip().upper() == "N" and r.get("document_type") != "credit_note"]
+
+
+def _credit_2b_bars(rows) -> dict[str, int]:
+    """GSTR-3B Table 4(D)(2), per head: the credit this period's GSTR-2B marks as not available (POST-A-064).
+
+    GSTN's GSTR-3B FAQ, on what fills the row from 2B's Table 4 Part A: "Invoices and Debit Notes (including amendment) on which ITC is
+    not available (Due to Section 16(4) Rule and POS is in supplier's state)". A credit note is not one of them. The same documents are
+    kept out of the Rule 36(4) ceiling by `_2a_counting_towards_the_cap`, so they are in 4(A) nowhere. An AMENDED document is left out
+    and named (`_undeclarable_rows`): the form declares the difference it makes and the file carries it whole."""
+    barred = [r for r in _2b_barred(rows) if not r.get("is_amendment")]
+    return {h: sum(int(r.get(f"{h}_paise") or 0) for r in barred) for h in ("igst", "cgst", "sgst", "cess")}
 
 
 def _documents_the_recon_never_saw(bills, reconciled_at_by_period) -> set:
@@ -1869,8 +1886,8 @@ def _table_4a_gaps() -> list[dict]:
     ]
 
 
-def _undeclarable_rows() -> list[dict]:
-    """EVERY row of this GSTR-3B that is nil because nothing here can derive it.
+def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequence[str] = (), amended_and_barred: int = 0) -> list[dict]:
+    """EVERY row of this GSTR-3B that is nil, or short, because something it needs is not here.
 
     `_table_4a_gaps` above answers the same question for the ITC table and is
     the authority for those rows; this calls it rather than restating them, so
@@ -1889,8 +1906,11 @@ def _undeclarable_rows() -> list[dict]:
     nil — and the sentence travels beside the payload rather than inside it,
     because a GSTN payload has nowhere to carry one. Same shape as
     `payload_gaps` on the GSTR-1 side and `cess_gaps`.
+
+    ROWS 5 AND 4(D)(2) ARE DERIVED NOW (POST-A-059, POST-A-064), so each is named only when something is missing from it: a purchase
+    line at 0% that does not say why, and a month whose GSTR-2B has not been reconciled.
     """
-    return _table_4a_gaps() + [
+    rows = _table_4a_gaps() + [
         {
             "row": "3.1.1(i)",
             "label": "Supplies on which the e-commerce operator pays the tax (§9(5))",
@@ -1909,25 +1929,41 @@ def _undeclarable_rows() -> list[dict]:
                        "both this row and what 3.1(a) already carries need looking at "
                        "on the portal."),
         },
-        {
+    ]
+    table_5 = table_5 or Table5()
+    if table_5.unsaid_documents or table_5.unsaid_paise:
+        shown = table_5.unsaid_documents[:5]
+        more = len(table_5.unsaid_documents) - len(shown)
+        rows.append({
             "row": "5",
             "label": "Exempt, nil-rated and non-GST INWARD supplies",
-            "reason": ("A purchase bill is not classified as exempt, nil-rated or "
-                       "non-GST on the inward side here, so this row is nil. It is a "
-                       "disclosure only — no tax turns on it — but the portal expects "
-                       "the values."),
-        },
-        {
+            "reason": (f"Purchases of {rupee_text(table_5.unsaid_paise)} bear no GST and their bills do not say why, so they are not in this "
+                       f"row: {', '.join(shown)}{f' and {more} more' if more else ''}. Open each bill and choose the reason on its 0% line: "
+                       "exempt, nil-rated, a supplier under the composition scheme, or outside GST. No tax turns on this row."),
+        })
+    if any(v < 0 for v in (table_5.gst_inter_paise, table_5.gst_intra_paise, table_5.non_gst_inter_paise, table_5.non_gst_intra_paise)):
+        rows.append({
+            "row": "5",
+            "label": "Exempt, nil-rated and non-GST INWARD supplies: more returned than bought",
+            "reason": ("Goods returned to suppliers in this period come to more than the purchases of the same kind, so that cell is left nil. "
+                       "Nothing we have read says whether the portal takes a negative value here; look at it before you file."),
+        })
+    if months_without_2b:
+        rows.append({
             "row": "4(D)(2)",
             "label": "Ineligible ITC under §16(4) and the place-of-supply rules",
-            "reason": ("Neither limb is tracked here, so the row is nil. §17(5) is "
-                       "deliberately NOT in it: Circular 170/02/2022-GST puts that "
-                       "reversal in Table 4(B) and says reporting it in 4(D) as well "
-                       "overstates the ineligible credit shown against the taxpayer. "
-                       "So a nil here does not mean no blocked credit — that is in "
-                       "4(B)(1)."),
-        },
-    ]
+            "reason": (f"This row is what GSTR-2B marks as credit not available, and no GSTR-2B has been reconciled for {', '.join(f'{m[:2]}/{m[2:]}' for m in months_without_2b)}, "
+                       "so anything it marks there is not in this row. §17(5) is deliberately NOT here: Circular 170/02/2022-GST puts that "
+                       "reversal in Table 4(B)(1)."),
+        })
+    if amended_and_barred:
+        rows.append({
+            "row": "4(D)(2)",
+            "label": "Ineligible ITC under §16(4) and the place-of-supply rules: amended documents",
+            "reason": (f"GSTR-2B marks the credit on {amended_and_barred} amended document(s) as not available. The file gives an amended document "
+                       "whole and this row takes only the difference the amendment made, so they are left out. Compare the row with the portal's own."),
+        })
+    return rows
 
 
 def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
@@ -2044,7 +2080,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # Debit notes (purchase returns) REVERSE ITC — they credit gst_input in the GL, so
     # the return's ITC must net them or it over-claims (mirror of credit notes reducing
     # output tax). Fed as negative-tax purchases so book ITC nets them.
-    for dn in _issued_debit_notes(db, firm_id, client_id, start, end):
+    purchase_returns = _issued_debit_notes(db, firm_id, client_id, start, end)
+    for dn in purchase_returns:
         purchases.append(PurchaseTransaction(
             taxable_amount_paise=-int(dn.get("taxable_amount_paise") or 0),
             cgst_paise=-int(dn.get("cgst_paise") or 0),
@@ -2070,7 +2107,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # ITC silently undercounted book ITC and the reconciliation below flagged a
     # permanent, unexplained mismatch for any client using this document type
     # (task, 2026-07-24).
-    for pcn in _issued_purchase_credit_notes(db, firm_id, client_id, start, end):
+    price_increases = _issued_purchase_credit_notes(db, firm_id, client_id, start, end)
+    for pcn in price_increases:
         purchases.append(PurchaseTransaction(
             taxable_amount_paise=int(pcn.get("taxable_amount_paise") or 0),
             cgst_paise=int(pcn.get("cgst_paise") or 0),
@@ -2291,7 +2329,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                             have_2b=have_2b, advances=advances,
                             imports_of_goods=imports_of_goods,
                             two_b_by_document=two_b_by_document,
-                            opening_credit=opening_credit.balance)
+                            opening_credit=opening_credit.balance,
+                            itc_barred=_credit_2b_bars(two_a_all),
+                            inward_untaxed=inward_untaxed_service.table_5(
+                                db, bills=bills, purchase_returns=purchase_returns, price_increases=price_increases, abroad=imps_vendors))
 
     # ── Reconcile the return to the posted General Ledger ─────────────────────
     gl = _gl_gst_movements(db, firm_id, client_id, start, end)
@@ -2465,7 +2506,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # §9(5) rows, Table 5's inward exempt/nil-rated/non-GST values and
         # 4(D)(2) — carried their reason only in a source comment beside the
         # literal zero. A superset, so a screen renders one list.
-        "undeclarable_rows": _undeclarable_rows(),
+        "undeclarable_rows": _undeclarable_rows(
+            result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_all) if r.get("is_amendment"))),
+        # Two rows that move no tax, in paise (POST-A-059, POST-A-064): the screen's figures behind Table 5 and Table 4(D)(2).
+        "inward_untaxed": result.inward_untaxed.as_dict(),
+        "itc_barred": {f"{h}_paise": getattr(result, f"itc_barred_{h}") for h in ("igst", "cgst", "sgst", "cess")},
         # A CLIENT WITH SEVERAL REGISTRATIONS (GST-05). Every document here is
         # fetched by client and none names a registration, so this return
         # contains the client's documents whichever GSTIN it is for. A sentence,

@@ -327,7 +327,7 @@ test("the payload still carries everything it carried before", () => {
     description: "Audit fee", hsn_sac: "998221", quantity: 2, unit: "NOS",
     rate_paise: 150050, gst_rate_percent: 18,
     expense_account_id: "ACC-1", service_catalogue_id: "SVC-1",
-    itc_eligible: true, blocked_credit_reason: undefined,
+    itc_eligible: true, blocked_credit_reason: undefined, untaxed_kind: undefined,
   });
 });
 

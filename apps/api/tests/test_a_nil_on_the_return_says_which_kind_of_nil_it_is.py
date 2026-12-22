@@ -2,7 +2,7 @@
 GSTR-3B: a row that is nil because nothing here can derive it SAYS SO.
 
 THE TWO NILS
-    On a filed return, 0.00 means "this client had none". Four rows of this
+    On a filed return, 0.00 means "this client had none". Three rows of this
     product's GSTR-3B mean something else — "this product cannot see it" — and
     on the form the two are indistinguishable:
 
@@ -10,10 +10,14 @@ THE TWO NILS
                                  supply as made through an operator, so a
                                  restaurant's aggregator sales are counted in
                                  3.1(a) like any other outward supply.
-      5                          exempt / nil-rated / non-GST INWARD supplies.
-                                 A purchase bill is not classified that way here.
-      4(D)(2)                    ineligible under §16(4) and the PoS rules,
-                                 neither of which is tracked.
+      4(A)(4)                    credit received from an Input Service
+                                 Distributor.
+
+    ROWS 5 AND 4(D)(2) LEFT THIS LIST (POST-A-059, POST-A-064): a purchase bill's
+    0% line says why it bears no GST, and the GSTR-2B says which credit is not
+    available. Each is named only when something is missing from it, which
+    tests/test_a_purchase_that_bears_no_gst_says_why_and_reaches_table_5.py holds
+    on a return built from the books.
 
     Each already carried its reason — in a SOURCE COMMENT, beside the literal
     zero. That is the right place for the next programmer and no place at all
@@ -42,7 +46,7 @@ API = pathlib.Path(__file__).resolve().parents[1]
 
 from services.gst_return_service import _table_4a_gaps, _undeclarable_rows  # noqa: E402
 
-EXPECTED_ROWS = ["4(A)(4)", "3.1.1(i)", "3.1.1(ii)", "5", "4(D)(2)"]
+EXPECTED_ROWS = ["4(A)(4)", "3.1.1(i)", "3.1.1(ii)"]
 
 
 def test_every_underivable_row_is_named():
@@ -95,8 +99,11 @@ def test_the_computer_still_declares_every_one_of_them_nil():
     src = (API / "domain/gst/gstr3b_computer.py").read_text()
     assert 'eco_zero = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}' in src, (
         "3.1.1 is no longer a structural nil — remove its rows from _undeclarable_rows")
-    assert '{"ty": "GST", "inter": 0, "intra": 0}' in src, (
-        "Table 5 inward is no longer a structural nil — remove row 5")
+
+
+def test_the_two_rows_that_are_derived_now_are_silent_when_nothing_is_missing():
+    from domain.gst.inward_untaxed import Table5
+    assert _undeclarable_rows(Table5(gst_intra_paise=500), (), 0) == _undeclarable_rows()
 
 
 def test_the_computers_comments_point_at_the_authority():
@@ -119,5 +126,5 @@ def test_the_response_serves_the_superset_and_not_only_the_4a_slice():
         for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)
     }
     assert "undeclarable_rows" in keys, "the response no longer serves the superset"
-    assert '"undeclarable_rows": _undeclarable_rows(),' in src, (
+    assert '"undeclarable_rows": _undeclarable_rows(' in src, (
         "the key is served from something other than the authority")

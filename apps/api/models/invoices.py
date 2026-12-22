@@ -8,6 +8,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from domain.gst import inward_untaxed as _inward_untaxed
 from domain.gst import uqc as _uqc
 from typing import ClassVar, FrozenSet, Literal, Optional, Any
 from decimal import Decimal
@@ -590,6 +591,8 @@ class PurchaseBillLineIn(BaseModel):
     # ITC claim (routers/purchase_bills.py._compute_bill_lines_and_totals).
     itc_eligible: bool = True
     blocked_credit_reason: Optional[str] = None
+    # Why a line at 0% bears no GST, for GSTR-3B Table 5 (POST-A-059): exempt, nil_rated, composition or non_gst. None is "not said".
+    untaxed_kind: Optional[str] = None
     # GST compensation cess — the inward half. Same two limbs and the same
     # derivation as SalesInvoiceLineIn; see the comment there. On a bill the
     # s.17(5) `itc_eligible` flag above governs the cess exactly as it governs
@@ -646,6 +649,14 @@ class PurchaseBillLineIn(BaseModel):
     def require_blocked_credit_reason(self) -> "PurchaseBillLineIn":
         if not self.itc_eligible and not (self.blocked_credit_reason or "").strip():
             raise ValueError("blocked_credit_reason is required when itc_eligible is false.")
+        return self
+
+    @model_validator(mode="after")
+    def untaxed_kind_fits_the_rate(self) -> "PurchaseBillLineIn":
+        said = _inward_untaxed.problem(self.untaxed_kind or None, gst_rate_percent=self.gst_rate_percent)
+        if said:
+            raise ValueError(said)
+        self.untaxed_kind = self.untaxed_kind or None
         return self
 
 
@@ -814,6 +825,9 @@ class PurchaseBillUpdateIn(BaseModel):
     # {line_id: new unit} — always allowed regardless of status, same
     # rationale as SalesInvoiceUpdateIn.line_units above.
     line_units: Optional[dict[str, str]] = None
+    # {line_id: why the line bears no GST, or null to clear it} (POST-A-059): allowed at any status, as the unit is. It moves no amount
+    # and no tax; it places a 0% line in GSTR-3B Table 5. Refused once the period's return is filed, as every edit of a bill is.
+    line_untaxed_kinds: Optional[dict[str, Optional[str]]] = None
     # A draft's registration (POST-B-091); a received bill refuses it. A null reads "not sent".
     registration_gstin: Optional[str] = None
     # A draft's rent months (POST-A-723), sent as a pair; a received bill refuses them. To go back to the bill's own month, send that

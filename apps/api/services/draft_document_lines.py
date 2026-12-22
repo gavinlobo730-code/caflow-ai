@@ -22,6 +22,7 @@ WHAT IT DOES NOT DO
     draft whether it adds up to its own lines (`draft_integrity_service`) before anything is posted.
 """
 from __future__ import annotations
+from domain.gst import inward_untaxed
 from domain.gst.uqc import recorded as unit_recorded
 
 import logging
@@ -109,6 +110,36 @@ def set_line_units(db, document: str, document_id: str, firm_id: str, units: Opt
         from services.audit_service import log_document_edit
         log_document_edit(
             firm_id, document, document_id, {"line_units": old}, {"line_units": new},
+            actor_id=edited_by.get("auth_user_id"), actor_email=edited_by.get("email"))
+
+
+def set_line_untaxed_kinds(db, bill_id: str, firm_id: str, kinds: Optional[dict], *, edited_by: dict) -> None:
+    """Say why lines of a bill bear no GST (POST-A-059), and record what each said before.
+
+    Like a unit it touches no rate, quantity or amount, so a received bill takes it: a CA preparing the GSTR-3B is told which bills say
+    nothing, and has to be able to answer. A line that is not the bill's, or that charges GST, is refused before anything is written."""
+    if not kinds:
+        return
+    db = privileged_for(db)
+    held = {r["id"]: r for r in _read_lines(db, "purchase_bill", bill_id)}
+    for line_id, kind in kinds.items():
+        if line_id not in held:
+            raise HTTPException(status_code=404, detail="That line is not on this bill.")
+        said = inward_untaxed.problem(kind or None, gst_rate_percent=(held[line_id].get("gst_rate_bps") or 0) / 100)
+        if said:
+            raise HTTPException(status_code=422, detail=said)
+    old: dict[str, object] = {}
+    new: dict[str, object] = {}
+    for line_id, kind in kinds.items():
+        value = kind or None
+        if held[line_id].get("untaxed_kind") == value:
+            continue
+        db.table("purchase_bill_lines").update({"untaxed_kind": value}).eq("id", line_id).eq("bill_id", bill_id).execute()
+        old[line_id], new[line_id] = held[line_id].get("untaxed_kind"), value
+    if new:
+        from services.audit_service import log_document_edit
+        log_document_edit(
+            firm_id, "purchase_bill", bill_id, {"line_untaxed_kinds": old}, {"line_untaxed_kinds": new},
             actor_id=edited_by.get("auth_user_id"), actor_email=edited_by.get("email"))
 
 
