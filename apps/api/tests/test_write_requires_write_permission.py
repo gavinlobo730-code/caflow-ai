@@ -144,6 +144,10 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         "/api/gst-workspace/itc/rule-42",
         "/api/gst-workspace/itc/rule-42/year",
         "/api/banking/reconciliations/{recon_id}/preview",
+        # Reading a file of IRNs before any is recorded (POST-B-117). POST because the request is a file. It says which document each
+        # IRN belongs to and stores nothing; test_many_irns_are_recorded_from_one_file.py drives it. Recording is the separate route
+        # beside it, which asks gst:approve.
+        "/api/einvoice/import/preview",
         "/api/banking/transactions/{txn_id}/posting-preview",
         # The AS 11 revaluation preview. POST because the closing rates are a
         # map and a query string is the wrong place for one. It runs

@@ -332,7 +332,10 @@ def live_einvoice_for_note(firm_id: str, kind: str, note_id: str) -> dict | None
         live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
         return live[0] if live else None
     sb = _supabase()
-    res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
-           .eq(column, note_id).neq("status", "cancelled")
-           .order("created_at", desc=True).order("id", desc=True).limit(1).execute())
+    query = sb.table("einvoice_records").select("*").eq("firm_id", firm_id).neq("status", "cancelled")
+    if kind == "credit_note":
+        query = query.eq("sales_credit_note_id", note_id)
+    else:
+        query = query.eq("sales_debit_note_id", note_id)
+    res = query.order("created_at", desc=True).order("id", desc=True).limit(1).execute()
     return (res.data or [None])[0]
