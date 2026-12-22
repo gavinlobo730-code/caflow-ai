@@ -686,6 +686,7 @@ def _compute_bill_lines_and_totals(
             "service_catalogue_id": ln.get("service_catalogue_id"),
             "itc_eligible":         itc_eligible,
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
+            "untaxed_kind":         ln.get("untaxed_kind"),
         })
 
     # Multi-Currency (Phase 3): the line totals above are in the txn currency's
@@ -1238,6 +1239,8 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             # CGST Act §17(5) — see migration 240.
             "itc_eligible":          ln.get("itc_eligible", True),
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
+            # GSTR-3B Table 5 (POST-A-059, migration 859).
+            "untaxed_kind":          ln.get("untaxed_kind"),
         }
         for ln in computed_lines
     ]
@@ -1710,6 +1713,17 @@ def _reject_locked_bill_fields(data: dict) -> None:
         )
 
 
+def _correct_mock_lines(bill_id: str, line_units: Optional[dict], line_untaxed_kinds: Optional[dict]) -> None:
+    """The two corrections a bill's lines take at any status, in mock mode: the unit, and why a 0% line bears no GST."""
+    for ln in MOCK_PURCHASE_BILL_LINES:
+        if ln.get("bill_id") != bill_id:
+            continue
+        if line_units and ln.get("id") in line_units:
+            ln["unit"] = unit_recorded(line_units[ln["id"]])
+        if line_untaxed_kinds and ln.get("id") in line_untaxed_kinds:
+            ln["untaxed_kind"] = line_untaxed_kinds[ln["id"]] or None
+
+
 @router.patch("/{bill_id}")
 def update_purchase_bill(
     bill_id: str,
@@ -1732,6 +1746,7 @@ def update_purchase_bill(
         # Always allowed regardless of status — unit alone never touches
         # rate/quantity/amount/GST.
         line_units = data.pop("line_units", None)
+        line_untaxed_kinds = data.pop("line_untaxed_kinds", None)
 
         if _USE_MOCK:
             for i, b in enumerate(MOCK_PURCHASE_BILLS):
@@ -1744,10 +1759,7 @@ def update_purchase_bill(
                         base_date = data.get("bill_date") or b.get("bill_date")
                         apply_credit_days_due_date(data, base_date)
                         apply_due_date_credit_days(data, base_date)
-                    if line_units:
-                        for ln in MOCK_PURCHASE_BILL_LINES:
-                            if ln.get("id") in line_units and ln.get("bill_id") == bill_id:
-                                ln["unit"] = unit_recorded(line_units[ln["id"]])
+                    _correct_mock_lines(bill_id, line_units, line_untaxed_kinds)
                     if "lines" in data:
                         # Draft-only (guarded above via _reject_locked_bill_fields —
                         # "lines" isn't in _SOFT_BILL_UPDATE_FIELDS, so this branch is
@@ -1848,6 +1860,8 @@ def update_purchase_bill(
         # (`bill_id` was read under the firm above, and a line is confined to it.) Each unit that changed is recorded with the one it
         # replaced (POST-A-424): a unit-only save used to leave nothing at all.
         draft_document_lines.set_line_units(db, "purchase_bill", bill_id, current_user.get("firm_id") or "", line_units, edited_by=current_user)
+        # Why a 0% line bears no GST (POST-A-059): allowed at any status for the same reason, and recorded the same way.
+        draft_document_lines.set_line_untaxed_kinds(db, bill_id, current_user.get("firm_id") or "", line_untaxed_kinds, edited_by=current_user)
 
         if "lines" in data:
             # Draft-only (guarded above via _reject_locked_bill_fields — "lines"
@@ -1897,6 +1911,7 @@ def update_purchase_bill(
                     "service_catalogue_id":  ln.get("service_catalogue_id"),
                     "itc_eligible":          ln.get("itc_eligible", True),
                     "blocked_credit_reason": ln.get("blocked_credit_reason"),
+                    "untaxed_kind":          ln.get("untaxed_kind"),
                 }
                 for ln in computed["computed_lines"]
             ]

@@ -73,6 +73,8 @@ import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
 import { todayIstISO } from "@/lib/dates/format";
 import { editedText } from "@/lib/forms/editedValue";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
+import { UntaxedLineReasons } from "@/components/purchases/UntaxedLineReasons";
+import { changedUntaxedKinds } from "@/lib/purchases/untaxedKinds";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -85,6 +87,8 @@ export interface PurchaseVendor extends VendorLike {
 
 type EditorLine = PurchaseBillLine & {
   _k: number;
+  /** The stored line's id, on a bill opened from the server: a received bill's answers are sent against it. */
+  lineId?: string;
   product?: ServiceCatalogueItem | null;
   /** Catalogue items sharing this line's HSN/SAC, looked up right after AI
    * extraction (see handleExtract) — undefined means "not looked up" (e.g.
@@ -189,6 +193,8 @@ export interface PurchaseBillLineDetail {
   cess_specific_paise_per_unit?: number | null;
   cess_paise?: number | null;
   blocked_credit_reason?: string | null;
+  /** Why a 0% line bears no GST (POST-A-059, migration 859). */
+  untaxed_kind?: string | null;
 }
 
 /** Full purchase-bill detail (Edit route). vendor_id is NOT editable via
@@ -261,6 +267,8 @@ function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLin
     service_catalogue_id: l.service_catalogue_id ?? "",
     itc_eligible: l.itc_eligible ?? true,
     blocked_credit_reason: l.blocked_credit_reason ?? "",
+    untaxed_kind: l.untaxed_kind ?? "",
+    lineId: l.id,
     // Compensation cess (migration 374). Rehydrated because update_purchase_bill
     // deletes and reinserts every line from whatever is sent back, so a cess
     // the editor did not carry would be silently dropped on the next save —
@@ -1081,6 +1089,8 @@ export function PurchaseBillEditor({
               form_15ca_ack_no: form15Drawn ? form15caAckNo.trim() || undefined : undefined,
               form_15ca_filed_on: form15Drawn ? form15caFiledOn || undefined : undefined,
               form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
+              // Why a 0% line bears no GST: a received bill takes it, because the return is what asks (POST-A-059).
+              line_untaxed_kinds: changedUntaxedKinds(lines, existing.lines),
             }
           : {
               bill_date: billDate,
@@ -1896,6 +1906,7 @@ export function PurchaseBillEditor({
           {fieldErr(validation.errors.unread)}
           {fieldErr(validation.errors.lines)}
           {fieldErr(validation.errors.itc)}
+          {!isReverseCharge && <UntaxedLineReasons lines={lines} onChange={(i, kind) => setLine(i, { untaxed_kind: kind })} />}
           {!isLocked && <CessInForceNotice on={billDate} lines={lines} side="purchase" />}
         </section>
 

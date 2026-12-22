@@ -83,6 +83,8 @@ class ReconciliationIn(BaseModel):
     late_fee_paid_igst_paise: Optional[int] = Field(default=None, ge=0)
     late_fee_paid_cgst_paise: Optional[int] = Field(default=None, ge=0)
     late_fee_paid_sgst_paise: Optional[int] = Field(default=None, ge=0)
+    # The year's turnover in this registration's own State, CGST s.2(112), which caps the late fee of s.47(2) (POST-A-061).
+    turnover_in_state_paise: Optional[int] = Field(default=None, ge=0)
 
     @field_validator("gstr9c_furnished_on")
     @classmethod

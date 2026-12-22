@@ -95,7 +95,7 @@ def table17_for(db, firm_id: str, client_id: str, gstin: str, financial_year: st
             extra.append(clock_note)
         fee = late_filing.late_fee(
             return_type="gstr9", financial_year=fy, due_date=fee_from,
-            filed_on=filed, aggregate_turnover_paise=aggregate, state_turnover_paise=None,
+            filed_on=filed, aggregate_turnover_paise=aggregate, state_turnover_paise=row.get("turnover_in_state_paise"),
             gstr9c_required=row.get("gstr9c_required"), gstr9c_filed_on=_date_or_none(row.get("gstr9c_furnished_on")))
     return g9c.table17(fee=fee, paid_igst_paise=row.get("late_fee_paid_igst_paise"),
                        paid_cgst_paise=row.get("late_fee_paid_cgst_paise"),
@@ -143,7 +143,7 @@ def get_reconciliation(db, firm_id: str, client_id: str, gstin: str,
             "unreconciled_itc_tax_sgst_paise, unreconciled_itc_tax_cess_paise, "
             "unreconciled_itc_interest_paise, unreconciled_itc_penalty_paise, "
             "itc_reasons_16, gstr9c_required, gstr9c_furnished_on, late_fee_paid_igst_paise, "
-            "late_fee_paid_cgst_paise, late_fee_paid_sgst_paise, notes, created_at, updated_at")
+            "late_fee_paid_cgst_paise, late_fee_paid_sgst_paise, turnover_in_state_paise, notes, created_at, updated_at")
                   .eq("firm_id", firm_id).eq("client_id", client_id)
                   .eq("gstin", gstin).eq("financial_year", financial_year)
                   .is_("deleted_at", "null").limit(1).execute().data)
@@ -202,6 +202,7 @@ def save_reconciliation(db, firm_id: str, client_id: str, *, gstin: str,
                     "late_fee_paid_igst_paise": fields.get("late_fee_paid_igst_paise"),
                     "late_fee_paid_cgst_paise": fields.get("late_fee_paid_cgst_paise"),
                     "late_fee_paid_sgst_paise": fields.get("late_fee_paid_sgst_paise"),
+                    "turnover_in_state_paise": fields.get("turnover_in_state_paise"),
                     "notes": fields.get("notes"),
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 })
@@ -252,6 +253,7 @@ def save_reconciliation(db, firm_id: str, client_id: str, *, gstin: str,
         "late_fee_paid_igst_paise": fields.get("late_fee_paid_igst_paise"),
         "late_fee_paid_cgst_paise": fields.get("late_fee_paid_cgst_paise"),
         "late_fee_paid_sgst_paise": fields.get("late_fee_paid_sgst_paise"),
+        "turnover_in_state_paise": fields.get("turnover_in_state_paise"),
         "notes": fields.get("notes"),
         "created_by": actor_id,
     }).execute().data or []

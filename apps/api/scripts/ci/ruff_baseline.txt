@@ -58,7 +58,7 @@ routers/lifecycle.py :: PLR0915 :: convert_lead :: 99
 routers/payroll.py :: C901 :: _undo_loan_recoveries :: 16
 routers/purchase_bills.py :: C901 :: bulk_create_purchase_bills :: 21
 routers/purchase_bills.py :: C901 :: cancel_purchase_bill :: 19
-routers/purchase_bills.py :: C901 :: update_purchase_bill :: 24
+routers/purchase_bills.py :: C901 :: update_purchase_bill :: 21
 routers/purchase_bills.py :: PLR0915 :: update_purchase_bill :: 85
 routers/purchase_credit_notes.py :: C901 :: issue_purchase_credit_note :: 24
 routers/purchase_credit_notes.py :: C901 :: update_purchase_credit_note :: 17

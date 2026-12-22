@@ -37,6 +37,8 @@ export interface PurchaseBillLine {
    *  and `undefined` has to mean eligible rather than "unknown".
    */
   itc_eligible?: boolean;
+  /** Why a 0% line bears no GST, for GSTR-3B Table 5 (POST-A-059; `untaxedKinds`). Blank or absent is "not said". */
+  untaxed_kind?: string;
   /** The §17(5) clause, when itc_eligible is false. Free text by design
    *  (migration 240): the CA-facing wording may change without a migration. */
   blocked_credit_reason?: string;
@@ -108,6 +110,7 @@ export interface BillLinePayload {
   service_catalogue_id?: string;
   itc_eligible?: boolean;
   blocked_credit_reason?: string;
+  untaxed_kind?: string;
   /** Compensation cess, ad valorem limb, in basis points. Omitted where the
    *  CA typed nothing, which is the truth for every line that bears no cess. */
   cess_rate_bps?: number;
@@ -135,6 +138,8 @@ export function buildLinePayload(lines: PurchaseBillLine[]): BillLinePayload[] {
     itc_eligible: lineIsItcEligible(l),
     blocked_credit_reason: lineIsItcEligible(l)
       ? undefined : (l.blocked_credit_reason || undefined),
+    // Only on a line that charges no GST: a rate typed after the reason was chosen leaves the reason behind.
+    untaxed_kind: l.gst_rate === 0 ? (l.untaxed_kind || undefined) : undefined,
     // Compensation cess, through the two shared parsers. Both REFUSE a
     // non-amount rather than coercing it to 0 — a cess silently read as zero
     // is a bill whose payable understates what the vendor charged and whose

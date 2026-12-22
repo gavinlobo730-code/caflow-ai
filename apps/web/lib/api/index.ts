@@ -9456,6 +9456,7 @@ export const api = {
       late_fee_paid_igst_paise?: number | null;
       late_fee_paid_cgst_paise?: number | null;
       late_fee_paid_sgst_paise?: number | null;
+      turnover_in_state_paise?: number | null;
       turnover_per_audited_fs_paise?: number | null;
       unbilled_revenue_begin_paise?: number | null;
       unadjusted_advances_end_paise?: number | null;

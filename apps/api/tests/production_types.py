@@ -81,6 +81,18 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("bank_transactions", "gst_credit_blocked_clause"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
     ("bank_transactions", "gst_place_of_supply"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
     ("bank_transactions", "gst_recipient_class"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
+    ("purchase_bill_lines", "untaxed_kind"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("recurring_purchase_bill_template_lines", "untaxed_kind"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_igst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_cgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_sgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_cess_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_note_igst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_note_cgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_note_sgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_note_cess_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr2b_reconciliations", "credit_documents_left_out"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
+    ("gstr9c_reconciliations", "turnover_in_state_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
 }
 
 

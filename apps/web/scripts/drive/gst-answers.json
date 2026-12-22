@@ -241,6 +241,20 @@
    "status": "not_filed",
    "verified": false
   },
+  "inward_untaxed": {
+   "composition_exempt_nil_inter_paise": 0,
+   "composition_exempt_nil_intra_paise": 0,
+   "non_gst_inter_paise": 0,
+   "non_gst_intra_paise": 0,
+   "unsaid_documents": [],
+   "unsaid_paise": 0
+  },
+  "itc_barred": {
+   "cess_paise": 0,
+   "cgst_paise": 0,
+   "igst_paise": 0,
+   "sgst_paise": 0
+  },
   "itc_carried_forward_paise": 0,
   "itc_claimed_paise": 90000,
   "late_filing": {
@@ -485,13 +499,8 @@
     "row": "3.1.1(ii)"
    },
    {
-    "label": "Exempt, nil-rated and non-GST INWARD supplies",
-    "reason": "A purchase bill is not classified as exempt, nil-rated or non-GST on the inward side here, so this row is nil. It is a disclosure only \u2014 no tax turns on it \u2014 but the portal expects the values.",
-    "row": "5"
-   },
-   {
     "label": "Ineligible ITC under \u00a716(4) and the place-of-supply rules",
-    "reason": "Neither limb is tracked here, so the row is nil. \u00a717(5) is deliberately NOT in it: Circular 170/02/2022-GST puts that reversal in Table 4(B) and says reporting it in 4(D) as well overstates the ineligible credit shown against the taxpayer. So a nil here does not mean no blocked credit \u2014 that is in 4(B)(1).",
+    "reason": "This row is what GSTR-2B marks as credit not available, and no GSTR-2B has been reconciled for 09/2026, so anything it marks there is not in this row. \u00a717(5) is deliberately NOT here: Circular 170/02/2022-GST puts that reversal in Table 4(B)(1).",
     "row": "4(D)(2)"
    }
   ],

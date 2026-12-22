@@ -15,6 +15,7 @@ from datetime import date
 from typing import Optional, Sequence
 
 from domain.gst import rule_36_4
+from domain.gst.inward_untaxed import Table5
 from domain.gst.credit_ledger import CreditBalance
 
 # GSTR-3B is declared and paid in WHOLE rupees (CGST Act §170) — not the 2-decimal
@@ -423,6 +424,17 @@ class GSTR3BResult:
     itc_reclaimed_cgst: int = 0
     itc_reclaimed_sgst: int = 0
     itc_reclaimed_cess: int = 0
+
+    # Table 4(D)(2): credit the period's GSTR-2B shows as not available, because the supplier's document came after the s.16(4) cut-off
+    # or its place of supply bars this recipient (POST-A-064). In no other row: GSTN's manual says of it "ensure it is not availed or
+    # reversed in A & B above", and `rule_36_4` keeps the same documents out of 4(A).
+    itc_barred_igst: int = 0
+    itc_barred_cgst: int = 0
+    itc_barred_sgst: int = 0
+    itc_barred_cess: int = 0
+
+    #: Table 5, the purchases that bear no GST (POST-A-059, `inward_untaxed`).
+    inward_untaxed: "Table5" = field(default_factory=Table5)
 
     itc_rev_temp_igst: int = 0
     itc_rev_temp_cgst: int = 0
@@ -833,14 +845,15 @@ class GSTR3BResult:
             # of which the schema has. The reverse-charge liability belongs in
             # sup_details.isup_rev (Table 3.1(d)) and is already there.
             #
-            # Zero because purchases are not yet classified as exempt or
-            # non-GST on the inward side. Both rows are emitted regardless: the
-            # utility defaults the cells to 0 and always writes GST and NONGST.
-            # Named for the CA in gst_return_service._undeclarable_rows, row 5.
+            # From what each bill's 0% line says of itself (POST-A-059). A line that says nothing is in neither row and is named for the CA
+            # in gst_return_service._undeclarable_rows, row 5. Both rows are emitted regardless: the utility defaults the cells to 0 and
+            # always writes GST and NONGST. A month whose returns exceed its purchases of a kind leaves its cell at nil (same place).
             "inward_sup": {
                 "isup_details": [
-                    {"ty": "GST", "inter": 0, "intra": 0},
-                    {"ty": "NONGST", "inter": 0, "intra": 0},
+                    {"ty": "GST", "inter": r(max(0, self.inward_untaxed.gst_inter_paise)),
+                     "intra": r(max(0, self.inward_untaxed.gst_intra_paise))},
+                    {"ty": "NONGST", "inter": r(max(0, self.inward_untaxed.non_gst_inter_paise)),
+                     "intra": r(max(0, self.inward_untaxed.non_gst_intra_paise))},
                 ]
             },
             "sup_details": {
@@ -976,10 +989,11 @@ class GSTR3BResult:
                      "camt": r(self.itc_reclaimed_cgst),
                      "samt": r(self.itc_reclaimed_sgst),
                      "csamt": r(self.itc_reclaimed_cess)},
-                    # 4(D)(2) — §16(4) time-bar and place-of-supply
-                    # ineligibility. Neither is tracked. §17(5) is NOT here; it
-                    # is declared in 4(B)(1) above.
-                    {"ty": "OTH", "iamt": 0, "camt": 0, "samt": 0, "csamt": 0},
+                    # 4(D)(2) — §16(4) time-bar and place-of-supply ineligibility, as the period's GSTR-2B marks them (POST-A-064). A month
+                    # with no 2B reconciled is named in _undeclarable_rows. §17(5) is NOT here; it is declared in 4(B)(1) above.
+                    {"ty": "OTH",
+                     "iamt": r(self.itc_barred_igst), "camt": r(self.itc_barred_cgst),
+                     "samt": r(self.itc_barred_sgst), "csamt": r(self.itc_barred_cess)},
                 ],
             },
             # Table 5.1 — interest and late fee.
@@ -1548,6 +1562,8 @@ def compute_gstr3b(
     imports_of_goods: Sequence[ImportOfGoods] = (),
     two_b_by_document: Optional[dict] = None,
     opening_credit: "Optional[CreditBalance]" = None,
+    inward_untaxed: Optional[Table5] = None,
+    itc_barred: Optional[dict[str, int]] = None,
 ) -> GSTR3BResult:
     """Compute GSTR-3B figures from transaction data.
 
@@ -1568,6 +1584,9 @@ def compute_gstr3b(
             4(C), under the s.49(5) order. None, the default, is a nil opening,
             which is what every caller predating the ledger meant. The caller
             owns saying whether nil was KNOWN (domain/gst/credit_ledger).
+        inward_untaxed: Table 5's purchases that bear no GST (POST-A-059).
+        itc_barred: the credit GSTR-2B marks as not available, per head (`igst`, `cgst`, `sgst`, `cess`), for Table 4(D)(2). Neither of the
+            two touches a tax, a credit or the set-off.
 
     Returns:
         GSTR3BResult with all table values computed in paise.
@@ -1580,4 +1599,7 @@ def compute_gstr3b(
     _credit_reversed(result, reversals)
     _credit_reclaimed(result, reclaims)
     _set_off(result, opening_credit)
+    result.inward_untaxed = inward_untaxed or Table5()
+    for head, paise in (itc_barred or {}).items():
+        setattr(result, f"itc_barred_{head}", int(paise))
     return result

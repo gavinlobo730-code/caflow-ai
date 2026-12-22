@@ -395,7 +395,9 @@ def test_a_ground_with_no_row_is_NAMED_and_kept_OUT_of_the_total():
 
 # ── Table 8 ─────────────────────────────────────────────────────────────────
 
-def test_8A_is_left_for_the_portal_and_says_so():
+def test_8A_with_no_month_of_2b_reconciled_is_empty_and_says_so():
+    """The twelve months' totals fill it since POST-A-063:
+    tests/test_a_reconciled_gstr2b_keeps_its_credit_total_and_the_annual_return_adds_the_twelve.py."""
     out = _build()
     assert _row(out, "8", "8A").note
     assert any("8A" in g for g in out.gaps)
@@ -412,7 +414,8 @@ def test_8B_is_DERIVED_even_though_6B_s_split_is_not():
 
 def test_8D_appears_only_when_there_is_an_8A_to_subtract_from():
     assert all(r.code != "8D" for r in _build().tables["8"])
-    with_2b = _build(two_b={"igst_paise": 999})
+    heads = dict.fromkeys(("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"), 0)
+    with_2b = _build(two_b=g9.YearOf2B(credit={**heads, "igst_paise": 999}, credit_notes=heads))
     assert any(r.code == "8D" for r in with_2b.tables["8"])
 
 
@@ -762,13 +765,15 @@ def test_a_malformed_financial_year_is_a_422_not_a_500():
     assert e.value.status_code == 422
 
 
-def test_the_service_names_table_8A_as_the_portals():
+def test_the_service_names_the_months_table_8A_waits_for():
     from services import gstr9_service
     out = gstr9_service.build(_service_db(), "F1", "C1",
                               financial_year="2025-26",
                               gstin="27AAPFU0939F1ZV")
-    assert "8A" in out["not_built"]
-    assert "auto-populated by the portal" in out["not_built"]["8A"]
+    assert "8A" not in out["not_built"], "it is built, from the year's reconciled GSTR-2Bs"
+    row = next(r for r in out["tables"]["8"] if r["code"] == "8A")
+    assert row["igst_paise"] == 0 and "04/2025" in row["note"] and "03/2026" in row["note"]
+    assert any("8A" in g and "GSTR-2B" in g for g in out["gaps"])
 
 
 def test_an_UNREADABLE_payload_figure_is_VALIDATED_not_swallowed():

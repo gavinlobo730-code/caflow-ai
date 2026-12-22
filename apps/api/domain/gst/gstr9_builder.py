@@ -83,6 +83,7 @@ import re
 from decimal import Decimal
 from typing import Any, Iterable, Optional
 from domain.gst.gstr1_builder import table_12_rows
+from domain.money_sentence import rupee_text
 
 #: What a GSTN money field looks like. Everything in a stored payload is
 #: JSON, so a figure is a number or the string form of one.
@@ -741,25 +742,61 @@ def _table_7(reversals: list[Reversal], gaps: list[str],
     return rows
 
 
-def _table_8(table_6: list[Row], two_b: Optional[dict[str, int]],
+#: The first year whose Table 8A the portal fills from GSTR-2B. "for FY 2023-24 onwards" (Notification 12/2024-Central Tax); before it the
+#: portal used GSTR-2A (GSTN's advisory 557 of 09-12-2024), which this product keeps no copy of.
+TWO_B_FROM_FY = "2023-24"
+
+
+@dataclass(frozen=True)
+class YearOf2B:
+    """What the twelve months' GSTR-2Bs show for Table 8A (POST-A-063), as `gstr2b.table_3_totals` kept each month.
+
+    `credit` is Table 3 Part A section I and `credit_notes` Part B, both positive. `months_missing` names each month of the year with no
+    total kept, reconciled before the totals were or not at all: with any of those there is no figure, only the names."""
+    credit: dict[str, int]
+    credit_notes: dict[str, int]
+    documents_left_out: int = 0
+    months_missing: tuple[str, ...] = ()
+
+
+def _month_name(period: str) -> str:
+    return f"{period[:2]}/{period[2:]}"
+
+
+def _table_8a(year: Optional[YearOf2B], financial_year: str, gaps: list[str]) -> Row:
+    label = "ITC as per GSTR-2B (auto)" if financial_year >= TWO_B_FROM_FY else "ITC as per GSTR-2A (auto)"
+    if financial_year < TWO_B_FROM_FY:
+        gaps.append(f"Table 8A is left for the portal: for FY {financial_year} it fills the row from GSTR-2A, which is not kept here. From "
+                    f"FY {TWO_B_FROM_FY} it uses GSTR-2B.")
+        return Row("8A", label, note="The portal fills this row from GSTR-2A for this year, and no GSTR-2A is kept here to check it against.")
+    if year is None or year.months_missing:
+        missing = ", ".join(_month_name(m) for m in year.months_missing) if year else "any month of it"
+        said = (f"The GSTR-2B credit total is not held for {missing}. A GSTR-2B reconciled before 23 December 2026 was kept without it: upload "
+                "that month's file again on the GSTR-2B screen. The portal fills this row itself.")
+        gaps.append(f"Table 8A cannot be checked against the portal's figure. {said}")
+        return Row("8A", label, note=said)
+    net = {k: year.credit.get(k, 0) - year.credit_notes.get(k, 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")}
+    notes = ["From the year's twelve GSTR-2Bs, to check against the figure the portal fills. A supply of this year that the supplier reported "
+             "after March is in the next year's GSTR-2B: it is not here and goes in 8C (GSTN's advisory of 9 December 2024)."]
+    if any(year.credit_notes.values()):
+        notes.append(f"Credit notes of {rupee_text(sum(year.credit_notes.values()))} in tax are taken off. The form names \"table 3(I)\", which "
+                     f"holds invoices and debit notes only; without the credit notes the row is {rupee_text(sum(year.credit.values()))}. "
+                     "The portal's own figure shows which it used.")
+    if year.documents_left_out:
+        notes.append(f"{year.documents_left_out} amended or e-commerce operator document(s) are not in it: the file gives an amended document whole "
+                     "and not the difference it made.")
+    return Row("8A", label, **_heads(net), note=" ".join(notes))
+
+
+def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
              inputs: AnnualInputs, gaps: list[str], new_form: bool = False) -> list[Row]:
     """Table 8 — other ITC information: what the portal says was available
     against what was availed."""
     def row(code: str) -> Row:
         return next((r for r in table_6 if r.code == code), Row(code, ""))
 
-    rows: list[Row] = []
-    if two_b is None:
-        rows.append(Row("8A", "ITC as per GSTR-2A / 2B (auto)", note=(
-            "No GSTR-2B has been reconciled for this year in this product, so "
-            "there is nothing to compare against. The portal auto-populates "
-            "this row.")))
-        gaps.append(
-            "Table 8A is left for the portal: no GSTR-2B for this year has been "
-            "uploaded and reconciled here, so the figure the portal will "
-            "auto-populate cannot be checked against anything.")
-    else:
-        rows.append(Row("8A", "ITC as per GSTR-2A / 2B (auto)", **_heads(two_b)))
+    rows: list[Row] = [_table_8a(two_b, financial_year, gaps)]
+    held = financial_year >= TWO_B_FROM_FY and two_b is not None and not two_b.months_missing
 
     # 8B is 6(B) + 6(H), and BOTH are derived — 6B's total is Table 4(A)(5)
     # "All other ITC" and 6H is Table 4(D)(1). The three-way split of 6B is
@@ -772,7 +809,7 @@ def _table_8(table_6: list[Row], two_b: Optional[dict[str, int]],
                        "samt": r.samt, "csamt": r.csamt})
     rows.append(Row("8B", "ITC as per 6(B) above" if new_form else "ITC as per sum of 6(B) and 6(H)", **b_total))
 
-    if two_b is not None:
+    if held:
         a = rows[0]
         rows.append(Row(
             "8D", "Difference (8A − 8B)",
@@ -915,7 +952,7 @@ def _by_amt(heads: Optional[dict]) -> dict[str, int]:
 def build_gstr9(*, financial_year: str, gstin: str,
                 months: list[MonthlyReturn],
                 reversals: Optional[list[Reversal]] = None,
-                two_b: Optional[dict[str, int]] = None,
+                two_b: Optional[YearOf2B] = None,
                 inputs: Optional[AnnualInputs] = None) -> GSTR9:
     """The annual return's Tables 4, 5, 6, 7, 8, 9 and 17.
 
@@ -942,7 +979,7 @@ def build_gstr9(*, financial_year: str, gstin: str,
     table_7 = _table_7(list(reversals or []), gaps,
                        {"iamt": total_6.iamt, "camt": total_6.camt,
                         "samt": total_6.samt, "csamt": total_6.csamt}, new_form)
-    table_8 = _table_8(table_6, two_b, inputs, gaps, new_form)
+    table_8 = _table_8(table_6, two_b, financial_year, inputs, gaps, new_form)
 
     # Table 9 — tax PAID during the year, as declared. `net_*_paise` is what
     # GSTR-3B Table 6 settled after the s.49(5) set-off, which is the figure
@@ -1000,9 +1037,9 @@ NOT_BUILT = {
            "so the table is not filled here."),
     "19": ("Late fee payable and PAID. domain/gst/late_filing.py computes what "
            "is PAYABLE under section 47(2) — Notification 7/2023-Central Tax "
-           "was read on 18-09-2026 — but its ceiling is a percentage of "
-           "turnover in the State, which nothing here holds, so the answer "
-           "carries that gap. What is PAID is a fact about a challan this "
+           "was read on 18-09-2026 — up to a percentage of the turnover in "
+           "the State, which is recorded on the annual reconciliation's "
+           "Table 17 and named as missing until it is. What is PAID is a fact about a challan this "
            "product does not record, and the two boxes of this table are not "
            "one figure: a return showing the fee as paid when it has not been "
            "is a declaration, not a rounding."),

@@ -14,7 +14,7 @@ Payables, withholds the TDS and claims the credit, and that stays a CA's act.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 from models.iso_date import a_real_date
 from core.query_day import query_day
@@ -24,6 +24,7 @@ from core.authz import assert_client_access, effective_client_ids, filter_by_cli
 from core.permissions import rbac
 from services.audit_service import audited
 from services import recurring_purchase_bill_service as recurring
+from domain.gst import inward_untaxed
 from domain.recurrence import preview_occurrences
 
 router = APIRouter(prefix="/api/recurring-purchase-bills", tags=["recurring_purchase_bills"])
@@ -52,6 +53,7 @@ class RecurringBillLineIn(BaseModel):
     # this wrong every month moves both the P&L and the balance sheet.
     itc_eligible: bool = True
     blocked_credit_reason: Optional[str] = None
+    untaxed_kind: Optional[str] = None
     tds_applicable: bool = False
     expense_account_id: Optional[str] = None
     # Which stock item this line restocks, if any — the inventory engine reads
@@ -71,6 +73,14 @@ class RecurringBillLineIn(BaseModel):
         if v < 0:
             raise ValueError("rate_paise must be non-negative.")
         return v
+
+    @model_validator(mode="after")
+    def _untaxed_kind_fits_the_rate(self) -> "RecurringBillLineIn":
+        said = inward_untaxed.problem(self.untaxed_kind or None, gst_rate_percent=self.gst_rate_percent)
+        if said:
+            raise ValueError(said)
+        self.untaxed_kind = self.untaxed_kind or None
+        return self
 
 
 class RecurringBillTemplateIn(BaseModel):
