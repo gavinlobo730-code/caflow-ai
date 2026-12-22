@@ -76,10 +76,10 @@ from typing import Iterable, Optional
 from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
 
 # The kinds a CA can record. Deliberately a closed set mirrored by migration
-# 331's CHECK — an open text field would make the statutory defaults below
+# 861's CHECK — an open text field would make the statutory defaults below
 # unanswerable and would put whatever somebody typed on a Form 16.
 KINDS = ("incentive", "bonus", "ex_gratia", "arrears",
-         "commission", "reimbursement", "other")
+         "commission", "reimbursement", "overtime", "other")
 
 # ESI Act §2(22): "any additional remuneration, if any, paid at intervals not
 # exceeding two months". The line is at two, inclusive.
@@ -142,7 +142,7 @@ _CODE_COUNTS_TOWARD_THE_HALF = (" Left out of wages, it still counts toward the 
 #: The kinds whose row, once left out of wages, is one of s.2(88)'s exclusions (a) to (i) and so counts toward the one-half
 #: (POST-A-524). Not `reimbursement` (the Ministry's FAQs: reimbursements are no part of it), not `ex_gratia` (left out only
 #: where it is paid on termination, exclusion (k), which the proviso does not reach) and not `arrears` (another month's pay).
-_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "other"})
+_COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other"})
 
 
 def _code_defaults(k: str) -> Defaults:
@@ -158,6 +158,11 @@ def _code_defaults(k: str) -> Defaults:
             reason="s.2(88)(i) of the Code on Social Security leaves out \"any commission payable to the employee\", "
                    "so it is not wages for PF or ESI." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF
                    + " Salary under IT Act s.17(1)(iv).")
+    if k == "overtime":
+        return Defaults(
+            pf_wages=False, esi_wages=False, taxable=True,
+            reason="s.2(88)(h) of the Code on Social Security leaves out \"any overtime allowance\", so it is not wages for PF or ESI."
+                   + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + " Salary under IT Act s.17(1).")
     if k == "bonus":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=True,
@@ -185,7 +190,7 @@ def _code_defaults(k: str) -> Defaults:
                "employment unless one of its exclusions (a) to (k) names it, and none names this kind of payment. "
                "The Ministry of Labour's FAQs of 30-12-2025 (question 3) say performance-based incentives and one-time "
                "payments are not wages, which the Code's text does not say. Untick PF and ESI wages if you follow the "
-               "Ministry or if an exclusion applies (overtime is one): the payment then counts toward the one-half in "
+               "Ministry or if an exclusion applies: the payment then counts toward the one-half in "
                "s.2(88)'s first proviso for the month." + _CODE_SAME_FOR_ESI
                + " Salary under IT Act s.17(1)(iv).")
 
@@ -226,7 +231,7 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
         pf_why = ("Arrears are basic and DA paid late, not an allowance, so they "
                   "are PF wages in the month of payment (EPF Act s.2(b)).")
     else:
-        pf_why = ("EPF Act s.2(b) excludes bonus, commission and similar "
+        pf_why = ("EPF Act s.2(b) excludes bonus, commission, overtime and similar "
                   "allowances from basic wages, so this is not PF wages.")
 
     if esi:

@@ -1012,6 +1012,12 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   const [engineLitres, setEngineLitres] = useState("1.4");
   const [withDriver, setWithDriver] = useState(false);
   const [employerBearsRunning, setEmployerBearsRunning] = useState(true);
+  // How the car is used picks the row of the rule's table; a wholly private one is valued on what it cost to buy and to run.
+  const [carUse, setCarUse] = useState<"partly" | "private" | "official">("partly");
+  const [carMonths, setCarMonths] = useState("12");
+  const [carRunning, setCarRunning] = useState("");
+  const [carCost, setCarCost] = useState("");
+  const [carCharged, setCarCharged] = useState("");
   const [loan, setLoan] = useState(false);
   const [loanOutstanding, setLoanOutstanding] = useState("");
   const [sbiRatePercent, setSbiRatePercent] = useState("");
@@ -1027,7 +1033,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   const [done, setDone] = useState<string | null>(null);
   const { dirty, markSaved } = useDirtyFields({
     fy, salaryForRule3, accommodation, populationLakh, employerOwns, leaseRent, rentRecovered,
-    motorCar, engineLitres, withDriver, employerBearsRunning, loan, loanOutstanding,
+    motorCar, engineLitres, withDriver, employerBearsRunning, carUse, carMonths, carRunning, carCost, carCharged, loan, loanOutstanding,
     sbiRatePercent, loanInterestCharged, gifts, giftsOnlyExcess, electricCar,
   });
   useReportDirty(onDirtyChange, dirty);
@@ -1037,7 +1043,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
     const unreadable = unreadableBoxesSentence([
       ["Salary for valuing benefits", salaryForRule3], ["Actual lease rent", leaseRent], ["Rent recovered from the employee", rentRecovered],
       ["Maximum loan outstanding", loanOutstanding], ["SBI rate", sbiRatePercent, "percent"], ["Interest charged on the loan", loanInterestCharged],
-      ["Gifts", gifts], ["Engine capacity (litres)", engineLitres, "quantity"],
+      ["Gifts", gifts], ["Engine capacity (litres)", engineLitres, "quantity"], ["Running and maintenance for the year", carRunning],
+      ["Actual cost of the car", carCost], ["Charged to the employee", carCharged],
     ]);
     if (unreadable) { setResult(null); setDone(null); setErr(unreadable); return; }
     setBusy("value"); setErr(null); setDone(null);
@@ -1055,6 +1062,14 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         with_driver: withDriver,
         car_is_electric: electricCar,
         employer_bears_running_costs: employerBearsRunning,
+        car_months: Number(carMonths),
+        car_wholly_official: carUse === "official",
+        car_wholly_personal: carUse === "private",
+        // The box is drawn for a private car alone, so what it held before the use was changed is not sent.
+        car_amount_recovered_paise: carUse === "private" ? paiseFromRupeeInput(carCharged) ?? 0 : 0,
+        // ABSENT, not zero: a private car with a figure missing is not valued, and the answer names the figure.
+        car_running_expenditure_paise: carRunning.trim() === "" ? null : paiseFromRupeeInput(carRunning),
+        car_actual_cost_paise: carCost.trim() === "" ? null : paiseFromRupeeInput(carCost),
         loan,
         loan_maximum_outstanding_paise: paiseFromRupeeInput(loanOutstanding) ?? 0,
         // ABSENT, not zero. Sending 0 would claim SBI lends free; absent, the server values nothing and lists what SBI
@@ -1147,16 +1162,42 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         </label>
         {motorCar && (
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
+            <label className={LABEL}>How the car is used
+              <select value={carUse} onChange={(e) => setCarUse(e.target.value as typeof carUse)} className={`${FIELD} mt-1`}>
+                <option value="partly">Partly for work, partly private</option>
+                <option value="private">Wholly private</option>
+                <option value="official">Wholly for work</option>
+              </select>
+            </label>
+            <label className={LABEL}>Months provided in the year
+              <select value={carMonths} onChange={(e) => setCarMonths(e.target.value)} className={`${FIELD} mt-1`}>
+                {Array.from({ length: 12 }, (_, i) => String(12 - i)).map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </label>
+            {carUse === "private" && (
+              <>
+                <Money label="Running and maintenance for the year" value={carRunning} onChange={setCarRunning}
+                  hint="What the employer spent or reimbursed, the driver's pay included." />
+                <Money label="Actual cost of the car" value={carCost} onChange={setCarCost}
+                  hint="10% a year of it is added. The rule takes the cost for a hired car too and says nothing of hire charges." />
+                <Money label="Charged to the employee" value={carCharged} onChange={setCarCharged} />
+              </>
+            )}
+            {carUse === "partly" && (
             <label className={LABEL}>Engine capacity (litres)
               <input value={engineLitres} onChange={(e) => setEngineLitres(e.target.value)}
                 type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
             </label>
+            )}
+            {carUse !== "official" && (
             <div className="flex flex-col gap-1.5 mt-5">
               <label className="text-2xs text-ps-label flex items-center gap-1.5">
                 <input type="checkbox" checked={employerBearsRunning}
                   onChange={(e) => setEmployerBearsRunning(e.target.checked)} />
                 Employer bears running costs
               </label>
+              {carUse === "partly" && (
+              <>
               <label className="text-2xs text-ps-label flex items-center gap-1.5">
                 <input type="checkbox" checked={withDriver}
                   onChange={(e) => setWithDriver(e.target.checked)} />
@@ -1167,7 +1208,10 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
                   onChange={(e) => setElectricCar(e.target.checked)} />
                 Electric car
               </label>
+              </>
+              )}
             </div>
+            )}
           </div>
         )}
       </details>

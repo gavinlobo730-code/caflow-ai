@@ -5,7 +5,8 @@ WHAT WAS WRONG
     Reading the ones that substitute a NUMBER for a stored date or figure found six where the fallback changes what a report or a deduction
     says: three ageing sums (a customer's receivables, a vendor's payables and the unapplied advances) that aged a document they could
     not date as ZERO days old, which is the current bucket, so the overdue total came out short; a stored TDS rate that could not be
-    read, which became 0%; a stored bonus percentage that could not be read, which became a bonus of nothing; and a joining date that
+    read, which became 0%; a stored bonus percentage that could not be read, which became a bonus of nothing (gone since POST-A-666: the
+    bonus register reads each payslip's own wages and no percentage); and a joining date that
     could not be read, which kept the twelve-month projection of §192. The columns are typed, so reaching any of them means damage, and
     damage is what a report must not paper over without saying so.
 
@@ -14,7 +15,7 @@ WHAT THIS HOLDS
       report that names the operation and what did not parse;
     * the customer and vendor ageing and the advances report age through it, driven with a bill, an invoice and an advance whose stored
       date is garbage: the document is still counted (the fallback answers) and the report is made;
-    * the three figure helpers keep their fallbacks and report.
+    * the two figure helpers left keep their fallbacks and report.
 """
 from __future__ import annotations
 
@@ -100,7 +101,7 @@ def test_the_advances_report_ages_an_undated_advance_as_current_and_says_so(repo
     assert "party_advances.unreadable_date" in reports() and "PAY1" in reports()
 
 
-# ── the three figure helpers ─────────────────────────────────────────────────────────────────────────────────────
+# ── the figure helpers ─────────────────────────────────────────────────────────────────────────────────────
 
 def test_a_stored_tds_rate_that_cannot_be_read_keeps_zero_and_is_reported(reports):
     from services.tds_return_service import _typed_rate_bps
@@ -109,38 +110,6 @@ def test_a_stored_tds_rate_that_cannot_be_read_keeps_zero_and_is_reported(report
     assert reports() == ""
     assert _typed_rate_bps("ten percent") == 0
     assert "tds_return.typed_rate_unreadable" in reports()
-
-
-def test_a_stored_bonus_percentage_that_cannot_be_read_keeps_zero_and_is_reported(reports):
-    from services.bonus_register_service import _percent_of
-
-    assert _percent_of(2_400_000, 8.33) == 199_920 and _percent_of(100, None) == 0
-    assert reports() == ""
-    assert _percent_of(100_00, "eight") == 0
-    assert "bonus_register.percent_of_unreadable" in reports()
-
-
-def test_the_report_of_an_unreadable_percentage_does_not_carry_an_employees_pay(reports):
-    from services.bonus_register_service import _percent_of
-
-    assert _percent_of(2_345_678, "eight") == 0
-    assert "2345678" not in reports(), "the basic pay is an employee's, and an error tracker has no business with it"
-
-
-@pytest.mark.parametrize("percent, base, expected", [
-    ("4.35", 1_000_000, 43_500),      # float read this as 434 basis points and gave 43,400
-    (2.3, 1_000_000, 23_000),         # 2.3 * 100 is 229.99999999999997
-    (0.29, 1_000_000, 2_900),         # 0.29 * 100 is 28.999999999999996
-    (8.33, 2_400_000, 199_920),
-    ("8.33", 2_400_000, 199_920),
-    (20, 100_000, 20_000),
-    (0, 100_000, 0),
-])
-def test_a_percentage_is_taken_in_whole_number_arithmetic(percent, base, expected, reports):
-    from services.bonus_register_service import _percent_of
-
-    assert _percent_of(base, percent) == expected
-    assert reports() == ""
 
 
 def test_a_joining_date_that_cannot_be_read_keeps_twelve_months_and_is_reported(reports):

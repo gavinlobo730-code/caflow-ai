@@ -7325,11 +7325,13 @@ export const api = {
       allocable_surplus_paise: number | null;
       minimum_wage_monthly_paise: number | null;
       scheduled_employment: string | null;
+      /** Which law is followed, for the one year that can be under either; null = not recorded. */
+      governing_law: string | null;
     }) =>
       request<ApiResp<unknown>>("/api/payroll/bonus-declaration",
         { method: "PUT", body: JSON.stringify(body) }),
-    /** §9 — forfeiture of the WHOLE bonus on DISMISSAL for one of the Act's
-     *  five grounds. The ground list comes back on the register as
+    /** Forfeiture of the WHOLE bonus on DISMISSAL for one of the grounds the
+     *  law names. The ground list comes back on the register as
      *  `section_9_grounds`; the browser holds none of its own. */
     saveBonusDisqualification: (body: {
       client_id: string; employee_id: string; accounting_year: string;
@@ -7511,8 +7513,12 @@ export const api = {
      */
     setPayrollEnabled: (body: { client_id: string; enabled: boolean; note?: string }) =>
       request("/api/payroll/enablement", { method: "PUT", body: JSON.stringify(body) }),
-    savePayrollSettings: (body: { client_id: string; inputs_due_day?: number | null }) =>
-      request("/api/payroll/attendance/settings", { method: "PUT", body: JSON.stringify(body) }),
+    savePayrollSettings: (body: { client_id: string; inputs_due_day?: number | null; employer_pf_in_half_test?: boolean | null }) =>
+      request<ApiResp<{ employer_pf_in_half_test?: boolean | null }>>("/api/payroll/attendance/settings", { method: "PUT", body: JSON.stringify(body) }),
+
+    /** The one point the definition of wages leaves to the employer (POST-A-768): the question, the two answers and what each rests on. */
+    wageDefinition: (clientId: string) =>
+      request<ApiResp<WageDefinition>>(`/api/payroll/wage-definition?client_id=${encodeURIComponent(clientId)}`),
     updateRunStatus: (runId: string, status: string) =>
       request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
     finalizeRun: (runId: string) =>
@@ -7785,7 +7791,16 @@ export const api = {
      *  makes the list safe to read — only months run in PracticeSync are
      *  counted, and a month run elsewhere will still block the upload. */
     ecrSequence: (clientId: string) =>
-      request(`/api/payroll/clients/${clientId}/ecr-sequence`),
+      request<ApiResp<EpfoOrder>>(`/api/payroll/clients/${clientId}/ecr-sequence`),
+
+    /** Declare a wage month run elsewhere, or one with no employees. Files nothing: it is the CA's statement, so the filing order can count it. */
+    declareEcrMonth: (clientId: string, body: {
+      wage_month: string; kind: string; done: boolean; done_on: string | null; return_file_id: string | null; trrn: string | null;
+    }) => request<ApiResp<unknown>>(`/api/payroll/clients/${clientId}/ecr-months`, { method: "POST", body: JSON.stringify(body) }),
+
+    /** Withdraw a declaration made by mistake. Offered for a declared month only, never for a return filed from here. */
+    withdrawEcrDeclaration: (filingId: string) =>
+      request<ApiResp<unknown>>(`/api/payroll/ecr-filings/${filingId}/retract`, { method: "POST" }),
 
     /** APPLY A NAMED STRUCTURE to a set of employees, from a date (PAY-11).
      *
@@ -11078,6 +11093,24 @@ export type InventoryCostingPolicy = {
 };
 
 
+export interface WageDefinition {
+  employer_pf_in_half_test: boolean | null;
+  question: string;
+  readings: { value: boolean; label: string; source: string }[];
+  note: string;
+}
+
+/** The order EPFO takes a client's PF returns in (POST-B-165 adds the declared months). Every sentence is the server's. */
+export interface EpfoOrder {
+  outstanding: string[];
+  months_known_from: string | null;
+  /** Months between two known ones that were neither run here nor declared. */
+  unknown_between: string[];
+  note: string;
+  filings: { id: string; wage_month: string; description: string; declared_kind: string | null }[];
+  declared_kinds: { value: string; label: string; done: string; pending: string; takes_return_file_id: boolean }[];
+}
+
 /** PAY-23 — the annual statutory bonus register for one client-year.
  *
  *  `rate_is_the_statutory_minimum` is a SEPARATE fact from the rate: 8.33% is
@@ -11107,9 +11140,19 @@ export type BonusRegister = {
     minimum_paise: number;
     maximum_paise: number;
     calculation_base_monthly_paise: number;
+    /** The year's wages the rate is applied to. */
+    wages_counted_paise: number;
+    law: string;
+    other_law: string | null;
+    other_payable_paise: number | null;
     reasons: string[];
     gaps: string[];
   }[];
+  /** The law of the year, or both for the year the Code commenced inside, with the question that then has to be answered. */
+  laws: { value: string; label: string }[];
+  law_question: string | null;
+  governing_law: string | null;
+  disqualified: { employee_id: string; ground: string }[];
   total_payable_paise: number;
   total_minimum_paise: number;
   total_maximum_paise: number;

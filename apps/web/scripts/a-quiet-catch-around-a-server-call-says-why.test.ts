@@ -113,8 +113,11 @@ test("the payroll Outputs tab says a failed read of the runs and does not call i
   assert.match(tab, /const \[runsFailed, setRunsFailed\]/);
   assert.ok(tab.indexOf("if (runsFailed)") > 0 && tab.indexOf("if (runsFailed)") < tab.indexOf('title="No payroll runs yet"'),
     "the failure is not said before the empty state is drawn");
-  assert.match(tab, /const \[sequenceFailed, setSequenceFailed\]/);
-  assert.match(tab, /The filing order could not be read/);
+  // The filing order is its own panel since POST-B-165 and is drawn with runs and without.
+  assert.equal(tab.split("<EpfoFilingOrder clientId={clientId} />").length - 1, 2);
+  const order = read("components/payroll/EpfoFilingOrder.tsx");
+  assert.match(order, /catch \{ setFailed\(true\); \}/);
+  assert.match(order, /if \(failed\) \{[\s\S]*The filing order could not be read/);
 });
 
 test("the Shared Reports list reads its error and says it", () => {

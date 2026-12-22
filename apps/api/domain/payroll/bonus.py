@@ -1,106 +1,262 @@
 """
-Statutory bonus — the Code on Wages 2019, Chapter IV (sections 26 to 41), which repealed the Payment of Bonus Act 1965
-(Code s. 69(1), in force from 21-11-2025 by S.O. 5322(E); stored, with sections 26 to 29 and 39, in
-docs/compliance/sources/labour-codes/). THE SENTENCES A PERSON READS name the Code's section and the 1965 Act's beside it
-for a period before 21-11-2025 (POST-A-655). THE FIGURES are still the ones below, which both texts share (₹21,000 and
-₹7,000 are notified under s. 26 by S.O. 4711(E) and 4710(E)); where the Code differs (its wage base, a fourth ground of
-disqualification, no ₹60 for an employee under fifteen) is POST-A-666, and the notes below are the 1965 Act's sections.
+Statutory bonus: the Code on Wages 2019, Chapter IV (sections 26 to 41), which repealed the Payment of Bonus Act 1965 (Code s. 69(1), in
+force from 21-11-2025 by S.O. 5322(E)). Both texts' figures and the Code's sections 26 to 29 and 39 are stored in
+docs/compliance/sources/labour-codes/.
 
-WHAT THE ACT ACTUALLY REQUIRES
+A debt, not a discretion: the minimum is payable "whether or not the employer has any allocable surplus", within eight months of the year's
+close. Only what is above it depends on the surplus.
 
-Bonus under this Act is not a discretionary payment. Where the Act applies it is
-a debt, payable within eight months of the accounting year's close (§19), at a
-minimum of 8.33% of the year's salary whether or not the employer made a profit
-(§10). Only the amount ABOVE that minimum depends on the allocable surplus.
+WHICH LAW (POST-A-666). The accounting year is the year from 1 April (Code s. 2(a)). A year up to 2024-25 is the 1965 Act's; 2026-27 on is the
+Code's. The Code commenced INSIDE 2025-26 and nothing held says which law governs that year's bonus, so both are worked out
+(`governing_laws`), the employer records which one is followed, and until then the higher is used and both are shown.
 
-  §2(13)  An "employee" is one drawing salary or wage NOT EXCEEDING ₹21,000 a
-          month. Above that the Act simply does not apply — the employer may pay
-          an ex gratia, but it is not statutory bonus and is not computed here.
-          (₹10,000 until the Payment of Bonus (Amendment) Act 2015 raised it,
-          with retrospective effect from 01-04-2014.)
+WHAT DIFFERS BETWEEN THEM
+                    the 1965 Act                          the Code
+  wages             s. 2(21): basic plus dearness         s. 2(y): all remuneration less the listed exclusions, with the
+                    allowance                             one-half proviso (`wage_base.code_wages`)
+  minimum rate      s. 10: 8.33 per cent.                 s. 26(1): eight and one-third per cent., which is one-twelfth
+  the floor         Rs 100, or Rs 60 under fifteen        Rs 100 for everybody
+  disqualification  s. 9: three grounds                   s. 29: those, and dismissal for conviction for sexual harassment
 
-  §2(21)  "Salary or wage" is basic plus dearness allowance. It excludes HRA,
-          overtime, commission and every other allowance — the same shape as
-          the gratuity definition, and for the same reason.
+WHAT THEY SHARE: Rs 21,000 a month to be owed bonus (Act s. 2(13); Code s. 26(1) with S.O. 4711(E)); thirty days' work in the year (Act s. 8;
+Code s. 26(1)); a wage above Rs 7,000, or the minimum wage if higher, is taken AS that figure (Act s. 12; Code s. 26(2) with S.O. 4710(E)); and
+the twenty per cent. maximum (Act s. 11; Code s. 26(3)).
 
-  §8      Eligibility needs THIRTY WORKING DAYS in the accounting year. Not
-          thirty calendar days, and not a proportion of the year.
+THE YEAR IS ADDED UP MONTH BY MONTH ("the wages earned by the employee"), from what each month paid. It was today's basic and dearness
+allowance times the number of months, so a rise in March re-priced the whole year and a month with unpaid leave counted in full.
 
-  §10     Minimum bonus: 8.33% of the salary earned in the year, or ₹100,
-          whichever is higher (₹60 for an employee under fifteen at the start of
-          the year). Payable "whether or not the employer has any allocable
-          surplus in the accounting year".
+THE MINIMUM WAGE IS AN INPUT AND NOT A TABLE. It varies by state, employment and skill and is revised twice a year in most states. Absent, this
+module computes on Rs 7,000 and SAYS it did.
 
-  §11     Maximum bonus: 20%, where the allocable surplus exceeds the minimum.
-
-  §12     THE CALCULATION CEILING, and the part most often got wrong. Where
-          salary exceeds ₹7,000 per month "or the minimum wage for the scheduled
-          employment, as fixed by the appropriate Government, WHICHEVER IS
-          HIGHER", the bonus is computed as if the salary were that higher
-          figure. So ₹7,000 is a floor on the ceiling, not the ceiling itself:
-          in a state whose minimum wage for the employment is ₹11,000, the
-          calculation base is ₹11,000, and using ₹7,000 underpays by a third.
-
-  §9      Disqualification — dismissal for fraud, riotous or violent behaviour
-          on the premises, or theft, misappropriation or sabotage of the
-          establishment's property. Note it is DISMISSAL for those causes, not
-          the conduct alone, and it forfeits the whole bonus.
-
-WHY THE MINIMUM WAGE IS AN INPUT AND NOT A TABLE
-
-§12's comparison is against the minimum wage "for the scheduled employment" as
-fixed by "the appropriate Government" — which varies by state, by scheduled
-employment, by skill category, and is revised twice yearly in most states. There
-is no single number and there never will be. Supplying it is a human step, like
-the professional tax slabs; where it is absent this module computes on ₹7,000
-and SAYS it did, rather than presenting a figure that silently assumes ₹7,000 is
-the higher of the two.
-
-WHY BONUS IS NOT TAX-EXEMPT
-
-There is no exemption. Bonus is salary under §17(1) and is taxable in the year
-of RECEIPT — which is why a bonus for FY 2024-25 paid in November 2025 belongs
-in FY 2025-26's Form 16, not in the year it was earned. This module returns the
-accounting year it relates to alongside the amount, so that distinction survives
-into the payroll that pays it.
+BONUS IS NOT TAX-EXEMPT: it is salary under s. 17(1), taxed in the year of receipt, which is why the accounting year is returned beside it.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Iterable, Optional, Sequence
+
 from domain.money_sentence import rupee_text
 
-# §2(13) — the eligibility ceiling. Above this the Act does not apply at all.
+ACT_1965 = "payment_of_bonus_act_1965"
+CODE_2019 = "code_on_wages_2019"
+#: The accounting year the Code on Wages commenced inside (21-11-2025).
+STRADDLING_YEAR = "2025-26"
+
+LAWS: dict[str, str] = {
+    CODE_2019: "The Code on Wages, 2019",
+    ACT_1965: "The Payment of Bonus Act 1965, the law before 21-11-2025",
+}
+
+# The eligibility ceiling: above it no statutory bonus is owed.
 ELIGIBILITY_CEILING_PAISE: int = 21_000 * 100
 
-# §12 — the floor on the calculation ceiling, raised from ₹3,500 by the 2015
-# amendment. The actual ceiling is the HIGHER of this and the minimum wage.
+# The floor on the calculation ceiling. The actual ceiling is the HIGHER of this and the minimum wage.
 CALCULATION_FLOOR_PAISE: int = 7_000 * 100
 
-# §10 / §11 — the statutory band, in basis points of the year's salary.
+# The band an employer's rate is recorded in, in basis points. 833 is the 1965 Act's own figure; under the Code a year at 833 pays the
+# minimum, which is one-twelfth and a little more.
 MINIMUM_RATE_BPS: int = 833          # 8.33%
 MAXIMUM_RATE_BPS: int = 2000         # 20%
 
-# §10 — the absolute floor in rupees, whichever is higher than the percentage.
 MINIMUM_BONUS_PAISE: int = 100 * 100
 MINIMUM_BONUS_UNDER_15_PAISE: int = 60 * 100
 
-# §8 — thirty WORKING days in the accounting year.
+# Thirty days' WORK in the accounting year, not thirty calendar days.
 QUALIFYING_WORKING_DAYS: int = 30
+
+#: The Code's fourth ground, which the 1965 Act did not have.
+CODE_ONLY_GROUND = "conviction_for_sexual_harassment"
+
+
+def governing_laws(accounting_year: str) -> tuple[str, ...]:
+    """The law of an accounting year, or both for the one the Code commenced inside (module docstring)."""
+    start = int(str(accounting_year)[:4])
+    if start == int(STRADDLING_YEAR[:4]):
+        return (CODE_2019, ACT_1965)
+    return (ACT_1965,) if start < int(STRADDLING_YEAR[:4]) else (CODE_2019,)
+
+
+@dataclass(frozen=True)
+class MonthWage:
+    """One paid month: what its payslip says was earned, and the days that is for."""
+    month: str
+    #: The month's wages as this law defines them, for the days paid, one-off pay that is wages included.
+    earned_paise: int
+    #: The same without one-off pay, for the days paid: what the month's RATE is read from.
+    recurring_paise: int
+    paid_days: int = 26
+    working_days: int = 26
+
+    @property
+    def rate_paise(self) -> int:
+        """The wage for a full month. Read back from what was earned, so it can sit a few paise off the true rate; `above` allows for it."""
+        return self.recurring_paise * self.working_days // self.paid_days if self.paid_days > 0 else 0
+
+    def above(self, limit_paise: int) -> bool:
+        # Each rounded paisa earned is worth working/paid days when read back as a rate.
+        slack = 2 * (self.working_days // self.paid_days + 1) if 0 < self.paid_days < self.working_days else 0
+        return self.rate_paise > limit_paise + slack
 
 
 @dataclass
 class BonusResult:
     accounting_year: str = ""
+    law: str = ACT_1965
     payable_paise: int = 0
     minimum_paise: int = 0
     maximum_paise: int = 0
     calculation_base_monthly_paise: int = 0
+    #: What the rate is applied to: the year's wages, each month taken as no more than the calculation ceiling.
+    wages_counted_paise: int = 0
     months_counted: int = 0
     eligible: bool = False
     reasons: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
+
+
+def _month_names(months: Iterable[MonthWage]) -> str:
+    return ", ".join(m.month for m in months)
+
+
+def compute_year(
+    *,
+    accounting_year: str,
+    law: str,
+    months: Sequence[MonthWage],
+    working_days_in_year: int,
+    rate_bps: int = MINIMUM_RATE_BPS,
+    minimum_wage_monthly_paise: Optional[int] = None,
+    under_fifteen: bool = False,
+    disqualified_ground: Optional[str] = None,
+) -> BonusResult:
+    """One employee's bonus for one accounting year under one law.
+
+    `rate_bps` is where the employer's allocable surplus lands them between the minimum and the maximum: their determination from their own
+    accounts, not something payroll can derive, so it defaults to the minimum."""
+    out = BonusResult(accounting_year=accounting_year, law=law)
+    code = law == CODE_2019
+    paid = [m for m in months if m.recurring_paise > 0 or m.earned_paise > 0]
+
+    if not paid:
+        out.reasons.append("No wages are recorded for this year, so there is nothing to compute bonus on.")
+        return out
+
+    # The ceiling is on the wage "per mensem", so it is asked of each month.
+    over = [m for m in paid if m.above(ELIGIBILITY_CEILING_PAISE)]
+    counted = [m for m in paid if m not in over]
+    if not counted:
+        out.reasons.append(
+            f"A wage of {rupee_text(over[-1].rate_paise)} a month exceeds the "
+            f"₹21,000 a month up to which section 26(1) of the Code on Wages "
+            f"owes bonus (S.O. 4711(E); section 2(13) of the Payment of Bonus "
+            f"Act 1965 before 21-11-2025), so no statutory bonus is owed. An "
+            f"employer may still pay an ex gratia, but it is not statutory "
+            f"bonus and is not computed here."
+        )
+        return out
+
+    if disqualified_ground and (code or disqualified_ground != CODE_ONLY_GROUND):
+        out.reasons.append(
+            "Disqualified under section 29 of the Code on Wages (section 9 of "
+            "the Payment of Bonus Act 1965 before 21-11-2025). Dismissal on "
+            "one of its grounds forfeits the whole bonus, not a part of it."
+        )
+        return out
+
+    if working_days_in_year < QUALIFYING_WORKING_DAYS:
+        out.reasons.append(
+            f"{working_days_in_year} working days in the year. Section 26(1) of "
+            f"the Code on Wages requires thirty days' work in the accounting "
+            f"year (section 8 of the 1965 Act before 21-11-2025) before any bonus "
+            f"is payable."
+        )
+        return out
+
+    out.eligible = True
+    if over:
+        out.gaps.append(
+            f"The wage was above ₹21,000 a month in {_month_names(over)}, and no text says how a year in which an employee crosses that "
+            f"limit is treated. Bonus is worked out on the other {len(counted)} month{'s' if len(counted) != 1 else ''}; check it before paying.")
+
+    if minimum_wage_monthly_paise is None:
+        ceiling = CALCULATION_FLOOR_PAISE
+        out.gaps.append(
+            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a "
+            "month (S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
+            "Government, WHICHEVER IS HIGHER (section 12 of the 1965 Act before "
+            "21-11-2025). No minimum wage is supplied, so ₹7,000 was used. Where the state's minimum wage for "
+            "this employment is higher — and in most states for most scheduled "
+            "employments it is — this figure is too low."
+        )
+    else:
+        ceiling = max(CALCULATION_FLOOR_PAISE, max(0, minimum_wage_monthly_paise))
+
+    total = 0
+    for m in counted:
+        if m.above(ceiling):
+            # "As if his wage were such amount", for the days the month was paid for. Rounded up: a statutory minimum is never a paisa short.
+            total += -(-ceiling * m.paid_days // m.working_days)
+        else:
+            total += min(m.earned_paise, ceiling)
+    out.wages_counted_paise = total
+    out.months_counted = len(counted)
+    out.calculation_base_monthly_paise = min(counted[-1].rate_paise, ceiling)
+
+    # Eight and one-third per cent. is one-twelfth exactly, taken up to the next paisa; the 1965 Act's figure is 8.33 per cent.
+    share = -(-total // 12) if code else total * MINIMUM_RATE_BPS // 10000
+    floor = MINIMUM_BONUS_UNDER_15_PAISE if under_fifteen and not code else MINIMUM_BONUS_PAISE
+    out.minimum_paise = max(share, floor)
+    out.maximum_paise = max(total * MAXIMUM_RATE_BPS // 10000, out.minimum_paise)
+    if floor > share and any(m.paid_days < m.working_days for m in counted):
+        out.gaps.append(
+            f"The minimum of {rupee_text(floor)} is more than the percentage gives, and section 27 of the Code on Wages (section 13 of the 1965 Act "
+            f"before 21-11-2025) reduces it in proportion where the employee did not work every working day. That reduction is not worked out here.")
+
+    rate = max(MINIMUM_RATE_BPS, min(MAXIMUM_RATE_BPS, int(rate_bps)))
+    if rate != rate_bps:
+        lowest = "eight and one-third per cent." if code else "8.33%"
+        out.gaps.append(
+            f"A rate of {rate_bps / 100:.2f}% was asked for; section 26(1) and "
+            f"(3) of the Code on Wages (sections 10 and 11 of the 1965 Act before "
+            f"21-11-2025) confine bonus to between {lowest} and 20%, so "
+            f"{rate / 100:.2f}% was used."
+        )
+    out.payable_paise = min(max(total * rate // 10000, out.minimum_paise), out.maximum_paise)
+    return out
+
+
+@dataclass
+class YearBonus:
+    """An employee's bonus for a year: the figure used, and the other law's where the year has two."""
+    used: BonusResult
+    other: Optional[BonusResult] = None
+    #: Whether the two laws give a different answer and nobody has recorded which one is followed.
+    undecided: bool = False
+
+
+def settle(results: Sequence[BonusResult], recorded: Optional[str]) -> YearBonus:
+    """Which result is used. One law: that one. Two: the recorded one, and until one is recorded the higher, because the lower may be a debt
+    under-stated. Where both give the same answer nothing is undecided."""
+    if len(results) == 1:
+        return YearBonus(used=results[0])
+    if recorded:
+        used = next(r for r in results if r.law == recorded)
+        return YearBonus(used=used, other=next(r for r in results if r is not used))
+    first, second = results
+    same = (first.eligible, first.payable_paise) == (second.eligible, second.payable_paise)
+    used = second if second.payable_paise > first.payable_paise else first
+    return YearBonus(used=used, other=second if used is first else first, undecided=not same)
+
+
+def undecided_sentence(answer: YearBonus) -> str:
+    """The two figures, for the line of an employee whose bonus turns on which law governs the year."""
+    assert answer.other is not None
+    names = {CODE_2019: "the Code on Wages", ACT_1965: "the Payment of Bonus Act 1965 (the law before 21-11-2025)"}
+    return (f"{rupee_text(answer.used.payable_paise)} under {names[answer.used.law]}, {rupee_text(answer.other.payable_paise)} under "
+            f"{names[answer.other.law]}. The Code took the Act's place inside this year and no text says which governs it, so the higher is used "
+            f"until the employer's answer is recorded.")
 
 
 def compute(
@@ -112,98 +268,14 @@ def compute(
     rate_bps: int = MINIMUM_RATE_BPS,
     minimum_wage_monthly_paise: int | None = None,
     under_fifteen: bool = False,
-    disqualified_under_section_9: bool = False,
+    disqualified_ground: str | None = None,
+    law: str,
 ) -> BonusResult:
-    """Statutory bonus for one employee for one accounting year.
-
-    `monthly_salary_paise` is §2(21) salary — basic plus DA, nothing else.
-    `rate_bps` is where the employer's allocable surplus lands them between the
-    §10 minimum and the §11 maximum; it is the employer's determination from
-    their own accounts, not something payroll can derive, so it is an input that
-    defaults to the statutory minimum.
-    """
-    out = BonusResult(accounting_year=accounting_year)
-
-    if monthly_salary_paise <= 0:
-        out.reasons.append(
-            "No basic or DA is recorded, and bonus is computed here on basic "
-            "plus dearness allowance, so there is nothing to compute on."
-        )
-        return out
-
-    # §2(13) — the Act applies only up to ₹21,000 a month.
-    if monthly_salary_paise > ELIGIBILITY_CEILING_PAISE:
-        out.reasons.append(
-            f"Salary of {rupee_text(monthly_salary_paise)} a month exceeds the "
-            f"₹21,000 a month up to which section 26(1) of the Code on Wages "
-            f"owes bonus (S.O. 4711(E); section 2(13) of the Payment of Bonus "
-            f"Act 1965 before 21-11-2025), so no statutory bonus is owed. An "
-            f"employer may still pay an ex gratia, but it is not statutory "
-            f"bonus and is not computed here."
-        )
-        return out
-
-    # §9 — dismissal for fraud, violence, theft, misappropriation or sabotage.
-    if disqualified_under_section_9:
-        out.reasons.append(
-            "Disqualified under section 29 of the Code on Wages (section 9 of "
-            "the Payment of Bonus Act 1965 before 21-11-2025). Dismissal for "
-            "fraud, riotous or violent behaviour on the premises, or theft, "
-            "misappropriation or sabotage forfeits the whole bonus — not a part "
-            "of it."
-        )
-        return out
-
-    # §8 — thirty WORKING days, not thirty calendar days.
-    if working_days_in_year < QUALIFYING_WORKING_DAYS:
-        out.reasons.append(
-            f"{working_days_in_year} working days in the year. Section 26(1) of "
-            f"the Code on Wages requires thirty days' work in the accounting "
-            f"year (section 8 of the 1965 Act before 21-11-2025) before any bonus "
-            f"is payable."
-        )
-        return out
-
-    out.eligible = True
-
-    # §12 — the calculation base is the HIGHER of ₹7,000 and the minimum wage,
-    # but never more than the salary actually drawn.
-    if minimum_wage_monthly_paise is None:
-        base_ceiling = CALCULATION_FLOOR_PAISE
-        out.gaps.append(
-            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a "
-            "month (S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
-            "Government, WHICHEVER IS HIGHER (section 12 of the 1965 Act before "
-            "21-11-2025). No minimum wage is supplied, so ₹7,000 was used. Where the state's minimum wage for "
-            "this employment is higher — and in most states for most scheduled "
-            "employments it is — this figure is too low."
-        )
-    else:
-        base_ceiling = max(CALCULATION_FLOOR_PAISE, max(0, minimum_wage_monthly_paise))
-
-    base = min(monthly_salary_paise, base_ceiling)
-    out.calculation_base_monthly_paise = base
-
+    """`compute_year` for a number of equal full months at one wage: a leaver's settlement, whose last months have no payslip yet."""
     months = max(0, min(12, int(months_worked)))
-    out.months_counted = months
-    salary_for_year = base * months
-
-    # §10 and §11.
-    out.minimum_paise = max(
-        salary_for_year * MINIMUM_RATE_BPS // 10000,
-        MINIMUM_BONUS_UNDER_15_PAISE if under_fifteen else MINIMUM_BONUS_PAISE,
-    )
-    out.maximum_paise = salary_for_year * MAXIMUM_RATE_BPS // 10000
-
-    rate = max(MINIMUM_RATE_BPS, min(MAXIMUM_RATE_BPS, int(rate_bps)))
-    if rate != rate_bps:
-        out.gaps.append(
-            f"A rate of {rate_bps / 100:.2f}% was asked for; section 26(1) and "
-            f"(3) of the Code on Wages (sections 10 and 11 of the 1965 Act before "
-            f"21-11-2025) confine bonus to between 8.33% and 20%, so "
-            f"{rate / 100:.2f}% was used."
-        )
-    at_rate = salary_for_year * rate // 10000
-    out.payable_paise = min(max(at_rate, out.minimum_paise), out.maximum_paise)
-
-    return out
+    wage = max(0, int(monthly_salary_paise))
+    return compute_year(
+        accounting_year=accounting_year, law=law,
+        months=[MonthWage(month=str(i + 1), earned_paise=wage, recurring_paise=wage) for i in range(months)],
+        working_days_in_year=working_days_in_year, rate_bps=rate_bps, minimum_wage_monthly_paise=minimum_wage_monthly_paise,
+        under_fifteen=under_fifteen, disqualified_ground=disqualified_ground)

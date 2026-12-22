@@ -939,10 +939,12 @@ def test_once_a_run_exists_the_screen_reads_the_flag_off_the_slip(db):
 def test_both_callers_go_through_the_one_helper():
     tree = ast.parse(inspect.getsource(pr))
     fns = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+    assert "_pf_for_slip" in {c.func.id for c in ast.walk(fns["_pf_wage"]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
     for caller in ("_compute_slip", "statutory_position"):
         called = {c.func.id for c in ast.walk(fns[caller])
                   if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-        assert "_pf_for_slip" in called, caller
+        # Through `_pf_wage` since POST-A-768, which works out the wage on both readings of the one-half test and asks the helper itself.
+        assert "_pf_wage" in called, caller
         assert "_compute_pf" not in called, (
             f"{caller} calls _compute_pf itself — two copies of 'does this "
             f"employee's election apply this month' drift")

@@ -36,12 +36,17 @@ test("the bonus register is the server's answer", async (t) => {
   await t.test("spells no statutory figure", () => {
     // Every one of these is in the Act and in the Python engine. A literal
     // here is a second place to update when a Finance Act moves it.
-    for (const n of ["21000", "21,000", "7000", "7,000", "8.33%", "20%", "833", "2000"]) {
+    for (const n of ["21000", "21,000", "7000", "7,000", "8.33", "20%", "833", "2000"]) {
       assert.ok(!code.includes(n), `the browser spells the statutory figure ${n}`);
     }
-    // 8.33 appears once, as the DEFAULT in the form's own input state — the
-    // server confines the rate and refuses anything outside §10 and §11.
-    assert.equal((code.match(/8\.33/g) ?? []).length, 1);
+  });
+
+  await t.test("shows both laws' figures and records which one is followed", () => {
+    // 2025-26 is the year the Code commenced inside (POST-A-666): the question, the two names and both figures are the server's.
+    assert.match(code, /data\.law_question/);
+    assert.match(code, /e\.other_payable_paise/);
+    assert.match(code, /governing_law: law \|\| null/);
+    assert.ok(!/payment_of_bonus_act_1965|code_on_wages_2019/.test(code), "a law is spelled here");
   });
 
   await t.test("names no section and no ground", () => {

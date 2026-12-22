@@ -111,7 +111,7 @@ def read_filings(db, *, firm_id: str, client_id: str) -> list[seq.RecordedFiling
     if not db or not client_id:
         return []
     rows = (privileged_for(db).table("epfo_ecr_filings")
-            .select("wage_month, return_type, status, members")
+            .select("wage_month, return_type, status, members, declared_kind")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .is_("deleted_at", "null")
             .execute().data) or []
@@ -119,7 +119,8 @@ def read_filings(db, *, firm_id: str, client_id: str) -> list[seq.RecordedFiling
         wage_month=str(r.get("wage_month") or ""),
         return_type=str(r.get("return_type") or ""),
         status=str(r.get("status") or ""),
-        members=_members_from_row(r.get("members"))) for r in rows]
+        members=_members_from_row(r.get("members")),
+        declared=str(r["declared_kind"]) if r.get("declared_kind") in seq.DECLARED_KINDS else None) for r in rows]
 
 
 def settled_filing_for_month(db, *, firm_id: str, client_id: str, wage_month: str) -> Optional[dict]:
@@ -136,7 +137,7 @@ def settled_filing_for_month(db, *, firm_id: str, client_id: str, wage_month: st
             .select("id, wage_month, return_type, status, return_file_id, trrn, submitted_on, approved_on")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("wage_month", wage_month).eq("status", seq.APPROVED)
-            .is_("deleted_at", "null")
+            .is_("declared_kind", "null").is_("deleted_at", "null")
             .order("approved_on", desc=True).order("id", desc=True)
             .limit(1).execute().data) or []
     return dict(rows[0]) if rows else None
@@ -145,10 +146,10 @@ def settled_filing_for_month(db, *, firm_id: str, client_id: str, wage_month: st
 def finalised_months(db, *, firm_id: str, client_id: str) -> list[str]:
     """Wage months this client has a finalised or paid run for.
 
-    This is the whole basis of "outstanding", and its limit: a month run on
-    paper, with a previous provider, or before onboarding is not here and will
-    still block the upload. Callers surface that limit rather than presenting an
-    empty list as "nothing owing" — see Sequence.note.
+    One half of what "outstanding" rests on; the other is the months the CA
+    declared (`declare_month`). A month in neither will still block the upload,
+    and callers surface that rather than presenting an empty list as "nothing
+    owing" — see Sequence.note.
     """
     if not db or not client_id:
         return []
@@ -247,11 +248,15 @@ def record_filing(
         row["recorded_by"] = recorded_by
 
     if return_type == seq.REGULAR:
-        existing = (privileged_for(db).table("epfo_ecr_filings").select("id")
+        existing = (privileged_for(db).table("epfo_ecr_filings").select("id, declared_kind")
                     .eq("client_id", client_id).eq("wage_month", wage_month)
                     .eq("return_type", seq.REGULAR)
                     .is_("deleted_at", "null")
                     .limit(1).execute().data) or []
+        if existing and existing[0].get("declared_kind"):
+            raise ECRFilingError(
+                f"{wage_month} is declared as {seq.DECLARED_KINDS[existing[0]['declared_kind']]['label'].lower()}. Withdraw that declaration "
+                "under Outputs before recording a return prepared here for the same month.")
         if existing:
             privileged_for(db).table("epfo_ecr_filings").update(row).eq("id", existing[0]["id"]).execute()
             row["id"] = existing[0]["id"]
@@ -261,6 +266,51 @@ def record_filing(
     if inserted and inserted[0].get("id"):
         row["id"] = inserted[0]["id"]
     return row
+
+
+def declare_month(
+    db, *, firm_id: str, client_id: str, wage_month: str, kind: str, done: bool, done_on: Optional[str] = None,
+    return_file_id: Optional[str] = None, trrn: Optional[str] = None, recorded_by: Optional[str] = None,
+) -> dict:
+    """Write down a wage month that was not run here (POST-B-165): its payroll was run elsewhere, or it had no employees.
+
+    It is the CA's statement and is stored as one, with no run and no members. Declaring the same month again replaces what was said, which is how
+    a pending month becomes done. A month that WAS run here is refused: its return is recorded on the File tab, from the file itself."""
+    if not seq.is_month(wage_month):
+        raise ECRFilingError(f"{wage_month!r} is not a wage month. Use YYYY-MM, for example 2026-04.")
+    if kind not in seq.DECLARED_KINDS:
+        raise ECRFilingError("Say whether the month was run elsewhere or had no employees.")
+    if wage_month > ist_today().isoformat()[:7]:
+        raise ECRFilingError(f"{wage_month} has not begun, so there is nothing to declare for it.")
+    if done and not done_on:
+        raise ECRFilingError("Enter the date the portal shows for it.")
+    if wage_month in finalised_months(db, firm_id=firm_id, client_id=client_id):
+        raise ECRFilingError(f"{wage_month} was run and finalised here, so it is not a month to declare. Record its return on the File tab.")
+
+    live = (privileged_for(db).table("epfo_ecr_filings").select("id, declared_kind")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("wage_month", wage_month)
+            .eq("return_type", seq.REGULAR).is_("deleted_at", "null").limit(1).execute().data) or []
+    if live and not live[0].get("declared_kind"):
+        raise ECRFilingError(f"A return is already recorded for {wage_month}.")
+    values = {
+        "declared_kind": kind, "status": seq.APPROVED if done else seq.PENDING,
+        "submitted_on": done_on if done else None, "approved_on": done_on if done else None,
+        "return_file_id": (str(return_file_id or "").strip() or None) if done and kind == seq.RUN_ELSEWHERE else None,
+        "trrn": (str(trrn or "").strip() or None) if done else None,
+    }
+    if live:
+        (privileged_for(db).table("epfo_ecr_filings").update({
+            "declared_kind": values["declared_kind"], "status": values["status"], "submitted_on": values["submitted_on"],
+            "approved_on": values["approved_on"], "return_file_id": values["return_file_id"], "trrn": values["trrn"],
+         }).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", live[0]["id"]).execute())
+        return {"id": live[0]["id"], "wage_month": wage_month, "return_type": seq.REGULAR, **values}
+    inserted = (privileged_for(db).table("epfo_ecr_filings").insert({
+        "firm_id": firm_id, "client_id": client_id, "wage_month": wage_month, "return_type": seq.REGULAR, "members": [],
+        "declared_kind": values["declared_kind"], "status": values["status"], "submitted_on": values["submitted_on"],
+        "approved_on": values["approved_on"], "return_file_id": values["return_file_id"], "trrn": values["trrn"],
+        "recorded_by": recorded_by,
+    }).execute().data) or [{}]
+    return {"id": inserted[0].get("id"), "wage_month": wage_month, "return_type": seq.REGULAR, **values}
 
 
 def retract_filing(db, *, firm_id: str, filing_id: str,

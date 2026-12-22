@@ -9,11 +9,11 @@ PT: State-specific professional tax slab, keyed on the employee's pt_state; an
     unset/unrecognised state withholds nothing (no silent single-state default).
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
-from typing import Annotated, Optional
+from typing import Annotated, Any, Literal, NamedTuple, Optional
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal as _Decimal, ROUND_HALF_UP as _ROUND_HALF_UP
 
-from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator
+from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validator, model_validator
 
 import re
 import logging
@@ -1689,7 +1689,8 @@ def _with_full_month_gross(emp: dict) -> dict:
 def _pf_wage_base(*, basic_paise: int, da_paise: int, hra_paise: int,
                   lta_paise: int, medical_paise: int,
                   special_allowance_paise: int, other_allowances_paise: int,
-                  fy: Optional[str], month: Optional[int], one_time_excluded_paise: int = 0):
+                  fy: Optional[str], month: Optional[int], one_time_excluded_paise: int = 0,
+                  employer_pf_paise: int = 0):
     """The PF wage base for one employee-month, and its §2(88) working.
 
     Until 21-11-2025: EPF Act §6, PF wages = Basic + DA (task #229 — basic alone
@@ -1726,7 +1727,70 @@ def _pf_wage_base(*, basic_paise: int, da_paise: int, hra_paise: int,
         pre_code_wages_paise=basic_paise + da_paise,
         fy_label=fy,
         month=month,
+        employer_pf_paise=employer_pf_paise,
     )
+
+
+class _PfWage(NamedTuple):
+    """One employee-month's PF wage, its contributions, and the other reading of the one-half test (POST-A-768)."""
+    base: Any
+    pf: dict
+    elected: bool
+    #: The employer's contribution inside `base`: nil unless the employer counts it and it changes the wage.
+    share_paise: int
+    #: The wage on the reading not followed, or None where the two readings give the same wage.
+    other_wages_paise: Optional[int]
+
+
+def _pf_wage(emp: dict, components: dict, *, employer_pf_counted: bool, one_time_excluded_paise: int = 0,
+             one_time_pf_wages_paise: int = 0) -> _PfWage:
+    """The PF wage on the reading the employer follows, for the run and for the Statutory Deductions projection alike.
+
+    The contribution counted is the one the wage bears with it left out, taken once: `wage_base` says why there is no closed answer."""
+    fy, month = components["fy"], components["month"]
+    left_out = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise)
+    pf, elected = _pf_for_slip(emp, left_out.wages_paise + one_time_pf_wages_paise, fy, month)
+    share = int(pf["employer"] or 0)
+    counted = _pf_wage_base(**components, one_time_excluded_paise=one_time_excluded_paise, employer_pf_paise=share)
+    if counted.wages_paise == left_out.wages_paise:
+        return _PfWage(left_out, pf, elected, 0, None)
+    if not employer_pf_counted:
+        return _PfWage(left_out, pf, elected, 0, counted.wages_paise)
+    pf, elected = _pf_for_slip(emp, counted.wages_paise + one_time_pf_wages_paise, fy, month)
+    return _PfWage(counted, pf, elected, share, left_out.wages_paise)
+
+
+def _employer_pf_reading(db, firm_id: str, client_id: str) -> Optional[bool]:
+    """Which reading of the one-half test this client's employer follows, or None where nobody has recorded one.
+
+    Raises on a failed read, unlike `_payroll_settings`: a deduction must not be worked on "not recorded" because Postgres was away."""
+    if not db:
+        return _MOCK_PAYROLL_SETTINGS.get((firm_id, client_id), {}).get("employer_pf_in_half_test")
+    rows = (db.table("client_payroll_settings").select("employer_pf_in_half_test")
+            .eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
+    return rows[0].get("employer_pf_in_half_test") if rows else None
+
+
+def _half_test_gap(slips: list[dict], names: dict, recorded: Optional[bool]) -> list[str]:
+    """The run's one sentence about the two readings of the one-half test (POST-A-768), or nothing where no wage turns on them.
+
+    Read off the SLIPS, so the draft and the release ask one question. Two things are said: nobody has recorded which reading the
+    employer follows, or the answer was recorded after the slips were built."""
+    turning = [s for s in slips if s.get("pf_wages_other_reading_paise") is not None]
+    if not turning:
+        return []
+    if recorded is not None:
+        stale = [s for s in turning if bool(s.get("pf_wages_employer_pf_counted")) != bool(recorded)]
+        return ["The answer to whether the employer's PF contribution counts toward the one-half in the definition of wages was changed "
+                "after these payslips were worked out. Recompute the run so they follow it."] if stale else []
+    shown = turning[0]
+    who = names.get(str(shown.get("employee_id"))) or "one employee"
+    rest = len(turning) - 1
+    others = f" and {rest} other{'s' if rest > 1 else ''}" if rest else ""
+    return [f"The PF and ESI wage of {who}{others} depends on whether the employer's own PF contribution counts toward the one-half in the "
+            f"definition of wages. The Code's words leave it out, and that is what was used: {rupee_text(int(shown.get('pf_wages_paise') or 0))} "
+            f"for {who}. The Ministry of Labour's answer of 16-03-2026 counts it: "
+            f"{rupee_text(int(shown['pf_wages_other_reading_paise']))}. Record which one this employer follows under Setup, then recompute."]
 
 
 def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str] = None,
@@ -1741,7 +1805,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                   firm_pt_slabs: Optional[list[dict]] = None,
                   pt_on: Optional[date] = None,
                   perquisites_paise: int = 0,
-                  one_time: Optional["one_time_domain.Bundle"] = None) -> dict:
+                  one_time: Optional["one_time_domain.Bundle"] = None,
+                  employer_pf_counted: bool = False) -> dict:
     """
     Compute a single payroll slip in integer paise. No floating point on final values.
     IT Act Section 192: TDS on salary — simplified monthly deduction (annual
@@ -1811,13 +1876,13 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # classification rather than the two that had drifted apart.
     components = dict(basic_paise=basic, da_paise=da, hra_paise=hra, lta_paise=lta, medical_paise=medical,
                       special_allowance_paise=special, other_allowances_paise=other, fy=fy, month=pt_month)
-    _wb = _pf_wage_base(**components, one_time_excluded_paise=ot.pf_excluded_paise)
+    _pw = _pf_wage(emp, components, employer_pf_counted=employer_pf_counted,
+                   one_time_excluded_paise=ot.pf_excluded_paise, one_time_pf_wages_paise=ot.pf_wages_paise)
+    _wb, pf, pf_elected = _pw.base, _pw.pf, _pw.elected
     # One-time earnings that ARE wages stay outside the §2(88) test and are added after it: putting them in the total
     # would raise the half and shrink the add-back. Before the Code that was in practice arrears of basic and DA alone,
     # EPF Act §2(b) excluding "any bonus, commission or any other similar allowance". One-time earnings the clause
     # EXCLUDES are inside the test (POST-A-524): see wage_base, "ONE-TIME PAYMENTS THE CLAUSE EXCLUDES".
-    pf_wages = _wb.wages_paise + ot.pf_wages_paise
-    pf, pf_elected = _pf_for_slip(emp, pf_wages, fy, pt_month)
     # THE ESI WAGE CHANGED ON 21-11-2025 TOO (POST-A-751). For a month the Code
     # governs, ESI is charged on "the wages payable" (Social Security (Central)
     # Rules 2026, rule 19(1)) and wages are s.2(88), the same figure as the PF
@@ -1829,11 +1894,11 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # earnings counted are the ones the row marks as ESI wages.
     # The same figure unless a row was marked wages for one of the two and not the other.
     _esi_wb = _wb if ot.esi_excluded_paise == ot.pf_excluded_paise else _pf_wage_base(
-        **components, one_time_excluded_paise=ot.esi_excluded_paise)
+        **components, one_time_excluded_paise=ot.esi_excluded_paise, employer_pf_paise=_pw.share_paise)
     esi_wages = _esi_wage_base(_esi_wb, recurring, fy, pt_month) + ot.esi_wages_paise
     # Cover is tested on the month's wage WITHOUT what a one-off exclusion adds to it, and charged on the wage with it: see
     # `_esi_one_off_gap`, which names each person this decides.
-    _coverage_wb = _pf_wage_base(**components) if ot.esi_excluded_paise else _esi_wb
+    _coverage_wb = _pf_wage_base(**components, employer_pf_paise=_pw.share_paise) if ot.esi_excluded_paise else _esi_wb
     coverage_wages = _esi_wage_base(_coverage_wb, recurring, fy, pt_month) + ot.esi_wages_paise
     esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start, coverage_wages_paise=coverage_wages)
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
@@ -1997,6 +2062,9 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         "pf_wages_paise":              _wb.wages_paise,
         "pf_wages_addback_paise":      _wb.deemed_addback_paise,
         "pf_wages_rule_applied":       _wb.rule_applied,
+        # The other reading of the one-half test, and which one this slip followed; both None where the two agree (migration 861).
+        "pf_wages_employer_pf_counted": None if _pw.other_wages_paise is None else bool(employer_pf_counted),
+        "pf_wages_other_reading_paise": _pw.other_wages_paise,
         # THE ELECTION THAT WAS APPLIED, stored with the contribution it
         # produced (migration 477). The ECR reads THIS and not the employee row:
         # it declares what was remitted, and the row can be edited or the
@@ -2989,6 +3057,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # One-time and variable earnings for the month (migration 331), also one
     # query for the whole run.
     one_time_by_emp = _one_time_for(db, firm_id, client_id, month)
+    employer_pf_reading = _employer_pf_reading(db, firm_id, client_id)
 
     for emp in emps:
         # None means NOT ENTERED, and that is now recorded on the slip rather
@@ -3012,7 +3081,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              loan_instalment_paise=loan_due.get(emp["id"], 0),
                              firm_pt_slabs=firm_pt_slabs, pt_on=pt_on,
                              perquisites_paise=perquisites.get(emp["id"], 0),
-                             one_time=one_time_by_emp.get(str(emp["id"])))
+                             one_time=one_time_by_emp.get(str(emp["id"])),
+                             employer_pf_counted=bool(employer_pf_reading))
         statutory_gaps.extend(_statutory_gaps(emp, pt_covered))
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
@@ -3038,6 +3108,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["tds"]   += slip["tds_paise"]
         totals["loan_recovery"] += slip.get("loan_recovery_paise", 0)
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
+
+    statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
 
     # THE HEADER ROW IS THE CALLER'S, so a failure here simply propagates.
     # `create_run` deletes the run it just inserted — without that, a failed
@@ -3836,9 +3908,11 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # released. NULL predates migration 324 and is genuinely unknown, so it is
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, attendance_entered, esi_employee_paise, pf_wages_paise, "
-                                              "pf_wages_rule_applied, one_time_esi_wages_paise")
+                                              "pf_wages_rule_applied, one_time_esi_wages_paise, "
+                                              "pf_wages_employer_pf_counted, pf_wages_other_reading_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
+    gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
     contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
@@ -6081,10 +6155,9 @@ def put_payroll_settings(
     """
     assert_client_access(current_user, body.client_id)
     sent = body.model_dump(exclude_unset=True)
-    update = {k: sent[k] for k in ("inputs_due_day", "note") if k in sent}
+    update = {k: sent[k] for k in ("inputs_due_day", "note", "employer_pf_in_half_test") if k in sent}
     if not update:
-        raise HTTPException(status_code=422,
-                            detail="Nothing to record. Send inputs_due_day.")
+        raise HTTPException(status_code=422, detail="Nothing was sent to record.")
     if isinstance(update.get("note"), str):
         update["note"] = update["note"].strip() or None
 
@@ -6103,7 +6176,24 @@ def put_payroll_settings(
                    on_conflict="firm_id,client_id").execute().data or [{}])[0]
     return api_response(True, {"client_id": body.client_id,
                                "inputs_due_day": row.get("inputs_due_day"),
-                               "note": row.get("note")})
+                               "note": row.get("note"),
+                               "employer_pf_in_half_test": row.get("employer_pf_in_half_test")})
+
+
+@router.get("/wage-definition")
+def payroll_wage_definition(
+    client_id: str,
+    current_user: dict = Depends(rbac("payroll", "read"))
+):
+    """The one point the definition of wages leaves to the employer: its two readings with their sources, and the recorded answer (POST-A-768)."""
+    assert_client_access(current_user, client_id)
+    return api_response(True, {
+        "client_id": client_id,
+        "employer_pf_in_half_test": _employer_pf_reading(_db(), current_user["firm_id"], client_id),
+        "question": wage_base.EMPLOYER_PF_QUESTION,
+        "readings": list(wage_base.EMPLOYER_PF_READINGS),
+        "note": wage_base.EMPLOYER_PF_NOTE,
+    })
 
 
 @router.get("/client-states")
@@ -7151,10 +7241,10 @@ def client_ecr_sequence(
     months this system holds a finalised run for with no approved Regular
     return recorded — oldest first, which is the order they have to be filed in.
 
-    Read `months_known_from` with it. A month the client ran on paper, with a
-    previous provider, or before they were onboarded here is not visible to this
-    endpoint and will still block the upload; an empty list means "nothing
-    outstanding that we know about", never "nothing outstanding".
+    A month the client ran elsewhere, or in which it had no employees, counts
+    once the CA declares it (`POST .../ecr-months`). Read `months_known_from`
+    and `unknown_between` with the list: an empty one means "nothing outstanding
+    that we know about", never "nothing outstanding".
     """
     assert_client_access(current_user, client_id)
     db = _db()
@@ -7162,6 +7252,7 @@ def client_ecr_sequence(
         return api_response(True, {"client_id": client_id, "outstanding": [],
                                    "filings": [], "months_known_from": None,
                                    "note": ecr_sequence.outstanding_note((), None),
+                                   "unknown_between": [], "declared_kinds": _declared_kinds(),
                                    "interest_and_damages":
                                        ecr_sequence.INTEREST_AND_DAMAGES_NOTE})
     firm_id = current_user["firm_id"]
@@ -7169,7 +7260,7 @@ def client_ecr_sequence(
     prior = ecr_filings.read_filings(db, firm_id=firm_id, client_id=client_id)
     rows = (db.table("epfo_ecr_filings")
             .select("id, wage_month, return_type, status, return_file_id, trrn, "
-                    "submitted_on, approved_on, run_id")
+                    "submitted_on, approved_on, run_id, declared_kind")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .is_("deleted_at", "null").execute().data) or []
     # apex-payroll-yearend-11: asked ONLY to tell `outstanding_note` apart a
@@ -7179,18 +7270,64 @@ def client_ecr_sequence(
     # not enter until it is finalised.
     latest_draft = (ecr_filings.latest_unreleased_month(
         db, firm_id=firm_id, client_id=client_id) if not known else None)
+    months = ecr_sequence.known_months(finalised_months=known, filings=prior)
+    outstanding = ecr_sequence.outstanding_months(finalised_months=known, filings=prior)
+    unknown = ecr_sequence.unknown_between(finalised_months=known, filings=prior)
     return api_response(True, {
         "client_id": client_id,
-        "outstanding": list(ecr_sequence.outstanding_months(
-            finalised_months=known, filings=prior)),
-        "months_known_from": known[0] if known else None,
-        "note": ecr_sequence.outstanding_note(
-            ecr_sequence.outstanding_months(finalised_months=known, filings=prior),
-            known[0] if known else None, latest_draft),
-        "filings": sorted(rows, key=lambda r: (str(r.get("wage_month") or ""),
-                                               str(r.get("return_type") or ""))),
+        "outstanding": list(outstanding),
+        "months_known_from": months[0] if months else None,
+        "unknown_between": list(unknown),
+        "note": ecr_sequence.outstanding_note(outstanding, months[0] if months else None, latest_draft, unknown),
+        "filings": sorted(({**r, "description": ecr_sequence.describe(r)} for r in rows),
+                          key=lambda r: (str(r.get("wage_month") or ""), str(r.get("return_type") or ""))),
+        "declared_kinds": _declared_kinds(),
         "interest_and_damages": ecr_sequence.INTEREST_AND_DAMAGES_NOTE,
     })
+
+
+def _declared_kinds() -> list[dict]:
+    return [{"value": k, **words} for k, words in ecr_sequence.DECLARED_KINDS.items()]
+
+
+class DeclaredMonthIn(BaseModel):
+    """A wage month that was not run here, as the CA states it."""
+    wage_month: str
+    kind: str
+    #: Whether its return is filed and approved, or, for a month with no employees, its charge is paid.
+    done: bool
+    done_on: Optional[str] = None
+    return_file_id: Optional[str] = Field(default=None, max_length=64)
+    trrn: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("done_on")
+    @classmethod
+    def _a_day_already_seen(cls, v, info):
+        return _a_day_the_portal_has_already_seen(v, info.field_name)
+
+
+@router.post("/clients/{client_id}/ecr-months")
+@audited("epfo_ecr_filing", "declare", id_in=("filing.id",), wrote=lambda d: isinstance(d, dict) and bool(d.get("recorded")))
+def declare_ecr_month(
+    client_id: str,
+    body: DeclaredMonthIn,
+    current_user: dict = Depends(rbac("payroll", "write")),
+):
+    """Declare a wage month run elsewhere, or one with no employees, so the filing order can count it (POST-B-165).
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    Nothing is filed or transmitted, and the month is shown as declared, never as a return filed from here."""
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if not db:
+        return api_response(True, {"recorded": False, "reason": "mock mode: nothing is stored"})
+    try:
+        row = ecr_filings.declare_month(
+            db, firm_id=current_user["firm_id"], client_id=client_id, wage_month=body.wage_month, kind=body.kind, done=body.done,
+            done_on=body.done_on, return_file_id=body.return_file_id, trrn=body.trrn, recorded_by=current_user.get("id"))
+    except ecr_filings.ECRFilingError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return api_response(True, {"recorded": True, "filing": row, "description": ecr_sequence.describe(row)})
 
 
 @router.post("/ecr-filings/{filing_id}/retract")
@@ -8534,6 +8671,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
             pt_on=date(y, m, calendar.monthrange(y, m)[1]),
             perquisites_paise=_perquisites_for_run(db, firm_id, client_id, fy).get(employee_id, 0),
             one_time=None,
+            employer_pf_counted=bool(_employer_pf_reading(db, firm_id, client_id)),
         )
         projected_monthly = int(slip.get("tds_paise") or 0)
         # The GROSS the projection rests on, served too. The screen showed an
@@ -8683,6 +8821,8 @@ def statutory_position(
                     .eq("run_id", run_rows[0]["id"]).execute().data) or []
         slips_by_emp = {str(s["employee_id"]): s for s in slip_rows}
 
+    employer_pf_reading = _employer_pf_reading(db, current_user["firm_id"], client_id)
+
     rows: list[dict] = []
     gaps: list[str] = []
     totals = {"pf_employee_paise": 0, "pf_employer_paise": 0,
@@ -8719,6 +8859,7 @@ def statutory_position(
             # here — never re-decided from the employee row, which may have
             # changed since the month was computed.
             pf_elected = bool(slip.get("pf_on_actual_wages"))
+            wb_counted, wb_other = slip.get("pf_wages_employer_pf_counted"), slip.get("pf_wages_other_reading_paise")
         else:
             basic = int(emp.get("basic_paise") or 0)
             da = _percent_of(basic, emp.get("da_percent", 0))
@@ -8739,13 +8880,15 @@ def statutory_position(
             # to tell which the challan will carry. The month decides which
             # side of commencement this sits on, so a position asked for an
             # earlier month still answers at that month's rule.
-            _wb = _pf_wage_base(
+            _pw = _pf_wage(emp, dict(
                 basic_paise=basic, da_paise=da, hra_paise=hra, lta_paise=lta,
                 medical_paise=medical, special_allowance_paise=special,
                 other_allowances_paise=other,
                 fy=fy, month=m,
-            )
-            pf, pf_elected = _pf_for_slip(emp, _wb.wages_paise, fy, m)
+            ), employer_pf_counted=bool(employer_pf_reading))
+            _wb, pf, pf_elected = _pw.base, _pw.pf, _pw.elected
+            wb_other = _pw.other_wages_paise
+            wb_counted = None if wb_other is None else bool(employer_pf_reading)
             # The run's own ESI wage (POST-A-751): s.2(88) for a month the Code governs, gross before it.
             esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier)
@@ -8782,6 +8925,8 @@ def statutory_position(
             "pf_wages_paise": wb_wages_paise,
             "pf_wages_addback_paise": wb_addback_paise,
             "pf_wages_rule_applied": wb_rule_applied,
+            "pf_wages_employer_pf_counted": wb_counted,
+            "pf_wages_other_reading_paise": wb_other,
             "pf_applicable": bool(emp.get("pf_applicable")),
             # Always present (a screen cannot tell an absent key from a false
             # one): PF is on ACTUAL wages above the ceiling by the employer's
@@ -8969,14 +9114,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn"):
 
     bon = None
     if body.bonus_accounting_year:
-        bon = bonus_domain.compute(
-            accounting_year=body.bonus_accounting_year,
-            monthly_salary_paise=basic + da,
-            months_worked=body.bonus_months_worked,
-            working_days_in_year=body.bonus_working_days,
-            rate_bps=body.bonus_rate_bps,
-            minimum_wage_monthly_paise=body.minimum_wage_monthly_paise,
-        )
+        bon = _leavers_bonus(emp, body)
 
     s_ = settlement_domain.build(
         salary_to_last_day_paise=body.salary_to_last_day_paise,
@@ -8992,6 +9130,37 @@ def _compose_settlement(emp: dict, body: "SettlementIn"):
     if grat.reasons:
         s_.gaps.extend(grat.reasons)
     return s_, grat, leaving
+
+
+def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
+    """A leaver's bonus for the year they name, under the law of that year (POST-A-666).
+
+    The months are the CA's own count at the pay in force now, because the last months have no payslip yet. For 2025-26 the law recorded on the
+    bonus register is followed; with none recorded the higher of the two is used and the other is named."""
+    basic = int(emp.get("basic_paise") or 0)
+    da = _percent_of(basic, emp.get("da_percent", 0))
+    wages = {
+        bonus_domain.ACT_1965: basic + da,
+        bonus_domain.CODE_2019: wage_base.code_wages(
+            wage_components_paise=basic + da + sum(int(emp.get(k) or 0) for k in (
+                "medical_paise", "special_allowance_paise", "other_allowances_paise")),
+            excluded_components_paise=_percent_of(basic, emp.get("hra_percent", 0)) + int(emp.get("lta_paise") or 0)).wages_paise,
+    }
+    year = body.bonus_accounting_year
+    laws = bonus_domain.governing_laws(year)
+    recorded = None
+    db = _db()
+    if len(laws) > 1 and db and emp.get("client_id"):
+        rows = (db.table("bonus_declarations").select("governing_law").eq("firm_id", emp.get("firm_id")).eq("client_id", emp["client_id"])
+                .eq("accounting_year", year).limit(1).execute().data) or []
+        recorded = rows[0].get("governing_law") if rows else None
+    answer = bonus_domain.settle([bonus_domain.compute(
+        accounting_year=year, law=law, monthly_salary_paise=wages[law], months_worked=body.bonus_months_worked,
+        working_days_in_year=body.bonus_working_days, rate_bps=body.bonus_rate_bps,
+        minimum_wage_monthly_paise=body.minimum_wage_monthly_paise) for law in laws], recorded)
+    if answer.undecided:
+        answer.used.gaps.insert(0, "Bonus: " + bonus_domain.undecided_sentence(answer))
+    return answer.used
 
 
 def _settlement_payload(employee_id: str, emp: dict, s, grat, body) -> dict:
@@ -9459,7 +9628,10 @@ class PerquisiteValuationIn(BaseModel):
     with_driver: bool = False
     car_wholly_official: bool = False
     car_wholly_personal: bool = False
-    car_amount_recovered_paise: int = 0
+    car_amount_recovered_paise: int = Field(default=0, ge=0)
+    # A wholly private car only: what the employer spent running it in the year, the driver included, and what it cost (POST-B-169).
+    car_running_expenditure_paise: Optional[int] = Field(default=None, ge=0)
+    car_actual_cost_paise: Optional[int] = Field(default=None, ge=0)
     # Rule 15(3) puts an electric car with the smaller engines, from FY 2026-27.
     car_is_electric: bool = False
 
@@ -9495,8 +9667,8 @@ def value_perquisites(
     16, so it is an explicit act rather than a side effect of a calculation.
 
     Anything Rule 3 needs and payroll cannot supply comes back as a gap rather
-    than a number: the SBI rate for a concessional loan, and the actual running
-    expenditure for a car used wholly privately.
+    than a number: the SBI rate for a concessional loan, and what a car used
+    wholly privately cost to buy and to run.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
@@ -9526,6 +9698,8 @@ def value_perquisites(
             wholly_official=body.car_wholly_official,
             wholly_personal=body.car_wholly_personal,
             amount_recovered_paise=body.car_amount_recovered_paise,
+            running_expenditure_paise=body.car_running_expenditure_paise,
+            actual_cost_paise=body.car_actual_cost_paise,
         )
         if item is not None:
             result.items.append(item)
@@ -9896,13 +10070,22 @@ class BonusDeclarationIn(BaseModel):
     minimum_wage_monthly_paise: Optional[int] = None
     scheduled_employment: Optional[str] = None
     notes: Optional[str] = None
+    # Which law the employer follows for 2025-26, the year the Code commenced inside (POST-A-666); refused for any other year.
+    governing_law: Optional[Literal["payment_of_bonus_act_1965", "code_on_wages_2019"]] = None
+
+    @model_validator(mode="after")
+    def only_the_year_with_two_laws(self):
+        if self.governing_law and len(bonus_domain.governing_laws(self.accounting_year)) == 1:
+            raise ValueError(f"Only the bonus of {bonus_domain.STRADDLING_YEAR} can be under either law, so there is nothing to record for "
+                             f"{self.accounting_year}.")
+        return self
 
 
 class BonusDisqualificationIn(BaseModel):
     """§9 — forfeiture of the WHOLE bonus.
 
-    `ground` is validated against `domain/payroll/bonus_register`'s own five,
-    which are the Act's: a free-text reason would let "poor performance"
+    `ground` is validated against `domain/payroll/bonus_register`'s own list,
+    which is the two laws': a free-text reason would let "poor performance"
     forfeit a statutory debt, and §9 reaches DISMISSAL for fraud, riotous or
     violent behaviour on the premises, or theft, misappropriation or sabotage
     of the establishment's property — and nothing else.
@@ -9925,10 +10108,17 @@ class BonusDisqualificationIn(BaseModel):
                 "Bonus Act 1965 before 21-11-2025) forfeits a bonus on DISMISSAL "
                 "for fraud, riotous or violent behaviour on the premises, or "
                 "theft, misappropriation or sabotage of the establishment's "
-                "property; the Code adds conviction for sexual harassment, which "
-                "cannot be recorded here yet. One of: "
+                "property; the Code adds conviction for sexual harassment. One of: "
                 + ", ".join(sorted(br.SECTION_9_GROUNDS)))
         return key
+
+    @model_validator(mode="after")
+    def a_ground_the_year_has(self):
+        from domain.payroll import bonus_register as br
+        problem = br.ground_problem(self.ground, self.accounting_year, str(self.dismissed_on))
+        if problem:
+            raise ValueError(problem)
+        return self
 
 
 @router.get("/bonus-register")
@@ -9975,7 +10165,7 @@ def put_bonus_declaration(
         allocable_surplus_paise=data.allocable_surplus_paise,
         minimum_wage_monthly_paise=data.minimum_wage_monthly_paise,
         scheduled_employment=data.scheduled_employment, notes=data.notes,
-        actor_id=current_user.get("id"),
+        actor_id=current_user.get("id"), governing_law=data.governing_law,
     )
     from services.audit_service import log_event
     log_event(
@@ -9985,6 +10175,7 @@ def put_bonus_declaration(
         actor_email=current_user.get("email"),
         new_data={"accounting_year": data.accounting_year,
                   "rate_bps": data.rate_bps,
+                  "governing_law": data.governing_law,
                   "minimum_wage_monthly_paise": data.minimum_wage_monthly_paise},
     )
     return api_response(True, row)

@@ -32,10 +32,13 @@ CLIENT = "client-1"
 YEAR = "2025-26"
 
 
-def _emp(eid, name, salary_paise, months=12, days=280, **over):
+def _emp(eid, name, salary_paise, months=12, days=280, code_paise=None, **over):
+    """`months` equal full months at one wage. The wage is the same under both laws unless `code_paise` gives the Code's."""
+    def at(wage):
+        return [bonus_domain.MonthWage(f"m{i:02d}", wage, wage) for i in range(months)]
     return {"employee_id": eid, "name": name,
-            "monthly_salary_paise": salary_paise,
-            "months_worked": months, "working_days": days, **over}
+            "months": {bonus_domain.ACT_1965: at(salary_paise), bonus_domain.CODE_2019: at(code_paise or salary_paise)},
+            "working_days": days, **over}
 
 
 # ── 1. §19 ──────────────────────────────────────────────────────────────────
@@ -93,12 +96,15 @@ def test_the_totals_count_only_the_eligible():
 
 
 def test_the_12_ceiling_caps_the_base_at_7000_and_not_the_salary():
-    # ₹15,000 a month for twelve months, computed on ₹7,000: 84,000 x 8.33%.
-    reg = br.build(accounting_year=YEAR,
+    # ₹15,000 a month for twelve months, computed on ₹7,000: 84,000 x 8.33% under the 1965 Act.
+    reg = br.build(accounting_year="2024-25",
                    employees=[_emp("e1", "Asha", 15_000_00)])
     line = reg.employees[0]
     assert line.calculation_base_monthly_paise == 7_000_00
     assert line.payable_paise == 6_997_20
+    # The Code's rate is eight and one-third per cent., which is one-twelfth of 84,000.
+    code = br.build(accounting_year="2026-27", employees=[_emp("e1", "Asha", 15_000_00)]).employees[0]
+    assert (code.law, code.payable_paise) == (bonus_domain.CODE_2019, 7_000_00)
 
 
 def test_a_minimum_wage_above_7000_raises_the_base():
@@ -131,7 +137,7 @@ def test_no_declared_rate_means_the_10_MINIMUM_and_says_it_is_not_a_placeholder(
 def test_a_declared_rate_is_not_flagged_as_the_minimum():
     reg = br.build(accounting_year=YEAR, employees=[], rate_bps=1500)
     assert reg.rate_is_the_statutory_minimum is False
-    assert not any("8.33% applies" in n for n in reg.notes)
+    assert not any("applies. That is not a placeholder" in n for n in reg.notes)
 
 
 def test_no_minimum_wage_is_a_GAP_naming_the_direction_of_the_error():
@@ -192,13 +198,14 @@ def test_section_9_forfeits_the_WHOLE_bonus():
     assert any("section 29 of the Code on Wages" in r for r in line.reasons)
 
 
-def test_the_grounds_are_the_ACTS_five_and_nothing_else():
+def test_the_grounds_are_the_ACTS_five_and_the_CODES_one_and_nothing_else():
     assert set(br.SECTION_9_GROUNDS) == {
         "fraud",
         "riotous_or_violent_behaviour_on_the_premises",
         "theft_of_establishment_property",
         "misappropriation_of_establishment_property",
         "sabotage_of_establishment_property",
+        "conviction_for_sexual_harassment",
     }, ("a free-text reason would let 'poor performance' forfeit a statutory "
         "debt, which §9 does not reach")
 
@@ -206,7 +213,7 @@ def test_the_grounds_are_the_ACTS_five_and_nothing_else():
 def test_the_grounds_match_the_column_the_database_CHECKs():
     from pathlib import Path
     sql = Path(__file__).resolve().parents[1] / "migrations" / \
-        "395_the_employers_own_bonus_determination.sql"
+        "861_payroll_records_what_the_employer_decides_under_the_labour_codes.sql"
     body = sql.read_text(encoding="utf-8")
     for ground in br.SECTION_9_GROUNDS:
         assert f"'{ground}'" in body, (
@@ -319,8 +326,10 @@ def _service_db(**over):
              "month": "2025-07", "status": "draft"},
         ],
         "payroll_slips": [
-            {"id": "s1", "run_id": "r1", "employee_id": "e1"},
-            {"id": "s2", "run_id": "r2", "employee_id": "e1"},
+            {"id": "s1", "run_id": "r1", "employee_id": "e1", "basic_paise": 10_000_00, "da_paise": 5_000_00, "hra_paise": 4_000_00,
+             "gross_paise": 19_000_00, "working_days": 26, "lop_days": 0},
+            {"id": "s2", "run_id": "r2", "employee_id": "e1", "basic_paise": 10_000_00, "da_paise": 5_000_00,
+             "working_days": 26, "lop_days": 0},
         ],
         "attendance": [
             {"id": "a1", "firm_id": FIRM, "employee_id": "e1",
@@ -355,7 +364,8 @@ def test_two_slips_in_one_month_are_still_one_month():
         {"id": "r3", "firm_id": FIRM, "client_id": CLIENT,
          "month": "2025-06", "status": "finalized"})
     db.store["payroll_slips"].append(
-        {"id": "s3", "run_id": "r3", "employee_id": "e1"})
+        {"id": "s3", "run_id": "r3", "employee_id": "e1", "basic_paise": 10_000_00, "da_paise": 5_000_00, "working_days": 26,
+         "lop_days": 0})
     out = svc.read_register(db, firm_id=FIRM, client_id=CLIENT,
                             accounting_year=YEAR)
     assert out["employees"][0]["months_worked"] == 1, (
@@ -496,7 +506,7 @@ def test_EVERY_read_and_write_in_the_service_carries_the_firm_filter():
 
 def test_the_parent_read_carries_the_filter_the_child_cannot():
     import inspect
-    src = inspect.getsource(svc._months_worked)
+    src = inspect.getsource(svc._year_wages)
     assert 'table("payroll_runs")' in src and 'eq("firm_id"' in src, (
         "payroll_slips has no firm_id, so the run read is the only tenant "
         "check — the two guards must not both be satisfied by dropping it")

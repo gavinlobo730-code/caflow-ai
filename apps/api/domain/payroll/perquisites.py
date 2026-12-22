@@ -58,9 +58,17 @@ WHAT IS MODELLED, AND WHAT EACH RULE ACTUALLY SAYS (the rule numbers below are t
         a driver, in either case         +900 a month
 
     Wholly official use is nil, subject to the records the rule requires.
-    Wholly personal use is the actual expenditure plus 10% a year of the car's
-    cost, which needs figures payroll does not hold — so that case is reported
-    rather than guessed.
+    Wholly personal use (Sl. No. 1(b)) is the employer's actual running and
+    maintenance expenditure for the year, the chauffeur's pay included, plus 10%
+    a year of the car's actual cost, less what the employee is charged. Both are
+    the employer's own figures, so they are inputs and the case is reported
+    where either is missing (POST-B-169).
+
+    ONLY Sl. No. 1(b) IS REDUCED BY WHAT THE EMPLOYEE PAYS. The part-use figures
+    are fixed amounts and the table says "as reduced by any amount charged from
+    the employee" beside 1(b) alone, in the 1962 Rules and the 2026 Rules alike.
+    A charge was taken off the part-use figure until 23-12-2026, which
+    under-valued it.
 
   Rule 3(7)(i) — INTEREST-FREE OR CONCESSIONAL LOAN. Interest at the State Bank
     of India's rate for the same kind of loan AS ON THE FIRST DAY of the
@@ -244,6 +252,30 @@ def value_accommodation(
                       rule=rule, note=note), gaps
 
 
+#: "the normal wear and tear of a motor-car shall be taken at 10 per cent per annum of the actual cost" (the Explanation to rule 3(2);
+#: rule 15(3)(d)).
+CAR_WEAR_AND_TEAR_BPS: int = 1000
+
+
+def _wholly_private_car(figures: RuleFigures, *, months: int, employer_bears: bool, running_paise: int | None,
+                        cost_paise: int | None, charged_paise: int) -> tuple[Perquisite | None, list[str]]:
+    """Table II Sl. No. 1(b): what the employer spent on it in the year, plus wear and tear, less what the employee was charged."""
+    rule = figures.car_private_rule
+    if not employer_bears:
+        return None, [f"{rule} values a wholly private car whose running and maintenance the employer meets or reimburses. The table has "
+                      "no line for one the employee runs, so it is not valued here."]
+    missing = [name for name, given in (("the employer's running and maintenance expenditure for the year, the driver's pay included", running_paise),
+                                        ("the car's actual cost", cost_paise)) if given is None]
+    if missing:
+        return None, [f"A car used wholly for private purposes is valued at the actual running and maintenance expenditure plus 10% a year "
+                      f"of the car's actual cost, less anything charged to the employee ({rule}). Enter {' and '.join(missing)}."]
+    wear = int(cost_paise or 0) * CAR_WEAR_AND_TEAR_BPS * months // (10_000 * 12)
+    spent, charged = int(running_paise or 0), max(0, charged_paise)
+    note = (f"Wholly private. Running and maintenance {rupee_text(spent)}, plus wear and tear {rupee_text(wear)} (10% a year of "
+            f"{rupee_text(int(cost_paise or 0))} for {months} months)" + (f", less {rupee_text(charged)} charged to the employee." if charged else "."))
+    return Perquisite(label="Motor car", value_paise=max(0, spent + wear - charged), rule=rule, note=note), []
+
+
 def value_motor_car(
     *,
     fy: str,
@@ -255,8 +287,12 @@ def value_motor_car(
     wholly_personal: bool = False,
     amount_recovered_paise: int = 0,
     is_electric: bool = False,
+    running_expenditure_paise: int | None = None,
+    actual_cost_paise: int | None = None,
 ) -> tuple[Perquisite | None, list[str]]:
-    """Rule 3(2), or rule 15(3) from FY 2026-27: a car provided by the employer."""
+    """Rule 3(2), or rule 15(3) from FY 2026-27: a car provided by the employer.
+
+    `running_expenditure_paise` (the year's, chauffeur included) and `actual_cost_paise` are read for a wholly private car only."""
     gaps: list[str] = []
     figures = figures_for(fy)
     months = max(0, min(12, int(months)))
@@ -269,14 +305,9 @@ def value_motor_car(
                  "certificate that the expenditure was wholly official."), gaps
 
     if wholly_personal:
-        gaps.append(
-            "A car used wholly for private purposes is valued at the actual "
-            "running and maintenance expenditure, plus 10% a year of the car's "
-            "cost (or the hire charges), plus the driver's salary, less anything "
-            "recovered. None of those figures is in payroll, so this cannot be "
-            f"valued here — {figures.car_private_rule}."
-        )
-        return None, gaps
+        return _wholly_private_car(
+            figures, months=months, employer_bears=employer_bears_running_costs, running_paise=running_expenditure_paise,
+            cost_paise=actual_cost_paise, charged_paise=amount_recovered_paise)
 
     counts_as_small = is_electric and figures.electric_car_is_small
     large = engine_litres > CAR_ENGINE_LITRES_THRESHOLD and not counts_as_small
@@ -293,9 +324,11 @@ def value_motor_car(
     if is_electric and not figures.electric_car_is_small:
         gaps.append("Rule 3(2) sets the car's monthly value by engine size and says nothing about an electric car, so the size "
                     "entered was used. Rule 15(3), from FY 2026-27, puts an electric car with the smaller engines.")
-    value = max(0, monthly * months - max(0, amount_recovered_paise))
+    if amount_recovered_paise > 0:
+        gaps.append(f"{rupee_text(amount_recovered_paise)} charged to the employee was not taken off: the table's figure for a car used "
+                    f"partly for duty is a fixed amount, and only {figures.car_private_rule} (wholly private use) is reduced by it.")
     return Perquisite(
-        label="Motor car", value_paise=value, rule=figures.car_rule,
+        label="Motor car", value_paise=monthly * months, rule=figures.car_rule,
         note=(f"Part official, part personal; {who}; {engine}"
               f"{'; with driver' if with_driver else ''}. "
               f"{rupee_whole_text(monthly)} a month for {months} months.")), gaps

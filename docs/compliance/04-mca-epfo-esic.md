@@ -440,10 +440,13 @@ What did change:
 >   the portal blocks a later month unless the earlier one is filed *and*
 >   validated.
 > - **The honest limit is stated in the sentence the CA reads**: outstanding
->   months are drawn from the months this system holds a finalised run for. A
->   month run on paper or with a previous provider is invisible here and will
->   still block the upload, so an empty list means "nothing outstanding that we
->   know about", never "nothing outstanding".
+>   months are drawn from the months this system holds a finalised run for and
+>   the months the CA declares as run elsewhere or with no employees
+>   (POST-B-165, 23-12-2026). A month in neither will still block the upload,
+>   so an empty list means "nothing outstanding that we know about", never
+>   "nothing outstanding"; one between two known months is named.
+> - **A month with no employees has no return.** EPFO's FAQs of 08-10-2025,
+>   question 21, send its administrative charge through "Direct Challan Entry".
 > - **§7Q and §14B are still not computed, anywhere**, and that is now enforced
 >   rather than intended: `test_nothing_in_payroll_computes_7q_or_14b` tokenises
 >   every payroll module and fails if either section number appears outside a
@@ -657,10 +660,12 @@ deliberately:
 So a component the module has never heard of is treated as a wage, and adding an
 excluded one is a deliberate act requiring a clause to cite.
 
-**One-time earnings are outside the test.** A bonus is an exclusion at (a) and a
-commission at (i), but putting them in the *denominator* would raise the 50% half
-and shrink the add-back — the direction that under-deducts. Arrears of basic and
-DA still reach the base on top, as they always did.
+**One-time earnings are inside the test** (POST-A-524, 22-12-2026, correcting what
+stood here): statutory bonus outside the contract (a), overtime (h) and commission
+(i) count toward the one-half in the month they are paid. **The employer's own PF
+contribution (c) has two readings** — the proviso speaks of payments "to the
+employee", the Ministry's FAQs of 16-03-2026 count it — so the employer records
+which one is followed (POST-A-768, 23-12-2026).
 
 **Migration 334** stores `pf_wages_paise`, `pf_wages_addback_paise` and
 `pf_wages_rule_applied` on every slip, following the rule of migrations 295 and

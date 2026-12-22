@@ -20,6 +20,7 @@ def _bonus(**kw):
     kw.setdefault("monthly_salary_paise", 18_000 * 100)
     kw.setdefault("months_worked", 12)
     kw.setdefault("working_days_in_year", 250)
+    kw.setdefault("law", B.ACT_1965)
     return B.compute(**kw)
 
 
@@ -101,7 +102,7 @@ def test_the_hundred_rupee_floor_applies_to_a_tiny_year():
 def test_section_9_disqualification_forfeits_the_whole_bonus():
     """Dismissal for fraud, violence, theft, misappropriation or sabotage —
     and it forfeits all of it, not a part."""
-    r = _bonus(disqualified_under_section_9=True)
+    r = _bonus(disqualified_ground="fraud")
     assert r.payable_paise == 0
     assert any("section 29 of the Code on Wages" in x for x in r.reasons)
 
