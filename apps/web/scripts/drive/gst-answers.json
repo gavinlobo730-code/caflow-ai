@@ -139,26 +139,34 @@
    "challans": {
     "by_reason": [],
     "count": 0,
-    "note": "The books record no delivery challan issued in this period. Drafts and cancelled challans are not counted.",
+    "needs_answer": false,
+    "not_declared": 0,
+    "note": "The books record no delivery challan issued in this period. Drafts are not counted.",
     "read": true
    },
    "declared_natures": [
     "Invoices for outward supply",
-    "Debit Note",
-    "Credit Note"
-   ],
-   "not_read_natures": [
     "Invoices for inward supply from unregistered person",
-    "Revised Invoice",
-    "Receipt Voucher",
+    "Debit Note",
+    "Credit Note",
     "Payment Voucher",
-    "Refund Voucher",
     "Delivery Challan for job work",
     "Delivery Challan for supply on approval",
     "Delivery Challan in case of liquid gas",
     "Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11)"
    ],
-   "note": "This build reads 3 natures of document for Table 13: Invoices for outward supply, Debit Note and Credit Note. It did not look for the other 9 natures the form lists: Invoices for inward supply from unregistered person; Revised Invoice; Receipt Voucher; Payment Voucher; Refund Voucher; Delivery Challan for job work; Delivery Challan for supply on approval; Delivery Challan in case of liquid gas; Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11). If this client issued any of them in the period, they are not in this return. Whether they fall to be declared is for the CA to settle against the form."
+   "not_read_natures": [
+    "Revised Invoice",
+    "Receipt Voucher",
+    "Refund Voucher"
+   ],
+   "note": "This build looks for 9 natures of document for Table 13: Invoices for outward supply; Invoices for inward supply from unregistered person; Debit Note; Credit Note; Payment Voucher; Delivery Challan for job work; Delivery Challan for supply on approval; Delivery Challan in case of liquid gas; Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11). It does not look for the other 3 natures the form lists: Revised Invoice; Receipt Voucher; Refund Voucher. The product issues none of them, so it holds no numbers for them. Any this client issued in the period are not in this return and are for the CA to add on the portal.",
+   "vouchers": {
+    "count": 0,
+    "needs_answer": false,
+    "note": "The books record no self-invoice or payment voucher issued in this period.",
+    "read": true
+   }
   },
   "tax_total_paise": 180000,
   "taxable_total_paise": 1000000,
@@ -550,6 +558,46 @@
     "taxable_value_paise": 1000000,
     "zero_rated_igst_paise": 0,
     "zero_rated_paise": 0
+   },
+   "payment_by_head": {
+    "cash": {
+     "cess": 0,
+     "cgst": 45000,
+     "igst": 0,
+     "sgst": 45000
+    },
+    "payable": {
+     "cess": 0,
+     "cgst": 90000,
+     "igst": 0,
+     "sgst": 90000
+    },
+    "through_credit": {
+     "cess": {
+      "cess": 0,
+      "cgst": 0,
+      "igst": 0,
+      "sgst": 0
+     },
+     "cgst": {
+      "cess": 0,
+      "cgst": 45000,
+      "igst": 0,
+      "sgst": 0
+     },
+     "igst": {
+      "cess": 0,
+      "cgst": 0,
+      "igst": 0,
+      "sgst": 0
+     },
+     "sgst": {
+      "cess": 0,
+      "cgst": 0,
+      "igst": 0,
+      "sgst": 45000
+     }
+    }
    },
    "rcm_inward": {
     "cgst_paise": 0,

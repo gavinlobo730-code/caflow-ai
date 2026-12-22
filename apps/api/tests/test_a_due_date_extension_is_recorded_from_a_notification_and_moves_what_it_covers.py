@@ -95,12 +95,15 @@ def test_every_entry_the_repository_holds_is_one_the_calendar_can_apply_and_cite
     _check(entry)
 
 
-def test_the_table_holds_circular_07_2026_and_the_entry_check_refuses_an_entry_with_no_stored_notification():
+def test_the_table_holds_what_was_read_and_the_entry_check_refuses_an_entry_with_no_stored_notification():
     """The table held nothing until CBDT Circular No. 07/2026 was read (POST-A-718): the AY 2026-27 return of the persons in Sl. No. 2
     of the Table in Explanation 2 to s.139(1), 31-10-2026 -> 21-11-2026, and the s.44AB audit report with it, 30-09-2026 ->
-    21-10-2026. Each names the date it extends FROM, so a 31 July or 31 August return is not moved. The check above is real."""
+    21-10-2026. Each names the date it extends FROM, so a 31 July or 31 August return is not moved. Then the monthly GSTR-1 of April and
+    May 2021, to the 26th (POST-A-763), from the monthly 11th only. The check above is real."""
     held = {(e.obligation_type, e.covers_from, e.extends_from, e.extended_due_date, e.also_moves) for e in R.EXTENSIONS}
-    assert held == {("ITR", date(2025, 4, 1), date(2026, 10, 31), date(2026, 11, 21), frozenset()),
+    assert held == {("GSTR1", date(2021, 4, 1), date(2021, 5, 11), date(2021, 5, 26), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR1", date(2021, 5, 1), date(2021, 6, 11), date(2021, 6, 26), frozenset({R.CLOCK_LATE_FEE})),
+                    ("ITR", date(2025, 4, 1), date(2026, 10, 31), date(2026, 11, 21), frozenset()),
                     ("TAX_AUDIT", date(2025, 4, 1), date(2026, 9, 30), date(2026, 10, 21), frozenset())}, held
     with pytest.raises(AssertionError):
         _check(_ext(source="docs/compliance/sources/no-such-notification.txt"))

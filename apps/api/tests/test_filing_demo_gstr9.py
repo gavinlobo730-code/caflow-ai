@@ -119,6 +119,7 @@ def test_envelope_is_honest():
 def test_follows_the_portal_sequence_with_months_missing():
     """summary → the annual-return package (9 and 9C) → month table → the nil
     question (manual step 9) → precondition warning (months missing) →
+    downloads, the tiles and the offline utility (parts B and C) →
     compute liabilities, late fee and preview (manual step 25, FAQs 36-37) →
     correction-window warning → declaration → signature → otp → transmit →
     result. No payment stage for further tax: the GSTR-9 FAQs (37) put it
@@ -126,7 +127,7 @@ def test_follows_the_portal_sequence_with_months_missing():
     pretending to include it."""
     out = _build()
     kinds = [s["kind"] for s in out["stages"]]
-    assert kinds == ["summary", "table", "table", "table", "warning", "table",
+    assert kinds == ["summary", "table", "table", "table", "warning", "table", "table", "table", "table",
                      "warning", "declaration", "signature", "otp", "transmit",
                      "result"]
 
@@ -137,7 +138,7 @@ def test_all_filed_drops_the_precondition_but_never_the_window_warning():
     warning is conditional."""
     out = _build(_db(all_filed=True))
     kinds = [s["kind"] for s in out["stages"]]
-    assert kinds == ["summary", "table", "table", "table", "table", "warning",
+    assert kinds == ["summary", "table", "table", "table", "table", "table", "table", "table", "warning",
                      "declaration", "signature", "otp", "transmit", "result"]
     warning = next(s for s in out["stages"] if s["kind"] == "warning")
     assert "whichever is EARLIER" in warning["text"]
@@ -494,3 +495,54 @@ def test_the_gsp_route_is_hedged_and_the_minutes_estimate_is_gone():
     channel = out["real_channel"]
     assert "still being confirmed" in channel["how"]
     assert "25-07-2024" in channel["note"]
+
+
+# ── The screens between the nil question and Compute Liabilities (POST-A-630) ──────────────────────────────────
+
+_SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+
+
+def test_the_tiles_are_the_manuals_twelve_in_its_own_order():
+    manual = " ".join((_SOURCES / "gstn-faqs" / "gstr-9-manual.txt").read_text(encoding="utf-8").split())
+    at = -1
+    steps = (("14.1. 4.Details of advances", "4"), ("14.2. 5.Details of Outward supplies", "5"), ("14.3. 6.Details of ITC availed", "6"),
+             ("14.4. 7.Details of ITC reversed", "7"), ("14.5. 8. Other ITC related", "8"), ("14.6. 9.Details of tax paid", "9"),
+             ("14.7. 10,11,12&13", "10, 11, 12 and 13"), ("14.8. 14. Differential tax", "14"), ("14.9. 15. Particulars of Demands", "15"),
+             ("14.10. 16. Information on supplies", "16"), ("14.11. 17. HSN wise summary of Outward", "17"),
+             ("14.12. 18. HSN wise summary of Inward", "18"))
+    for step, _tile in steps:
+        found = manual.find(step)
+        assert found > at, step
+        at = found
+    assert [t[0] for t in gstr9._TILES] == [tile for _step, tile in steps]
+    assert "in editable form, except in table no. 6A, 8A and table no. 9 (Paid through Cash and Paid through ITC)" in manual
+
+
+def test_each_tile_shows_the_saved_drafts_own_total_or_says_it_holds_none():
+    row = lambda code, **k: {"code": code, "label": "", "txval_paise": 0, "igst_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0, **k}  # noqa: E731
+    rec = {"payload_json": {"tables": {"4": [row("4N", igst_paise=100, cgst_paise=20, sgst_paise=20, cess_paise=5)],
+                                       "5": [row("5N", txval_paise=900)], "9": [row("9a", txval_paise=145)]},
+                            "hsn": [{}, {}]}}
+    tiles = {r[0]["text"]: r[1] for r in gstr9._screens(rec)[1]["rows"]}
+    assert tiles["4"] == {"paise": 145} and tiles["5"] == {"paise": 900} and tiles["9"] == {"paise": 145}
+    assert tiles["6"] == {"text": "Not in this saved draft"}                 # an absent row is not a nil
+    assert tiles["17"] == {"text": "2 HSN rows"} and tiles["15"] == {"text": "Not filled here"}
+    empty = {r[0]["text"]: r[1] for r in gstr9._screens({})[1]["rows"]}
+    assert empty["4"] == {"text": "Not in this saved draft"} and empty["17"] == {"text": "Not in this saved draft"}
+
+
+def test_the_offline_steps_are_what_the_utilitys_own_macros_do():
+    utility = _SOURCES / "gst-offline-utilities" / "gstr9"
+    validate = (utility / "ValidateMod.bas.txt").read_text(encoding="utf-8")
+    export = (utility / "Export_JSON.bas.txt").read_text(encoding="utf-8")
+    assert "Please enter Mandatory fields in Home Page to validate the sheet." in validate
+    needs_the_file = "Open downloaded GSTR-9 Json file"
+    # The three sheets that will not validate until the portal's file is opened.
+    for sub, needs in (("validateT4", False), ("validateT6", True), ("validateT8", True), ("validateT9", True), ("validateT10", False)):
+        body = validate[validate.index(f"Public Sub {sub}()"):]
+        assert (needs_the_file in body[:body.index("End Sub")]) is needs, sub
+    assert "The amounts entered for CGST and SGST are different. Are you sure you want to continue?" in export
+    assert "You may now proceed to upload the File in the GST Web Portal" in export
+    steps = [r[0]["text"] for r in gstr9._screens({})[2]["rows"]]
+    assert steps == ["Home", needs_the_file, "Each sheet", "Generate the JSON"]
+

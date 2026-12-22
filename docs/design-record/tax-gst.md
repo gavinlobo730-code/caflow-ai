@@ -495,7 +495,13 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   are `[S]`, written from knowledge because every `.gov.in` is refused at this
   environment's proxy; the FIGURES are not affected, each being a total of
   figures this product computed and the CA filed.
-
+  **TABLE 9 IS EACH MONTH'S PAYMENT TABLE ADDED UP, WHERE EVERY MONTH KEPT ONE** (POST-A-630, 22-12-2026; no migration). The monthly set-off worked out
+  which credit paid which head and kept only totals. `GSTR3BResult.credit_applied` keeps it, the working carries `payment_by_head` (payable, through each
+  credit, cash), the save already stores the working, and `gstr9_builder._payment_by_head` adds the kept months into the form's own columns after the four
+  totals GSTR-9C reads. **One month kept without it and the year shows no split**: the months are named, and re-saving each brings it in, because a year's
+  split with a month missing foots to nothing. A month with no return kept at all is not one of them; it has its own gap. The filing walk-through shows
+  the portal's downloads, its twelve tiles in the manual's order with the saved draft's own totals (words where the draft holds none), and the offline utility's steps as
+  its macros take them; tests hold all three to the stored manual and macros.
 - **A RETURN PERIOD IS NOT ALWAYS A MONTH, AND THE QUARTER'S KEY WAS ALREADY
   CHOSEN** (GST-11). Rule 61A with the proviso to §39(1) — Notifications 82,
   84 and 85/2020-Central Tax — lets a registered person whose preceding-year
@@ -764,6 +770,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `test_the_18_is_what_the_stored_act_and_notification_print` reads the stored Act. The constant stays `Optional` so a
   later notification can move it or a later reader withdraw it to a refusal. ⚠️ The 2020/2021 concessional provisos of
   13/2017 are stored and speak of a person who fails to PAY tax, which is §50(1) only; applying them there is POST-A-763.
+  **THE WAIVERS, CAPS AND STEPPED INTEREST OF 2017 TO 2021 ARE APPLIED, FROM CBIC'S OWN TEXTS** (POST-A-763, 22-12-2026).
+  `domain/gst/late_relief.py` holds each proviso of 4/2018-CT, 76/2018-CT and 13/2017-CT with the notification that inserted it, and
+  `late_filing` asks it: a waiver or a cap applies only when the FILING DATE falls inside the proviso's own window, so the same month filed a day
+  later bears the ordinary fee; the §50(1) interest of 2020 and 2021 is split into the days each rate covers and the answer carries the
+  `steps`, never one blended rate. A proviso that turns on turnover or on the client's State is applied from what the product holds, and where it holds
+  neither the answer says which figure it assumed. The one-off GSTR-1 dates (12/2021, 17/2021, 25/2022-CT) are rows of
+  `due_date_extensions`; 25/2022 covers 13 districts and the product holds no district, so it is said and never applied.
+  **CASH LYING IN THE CASH LEDGER FROM THE DUE DATE BEARS NO INTEREST, FROM 10-07-2024** (POST-A-599, 22-12-2026). The proviso to Rule 88B(1)
+  (Notification 12/2024-CT, rule 15) and GSTN's GSTR-3B manual say the same: the base is the net tax less the smallest cash balance that stayed
+  in the ledger from the due date to the day it was debited. The product has no cash ledger, so Compute from Books asks for the figure per head
+  once a filing date is typed; **left blank it is NOT GIVEN and the answer says the interest is charged on the whole of the cash, which is not the
+  same as a nil typed in**. An earlier filing gets no reduction. ⚠️ GSTN's news 647, 653 and 657 (read on 30-11-2026) could not be read again on
+  22-12-2026 (the site asks for a human check, which is not to be worked around), so the split of the liability by document date is named and not built.
   **THE §47 LATE FEE IS NOW COMPUTED FOR EVERY PERIOD THE CHARGE HAS EXISTED,
   AND §47(2) IS A DIFFERENT SUB-SECTION WITH A DIFFERENT SHAPE.** Four
   notifications were read on 18-09-2026; what each settled is recorded in
@@ -1063,6 +1082,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   particular the payload still carries (the HSN digits, the UQC, this
   cancelled count), and the module that owns the vocabulary is the only place
   that can stay right when a kind is added.
+  **TABLE 13 DECLARES THE CHALLANS, SELF-INVOICES AND PAYMENT VOUCHERS THE PRODUCT ISSUED** (POST-A-415, slice 2, 22-12-2026; no migration; this
+  replaces the count of slice 1 below). `domain/gst/table_13_coverage` maps an issued document to the form's own row: a self-invoice (§31(3)(f)) to row 2, a
+  payment voucher (§31(3)(g)) to row 7, and a delivery challan by the reason it was issued for to row 9 (job work), 10 (on approval), 11 (liquid
+  gas) or 12 (other than by way of supply), each as serial ranges through the same `document_series`. **A challan under Rule 55(4) or 55(5) goes in no
+  row**: its supply is declared by the invoice that follows, the form has no row for it, and the CA is asked. A cancelled challan is counted only where the
+  day it was issued is recorded; one that is not is named. Receipt vouchers, refund vouchers and revised invoices are not issued by the product, so they
+  are named as not looked for (POST-A-770). Where a client has several registrations the documents name none, and the return says so. A read that failed
+  leaves the rows out and says it could not look, never a nil. The comparison of a filed return with the books never compares Table 13, so it skips the reads.
   **AND WHAT TABLE 13 DID NOT LOOK AT IS SAID ON THE RETURN, AS ITS OWN FIELD AND NOT AS A GAP** (POST-A-415, slice 1,
   13-11-2026; no migration). The form lists twelve natures of document (`gstr1_builder._DOC_NATURES`) and the builder reads
   three (`_NATURE_OF`: invoices for outward supply, debit notes, credit notes), so a client that issued a receipt voucher, a

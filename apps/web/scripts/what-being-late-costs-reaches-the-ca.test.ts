@@ -24,7 +24,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // written in here would have to move with it, and did not.
 const PAGE = path.join(__dirname, "..", "components", "gst", "GstWorkspace.tsx");
 const code = stripComments(fs.readFileSync(PAGE, "utf8"));
-const panel = stripComments(panelSource("interest at 18% on the cash payable"));
+const panel = stripComments(panelSource("on the cash payable</span>"));
 
 test("the screen can be told when the return was filed", () => {
   assert.match(code, /const \[filedOn, setFiledOn\] = useState\(""\)/);
@@ -62,6 +62,14 @@ test("the §47 refusal reaches the CA in the server's own words", () => {
     "it here would give one gap two descriptions");
 });
 
+test("a rate that changed during the delay, a waiver and what the fee rests on are the server's and are shown", () => {
+  // POST-A-763. The 2020 and 2021 notifications charge 0%, 9% and 18% for parts of one delay, so a row that prints "18%" for the whole
+  // of it does not add up to the figure beside it; and the fee's own notes were computed and never rendered.
+  assert.match(panel, /s\.rate_bps \/ 100/);
+  assert.match(panel, /lf\.late_fee\?\.reliefs/);
+  assert.match(panel, /lf\.late_fee\?\.caveats/);
+});
+
 test("no filing date says why, rather than showing a nil", () => {
   // A nil interest figure reads as "nothing is owed". "Tell me when you filed"
   // is the truth.
@@ -77,6 +85,7 @@ test("the per-head working is shown, because that is what a CA checks", () => {
     "the per-head table is not rendered on the heads it has — a CA checking " +
     "18% × days/365 on each head has only the total");
   assert.match(panel, /heads\.map\(\(h\) => \(/);
-  assert.match(panel, /\{rupees\(h\.base_paise\)\} × 18% × \{h\.days\}\/365/,
-    "the working is what makes the total checkable");
+  assert.match(panel, /\{rupees\(h\.base_paise\)\} × \{\(h\.steps \?\? \[\]\)\.length > 0/,
+    "the working is what makes the total checkable: each rate and its days where the rate changed");
+  assert.match(panel, /`18% × \$\{h\.days\}\/365`/, "and the one rate where it did not");
 });

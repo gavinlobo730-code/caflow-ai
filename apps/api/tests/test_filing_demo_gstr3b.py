@@ -567,15 +567,17 @@ def test_table_31_carries_the_five_lines_the_working_supports():
 
 
 def test_table_51_is_nil_and_says_why_rather_than_inventing_a_figure():
-    """PracticeSync computes neither §50 interest nor §47 late fee. Showing a
-    number it did not compute would be worse than showing the nil."""
+    """Both turn on the day the return is filed, which the walk-through does not ask: it says where they are worked out, and does not say the
+    product computes neither (it does, given that day)."""
     out = _build()
     table = _stage(out, "Table 5.1")
     labels = [r[0]["text"] for r in table["rows"]]
     assert labels == ["Interest (CGST Act §50)", "Late fee (CGST Act §47)"]
     assert [r[1]["paise"] for r in table["rows"]] == [0, 0]
     note = table["note"]
-    assert "does not compute" in note
+    assert "does not compute" not in note
+    assert "Compute from Books works them out for a date you give it" in note
+    assert "RE-COMPUTE INTEREST" in note
     assert "payable in CASH" in note and "§49(4)" in note, (
         "the credit ledger may pay output tax only — never interest or fee")
     assert "2026-05-20" in note, (

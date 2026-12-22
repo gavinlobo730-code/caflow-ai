@@ -129,12 +129,18 @@ def _plain(value):
     return value
 
 
+#: Figures the result carries that it did not when the pins were taken. Left out of the fingerprint, so the pins still say that everything
+#: which existed then answers as it did; each has a test of its own that ties it to figures that ARE pinned.
+#: `credit_applied` (POST-A-630): tests/test_the_year_adds_up_how_each_months_tax_was_paid.py.
+ADDED_SINCE = ("credit_applied",)
+
+
 def answer(case: dict) -> dict:
     """Everything a caller can read off one computation."""
     result = G.compute_gstr3b(**case)
     figures = {}
     for name in sorted(dir(result)):
-        if name.startswith("_") or name == "as_gstn_payload":
+        if name.startswith("_") or name == "as_gstn_payload" or name in ADDED_SINCE:
             continue
         value = getattr(result, name)
         if not callable(value):

@@ -8,9 +8,21 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from models.gst_period import PeriodMMYYYY
+
+
+class CashInLedger(BaseModel):
+    """What was in the electronic cash ledger on the due date and stayed there until the return was filed, by head, in paise (POST-A-599).
+
+    Rule 88B(1)'s proviso leaves it out of the interest on a late return. The portal's ledger is not read here, so it is the CA's figure;
+    a head left out is nil, and leaving the whole block out means it was not given, which the answer says.
+    """
+    igst: int = Field(default=0, ge=0)
+    cgst: int = Field(default=0, ge=0)
+    sgst: int = Field(default=0, ge=0)
+    cess: int = Field(default=0, ge=0)
 
 
 class FromBooksRequest(BaseModel):
@@ -27,6 +39,8 @@ class FromBooksRequest(BaseModel):
     # GSTR-1 has no interest or late-fee table of its own, so this reaches the
     # 3B path only.
     filed_on: Optional[date] = None
+    #: Used only with `filed_on`, and only by GSTR-3B's Table 5.1.
+    cash_in_ledger: Optional[CashInLedger] = None
     # WHICH REGISTRATION THIS RETURN IS FOR (GST-20). CGST Act s.25(1) makes
     # registration state-wise and s.25(2) allows one per place of business, so
     # one client may hold several GSTINs and each owes its own return.

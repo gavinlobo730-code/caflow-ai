@@ -426,14 +426,14 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     ))
 
     # ── Stage 5: Table 5.1 ───────────────────────────────────────────────────
-    # Nil in the prepared return, and said so plainly. PracticeSync does not
-    # compute §50 interest or §47 late fee, and showing a figure it did not
-    # compute would be worse than showing the nil with an explanation.
-    interest_note = (f"{PRODUCT_NAME} does not compute §50 interest or §47 late "
-                     "fee, so both are nil in the prepared return and the "
-                     "portal's own figures govern. Both are payable in CASH: "
+    # Nil in this walk-through, and said so plainly. Both turn on the day the return is filed, which a walk-through does not have;
+    # Compute from Books takes that day and works both out (`domain/gst/late_filing`). It used to say the product computed neither,
+    # which stopped being true when it did (POST-A-599).
+    interest_note = ("Both turn on the day the return is filed, which this walk-through does not ask, so both show nil here. Compute from "
+                     "Books works them out for a date you give it, and the portal's own figures govern. Both are payable in CASH: "
                      "§49(4) lets the credit ledger pay output tax only, and "
-                     "interest and fee are neither.")
+                     "interest and fee are neither. On the portal, RE-COMPUTE INTEREST works the interest out again on the latest figures, as "
+                     "often as it is clicked, and the figure it gives is then entered and saved (GSTN's GSTR-3B manual, step 12.2).")
     fee_from = _due_date(client_id, firm_id, period, clock="late_fee") if due else ""
     if fee_from:
         interest_note += (f" Late fee runs from this return's due date, {fee_from}." if fee_from == due else

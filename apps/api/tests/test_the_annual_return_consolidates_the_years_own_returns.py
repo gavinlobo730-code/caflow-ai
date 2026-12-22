@@ -356,9 +356,12 @@ def test_from_2024_25_import_igst_rows_8g_to_8i_say_what_they_hold():
     assert _row(given, "8", "8H1").iamt == 3000 and not any("Table 8H1" in g for g in given.gaps)
 
 
-def test_from_2024_25_table_9_says_its_payment_split_is_not_in_the_stored_returns():
-    assert any("Table 9 on Notification 13/2025" in g for g in _build(financial_year="2024-25").gaps)
-    assert not any("Table 9 on Notification 13/2025" in g for g in _build(financial_year="2023-24").gaps)
+def test_a_return_kept_without_its_payment_table_leaves_table_9_as_totals_and_names_the_month():
+    """`_g3b()` is a return kept before its payment table was (POST-A-630). Both forms ask for the split, so both years say it."""
+    for year in ("2024-25", "2023-24"):
+        out = _build(financial_year=year)
+        assert any("Table 9 splits what was paid by head" in g and PERIODS[0] in g for g in out.gaps), year
+        assert [r.code for r in out.tables["9"]] == ["9a", "9b", "9c", "9d"]
 
 
 def test_part_v_is_this_years_transactions_declared_next_year():

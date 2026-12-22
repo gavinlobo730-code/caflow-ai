@@ -103,7 +103,7 @@ export function ItcTimeBarRadar({ clientId }: { clientId: string }) {
 
       {radar && (
         <>
-          <div className="grid grid-cols-3 gap-3 text-sm">
+          <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
             <div>
               <p className="text-xs text-ps-label">Credit at risk</p>
               <p className="font-medium">{formatPaise(radar.totals.credit_at_risk_paise)}</p>

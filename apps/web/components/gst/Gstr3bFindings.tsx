@@ -105,10 +105,11 @@ export function Gstr3bPeriodWindow({
  *  The interest is computed PER HEAD on the CASH payable, not on the gross
  *  output tax: Rule 88B(1) charges only "that portion of the tax which is paid
  *  by debiting the electronic cash ledger", so a head the credit ledger
- *  discharged in full bears none however late the return is. The LATE FEE is a
- *  refusal, and the sentence naming the notification to read is the server's —
- *  §47's notified rates are not held, and a fee written from memory is a number
- *  a CA would pay over. */
+ *  discharged in full bears none however late the return is. Where a notification
+ *  charged less for part of the delay (2020 and 2021), the server splits the days
+ *  by rate and this says each one. The LATE FEE's own notes are shown with it:
+ *  which notification waived or capped it, and what it assumed where a turnover
+ *  or a State is not recorded. Every word and figure is the server's. */
 export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock }) {
   const lf = lateFiling;
   if (!lf) return null;
@@ -116,6 +117,7 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
     return <p className="text-xs text-ps-hint border-t pt-2">{lf.reason}</p>;
   }
   const heads = (lf.interest_by_head ?? []).filter((h) => h.base_paise > 0);
+  const split = heads.some((h) => (h.steps ?? []).length > 0);
   return (
     <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 text-sm space-y-1">
       <p className="font-medium text-state-attention">
@@ -123,7 +125,7 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
         due date of {formatDate(lf.due_date)}
       </p>
       <div className="flex justify-between text-state-attention">
-        <span>§50(1) interest at 18% on the cash payable</span>
+        <span>§50(1) interest {split ? "at the rate of each day" : "at 18%"} on the cash payable</span>
         <span className="font-mono">{rupees(lf.interest_total_paise ?? 0)}</span>
       </div>
       {heads.length > 0 && (
@@ -133,7 +135,11 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
               {heads.map((h) => (
                 <tr key={h.head}>
                   <td className="uppercase py-0.5">{h.head}</td>
-                  <td className="py-0.5">{rupees(h.base_paise)} × 18% × {h.days}/365</td>
+                  <td className="py-0.5">
+                    {rupees(h.base_paise)} × {(h.steps ?? []).length > 0
+                      ? h.steps!.map((s) => `${s.rate_bps / 100}% for ${s.days} days`).join(", then ")
+                      : `18% × ${h.days}/365`}
+                  </td>
                   <td className="py-0.5 text-right font-mono">{rupees(h.interest_paise)}</td>
                 </tr>
               ))}
@@ -151,6 +157,9 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
           <span className="font-mono">{rupees(lf.late_fee?.fee_paise ?? 0)}</span>
         </div>
       )}
+      {[...(lf.late_fee?.reliefs ?? []), ...(lf.late_fee?.caveats ?? [])].map((c) => (
+        <p key={c} className="text-2xs text-state-attention">{c}</p>
+      ))}
       {(lf.caveats ?? []).map((c, i) => (
         <p key={i} className="text-2xs text-state-attention">{c}</p>
       ))}

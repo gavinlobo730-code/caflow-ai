@@ -68,23 +68,28 @@ TWO CONVENTIONS, BOTH STATED RATHER THAN ASSUMED
     under-declare tax. Each takes the direction that is safe for whoever
     carries the liability.
 
-⚠️ TWO THINGS ARE `[S]`-GRADED AND BOTH FAIL GENEROUS
+⚠️ TWO THINGS ARE NOT CONFIRMED BY A TEXT AND BOTH FAIL GENEROUS
 
   • The divisor is 365 even in a leap year, which is what the portal's own
     formula uses; if a leap year should divide by 366 this OVER-states by
     0.27%, which is the safe direction.
-  • The COVID concessional rates of s.50(1) (Notifications 31/2020, 51/2020,
-    08/2021 and 18/2021-Central Tax, all stored in `docs/compliance/sources/
-    gst-notifications/`) are NOT APPLIED here yet. A period covered by them is
-    charged at 18% — over-stated, and named in the result's caveats rather
-    than silently applied. Applying them is POST-A-763.
+  • For the months of February 2020 to May 2021 the due date used is the rule's
+    own. Whether another notification moved the GSTR-3B date of one of those
+    months is not read here, and a later date would lower the charge.
+
+THE WAIVERS, CAPS AND CONCESSIONAL RATES OF 2017 TO 2022 ARE APPLIED (POST-A-763)
+    `domain/gst/late_relief` holds each one from its notification. Where one
+    turns on a turnover or a State nobody recorded, the figure is worked for
+    every class the client can be in and the LARGEST is shown, with the missing
+    fact named.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
+from domain.gst import late_relief
 from domain.money_sentence import rupee_whole_text
 
 # §50(1), notified at 18% per annum by Notification 13/2017-Central Tax.
@@ -144,11 +149,6 @@ GAP_SECTION_50_3_RATE_NOT_HELD = "gst_section_50_3_rate_not_held"
 # The portal's own divisor. See the leap-year caveat in the module docstring.
 DAYS_IN_YEAR = 365
 
-# The 2020 concessional-rate window this module does not apply yet (POST-A-763). A return for a period
-# inside it is charged at the full 18% and SAYS SO.
-_COVID_RELIEF_FROM = date(2020, 2, 1)
-_COVID_RELIEF_TO = date(2020, 8, 31)
-
 GAP_NO_LATE_FEE_FOUND_FOR_CMP08 = "no_late_fee_found_for_cmp08"
 #: POST-A-765. s.47(1) charges "the details of outward ... supplies required under section 37" and "returns required under section 39
 #: or section 45 or section 52"; Rule 62(1)(i) makes CMP-08 a STATEMENT of the payment of self-assessed tax and (ii) makes GSTR-4 the
@@ -193,6 +193,9 @@ class InterestCharge:
     interest_paise: int
     basis: str
     caveats: list[str] = field(default_factory=list)
+    #: The days split by the rate each was charged at, where a notification charged less for part of the delay (POST-A-763);
+    #: empty where one rate ran throughout. `rate_bps` stays the ordinary rate.
+    steps: tuple[dict, ...] = ()
 
     def as_dict(self) -> dict:
         return {
@@ -203,6 +206,7 @@ class InterestCharge:
             "interest_paise": self.interest_paise,
             "basis": self.basis,
             "caveats": self.caveats,
+            "steps": list(self.steps),
         }
 
 
@@ -215,12 +219,35 @@ def _charge(*, section: str, base_paise: int, rate_bps: int, days: int,
                           caveats=caveats)
 
 
+#: Rule 88B(1)'s proviso was inserted by Notification 12/2024-Central Tax, rule 15, in force from its publication on 10-07-2024. The rule
+#: turns on what happens "while filing the said return", so it is asked of the filing date.
+CASH_LEDGER_PROVISO_FROM = date(2024, 7, 10)
+
+
+def _stepped(base_paise: int, due: date, paid: date, steps: "list[late_relief.RateStep]") -> tuple[int, tuple[dict, ...]]:
+    """(interest rounded up, the days at each rate): the concessional steps from the due date, then 18% for what is left."""
+    owed, out, day = 0, [], due
+    for step in [*steps, late_relief.RateStep(paid, SECTION_50_1_RATE_BPS)]:
+        end = min(step.until, paid)
+        days = (end - day).days
+        if days <= 0:
+            continue
+        owed += base_paise * step.rate_bps * days
+        out.append({"from": (day + timedelta(days=1)).isoformat(), "to": end.isoformat(), "days": days, "rate_bps": step.rate_bps})
+        day = end
+    return _ceil_div(owed, 10_000 * DAYS_IN_YEAR), tuple(out)
+
+
 def interest_on_late_return(
     *,
     due_date: date,
     filed_on: date,
     cash_payable_paise: int,
     period_start: Optional[date] = None,
+    quarterly: bool = False,
+    preceding_turnover_paise: Optional[int] = None,
+    state_code: Optional[str] = None,
+    lying_in_cash_ledger_paise: int = 0,
 ) -> InterestCharge:
     """§50(1) with Rule 88B(1) — on the CASH portion only.
 
@@ -230,28 +257,64 @@ def interest_on_late_return(
     §49(4) can never pay it from credit. Passing the GROSS output tax here
     would charge interest a taxpayer with sufficient credit does not owe at
     all, which is the whole point of the proviso.
+
+    `period_start` (the first month of the return's period) is what finds a
+    concessional rate; without it 18% runs throughout, as it does for every
+    period no notification covers. `preceding_turnover_paise` and `state_code`
+    choose the class; see `late_relief.possible_classes` for one that is None.
+
+    `lying_in_cash_ledger_paise` is what this head's tax was paid FROM that was already in the electronic cash ledger on the due date and
+    stayed there until the return was filed: Rule 88B(1)'s proviso (Notification 12/2024-CT) leaves it out of the charge. It is a fact of
+    the portal's ledger, which nothing here reads, so it is the CA's figure or nothing (POST-A-599).
     """
     days = days_late(due_date, filed_on)
+    base = max(0, int(cash_payable_paise or 0))
+    left_out = min(base, max(0, int(lying_in_cash_ledger_paise or 0))) if filed_on >= CASH_LEDGER_PROVISO_FROM else 0
+    base -= left_out
     caveats: list[str] = []
-    if period_start and _COVID_RELIEF_FROM <= period_start <= _COVID_RELIEF_TO:
-        caveats.append(
-            "This period falls in the window the 2020 concessional-rate "
-            "notifications covered (Notification 31/2020 and its siblings gave "
-            "nil and 9% for specified months). Those rates are not applied here, "
-            "so 18% has been applied — the figure is an over-statement. Check "
-            "the notification for this class of taxpayer and this month."
-        )
-    return _charge(
-        section="50(1)", base_paise=cash_payable_paise,
-        rate_bps=SECTION_50_1_RATE_BPS, days=days, caveats=caveats,
-        basis=(
-            "Section 50(1) with Rule 88B(1): where the supplies are declared in "
-            "a return furnished after the due date, interest runs only on the "
-            "portion of tax paid by debiting the electronic CASH ledger — not "
-            "on the gross output tax. 18% per annum, notified by Notification "
-            "13/2017-Central Tax."
-        ),
+    basis = (
+        "Section 50(1) with Rule 88B(1): where the supplies are declared in "
+        "a return furnished after the due date, interest runs only on the "
+        "portion of tax paid by debiting the electronic CASH ledger — not "
+        "on the gross output tax. 18% per annum, notified by Notification "
+        "13/2017-Central Tax."
     )
+    if left_out:
+        basis += (f" {rupee_whole_text(left_out)} is left out: it was in the electronic cash ledger from the due date until the return was "
+                  "filed (the proviso to Rule 88B(1), Notification 12/2024-Central Tax).")
+    if days and period_start is not None:
+        worked = []
+        for payer in late_relief.possible_classes(preceding_turnover_paise, state_code):
+            steps, source = late_relief.interest_steps(period_start=period_start, quarterly=quarterly, due_date=due_date, payer=payer)
+            worked.append((*_stepped(base, due_date, filed_on, steps), source))
+        if any(source for *_x, source in worked):
+            interest, split, source = max(worked, key=lambda w: w[0])
+            if source:
+                basis += f" {source} charged less for part of this delay, and the days are split by the rate each bears."
+            if len({w[0] for w in worked}) > 1:
+                caveats.append(
+                    f"A lower rate applied to part of this delay for a class of taxpayer that depends on "
+                    f"{late_relief.not_recorded(preceding_turnover_paise, state_code)}, which is not recorded. The largest of the figures it could "
+                    "be is shown: record it and work the return again.")
+            caveats.append(
+                "The due date used is the rule's own. Whether another notification moved the GSTR-3B date of this month is not read here; a "
+                "later date would lower the interest.")
+            return InterestCharge(section="50(1)", base_paise=base, rate_bps=SECTION_50_1_RATE_BPS, days=days, interest_paise=interest,
+                                  basis=basis, caveats=caveats, steps=split if len(split) > 1 or split[0]["rate_bps"] != SECTION_50_1_RATE_BPS else ())
+    return _charge(section="50(1)", base_paise=base, rate_bps=SECTION_50_1_RATE_BPS, days=days, caveats=caveats, basis=basis)
+
+
+def what_this_interest_does_not_read(filed_on: date, *, cash_ledger_given: bool) -> list[str]:
+    """The two facts that make the portal's own Table 5.1 differ from a figure worked from the books, in words (POST-A-599)."""
+    out = []
+    if not cash_ledger_given and filed_on >= CASH_LEDGER_PROVISO_FROM:
+        out.append("Money that was in the electronic cash ledger on the due date and stayed there until the return was filed bears no interest "
+                   "(the proviso to Rule 88B(1)). That ledger is on the portal and is not read here, so none is allowed for: enter it to take it "
+                   "out of the charge.")
+    out.append("The interest is on this period's own supplies. The portal charges a supply of an EARLIER period declared in this return on its "
+               "whole tax and not only the cash part, from the day that period's tax was due (Rule 88B(2); the portal's own FAQs on Form GSTR-3B). "
+               "No such supply is in a return built from the books, because each document is in the period of its own date.")
+    return out
 
 
 def interest_on_undeclared_tax(
@@ -832,6 +895,8 @@ class LateFee:
     #: Never empty. Every figure here is corroborated rather than read off the
     #: notification, and that travels with the number.
     caveats: tuple[str, ...] = ()
+    #: The notifications that gave up part or all of the fee for this period and filing date, in words (POST-A-763); empty where none.
+    reliefs: tuple[str, ...] = ()
 
     def as_dict(self) -> dict:
         return {
@@ -846,6 +911,7 @@ class LateFee:
             "cap_gap": self.cap_gap,
             "caveats": list(self.caveats),
             "source": self.source,
+            "reliefs": list(self.reliefs),
         }
 
 
@@ -965,6 +1031,36 @@ def _annual_late_fee(
     )
 
 
+def _with_reliefs(*, kind: str, fy: str, days: int, per_day: int, fee: int, cap: int, filed_on: date, is_nil_return: bool,
+                  tax_period_start: Optional[date], quarterly: bool, turnover: Optional[int],
+                  state_code: Optional[str]) -> tuple[int, int, tuple[str, ...], list[str]]:
+    """(fee, cap, the notifications applied, what to say) after the waivers of 2017 to 2021 (POST-A-763).
+
+    Worked for every class the client can be in; the largest of the answers is kept, and said to be one of several where a fact is
+    missing. A waiver only ever lowers the fee, so the smallest of a class's own stands."""
+    if not days or kind not in ("gstr1", "gstr3b"):
+        return fee, cap, (), []
+    if tax_period_start is None:
+        return fee, cap, (), ([
+            "Notifications waived or capped the late fee for some months of this year, by the month and the day it was filed. No tax period was "
+            "supplied, so none was applied and the fee may be overstated."] if fy in late_relief.YEARS_WITH_A_RELIEF else [])
+    worked = []
+    for payer in (late_relief.possible_classes(turnover, state_code) if kind == "gstr3b" else [None]):
+        found = (late_relief.gstr3b_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on,
+                                                is_nil_return=is_nil_return, payer=payer) if payer is not None
+                 else late_relief.gstr1_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on))
+        charged = max(0, days - max((r.days_waived for r in found), default=0))
+        ceiling = min([cap, *(r.cap_paise for r in found if r.cap_paise is not None)])
+        worked.append((min(per_day * charged, ceiling), ceiling, tuple(r.source for r in found)))
+    fee, cap, reliefs = max(worked, key=lambda w: w[0])
+    if len({w[0] for w in worked}) == 1:
+        return fee, cap, reliefs, []
+    return fee, cap, reliefs, [
+        "A waiver of this month's fee depends on "
+        f"{late_relief.not_recorded(turnover, state_code)}, which is not recorded. The largest of the figures it could be "
+        "is shown: record it and work the return again."]
+
+
 def late_fee(
     *,
     return_type: str,
@@ -977,6 +1073,8 @@ def late_fee(
     tax_period_start: Optional[date] = None,
     gstr9c_required: Optional[bool] = None,
     gstr9c_filed_on: Optional[date] = None,
+    quarterly: bool = False,
+    state_code: Optional[str] = None,
 ) -> LateFee | dict:
     """§47 — the notified fee where it is held, a named refusal where it is not.
 
@@ -1078,6 +1176,10 @@ def late_fee(
         f"Figures from {rate.source} The portal computes the fee itself at "
         f"filing — check this against it before paying."
     ]
+    fee, cap, reliefs, said = _with_reliefs(
+        kind=kind, fy=fy, days=days, per_day=per_day, fee=fee, cap=cap, filed_on=filed_on, is_nil_return=is_nil_return,
+        tax_period_start=tax_period_start, quarterly=quarterly, turnover=aggregate_turnover_paise, state_code=state_code)
+    caveats += said
     if ladder_month_assumed and kind == "gstr7":
         caveats.append(
             "Notification 23/2024 reaches the months from June 2021, and April "
@@ -1113,4 +1215,4 @@ def late_fee(
                    days=days, is_nil_return=is_nil_return, fee_paise=fee,
                    capped=fee < raw, cap_paise=cap,
                    turnover_band_assumed=assumed, caveats=tuple(caveats),
-                   source=rate.source)
+                   source=rate.source, reliefs=reliefs)

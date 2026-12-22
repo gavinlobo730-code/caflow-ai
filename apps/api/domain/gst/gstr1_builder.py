@@ -171,8 +171,12 @@ def build_gstr1(
     period: str,
     aggregate_turnover_paise: Optional[int] = None,
     cancelled_documents: Optional[Sequence[CancelledDocument]] = None,
+    other_documents: Optional[_table_13_coverage.OtherDocuments] = None,
 ) -> GSTR1Payload:
     """Build the complete GSTR-1 payload from classified invoices.
+
+    `other_documents` is what Table 13 declares beside the invoices and notes: the challans, self-invoices and payment vouchers one of the
+    form's rows names (POST-A-415). They declare no supply and reach no other table.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     Args:
@@ -266,7 +270,7 @@ def build_gstr1(
     if hsn:
         payload["hsn"] = _table_12_block(hsn)
 
-    doc_issue = _build_doc_summary(invoices, cancelled_documents or ())
+    doc_issue = _build_doc_summary(invoices, cancelled_documents or (), other_documents)
     if doc_issue:
         payload["doc_issue"] = {"doc_det": doc_issue}
 
@@ -1279,22 +1283,23 @@ _NATURE_OF = {
 }
 
 
-def table_13_coverage(issued_challans: Optional[dict[str, int]]) -> dict:
+def table_13_coverage(documents: _table_13_coverage.OtherDocuments, *, several_registrations: bool = False) -> dict:
     """What Table 13 of THIS builder looked at and what it did not (POST-A-415).
 
-    Read off `_DOC_NATURES` and `_NATURE_OF` themselves, so a nature given a
-    home in the map leaves the "not looked at" list with nothing else to edit.
-    `issued_challans` is the count of delivery challans issued in the window by
-    reason, or None where the read failed; see `domain/gst/table_13_coverage`
-    for why this is its own field and not a gap.
+    Read off `_DOC_NATURES`, `_NATURE_OF` and the coverage module's own natures,
+    so a nature given a home leaves the "not looked for" list with nothing else
+    to edit. See `domain/gst/table_13_coverage` for why this is its own field
+    and not a gap.
     """
     return _table_13_coverage.coverage(
-        _DOC_NATURES, set(_NATURE_OF.values()), issued_challans)
+        _DOC_NATURES, set(_NATURE_OF.values()) | set(_table_13_coverage.NATURES), documents,
+        several_registrations=several_registrations)
 
 
 def _build_doc_summary(
     invoices: Sequence[InvoiceForGSTR1],
     cancelled: Sequence["CancelledDocument"] = (),
+    others: Optional[_table_13_coverage.OtherDocuments] = None,
 ) -> list[dict]:
     """Table 13 — the SERIAL RANGES of documents issued, by nature.
 
@@ -1331,6 +1336,8 @@ def _build_doc_summary(
             continue
         by_nature.setdefault(nature, []).append(
             document_series.IssuedDocument(number=c.reference_no, is_cancelled=True))
+    for nature, docs in (others.by_nature() if others else {}).items():
+        by_nature.setdefault(nature, []).extend(docs)
 
     result = []
     for nature, docs in by_nature.items():

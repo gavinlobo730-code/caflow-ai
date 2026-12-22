@@ -1,22 +1,14 @@
 /**
- * GSTR-1's Table 13 lists twelve document natures and the builder reads three. A
- * client that issued a receipt voucher or a delivery challan filed a return whose
- * Table 13 left it out, and nothing on either GSTR-1 screen said the other nine
- * natures had not been looked at (POST-A-415).
- *
- * The server now sends `table_13_coverage`: the natures it declared, the natures
- * it did not look for, one sentence, and a count of the delivery challans issued
- * in the window. It is deliberately NOT a gap (a gap makes a return a draft and
- * is listed by the GSTR-3B tie-out as a document held out), so this is the
- * browser's half of that:
+ * GSTR-1's Table 13 lists twelve document natures. The build declares nine of them and the product issues no document of the other three;
+ * a delivery challan issued for a supply is one no row of the form names (POST-A-415). The server sends `table_13_coverage` with a
+ * sentence about each, and it is deliberately NOT a gap (a gap makes a return a draft and is listed by the GSTR-3B tie-out as a document
+ * held out), so this is the browser's half of that:
  *
  *   * the panel shows the server's sentences as served and holds no nature name
- *   * the panel renders on the coverage alone, because a return with no other
- *     finding is the commonest one and the sentence is true of it
+ *   * WHICH of them is a question is the server's answer too (`needs_answer`), and one that has not redeployed is read by the old rule
+ *   * the panel renders on the coverage alone, because a return with no other finding is the commonest one and the sentence is true of it
  *   * both screens hand it over, and the data layer carries the key across
- *   * the red "n not declared" count counts what the server says is held out and
- *     not the reported rows beside them (it counted every gap, so a quarterly
- *     filer's two caveats read "2 not declared")
+ *   * the red "n not declared" count counts what the server says is held out and not the reported rows beside them
  *   * the coverage reaches nothing that decides a status
  */
 import { test } from "node:test";
@@ -41,13 +33,14 @@ test("the strip does not make the scan vacuous", () => {
   assert.ok(firmPage.includes("Gstr1Findings") && clientPage.includes("Gstr1Findings"));
 });
 
-test("the panel shows the server's two sentences and none of its own", () => {
+test("the panel shows the server's sentences and none of its own", () => {
   assert.match(panel, /coverage\.note/, "the standing note is the server's");
   assert.match(panel, /challans\.note/, "the challan sentence is the server's");
+  assert.equal((panel.match(/vouchers\.note/g) ?? []).length, 2, "the voucher sentence is the server's, asked about or settled");
   // No nature of the form and no phrase about one: the vocabulary belongs to apps/api.
   for (const phrase of [
     "Receipt Voucher", "Payment Voucher", "Refund Voucher", "Revised Invoice",
-    "Delivery Challan", "unregistered person", "did not look",
+    "Delivery Challan", "unregistered person", "does not look",
   ]) {
     assert.ok(!panel.includes(phrase), `${phrase} is written in the panel — the sentences are served`);
   }
@@ -65,7 +58,9 @@ test("the panel renders on the coverage alone, and says nothing when the server 
 });
 
 test("a challan the books hold, or a register that could not be read, is asked about and a settled zero is not", () => {
-  assert.match(panel, /!challans\.read \|\| \(challans\.count \?\? 0\) > 0/);
+  assert.match(panel, /challans\.needs_answer \?\? \(!challans\.read \|\| \(challans\.count \?\? 0\) > 0\)/);
+  assert.match(panel, /\{vouchers\?\.needs_answer && \(/);
+  assert.match(panel, /\{vouchers && !vouchers\.needs_answer && /);
   // An unknown count is never compared as if it were zero.
   assert.ok(!/challans\.count\s*(===|>=|<=|<)\s*0/.test(panel), "an unread count must not be treated as zero");
 });

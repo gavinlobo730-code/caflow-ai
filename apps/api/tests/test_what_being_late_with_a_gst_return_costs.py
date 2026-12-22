@@ -124,15 +124,14 @@ def test_the_basis_cites_rule_88b_1():
     assert "88B(1)" in c.basis and "cash" in c.basis.lower()
 
 
-def test_a_2020_period_is_charged_at_18_percent_and_says_so():
-    """The concessional-rate notifications of 2020 are not held. 18% over-states
-    for a period they covered, which is the safe direction — and it is named
-    rather than silently applied."""
+def test_a_2020_period_with_no_turnover_or_state_recorded_takes_the_largest_figure_and_says_so():
+    """The lower rates of 2020 are held since POST-A-763 and turn on the preceding year's turnover and the State. With neither recorded
+    the largest figure they could give is shown, which can only over-state, and the missing facts are named."""
     c = interest_on_late_return(due_date=date(2020, 5, 20), filed_on=date(2020, 9, 1),
                                 cash_payable_paise=1_00_000_00,
                                 period_start=date(2020, 4, 1))
     assert c.interest_paise > 0
-    assert any("concessional" in g for g in c.caveats)
+    assert any("the preceding year's turnover and the registration's State" in g and "largest" in g for g in c.caveats)
 
 
 def test_an_ordinary_period_carries_no_such_caveat():

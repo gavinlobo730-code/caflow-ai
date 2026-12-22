@@ -27,7 +27,8 @@ _TDS_QUARTER_START = {"Q1": (-1, 4), "Q2": (-1, 7), "Q3": (-1, 10), "Q4": (0, 1)
 TDS_RETURN_TYPES = ("TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ")
 
 
-def _gst_period_start(period_year: int, period_month: int, frequency: str) -> date:
+def gst_period_start(period_year: int, period_month: int, frequency: str) -> date:
+    """The first day of the period a return covers: its month, or for a quarterly filer the quarter's first month."""
     if frequency == ce.QUARTERLY:
         qy, qm = ce.gst_quarter_bounds(period_year, period_month)
         # gst_quarter_bounds gives the quarter's LAST month; its first is two before
@@ -37,12 +38,12 @@ def _gst_period_start(period_year: int, period_month: int, frequency: str) -> da
 
 
 def gstr1(period_year: int, period_month: int, frequency: str = ce.MONTHLY, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
-    return in_force("GSTR1", _gst_period_start(period_year, period_month, frequency),
+    return in_force("GSTR1", gst_period_start(period_year, period_month, frequency),
                     ce.gstr1_due_date(period_year, period_month, frequency), state_code, clock=clock)
 
 
 def gstr3b(period_year: int, period_month: int, frequency: str = ce.MONTHLY, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
-    return in_force("GSTR3B", _gst_period_start(period_year, period_month, frequency),
+    return in_force("GSTR3B", gst_period_start(period_year, period_month, frequency),
                     ce.gstr3b_due_date(period_year, period_month, frequency, state_code), state_code, clock=clock)
 
 
