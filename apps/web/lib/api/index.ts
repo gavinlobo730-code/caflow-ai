@@ -6,7 +6,8 @@ import { withReference } from "@/lib/api/requestReference";
 import { doingOf, errorPageSentence, fetchPlain, LONG_REQUEST_BOUND_MS, REQUEST_BOUND_MS, jsonPlain, looksLikeMarkup, modelSentence, plainFailure, stillNoAnswerSentence, timedOutSentence, type UntypedJson } from "@/lib/api/failureSentence";
 import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
-import { recordsUrl } from "@/lib/einvoice/invoiceRecords";
+import { recordsUrl, type RecordsOf } from "@/lib/einvoice/invoiceRecords";
+import { movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
 // What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
 export { refusalData } from "@/lib/api/refusal";
 
@@ -2476,7 +2477,12 @@ export type IrnWorklistRow = {
   invoice_id: string | null;
   /** From 1 January 2027 a self-invoice under s.31(3)(f) owes an IRN too: such a row carries these and its supplier. */
   rcm_document_id?: string | null;
-  document_kind?: "self_invoice";
+  /** The credit or debit note a row is about, and the invoice it was raised against (POST-A-067). */
+  note_id?: string | null;
+  against_invoice_no?: string | null;
+  /** The server's sentence where the document itself is in question: a note with no GST against an invoice that charged it. */
+  note?: string | null;
+  document_kind?: "self_invoice" | "credit_note" | "debit_note";
   irp_supply_type?: "RCMDOM" | "RCMIMP";
   supplier_name?: string | null;
   client_id: string;
@@ -2504,6 +2510,10 @@ export type EInvoiceRecord = {
   /** The self-invoice this record is for, and the INV-01 supply type it is prepared under (POST-A-711, migration 844). */
   rcm_document_id?: string | null;
   irp_supply_type?: "RCMDOM" | "RCMIMP" | null;
+  /** The credit or debit note to a customer this record is for (migration 860). */
+  sales_credit_note_id?: string | null;
+  sales_debit_note_id?: string | null;
+  cancellation_reason?: string | null;
   irn: string | null;
   ack_number: string | null;
   status: string;
@@ -2520,6 +2530,27 @@ export type EInvoiceRecordWindow = {
   has_more: boolean;
   limit: number;
   max_limit: number;
+};
+
+/** One IRN of an imported file, and what the server made of it (POST-B-117). `state` "ready" is the only one that will be recorded. */
+export type ImportedIrnRow = {
+  irn: string;
+  ack_number: string;
+  ack_date: string;
+  qr_data: string | null;
+  where: string;
+  state: string;
+  sentence: string;
+  note: string | null;
+  document: { kind: "invoice" | "credit_note" | "debit_note"; number: string; date: string; total_paise: number } | null;
+  recorded?: string | null;
+};
+export type IrnImportPreview = {
+  rows: ImportedIrnRow[];
+  ready: number;
+  /** For a CSV or Excel file: its headings, and which column each fact was read from (null where it was not found). */
+  headings: string[];
+  columns: { ack_number: number | null; ack_date: number | null } | null;
 };
 
 export type IrnWorklist = {
@@ -2867,6 +2898,9 @@ export type EwayBillRecordRow = {
   ewb_date: string | null;
   ewb_valid_upto: string | null;
   invoice_number: string | null;
+  /** The delivery challan the goods moved on, where the bill is for one (migration 860). */
+  delivery_challan_id?: string | null;
+  cancellation_reason?: string | null;
   vehicle_number: string | null;
   transport_mode: string | null;
   distance_km: number | null;
@@ -5021,6 +5055,8 @@ export interface ChallanParticulars {
   clock: DeemedSupplyClock;
   rule_55_5: { steps: string[]; gaps: string[] };
   itc_04: { decided: boolean; readings: string[]; refusal: string };
+  /** Rule 138(1) on this challan (POST-A-439). Absent only from a server that predates it. */
+  eway?: { verdict: "required" | "not_required" | "undetermined"; reason: string; gaps: string[]; consignment_value_paise: number };
   ca_review_required: boolean;
 }
 
@@ -6465,8 +6501,32 @@ export const api = {
     /** The IRN records prepared for one client, newest first, as a WINDOW (`{records, has_more, limit, max_limit}`; read it
      *  through `readWindow(data, "records", limit)`), optionally those of one invoice. Reads only: a record is prepared and
      *  its IRN recorded on the invoice itself. */
-    records: (clientId: string, opts: { salesInvoiceId?: string; rcmDocumentId?: string; limit?: number } = {}) =>
+    records: (clientId: string, opts: RecordsOf = {}) =>
       request<ApiResp<EInvoiceRecordWindow | EInvoiceRecord[]>>(recordsUrl("einvoice", clientId, opts)),
+    /** POST-A-067 — a draft IRN record for an issued credit or debit note to a customer, under the note's own number and date. */
+    prepareForNote: (clientId: string, kind: "credit_note" | "debit_note", note: { id: string; number: string; date: string }) =>
+      request<ApiResp<EInvoiceRecord>>("/api/einvoice/records", {
+        method: "POST",
+        body: JSON.stringify({ client_id: clientId, invoice_number: note.number, invoice_date: note.date.slice(0, 10),
+                               [kind === "credit_note" ? "sales_credit_note_id" : "sales_debit_note_id"]: note.id }),
+      }),
+    /** Records that the IRN was cancelled on the IRP. */
+    cancel: (recordId: string, reason: string) =>
+      request<ApiResp<EInvoiceRecord>>(`/api/einvoice/records/${encodeURIComponent(recordId)}/cancel`, {
+        method: "POST", body: JSON.stringify({ cancellation_reason: reason }),
+      }),
+    /** POST-B-117 — the IRNs in a file, each with the document it belongs to. Stores nothing. */
+    previewImport: async (form: FormData, onProgress?: (p: UploadProgress) => void) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await uploadForm(`${BASE_URL}/api/einvoice/import/preview`, session?.access_token, form, onProgress);
+      if (!res.ok) throw new Error(await errorMessage(res));
+      return jsonPlain<ApiResp<IrnImportPreview>>(res, "write");
+    },
+    /** Records the confirmed ones. The server matches each IRN to its document again, so no document is named here. */
+    importIrns: (clientId: string, rows: { irn: string; ack_number: string; ack_date: string; qr_data: string | null }[]) =>
+      request<ApiResp<{ rows: ImportedIrnRow[]; recorded: number }>>("/api/einvoice/import", {
+        method: "POST", body: JSON.stringify({ client_id: clientId, rows }),
+      }),
     /** POST-A-711 — a draft IRN record for an issued s.31(3)(f) self-invoice. The server reads the document's own number and
      *  date, refuses one dated before the IRP takes it (15 December 2026), and derives the supply type (RCMDOM or RCMIMP)
      *  from the supplier. Nothing is generated or sent: the IRN is obtained on the IRP and recorded with `recordIrn`. */
@@ -6499,6 +6559,25 @@ export const api = {
      *  prepared here and what the CA recorded from the NIC portal. Reports' e-way bill register reads it. */
     records: (clientId: string, limit?: number) =>
       request<ApiResp<EwayBillRecordWindow>>(recordsUrl("eway-bill", clientId, { limit })),
+    /** One delivery challan's own e-way bills (POST-A-439). */
+    forChallan: (clientId: string, challanId: string) =>
+      request<ApiResp<EwayBillRecordWindow>>(recordsUrl("eway-bill", clientId, { deliveryChallanId: challanId })),
+    /** A draft record for the goods on a delivery challan. The number and the value are the challan's own; the server checks both. */
+    prepareForChallan: (clientId: string, challan: { id: string; document_no: string; taxable_paise: number }, f: EwayMovement) =>
+      request<ApiResp<EwayBillRecordRow>>("/api/eway-bill/records", {
+        method: "POST",
+        body: JSON.stringify({ client_id: clientId, delivery_challan_id: challan.id, invoice_number: challan.document_no,
+                               taxable_value_paise: challan.taxable_paise, ...movementBody(f, "Goods per challan") }),
+      }),
+    /** Records the number the NIC portal gave (# CA REVIEW REQUIRED — recorded, not submitted). */
+    recordGenerated: (recordId: string, f: { ewb_number: string; ewb_date: string; ewb_valid_upto: string }) =>
+      request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}/generated`, {
+        method: "POST", body: JSON.stringify({ ...f, ewb_number: f.ewb_number.trim() }),
+      }),
+    cancel: (recordId: string, reason: string) =>
+      request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}/cancel`, {
+        method: "POST", body: JSON.stringify({ cancellation_reason: reason }),
+      }),
     expiring: (withinDays = 2) =>
       request<ApiResp<ExpiringEwayBills>>(
         `/api/eway-bill/expiring?within_days=${withinDays}`),

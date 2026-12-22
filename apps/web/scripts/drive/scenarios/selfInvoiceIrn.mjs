@@ -73,7 +73,7 @@ const prepareAndRecord = {
     assert.deepEqual(prepared[0], { client_id: CLIENT_ID, rcm_document_id: "rd-1", invoice_number: "RCM-SI/2026-27/001", invoice_date: "2027-01-05" });
     await section.getByPlaceholder("64-character IRN").fill(IRN);
     await section.getByLabel("Acknowledgement no.").fill("112010036563310");
-    const box = page.locator("#self-invoice-ack-date");
+    const box = page.locator("#irn-ack-date");
     // The drive's clock is pinned (8 October 2026), and an acknowledgement date cannot be after India's today.
     await box.fill("01/10/2026");
     await box.blur();
@@ -82,7 +82,6 @@ const prepareAndRecord = {
     const sent = JSON.parse(stub.writesTo(RECORD_IRN)[0].body);
     assert.deepEqual(sent, { irn: IRN, ack_number: "112010036563310", ack_date: "2026-10-01" });
     await section.getByText("IRN recorded under supply type RCMDOM").waitFor();
-    await page.screenshot({ path: `/tmp/claude-0/s/949365640860/scratchpad/si-irn-${process.argv.includes("390") ? "390" : "1440"}.png`, fullPage: false });
   },
 };
 

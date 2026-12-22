@@ -582,7 +582,7 @@ None of these is decided by me. Prices are what the repository's own notes say, 
 | 4 | The pilots: three firms running 15 to 60 SME clients on Tally, a practising CA adviser who runs weekly calls, the founding price, and written consent from each client whose books are used in parallel. No real client data until the processor agreement and a restore drill exist. | Only you can recruit them and obtain consent. | D10, POST-B-262, POST-C-002 |
 | 5 | The registrations (last stage of the build): the free software-developer registration and the free e-invoice sandbox are self-service and could be started after the demo. The production routes (ERI, GSP, NIC) are months of commercial work. My recommendation: start the free ones after the demo and decide the others with at least three written quotes; applying early costs lead time, not code, but may cost money. | They are in your name and need KYC and quotes. | D7, POST-B-247, POST-B-248, POST-B-251, POST-B-112, POST-B-113, POST-B-114, POST-B-122 |
 | 6 | The website move from Cloudflare Pages to Cloudflare Workers (removes a hidden 100-rule limit that has already broken page reloads once). | It is your Cloudflare account and it changes how the live site is served. I verify every route on a preview first; then you move the domain. | D15; DONE 6-12-2026 as Pages Functions, no move needed (POST-B-055 closed) |
-| 7 | Documents only you can supply: a real Tally export for the voucher import; a real e-invoice response file for the bulk import; Protean's current specification for the TDS statement file; the Income-tax Act 2025 return forms and schemas once published (the annual hand-off). | They come from outside this environment. | POST-B-175, POST-B-298, POST-B-117, POST-B-132, POST-B-133, POST-B-119 |
+| 7 | Documents only you can supply: a real Tally export for the voucher import; Protean's current specification for the TDS statement file; the Income-tax Act 2025 return forms and schemas once published (the annual hand-off). | They come from outside this environment. | POST-B-175, POST-B-298, POST-B-132, POST-B-133, POST-B-119 |
 | 8 | GitHub settings: optionally you as required approver for production migrations (see section 6). The smoke test's login was settled on 3-12-2026: it uses the demo Partner account with an authenticator of its own, whose key you saved as a GitHub secret. | Settings in your GitHub account. | POST-B-063 |
 | 9 | Optional: send the drafted purpose-code enquiry to Sahamati/ReBIT. It is free and is the primary source for the bank-feed question in section 4. | An outward message in your name. | POST-B-243, POST-B-245 |
 | 10 | One of two things for the spreadsheet reader that imports user files: allow this environment to reach `cdn.sheetjs.com` (so the fixed build of the reader can be fetched and checked), or tell me to move the importer to another library. The old reader carries two known advisories (prototype pollution and a slow-pattern attack) and the fix is only published there. | It is your network setting, or a choice of library for a screen that reads your clients' uploads. | POST-A-174 |
@@ -913,13 +913,11 @@ Settled 22-12-2026 (IST) from the stored form, the portal's manual and Rule 55: 
 - **Stays unbuilt meanwhile:** The previous-employer record and its use in the section 192 projection and Annexure II.
 - **Ledger:** POST-A-084
 
-### S37. E-way bill on a delivery challan: which Rule 55 movements need one, under which document and sub-supply type
+### S37. E-way bill on a delivery challan: which Rule 55 movements need one: ANSWERED (23 December 2026)
 
-- **Question:** For each Rule 55 challan reason (job work, sale on approval, liquid gas, other than by way of supply, Rule 55(4) and 55(5)), is an e-way bill required under Rule 138, and with which document type and sub-supply type? The product records an e-way bill against an invoice only and holds no reading of either.
-- **Needed:** CGST Rule 138 as amended, and the e-way bill API's master codes for document and sub-supply types.
-- **Who can supply it:** a practising CA for the reading; the e-way bill developer portal for the codes; Claude once the government sites are reachable (section 1).
-- **Stays unbuilt meanwhile:** Recording an e-way bill against a delivery challan, and offering it on the challan's screen.
-- **Ledger:** POST-A-439
+- **ANSWERED from the stored CGST Rules:** Rule 138(1) reaches a movement "for reasons other than supply" as it reaches a supply, valued on what the challan declares (Explanation 2), above Rs 50,000; goods a principal sends to a job worker in another State need one whatever they are worth (the third proviso). Built on the challan's own screen. What a challan cannot tell is shown to the CA and not chosen: whether the goods are exempt, a State's own notified areas, and the 20 km weighbridge movement (Rule 138(14)). The document and sub-supply types are chosen on the e-way bill portal and are not held here.
+- **Nothing is waiting on anyone here.**
+- **Ledger:** none open (POST-A-439 is closed; see checked-closed.md).
 
 ### S38. The filing calendar and the obligation store: which obligation type each calendar entry is: ANSWERED (5 December 2026)
 

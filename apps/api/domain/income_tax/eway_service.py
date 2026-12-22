@@ -77,14 +77,16 @@ def create_eway_bill(
     transporter_id: str | None = None,
     transporter_name: str | None = None,
     provider: str = "manual",
+    delivery_challan_id: str | None = None,
 ) -> dict:
-    """Create E-Way Bill record in draft state."""
+    """Create E-Way Bill record in draft state, naming a sales invoice or the delivery challan the goods move on (migration 860)."""
     if _USE_MOCK:
         row = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
             "sales_invoice_id": sales_invoice_id,
+            "delivery_challan_id": delivery_challan_id,
             "invoice_number": invoice_number,
             "ewb_number": None,
             "ewb_date": None,
@@ -131,6 +133,8 @@ def create_eway_bill(
         "ca_review_required": True,
         "created_by": created_by,
     }
+    if delivery_challan_id:
+        row["delivery_challan_id"] = delivery_challan_id
     res = sb.table("eway_bill_records").insert(row).execute()
     return res.data[0] if res.data else row
 
@@ -219,6 +223,7 @@ def list_eway_bills(
     status: str | None = None,
     sales_invoice_id: str | None = None,
     limit: int | None = None,
+    delivery_challan_id: str | None = None,
 ) -> list[dict]:
     """The client's e-way bill records, newest first, optionally those of one invoice (POST-A-263) and at most `limit`
     rows. An invoice may carry several (a second consignment, a new vehicle), so this lists them all and nothing here
@@ -230,6 +235,8 @@ def list_eway_bills(
             records = [r for r in records if r["status"] == status]
         if sales_invoice_id:
             records = [r for r in records if r.get("sales_invoice_id") == sales_invoice_id]
+        if delivery_challan_id:
+            records = [r for r in records if r.get("delivery_challan_id") == delivery_challan_id]
         records.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
         return records[:limit] if limit else records
 
@@ -239,6 +246,8 @@ def list_eway_bills(
         q = q.eq("status", status)
     if sales_invoice_id:
         q = q.eq("sales_invoice_id", sales_invoice_id)
+    if delivery_challan_id:
+        q = q.eq("delivery_challan_id", delivery_challan_id)
     q = q.order("created_at", desc=True).order("id", desc=True)
     if limit:
         q = q.limit(limit)

@@ -37,6 +37,7 @@ from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import delivery_challan as dc
 from domain.gst import discount as gst_discount
+from domain.gst import eway
 from domain.sales import order_cycle as oc
 from domain.sales.line_tax import compute_line_gst
 
@@ -1510,5 +1511,9 @@ def challan_particulars(db, firm_id: str, challan_id: str,
                 is_first_consignment=None),
         },
         "itc_04": dc.itc_04_period(),
+        # Rule 138(1) on this challan (POST-A-439). Asked of what the challan holds now, never stored.
+        "eway": eway.assess_challan(
+            lines, is_a_supply=str(row.get("reason") or "") in dc.REASONS_THAT_ARE_A_SUPPLY,
+            is_job_work=str(row.get("reason") or "") == dc.REASON_JOB_WORK, is_inter_state=bool(row.get("is_inter_state"))).as_dict(),
         "ca_review_required": True,
     }

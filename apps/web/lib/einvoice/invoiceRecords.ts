@@ -22,15 +22,29 @@ const RECORDS_PATH: Record<RecordKind, string> = {
 /** One invoice has a handful of records, so the drawer's window is the server's default and never has to grow. */
 export const INVOICE_RECORDS_WINDOW = 100;
 
+/** Which document's records are asked for; none of them, and the answer is the client's. A challan is an e-way bill's document only, and a
+ *  self-invoice, a credit note and a debit note are an e-invoice record's only (migrations 844 and 860). */
+export interface RecordsOf {
+  salesInvoiceId?: string;
+  rcmDocumentId?: string;
+  salesCreditNoteId?: string;
+  salesDebitNoteId?: string;
+  deliveryChallanId?: string;
+  limit?: number;
+}
+
 export function recordsUrl(
   kind: RecordKind,
   clientId: string,
-  opts: { salesInvoiceId?: string; rcmDocumentId?: string; limit?: number } = {},
+  opts: RecordsOf = {},
 ): string {
   const q = new URLSearchParams({ client_id: clientId });
   if (opts.salesInvoiceId) q.set("sales_invoice_id", opts.salesInvoiceId);
   // A self-invoice's own records (POST-A-711): the e-invoice route reads them by the document they name.
   if (opts.rcmDocumentId) q.set("rcm_document_id", opts.rcmDocumentId);
+  if (opts.salesCreditNoteId) q.set("sales_credit_note_id", opts.salesCreditNoteId);
+  if (opts.salesDebitNoteId) q.set("sales_debit_note_id", opts.salesDebitNoteId);
+  if (opts.deliveryChallanId) q.set("delivery_challan_id", opts.deliveryChallanId);
   if (opts.limit !== undefined) q.set("limit", String(opts.limit));
   return `${RECORDS_PATH[kind]}?${q.toString()}`;
 }

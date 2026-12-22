@@ -48,7 +48,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** The repo's own notes disagree: one says start this week, the plan says after a CA demo, the compliance document says none are being pursued. The free steps (software-developer registration on the income-tax portal, the e-invoice sandbox, the drafted enquiries) commit to nothing. Renting read access to the GST portal through an existing licensed provider needs a stored access token and an OTP step entered in the product, which current never-do tests forbid. Keep never-auto-submit.
 - **Cost or time:** Free steps: staff time. ASP per-call fees: conflicting sources (Rs 5 a call published by one vendor; an undated 10 paise to Rs 1 in the repo); get written quotes. Time: days for free steps, a quarter or more for a contract.
 - **Roadmap points it unlocks:** market_and_trust-23, gst-28, gst-18, gst-19, tds_income_tax-01, regulatory paths that take quarters
-- **Open ledger items carrying them:** POST-B-247, POST-C-169, POST-B-115, POST-B-117, POST-B-122
+- **Open ledger items carrying them:** POST-B-247, POST-C-169, POST-B-115, POST-B-122
 
 ### Decision 8. Decide the Tally import rules before engineers start
 - **Why it matters:** Verified in the migrations: account names are unique per firm, so each client's Tally ledgers would collide unless uniqueness becomes per client. You also need to decide whether imported invoices may exist without a ledger posting, how prior-year comparatives are held, and whether any mid-year cutover is supported or only 1 April and quarter starts.

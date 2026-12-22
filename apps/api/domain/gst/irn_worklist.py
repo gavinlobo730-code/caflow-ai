@@ -71,9 +71,9 @@ GRADING. The thirty days, the ₹10 crore floor ("AATO of 10 crores and above")
     assumption about which AATO the portal reads and is named as one.
 
 WHAT IT DOES NOT COVER, said on every answer
-    * Credit and debit notes. The IRP's limit reaches them too, and
-      `einvoice_records` links to a sales invoice only, so there is no record to
-      look for. Not guessed at.
+    * Credit and debit notes ARE covered since migration 860 let a record name one
+      (`assess_note`, POST-A-067). A note with no GST against a taxed invoice is
+      listed and said, because whether it is a section 34 note is the CA's answer.
     * The first proviso's exempted classes — `irn_scope.EXEMPTED_CLASSES`, which
       it names. Nothing records which class a client is in.
 """
@@ -128,10 +128,14 @@ WINDOW_TURNOVER_BASIS = (
     "the same figure that decides whether an IRN is owed at all. Which AATO the "
     "IRP itself reads for the limit could not be confirmed."
 )
-NOT_COVERED = (
-    "Credit notes and debit notes are not listed. The IRP's limit reaches them "
-    "too, but an e-invoice record here links to a sales invoice or a self-invoice "
-    "only, so there is nothing to look for. Check them on the portal."
+NOTES_ARE_LISTED = (
+    "Credit and debit notes to a registered customer or for an export are listed "
+    "beside the invoices: the same Notification covers invoices and the other "
+    "prescribed documents, and the thirty days reach them (GSTN advisory 543)."
+)
+NOTE_WITHOUT_TAX = (
+    "This note carries no GST against an invoice that did. Look at whether it is "
+    "a section 34 note before you obtain an IRN for it."
 )
 PAST_WINDOW_IS_NOT_OURS_TO_DECIDE = (
     "Past the window the IRP will refuse the invoice, and Rule 48(5) then treats "
@@ -302,6 +306,54 @@ def assess_self_invoice(doc: dict, records: Iterable[dict], highest_aato_paise: 
         "window": reporting_window(day, highest_aato_paise, as_at),
         "scope_gaps": list(scope.gaps) + ([type_gap] if type_gap else []),
     }
+
+
+def assess_note(note: dict, records: Iterable[dict], highest_aato_paise: Optional[int],
+                as_at: date, *, kind: str) -> Optional[dict]:
+    """One worklist row for a credit or debit note to a customer, or None where it is not on the list (POST-A-067).
+
+    Notification 13/2020-Central Tax has a notified person prepare "invoice and other prescribed documents" through the IRP, whose
+    document types are INV, CRN and DBN, so a note is asked the invoice's own question: is it to a registered person or for an
+    export, and is the client above the limit on the note's date? What the supply IS comes from the invoice the note is against
+    (its supply type and invoice type under "sales_invoices"), because a note declares nothing of its own; the IGST is the note's.
+
+    `kind` is "credit_note" or "debit_note". `note` carries its number and date under `number` and `day`, its customer under
+    "customers" and the invoice it is against under "sales_invoices" (absent where it names none). A note with no GST against an
+    invoice that charged some is LISTED and said (`NOTE_WITHOUT_TAX`): whether it is a section 34 note is the CA's to answer."""
+    against = note.get("sales_invoices") or {}
+    treatment = _treatment.treatment_for_invoice(
+        supply_type=against.get("supply_type"), invoice_type=against.get("invoice_type"), igst_paise=int(note.get("igst_paise") or 0))
+    day = str(note.get("day") or "")[:10]
+    scope = irn_scope.assess(treatment=treatment, recipient_gstin=(note.get("customers") or {}).get("gstin"),
+                             invoice_date=day, highest_aato_paise=highest_aato_paise)
+    if scope.verdict != "required":
+        return None
+    state = irn_state(records)
+    if state is None:
+        return None
+    no_tax = not _tax(note) and _tax(against) > 0
+    return {
+        "invoice_id": None,
+        "note_id": note.get("id"),
+        "document_kind": kind,
+        "client_id": note.get("client_id"),
+        "invoice_no": note.get("number"),
+        "invoice_date": day,
+        "against_invoice_no": against.get("invoice_no"),
+        "customer_name": (note.get("customers") or {}).get("name"),
+        "total_paise": int(note.get("total_paise") or 0),
+        "treatment": treatment,
+        "irn_state": state,
+        "why_in_scope": scope.supply_reason,
+        "turnover_unknown": bool(scope.turnover_unknown),
+        "window": reporting_window(day, highest_aato_paise, as_at),
+        "note": NOTE_WITHOUT_TAX if no_tax else None,
+        "scope_gaps": list(scope.gaps),
+    }
+
+
+def _tax(row: dict) -> int:
+    return sum(int(row.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"))
 
 
 #: Most urgent first within an equal date: a lapsed invoice is the one nothing

@@ -48,7 +48,7 @@ test("the panel reads the server's endpoint and nothing else", () => {
 
 test("a failed read is said in words, never rendered as an empty list", () => {
   const src = code(PANEL);
-  assert.match(src, /Couldn(&apos;|')t check which invoices still need an IRN/);
+  assert.match(src, /Couldn(&apos;|')t check which invoices and notes still need an IRN/);
   assert.match(src, /role="alert"/);
   // Both the rejected promise and a not-success response reach that sentence.
   assert.match(src, /catch \{[\s\S]{0,80}setFailed\(true\)/);
@@ -90,7 +90,7 @@ test("the panel is written once", () => {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (/\.tsx?$/.test(e.name)
-               && code(path.relative(WEB, p)).includes("Invoices that need an IRN and have none")) {
+               && code(path.relative(WEB, p)).includes("Invoices and notes that need an IRN and have none")) {
         owners.push(path.relative(WEB, p));
       }
     }

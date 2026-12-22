@@ -71,7 +71,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
   if (failed || !list) {
     return (
       <p className="text-xs text-state-attention mb-4" role="alert">
-        Couldn&apos;t check which invoices still need an IRN. An empty panel
+        Couldn&apos;t check which invoices and notes still need an IRN. An empty panel
         here would have meant none do — this is not that.
       </p>
     );
@@ -89,14 +89,14 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         <FileWarning size={14} className="text-ps-label" />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-ps-ink text-sm">
-            Invoices that need an IRN and have none
+            Invoices and notes that need an IRN and have none
           </h3>
           <p className="text-xs text-ps-label">
             {(counts.past_window ?? 0) > 0 && <>{counts.past_window} past the IRP limit · </>}
             {(counts.last_day ?? 0) > 0 && <>{counts.last_day} on the last day · </>}
             {(counts.within_window ?? 0) > 0 && <>{counts.within_window} within the window · </>}
             {(counts.no_reporting_limit ?? 0) > 0 && <>{counts.no_reporting_limit} with no IRP limit · </>}
-            dated since {list.listed_since} · as at {list.as_of}
+            dated since {formatDate(list.listed_since)} · as at {formatDate(list.as_of)}
           </p>
         </div>
       </div>
@@ -105,39 +105,54 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-              <th className="text-left font-medium px-5 py-2">Invoice</th>
-              {firm && <th className="text-left font-medium px-5 py-2">Client</th>}
-              <th className="text-left font-medium px-5 py-2">Customer or supplier</th>
-              <th className="text-left font-medium px-5 py-2">Dated</th>
-              <th className="text-right font-medium px-5 py-2">Value</th>
-              <th className="text-left font-medium px-5 py-2">IRN</th>
+              <th className="text-left font-medium px-5 py-2">Document</th>
+              {firm && <th className="text-left font-medium px-5 py-2 max-sm:hidden">Client</th>}
+              <th className="text-left font-medium px-5 py-2 max-sm:hidden">Customer or supplier</th>
+              <th className="text-left font-medium px-5 py-2 max-sm:hidden">Dated</th>
+              <th className="text-right font-medium px-5 py-2 max-sm:hidden">Value</th>
+              <th className="text-left font-medium px-5 py-2 max-sm:hidden">IRN</th>
               <th className="text-left font-medium px-5 py-2">Window</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const selfInvoice = r.document_kind === "self_invoice";
-              const target = selfInvoice || !r.invoice_id ? null : documentTarget(r.client_id, {
-                entry_id: "", source_type: "sales_invoice", source_id: r.invoice_id,
+              const note = r.document_kind === "credit_note" || r.document_kind === "debit_note";
+              const id = note ? r.note_id : r.invoice_id;
+              const target = selfInvoice || !id ? null : documentTarget(r.client_id, {
+                entry_id: "", source_type: r.document_kind === "credit_note" ? "credit_note" : note ? "sales_debit_note" : "sales_invoice", source_id: id,
               });
               return (
-                <tr key={r.invoice_id ?? r.rcm_document_id ?? r.invoice_no} className="border-b border-ps-border last:border-0 align-top">
+                <tr key={r.invoice_id ?? r.rcm_document_id ?? r.note_id ?? r.invoice_no} className="border-b border-ps-border last:border-0 align-top">
                   <td className="px-5 py-2">
                     {target
                       ? <Link href={target.href} className="text-brand hover:underline">{r.invoice_no || "—"}</Link>
                       : (r.invoice_no || "—")}
+                    {note && (
+                      <span className="block text-2xs text-ps-label">
+                        {r.document_kind === "credit_note" ? "Credit note" : "Debit note"}{r.against_invoice_no ? ` against ${r.against_invoice_no}` : ""}
+                      </span>
+                    )}
+                    {/* On a phone these columns are folded under the document, so that the window (what has to be done by when) is on the screen. */}
+                    <span className="block text-2xs text-ps-label sm:hidden">
+                      {firm && <>{r.client_name || "—"} · </>}{(selfInvoice ? r.supplier_name : r.customer_name) || "—"}
+                    </span>
+                    <span className="block text-2xs text-ps-label sm:hidden">
+                      {formatDate(r.invoice_date)} · {formatPaise(r.total_paise)} · {irnStateText(r.irn_state)}
+                    </span>
+                    {r.note && <span className="block max-w-xs text-2xs text-state-attention">{r.note}</span>}
                   </td>
-                  {firm && <td className="px-5 py-2 text-ps-body">{r.client_name || "—"}</td>}
-                  <td className="px-5 py-2 text-ps-body">
+                  {firm && <td className="px-5 py-2 text-ps-body max-sm:hidden">{r.client_name || "—"}</td>}
+                  <td className="px-5 py-2 text-ps-body max-sm:hidden">
                     {selfInvoice
                       ? <>{r.supplier_name || "—"}<span className="block text-2xs text-ps-label">Self-invoice from this supplier · {r.irp_supply_type}</span></>
                       : (r.customer_name || "—")}
                   </td>
-                  <td className="px-5 py-2 text-ps-body">{formatDate(r.invoice_date)}</td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">
+                  <td className="px-5 py-2 text-ps-body max-sm:hidden">{formatDate(r.invoice_date)}</td>
+                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body max-sm:hidden">
                     {formatPaise(r.total_paise)}
                   </td>
-                  <td className="px-5 py-2 text-xs text-ps-label">{irnStateText(r.irn_state)}</td>
+                  <td className="px-5 py-2 text-xs text-ps-label max-sm:hidden">{irnStateText(r.irn_state)}</td>
                   <td className="px-5 py-2">
                     <span className={`inline-flex items-center gap-1 text-xs ${TONE_CLASS[windowTone(r.window)]}`}>
                       {r.window.status === "past_window"
@@ -160,7 +175,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
       {list.truncated && (
         <p className="px-5 py-2 text-xs text-ps-hint border-t border-ps-border">
           The list is cut at its first rows, oldest first; the counts above are
-          over every invoice found.
+          over every document found.
         </p>
       )}
 
@@ -188,7 +203,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
             by a human and recorded here afterwards. */}
         <p className="text-xs text-ps-hint">
           {PRODUCT_NAME} does not reach the IRP. Obtain the IRN there, then record it on the
-          invoice&apos;s own compliance panel, or for a self-invoice on its panel in Purchases.
+          invoice&apos;s own compliance panel, on the note itself, or for a self-invoice on its panel in Purchases.
         </p>
       </div>
       {/* The server's caveats, in the shared component: "read this once" is a

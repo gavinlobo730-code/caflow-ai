@@ -320,7 +320,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/AddEmployeeModal.tsx": ["#employee-joining-date", "#date-of-birth", "#pf-actual-from", "#fixed-term-end", "#esi-disability-relief-from"],
   // Two files the first slices drove by rows but never listed here, so a date box added to either would have gone unseen (found by an independent read of the eighth slice).
   "app/tds/page.tsx": ["#tds-payment-date", "#tds-challan-date"],
-  "components/invoices/CompliancePanel.tsx": ["[Acknowledgement date]", "[EWB date]", "[Valid upto]"],
+  "components/invoices/ComplianceForms.tsx": ["[Acknowledgement date]", "[EWB date]", "[Valid upto]"],
   // The fifth slice (4-11-2026): the capital-gains screen's calculator, register dialog and reinvestment claim.
   // The sixth slice (4-11-2026): an employee's drawer.
   "components/payroll/EmployeeDrawer.tsx": ["#drawer-joining-date", "#drawer-last-working-day", "#settlement-payment-date", "#drawer-revision-effective-from", "#drawer-loan-started-on"],
@@ -414,8 +414,8 @@ const DRIVEN: Record<string, string[]> = {
 const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },
   "components/fixed-assets/VerificationTab.tsx": { scenario: "assetVerification.mjs", names: "#count-verified-on" },
-  // The acknowledgement date of a self-invoice's IRN (POST-A-711), typed and sent as the ISO day by its own scenario.
-  "components/purchases/SelfInvoiceIrn.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#self-invoice-ack-date" },
+  // The acknowledgement date of the IRN of a self-invoice (POST-A-711) or a note (POST-A-067), typed and sent as the ISO day.
+  "components/gst/IrnRecordSection.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#irn-ack-date" },
 };
 
 /** Date fields in those same editors that the drive does NOT yet drive, each with why. A table that can only

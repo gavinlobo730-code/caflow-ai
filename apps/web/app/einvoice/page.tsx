@@ -11,7 +11,8 @@
  * both, and does them properly: it reads the invoice's treatment, refuses a
  * record that contradicts it, carries the LUT reference and says whether the
  * invoice owes an IRN at all. Two screens writing one record is how they drift, so
- * this one shows the records and sends the CA to the invoice.
+ * this one shows the records and sends the CA to the invoice. The one thing recorded from here is a FILE of IRNs obtained in another
+ * tool (POST-B-117): each is matched by the server to the document it was made for, so it cannot be free of one.
  *
  * PREPARE-ONLY. The IRN is obtained on the IRP by a human and recorded afterwards;
  * nothing here generates one or reaches a portal.
@@ -24,13 +25,14 @@ import { api, type EInvoiceRecord } from "@/lib/api";
 import { readWindow } from "@/lib/lists/readWindow";
 import { windowDescription } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
+import { ImportIrns } from "@/components/gst/ImportIrns";
 import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TransactionListSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { documentTarget } from "@/lib/accounting/sourceDocument";
 import { formatDate } from "@/lib/dates/format";
-import { describeRecord } from "@/lib/einvoice/recordRow";
+import { describeRecord, documentNamed } from "@/lib/einvoice/recordRow";
 import { treatmentLabel } from "@/lib/invoices/compliance";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { pageFrameClass } from "@/components/ui/page-frame";
@@ -144,11 +146,13 @@ export default function EInvoicePage() {
           />
         </div>
         <p className="text-xs text-ps-hint">
-          An IRN record is prepared and its IRN recorded on the invoice itself — open the invoice and use its
-          compliance panel, where the record takes the invoice&apos;s own GST treatment. This list shows what has
-          been recorded.
+          An IRN record is prepared and its IRN recorded on the document itself: open the invoice and use its
+          compliance panel, where the record takes the invoice&apos;s own GST treatment, or open the credit or debit note. IRNs
+          obtained in another tool can be recorded together from its file, below. This list shows what has been recorded.
         </p>
       </div>
+
+      {clientId && <ImportIrns key={clientId} clientId={clientId} onRecorded={() => setAttempt((n) => n + 1)} />}
 
       {loading ? (
         <TransactionListSkeleton rows={3} />
@@ -167,7 +171,7 @@ export default function EInvoicePage() {
           <EmptyState
             className="py-10"
             title="No e-invoice records found"
-            description="No IRN record has been prepared for this client yet. Open one of its invoices and prepare the record from the invoice's compliance panel; the IRN itself comes from the portal."
+            description="No IRN record has been prepared for this client yet. Open one of its invoices and prepare the record from the invoice's compliance panel, or record the IRNs in a file above; the IRN itself comes from the portal."
           />
         </div>
       ) : (
@@ -180,14 +184,15 @@ export default function EInvoicePage() {
             maxLimit={recordWindow.maxLimit}
             onShowMore={setLimit}
             busy={loading}
-            elsewhere="Open an invoice to see the records prepared for it."
+            elsewhere="Open an invoice or a note to see the records prepared for it."
           />
         )}
         <ul className="space-y-2">
           {records.map((r) => {
             const row = describeRecord(r);
-            const target = row.linked && r.sales_invoice_id
-              ? documentTarget(r.client_id, { entry_id: "", source_type: "sales_invoice", source_id: r.sales_invoice_id })
+            const named = documentNamed(r);
+            const target = named?.source
+              ? documentTarget(r.client_id, { entry_id: "", source_type: named.source, source_id: named.id })
               : null;
             const treatment = treatmentText(r.gst_treatment);
             return (

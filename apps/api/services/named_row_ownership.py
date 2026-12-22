@@ -290,6 +290,23 @@ def rcm_document_is_the_clients(db, firm_id: str, client_id: str, rcm_document_i
         raise _not_found("document")
 
 
+def recorded_document_is_the_clients(db, firm_id: str, client_id: str, kind: str, row_id) -> None:
+    """404 "That credit note was not found." unless the document an e-invoice or e-way bill record names besides a sales invoice is this
+    client's (migration 860). `kind` is the word the refusal uses: "credit note", "debit note" or "delivery challan". A deleted note is
+    not there to be named; a challan is never deleted, only cancelled."""
+    named = _named(row_id)
+    if db is None or named is None:
+        return
+    if kind == "credit note":
+        query = db.table("credit_notes").select("id").is_("deleted_at", "null")
+    elif kind == "debit note":
+        query = db.table("sales_debit_notes").select("id").is_("deleted_at", "null")
+    else:
+        query = db.table("delivery_challans").select("id")
+    if not _find(query.eq("id", named).eq("firm_id", firm_id).eq("client_id", client_id).limit(1)):
+        raise _not_found(kind)
+
+
 def journal_entry_is_the_clients(db, firm_id: str, client_id: str, journal_entry_id) -> None:
     """404 "That journal entry was not found." unless the ledger entry is this client's."""
     named = _named(journal_entry_id)

@@ -132,7 +132,7 @@ def test_a_number_is_matched_as_written_and_not_by_dropping_its_separators():
 
 def test_the_answer_points_to_the_converse_and_names_what_it_does_not_compare():
     got = _check(_payload(), [], {})
-    assert "missing-IRN list" in got["converse"] and "Credit and debit notes are not compared" in got["not_compared"]
+    assert "missing-IRN list" in got["converse"] and "A credit or debit note is compared where its IRN record names it" in got["not_compared"]
     assert "as they stand now" in got["not_compared"]
 
 

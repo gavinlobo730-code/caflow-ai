@@ -15,6 +15,7 @@
  *     if it bound, for a client nobody has measured, is a reading and not a fact.
  */
 import type { IrnWorklistRow, IrnWorklistWindow } from "@/lib/api";
+import { formatDate } from "../dates/format.ts";
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -25,10 +26,10 @@ export function windowText(w: IrnWorklistWindow): string {
   switch (w.status) {
     case "within_window": {
       const n = w.days_left ?? 0;
-      return `${n} ${plural(n, "day", "days")} left, until ${w.deadline}${assumed}`;
+      return `${n} ${plural(n, "day", "days")} left, until ${formatDate(w.deadline)}${assumed}`;
     }
     case "last_day":
-      return `Last day to report to the IRP — ${w.deadline}${assumed}`;
+      return `Last day to report to the IRP — ${formatDate(w.deadline)}${assumed}`;
     case "past_window": {
       const n = Math.abs(w.days_left ?? 0);
       return `${n} ${plural(n, "day", "days")} past the IRP's ${w.days}-day limit${assumed}`;

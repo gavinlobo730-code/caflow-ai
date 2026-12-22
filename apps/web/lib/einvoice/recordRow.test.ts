@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describeRecord } from "./recordRow.ts";
+import { describeRecord, documentNamed } from "./recordRow.ts";
 
 test("a prepared record sends the CA to the invoice to record the IRN", () => {
   const row = describeRecord({ status: "draft", sales_invoice_id: "inv-1" });
@@ -36,4 +36,18 @@ test("a cancelled record with no invoice is not described as awaiting an IRN", (
 test("an unknown status is treated as a prepared record, the state that asks for the next step", () => {
   const row = describeRecord({ status: undefined, sales_invoice_id: "inv-1" });
   assert.equal(row.openLabel, "Open invoice to record the IRN");
+});
+
+test("a record that names a note or a self-invoice is linked to it, and is never said to name nothing (POST-A-067)", () => {
+  assert.deepEqual(documentNamed({ sales_credit_note_id: "n1" }), { word: "credit note", source: "credit_note", id: "n1" });
+  assert.deepEqual(documentNamed({ sales_debit_note_id: "n2" }), { word: "debit note", source: "sales_debit_note", id: "n2" });
+  const note = describeRecord({ status: "generated", sales_credit_note_id: "n1" });
+  assert.equal(note.linked, true);
+  assert.equal(note.line, "IRN recorded against the credit note.");
+  assert.equal(note.openLabel, "Open credit note");
+  // A self-invoice is opened from its bill, which the record does not name, so the row says where and links to nothing.
+  const self = describeRecord({ status: "draft", rcm_document_id: "d1" });
+  assert.equal(self.linked, true);
+  assert.match(self.line, /record it on the self-invoice, in Purchases/);
+  assert.equal(self.openLabel, null);
 });
