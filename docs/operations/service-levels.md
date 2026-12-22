@@ -135,7 +135,14 @@ answered sample, rounded up:
 In every row twice the target is what binds, not the largest sample. **Cash flow was not tightened**: its 95th
 percentile is over its 3 s target, so the rule does not apply, and whether that target stays is the owner's to
 revisit (the targets were accepted on 1-12-2026 as internal targets to be revisited after thirty days of
-measurements, POST-B-078). Looking at why it is over is POST-A-758.
+measurements, POST-B-078). The owner kept the 3 s target on 19-12-2026.
+
+**Why cash flow was over, and what changed (POST-A-758, 22-12-2026).** The time was in the database function and not on
+the network: it read every ledger line of the period four times. Migration 858 reads them once and gives the same
+statement: on a copy with 12,840 entries, about 110 ms where it took about 165 ms. What it saves on the live
+database is read off this table once the nightly check has run for a few weeks
+on it; what is left of the variation is how busy the small shared database is. Both versions take over 25 s where the
+database holds no statistics for the ledger tables, so run `ANALYZE` after restoring a backup.
 
 **A caveat on the window.** Since 8 December 2026 the client the check names (`SMOKE_CLIENT_ID`) was one of the
 clients deleted that day, so the client-scoped endpoints have answered for a client with no ledger: the table's

@@ -71,6 +71,8 @@ ACCOUNTS = [
     Account("retd",   "3100", "Retained Earnings",       "Equity",    "Retained"),
     Account("inv",    "1200", "Inventory",               "Asset",     "Inventory"),
     Account("obe",    "3050", "Opening Balance Equity",  "Equity",    "Capital"),
+    Account("intang", "1506", "Intangible Assets",       "Asset",     "Intangible Asset"),
+    Account("cwip",   "1507", "Capital Work-in-Progress", "Asset",    "Capital Work-in-Progress"),
 ]
 
 # Stable UUID per short id, so a failure names the same account every run.
@@ -115,6 +117,13 @@ SCENARIOS: list[tuple[str, list]] = [
     ]),
     ("asset disposal at a gain — full proceeds to investing", [
         je("a2", [("bank", 70000, 0), ("fa", 0, 50000), ("gain", 0, 20000)]),
+    ]),
+    ("an intangible bought, then sold at a gain — investing (POST-A-348)", [
+        je("i1", [("intang", 80000, 0), ("bank", 0, 80000)]),
+        je("i2", [("bank", 70000, 0), ("accdep", 20000, 0), ("intang", 0, 80000), ("gain", 0, 10000)], "2026-12-01"),
+    ]),
+    ("an asset under construction paid for — investing (POST-A-348)", [
+        je("w1", [("cwip", 45000, 0), ("bank", 0, 45000)]),
     ]),
     ("asset disposal at a loss", [
         je("a3", [("bank", 30000, 0), ("loss", 20000, 0), ("fa", 0, 50000)]),
@@ -282,9 +291,9 @@ def test_the_comparison_can_actually_fail(db):
     """Vacuity guard. Every assertion above compares two documents; if either
     side silently returned the same empty shape for every scenario, they would
     agree forever and prove nothing. Two DIFFERENT scenarios must differ."""
-    assert _psql(db, _seed_sql(SCENARIOS[5][1])).returncode == 0     # asset purchase
+    assert _psql(db, _seed_sql(dict(SCENARIOS)["asset purchase — investing outflow"])).returncode == 0
     a = _sql_report(db)
-    b = _python_report(SCENARIOS[8][1])                              # loan proceeds
+    b = _python_report(dict(SCENARIOS)["loan proceeds — financing inflow"])
     assert a != b, "two unrelated scenarios produced identical statements"
 
 
@@ -534,3 +543,49 @@ def test_it_survives_a_real_ledger_under_rls(db):
         f"{count} lines — this is the production failure:\n{r.stderr}"
     )
     assert r.stdout.strip().endswith("t")
+
+
+# ── Random ledgers (POST-A-758, migration 858) ───────────────────────────────
+
+def _random_ledger(rng) -> list:
+    """Entries nobody designed: ties, legs that do not balance, no legs at all, opening entries with and without cash, and dates
+    on both sides of the window and on its edges. The named scenarios say what the rules ARE; these look for a case none names."""
+    names = [a.id for a in ACCOUNTS] + ["bank", "bank", "fa", "loan"]      # cash, investing and financing legs are common
+    dates = ["2026-03-31", "2026-04-01", "2026-06-30", "2026-10-15", "2027-03-31", "2027-04-01"]
+    out = []
+    for n in range(rng.randint(5, 30)):
+        legs = []
+        for _ in range(rng.randint(0, 6)):
+            amount = rng.choice([0, 100, 100, 250, 500, 1000, 99999])
+            legs.append((rng.choice(names), amount, 0) if rng.random() < 0.5 else (rng.choice(names), 0, amount))
+        out.append(je(f"r{n}", legs, rng.choice(dates), "Opening" if rng.random() < 0.15 else "Journal"))
+    return out
+
+
+def test_sql_matches_python_on_random_ledgers(db):
+    """Twenty of them, one after another in one database. Both sides are given the SEEDED ids here, because a tie between two legs of
+    equal size is broken on the account id and a short id does not sort the way its UUID does."""
+    import random
+    from dataclasses import replace
+    accounts = [replace(a, id=AID[a.id]) for a in ACCOUNTS]
+    assert _psql(db, _seed_sql([])).returncode == 0
+    masters = _seed_sql([])
+    for seed in range(20):
+        entries = _random_ledger(random.Random(seed))
+        loaded = _psql(db, "SET session_replication_role = replica;\nDELETE FROM journal_lines;\nDELETE FROM journal_entries;\n"
+                       + _seed_sql(entries).removeprefix(masters))
+        assert loaded.returncode == 0, f"seed failed: {loaded.stderr}"
+        named = [replace(e, lines=tuple(ln._replace(account_id=AID[ln.account_id]) for ln in e.lines)) for e in entries]
+        svc = ReportingService(InMemoryLedgerSource(accounts=accounts, entries=named))
+        assert _sql_report(db) == svc.cash_flow_statement(FIRM, CLIENT, START, END), f"SQL and Python disagree on random ledger {seed}"
+
+
+def test_the_function_goes_over_the_periods_lines_twice_and_no_more(db):
+    """What made it slow was reading them five times. One pass totals each entry, and one finds the leg an investing or financing
+    entry's cash is shown against; a third is a figure that belongs in the first."""
+    r = _psql(db, "SELECT prosrc FROM pg_proc WHERE proname = 'cash_flow_report';", tuples=True)
+    assert r.returncode == 0, r.stderr
+    import re
+    body = re.sub(r"--[^\n]*", "", r.stdout)
+    assert len(re.findall(r"\b(?:FROM|JOIN)\s+ln\b", body)) == 2
+    assert len(re.findall(r"\b(?:FROM|JOIN)\s+public\.journal_entries\b", body)) == 2
