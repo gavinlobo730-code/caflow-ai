@@ -1206,7 +1206,8 @@ def _late_fee_turnover(db, firm_id: str, client_id: str,
 def _late_filing_block(result, period: str, filed_on,
                        frequency: Optional[str] = None,
                        state_code: Optional[str] = None,
-                       aggregate_turnover_paise: Optional[int] = None) -> dict:
+                       aggregate_turnover_paise: Optional[int] = None,
+                       cash_in_ledger: "dict[str, int] | None" = None) -> dict:
     """§50 interest and the §47 refusal, for one period (GST-21).
 
     `available: false` where no filing date was given, so a screen can say
@@ -1269,15 +1270,21 @@ def _late_filing_block(result, period: str, filed_on,
         if note:
             caveats.append(note)
     period_start = date(int(period[2:]), int(period[:2]), 1)
+    # The notifications that lowered the fee or the rate name a quarterly return by its quarter, so they are asked for its first month.
+    first_month = dates_in_force.gst_period_start(py, pm, freq)
     for head, cash in heads:
         c = _lf.interest_on_late_return(
             due_date=interest_from, filed_on=filed_on, cash_payable_paise=cash,
-            period_start=period_start)
+            period_start=first_month, quarterly=freq == QUARTERLY,
+            preceding_turnover_paise=aggregate_turnover_paise, state_code=state_code,
+            lying_in_cash_ledger_paise=(cash_in_ledger or {}).get(head) or 0)
         total += c.interest_paise
         charges.append({"head": head, **c.as_dict()})
         for note in c.caveats:
             if note not in caveats:
                 caveats.append(note)
+    if total:
+        caveats.extend(_lf.what_this_interest_does_not_read(filed_on, cash_ledger_given=cash_in_ledger is not None))
     # THE FY OF THE RETURN PERIOD, not of the due date. March 2026's 3B is due
     # on 20 April 2026, which falls in FY 2026-27 — so keying the late fee off
     # the due date would look up the wrong year's notification on every March
@@ -1287,10 +1294,16 @@ def _late_filing_block(result, period: str, filed_on,
     # assumes the LOWEST cap and says on the answer that it did, rather than
     # this caller inventing a figure — CGST §2(6) turnover is PAN-level and
     # all-India and cannot be derived from one client's books.
+    # NIL IS "the total amount of central tax payable in the said return is nil" (76/2018 and 19/2021): Table 6.1's payable column, before
+    # credit pays any of it, so a return whose tax the credit ledger covers is not nil and an inter-State supplier's can be. It was never
+    # passed, so a nil return was charged Rs 50 a day where the notification gives Rs 20 (POST-A-763).
+    central_tax_payable = max(result.outward_taxable_cgst, 0) + result.rcm_cgst
     fee = _lf.late_fee(return_type="gstr3b",
                        financial_year=ist_fy_label(period_start.isoformat()),
                        due_date=fee_from, filed_on=filed_on,
-                       aggregate_turnover_paise=aggregate_turnover_paise)
+                       is_nil_return=central_tax_payable == 0,
+                       tax_period_start=first_month, quarterly=freq == QUARTERLY,
+                       aggregate_turnover_paise=aggregate_turnover_paise, state_code=state_code)
     return {
         "available": True,
         "due_date": due.isoformat(),
@@ -1920,16 +1933,17 @@ def _undeclarable_rows() -> list[dict]:
 def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                       filed_on: "date | None" = None,
                       frequency: Optional[str] = None,
-                      state_code: Optional[str] = None) -> dict:
+                      state_code: Optional[str] = None,
+                      cash_in_ledger: "dict[str, int] | None" = None) -> dict:
     """`_gstr3b_from_books` for the registration `gstin` names, from that registration's documents alone (POST-B-091)."""
     with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
-        result = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code)
+        result = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code, cash_in_ledger)
         several = gst_registration_scope.several()
     if several:
         # The books-against-ledger check is the CLIENT's (the ledger is not split by registration): one registration's share of the
         # documents could never agree with it. Worked out once more over every registration's documents, for clients that hold several.
         with gst_registration_scope.unscoped():
-            whole = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code)
+            whole = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code, cash_in_ledger)
         result["reconciliation"] = {**whole["reconciliation"], "scope": "client",
                                     "scope_note": gst_registration_scope.LEDGER_IS_THE_CLIENTS}
     return result
@@ -1938,7 +1952,8 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
 def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                        filed_on: "date | None" = None,
                        frequency: Optional[str] = None,
-                       state_code: Optional[str] = None) -> dict:
+                       state_code: Optional[str] = None,
+                       cash_in_ledger: "dict[str, int] | None" = None) -> dict:
     """Compute GSTR-3B from posted books and reconcile to the General Ledger.
 
     `filed_on` is the date the return is (or will be) filed, and it is
@@ -2366,6 +2381,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         db, firm_id, client_id, gstin, window=window, result=result,
         sales=sales, registration_caveat=registration_caveat)
 
+    late_filing = _late_filing_block(result, period, filed_on, frequency=window.frequency, state_code=state_code, cash_in_ledger=cash_in_ledger,
+                                     aggregate_turnover_paise=_late_fee_turnover(db, firm_id, client_id, period))
     return {
         "period": period,
         # WHAT THIS RETURN ACTUALLY COVERS (GST-11). A monthly registration
@@ -2424,18 +2441,17 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 result.closing_igst, result.closing_cgst,
                 result.closing_sgst, result.closing_cess),
             window_end=end),
-        "payload": result.as_gstn_payload(gstin, period, filed_on=filed_on),
+        # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
+        "payload": result.as_gstn_payload(
+            gstin, period, filed_on=filed_on,
+            interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None),
         # WHAT BEING LATE COSTS (GST-21). Absent until a filing date is given —
         # a return being prepared has none, and computing interest against
         # today would give the screen a figure that changes every day the
         # return is not filed. The LATE FEE is computed for every year the
         # §47 table holds and is a refusal with a named gap for one it does
         # not. See domain/gst/late_filing.
-        "late_filing": _late_filing_block(result, period, filed_on,
-                                          frequency=window.frequency,
-                                          state_code=state_code,
-                                          aggregate_turnover_paise=_late_fee_turnover(
-                                              db, firm_id, client_id, period)),
+        "late_filing": late_filing,
         # TWO OF TABLE 4(A)'S FIVE ROWS ARE STRUCTURALLY NIL, and a nil that
         # means "this product cannot see it" is not the same as a nil that
         # means "this client had none". 4(A)(2) is filled from the books now
@@ -2608,6 +2624,16 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             # Table 6. Computed HERE, not in the browser: the Section 49(5)
             # cross-utilisation order is a statutory rule, and CLAUDE.md keeps
             # those in apps/api. The screen renders these; it derives nothing.
+            # The payment table by head, KEPT with the return (this whole block is the saved return's `summary_json`), so the annual
+            # return's Table 9 can add up what was paid through which credit (POST-A-630). It is what was PREPARED: a CA who splits the
+            # integrated-tax credit differently on the portal, as Rule 88A allows, pays another way.
+            "payment_by_head": {
+                "payable": {"igst": result.liability_igst + result.rcm_igst, "cgst": result.liability_cgst + result.rcm_cgst,
+                            "sgst": result.liability_sgst + result.rcm_sgst, "cess": result.liability_cess + result.rcm_cess},
+                "through_credit": result.credit_applied,
+                "cash": {"igst": result.cash_payable_igst, "cgst": result.cash_payable_cgst,
+                         "sgst": result.cash_payable_sgst, "cess": result.cash_payable_cess},
+            },
             "net_payable": {
                 "igst_paise": result.net_igst,
                 "cgst_paise": result.net_cgst,
@@ -2961,9 +2987,10 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     reconcile the total output tax to the General Ledger GST-output control
     accounts.
 
-    `with_table_13_coverage=False` (POST-A-415) leaves out the one read that says what Table 13 did not look at (the delivery challans
-    issued in the window) and returns `"table_13_coverage": None`: it is a sentence for the CA looking at this return, and the rebuild
-    that compares a filed return with the books asks nothing of it.
+    `with_table_13_coverage=False` (POST-A-415) leaves out the reads of the other documents Table 13 declares (delivery challans, and the
+    self-invoices and payment vouchers of reverse-charge purchases): the payload's Table 13 then has rows for invoices and notes only, and
+    `"table_13_coverage"` is None. Only for a rebuild that is not itself a return to be filed: the comparison of a filed return with the
+    books, which never compares Table 13, and the IRN check.
 
     `reconcile_to_ledger=False` (POST-A-265) leaves that reconciliation out and returns `"reconciliation": None`. It is the only thing in
     this build that reads the LEDGER (every entry dated in the window and then every line of each of them, in chunks of two hundred), which
@@ -3078,8 +3105,10 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     except Exception:  # noqa: BLE001 — see above; a named gap, not a nil
         cancelled_docs = None
 
+    # TABLE 13's OTHER DOCUMENTS (POST-A-415): the challans, self-invoices and payment vouchers one of the form's rows names.
+    other_docs = (table_13_coverage_service.other_documents(db, firm_id, client_id, start, end) if with_table_13_coverage else None)
     payload = build_gstr1(invoices, gstin, period, aggregate_turnover_paise,
-                          cancelled_documents=cancelled_docs)
+                          cancelled_documents=cancelled_docs, other_documents=other_docs)
 
     # Tables 11A and 11B — advances. Merged here rather than inside
     # build_gstr1() because they come from RECEIPTS, not from the invoices the
@@ -3177,9 +3206,8 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
         # make every return a draft and would be listed by the GSTR-3B tie-out as a document held out of the GSTR-1. None means the
         # caller did not ask (the rebuild that compares a filed return with the books), which is not the same as "nothing to say".
         "table_13_coverage": (
-            gstr1_builder.table_13_coverage(
-                table_13_coverage_service.issued_challans_by_reason(db, firm_id, client_id, start, end))
-            if with_table_13_coverage else None),
+            gstr1_builder.table_13_coverage(other_docs, several_registrations=gst_registration_scope.several())
+            if other_docs is not None else None),
         # A s.34 note in this period that carries no compensation cess and
         # adjusts an invoice that did (POST-A-058, migration 615). Empty on
         # every return whose notes adjust cess-free invoices, which is almost

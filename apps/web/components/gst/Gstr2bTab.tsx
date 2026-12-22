@@ -333,7 +333,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
 
           {/* THE FIGURES §16(2)(aa) TURNS ON. "Matched 12" is not an answer to
               "how much credit may I take this month". */}
-          <div className="grid grid-cols-3 gap-3 text-sm">
+          <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
             <div>
               <p className="text-xs text-ps-label">Credit the books claim</p>
               <p className="font-medium">{rupees(summary.books_tax_paise)}</p>

@@ -40,7 +40,7 @@ def _gstr1_rows(db, firm_id: str, client_id: str, gstin: str) -> list[dict]:
 def _gstr3b_rows(db, firm_id: str, client_id: str, gstin: str) -> list[dict]:
     return fetch_all(
         lambda: db.table("gstr3b_returns").select(
-            "id, period, status, gstin, payload_json, tax_liability_paise, "
+            "id, period, status, gstin, payload_json, summary_json, tax_liability_paise, "
             "itc_claimed_paise, net_tax_paise, cash_payable_paise")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("gstin", gstin),
         key="id", label="gstr9.gstr3b_returns")

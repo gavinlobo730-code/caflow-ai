@@ -858,6 +858,60 @@ def _table_17(months: list[MonthlyReturn]) -> list[dict]:
 
 # ── The whole return ────────────────────────────────────────────────────────
 
+#: Table 9's columns, in the form's own order (Notification 13/2025-Central Tax, and the earlier form's but for the last two), as rows: this
+#: working has the four taxes across and the form has them down.
+_PAID_THROUGH = (("cgst", "Paid through credit of central tax"), ("sgst", "Paid through credit of State/UT tax"),
+                 ("igst", "Paid through credit of integrated tax"), ("cess", "Paid through credit of cess"))
+
+
+def _payment_by_head(months: list[MonthlyReturn], gaps: list[str]) -> list[Row]:
+    """Table 9 by head: payable, paid in cash and through each head's credit, over the year's kept returns (POST-A-630).
+
+    A return kept before its payment table was (or saved without the working) has only the totals above. One such month makes every total by
+    head short by an amount nobody can see, so the split is given for a year whose kept returns ALL carry it, and otherwise the months that
+    do not are named and no split is shown.
+    """
+    kept = [m for m in months if m.gstr3b_row]
+    if not kept:
+        return []
+    without = [m.period for m in kept if not _payment_table(m)]
+    if without:
+        gaps.append(
+            "Table 9 splits what was paid by head: cash, and the credit of each of central, State/UT and integrated tax and cess. The GSTR-3B kept "
+            f"for {', '.join(without)} does not carry its payment table by head, so the figures here are one total each. Build that return from the "
+            "books again to keep it, or read the split off Table 9 as the portal fills it from the year's returns.")
+        return []
+    payable, cash = _blank(), _blank()
+    credit = {h: _blank() for h, _label in _PAID_THROUGH}
+    for m in kept:
+        table = _payment_table(m)
+        _add(payable, _by_amt(table.get("payable")))
+        _add(cash, _by_amt(table.get("cash")))
+        for h in credit:
+            _add(credit[h], _by_amt((table.get("through_credit") or {}).get(h)))
+    paid = _blank()
+    for part in (cash, *credit.values()):
+        _add(paid, part)
+    rows = [_row_of("9 (2)", "Tax payable", payable), _row_of("9 (3)", "Paid through cash", cash)]
+    rows += [_row_of(f"9 ({i})", label, credit[h]) for i, (h, label) in enumerate(_PAID_THROUGH, start=4)]
+    rows.append(_row_of("9 (8)", "Total tax paid", paid))
+    rows.append(_row_of("9 (9)", "Difference between tax payable and paid", {k: payable[k] - paid[k] for k in payable}))
+    rows[0].note = ("As each GSTR-3B was prepared here. The portal fills Table 9's cash and credit from the returns filed there and does not let them be "
+                    "changed, so where a payment was split differently on the portal, its figures are the ones filed. Interest, late fee, penalty and "
+                    "other amounts paid are not recorded here.")
+    return rows
+
+
+def _payment_table(m: MonthlyReturn) -> dict:
+    return ((m.gstr3b_row or {}).get("summary_json") or {}).get("payment_by_head") or {}
+
+
+def _by_amt(heads: Optional[dict]) -> dict[str, int]:
+    h = heads or {}
+    return {"txval": 0, "iamt": int(h.get("igst") or 0), "camt": int(h.get("cgst") or 0),
+            "samt": int(h.get("sgst") or 0), "csamt": int(h.get("cess") or 0)}
+
+
 def build_gstr9(*, financial_year: str, gstin: str,
                 months: list[MonthlyReturn],
                 reversals: Optional[list[Reversal]] = None,
@@ -912,12 +966,7 @@ def build_gstr9(*, financial_year: str, gstin: str,
             "credit ledger pay only OUTPUT tax, and s.2(82) excludes tax "
             "payable on reverse charge from that.")),
     ]
-    if new_form:
-        gaps.append(
-            "Table 9 on Notification 13/2025-Central Tax's form splits what was paid by head (cash, and credit of each of "
-            "integrated, central, State/UT tax and cess), with Penalty and Other rows, the total paid and the difference "
-            "from what was payable. The monthly GSTR-3B this product stores does not carry its payment table by head, so "
-            "the four figures below are one total each: check Table 9 as the portal fills it from the year's returns.")
+    table_9.extend(_payment_by_head(months, gaps))
 
     return GSTR9(
         financial_year=financial_year,

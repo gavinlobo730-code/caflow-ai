@@ -174,6 +174,7 @@ def test_the_gst_workspace_shows_the_dates_in_force(monkeypatch):
 class _Result:
     cash_payable_igst = 10_000_00
     cash_payable_cgst = cash_payable_sgst = cash_payable_cess = 0
+    outward_taxable_cgst = rcm_cgst = 0
 
 
 def test_the_3b_interest_and_late_fee_run_from_their_own_clocks(monkeypatch):

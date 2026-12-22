@@ -1,26 +1,25 @@
 """
-GSTR-1 Table 13 says which document natures it did not look at, and counts the delivery challans it leaves out (POST-A-415, slice 1).
+GSTR-1 Table 13 declares the challans, self-invoices and payment vouchers the form's rows name, and says what it does not (POST-A-415).
 
 WHAT WAS WRONG
-    Table 13 lists twelve document natures and `gstr1_builder._NATURE_OF` reads three. A client that issued a receipt voucher, a
-    delivery challan or a self-invoice for a supply from an unregistered person filed a return whose Table 13 left it out, and the
-    return said nothing: the cancelled count had a sentence (`GAP_CANCELLED_NOT_READ`), the other nine natures had none.
+    Table 13 lists twelve document natures and `gstr1_builder._NATURE_OF` reads three. A client that issued a delivery challan, a
+    self-invoice for a supply from an unregistered person or a payment voucher filed a return whose Table 13 left it out. Slice 1
+    (13-11-2026) made the return say so; this holds what replaced that sentence for six of the nine natures.
 
 WHAT THIS HOLDS
-    * the sentence is READ OFF the builder's own two constants, so a nature given a home leaves it with nothing else to edit;
-    * it says what the build did not look at and never what the client must declare (a reading of the Rules nobody here has
-      confirmed), in words a test fences;
-    * the one concrete fact is a COUNT of the delivery challans issued in the window by the reason each was issued for, and it
-      never names the Table 13 row a challan belongs in;
-    * the count is the client's own, the firm's own, the window's own (a QRMP quarter included, both ends inclusive), counts a
-      challan that left (issued or received back) and not a draft or a cancelled one;
+    * each of the product's challan reasons goes in the row whose own words name it, and the two no row names (Rule 55(4) and (5), issued
+      FOR a supply, which row 12 excludes in terms) go in none: they are counted, and the CA is asked;
+    * a cancelled challan is in the cancelled count where the books record that it went out, and is not counted where they do not;
+    * the rows are serial ranges, by `document_series`, as the invoices' are, and nothing else goes with the number: no value, no party;
+    * the natures the product issues no document of are named, and the sentence says why there is no number for them;
+    * the documents are the client's own, the firm's own, the window's own and the registration's own;
     * a read that failed is not a nil: `read` False, `count` None, a sentence saying so, and the rest of the return still builds;
-    * it is its OWN FIELD and not a gap: a gap is read by three things that mean something specific by it (the screen's
-      "validated" status, the GSTR-3B tie-out's list of documents held out of the GSTR-1, the red "not declared" count), and a
-      sentence true of every return would have made every return a draft for ever;
+    * it is its OWN FIELD and not a gap (a sentence true of every return would make every return a draft for ever);
     * the rebuild that compares a filed return with the books does not pay for it.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 import services.gst_return_service as grs
 import services.table_13_coverage_service as t13svc
@@ -35,18 +34,11 @@ GSTIN = "27AAPFU0939F1ZV"
 JUNE = "062026"
 
 ALL = gstr1_builder._DOC_NATURES
-DECLARED = set(gstr1_builder._NATURE_OF.values())
-NINE = [
-    "Invoices for inward supply from unregistered person",
-    "Revised Invoice",
-    "Receipt Voucher",
-    "Payment Voucher",
-    "Refund Voucher",
-    "Delivery Challan for job work",
-    "Delivery Challan for supply on approval",
-    "Delivery Challan in case of liquid gas",
-    "Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11)",
-]
+DECLARED = set(gstr1_builder._NATURE_OF.values()) | set(t13.NATURES)
+#: The form's natures the product issues no document of, in the form's order.
+NOT_ISSUED = ["Revised Invoice", "Receipt Voucher", "Refund Voucher"]
+NONE_HELD = t13.OtherDocuments(challans=[], vouchers=[])
+UNREAD = t13.OtherDocuments(challans=None, vouchers=None)
 
 #: Words that would turn "the build did not look" into "the client must declare", which is a reading of the Rules.
 CLAIMS = ("must", "required", "liable", "mandatory", "shall", "obliged", "compulsory", "has to be declared", "should", "need ", "needs ", "owes", "owed",
@@ -54,46 +46,57 @@ CLAIMS = ("must", "required", "liable", "mandatory", "shall", "obliged", "compul
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. The rule: derived from the builder's own constants
+# 1. The rule: which row each document goes in, from the form's own words
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_the_builder_reads_three_natures_and_does_not_look_for_the_other_nine():
-    assert DECLARED == {"Invoices for outward supply", "Debit Note", "Credit Note"}
-    out = gstr1_builder.table_13_coverage(None)
-    assert out["not_read_natures"] == NINE
-    assert out["declared_natures"] == ["Invoices for outward supply", "Debit Note", "Credit Note"]
-    # The form's own order, not alphabetical and not the order the map happens to list them.
-    assert out["not_read_natures"] == [n for n in ALL if n not in DECLARED]
+FORM = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications" / "FORM-GSTR-1-cbic-forms-page-copy.txt")
 
 
-def test_the_sentence_names_every_nature_it_did_not_look_at_in_the_forms_own_words():
-    note = gstr1_builder.table_13_coverage({})["note"]
-    for nature in NINE:
-        assert nature in note, nature
-    assert "It did not look for the other 9 natures the form lists" in note
-    assert note.startswith("This build reads 3 natures of document for Table 13: ")
-    head, _, tail = note.partition("It did not look for")
-    for carried in DECLARED:
-        assert carried in head and carried not in tail, carried
+def _challans(*reasons, **kw):
+    return [t13.Challan(number=f"DC/{i:03d}", reason=r, **kw) for i, r in enumerate(reasons, start=1)]
+
+
+def test_the_forms_own_list_is_the_one_the_builder_holds():
+    text = " ".join(FORM.read_text(encoding="utf-8").split()).lower()
+    table = text[text.index("13. documents issued during the tax period"):][:1500]
+    for words in ("delivery challan for job work", "delivery challan for supply on", "delivery challan in case of liquid",
+                  "delivery challan in cases other than", "by way of supply (excluding at s no.", "payment voucher", "invoices for inward supply from"):
+        assert words in table, words
+
+
+def test_every_challan_reason_is_in_the_row_that_names_it_or_in_none():
+    rows = {r: t13.CHALLAN_NATURE.get(r) for r in dc.REASONS}
+    assert {r: ALL.index(n) + 1 for r, n in rows.items() if n} == {
+        dc.REASON_JOB_WORK: 9, dc.REASON_ON_APPROVAL: 10, dc.REASON_LIQUID_GAS: 11, dc.REASON_NOT_A_SUPPLY: 12}
+    # Rule 55(4) and (5): issued for a supply, which row 12 leaves out in its own words and rows 9 to 11 do not name.
+    assert [r for r, n in rows.items() if n is None] == [dc.REASON_INVOICE_TO_FOLLOW, dc.REASON_SKD_CKD_OR_LOTS]
+    assert all(r in dc.REASONS_THAT_ARE_A_SUPPLY for r, n in rows.items() if n is None)
+    assert {k: ALL.index(n) + 1 for k, n in t13.VOUCHER_NATURE.items()} == {"self_invoice": 2, "payment_voucher": 7}
+
+
+def test_the_natures_with_no_document_here_are_named_with_the_reason_there_is_no_number():
+    out = gstr1_builder.table_13_coverage(NONE_HELD)
+    assert out["not_read_natures"] == NOT_ISSUED
+    assert out["declared_natures"] == [n for n in ALL if n not in NOT_ISSUED]
+    note = out["note"]
+    assert note.startswith("This build looks for 9 natures of document for Table 13: Invoices for outward supply; ")
+    head, _, tail = note.partition("It does not look for the other 3 natures the form lists: ")
+    assert tail.startswith("Revised Invoice; Receipt Voucher; Refund Voucher. The product issues none of them, so it holds no numbers for them.")
+    assert not any(n in head for n in NOT_ISSUED)
 
 
 def test_a_nature_given_a_home_leaves_the_sentence_with_nothing_else_to_edit(monkeypatch):
     monkeypatch.setitem(gstr1_builder._NATURE_OF, "receipt_voucher", "Receipt Voucher")
-    out = gstr1_builder.table_13_coverage(None)
-    assert "Receipt Voucher" not in out["not_read_natures"]
-    assert "Receipt Voucher" in out["declared_natures"]
-    assert "the other 8 natures" in out["note"]
-    assert out["note"].startswith("This build reads 4 natures of document for Table 13: ")
-    assert "Receipt Voucher" in out["note"].partition("It did not look for")[0]
+    out = gstr1_builder.table_13_coverage(NONE_HELD)
+    assert out["not_read_natures"] == ["Revised Invoice", "Refund Voucher"]
+    assert "the other 2 natures" in out["note"] and out["note"].startswith("This build looks for 10 natures")
 
 
 def test_one_nature_left_or_one_nature_read_is_singular():
     one_left = t13.natures_note(ALL, [n for n in ALL if n != "Revised Invoice"])
-    assert "It did not look for the other 1 nature the form lists: Revised Invoice. " in one_left
-    assert "the other 1 natures" not in one_left
-    one_read = t13.natures_note(ALL, ["Credit Note"])
-    assert one_read.startswith("This build reads 1 nature of document for Table 13: Credit Note. ")
-    assert "reads 1 natures" not in one_read
+    assert ("It does not look for the other 1 nature the form lists: Revised Invoice. The product issues no such document, so it holds no "
+            "numbers for it. Any this client issued in the period is not in this return and is for the CA to add on the portal.") in one_left
+    assert t13.natures_note(ALL, ["Credit Note"]).startswith("This build looks for 1 nature of document for Table 13: Credit Note. ")
 
 
 def test_a_table_that_looked_at_everything_has_no_sentence_to_say():
@@ -101,81 +104,168 @@ def test_a_table_that_looked_at_everything_has_no_sentence_to_say():
     assert t13.not_read(ALL, ALL) == []
 
 
-def test_the_sentences_say_what_was_not_looked_at_and_never_what_the_client_must_declare():
+def test_the_sentences_never_say_what_the_client_must_declare():
     texts = [
-        gstr1_builder.table_13_coverage(None)["note"],
-        t13.challans_note({dc.REASON_JOB_WORK: 2, dc.REASON_ON_APPROVAL: 1, dc.REASON_INVOICE_TO_FOLLOW: 4}),
-        t13.challans_note({}),
-        t13.challans_note(None),
+        gstr1_builder.table_13_coverage(UNREAD)["note"],
+        gstr1_builder.table_13_coverage(NONE_HELD, several_registrations=True)["note"],
+        t13.challans_block(_challans(*dc.REASONS))["note"],
+        t13.challans_block(_challans(dc.REASON_JOB_WORK, is_cancelled=True, went_out=False))["note"],
+        t13.challans_block([])["note"], t13.challans_block(None)["note"],
+        t13.vouchers_block([t13.Voucher("SI/1", "self_invoice")])["note"], t13.vouchers_block([])["note"], t13.vouchers_block(None)["note"],
     ]
     for text in texts:
         low = text.lower()
         for word in CLAIMS:
             assert word not in low, (word, text)
         assert "paise" not in low
-    assert "for the CA to settle against the form" in texts[0]
-    assert "for the CA to settle against the form" in texts[1]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 2. The challan sentence: a count, in the reason's own words, never a Table 13 row
+# 2. The answer about each kind
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_an_unreadable_challan_register_is_not_a_nil_and_a_real_zero_is_a_reading():
-    assert t13.challans_note(None) == t13.CHALLANS_NOT_READ
-    assert t13.challans_note({}) == t13.NO_CHALLANS
-    assert t13.challans_note({dc.REASON_JOB_WORK: 0}) == t13.NO_CHALLANS
-    assert t13.CHALLANS_NOT_READ != t13.NO_CHALLANS
-    unread = t13.coverage(ALL, DECLARED, None)["challans"]
-    assert unread == {"read": False, "count": None, "by_reason": [], "note": t13.CHALLANS_NOT_READ}
-    none = t13.coverage(ALL, DECLARED, {})["challans"]
-    assert none["read"] is True and none["count"] == 0 and none["by_reason"] == []
+def test_an_unreadable_register_is_not_a_nil_and_a_real_zero_is_a_reading():
+    unread = t13.coverage(ALL, DECLARED, UNREAD)
+    assert unread["challans"] == {"read": False, "count": None, "by_reason": [], "not_declared": None, "needs_answer": True,
+                                  "note": t13.CHALLANS_NOT_READ}
+    assert unread["vouchers"] == {"read": False, "count": None, "needs_answer": True, "note": t13.VOUCHERS_NOT_READ}
+    none = t13.coverage(ALL, DECLARED, NONE_HELD)
+    assert none["challans"]["read"] is True and none["challans"]["count"] == 0 and none["challans"]["needs_answer"] is False
+    assert none["challans"]["note"] == t13.NO_CHALLANS and none["vouchers"]["note"] == t13.NO_VOUCHERS
 
 
-def test_the_count_is_by_reason_in_the_fixed_order_with_the_reasons_own_words():
-    counts = {dc.REASON_ON_APPROVAL: 1, dc.REASON_JOB_WORK: 2, dc.REASON_LIQUID_GAS: 3}
-    rows = t13.by_reason(counts)
-    # The order of `delivery_challan.REASONS`, not the dict's and not alphabetical.
-    assert [r["reason"] for r in rows] == [dc.REASON_LIQUID_GAS, dc.REASON_JOB_WORK, dc.REASON_ON_APPROVAL]
-    assert [r["count"] for r in rows] == [3, 2, 1]
-    note = t13.challans_note(counts)
-    assert note.startswith("6 delivery challans were issued in this period and are not in this return's Table 13: ")
-    for r in rows:
-        assert f"{r['count']} for {dc.REASON_LABELS[r['reason']]}" in note
+def test_challans_the_form_names_are_said_to_be_in_the_table_under_the_forms_words_and_ask_nothing():
+    out = t13.challans_block(_challans(dc.REASON_JOB_WORK, dc.REASON_JOB_WORK, dc.REASON_LIQUID_GAS))
+    assert out["note"] == ('3 delivery challans issued in this period are in Table 13: 2 under "Delivery Challan for job work"; '
+                           '1 under "Delivery Challan in case of liquid gas".')
+    assert (out["count"], out["not_declared"], out["needs_answer"]) == (3, 0, False)
+    assert t13.challans_block(_challans(dc.REASON_JOB_WORK))["note"].startswith("1 delivery challan issued in this period is in Table 13: 1 under ")
 
 
-def test_one_challan_is_singular():
-    note = t13.challans_note({dc.REASON_JOB_WORK: 1})
-    assert note.startswith("1 delivery challan was issued in this period and is not in this return's Table 13: 1 for ")
+def test_a_challan_issued_for_a_supply_is_in_no_row_and_the_ca_is_asked():
+    out = t13.challans_block(_challans(dc.REASON_JOB_WORK, dc.REASON_INVOICE_TO_FOLLOW, dc.REASON_SKD_CKD_OR_LOTS))
+    assert (out["count"], out["not_declared"], out["needs_answer"]) == (3, 2, True)
+    assert ("2 delivery challans issued in this period are not in Table 13: 1 for Supply — tax invoice to follow delivery (Rule 55(4)); "
+            "1 for SKD/CKD or supplied in batches or lots (Rule 55(5)).") in out["note"]
+    assert "none of them names this. Which row it goes in, if any, is for the CA to settle against the form." in out["note"]
+    assert not t13.OtherDocuments(challans=_challans(dc.REASON_INVOICE_TO_FOLLOW, dc.REASON_SKD_CKD_OR_LOTS)).by_nature()
 
 
-def test_the_challan_sentence_names_no_table_13_row_because_which_row_is_the_cas_to_settle():
-    # Rule 55(4) and (5) challans are issued for a supply, and whether the form files them under "other than by way of supply" is
-    # the unconfirmed reading. A count by the reason's own words claims nothing about it.
-    note = t13.challans_note({r: 1 for r in dc.REASONS})
-    for nature in NINE:
-        assert nature not in note, nature
-    assert "S no" not in note and "Table 13 row" not in note
-    assert "which row of the table each belongs in is for the CA to settle" in note
-    # All six of the product's reasons are counted, including the two the form's four challan natures do not obviously take.
-    assert len(t13.by_reason({r: 1 for r in dc.REASONS})) == len(dc.REASONS) == 6
+def test_a_cancelled_challan_is_counted_only_where_the_books_say_it_went_out():
+    gone = _challans(dc.REASON_JOB_WORK, is_cancelled=True)
+    untold = _challans(dc.REASON_JOB_WORK, is_cancelled=True, went_out=False)
+    assert [d.is_cancelled for d in t13.OtherDocuments(challans=gone).by_nature()["Delivery Challan for job work"]] == [True]
+    assert "1 of them was cancelled after going out and is in the table's cancelled count." in t13.challans_block(gone)["note"]
+    assert not t13.OtherDocuments(challans=untold).by_nature()
+    out = t13.challans_block(untold)
+    assert out["count"] == 0 and out["note"] == t13.NO_CHALLANS + " 1 cancelled challan has no record of having gone out and is not counted."
 
 
-def test_a_reason_outside_the_vocabulary_is_counted_in_its_own_word_after_the_known_ones():
+def test_a_reason_outside_the_vocabulary_is_in_no_row_and_is_named_after_the_known_ones():
     rows = t13.by_reason({"zzz_other": 2, dc.REASON_JOB_WORK: 1})
-    assert [r["reason"] for r in rows] == [dc.REASON_JOB_WORK, "zzz_other"]
-    assert rows[1]["label"] == "zzz_other"
+    assert [r["reason"] for r in rows] == [dc.REASON_JOB_WORK, "zzz_other"] and rows[1]["label"] == "zzz_other"
+    assert t13.challans_block(_challans("zzz_other"))["not_declared"] == 1
+
+
+def test_the_two_reverse_charge_documents_are_said_under_the_forms_words():
+    out = t13.vouchers_block([t13.Voucher("SI/1", "self_invoice"), t13.Voucher("SI/2", "self_invoice"), t13.Voucher("PV/1", "payment_voucher")])
+    assert out == {"read": True, "count": 3, "needs_answer": False,
+                   "note": 'Also in Table 13: 2 self-invoices under "Invoices for inward supply from unregistered person" and 1 payment voucher under "Payment Voucher".'}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 3. The service: the client's own challans in the window, and a failed read is said
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _challan(db, *, on, reason=dc.REASON_JOB_WORK, status="issued", firm=FIRM, client=CLIENT, no=None):
+def _challan(db, *, on, reason=dc.REASON_JOB_WORK, status="issued", firm=FIRM, client=CLIENT, no=None, issued_at=None):
     return db.seed("delivery_challans", {
-        "firm_id": firm, "client_id": client, "document_date": on, "reason": reason, "status": status,
+        "firm_id": firm, "client_id": client, "document_date": on, "reason": reason, "status": status, "issued_at": issued_at,
         "document_no": no or f"DC/{on}/{reason}/{status}/{firm}/{client}",
     })
+
+
+def _voucher(db, *, on, no, kind="self_invoice", firm=FIRM, client=CLIENT, bill=None, deleted_at=None):
+    return db.seed("rcm_documents", {"firm_id": firm, "client_id": client, "document_date": on, "kind": kind, "document_no": no,
+                                     "purchase_bill_id": bill, "deleted_at": deleted_at})
+
+
+def _table_13(db, period=JUNE, **kw):
+    out = grs.gstr1_from_books(db, FIRM, CLIENT, period, GSTIN, **kw)
+    return {d["doc_num"]: d for d in (out["payload"].get("doc_issue") or {}).get("doc_det", [])}
+
+
+def test_the_documents_are_serial_ranges_in_the_forms_own_rows():
+    db = FakeDB()
+    for i in (1, 2, 3, 5):
+        _challan(db, on="2026-06-10", no=f"DC/26-27/{i:03d}")
+    _challan(db, on="2026-06-11", no="DC/26-27/006", status="cancelled", issued_at="2026-06-11T05:00:00+00:00")
+    _challan(db, on="2026-06-11", no="DC/26-27/007", status="cancelled")
+    _challan(db, on="2026-06-12", no="OT/9", reason=dc.REASON_NOT_A_SUPPLY)
+    _challan(db, on="2026-06-12", no="IF/1", reason=dc.REASON_INVOICE_TO_FOLLOW)
+    _voucher(db, on="2026-06-30", no="SI/001")
+    _voucher(db, on="2026-06-30", no="PV/001", kind="payment_voucher")
+    table = _table_13(db)
+    assert sorted(table) == [2, 7, 9, 12]
+    assert table[9]["doc_typ"] == "Delivery Challan for job work"
+    assert table[9]["docs"] == [
+        {"num": 1, "from": "DC/26-27/001", "to": "DC/26-27/003", "totnum": 3, "cancel": 0, "net_issue": 3},
+        {"num": 2, "from": "DC/26-27/005", "to": "DC/26-27/006", "totnum": 2, "cancel": 1, "net_issue": 1}]
+    assert table[2]["docs"][0]["from"] == "SI/001" and table[7]["docs"][0]["from"] == "PV/001"
+    assert "IF/1" not in str(table)
+
+
+def test_nothing_but_the_number_reaches_the_return():
+    db = FakeDB()
+    _challan(db, on="2026-06-10", no="DC/1")
+    with_one = grs.gstr1_from_books(db, FIRM, CLIENT, JUNE, GSTIN)
+    without = grs.gstr1_from_books(FakeDB(), FIRM, CLIENT, JUNE, GSTIN)
+    a, b = dict(with_one["payload"]), dict(without["payload"])
+    a.pop("doc_issue"), b.pop("doc_issue", None)
+    assert a == b and with_one["taxable_total_paise"] == without["taxable_total_paise"]
+
+
+def test_a_voucher_is_this_clients_this_windows_and_not_a_withdrawn_one():
+    db = FakeDB()
+    _voucher(db, on="2026-06-01", no="SI/1")
+    _voucher(db, on="2026-05-31", no="SI/0")
+    _voucher(db, on="2026-07-01", no="SI/2")
+    _voucher(db, on="2026-06-10", no="SI/X", client=OTHER_CLIENT)
+    _voucher(db, on="2026-06-10", no="SI/Y", firm=OTHER_FIRM)
+    _voucher(db, on="2026-06-10", no="SI/Z", deleted_at="2026-06-11T00:00:00+00:00")
+    assert [d["from"] for d in _table_13(db)[2]["docs"]] == ["SI/1"]
+
+
+def test_a_document_goes_in_the_return_of_the_registration_it_was_issued_under(monkeypatch):
+    main = registrations.Registration(gstin=GSTIN, state_code="27", is_primary=True)
+    other = registrations.Registration(gstin="29AAPFU0939F1ZR", state_code="29", is_primary=False)
+    monkeypatch.setattr("services.client_gst_registration_service.held", lambda *a, **k: [main, other])
+    db = FakeDB()
+    db.seed("purchase_bills", {"id": "b-29", "firm_id": FIRM, "client_id": CLIENT, "registration_gstin": other.gstin, "bill_date": "2026-06-05"})
+    _voucher(db, on="2026-06-05", no="SI/29", bill="b-29")
+    _challan(db, on="2026-06-05", no="DC/1")
+    first = grs.gstr1_from_books(db, FIRM, CLIENT, JUNE, main.gstin)
+    second = grs.gstr1_from_books(db, FIRM, CLIENT, JUNE, other.gstin)
+    rows = lambda out: [d["doc_num"] for d in (out["payload"].get("doc_issue") or {}).get("doc_det", [])]  # noqa: E731
+    assert rows(first) == [9] and rows(second) == [2]
+    assert t13.NAMES_NO_REGISTRATION in second["table_13_coverage"]["note"]
+
+
+def test_a_voucher_register_that_cannot_be_read_is_said_and_the_challans_still_go_in(monkeypatch):
+    seen = []
+    monkeypatch.setattr(t13svc, "capture_soft_failure", lambda exc, **ctx: seen.append(ctx["operation"]))
+
+    class Broken(FakeDB):
+        def table(self, name):
+            if name == "rcm_documents":
+                raise RuntimeError("PGRST: could not read")
+            return super().table(name)
+
+    db = Broken()
+    _challan(db, on="2026-06-10", no="DC/1")
+    out = grs.gstr1_from_books(db, FIRM, CLIENT, JUNE, GSTIN)
+    assert out["table_13_coverage"]["vouchers"]["note"] == t13.VOUCHERS_NOT_READ
+    assert [d["doc_num"] for d in out["payload"]["doc_issue"]["doc_det"]] == [9]
+    assert seen == ["gstr1.table_13_vouchers"]
 
 
 def _coverage(db, period=JUNE, **kw):
@@ -199,7 +289,7 @@ def test_it_counts_what_left_this_clients_premises_in_this_window_and_nothing_el
     assert cov["count"] == 4
     assert {r["reason"]: r["count"] for r in cov["by_reason"]} == {
         dc.REASON_JOB_WORK: 2, dc.REASON_ON_APPROVAL: 1, dc.REASON_LIQUID_GAS: 1}
-    assert cov["note"].startswith("4 delivery challans were issued in this period and are not in this return's Table 13: ")
+    assert cov["note"].startswith("4 delivery challans issued in this period are in Table 13: ")
 
 
 def test_a_quarterly_filers_window_is_the_quarter_and_a_monthly_one_is_the_month():
@@ -214,10 +304,10 @@ def test_a_quarterly_filers_window_is_the_quarter_and_a_monthly_one_is_the_month
     assert month["challans"]["count"] == 1
 
 
-def test_a_client_with_no_challan_is_told_there_was_none_and_the_nine_natures_are_still_named():
+def test_a_client_with_no_challan_is_told_there_was_none_and_the_natures_not_issued_here_are_still_named():
     cov = _coverage(FakeDB())
     assert cov["challans"]["note"] == t13.NO_CHALLANS
-    assert cov["not_read_natures"] == NINE
+    assert cov["not_read_natures"] == NOT_ISSUED
 
 
 def test_a_failed_read_says_it_could_not_look_and_the_return_still_builds(monkeypatch):
@@ -232,8 +322,8 @@ def test_a_failed_read_says_it_could_not_look_and_the_return_still_builds(monkey
 
     out = grs.gstr1_from_books(Broken(), FIRM, CLIENT, JUNE, GSTIN)
     cov = out["table_13_coverage"]["challans"]
-    assert cov == {"read": False, "count": None, "by_reason": [], "note": t13.CHALLANS_NOT_READ}
-    assert out["table_13_coverage"]["not_read_natures"] == NINE
+    assert cov == {"read": False, "count": None, "by_reason": [], "not_declared": None, "needs_answer": True, "note": t13.CHALLANS_NOT_READ}
+    assert out["table_13_coverage"]["not_read_natures"] == NOT_ISSUED
     assert "payload" in out and isinstance(out["payload_gaps"], list)
     # It is reported to the people who run the service, not swallowed.
     assert len(seen) == 1 and seen[0][1]["operation"] == "gstr1.table_13_challans"
@@ -309,7 +399,7 @@ def _one_challan(data):
     assert cov is not None, "the route dropped the coverage"
     assert cov["challans"]["read"] is True and cov["challans"]["count"] == 1
     assert [r["reason"] for r in cov["challans"]["by_reason"]] == [dc.REASON_JOB_WORK]
-    assert cov["not_read_natures"] == NINE
+    assert cov["not_read_natures"] == NOT_ISSUED
 
 
 def test_the_from_books_route_hands_the_coverage_on_with_the_amendments_in(routed):
@@ -330,16 +420,14 @@ def test_the_with_amendments_route_hands_the_coverage_on(routed):
     _one_challan(g.gstr1_with_amendments_endpoint(g.FromBooksRequest(client_id=CLIENT, period=JUNE), current_user=user)["data"])
 
 
-def test_the_challan_read_is_scoped_to_the_firm_and_the_client_pages_and_sits_outside_the_return_builder():
+def test_the_reads_are_scoped_paged_and_outside_the_return_builder():
     import inspect
 
-    src = inspect.getsource(t13svc.issued_challans_by_reason)
-    assert '.eq("firm_id", firm_id).eq("client_id", client_id)' in src
-    assert "fetch_all(" in src
-    assert "SENT_STATUSES" in src
-    assert t13svc.SENT_STATUSES == ("issued", "received_back")
+    for fn in (t13svc.issued_challans, t13svc.issued_vouchers):
+        src = inspect.getsource(fn)
+        assert '.eq("firm_id", firm_id).eq("client_id", client_id)' in src and "fetch_all(" in src
     # The return builder does not name the table: `test_no_return_builder_reads_any_of_the_six_tables` keeps the builders off documents that
-    # do not declare a supply, and this module is the one reader, which counts and feeds no payload.
+    # do not declare a supply, and this module is the one reader, which hands over a number and nothing else.
     assert "delivery_challans" not in inspect.getsource(grs)
     assert "delivery_challans" not in inspect.getsource(gstr1_builder)
 
@@ -350,34 +438,32 @@ def test_the_challan_read_is_scoped_to_the_firm_and_the_client_pages_and_sits_ou
 
 import json
 import re
-from pathlib import Path
 
 DRIVE = (Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios" / "table13Coverage.mjs")
 
 
-def _drive_string(name: str) -> str:
-    """The text of `const NAME = "…";` in the drive, JSON-decoded (the file writes it as a double-quoted literal)."""
-    m = re.search(rf'const {name} = ("(?:[^"\\]|\\.)*");', DRIVE.read_text(encoding="utf-8"))
-    assert m, f"{name} is no longer written as a constant in {DRIVE.name}, so the drive's copy of the server's sentence cannot be compared"
+def _drive_block(name: str) -> dict:
+    """The JSON of `const NAME = {...};` in the drive, which writes each served block on one line."""
+    m = re.search(rf"^const {name} = (\{{.*\}});$", DRIVE.read_text(encoding="utf-8"), re.M)
+    assert m, f"{name} is no longer written as a one-line constant in {DRIVE.name}, so the drive's copy of the server's answer cannot be compared"
     return json.loads(m.group(1))
 
 
-def _drive_list(name: str) -> list:
-    m = re.search(rf"const {name} = (\[.*?\]);", DRIVE.read_text(encoding="utf-8"), re.S)
-    assert m, name
-    return json.loads(re.sub(r",\s*\]", "]", m.group(1)))
+@pytest.mark.parametrize("name,documents", [
+    ("MIXED", t13.OtherDocuments(challans=_challans(dc.REASON_JOB_WORK, dc.REASON_JOB_WORK, dc.REASON_INVOICE_TO_FOLLOW),
+                                 vouchers=[t13.Voucher("SI/1", "self_invoice")])),
+    ("PLACED", t13.OtherDocuments(challans=_challans(dc.REASON_JOB_WORK, dc.REASON_JOB_WORK), vouchers=[])),
+    ("UNREAD", UNREAD),
+    ("NONE", NONE_HELD),
+])
+def test_the_drives_answers_are_what_the_rule_says(name, documents):
+    assert _drive_block(name) == gstr1_builder.table_13_coverage(documents)
 
 
-def test_the_drives_sentences_are_what_the_rule_says():
-    out = gstr1_builder.table_13_coverage({})
-    assert _drive_string("NOTE") == out["note"]
-    assert _drive_list("NATURES") == out["declared_natures"]
-    assert _drive_list("NOT_READ") == out["not_read_natures"]
-    assert _drive_string("CHALLANS_THREE") == t13.challans_note({dc.REASON_JOB_WORK: 2, dc.REASON_ON_APPROVAL: 1})
-    assert _drive_string("CHALLANS_UNREAD") == t13.CHALLANS_NOT_READ
-    assert _drive_string("CHALLANS_NONE") == t13.NO_CHALLANS
-    # And the labels the drive's rows quote are the reasons' own.
-    rows = {r["reason"]: r["label"] for r in t13.by_reason({dc.REASON_JOB_WORK: 2, dc.REASON_ON_APPROVAL: 1})}
-    drive = DRIVE.read_text(encoding="utf-8")
-    for label in rows.values():
-        assert label in drive, label
+def test_the_comparison_with_a_filed_return_never_reads_table_13():
+    """Why the rebuild may leave the challans and vouchers out: a filed return that declares them does not differ from a rebuild without."""
+    from domain.gst.exception_report import compare_payloads
+
+    filed = {"doc_issue": {"doc_det": [{"doc_num": 9, "docs": [{"num": 1, "from": "DC1", "to": "DC4", "totnum": 4, "cancel": 0, "net_issue": 4}]}]}}
+    assert compare_payloads(filed, {}) == compare_payloads({}, {})
+

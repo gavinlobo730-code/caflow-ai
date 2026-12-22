@@ -78,12 +78,14 @@ export function heldOutGaps(gaps: PayloadGap[]): PayloadGap[] {
 export function Gstr1Findings({ errors, warnings, gaps, coverage, compact = false }: Gstr1FindingsProps) {
   if (!errors.length && !warnings.length && !gaps.length && !coverage) return null;
   const block = compact ? "mt-3" : "mt-4";
-  // The challans are a thing the books HOLD that the table does not carry (or
-  // could not be read), so they are asked about; the standing note about the
-  // natures the build does not look for is a statement about the product. Both
-  // sentences come from the server — nothing here knows a nature.
+  // A document the form has no row for, or a register that could not be read, is
+  // asked about under its own heading; what is in the table, and a settled zero,
+  // are said in the standing note. WHICH is the server's answer (`needs_answer`),
+  // and so is every sentence: nothing here knows a nature. A server that has not
+  // redeployed sends no answer and is read by the old rule.
   const challans = coverage?.challans;
-  const challansNeedAnswer = !!challans && (!challans.read || (challans.count ?? 0) > 0);
+  const challansNeedAnswer = !!challans && (challans.needs_answer ?? (!challans.read || (challans.count ?? 0) > 0));
+  const vouchers = coverage?.vouchers;
   // TWO KINDS OF GAP, AND THE SERVER SAYS WHICH. A gap is either a document
   // the payload does not carry or a report about a row it does — the second
   // kind's own reasons say "Table 12 files the code exactly as recorded",
@@ -139,10 +141,16 @@ export function Gstr1Findings({ errors, warnings, gaps, coverage, compact = fals
           {challans.note}
         </Callout>
       )}
+      {vouchers?.needs_answer && (
+        <Callout className={block} tone="attention" title="Self-invoices, payment vouchers and Table 13">
+          {vouchers.note}
+        </Callout>
+      )}
       {coverage && coverage.note && (
         <Callout className={block} tone="withheld" title="Table 13 — what this build looked at">
           <p>{coverage.note}</p>
           {challans && !challansNeedAnswer && <p className="mt-1.5">{challans.note}</p>}
+          {vouchers && !vouchers.needs_answer && <p className="mt-1.5">{vouchers.note}</p>}
         </Callout>
       )}
     </>

@@ -944,7 +944,7 @@ export default function GSTR3BPage() {
                 EXCLUDING "tax payable by him on reverse charge basis". The row
                 below carries it, because "Total" here was being read as the
                 challan amount and was short by the whole of Table 3.1(d). */}
-            <div className="grid grid-cols-4 divide-x divide-ps-border text-center">
+            <div className="grid grid-cols-4 divide-x divide-ps-border text-center max-sm:grid-cols-2">
               {[
                 { label: "IGST", value: w.net_payable.igst_paise, color: "text-ps-ink" },
                 { label: "CGST", value: w.net_payable.cgst_paise, color: "text-ps-ink" },

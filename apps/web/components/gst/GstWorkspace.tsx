@@ -18,6 +18,8 @@ import { Gstr3bFindings } from "@/components/gst/Gstr3bFindings";
 import { Gstr3bCreditLedger } from "@/components/gst/Gstr3bCreditLedger";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
 import { withRegistration } from "@/lib/gst/registrationChoice";
+import { CashInLedgerBoxes } from "@/components/gst/CashInLedgerBoxes";
+import { NO_CASH_TYPED, cashInLedgerBody } from "@/lib/gst/cashInLedger";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { Callout } from "@/components/ui/callout";
 import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateFilingBlock, ReturnPeriodWindow, UndeclarableRow } from "@/lib/data/gst";
@@ -642,7 +644,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
                   <div><p className="text-xs text-ps-label">Invoices</p><p className="font-medium">{computeResult.invoice_count as number}</p></div>
                   <div><p className="text-xs text-ps-label">Taxable Total</p><p className="font-medium">{rupees(computeResult.taxable_total_paise as number)}</p></div>
                   <div><p className="text-xs text-ps-label">Tax Total</p><p className="font-medium">{rupees(computeResult.tax_total_paise as number)}</p></div>
@@ -886,6 +888,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
   // put an interest figure on Table 5.1 that changes every day it is not
   // filed. Given, the server computes §50(1) per head off the CASH payable.
   const [filedOn, setFiledOn] = useState("");
+  const [cashInLedger, setCashInLedger] = useState(NO_CASH_TYPED);
   // An optional date: text that is not a date reads as blank, so a compute would run WITHOUT the §50 interest and say nothing
   // (frontend_ux-19). The form refuses it instead.
   const dates = useDateProblems();
@@ -1051,6 +1054,8 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
     // Refused before the request, never defaulted to the primary (GST-17).
     if (reg.choice.refused) { setComputeError(reg.choice.refused); return; }
     if (dates.first) { dates.refuseWith(setComputeError); return; }
+    const cash = cashInLedgerBody(cashInLedger);
+    if (filedOn && cash.refused) { setComputeError(cash.refused); return; }
     setComputing(true);
     setComputeError(null);
     setComputeResult(null);
@@ -1062,6 +1067,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
         body: JSON.stringify(withRegistration({
           client_id: clientId, period: computePeriod,
           ...(filedOn ? { filed_on: filedOn } : {}),
+          ...(filedOn && cash.body ? { cash_in_ledger: cash.body } : {}),
         }, reg.choice)),
       }, "read");
       if (r.success) setComputeResult(r.data as Record<string, unknown>);
@@ -1214,6 +1220,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
               </p>
             </div>
           </div>
+          {filedOn && <CashInLedgerBoxes value={cashInLedger} onChange={setCashInLedger} disabled={actionInFlight} />}
           {computeError && <p role="alert" className="text-state-problem text-sm">{computeError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={computeFromBooks} disabled={actionInFlight || !computePeriod}
@@ -1254,7 +1261,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-4 gap-3 text-sm">
+                <div className="grid grid-cols-4 gap-3 text-sm max-sm:grid-cols-2">
                   <div><p className="text-xs text-ps-label">Tax Liability</p><p className="font-medium">{rupees(computeResult.tax_liability_paise as number)}</p></div>
                   <div><p className="text-xs text-ps-label">ITC Claimed</p><p className="font-medium">{rupees(computeResult.itc_claimed_paise as number)}</p></div>
                   {/* The set-off residual, LABELLED as such. Beside it is a

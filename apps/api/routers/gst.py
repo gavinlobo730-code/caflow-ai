@@ -462,7 +462,8 @@ def gstr3b_from_books_endpoint(req: FromBooksRequest, current_user: dict = Depen
             # covers the quarter and its s.50(1) clock runs off the 22nd/24th
             # by state, which is why both travel together.
             frequency=req.filing_frequency or reg.filing_frequency,
-            state_code=reg.state_code)
+            state_code=reg.state_code,
+            cash_in_ledger=req.cash_in_ledger.model_dump() if req.cash_in_ledger else None)
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve)) from ve
     return api_response(True, data)

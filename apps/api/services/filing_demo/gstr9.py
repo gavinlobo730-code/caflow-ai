@@ -43,6 +43,89 @@ from services.gst_return_service import (
 )
 
 
+#: The dashboard's tiles in the order the manual lists them (part C, steps 14.1 to 14.12), with the draft's row that totals each. None for a
+#: tile this product fills nothing in: `gstr9_builder.NOT_BUILT` says why.
+_TILES = (
+    ("4", "Advances, inward and outward supplies on which tax is payable", "4N"),
+    ("5", "Outward supplies on which tax is not payable", "5N"),
+    ("6", "ITC availed", "6O"),
+    ("7", "ITC reversed and ineligible ITC", "7I"),
+    ("8", "Other ITC related information", "8B"),
+    ("9", "Tax paid as declared in returns filed", "9a"),
+    ("10, 11, 12 and 13", "Transactions declared in the next year's returns", None),
+    ("14", "Differential tax paid on tables 10 and 11", None),
+    ("15", "Demands and refunds", None),
+    ("16", "Supplies from composition taxpayers, deemed supply and goods sent on approval", None),
+    ("17", "HSN wise summary of outward supplies", "hsn"),
+    ("18", "HSN wise summary of inward supplies", None),
+)
+#: Two tiles total a value, not a tax: 5N is turnover and 9a is one figure.
+_BY_VALUE = ("5N", "9a")
+
+
+def _tile_figure(payload: dict, row_code) -> dict:
+    """The draft's own total for a tile, or words where the draft holds none. A saved draft without its tables holds none of them."""
+    tables = (payload or {}).get("tables") or {}
+    if row_code is None:
+        return {"text": "Not filled here"}
+    if row_code == "hsn":
+        rows = (payload or {}).get("hsn")
+        if rows is None:
+            return {"text": "Not in this saved draft"}
+        return {"text": f"{len(rows)} HSN {'row' if len(rows) == 1 else 'rows'}"}
+    row = next((r for r in tables.get(row_code[0]) or [] if r.get("code") == row_code), None)
+    if row is None:
+        return {"text": "Not in this saved draft"}
+    if row_code in _BY_VALUE:
+        return {"paise": int(row.get("txval_paise") or 0)}
+    return {"paise": sum(int(row.get(k) or 0) for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"))}
+
+
+def _screens(rec: dict) -> list[dict]:
+    """What the portal shows between the nil question and Compute Liabilities, and the offline utility's route to the same place (POST-A-630)."""
+    payload = rec.get("payload_json") or {}
+    total = {"4N": "tax", "6O": "tax", "7I": "tax", "8B": "tax", "5N": "turnover", "9a": "tax payable"}
+    tiles = common.table_stage(
+        "The dashboard, tile by tile",
+        "Each tile opens a page: enter or change its figures, SAVE, and go back to the GSTR-9 dashboard (GSTN's GSTR-9 manual, part C). The portal "
+        "fills the tables from the year's GSTR-1 and GSTR-3B and lets them be changed, except 6A, 8A and Table 9's cash and credit. For FY 2024-25 "
+        "onwards any figure that differs from the portal's own is shown in red, before and after filing. The middle column is this draft's.",
+        ["Tile", "In this draft", "What it is"],
+        [[{"text": number}, _tile_figure(payload, code),
+          {"text": f"{name} ({total[code]}, row {code})" if code in total else name}] for number, name, code in _TILES],
+    )
+    return [
+        common.table_stage(
+            "Download first: what the portal has worked out",
+            "Before any tile is opened, the dashboard offers the year's figures as files (GSTN's GSTR-9 manual, part B).",
+            ["Download", "Why it is wanted"],
+            [
+                [{"text": "GSTR-9 system computed summary (PDF)"}, {"text": "The figures the portal will put in the tables"}],
+                [{"text": "GSTR-1/1A/IFF summary (PDF)"}, {"text": "The year's outward supplies as filed"}],
+                [{"text": "GSTR-3B summary (PDF)"}, {"text": "The year's tax and credit as filed"}],
+                [{"text": "Table 8A document details (Excel)"},
+                 {"text": "Each supplier document behind 8A: from GSTR-2B for FY 2023-24 onwards, from GSTR-2A before it"}],
+                [{"text": "Table 12 HSN details (Excel)"}, {"text": "Offered for FY 2024-25 onwards, laid out for Table 17"}],
+            ],
+        ),
+        tiles,
+        common.table_stage(
+            "Or prepare it offline, in GSTN's utility",
+            "The same tables are sheets of GSTN's GSTR-9 offline utility (version 2.2, read from its own macros), and the file it makes is uploaded on the "
+            "portal. A return with more than 500 rows in Table 17 or 18 can only be seen or changed there (the manual).",
+            ["Step", "In the utility"],
+            [
+                [{"text": "Home"}, {"text": "The GSTIN and the financial year; no other sheet can be validated while either is blank."}],
+                [{"text": "Open downloaded GSTR-9 Json file"},
+                 {"text": "Brings in the file downloaded from the portal; the sheets for 6, 8 and 9 refuse to validate without it."}],
+                [{"text": "Each sheet"}, {"text": "Validated one at a time; an error is marked in red with its reason, and one left anywhere stops the file."}],
+                [{"text": "Generate the JSON"},
+                 {"text": "Asks for a confirmation where central and State tax differ, then writes the file to upload on the portal."}],
+            ],
+        ),
+    ]
+
+
 def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     """ref: {"return_id": <gstr1_returns.id>} — the saved GSTR-9 draft the CA
     is walking through. Read-only: three header selects (the draft plus at
@@ -234,6 +317,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "every monthly return of the year is filed. This demo continues "
             "so the rest of the ceremony can be shown.",
         ))
+
+    stages += _screens(rec)
 
     # (15) GSTN's GSTR-9 manual, parts E to G and step 25, and FAQs 36 and 37: Compute Liabilities works out any late fee; FILE
     # GSTR-9 is enabled only once no additional cash is needed for the late fee, the Preview Draft GSTR-9 PDF has been opened and

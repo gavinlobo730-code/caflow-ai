@@ -446,8 +446,14 @@ export interface Table13Coverage {
     read: boolean;
     count: number | null;
     by_reason: { reason: string; label: string; count: number }[];
+    /** How many the form has no row for. Absent from a server that has not redeployed. */
+    not_declared?: number | null;
+    /** The server's own answer to "does the CA have to look at this". */
+    needs_answer?: boolean;
     note: string;
   };
+  /** The reverse-charge self-invoices and payment vouchers. Absent from a server that has not redeployed. */
+  vouchers?: { read: boolean; count: number | null; needs_answer: boolean; note: string };
 }
 
 /** What the GSTR-1 build did about the amendment tables (gst-33).
@@ -517,8 +523,15 @@ export interface LateFilingBlock {
   due_date?: string;
   days_late?: number;
   interest_total_paise?: number;
-  interest_by_head?: { head: string; base_paise: number; days: number; interest_paise: number }[];
-  late_fee?: { refused?: boolean; reason?: string; fee_paise?: number };
+  interest_by_head?: {
+    head: string; base_paise: number; days: number; interest_paise: number;
+    /** The days split by the rate each was charged at, where a notification charged less for part of the delay; empty where 18% ran
+     *  throughout. Absent from an older server. */
+    steps?: { from: string; to: string; days: number; rate_bps: number }[];
+  }[];
+  /** `reliefs` are the notifications that gave up part of the fee for this period and filing date, in the server's words; `caveats`
+   *  say what the figure rests on. */
+  late_fee?: { refused?: boolean; reason?: string; fee_paise?: number; reliefs?: string[]; caveats?: string[] };
   caveats?: string[];
 }
 

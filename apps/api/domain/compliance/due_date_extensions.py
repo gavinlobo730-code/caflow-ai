@@ -35,6 +35,11 @@ WHAT IS HELD (POST-A-718, read 15-12-2026 IST from the circulars the owner downl
     an entry: the calendar keeps no obligation for issuing a TDS certificate (EXTENDABLE_OBLIGATION_TYPES) and nothing in the
     product dates one, so there is nothing for it to move. Its stored text is a scan whose number and day are smudged.
 
+  * Notifications 12/2021 and 17/2021-Central Tax move the monthly GSTR-1 for April and May 2021 to the 26th (POST-A-763).
+  * Notification 25/2022-Central Tax moves the GSTR-1 for November 2022 to 13-12-2022 for registrations whose principal place of
+    business is in one of thirteen districts of Tamil Nadu. It is NOT an entry: no district is recorded for a registration, and an
+    entry for the whole State would move a date the notification left alone.
+
 THE THREE READERS THAT KEEP THE RULE'S DATE, READ AGAINST CIRCULAR 07/2026's WORDS. The circular extends "the due date for
 furnishing Return of Income" and, "consequently", the audit report's specified date. It names nothing else. The GST record-keeping
 period is a GST date and is not touched by an income-tax circular. Form 10-IEA (s.115BAC(6), Rule 21AGA) and the capital-gains
@@ -84,6 +89,18 @@ _CIRCULAR_07_2026_SOURCE = "docs/compliance/sources/income-tax/cbdt-circular-07-
 
 #: The extensions in force, oldest first. Shrinks only by withdrawal, which is a commit that says why.
 EXTENSIONS: tuple[Extension, ...] = (
+    # GSTR-1 for April and May 2021: "the time limit ... shall be extended till the twenty-sixth day of the month succeeding". It is the
+    # time limit of s.37(1) itself that moves, and s.47's fee is for failing to furnish "by the due date", so the late-fee clock moves
+    # with it; GSTR-1 carries no interest. `extends_from` is the monthly 11th, so the April to June 2021 QUARTER, whose period starts on
+    # the same day and whose tax period neither notification names, keeps its own date.
+    Extension(obligation_type="GSTR1", covers_from=date(2021, 4, 1), covers_to=date(2021, 4, 1),
+              extended_due_date=date(2021, 5, 26), notification="Notification No. 12/2021-Central Tax, dated 01-05-2021, CBIC",
+              notification_date=date(2021, 5, 1), source="docs/compliance/sources/gst-notifications/12-2021-central-tax.txt",
+              read_on=date(2026, 12, 22), also_moves=frozenset({CLOCK_LATE_FEE}), extends_from=date(2021, 5, 11)),
+    Extension(obligation_type="GSTR1", covers_from=date(2021, 5, 1), covers_to=date(2021, 5, 1),
+              extended_due_date=date(2021, 6, 26), notification="Notification No. 17/2021-Central Tax, dated 01-06-2021, CBIC",
+              notification_date=date(2021, 6, 1), source="docs/compliance/sources/gst-notifications/17-2021-central-tax.txt",
+              read_on=date(2026, 12, 22), also_moves=frozenset({CLOCK_LATE_FEE}), extends_from=date(2021, 6, 11)),
     # AY 2026-27 (FY 2025-26, whose obligations start on 01-04-2025): the Sl. No. 2 return, 31-10-2026 -> 21-11-2026.
     Extension(obligation_type="ITR", covers_from=date(2025, 4, 1), covers_to=date(2025, 4, 1),
               extended_due_date=date(2026, 11, 21), notification=_CIRCULAR_07_2026, notification_date=date(2026, 9, 28),
