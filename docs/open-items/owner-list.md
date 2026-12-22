@@ -22,7 +22,7 @@ Everything Claude built by the morning of 19 December is on main (the speed budg
 1. ~~**The robot CA's setting**~~ DONE by you between 17 and 18 December: the quick check that runs before the robot got "not found" every night to 17 December and has passed since. The robot then ran on 18 and 19 December and stopped both nights at the same step, recording November's 194A challan of Rs 1,972.60, because a rule Claude added on 17 December refuses a challan amount with paise and the robot sent the deduction as it stood. Fixed on 19 December: the robot deposits the whole rupee above (Rs 1,973), as it already did for income tax. It catches up the missed days by itself (it works from the last day it finished, up to 45 days a night).
 2. **The documents.** COMPLETED 19-12-2026: every open point of the no-assumption sweep was traced to the document it needs and every one not yet listed was added (most as items (17) to (38) of POST-A-743; one already stored was struck). The whole list, website by website with the ones that matter first, is documents-by-website.md. **After Claude fetched what the sites that answer here would give (19-12-2026, stored under docs/compliance/sources/):** 54 documents or sets to fetch from websites (CBIC 20, the income-tax department 9, state sites 7, EPFO 6, ESIC 4, MCA 3, NIC 2, NPCI and the customs rates 2, the PMLA notification 1), 15 files of your own, and 5 that are an enquiry, a login, a test or a contract.
 3. ~~**The employee portal question**~~ DECIDED by you on 19-12-2026: yes, an employee can send a data request from the employee portal, the same form as the client's (POST-A-760, on my list).
-3a. ~~**Cash flow's speed target**~~ DECIDED by you on 19-12-2026: the 3-second target stays, and I find where the time goes (POST-A-758, now on my list).
+3a. ~~**Cash flow's speed target**~~ DECIDED by you on 19-12-2026: the 3-second target stays, and I found where the time went (POST-A-758, built 22-12-2026).
 4. **The before-demo rehearsals** (PRE-B-003, 006 to 011), which need you at a browser with me: a stranger's sign-up, the demo firm's core scenarios, the portals end to end, printed documents read on paper, and six outputs checked against one real client's filed figures (PRE-B-010, the most important before any CA sees the product). The demo date and who attends (PRE-C-001) is yours whenever you set it.
 5. **The rest**: 56 of my builds wait on a working session, a setting, a decision or a registration (the questions are in the sections below), and 75 only you or someone outside can do (dashboards, registrations once the company is registered, quotes, pilot firms). Money items stay on section 2's list with a recommendation each. The 4 items counted as waiting for your decision are the Account Aggregator ones (POST-B-228, POST-B-238, POST-B-243, POST-B-245): you decided on 14 October that the position stays provisional, because bank feeds belong to the last stage of the build, and on 6 September not to send the enquiry, so they need nothing from you until a bank route opens.
 
@@ -719,11 +719,12 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S15. Cash paid for an intangible asset: operating or investing in the cash-flow statement?
 
+- **ANSWERED 22-12-2026 (IST) from AS 3's own text (stored), and built (POST-A-348):** investing. Paragraph 15(a) names "fixed assets (including intangibles)" and "self-constructed fixed assets"; nothing is needed from you.
 - **Question:** Under AS 3, are cash paid to acquire an intangible asset (software, a licence, goodwill) and cash received on selling one investing cash flows, and is capital work in progress read the same way? The product shows both as operating today.
 - **Needed:** The text of AS 3 on investing activities, or a practising CA's answer.
 - **Who can supply it:** Claude once the government sites are reachable (section 1) for the text; a practising CA for the reading.
 - **Stays unbuilt meanwhile:** The change to the cash-flow classifier in the Python builder and the SQL function (POST-A-348). The new accumulated-amortisation ledger is classified to match the shared depreciation ledger, so it does not worsen the statement.
-- **Ledger:** POST-C-212, POST-A-348
+- **Ledger:** closed (POST-C-212, POST-A-348)
 
 ### S16. GST "turnover in the State": does it include a supply the recipient pays the tax on?
 

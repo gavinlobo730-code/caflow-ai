@@ -440,6 +440,20 @@ _OPERATING_KEYS = frozenset({
 })
 
 
+#: An Asset ledger is INVESTING where its subtype says so in one of these words. AS 3 paragraph 15(a) and (b): cash paid to acquire
+#: and received from disposing of "fixed assets (including intangibles)", which "include those relating to capitalized research and
+#: development costs and self-constructed fixed assets" (stored, accounting-standards/as-3-15-18-23-from-the-2021-rules.txt). So an
+#: intangible and capital work in progress are here (POST-A-348), and so are the words by which `schedule_iii` puts a hand-typed
+#: subtype under Property, Plant and Equipment, or the balance sheet would show a fixed asset whose purchase was operating.
+#: "work in progress" alone is NOT here: goods in process are inventory. `public.cash_flow_report` holds the same list (migration
+#: 858), and tests/test_cash_flow_statement.py holds the two together.
+INVESTING_ASSET_WORDS = (
+    "fixed", "investment", "non-current", "non current",
+    "intangible", "goodwill", "software", "capital work", "cwip", "under construction",
+    "tangible", "plant", "machinery", "furniture", "building", "vehicle",
+)
+
+
 def _classify_activity(a: Account) -> str:
     """Map a non-cash account to an AS-3 activity: operating | investing | financing.
 
@@ -451,7 +465,7 @@ def _classify_activity(a: Account) -> str:
     sub = (a.subtype or "").strip().lower()
     if a.type == "Asset":
         # Non-current / capital assets → investing; current assets → operating.
-        if any(t in sub for t in ("fixed", "investment", "non-current", "non current")):
+        if any(t in sub for t in INVESTING_ASSET_WORDS):
             return "investing"
         return "operating"
     if a.type == "Equity":

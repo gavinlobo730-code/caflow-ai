@@ -11,6 +11,8 @@ Proves, per scenario, that:
     opening), AND the indirect operating breakdown ties to operating cash.
 All integer paise.
 """
+import pytest
+
 from domain.reporting import (
     Account, JournalEntry, JournalLine, InMemoryLedgerSource, ReportingService,
 )
@@ -37,6 +39,8 @@ ACCOUNTS = [
     Account("retd",   "3100", "Retained Earnings",      "Equity",    "Retained"),
     Account("inv",    "1200", "Inventory",              "Asset",     "Inventory"),
     Account("obe",    "3050", "Opening Balance Equity", "Equity",    "Capital"),
+    Account("intang", "1506", "Intangible Assets",      "Asset",     "Intangible Asset"),
+    Account("cwip",   "1507", "Capital Work-in-Progress","Asset",    "Capital Work-in-Progress"),
 ]
 
 
@@ -112,6 +116,57 @@ def test_moving_accumulated_amortisation_between_the_two_ledgers_is_not_a_cash_e
     r = s["operating_reconciliation"]
     assert r["working_capital_change_paise"] == 0
     assert_reconciles(s)
+
+
+# ── AS 3 paragraph 15(a) and (b): intangibles and self-constructed assets (POST-A-348) ────────
+
+def test_as_3_names_intangibles_and_self_constructed_assets():
+    from pathlib import Path
+    text = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/accounting-standards/as-3-15-18-23-from-the-2021-rules.txt").read_text(encoding="utf-8").split())
+    assert "cash payments to acquire fixed assets (including intangibles)" in text
+    assert "self-constructed fixed assets" in text
+    assert "cash receipts from disposal of fixed assets (including intangibles)" in text
+
+
+@pytest.mark.parametrize("ledger", ["intang", "cwip"])
+def test_buying_an_intangible_or_building_an_asset_is_an_investing_outflow(ledger):
+    s = cf(svc_for([OPENING, je("p", [(ledger, 50000, 0), ("bank", 0, 50000)])]))
+    assert total(s, "investing") == -50000 and total(s, "operating") == 0
+    assert line_for(s, "investing", ledger)["amount_paise"] == -50000
+    assert_reconciles(s)
+
+
+def test_selling_an_intangible_puts_the_whole_proceeds_in_investing_and_reconciles():
+    """The case that did not reconcile: cost in 'Intangible Asset', amortisation in a 'Fixed Asset' ledger, and a gain."""
+    s = cf(svc_for([OPENING, je("d", [("bank", 70000, 0), ("accdep", 20000, 0), ("intang", 0, 80000), ("gain", 0, 10000)])]))
+    assert total(s, "investing") == 70000 and total(s, "operating") == 0
+    assert_reconciles(s)
+
+
+def test_an_intangible_bought_on_credit_moves_no_cash_and_reconciles():
+    s = cf(svc_for([OPENING, je("p", [("intang", 50000, 0), ("ap", 0, 50000)])]))
+    assert total(s, "investing") == 0 and total(s, "operating") == 0
+
+
+@pytest.mark.parametrize("subtype, activity", [
+    ("Plant and Machinery", "investing"), ("Vehicles", "investing"), ("Computer Software", "investing"), ("Goodwill", "investing"),
+    ("Building under construction", "investing"), ("Capital work in progress", "investing"),
+    ("Stock: work in progress", "operating"), ("Inventory", "operating"), ("Current Asset", "operating"), (None, "operating")])
+def test_the_word_a_person_types_decides_the_way_the_balance_sheet_reads_it(subtype, activity):
+    from domain.reporting.builders import _classify_activity
+    assert _classify_activity(Account("x", "1599", "X", "Asset", subtype)) == activity
+
+
+def test_the_database_function_holds_the_same_investing_words():
+    import re
+    from pathlib import Path
+    from domain.reporting.builders import INVESTING_ASSET_WORDS
+    migrations = Path(__file__).resolve().parents[1] / "migrations"
+    last = sorted(p for p in migrations.glob("*.sql") if not p.name.endswith("_rollback.sql")
+                  and re.search(r"FUNCTION public\.cash_flow_report\(", p.read_text(encoding="utf-8")))[-1]
+    pattern = re.search(r"WHEN a\.type = 'Asset' THEN\s+CASE WHEN lower\(COALESCE\(a\.subtype, ''\)\) ~ '([^']+)'", last.read_text(encoding="utf-8"))
+    assert pattern, f"{last.name} no longer tests an Asset's subtype this way"
+    assert tuple(pattern[1].split("|")) == INVESTING_ASSET_WORDS
 
 
 # ── 2. Asset purchase ─────────────────────────────────────────────────────────
