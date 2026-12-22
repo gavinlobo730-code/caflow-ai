@@ -34,8 +34,10 @@ import { PageHeader } from "@/components/ui/page-header";
 
 const FY_OPTIONS = financialYearChoicesAround(null);
 
-function ClauseRow({ clause, manualValue, onManualChange }: {
+function ClauseRow({ clause, manualValue, onManualChange, showForm26 }: {
   clause: Form3cdClause;
+  /** The year is reported on Form No. 26, so each clause names the item there its answer goes to. */
+  showForm26: boolean;
   manualValue: string;
   onManualChange: (code: string, value: string) => void;
 }) {
@@ -57,6 +59,11 @@ function ClauseRow({ clause, manualValue, onManualChange }: {
   return (
     <tr className="border-b border-ps-border align-top">
       <td className="py-2 pr-3 text-sm font-mono text-ps-label whitespace-nowrap">{clause.code}</td>
+      {showForm26 && (
+        <td className="py-2 pr-3 text-sm text-ps-label">
+          {arrayOrEmpty<string>(clause.form_26_items).join(", ") || "Not asked"}
+        </td>
+      )}
       <td className="py-2 pr-3 text-sm text-ps-ink max-w-[26rem]">{clause.heading}</td>
       <td className="py-2 pr-3 text-sm">
         {hasDerivedValue ? (
@@ -164,6 +171,7 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
   }
 
   const clauses = arrayOrEmpty<Form3cdClause>(register?.clauses);
+  const form26 = register?.form_26 ?? null;
 
   return (
     <div className={fixedClientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
@@ -248,11 +256,25 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
                   </div>
                 </div>
               )}
+              {form26 && (
+                <Callout tone="note" className="mb-3">
+                  <p>{form26.sentence}</p>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer">What {form26.form} asks that no clause here does</summary>
+                    <ul className="mt-1 list-disc pl-5 space-y-0.5">
+                      {arrayOrEmpty<{ item: string; asks: string }>(form26.asked_only_here).map((a) => (
+                        <li key={a.item}>Item {a.item}: {a.asks}</li>
+                      ))}
+                    </ul>
+                  </details>
+                </Callout>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="py-2 pr-3">Clause</th>
+                      {form26 && <th className="py-2 pr-3">{form26.form} item</th>}
                       <th className="py-2 pr-3">Particulars</th>
                       <th className="py-2 pr-3">Source</th>
                       <th className="py-2 pr-3">Value / CA&apos;s answer</th>
@@ -264,6 +286,7 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
                       <ClauseRow
                         key={c.code}
                         clause={c}
+                        showForm26={form26 !== null}
                         manualValue={manualDrafts[c.code] ?? ""}
                         onManualChange={(code, value) =>
                           setManualDrafts((prev) => ({ ...prev, [code]: value }))}

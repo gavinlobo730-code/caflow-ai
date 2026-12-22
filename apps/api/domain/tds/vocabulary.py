@@ -141,8 +141,10 @@ _CERTIFICATE_FORMS: dict[str, dict[str, str]] = {
 _CERTIFICATE_NOTES: dict[str, dict[str, str]] = {
     ACT_2025: {
         SALARY_CERTIFICATE:
-            "Form 130 has THREE parts (A/B/C), where Form 16 had two. Still "
-            "TRACES-generated and cannot be issued manually.",
+            "Form 130 has THREE parts (A/B/C), where Form 16 had two. It is "
+            "downloaded from the portal, never made here, and is given to the "
+            "employee by 15 June after the tax year (Rule 215(1) and (2) of the "
+            "Income-tax Rules 2026).",
         NON_SALARY_CERTIFICATE:
             "Form 131 replaces Form 16A and, like it, is issued for each "
             "quarter's statement, within fifteen days of that statement's due "

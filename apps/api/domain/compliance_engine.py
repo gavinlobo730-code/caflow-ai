@@ -572,6 +572,17 @@ def mca_due_date(agm_date: date, form_type: str) -> date:
     return agm_date + timedelta(days=MCA_AGM_OFFSET_DAYS[form_type])
 
 
+#: The third proviso to s.137(1) of the Companies Act 2013 (stored, docs/compliance/sources/companies-act/): a One Person Company
+#: files its financial statements "within one hundred eighty days from the closure of the financial year". It holds no AGM, so
+#: nothing is counted from one, and the member's resolution (s.122(3)) does not move this date either.
+OPC_FINANCIAL_STATEMENTS_DAYS = 180
+
+
+def opc_financial_statements_due_date(financial_year_end: int) -> date:
+    """AOC-4 of a One Person Company for the year ending 31 March `financial_year_end`: 27 September."""
+    return date(financial_year_end, 3, 31) + timedelta(days=OPC_FINANCIAL_STATEMENTS_DAYS)
+
+
 def advance_tax_due_dates(financial_year_end: int) -> list[dict]:
     fy_start = financial_year_end - 1
     results = []

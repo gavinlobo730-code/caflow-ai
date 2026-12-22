@@ -11,7 +11,7 @@ EVERY SENTENCE IS FROM A TEXT READ, OR SAYS IT IS NOT (docs/compliance/sources/c
       MGT-7, except a One Person Company and a small company, which file MGT-7A from FY 2020-21.
     * The dates: s.137(1), within thirty days of the date of the annual general meeting; s.92(4), within sixty days of the AGM, or of
       the date it should have been held together with a statement of the reasons for not holding it. A One Person Company's AOC-4
-      date is in a proviso to s.137(1) that the stored text does not carry (a page gap), so it is named, not given (POST-A-734).
+      is due within one hundred eighty days from the closure of the financial year (s.137(1), third proviso; POST-A-734).
     * Late: the Registration Offices and Fees Rules 2014, Table of Fees I.D(i): an additional fee of one hundred rupees a day of
       delay beyond the period in s.92(4) or s.137(1), for a period expiring after 30-06-2018. Apart from it, the PENALTIES: s.92(5)
       ten thousand rupees and one hundred a day after the first, at most two lakh for the company and fifty thousand for an officer
@@ -105,8 +105,10 @@ def annual_filing_pack(*, form: str, financial_year: str, agm_date: Optional[dat
     due = dates_in_force.mca_for_agm(agm_date, "AOC-4" if key == "AOC-4" else "MGT-7").isoformat() if agm_date else None
     notes = []
     if key == "AOC-4":
-        notes.append("A One Person Company's date to file its financial statements is set by a proviso to section 137(1) that the "
-                     "text held here does not carry, so it is not given: check it before relying on the thirty days.")
+        by_close = dates_in_force.opc_financial_statements(int(financial_year[:4]) + 1)
+        notes.append("A One Person Company holds no annual general meeting. Its financial statements, adopted by its member, are due "
+                     "within one hundred and eighty days of the close of the financial year (the third proviso to section 137(1)): by "
+                     f"{by_close.day} {by_close:%B %Y} for FY {financial_year}.")
         notes.append("Whether the financial statements must be filed in XBRL is decided by a Central Government notification of the "
                      "classes of company (rule 12(2) of the Accounts Rules), which is not read here.")
     return {

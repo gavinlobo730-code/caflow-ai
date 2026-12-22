@@ -40,9 +40,10 @@ from core.validators import validate_cin, validate_din, validate_pan
 from domain.compliance_record_service import clean_filed_date
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
-from services.compliance_engine import MCA_AGM_OFFSET_DAYS
+from services.compliance_engine import MCA_AGM_OFFSET_DAYS, OPC_FINANCIAL_STATEMENTS_DAYS
+from services.compliance_obligation_service import company_kinds_for, financial_year_of_agm, fy_end_year
 # The ROC dates in force, a recorded extension included (POST-A-624).
-from domain.compliance.dates_in_force import mca_for_agm
+from domain.compliance.dates_in_force import mca_for_agm, opc_financial_statements
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 
@@ -345,6 +346,10 @@ def create_company(
 
         log_event(firm_id, "mca_company", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
+        if record["company_category"] == "OPC":
+            # An obligation generated before the company was recorded was dated as for an AGM (POST-A-734).
+            from services import compliance_obligation_service as obligations
+            obligations.redate_opc_financial_statements(firm_id, body.client_id)
         return api_response(True, record)
     except HTTPException:
         # A CIN-format rejection carries a real, actionable message — collapsing
@@ -1067,7 +1072,7 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
     else:
         from core.supabase_client import get_supabase
         q = (get_supabase().table("mca_companies")
-             .select("id, client_id, cin, company_name, last_agm_date, is_active")
+             .select("id, client_id, cin, company_name, company_category, last_agm_date, is_active")
              .eq("firm_id", firm_id))
         # An EMPTY set means no clients, never "no filter".
         if allowed is not None:
@@ -1106,7 +1111,29 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
                 "what_it_means": f"The recorded AGM date {agm!r} is not a date.",
             })
             continue
+        opc = c.get("company_category") == "OPC"
+        counted_from = "member's resolution" if opc else "AGM"
         for form, section in (("ADT-1", "§139"), ("AOC-4", "§137"), ("MGT-7", "§92")):
+            if opc and form == "AOC-4":
+                # Counted from the close of the year, not from the member's resolution (s.137(1), third proviso; POST-A-734). The
+                # resolution still says which year: one dated January to March names none, so no date is given for it.
+                adopts = financial_year_of_agm(agm_dt)
+                if adopts is None:
+                    without.append({
+                        "client_id": c.get("client_id"), "cin": c.get("cin"), "company_name": c.get("company_name"),
+                        "what_it_means": (
+                            f"The member's resolution recorded, {agm_dt.isoformat()}, does not say which year's accounts it adopts, so "
+                            "AOC-4 is not dated: a One Person Company files it within 180 days of the close of the year."),
+                    })
+                    continue
+                deadlines.append({
+                    "client_id": c.get("client_id"), "company_name": c.get("company_name"), "cin": c.get("cin"), "form_type": form,
+                    "agm_date": agm_dt.isoformat(),
+                    "due_date": opc_financial_statements(fy_end_year(adopts)).isoformat(),
+                    "description": (f"Companies Act 2013 §137(1), third proviso — AOC-4 of a One Person Company, "
+                                    f"{OPC_FINANCIAL_STATEMENTS_DAYS} days from the close of FY {adopts}"),
+                })
+                continue
             deadlines.append({
                 "client_id": c.get("client_id"),
                 "company_name": c.get("company_name"),
@@ -1115,7 +1142,7 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
                 "agm_date": agm_dt.isoformat(),
                 "due_date": mca_for_agm(agm_dt, form).isoformat(),
                 "description": f"Companies Act 2013 {section} — {form}, "
-                               f"AGM + {MCA_AGM_OFFSET_DAYS[form]} days",
+                               f"{counted_from} + {MCA_AGM_OFFSET_DAYS[form]} days",
             })
 
     deadlines.sort(key=lambda d: (d["due_date"], d["company_name"] or "", d["form_type"]))
@@ -1137,7 +1164,7 @@ def mca_calendar(
     Generate upcoming MCA deadlines based on AGM date.
     Companies Act 2013:
       §92  — MGT-7: AGM + 60 days
-      §137 — AOC-4: AGM + 30 days
+      §137 — AOC-4: AGM + 30 days (a One Person Company: 180 days from the close of the year)
       §139 — ADT-1: AGM + 15 days
 
     Returns filing calendar with form, due date, days remaining, and status.
@@ -1183,6 +1210,18 @@ def mca_calendar(
                 "days_from_agm": 60,
             },
         ]
+        # A client whose companies are all One Person Companies: AOC-4 is counted from the close of the year its member's resolution
+        # adopts (s.137(1), third proviso; POST-A-734), and is left out where the resolution names no year.
+        has_opc, has_other = company_kinds_for(client_id, current_user["firm_id"])
+        if has_opc and not has_other:
+            adopts = financial_year_of_agm(agm_dt)
+            annual_forms = [f for f in annual_forms if f["form_type"] != "AOC-4"] + ([{
+                "form_type": "AOC-4",
+                "description": "Financial Statements of a One Person Company — Companies Act 2013 §137(1), third proviso",
+                "due_date": opc_financial_statements(fy_end_year(adopts)).isoformat(),
+                "days_from_agm": None,
+            }] if adopts else [])
+            annual_forms.sort(key=lambda f: f["due_date"])
 
         # Enrich with days_remaining and status
         calendar = []

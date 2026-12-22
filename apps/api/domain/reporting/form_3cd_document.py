@@ -229,6 +229,12 @@ def form_3cd_document(register: dict) -> ReportDocument:
     if not clauses:
         raise ExportRefused("This Form 3CD register has no clauses to print, so no working paper was made.")
 
+    # A year under the 2025 Act is reported on Form No. 26, so the paper carries each clause's item there in a column of its own.
+    form_26 = register.get("form_26") or None
+
+    def cells(code: str, heading: str, line: str, source: str, items: str) -> tuple:
+        return (code, items, heading, line, source) if form_26 else (code, heading, line, source)
+
     answer_rows: list[Row] = []
     basis_rows: list[Row] = []
     counts = {FROM_THE_BOOKS: 0, RECORDED_BY_THE_CA: 0, NOT_ANSWERED: 0}
@@ -237,15 +243,16 @@ def form_3cd_document(register: dict) -> ReportDocument:
         counts[status] += 1
         code = one_line(clause.get("code"))
         heading = one_line(clause.get("heading"))
+        items = ", ".join(clause.get("form_26_items") or []) or "Not asked"
         lines = ["Not answered here."] if status == NOT_ANSWERED else describe(clause["value"])
         for i, line in enumerate(lines):
             answer_rows.append(Row(
-                (code, heading, line, status) if i == 0 else ("", "", line, ""), BODY))
+                cells(code, heading, line, status, items) if i == 0 else cells("", "", line, "", ""), BODY))
         # A clause the books answer in part keeps the CA's own answer beside the figures (clause 35), printed under them with its
         # own source, so a reader never takes a typed answer for one the books gave.
         if status == FROM_THE_BOOKS and not is_blank(clause.get("ca_answer")):
             for i, line in enumerate(describe(clause["ca_answer"])):
-                answer_rows.append(Row(("", "", line, RECORDED_BY_THE_CA if i == 0 else ""), BODY))
+                answer_rows.append(Row(cells("", "", line, RECORDED_BY_THE_CA if i == 0 else "", ""), BODY))
         for i, chunk in enumerate(_chunks(one_line(clause.get("note")))):
             basis_rows.append(Row((code if i == 0 else "", chunk), BODY))
         if len(answer_rows) > MAX_LINES:
@@ -262,6 +269,7 @@ def form_3cd_document(register: dict) -> ReportDocument:
         heading="Statement of particulars",
         columns=(
             Column("clause", "Clause", TEXT, 0.6),
+            *((Column("form_26", "Form 26 item", TEXT, 0.9),) if form_26 else ()),
             Column("particulars", "Particulars", TEXT, 3.0),
             Column("answer", "Answer", TEXT, 4.6),
             Column("source", "Source", TEXT, 1.3),
@@ -292,6 +300,8 @@ def form_3cd_document(register: dict) -> ReportDocument:
             "report.",
             "Where a clause is answered from only part of what the form asks, its basis says which part and what is left to the CA, "
             "and a gap the module behind a figure named is printed with that figure.",
+            *((form_26["sentence"], f"{form_26['form']} also asks, and no clause here answers: " + "; ".join(
+                f"Item {a['item']}: {a['asks']}" for a in form_26["asked_only_here"]) + ".") if form_26 else ()),
         ),
         landscape=True,
         file_stem=f"form-3cd-working-paper-{fy}" if fy else "form-3cd-working-paper",

@@ -166,11 +166,13 @@ def test_itr_3_fills_last_years_balance_in_its_own_column_and_the_total_includes
     assert "AddlnDeprOnAssetLessThan180Days" not in row["not_recorded"]
 
 
-def test_itr_5_and_6_show_last_years_balance_to_key_by_hand():
+def test_itr_5_and_6_fill_last_years_balance_in_their_own_column_14():
+    """The box is named for column 13 on ITR-3; its place in the row is what says which column it is (POST-A-657)."""
     for form in ("ITR-5", "ITR-6"):
         _res, row = _schedule(form)
-        shown = {h["label"]: h["amount_paise"] for h in row["to_key_by_hand"]}
-        assert shown["Additional depreciation carried from last year on an asset put to use for less than 180 days"] == 1 * L
+        boxes = {b["box"]: b["amount_paise"] for b in row["boxes"]}
+        assert boxes["AddlnDeprOnLessThan180DayAdditions"] == 1 * L and boxes["AddlnDeprDuringYearAdditions"] == 0
+        assert row["to_key_by_hand"] == []
 
 
 # ── found by the independent review of 19-12-2026 (IST) ───────────────────────────────────────────────────────────────────────────

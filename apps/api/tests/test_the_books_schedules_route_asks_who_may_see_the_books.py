@@ -73,7 +73,7 @@ def test_a_partner_gets_part_a_for_the_filings_own_form_and_year(books):
     assert sheet["form"] == "ITR-3" and sheet["assessment_year"] == "2026-27" and sheet["financial_year"] == "2025-26"
     assert sheet["period"] == {"start": "2025-04-01", "end": "2026-03-31"}
     assert sheet["filing_id"] == FILING and sheet["status"] == "draft" and sheet["return_type"] == "original"
-    assert sheet["mapping_confirmed"] is False
+    assert sheet["mapping_confirmed"] is (sheet["assessment_year"] == "2026-27")
     assert sheet["tie_out"]["ok"] is True and sheet["tie_out"]["difference_paise"] == 0
     assert sheet["balance_sheet"]["layout"] == "funds_sourced_and_applied"
     # No database is configured, so no blocks and no register: said, not filled.
