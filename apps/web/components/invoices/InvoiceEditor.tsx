@@ -1515,7 +1515,7 @@ export function InvoiceEditor({
             </p>
           )}
           <div className="overflow-x-auto">
-            <table className="ps-stack w-full text-xs min-w-[900px]">
+            <table className="ps-stack w-full text-xs min-w-[916px]">
               <thead>
                 <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-40">Product/Service *</th>
@@ -1523,7 +1523,7 @@ export function InvoiceEditor({
                   <th className="pb-2 text-left font-semibold w-28">HSN/SAC</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
+                  <th className="pb-2 text-right font-semibold w-28">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* CGST §15(3)(a) — a discount given before or at the time of
                       supply and RECORDED IN THE INVOICE is excluded from the
@@ -1651,7 +1651,7 @@ export function InvoiceEditor({
                       <td data-label="Qty" className="py-1.5 pr-2">
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} aria-label={`Line ${idx + 1} quantity`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                          className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
                       </td>
                       <td data-label="Unit" className="py-1.5 pr-2">
                         {/* Unit (UQC) only for goods — CGST Rule 46(h) requires
@@ -1682,7 +1682,7 @@ export function InvoiceEditor({
                         <div className="flex items-center gap-1">
                           <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })}
                             onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
-                            className="w-full min-w-0 px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                            className="figure-box w-full min-w-[5.5rem] px-1 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
                           {/* A price that includes GST, worked back by the server (POST-A-490). Not offered on a locked invoice, nor
                               on a foreign-currency one: an export carries no GST to be included, and the rate there is not in rupees. */}
                           {!isLocked && !isForeign && (

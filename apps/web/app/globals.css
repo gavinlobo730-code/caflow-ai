@@ -427,3 +427,10 @@ body {
     overflow: visible !important;
   }
 }
+
+/* A FIGURE'S BOX GIVES ITS WIDTH TO THE FIGURE. A browser keeps room inside a number input for its up and down arrows even while they
+   are not drawn, and in a document line's narrow cell that room was the last digit: a rate of 10,000 read "1000". The arrows go; the
+   arrow keys still step the value. Held by scripts/drive/scenarios/rateBoxesFit.mjs. */
+input.figure-box { appearance: textfield; -moz-appearance: textfield; }
+input.figure-box::-webkit-inner-spin-button,
+input.figure-box::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

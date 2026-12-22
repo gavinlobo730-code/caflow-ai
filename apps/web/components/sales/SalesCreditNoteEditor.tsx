@@ -610,7 +610,7 @@ export function SalesCreditNoteEditor({
                       </td>
                       <td data-label="Qty" className="py-1.5 px-1">
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                          className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
                         <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
@@ -625,7 +625,7 @@ export function SalesCreditNoteEditor({
                             rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
                         ) : (
                         <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
-                          className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                          className="figure-box w-full min-w-[5.5rem] px-1 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                         )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
