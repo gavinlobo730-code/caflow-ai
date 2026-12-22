@@ -1525,7 +1525,7 @@ def _pension_age_gaps(emps: list, month: str) -> list[str]:
 
 
 def _compute_esi(gross_paise: int, fy: Optional[str] = None,
-                 covered_at_period_start: bool = False) -> dict:
+                 covered_at_period_start: bool = False, *, coverage_wages_paise: Optional[int] = None) -> dict:
     """
     ESI on the month's ESI wages: s.2(88) of the Code on Social Security for a
     month from 21-11-2025 and ESI Act s.2(22) before it (`_esi_wage_base`).
@@ -1555,6 +1555,10 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     taught the rule behaves as before rather than silently over-deducting
     someone who was never covered.
 
+    `coverage_wages_paise` is the wage the ceiling is tested on where it is not the wage charged: a one-off bonus or
+    commission that is not itself wages can lift one month's wage past the ceiling through the one-half test, and
+    `_esi_one_off_gap` says why that alone does not end cover. None tests the wage charged.
+
     BOTH SHARES ROUND UP TO THE NEXT WHOLE RUPEE — NOT TO THE PAISE
 
     ESIC's own manual for filing the monthly contribution says of the figure the
@@ -1580,7 +1584,8 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     rupee figure here.
     """
     r = payroll_rates_for(fy).esi
-    if gross_paise > r.wage_ceiling_paise and not covered_at_period_start:
+    tested = gross_paise if coverage_wages_paise is None else coverage_wages_paise
+    if tested > r.wage_ceiling_paise and not covered_at_period_start:
         return {"employee": 0, "employer": 0}
     return {"employee": _esi_share_paise(gross_paise, r.employee_rate_bps),
             "employer": _esi_share_paise(gross_paise, r.employer_rate_bps)}
@@ -1613,6 +1618,31 @@ def _esi_wage_base(wb, recurring_paise: int, fy: Optional[str], month: Optional[
     if wage_base.rule_in_force(fy, month):
         return int(wb.wages_paise)
     return int(recurring_paise)
+
+
+def _esi_one_off_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[str]) -> list[str]:
+    """The run's gap where a one-off payment, and nothing else, lifts the month's ESI wage past the ceiling (POST-A-524).
+
+    A bonus or commission left out of wages still counts toward s.2(88)'s one-half, so in the month it is paid part of it is
+    deemed wages. The Code's s.2(26) makes an employee one "drawing wages less than or equal to the wage ceiling" and the
+    Ministry's answer is Rs 21,000 "per month wages" (FAQs of 25-10-2026, question 97); neither says whether one month's
+    deemed wage ends cover, and no text held restates ESI Rule 50 for the Code. So the person is KEPT COVERED, because the
+    other mistake leaves them uninsured and the employer owing both shares with interest, and the CA is told it is a reading.
+    Nothing is said of somebody who contributed earlier in the period: they stay covered either way.
+
+    Read off the SLIP, so the draft and the release ask one question: `_compute_esi` charges nothing past the ceiling to a
+    person with no earlier contribution unless this rule kept them in, so a contribution there can have no other cause.
+    """
+    if covered_earlier or not slip.get("pf_wages_rule_applied") or not int(slip.get("esi_employee_paise") or 0):
+        return []
+    charged = int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_esi_wages_paise") or 0)
+    ceiling = payroll_rates_for(fy).esi.wage_ceiling_paise
+    if charged <= ceiling:
+        return []
+    return [f"{emp.get('name') or 'An employee'}: a one-off payment this month counts toward the one-half test and lifts the ESI wage to "
+            f"{rupee_text(charged)}, above the {rupee_whole_text(ceiling)} limit. Their pay without it is within the limit, so they are kept "
+            "in ESI and both shares are charged on the higher wage. The Code on Social Security does not say whether one such month ends "
+            "cover, so check it before releasing."]
 
 
 def _percent_of(base_paise: int, percent) -> int:
@@ -1801,7 +1831,11 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     _esi_wb = _wb if ot.esi_excluded_paise == ot.pf_excluded_paise else _pf_wage_base(
         **components, one_time_excluded_paise=ot.esi_excluded_paise)
     esi_wages = _esi_wage_base(_esi_wb, recurring, fy, pt_month) + ot.esi_wages_paise
-    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start)
+    # Cover is tested on the month's wage WITHOUT what a one-off exclusion adds to it, and charged on the wage with it: see
+    # `_esi_one_off_gap`, which names each person this decides.
+    _coverage_wb = _pf_wage_base(**components) if ot.esi_excluded_paise else _esi_wb
+    coverage_wages = _esi_wage_base(_coverage_wb, recurring, fy, pt_month) + ot.esi_wages_paise
+    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start, coverage_wages_paise=coverage_wages)
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
     esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
@@ -2983,6 +3017,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
         statutory_gaps.extend(_opening_position_gap(emp, month, fy, tds_ytd))
+        statutory_gaps.extend(_esi_one_off_gap(emp, slip, emp["id"] in esi_covered_earlier, fy))
         attendance_gaps.extend(_attendance_gap(emp, attendance is not None))
         slip["run_id"]      = run_id
         slip["employee_id"] = emp["id"]
@@ -3800,13 +3835,16 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # attendance row added afterwards did not go into the figures being
     # released. NULL predates migration 324 and is genuinely unknown, so it is
     # reported rather than assumed in either direction.
-    slips = (db.table("payroll_slips").select("employee_id, attendance_entered")
+    slips = (db.table("payroll_slips").select("employee_id, attendance_entered, esi_employee_paise, pf_wages_paise, "
+                                              "pf_wages_rule_applied, one_time_esi_wages_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
+    contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
         emp = by_id.get(str(slip.get("employee_id")))
         who = (emp or {}).get("name") or slip.get("employee_id") or "employee"
+        gaps.extend(_esi_one_off_gap(emp or {"name": who}, slip, str(slip.get("employee_id")) in contributed_earlier, current_fy(on)))
         if entered is False:
             gaps.extend(_attendance_gap(emp or {"name": who}, False))
         elif entered is None:

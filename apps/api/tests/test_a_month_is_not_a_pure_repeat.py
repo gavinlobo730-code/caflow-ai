@@ -327,6 +327,53 @@ def test_an_annual_bonus_does_not_throw_an_employee_out_of_esi(db):
         "the bonus must not push this employee over the ESI wage ceiling"
 
 
+def _one_off_gaps(d, run):
+    """What the RELEASE asks for, which is what stops a run: the draft's reply builds the same list from the same function."""
+    return [g for g in payroll_mod._release_gaps(d, FIRM, run) if "one-half test" in g]
+
+
+def test_the_draft_and_the_release_name_the_same_one_off_month(db):
+    from models.payroll import PayrollRunIn
+    for e in db.rows("payroll_employees"):
+        e["basic_paise"] = 1_500_000
+    _earning(db)
+    res = payroll_mod.create_run(PayrollRunIn(client_id="CLI", month="2026-08"), CALLER)
+    drafted = [g for g in res["data"]["statutory_gaps"] if "one-half test" in g]
+    run = [r for r in db.rows("payroll_runs") if r["month"] == "2026-08"][0]
+    assert drafted and drafted == _one_off_gaps(db, run)
+
+
+def test_the_month_a_bonus_lifts_past_the_esi_ceiling_is_charged_in_full_and_said(db):
+    """POST-A-524. The bonus is not wages, and it counts toward s.2(88)'s one-half: Rs 15,000 of wages and Rs 50,000 excluded
+    make Rs 65,000, a half of Rs 32,500 and Rs 17,500 deemed wages. The ESI wage is Rs 32,500, past the Rs 21,000 ceiling. The
+    text does not say one such month ends cover, so cover is kept, both shares are on the whole Rs 32,500, and the run says so."""
+    for e in db.rows("payroll_employees"):
+        e["basic_paise"] = 1_500_000
+    _earning(db)
+    run, slip = _run(db)
+    assert slip["pf_wages_paise"] == 3_250_000
+    assert (slip["esi_employee_paise"], slip["esi_employer_paise"]) == (24_400, 105_700)   # 243.75 and 1,056.25, each rounded up
+    said = _one_off_gaps(db, run)
+    assert len(said) == 1 and "₹32,500" in said[0] and "₹21,000" in said[0] and "check it before releasing" in said[0]
+
+
+def test_a_person_whose_ordinary_pay_is_past_the_ceiling_stays_out_whatever_the_bonus(db):
+    """The rule keeps cover, it does not create it: Rs 30,000 of basic pay is past the ceiling with no bonus at all."""
+    _earning(db)
+    run, slip = _run(db)
+    assert slip["esi_employee_paise"] == 0 and slip["esi_employer_paise"] == 0
+    assert not _one_off_gaps(db, run)
+
+
+def test_a_bonus_that_leaves_the_wage_inside_the_ceiling_says_nothing(db):
+    for e in db.rows("payroll_employees"):
+        e["basic_paise"] = 1_500_000
+    _earning(db, amount_paise=1_600_000)          # half of 31,000 is 15,500: a wage of 15,500
+    run, slip = _run(db)
+    assert slip["pf_wages_paise"] == 1_550_000 and slip["esi_employee_paise"] > 0
+    assert not _one_off_gaps(db, run)
+
+
 def test_a_monthly_incentive_does_enter_esi_wages(db):
     for e in db.rows("payroll_employees"):
         e["basic_paise"] = 1_500_000

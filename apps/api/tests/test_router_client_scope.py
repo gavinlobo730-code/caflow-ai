@@ -1369,6 +1369,10 @@ EXEMPT: dict[str, str] = {
         "(delete_dsc).",
     "/api/dsc/{dsc_id}/renew":
         "same table, the renew (extend expiry) operation.",
+    # hsn.py — whether a cess typed on a document can still apply on its date (POST-A-764).
+    "/api/hsn/cess-in-force":
+        "Takes a date, the lines' HSN codes and sale or purchase, reads no row and names no client: the answer is the notifications' "
+        "alone (domain/gst/cess_in_force).",
     # firm_hsn_library.py — firm_hsn_library has firm_id and no client_id
     # column at all (migration 179), firm-wide by design per the module's
     # own docstring.
