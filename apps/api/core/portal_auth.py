@@ -121,9 +121,11 @@ def get_current_portal_client(
 #   is no employee_id parameter to tamper with, so no endpoint built on this
 #   can be asked for somebody else's salary by changing a query string.
 #
-#   READ-ONLY. Nothing here is a write principal. An employee submitting a
-#   declaration or a reimbursement claim is a separate decision with its own
-#   consequences, and adding the surface now would invite it by accident.
+#   READ-ONLY BUT FOR THE WRITES THE OWNER DECIDED. An employee files their
+#   own declaration, asks about their own data and says whether they are
+#   emailed about a payslip. Each is named in
+#   tests/test_an_employee_can_see_their_own_withholding.py and anything else,
+#   a reimbursement claim included, is a separate decision.
 #
 #   NO CLIENT SWITCHER. A portal client may hold several memberships and must
 #   choose; migration 262's unique index makes one auth identity at most ONE
@@ -180,7 +182,7 @@ def get_current_portal_employee(jwt_user: dict = Depends(get_jwt_user)) -> dict:
     # AN EMPLOYEE OF A DELETED CLIENT IS NOT AN EMPLOYEE PORTAL USER (POST-A-504, decided 20-11-2026). Deleting a client sets
     # `clients.deleted_at` and closes it to every staff screen, and the client portal already refuses a contact of one
     # (`portal_access_service._of_live_clients`); this door did not ask, so an employee of a deleted client kept signing in and
-    # reading their payslips and leave, and could still make their one write, the tax declaration, into a payroll the practice
+    # reading their payslips and leave, and could still file the tax declaration, into a payroll the practice
     # no longer serves. The same refusal, in the same words: a different one would say that this identity is an employee of a
     # client that exists. The client is read by (id, firm) together so a row naming another firm's client is not a client. An
     # ARCHIVED client is deliberately not touched, as for the client portal: a former client's employees keeping their own

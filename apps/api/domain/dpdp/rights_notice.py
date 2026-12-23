@@ -27,8 +27,8 @@ WHO IS THE DATA FIDUCIARY FOR AN EMPLOYEE'S DATA IS NOT SETTLED BY THE TEXT
     A firm is the Data Fiduciary for its own clients' personal data (docs/compliance/06 §3). For the personal data of a client's
     employees, which the firm processes to run the client's payroll, the Act's definitions (section 2(i), who "determines the purpose
     and means") decide on the facts of each engagement, and nothing read settles it. The employee portal shows the firm's notice and
-    takes no request itself (it is read-only but for the declaration, the owner's decision of 14-09-2026); a request an employee makes
-    by the means the notice names is recorded by the firm against the employer, for the firm to answer or pass on.
+    takes a request with the client portal's own form (the owner's decision of 19-12-2026, POST-A-760). It is recorded in the firm's
+    register against the employer, for the firm to answer or to pass on, and both sides are told so.
 """
 from __future__ import annotations
 
@@ -46,15 +46,18 @@ IN_FORCE_NOTE = (
     "Rules 9 and 14 of the DPDP Rules 2025 apply from 13 May 2027 (rule 1(4)). From that day the firm must publish on its website or "
     "app how a person asks to exercise their rights and the details that identify them (rule 14(1)), the contact who answers questions "
     "about the processing of their data (rule 9), and the period in which it answers a grievance, at most ninety days (rule 14(3)). "
-    "What is saved here is shown on the client portal, which also takes a request, and on the employee portal.")
+    "What is saved here is shown on the client portal and on the employee portal, and each of them also takes a request.")
 ONLY_A_GRIEVANCE_HAS_A_PERIOD = (
     "The Rules set a period for a grievance only (rule 14(3), at most ninety days from the day it is received). A request for access, "
     "correction, erasure or a nomination has no period in the Act or the Rules, so its answer-by day is the firm's own.")
 EMPLOYEE_FIDUCIARY_OPEN = (
     "Whether the firm or the employer is the Data Fiduciary for an employee's data depends on who decides why and how it is processed "
-    "(the Act's section 2(i)), and the Act and the Rules do not settle it for payroll run by a firm. The employee portal shows your "
-    "notice and takes no request itself, so name a means an employee can use; record such a request here against the employer, to "
-    "answer or pass on to the employer.")
+    "(the Act's section 2(i)), and the Act and the Rules do not settle it for payroll run by a firm. A request an employee "
+    "sends from the employee portal is recorded here against their employer, for you to answer or to pass on to the employer.")
+#: What the employee is told beside the form, because the person reading may think they are writing to their employer.
+EMPLOYEE_REQUEST_GOES_TO = (
+    "Your request goes to the firm that runs your employer's payroll. It answers you at the email address you sign in with, or passes "
+    "the request on to your employer where the employer is the one to answer it.")
 RULE_9_IN_EVERY_RESPONSE = (
     "Rule 9 asks that every response to a rights request mention the contact who answers questions about the processing of the "
     "person's data.")
@@ -114,8 +117,13 @@ def default_respond_by(kind: Optional[str], received_on: Optional[date],
             "Set to the ninetieth day, the most rule 14(3) allows, because the firm has published no period for answering a grievance.")
 
 
-def portal_view(notice: Optional[dict], today: date) -> dict:
-    """What a portal shows a person: the firm's own words, or that the firm has published nothing yet."""
+def portal_view(notice: Optional[dict], today: date, *, goes_to: Optional[str] = None) -> dict:
+    """What a portal shows a person: the firm's own words, or that the firm has published nothing yet. `goes_to` says who receives a
+    request sent from this portal, where that is not plain from the portal itself (an employee's: `EMPLOYEE_REQUEST_GOES_TO`)."""
+    return {**_notice_view(notice, today), "goes_to": goes_to}
+
+
+def _notice_view(notice: Optional[dict], today: date) -> dict:
     in_force = today >= IN_FORCE_FROM
     if not notice:
         return {"published": False, "in_force": in_force, "in_force_from": IN_FORCE_FROM.isoformat(),

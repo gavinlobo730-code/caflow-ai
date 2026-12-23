@@ -5,10 +5,10 @@
  *
  * Shows what the firm publishes, in the firm's own words (how to make a request, the details that identify the person, who answers
  * questions about how their data is used, and the period in which a grievance is answered), or the server's sentence that the firm
- * has published nothing yet. On the client portal it also lets the person send a request, which lands in the firm's register; the
- * employee portal is read-only but for the tax declaration (the owner's decision of 14-09-2026), so there the panel shows the notice,
- * which names the firm's means, and no form. NO IDS ARE SENT for who is asking: the server takes the person, their company and the
- * address they sign in with from the session.
+ * has published nothing yet, and lets the person send a request, which lands in the firm's register. Both portals take one: a client
+ * since POST-B-261 and an employee since the owner's decision of 19-12-2026 (POST-A-760), where the server also says who receives it.
+ * NO IDS ARE SENT for who is asking: the server takes the person, their company or employer and the address they sign in with from the
+ * session.
  */
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
@@ -29,8 +29,7 @@ export const PORTAL_REQUEST_KINDS: { kind: DataPrincipalRequestKind; label: stri
 
 export function DataRightsTab({ load, send }: {
   load: () => Promise<ApiResp<PortalDataRights>>;
-  /** Absent on the employee portal, which takes no request: the notice names the firm's means instead. */
-  send?: (body: PortalDataRequestBody) => Promise<ApiResp<PortalDataRequestSent>>;
+  send: (body: PortalDataRequestBody) => Promise<ApiResp<PortalDataRequestSent>>;
 }) {
   const [view, setView] = useState<PortalDataRights | null>(null);
   // A notice that could not be read is not an unpublished one: it says so, with a way to try again.
@@ -57,7 +56,7 @@ export function DataRightsTab({ load, send }: {
   useEffect(() => { void read(); }, [read]);
 
   async function submit() {
-    if (sending || !send) return;
+    if (sending) return;
     if (!about.trim()) { setSendError("Tell your firm what you are asking for."); return; }
     setSending(true); setSendError("");
     try {
@@ -117,13 +116,9 @@ export function DataRightsTab({ load, send }: {
               <p className="text-ps-body">{view.sentence}</p>
             )}
           </div>
-          {!send ? (
-            <p className="px-5 py-4 text-sm text-ps-body">
-              To ask about your data, use the way your firm names above{view.published ? "" : ", or ask your employer"}.
-            </p>
-          ) : (
           <div className="px-5 py-4 space-y-3">
             <h3 className="text-sm font-semibold text-ps-ink">Send your firm a request</h3>
+            {view.goes_to && <p className="text-xs text-ps-body">{view.goes_to}</p>}
             <label className="block text-xs text-ps-label">What you are asking for
               <select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
                       className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5">
@@ -134,7 +129,7 @@ export function DataRightsTab({ load, send }: {
               <textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={2000} rows={3}
                         className="mt-1 block w-full text-sm border border-ps-border rounded-md px-2 py-1.5" />
             </label>
-            <p className="text-2xs text-ps-hint">Your firm answers at the email address you sign in with.</p>
+            {!view.goes_to && <p className="text-2xs text-ps-hint">Your firm answers at the email address you sign in with.</p>}
             <Button type="button" disabled={sending} onClick={() => submit()}>
               {sending ? "Sending…" : "Send the request"}
             </Button>
@@ -146,7 +141,6 @@ export function DataRightsTab({ load, send }: {
               </p>
             )}
           </div>
-          )}
         </>
       )}
     </div>

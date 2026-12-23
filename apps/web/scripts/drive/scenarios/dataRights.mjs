@@ -6,8 +6,8 @@
  *      before anything is sent; a period of thirty is sent once, with the firm's own words, and the page says it is published.
  *   2. The client portal's Your data: the firm's words are shown, and a grievance is sent once, for the company being looked at, with
  *      what the person typed; the page says when it was sent and the day the firm is to answer by.
- *   3. The employee portal's Your data: the server's sentence that nothing is published is shown, with no form (the portal is
- *      read-only but for the tax declaration) and nothing sent.
+ *   3. The employee portal's Your data: the server's sentence that nothing is published is shown, with who receives a request, and a
+ *      correction is sent once, to the employee's own address on the server, naming nobody (POST-A-760).
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -103,24 +103,36 @@ export const scenarios = [
     },
   },
   {
-    id: "data-rights-an-employee-sees-the-notice-and-no-form",
-    title: "Employee portal > Your data: the server's unpublished sentence is shown, and the portal offers no form and sends nothing",
+    id: "data-rights-an-employee-sends-a-request-about-their-own-data",
+    title: "Employee portal > Your data: the unpublished sentence and who receives a request are shown; a correction is sent once, naming nobody",
     async run(env) {
       const { page, stub } = env;
       const posts = [];
-      page.on("request", (r) => { if (r.method() !== "GET" && /data-rights/.test(r.url())) posts.push(r.url()); });
       stub.route({ method: "GET", re: /api\/portal\/employee\/access$/, reply: () => ok({ enabled: true }) });
       stub.route({ method: "GET", re: /api\/portal\/employee\/me$/, reply: () => ok({ employee: { id: "e-1", name: "Asha Rao", designation: "Accountant",
         department: null, pan: null, bank_account_no: null, bank_name: null, bank_ifsc: null } }) });
       stub.route({ method: "GET", re: /api\/portal\/employee\/payslips$/, reply: () => ok({ payslips: [], runs: [] }) });
       stub.route({ method: "GET", re: /api\/portal\/employee\/data-rights$/, reply: () => ok({ published: false, in_force: false, in_force_from: "2027-05-13",
-        sentence: "Your firm has not yet published how to ask about your data." }) });
+        sentence: "Your firm has not yet published how to ask about your data. You can still send a request below, and it reaches the firm's register.",
+        goes_to: "Your request goes to the firm that runs your employer's payroll. It answers you at the email address you sign in with." }) });
+      stub.route({ method: "POST", re: /api\/portal\/employee\/data-rights\/requests$/, reply: (_req, raw) => {
+        posts.push(JSON.parse(raw));
+        return ok({ id: "q-2", kind: "correction", received_on: "2027-06-01", respond_by: null, status: "open" });
+      } });
       await page.goto(`${env.base}/portal/employee/`, { waitUntil: "networkidle" });
       await openPart(page, "Your data");
       await page.getByText("Your firm has not yet published how to ask about your data.").waitFor();
-      await page.getByText("To ask about your data, use the way your firm names above, or ask your employer.").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Send the request" }).count(), 0, "the employee portal offered a form");
-      assert.equal(posts.length, 0, "the employee portal sent something");
+      await page.getByText("Your request goes to the firm that runs your employer's payroll.").waitFor();
+      const send = page.getByRole("button", { name: "Send the request" });
+      await send.click();
+      await page.getByText("Tell your firm what you are asking for.").waitFor();
+      assert.equal(posts.length, 0, "an empty request was sent");
+      await page.getByLabel("What you are asking for").selectOption("correction");
+      await page.getByLabel("Tell your firm what it is about").fill("My date of joining is wrong.");
+      await send.click();
+      await until(async () => /Your request was sent on 01 Jun 2027\./.test((await page.locator("body").innerText()).replace(/\s+/g, " ")),
+        "the confirmation that the request was sent");
+      assert.deepEqual(posts, [{ kind: "correction", about: "My date of joining is wrong." }], "the request named somebody, or was sent twice");
     },
   },
 ];

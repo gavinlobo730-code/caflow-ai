@@ -300,6 +300,28 @@ export interface EmployeePortalRecord {
   bank_ifsc: string | null;
 }
 
+/** Whether the signed-in employee is emailed when a payslip is ready, as they chose or by default (POST-B-158). */
+export interface EmployeePayslipEmail {
+  enabled: boolean;
+  /** False until they choose: `enabled` is then what happens by default. */
+  chosen: boolean;
+  address: string | null;
+  /** Whether any such email is being sent at all. */
+  mail_on: boolean;
+}
+
+/** `GET /api/payroll/runs/{id}/payslip-emails`: how one release's emails stand (POST-B-158). No address and no figure is in it. */
+export interface PayslipEmails {
+  mail_on: boolean;
+  released_on: string | null;
+  can_send: boolean;
+  /** The server's sentence for why Send does nothing now, or null. */
+  why_not: string | null;
+  to_send: number;
+  rows: { slip_id: string; employee_id: string; name: string | null; employee_code: string | null; state: string; said: string }[];
+  note: string;
+}
+
 /** `GET /api/portal/employee/payslips`: the employee's own payslips in released runs, newest first. */
 export interface EmployeePortalPayslips {
   payslips: {
@@ -7523,6 +7545,9 @@ export const api = {
       request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
     finalizeRun: (runId: string) =>
       request(`/api/payroll/runs/${runId}/finalize`, { method: "POST" }),
+    /** Who has been emailed that their payslip is ready, and the send to whoever was missed (POST-B-158). */
+    payslipEmails: (runId: string) => request<ApiResp<PayslipEmails>>(`/api/payroll/runs/${runId}/payslip-emails`),
+    sendPayslipEmails: (runId: string) => request<ApiResp<PayslipEmails>>(`/api/payroll/runs/${runId}/payslip-emails`, { method: "POST" }),
     disburseRun: (runId: string, body: { bank_account_id: string; payment_date?: string; payment_reference?: string }) =>
       request(`/api/payroll/runs/${runId}/disburse`, { method: "POST", body: JSON.stringify(body) }),
     /** Reverse a finalized or paid run. PARTNER ONLY.
@@ -8312,14 +8337,19 @@ export const api = {
     // these requests: the server resolves the employee from the session, so there is no parameter to tamper with.
     /** Is this identity an activated employee? Never an error for someone who is not one: `{enabled: false}`. */
     employeeAccess: () => request<ApiResp<{ enabled: boolean }>>("/api/portal/employee/access"),
-    employeeMe: () => request<ApiResp<{ employee: EmployeePortalRecord }>>("/api/portal/employee/me"),
+    employeeMe: () => request<ApiResp<{ employee: EmployeePortalRecord; payslip_email?: EmployeePayslipEmail }>>("/api/portal/employee/me"),
+    /** Switch the "your payslip is ready" email on or off for the caller themselves (POST-B-158). */
+    choosePayslipEmail: (enabled: boolean) =>
+      request<ApiResp<EmployeePayslipEmail>>("/api/portal/employee/payslip-email", { method: "PUT", body: JSON.stringify({ enabled }) }),
     employeePayslips: () => request<ApiResp<EmployeePortalPayslips>>("/api/portal/employee/payslips"),
     employeeLeaveBalances: () => request<ApiResp<EmployeePortalLeaveBalances>>("/api/portal/employee/leave-balances"),
     /** The salary TDS certificates the employer has shown to this employee (POST-B-147). Who is asking comes from the session. */
     employeeTaxCertificates: () =>
       request<ApiResp<{ rows: EmployeeTaxCertificate[] }>>("/api/portal/employee/tax-certificates"),
-    /** The firm's notice about a person's data rights (POST-B-261), read-only: the employee portal takes no request. */
+    /** The firm's notice about a person's data rights (POST-B-261), and a request about the caller's own data (POST-A-760). */
     employeeDataRights: () => request<ApiResp<PortalDataRights>>("/api/portal/employee/data-rights"),
+    sendEmployeeDataRequest: (body: PortalDataRequestBody) =>
+      request<ApiResp<PortalDataRequestSent>>("/api/portal/employee/data-rights/requests", { method: "POST", body: JSON.stringify(body) }),
     employeeTaxCertificatePdf: (certificateId: string, fallbackFilename = "tds-certificate.pdf") =>
       downloadFile(`/api/portal/employee/tax-certificates/${encodeURIComponent(certificateId)}/pdf`, fallbackFilename),
     employeeTaxDeclaration: (financialYear: string) =>
@@ -10495,6 +10525,8 @@ export interface PortalDataRights {
   questions_contact?: string | null;
   grievance_days?: number | null;
   sentence: string;
+  /** Who receives a request sent from this portal, where the portal itself does not make it plain (the employee's). */
+  goes_to?: string | null;
 }
 export interface PortalDataRequestBody {
   kind: DataPrincipalRequestKind;

@@ -203,6 +203,7 @@ class _Query:
     def gte(self, col, val): return self._filter(col, val, "gte")
     def in_(self, col, val): return self._filter(col, val, "in")
     def is_(self, col, val): return self._filter(col, val, "is")
+    def ilike(self, col, val): return self._filter(col, val, "ilike")
 
     def order(self, col: str, **kw):
         self._check_column(col)
@@ -290,6 +291,12 @@ class _Query:
                 rows = [r for r in rows if str(r.get(col) or "") >= str(val)]
             elif op == "in":
                 rows = [r for r in rows if r.get(col) in val]
+            elif op == "ilike":
+                # `%` is any run of characters and `_` any one, unless a backslash says the character itself is meant.
+                pattern = re.compile("".join(
+                    re.escape(m.group(1)) if m.group(1) else {"%": ".*", "_": "."}.get(m.group(0), re.escape(m.group(0)))
+                    for m in re.finditer(r"\\(.)|.", str(val), re.S)), re.I | re.S)
+                rows = [r for r in rows if r.get(col) is not None and pattern.fullmatch(str(r[col]))]
             elif op == "is":
                 # supabase-py spells IS NULL as .is_(col, "null"); None is
                 # accepted too so a caller using either reads the same.

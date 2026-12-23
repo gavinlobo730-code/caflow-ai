@@ -6,10 +6,8 @@ Foundation only: identity (/me) and the dashboard SHELL (/dashboard) that declar
 which sections exist. It exposes NO invoice / statement / compliance / reminder data
 yet — those land in Phase 4.5.2+. Strict client isolation; no staff privilege.
 """
-from typing import Literal
-
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from core.ist_clock import ist_today
 from domain.dpdp import rights_notice
@@ -17,6 +15,7 @@ from services import data_rights_service
 
 from middleware.public_rate_limit import public_limit
 from models.common import api_response
+from models.data_rights import PortalDataRequestIn
 from core.auth import get_jwt_user
 from core.portal_auth import get_current_portal_client
 from services import portal_access_service, employee_portal_service
@@ -195,13 +194,6 @@ def _is_a_staff_sign_in(auth_user_id) -> bool:
 
 
 # ── a person's rights over their data (DPDP Rules 2025, rules 9 and 14; POST-B-261) ────────────────────────────────────
-
-PortalRequestKind = Literal["access", "correction", "erasure", "grievance", "consent_withdrawn", "nomination"]
-
-
-class PortalDataRequestIn(BaseModel):
-    kind: PortalRequestKind
-    about: str = Field(..., min_length=1, max_length=2000)
 
 
 @router.get("/data-rights")

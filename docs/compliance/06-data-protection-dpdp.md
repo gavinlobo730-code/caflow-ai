@@ -156,8 +156,8 @@ which settles the "90 days" this record could not corroborate); and allow nomina
 
 > **BUILT 18-12-2026 (POST-B-261, migration 849).** A firm publishes, in its own words, the means, the identifying
 > particulars, the rule 9 contact and its grievance period (one to ninety days) on Settings > Data protection; the client
-> and employee portals show it under Your data, and the client portal sends a request into the firm's register, with the door
-> it came through (the employee portal stays read-only but for the declaration, an owner decision of 14-09-2026). A
+> and employee portals show it under Your data, and both send a request into the firm's register, with the door it came
+> through (the employee portal since 23-12-2026, POST-A-760, the owner's decision of 19-12-2026). A
 > grievance received from 13-05-2027 may not be answered later than the ninetieth day after receipt (the Act's s.13(2)), and
 > one recorded with no day takes the firm's period. Access, correction, erasure and nomination carry no period in the Act or
 > the Rules read, so their day stays the firm's. Whether the firm or the employer is the Data Fiduciary for a client's
@@ -279,6 +279,16 @@ and `DELETE` are both blocked by database trigger. Retention is unbounded.
 So this is not work. What it needs is to be *known*, because the failure mode is
 somebody adding a tidy-up later and silently dropping below the floor. Noted in
 `services/audit_service.py` where a person writing that purge would look.
+
+> **BUILT 23-12-2026 (POST-A-769, migration 862).** Rule 8(3) also has the logs **erased** once the year is over, unless another
+> law keeps them. The daily sweep counts each firm's rows past their year and erases them, by the Indian day, and does nothing before
+> **13-05-2027**, when rule 8 comes into force. Deleted: who opened a person's record (`personal_data_access_log`, which still refuses
+> every other change), sign-ins and devices, portal visits, and which address a notice was sent to. An AI call keeps its count and
+> loses the member's id. **`audit_log` is kept whole**: it is the edit log rule 3(1) of the Companies (Accounts) Rules 2014 has the
+> books carry, held with them for eight financial years (Companies Act s.128(5)), in one append-only table with every other change.
+> Whether a change that is not to the books may stay that long is not settled by a text read here, and the table cannot be split
+> without rewriting rows it promises never to rewrite. The hosting services' own request logs are kept for each service's own period
+> and are not reached from the product.
 
 ### ⚠️ The erasure question is not open — it is answered, and it is worse
 
@@ -466,7 +476,8 @@ when the last duty lapses.
 | **income_tax_records** | an individual assessee's whole return | IT r. 46(9) (r. 6F(5) before 2026-27) | client |
 | **bank_data** | the client's account number and IFSC, and — in every narration — the name, UPI handle or reference of the **counterparty**, who is usually a stranger to the engagement | Companies Act s. 128(5); IT r. 46(9) (r. 6F(5) before 2026-27); CGST s. 36 | client |
 | **client_onboarding** | PAN, GSTIN, identity documents, engagement record | PMLA s. 12 — 5 years | **firm** |
-| **access_logs** | who read or changed what, and when | DPDP r. 6 — ≥ 1 year, a **floor** not a ceiling | **platform** |
+| **access_logs** | who opened which person's record, who signed in and from where, which address was mailed | DPDP r. 6(1)(e) and r. 8(3) — one year, then **erased** from 13-05-2027 | **platform** |
+| **edit_log** | who changed what, with the row before and after | Companies (Accounts) Rules 2014 r. 3(1), kept with the books — Companies Act s. 128(5), 8 FYs | client |
 | **support_correspondence** | whatever a person wrote to the firm | none identified | — |
 | **product_telemetry** | which screens an account opened | none identified | — |
 

@@ -101,6 +101,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_slips", "pf_wages_employer_pf_counted"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
     ("payroll_slips", "pf_wages_other_reading_paise"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
     ("epfo_ecr_filings", "declared_kind"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
+    ("payroll_employees", "payslip_email_enabled"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
+    ("payroll_employees", "payslip_email_chosen_at"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
 }
 
 

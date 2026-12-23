@@ -1362,7 +1362,7 @@ PostgREST. That is why:
   EMPTY, so a new `.from("payroll_...")`, `bank_...`, document table or `.storage` fails and must be moved behind the API. What it does not do:
   the signed-in role held the grants, so a hand-made PostgREST call reached what the policies allowed: POST-A-339 revoked them for the payroll
   tables (migration 549), the bank tables, both bank reports and the foreign bank balances (550) and the document tables, with the object policies on
-  Storage dropped (551), API readers first. A signed-in session now holds no privilege on any of them. The employee API has exactly one write, the employee's own declaration. Read the record before touching any of it.
+  Storage dropped (551), API readers first. A signed-in session now holds no privilege on any of them. The employee API has three writes, each the owner's: the declaration, a data request, the payslip-email choice. Read the record before touching any of it.
 - **Renaming or dropping a column can break the frontend while backend CI stays green.**
   `tests/test_frontend_columns_exist_pg.py` parses those select lists and checks them
   against the real schema. Run it when you touch a migration.

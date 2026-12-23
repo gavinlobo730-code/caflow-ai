@@ -27,7 +27,7 @@ const LIMIT = 2000;
  *  GST workspace, 2,500, left it on 13-12-2026, its 2B reconciliation, filing history and GSTR-9 tabs loaded when opened.) */
 const OVER: Record<string, number> = {
   "app/clients/[id]/tax/computation/page.tsx": 2730,
-  "components/payroll/PayrollWorkspace.tsx": 2694,
+  "components/payroll/PayrollWorkspace.tsx": 2693,
   "components/fixed-assets/FixedAssetsWorkspace.tsx": 2615,
 };
 

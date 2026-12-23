@@ -76,6 +76,7 @@ KNOWN_JOBS = [
     "bank_trusted_rules",
     "health_scores",
     "scheduled_reports",
+    "access_log_erasure",
     "memory_pipeline",
 ]
 
@@ -509,19 +510,8 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     moves a figure that was already written. Two financial years,
         #     bounded by `client_metrics_service.YEARS_SWEPT`. Writes nothing
         #     a CA sees directly and posts nothing.
-        if _begin("client_period_metrics", fid, force):
-            t0 = _now_iso()
-            try:
-                from services.client_metrics_service import refresh_firm
-                outcome = refresh_firm(_get_db(), fid)
-                firm_result["client_period_metrics"] = outcome
-                _log_run("client_period_metrics", fid, "success", outcome, started_at=t0)
-            except Exception as e:
-                logger.error(f"Client period metrics failed for firm {fid}: {e}", exc_info=True)
-                firm_result["client_period_metrics"] = {"error": str(e)}
-                _log_run("client_period_metrics", fid, "failed", {"error": str(e)}, started_at=t0)
-        else:
-            firm_result["client_period_metrics"] = {"skipped": _skip_reason("client_period_metrics", fid)}
+        _claimed_step(_begin("client_period_metrics", fid, force), "client_period_metrics", fid, firm_result,
+                      _sweep_client_period_metrics)
 
         # 10b. Bank trusted-rule sweep (migration 322, 09-bank-entries.md) —
         #     pass every ready draft a TRUSTED rule wrote and nobody clicked
@@ -545,6 +535,9 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     settle the books and before the memory pipeline, which does not read these.
         _claimed_step(_begin("scheduled_reports", fid, force), "scheduled_reports", fid, firm_result,
                       _sweep_scheduled_reports)
+
+        # 10e. Access and traffic logs past their year (POST-A-769; rule 8(3), DPDP Rules 2025) — counted, then erased from 13-05-2027.
+        _claimed_step(_begin("access_log_erasure", fid, force), "access_log_erasure", fid, firm_result, _sweep_access_log_erasure)
 
         # 10. Memory pipeline (Phase 13, task #158) — refresh every client's
         #     profile, detect pattern anomalies, raise memory triggers. This used
@@ -570,6 +563,20 @@ def _claimed_step(claimed: bool, job_name: str, fid: str, firm_result: dict, swe
         sweep(fid, firm_result)
     else:
         firm_result[job_name] = {"skipped": _skip_reason(job_name, fid)}
+
+
+def _sweep_client_period_metrics(fid: str, firm_result: dict) -> None:
+    """Step 9b of the sweep, run once `_begin` has claimed it: log the run and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from services.client_metrics_service import refresh_firm
+        outcome = refresh_firm(_get_db(), fid)
+        firm_result["client_period_metrics"] = outcome
+        _log_run("client_period_metrics", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Client period metrics failed for firm {fid}: {e}", exc_info=True)
+        firm_result["client_period_metrics"] = {"error": str(e)}
+        _log_run("client_period_metrics", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def _sweep_bank_trusted_rules(fid: str, firm_result: dict) -> None:
@@ -672,6 +679,20 @@ def _sweep_scheduled_reports(fid: str, firm_result: dict) -> None:
         logger.error(f"Scheduled reports job failed for firm {fid}: {e}", exc_info=True)
         firm_result["scheduled_reports"] = {"error": str(e)}
         _log_run("scheduled_reports", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_access_log_erasure(fid: str, firm_result: dict) -> None:
+    """Step 10e of the sweep, run once `_begin` has claimed it: log the run, with what was due and what went, and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from services.access_log_erasure_service import erase_for_firm
+        outcome = erase_for_firm(fid)
+        firm_result["access_log_erasure"] = outcome
+        _log_run("access_log_erasure", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Access log erasure failed for firm {fid}: {e}", exc_info=True)
+        firm_result["access_log_erasure"] = {"error": str(e)}
+        _log_run("access_log_erasure", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def start_scheduler() -> None:

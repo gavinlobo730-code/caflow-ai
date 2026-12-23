@@ -1003,7 +1003,8 @@ def test_a_clients_customer_cannot_be_queued_mail(box):
         outbox.enqueue(firm_id=FIRM, to="a@x.test", subject="s", html="h", origin="invoice",
                        event_type="task_assigned", recipient_kind="staff", store=store)
     assert store.rows == {}
-    assert outbox.RECIPIENT_KINDS == ("staff", "client_contact")
+    # A client's EMPLOYEE is told a payslip is ready (POST-B-158); a client's customer is still never queued.
+    assert outbox.RECIPIENT_KINDS == ("staff", "client_contact", "employee")
 
 
 def test_enqueue_is_called_from_one_place_and_the_sink_is_set_from_one_place():

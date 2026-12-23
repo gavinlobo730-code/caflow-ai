@@ -388,11 +388,10 @@ _RULES: tuple[Rule, ...] = (
         note=("Rule 6(1)(e) keeps the logs one year \"unless compliance with any "
               "law for the time being in force requires otherwise\", and rule "
               "8(3) makes one year the minimum and then has them ERASED unless "
-              "another law requires them kept. audit_log is append-only by "
-              "trigger, so the year is met by construction; the erasure after it "
-              "is not built, and which other law keeps each row (the Companies "
-              "(Accounts) Rules 2014 edit log, the books of account) has to be "
-              "read before it is. In force 13-05-2027."),
+              "another law requires them kept. The daily sweep erases them past "
+              "the year (domain/dpdp/log_erasure, migration 862), and nothing "
+              "goes before 13-05-2027, when rule 8 comes into force. The edit "
+              "log is another category, kept with the books."),
     ),
 )
 
@@ -478,13 +477,24 @@ _CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="access_logs",
-        label="access and audit logs",
-        holds=("who read or changed what, and when — the actor's identity by "
-               "construction; for a sign-in, also the address and the browser it "
-               "came from (login_events, and login_sessions, which keeps a "
-               "session's row after it ends)"),
-        tables=("audit_log", "login_events", "login_sessions", "activity_logs"),
+        label="access and traffic logs",
+        holds=("who opened which person's record, who signed in and from which "
+               "address and browser, which address a notice was sent to and who "
+               "used the AI, and when — the actor's identity by construction"),
+        tables=("personal_data_access_log", "login_events", "login_sessions",
+                "client_portal_sessions", "practice_email_log", "ai_usage_events"),
         rules=("dpdp_access_logs",),
+    ),
+    Category(
+        key="edit_log",
+        label="the edit log of every change",
+        holds=("who changed what, and when, with the row as it was before and "
+               "after — so it repeats whatever personal data the row held. Rule "
+               "3(1) of the Companies (Accounts) Rules 2014 has accounting "
+               "software keep an edit log of each change made in the books, and "
+               "one append-only table holds that log with every other change"),
+        tables=("audit_log",),
+        rules=("companies_act_books", "dpdp_access_logs"),
     ),
     Category(
         key="support_correspondence",

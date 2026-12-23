@@ -37,6 +37,7 @@ import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
 import { MetricCardSkeleton, StatementSkeleton, TransactionListSkeleton, TableSkeleton, CardGridSkeleton, Skeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import StatutoryHandoff from "@/components/payroll/StatutoryHandoff";
 import { EpfoFilingOrder } from "@/components/payroll/EpfoFilingOrder";
+import { PayslipEmailsButton } from "@/components/payroll/PayslipEmails";
 import { WageDefinitionCard } from "@/components/payroll/WageDefinitionCard";
 import { BonusRegisterTab } from "@/components/payroll/BonusRegister";
 import { OpeningPositionsTab } from "@/components/payroll/OpeningPositions";
@@ -556,7 +557,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
 
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+      <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
         <table className="w-full text-sm ps-cards">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
@@ -1442,8 +1443,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
             </thead>
             <tbody className="divide-y divide-ps-border">
               {runs.map((r) => {
-                const paid = r.status === "paid";
-                const finalized = r.status === "finalized";
+                const paid = r.status === "paid", finalized = r.status === "finalized";
                 return (
                   <tr key={r.id}>
                     <td className="px-3 py-2 font-medium text-ps-ink">{formatMonthYear(r.month)}</td>
@@ -1455,10 +1455,9 @@ function ReleaseTab({ clientId }: { clientId: string }) {
                         {paid ? "Paid" : finalized ? "Finalised" : "Draft"}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right font-mono">
-                      {r.total_net_paise != null ? fmt(r.total_net_paise) : "—"}
-                    </td>
-                    <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                    <td className="px-3 py-2 text-right font-mono">{r.total_net_paise != null ? fmt(r.total_net_paise) : "—"}</td>
+                    <td className="px-3 py-2"><div className="flex flex-wrap justify-end gap-2">
+                      {(finalized || paid) && <PayslipEmailsButton runId={r.id} month={r.month} />}
                       {/* Write loans down, Record payment and Reverse ask `payroll` `finalize` (Partner only), as Finalise does (POST-A-455). */}
                       {(finalized || paid) && r.loan_writedown_owed_at && mayFinalize && (
                         <Button variant="plain" size="none" onClick={() => writeDownLoans(r)} disabled={busy === r.id}
@@ -1485,7 +1484,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
                           {mayFinalize ? "Finalise it under Register" : "Someone who may finalise payroll runs finalises it under Register"}
                         </span>
                       )}
-                    </td>
+                    </div></td>
                   </tr>
                 );
               })}
