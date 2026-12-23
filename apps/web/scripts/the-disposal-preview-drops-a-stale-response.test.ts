@@ -81,11 +81,11 @@ test("setPreview is only called when the response's request is still the latest 
 });
 
 test("the success path's setPreview sits after its own guard, not before it", () => {
-  const successIdx = disposalTab.search(/setPreview\(j\.success/);
+  const successIdx = disposalTab.search(/setPreview\(answer\)/);
   assert.ok(successIdx >= 0, "could not find the success-path setPreview call");
   const guardIdx = disposalTab.lastIndexOf(
     "if (latestPreviewRequest.current !== requestId) return;", successIdx);
   assert.ok(guardIdx >= 0 && guardIdx < successIdx,
-    "the stale-response guard must run BEFORE setPreview(j.data...), or it " +
+    "the stale-response guard must run BEFORE setPreview(answer), or it " +
     "guards nothing");
 });

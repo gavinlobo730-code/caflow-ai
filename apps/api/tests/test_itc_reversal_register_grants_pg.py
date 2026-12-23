@@ -265,6 +265,10 @@ NOT_FOR_THE_API = {
     # Migration 853 (POST-A-612): a client's business turnover for a year, the s.194Q buyer test. Read and written by
     # `services/buyer_turnover_service` with the service-role client only; 853 grants `authenticated` and `anon` nothing.
     "client_business_turnover",
+    # Migration 866 (POST-A-597): the days of a month an asset worked extra shifts. Read by `services/fixed_asset_shift_days` and the books
+    # export with the service-role client only, after the route has asked whether the caller may see the client, and written by one
+    # function only it may call; 866 grants `authenticated` and `anon` nothing.
+    "fixed_asset_shift_days",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

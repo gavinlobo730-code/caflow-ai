@@ -31,6 +31,7 @@ CLIENT, OTHER_CLIENT = "client-a", "client-b"
 
 _NEW_FILES = {
     "fixed_assets.csv": "fixed_assets", "fixed_asset_movements.csv": "fixed_asset_movements",
+    "fixed_asset_shift_days.csv": "fixed_asset_shift_days",
     "fixed_asset_verifications.csv": "fixed_asset_verifications", "fixed_asset_verification_findings.csv": "fixed_asset_verification_findings",
     "capital_work_in_progress.csv": "capital_work_in_progress", "cwip_additions.csv": "cwip_additions",
     "service_catalogue.csv": "service_catalogue", "godowns.csv": "godowns", "inventory_batches.csv": "inventory_batches",

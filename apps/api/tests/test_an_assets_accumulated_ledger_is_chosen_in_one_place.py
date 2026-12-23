@@ -210,7 +210,7 @@ def test_the_disposal_route_answers_422_undoes_its_claim_and_leaves_the_asset_li
     from models.accounting import DisposalIn
     entries_before = len(db.rows("journal_entries"))
     with pytest.raises(HTTPException) as exc:
-        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_type="Sale"), CALLER)
+        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
     assert exc.value.status_code == 422 and "cannot be used" in exc.value.detail
     assert len(db.rows("journal_entries")) == entries_before
     assert row["is_disposed"] is False, "the claim must be undone so a retry can start over"

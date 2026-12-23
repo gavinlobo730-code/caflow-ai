@@ -87,6 +87,7 @@ firm_lock_pins
 firm_profiles
 firm_pt_slabs
 fixed_asset_movements
+fixed_asset_shift_days
 fixed_asset_verification_findings
 fixed_asset_verifications
 form_26as_reconciliations

@@ -259,7 +259,7 @@ def db(monkeypatch):
     d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": GSTIN,
                        "financial_year_start": "2025-04-01"})
     d.coa = seed_standard_coa(d, FIRM, CLIENT)
-    for name in ("Plant & Machinery", "Accumulated Depreciation",
+    for name in ("Plant & Machinery", "Accumulated Depreciation", "Depreciation Expense",
                  "Profit on Asset Disposal", "Loss on Asset Disposal"):
         d.seed("chart_of_accounts", {
             "firm_id": FIRM, "client_id": CLIENT, "system_account_key": None,
@@ -286,10 +286,15 @@ def _asset(db, **kw):
     return db.seed("fixed_assets", row)
 
 
+#: What `_asset` bears for 1 to 20 June 2025: 18.10% of Rs 8,00,000, a twelfth of it, 20 days of 30.
+TWENTY_DAYS_OF_JUNE = 8_00_000_00 * 1810 // 10000 * 3 // 12 - 8_00_000_00 * 1810 // 10000 * 2 // 12
+TWENTY_DAYS_OF_JUNE = TWENTY_DAYS_OF_JUNE * 20 // 30
+
+
 def _dispose(db, asset, **kw):
     payload = {"disposal_type": "Sale", "sale_proceeds_paise": 5_90_000_00,
                "disposal_date": "2025-06-20", "is_supply": True,
-               "gst_rate_bps": 1800}
+               "gst_rate_bps": 1800, "disposal_day_counted": True}
     payload.update(kw)
     return fa.dispose_asset(asset["id"], DisposalIn(**payload), CALLER)["data"]
 
@@ -317,13 +322,14 @@ def test_the_disposal_journal_carries_the_output_tax(db):
 
 
 def test_the_gain_is_measured_net_of_the_tax(db):
-    """The buyer's tax is not the seller's proceeds. WDV is Rs 8,00,000 and the
-    consideration net of Rs 90,000 of tax is Rs 5,00,000, so the loss is
-    Rs 3,00,000 — not the Rs 2,10,000 the gross figure would show."""
+    """The buyer's tax is not the seller's proceeds. The asset stands at Rs 8,00,000 less Rs 8,044.44 for the 20 days of June (18.10% of
+    Rs 8,00,000, a twelfth of it, 20/30), and the consideration net of Rs 90,000 of tax is Rs 5,00,000: a loss of Rs 2,91,955.56, not the
+    Rs 90,000 less that the gross figure would show."""
     out = _dispose(db, _asset(db))
-    assert out["gain_loss_paise"] == -3_00_000_00
+    assert out["depreciation_to_the_sale"]["depreciation_paise"] == TWENTY_DAYS_OF_JUNE == 8_044_44
+    assert out["gain_loss_paise"] == -3_00_000_00 + TWENTY_DAYS_OF_JUNE
     loss = _named(db, out["journal_entry_id"], "Loss on Asset Disposal")
-    assert [int(l["debit_paise"]) for l in loss] == [3_00_000_00]
+    assert [int(l["debit_paise"]) for l in loss] == [3_00_000_00 - TWENTY_DAYS_OF_JUNE]
 
 
 def test_a_disposal_with_no_rate_posts_exactly_what_it_used_to(db):
@@ -331,7 +337,7 @@ def test_a_disposal_with_no_rate_posts_exactly_what_it_used_to(db):
     and the gain is the gross figure it always was."""
     out = _dispose(db, _asset(db), gst_rate_bps=None, is_supply=None)
     assert _named(db, out["journal_entry_id"], "GST Output") == []
-    assert out["gain_loss_paise"] == 5_90_000_00 - 8_00_000_00
+    assert out["gain_loss_paise"] == 5_90_000_00 - (8_00_000_00 - TWENTY_DAYS_OF_JUNE)
 
 
 def test_an_interstate_disposal_credits_igst(db):
@@ -414,9 +420,10 @@ def test_the_preview_answers_the_same_figures_as_the_disposal(db):
     asset = _asset(db)
     pre = fa.preview_disposal(
         asset["id"], proceeds_paise=5_90_000_00, disposal_date="2025-06-20",
-        gst_rate_bps=1800, is_interstate=False, is_supply=True,
+        gst_rate_bps=1800, is_interstate=False, is_supply=True, disposal_day_counted=True,
         current_user=CALLER)["data"]
     out = _dispose(db, asset)
+    assert pre["wdv_at_disposal"] == out["wdv_at_disposal"]
     assert pre["gain_loss_paise"] == out["gain_loss_paise"]
     assert pre["tax_charged_paise"] == out["section_18_6"]["tax_charged_paise"]
     assert pre["section_18_6"]["readings"] == out["section_18_6"]["readings"]

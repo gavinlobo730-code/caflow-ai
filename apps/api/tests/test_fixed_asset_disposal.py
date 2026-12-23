@@ -60,6 +60,10 @@ class _Q:
     # soft-deleted asset. Modelled faithfully rather than as a no-op: a fake
     # that ignored the filter would pass while a deleted asset still counted in
     # the register.
+    def in_(self, k, vs):
+        self.f.append((k, set(vs)))
+        return self
+
     def is_(self, col, _null="null"):
         self.f.append((col, None))
         return self
@@ -75,7 +79,7 @@ class _Q:
         rows = self.s.setdefault(self.t, [])
         out = []
         for r in rows:
-            if all(r.get(k) == v for k, v in self.f):
+            if all((r.get(k) in v) if isinstance(v, set) else (r.get(k) == v) for k, v in self.f):
                 out.append(r)
         return out
 
@@ -102,7 +106,7 @@ def _seed_asset(db, **overrides):
     asset = {
         "id": "asset-1", "firm_id": FIRM, "client_id": CLIENT,
         "asset_name": "Test Laptop", "asset_code": "FA-001",
-        "asset_category": "Computer", "is_disposed": False,
+        "asset_category": "Computer & IT Equipment", "is_disposed": False,
         "purchase_cost_paise": 100_000_00, "accumulated_depreciation_paise": 40_000_00,
         "disposal_date": None, "disposal_value_paise": None, "notes": "original note",
     }
@@ -282,33 +286,20 @@ def test_disposing_with_months_unposted_is_refused_and_names_them(monkeypatch):
 
 
 def test_the_disposal_month_itself_is_not_required(monkeypatch):
-    """Depreciation to a disposal DATE is a part month, and the engine posts
-    whole months only. Requiring the disposal month would make every mid-month
-    sale unpostable."""
+    """The days of the month up to the sale are charged by the disposal itself (Schedule II Part C Note 2, POST-A-113), so that month is not one
+    to post first: requiring it would make every mid-month sale unpostable. What the days cost, and the choice about the day of the sale, are in
+    tests/test_a_sale_is_charged_to_its_day.py."""
     db = FakeDB()
     _held_asset(db, depreciation_posted_through="2026-10-31")
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_asset_disposal", lambda *a, **k: "je-2")
+    monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation_to_a_sale", lambda *a, **k: "je-dep")
 
-    result = fa_router.dispose_asset("asset-1", _disposal(disposal_date="2026-11-20"),
+    result = fa_router.dispose_asset("asset-1", _disposal(disposal_date="2026-11-20", disposal_day_counted=True),
                                      {"firm_id": FIRM, "id": "u1"})
 
     assert result["success"] is True
-    assert result["data"]["part_month_depreciation_not_charged"] is True, (
-        "1-20 November is not charged and the CA has to be told")
-
-
-def test_a_disposal_on_a_charged_month_end_leaves_nothing_uncharged(monkeypatch):
-    db = FakeDB()
-    _held_asset(db, depreciation_posted_through="2026-11-30")
-    monkeypatch.setattr(fa_router, "_db", lambda: db)
-    monkeypatch.setattr(fa_router._journal_svc, "journal_for_asset_disposal", lambda *a, **k: "je-3")
-
-    result = fa_router.dispose_asset("asset-1", _disposal(disposal_date="2026-11-30"),
-                                     {"firm_id": FIRM, "id": "u1"})
-
-    assert result["success"] is True
-    assert result["data"]["part_month_depreciation_not_charged"] is False
+    assert result["data"]["depreciation_to_the_sale"]["days"] == 20
 
 
 def test_an_asset_never_depreciated_at_all_is_refused_from_its_purchase_month(monkeypatch):
@@ -337,10 +328,13 @@ def test_a_disposal_in_the_purchase_month_needs_nothing_posted(monkeypatch):
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_asset_disposal", lambda *a, **k: "je-5")
 
-    result = fa_router.dispose_asset("asset-1", _disposal(disposal_date="2026-04-25"),
+    monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation_to_a_sale", lambda *a, **k: "je-dep")
+
+    result = fa_router.dispose_asset("asset-1", _disposal(disposal_date="2026-04-25", disposal_day_counted=True),
                                      {"firm_id": FIRM, "id": "u1"})
 
     assert result["success"] is True
+    assert result["data"]["depreciation_to_the_sale"]["days"] == 16, "10 to 25 April"
 
 
 def test_the_months_outstanding_helper_on_its_own():

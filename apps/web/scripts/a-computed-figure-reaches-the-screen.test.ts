@@ -17,9 +17,9 @@
  *   router declares it, the engine's request declares it — and `compute()`
  *   never read it. A live field that changes nothing, silently.
  *
- *   Part-month depreciation on a disposal. `dispose` returns
- *   `part_month_depreciation_not_charged` precisely so the CA is told the gain
- *   is a whole month short; `grep -rn part_month apps/web` returned nothing.
+ *   Depreciation for the month of a disposal. The server said the month up to
+ *   the sale went uncharged and no screen read it; it charges the days now
+ *   (POST-A-113), and what it charged or took back is what the screen says.
  *
  * These are three spellings of one rule and the rule cannot be scanned for, so
  * this asserts the three by name. Each entry is a claim somebody made: a
@@ -57,12 +57,16 @@ test("the tax computation tab says what it did with exempt income", () => {
     "live, sent and then invisible reads as a field that does something.");
 });
 
-test("a disposal says whether part-month depreciation went uncharged", () => {
+test("a disposal says what depreciation it charged up to the sale, or took back", () => {
   const page = code("components/fixed-assets/FixedAssetsWorkspace.tsx");
-  assert.match(page, /part_month_depreciation_not_charged/,
-    "the server computes this so the CA is told the gain is a whole month " +
-    "short — depreciation posts whole months, Schedule II Note 3 making the " +
-    "purchase month the only pro-rated one");
+  assert.match(page, /toTheSale: j\.data\?\.depreciation_to_the_sale \?\? null/, "what the disposal did about the month of the sale is read");
+  assert.match(page, /of depreciation was charged for \$\{days\(/, "…and said, with the days it covers");
+  assert.match(page, /of depreciation charged for days after the sale was taken back/, "…in the other direction too");
+  // Before it is posted: the days, both figures where the choice changes them, and the choice sent.
+  const figures = code("components/fixed-assets/DisposalFigures.tsx");
+  assert.match(figures, /Is the day of the sale counted for depreciation\?/);
+  assert.match(figures, /formatPaise\(r\.depreciation_paise\)/);
+  assert.match(page, /disposal_day_counted:\s+dayCounted/);
 });
 
 test("the employee form can record both statutory exceptions", () => {

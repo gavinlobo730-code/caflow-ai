@@ -30,6 +30,7 @@
 # 715 creates gstr2b_bulk_drops and gstr2b_bulk_drop_files (POST-A-057) with no signed-in privilege at all: the API's privileged client is their one reader and writer.
 # 778 closes time_entries (POST-A-546): its three writers moved to the server's own client in the change before it.
 # 823 closes clients, customers, chart_of_accounts, client_timeline_events, gstr1_returns and gstr3b_returns (POST-A-619): the screens write them through the API, and the API writes them with its privileged client, since the changes that shipped before it.
+# 866 creates fixed_asset_shift_days (POST-A-597) with no signed-in privilege at all: the API's privileged client is its one reader, and record_fixed_asset_shift_days, which only it may call, is its one writer.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -128,6 +129,7 @@ firm_lock_pins
 firm_profiles
 firm_pt_slabs
 fixed_asset_movements
+fixed_asset_shift_days
 fixed_asset_verification_findings
 fixed_asset_verifications
 fixed_assets

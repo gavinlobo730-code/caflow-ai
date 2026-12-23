@@ -32,9 +32,9 @@ from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accumulated_account_pointer
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
-from services import fixed_asset_components, income_tax_block_names, named_row_ownership, register_tie_out_service
+from services import fixed_asset_components, fixed_asset_shift_days, income_tax_block_names, named_row_ownership, register_tie_out_service
 from services.fixed_asset_ledger_links import fetch_ledger_links
-from domain.fixed_assets import opening_register, schedule_ii
+from domain.fixed_assets import disposal_month, extra_shift, opening_register, schedule_ii
 from domain.gst import section_18_6 as s186
 from domain.income_tax import appendix_i, block_names
 from domain.reporting import fixed_asset_movement as fa_movement
@@ -179,7 +179,10 @@ _TIER_A_FIELDS = frozenset({"asset_name", "location", "custodian", "notes",
                             "additional_depreciation_eligible",
                             # POST-B-214, migration 825: which asset this row is a significant part of. The link changes no figure and
                             # posts nothing: the component already carries its own cost, life and depreciation.
-                            "component_of"})
+                            "component_of",
+                            # POST-A-597, migration 866: which class of Schedule II Part C bearing extra shift depreciation the asset is. It
+                            # moves nothing posted; the months still to be charged read it.
+                            "extra_shift_class"})
 _TIER_B_FIELDS = frozenset({
     "purchase_cost_paise", "asset_category", "purchase_date",
     "acquisition_mode", "vendor_id", "purchase_bill_id", "bank_account_id",
@@ -270,6 +273,25 @@ def _wdv_residual_at_end_of_life(asset: dict, rate: Decimal) -> int:
     return wdv
 
 
+def _wdv_rate(asset: dict) -> Decimal:
+    """The rate a reducing-balance asset is charged at: the row's own, else its category's from Schedule II."""
+    category = asset.get("asset_category") or "Other"
+    rate = asset.get("wdv_rate_percent")
+    if rate is None:
+        rate = _DEFAULT_WDV_RATES.get(category, _DEFAULT_WDV_RATES["Other"])
+    if rate is None:
+        raise ValueError(_no_statutory_basis(category, "WDV"))
+    return Decimal(str(rate))
+
+
+def _least_it_may_stand_at(asset: dict) -> int:
+    """What the asset is never depreciated below: the CA's salvage, or (WDV) the residual the row's own rate and life imply if that is higher."""
+    salvage = asset.get("salvage_value_paise", 0) or 0
+    if asset.get("depreciation_method", "WDV") == "SL":
+        return salvage
+    return max(salvage, _wdv_residual_at_end_of_life(asset, _wdv_rate(asset)))
+
+
 def _compute_annual_depreciation(asset: dict) -> int:
     """
     Compute ONE YEAR's depreciation in paise from the asset's current state,
@@ -312,7 +334,7 @@ def _compute_annual_depreciation(asset: dict) -> int:
         life = asset.get("useful_life_years") or _default_schedule_ii_class(category)["useful_life_years"]
         if not life:
             raise ValueError(_no_statutory_basis(category, "SL"))
-        floor_paise = salvage
+        floor_paise = _least_it_may_stand_at(asset)
         if wdv_now <= floor_paise:
             return 0  # fully depreciated
         annual = math.floor(Decimal(cost - salvage) / Decimal(life))
@@ -324,16 +346,10 @@ def _compute_annual_depreciation(asset: dict) -> int:
         if 0 <= left - annual < min(annual, int(life)):
             return left
     else:  # WDV
-        rate_value = asset.get("wdv_rate_percent")
-        if rate_value is None:
-            rate_value = _DEFAULT_WDV_RATES.get(category, _DEFAULT_WDV_RATES["Other"])
-        if rate_value is None:
-            raise ValueError(_no_statutory_basis(category, "WDV"))
-        rate = Decimal(str(rate_value))
-        floor_paise = max(salvage, _wdv_residual_at_end_of_life(asset, rate))
+        floor_paise = _least_it_may_stand_at(asset)
         if wdv_now <= floor_paise:
             return 0  # fully depreciated
-        annual = math.floor(Decimal(wdv_now) * rate / Decimal(100))
+        annual = math.floor(Decimal(wdv_now) * _wdv_rate(asset) / Decimal(100))
 
     # Cannot depreciate below the floor — the CA's salvage, or (WDV) the
     # residual the row's own rate and life imply, whichever is higher.
@@ -460,6 +476,18 @@ def _months_missing_before(posted_through_month: str, period: str) -> list[str]:
         gap.append(label)
 
 
+def _charges_nothing_from(asset: dict, period: str) -> bool:
+    """Whether the asset is charged nil from `period` on: the year's figure is nil there, and a nil year is never followed by one that is not.
+    An asset whose charge cannot be worked out has not been shown to charge nothing."""
+    if not asset.get("purchase_cost_paise"):
+        return False
+    try:
+        return _annual_depreciation_for_period(asset, period)[0] <= 0
+    except ValueError:
+        # No basis for the charge: the months stay owed, and posting them says what is missing.
+        return False
+
+
 def _depreciation_months_outstanding(asset: dict, disposal_date: str) -> list[str]:
     """Whole months held that have NOT been depreciated, up to the month before
     disposal.
@@ -482,16 +510,16 @@ def _depreciation_months_outstanding(asset: dict, disposal_date: str) -> list[st
     depreciation would be that, and it would do it inside a transaction the CA
     thinks is about a sale.
 
-    THE MONTH OF DISPOSAL IS DELIBERATELY NOT REQUIRED. Depreciation to a
-    disposal DATE is a part month, and the engine posts whole months only (the
-    purchase month is the single pro-rated exception, Schedule II Note 3). Every
-    whole month up to the one before disposal is charged; the part month is not,
-    and `dispose_asset` reports it rather than pretending it charged it.
+    THE MONTH OF DISPOSAL IS NOT ONE OF THEM: the disposal charges it itself, up to the day of the sale (`_month_of_sale`).
+
+    AND A MONTH THAT WOULD CHARGE NOTHING IS NOT OWED. Land, and an asset already at its residual, are charged nil for every month, and a posting
+    of a nil year moves nothing. Counting those months made land and every fully depreciated asset impossible to sell: the refusal named months
+    that could never be posted. What is owed starts at the first month due, so its year's figure answers for all of them.
     """
     posted = _month_label(asset.get("depreciation_posted_through"))
     purchase_month = str(asset.get("purchase_date") or "")[:7]
     disposal_month = str(disposal_date)[:7]
-    if not purchase_month or not disposal_month:
+    if not purchase_month or not disposal_month or _charges_nothing_from(asset, _next_month(posted) if posted else purchase_month):
         return []
     # Depreciation is due for whole months from purchase up to the month BEFORE
     # disposal. `_months_missing_before(x, y)` gives the months strictly between
@@ -507,7 +535,7 @@ def _depreciation_months_outstanding(asset: dict, disposal_date: str) -> list[st
 
 
 def _prorate_purchase_month(monthly_paise: int, purchase_date: str) -> int:
-    """Schedule II Note 3 / IT Act §32: an asset isn't held for the WHOLE of
+    """Schedule II Part C Note 2 ("from the date of such addition"): an asset isn't held for the WHOLE of
     its purchase month — pro-rate that one month's charge by the fraction of
     days actually held (inclusive of the purchase day itself). Every OTHER
     month is already correctly pro-rated by omission: the CA only calls
@@ -908,28 +936,43 @@ def _month_of_the_year(period: str) -> int:
     return month - 3 if month >= 4 else month + 9
 
 
-def _month_share(annual: int, period: str, purchase_date) -> int:
-    """One month's part of a year's figure: month k charges `annual x k // 12 - annual x (k - 1) // 12`, so the twelve months add up
+def _whole_month_share(annual: int, period: str) -> int:
+    """One whole month's part of a year's figure: month k charges `annual x k // 12 - annual x (k - 1) // 12`, so the twelve months add up
     to the year's figure EXACTLY and any run of months to the same fraction of it, each month within a paisa of a twelfth
     (POST-A-436). Twelve floored twelfths, which is what this replaced, posted 19,999.92 of a year whose figure is 20,000.00 and
-    left a straight-line asset 40 paise short at the end of its life, posted in a year after it. The purchase month is then
-    pro-rated by the days held (Schedule II Note 3), as it always was."""
+    left a straight-line asset 40 paise short at the end of its life, posted in a year after it."""
     k = _month_of_the_year(period)
-    share = annual * k // 12 - annual * (k - 1) // 12
+    return annual * k // 12 - annual * (k - 1) // 12
+
+
+def _month_share(annual: int, period: str, purchase_date) -> int:
+    """`_whole_month_share`, the purchase month pro-rated by the days held (Schedule II Part C Note 2)."""
+    share = _whole_month_share(annual, period)
     if period == str(purchase_date or "")[:7]:
         share = _prorate_purchase_month(share, purchase_date)
     return share
 
 
-def _month_charge(asset: dict, period: str) -> tuple[int, int, str, int]:
+def _with_the_extra_shift(asset: dict, annual: int, period: str, base: int, shift: extra_shift.ShiftDays, floor: int) -> int:
+    """`base`, what the days held in the month cost on single shift, with what its extra shift days add (Schedule II Part C Note 6), never more
+    than is left to depreciate. The year's figure bounds the twelve shares and not what a shift adds, so the bound is asked here."""
+    if annual <= 0:
+        return 0
+    extra = extra_shift.uplift(_whole_month_share(annual, period), calendar.monthrange(int(period[:4]), int(period[5:7]))[1], shift)
+    left = int(asset["purchase_cost_paise"]) - int(asset.get("accumulated_depreciation_paise") or 0) - floor
+    return max(0, min(base + extra, left))
+
+
+def _month_charge(asset: dict, period: str, shift: extra_shift.ShiftDays = extra_shift.SINGLE_SHIFT) -> tuple[int, int, str, int]:
     """(the month's charge, the year's annual figure, its financial year, the year's opening accumulated depreciation) for one
     asset and one 'YYYY-MM' period: the month's share of the year's fixed figure (`_month_share`), the purchase month pro-rated by
-    the days held. The one rule a posting charges by and the remaining-life projection runs (POST-A-115). Raises ValueError where
-    the asset has no statutory basis for a charge."""
+    the days held, with what the month's extra shift days add. The one rule a posting charges by and the remaining-life projection runs
+    (POST-A-115). Raises ValueError where the asset has no statutory basis for a charge."""
     annual, fy, fy_start_accum = _annual_depreciation_for_period(asset, period)
     if annual <= 0:
         return 0, annual, fy, fy_start_accum
-    return _month_share(annual, period, asset.get("purchase_date")), annual, fy, fy_start_accum
+    base = _month_share(annual, period, asset.get("purchase_date"))
+    return _with_the_extra_shift(asset, annual, period, base, shift, _least_it_may_stand_at(asset)), annual, fy, fy_start_accum
 
 
 #: How many financial years a projection runs before it stops and says so: a reducing balance with no residual recorded
@@ -974,16 +1017,20 @@ def _projection_start(asset: dict, today_period: str) -> tuple[str, Optional[str
     return start, None
 
 
-def _projected_month(sim: dict, period: str, year_of: str, asked: dict) -> tuple[int, int, str, int]:
-    """`_month_charge` for the projection, with the year's figure asked once per financial year (`asked`, keyed by the year)."""
+def _projected_month(sim: dict, period: str, year_of: str, asked: dict, shift: extra_shift.ShiftDays) -> tuple[int, int, str, int]:
+    """`_month_charge` for the projection, with the year's figure and the residual asked once per financial year (`asked`, keyed by the year)."""
     if year_of not in asked:
-        asked[year_of] = _annual_depreciation_for_period(sim, period)
-    annual, fy, fy_start_accum = asked[year_of]
-    return (_month_share(annual, period, sim.get("purchase_date")) if annual > 0 else 0), annual, fy, fy_start_accum
+        annual, fy, fy_start_accum = _annual_depreciation_for_period(sim, period)
+        asked[year_of] = (annual, fy, fy_start_accum, _least_it_may_stand_at(sim) if annual > 0 else 0)
+    annual, fy, fy_start_accum, floor = asked[year_of]
+    if annual <= 0:
+        return 0, annual, fy, fy_start_accum
+    return (_with_the_extra_shift(sim, annual, period, _month_share(annual, period, sim.get("purchase_date")), shift, floor),
+            annual, fy, fy_start_accum)
 
 
 def project_remaining_life(asset: dict, today_period: str, *, through_fy: Optional[str] = None,
-                           _every_month: bool = False) -> dict:
+                           shift_days: Optional[dict[str, extra_shift.ShiftDays]] = None, _every_month: bool = False) -> dict:
     """What the postings will charge on this asset, financial year by financial year, until it is fully depreciated
     (POST-A-115).
 
@@ -992,7 +1039,8 @@ def project_remaining_life(asset: dict, today_period: str, *, through_fy: Option
     projection is the postings' own arithmetic and not a second implementation of it. Where it starts is `_projection_start`.
     It ends where a posting would stop: the year's figure is nil, or after PROJECTION_YEARS years. A month whose share of a
     positive year's figure is nil is passed, as a posting passes it (POST-A-437), and the projection goes on to the next.
-    `through_fy` stops it after that financial year (the schedule's row reads the current year's figure from it).
+    `through_fy` stops it after that financial year (the schedule's row reads the current year's figure from it). `shift_days` is what is
+    recorded for months not posted yet; every other month is taken as single shift, which the lives of Schedule II are for.
 
     The year's figure is fixed once per financial year (`_annual_depreciation_for_period` reads the opening the copy carries), so
     it is asked once per year and each month takes its share of it (`_month_share`, the same function `_month_charge` ends in);
@@ -1021,8 +1069,9 @@ def project_remaining_life(asset: dict, today_period: str, *, through_fy: Option
         if through_fy is not None and year_of > through_fy:
             break
         try:
-            monthly, annual, fy, fy_start_accum = (_month_charge(sim, period) if _every_month
-                                                   else _projected_month(sim, period, year_of, asked))
+            shift = (shift_days or {}).get(period, extra_shift.SINGLE_SHIFT)
+            monthly, annual, fy, fy_start_accum = (_month_charge(sim, period, shift) if _every_month
+                                                   else _projected_month(sim, period, year_of, asked, shift))
         except ValueError as e:
             out.update(ends="no_basis", end_note=str(e), years=[])
             return out
@@ -1168,8 +1217,9 @@ def _post_one_month(db, asset: dict, period: str, firm_id: str, created_by: Opti
     # the twelve add up to it exactly (POST-A-436), the purchase month pro-rated.
     # `_month_charge` is the one rule; the remaining-life projection runs it too
     # (POST-A-115).
+    shift = fixed_asset_shift_days.of_month(db, asset, period)
     try:
-        monthly, annual, fy, fy_start_accum = _month_charge(asset, period)
+        monthly, annual, fy, fy_start_accum = _month_charge(asset, period, shift)
     except ValueError as e:
         # No Schedule II basis and none recorded on the row — refuse with the
         # reason rather than charging a made-up rate to the ledger.
@@ -1185,6 +1235,7 @@ def _post_one_month(db, asset: dict, period: str, firm_id: str, created_by: Opti
     try:
         journal_id = _journal_svc.journal_for_depreciation(
             asset, monthly, period, firm_id, asset["client_id"], created_by=created_by,
+            **({"including": f"extra shift depreciation for {shift.words()}"} if shift.any else {}),
         )
     except AccumulatedLedgerUnavailable as e:
         # The ledger this asset's history is kept in cannot be used. Nothing was posted, and it is never replaced by the shared
@@ -1253,6 +1304,7 @@ def _post_one_month(db, asset: dict, period: str, firm_id: str, created_by: Opti
         "asset_id":           asset["id"],
         "period":             period,
         "depreciation_paise": monthly,
+        "extra_shift":        shift.words() or None,
         "journal_entry_id":   journal_id,
         "new_accumulated":    new_accum,
         "new_wdv":            asset["purchase_cost_paise"] - new_accum,
@@ -1489,7 +1541,70 @@ def remaining_life(
     # preview answers, so the response is not an oracle for which ids exist.
     if not asset or not can_access_client(current_user, asset.get("client_id")):
         raise HTTPException(status_code=404, detail="Asset not found")
-    return api_response(True, project_remaining_life(asset, ist_today().strftime("%Y-%m")))
+    shift_days = fixed_asset_shift_days.of_asset(db, asset) if asset.get("extra_shift_class") else None
+    return api_response(True, project_remaining_life(asset, ist_today().strftime("%Y-%m"), shift_days=shift_days))
+
+
+def _month_of_sale(db, asset: dict, disposal_date: str) -> Optional[disposal_month.MonthOfSale]:
+    """Both readings of the month an asset is sold in (`domain/fixed_assets/disposal_month`), or None where the asset is not depreciated.
+
+    Asked once every earlier month is charged. The entries for the month of the sale and any after it are read back from the ledger, so what they
+    charged for days after the sale comes back with it. Raises HTTPException, in words, where the days cannot be worked out yet."""
+    if (asset.get("asset_category") or "Other") in _NOT_DEPRECIABLE or not asset.get("purchase_date"):
+        return None
+    if asset.get("depreciation_reversal_month"):
+        raise HTTPException(status_code=409, detail=unfinished_reversal(asset)["sentence"])
+    bought, posted_through = str(asset["purchase_date"])[:10], asset.get("depreciation_posted_through")
+    problem = disposal_month.cannot_be_charged_to(disposal_date, bought, posted_through, asset.get("opening_position_date"))
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    period, posted = disposal_date[:7], _month_label(posted_through) or ""
+    if _month_label(asset.get("opening_position_date")) == period:
+        return None                      # brought over as at this very day (a later one was refused above): it states the depreciation up to it
+    already = _charged_in(db, asset, period, posted) if posted >= period else 0
+    before = dict(asset, accumulated_depreciation_paise=int(asset.get("accumulated_depreciation_paise") or 0) - already)
+    try:
+        annual, _fy, _opening = _annual_depreciation_for_period(before, period)
+        floor = _least_it_may_stand_at(before) if annual > 0 else 0
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    shift = fixed_asset_shift_days.of_month(db, asset, period)
+    held = int(disposal_date[8:10]) - (int(bought[8:10]) if bought[:7] == period else 1) + 1
+    if shift.total > held:
+        raise HTTPException(status_code=422, detail=(
+            f"{shift.words().capitalize()} are recorded for {_month_words(period)}, and the asset was held for {held} days of it. Correct the shift "
+            "days first."))
+    whole = _whole_month_share(annual, period)
+    return disposal_month.work_out(disposal_date, bought, already, lambda days, days_in_month: _with_the_extra_shift(
+        before, annual, period, whole * days // days_in_month, shift, floor))
+
+
+def _settled(month: Optional[disposal_month.MonthOfSale], day_counted: Optional[bool]) -> Optional[disposal_month.Reading]:
+    """The reading the disposal charges, refused in words where the two differ and nobody has chosen."""
+    try:
+        return month.settle(day_counted) if month else None
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _register_after_the_sale(asset: dict, disposal_date: str, adjustment_paise: int) -> dict:
+    """The register's own figures once depreciation to the sale is charged or taken back, written with the disposal's claim; empty where it is nil."""
+    if not adjustment_paise:
+        return {}
+    _annual, fy, opening = _annual_depreciation_for_period(asset, disposal_date[:7])
+    accumulated = int(asset.get("accumulated_depreciation_paise") or 0) + adjustment_paise
+    return {"accumulated_depreciation_paise": accumulated, "current_wdv_paise": int(asset["purchase_cost_paise"]) - accumulated,
+            "depreciation_posted_through": disposal_date, "depreciation_fy": fy, "depreciation_fy_start_accum_paise": opening}
+
+
+def _month_of_sale_payload(month: disposal_month.MonthOfSale, asset: dict, consideration_paise: int) -> dict:
+    """Both readings as the screen shows them, each with what the asset would then stand at and the gain or loss."""
+    stands = int(asset["purchase_cost_paise"]) - int(asset.get("accumulated_depreciation_paise") or 0)
+    return {"month": month.month, "days_in_month": month.days_in_month, "already_charged_paise": month.already_charged_paise,
+            "choice_needed": month.choice_needed, "note": disposal_month.NOTE_2,
+            "readings": [{"day_counted": r.day_counted, "days": r.days, "depreciation_paise": r.depreciation_paise,
+                          "adjustment_paise": r.adjustment_paise, "wdv_at_disposal": stands - r.adjustment_paise,
+                          "gain_loss_paise": consideration_paise - (stands - r.adjustment_paise)} for r in month.readings]}
 
 
 @router.get("/{asset_id}/disposal-preview")
@@ -1500,6 +1615,7 @@ def preview_disposal(
     gst_rate_bps: Annotated[Optional[int], Query()] = None,
     is_interstate: Annotated[bool, Query()] = False,
     is_supply: Annotated[Optional[bool], Query()] = None,
+    disposal_day_counted: Annotated[Optional[bool], Query()] = None,
     current_user: dict = Depends(rbac("accounting", "read"))
 ):
     """What disposing this asset on these terms would cost, before confirming.
@@ -1551,19 +1667,31 @@ def preview_disposal(
         is_supply=is_supply,
     )
     tax_charged = result.tax_on_transaction_value.total_paise
+    # What stands in the way of posting it, and the days up to the sale: the refusals dispose_asset makes, shown before the CA commits.
+    outstanding = _depreciation_months_outstanding(asset, when)
+    month, blocked = None, None
+    if not outstanding:
+        try:
+            month = _month_of_sale(db, asset, when)
+        except HTTPException as e:
+            blocked = str(e.detail)
+    # Measured on the consideration NET of tax, exactly as the disposal measures it. The buyer's tax is not the seller's proceeds.
+    consideration = int(proceeds_paise) - tax_charged
+    settled = month is None or disposal_day_counted is not None or not month.choice_needed
+    reading = month.settle(disposal_day_counted) if month and settled else None
     wdv = int(asset["purchase_cost_paise"]) - int(
-        asset.get("accumulated_depreciation_paise") or 0)
+        asset.get("accumulated_depreciation_paise") or 0) - (reading.adjustment_paise if reading else 0)
+    # A figure that depends on a choice still to be made, or on a month still to be posted, is not known and is not shown as one.
+    known = settled and not outstanding and not blocked
     return api_response(True, {
         "asset_id": asset_id,
         "disposal_date": when,
-        "wdv_at_disposal": wdv,
-        # Measured on the consideration NET of tax, exactly as the disposal
-        # measures it. The buyer's tax is not the seller's proceeds.
-        "gain_loss_paise": (int(proceeds_paise) - tax_charged) - wdv,
+        "wdv_at_disposal": wdv if known else None,
+        "gain_loss_paise": consideration - wdv if known else None,
         "tax_charged_paise": tax_charged,
-        # What posting it would NOT charge — the same refusal dispose_asset
-        # makes, shown before the CA commits rather than after.
-        "depreciation_months_outstanding": _depreciation_months_outstanding(asset, when),
+        "depreciation_months_outstanding": outstanding,
+        "blocked": blocked,
+        "month_of_sale": _month_of_sale_payload(month, asset, consideration) if month else None,
         "section_18_6": _section_18_6_payload(result, tax_charged),
     })
 
@@ -1643,6 +1771,12 @@ def dispose_asset(
             ),
         )
 
+    # The days of the month of the sale (Schedule II Part C Note 2, POST-A-113), worked out before the claim so a refusal touches nothing.
+    month = _month_of_sale(db, asset, disposal_date)
+    reading = _settled(month, data.disposal_day_counted)
+    adjustment = reading.adjustment_paise if reading else 0
+    register = _register_after_the_sale(asset, disposal_date, adjustment)
+
     # CGST Act s.18(6) — the HIGHER of the credit taken on the asset, reduced
     # for the time it was held, and the tax on the transaction value under
     # s.15 (FA-08b). Worked out BEFORE the claim so a rate the engine cannot
@@ -1678,9 +1812,14 @@ def dispose_asset(
     prior_disposal_date  = asset.get("disposal_date")
     prior_disposal_value = asset.get("disposal_value_paise")
     prior_notes           = asset.get("notes")
+    prior_register        = {k: asset.get(k) for k in register}
+    sale_depreciation_id  = None
 
     def _rollback_claim():
+        if sale_depreciation_id:
+            _take_back_the_sale_depreciation(db, asset, sale_depreciation_id, disposal_date, current_user.get("id"))
         db.table("fixed_assets").update({
+            **prior_register,
             "is_disposed":            False,
             "disposal_date":          prior_disposal_date,
             "disposal_value_paise":   prior_disposal_value,
@@ -1688,6 +1827,7 @@ def dispose_asset(
             "disposal_is_supply":     None,
             "disposal_gst_rate_bps":  None,
             "disposal_is_interstate": False,
+            "disposal_day_counted":   None,
         }).eq("id", asset_id).eq("firm_id", current_user["firm_id"]).execute()
 
     # Claim the disposal atomically: only succeeds if still not disposed.
@@ -1704,7 +1844,12 @@ def dispose_asset(
         "disposal_is_supply":     data.is_supply,
         "disposal_gst_rate_bps":  data.gst_rate_bps,
         "disposal_is_interstate": bool(data.is_interstate),
+        # The register moves with the claim, so an asset is never sold with its last days uncharged, and the claim is conditional on the version
+        # the days were worked out from: a month posted or taken back in between makes it a miss.
+        **register,
+        "disposal_day_counted":   reading.day_counted if month and month.choice_needed else None,
     }).eq("id", asset_id).eq("firm_id", current_user["firm_id"]).eq("is_disposed", False)
+    claim = _with_version_as_read(_with_marker_as_read(claim, asset), asset)
     if "accumulated_account_id" in asset:
         # POST-A-345: the disposal debits the ledger THIS COPY names; if a reclassification moved the asset since it was read, the claim
         # misses instead of clearing the wrong ledger.
@@ -1714,14 +1859,18 @@ def dispose_asset(
     if not claim.data:
         if "accumulated_account_id" in asset:
             raise HTTPException(status_code=409, detail=(
-                "Asset already disposed, or its accumulated-depreciation ledger changed since you opened it (a reclassification "
-                "committed in between). Reload the asset and try again."))
+                "Asset already disposed, or its depreciation changed since you opened it (a month posted or taken back, or a "
+                "reclassification, in between). Reload the asset and try again."))
         raise HTTPException(status_code=409, detail="Asset already disposed")
 
-    asset["disposal_date"] = disposal_date
+    asset.update({**register, "disposal_date": disposal_date})
 
     try:
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+        if adjustment:
+            sale_depreciation_id = _journal_svc.journal_for_depreciation_to_a_sale(
+                asset, adjustment, disposal_date, f"{reading.days} days", current_user["firm_id"], asset["client_id"],
+                created_by=current_user.get("id"))
         journal_id = _journal_svc.journal_for_asset_disposal(
             asset, sale_proceeds, current_user["firm_id"], asset["client_id"],
             output_tax=output_tax, created_by=current_user.get("id"))
@@ -1746,23 +1895,6 @@ def dispose_asset(
     tax_charged = sum(output_tax.values())
     gain_loss = (sale_proceeds - tax_charged) - wdv
 
-    # The days between the last whole month charged and the disposal date are
-    # NOT charged — the engine posts whole months only, the purchase month
-    # being the single pro-rated exception (Schedule II Note 3). Reported
-    # rather than silently absorbed into the gain, because a figure nobody is
-    # told about is how FA-08 survived this long: the WDV looked right.
-    #
-    # Nothing is left uncharged only when the disposal falls on the last day of
-    # a month that has itself been depreciated. The refusal above guarantees
-    # every EARLIER whole month is charged, so this is the whole of the gap.
-    _posted_month = _month_label(asset.get("depreciation_posted_through")) or ""
-    _dy, _dm = int(str(disposal_date)[:4]), int(str(disposal_date)[5:7])
-    _last_day_of_disposal_month = calendar.monthrange(_dy, _dm)[1]
-    part_month_uncharged = not (
-        _posted_month >= str(disposal_date)[:7]
-        and int(str(disposal_date)[8:10]) == _last_day_of_disposal_month
-    )
-
     timeline_service.log(asset["client_id"], "accounting", "Asset Disposed",
         f"{asset.get('asset_code')}: {disposal_type} — {rupee_whole_text(sale_proceeds)} proceeds, "
         f"{'gain' if gain_loss >= 0 else 'loss'} {rupee_whole_text(abs(gain_loss))}", "warning")
@@ -1779,11 +1911,25 @@ def dispose_asset(
         # the CA pays over on the client's behalf, and the excess over the
         # tax charged is theirs to raise.
         "section_18_6":    _section_18_6_payload(section_18_6, tax_charged),
-        # Whole months are charged; the days between the last month end and the
-        # disposal date are not. Stated so the CA can see the figure is a whole
-        # month short rather than discovering it in the accounts.
-        "part_month_depreciation_not_charged": part_month_uncharged,
+        # What the month of the sale was charged, and what the entry dated the day of the sale did about it. None for an asset not depreciated.
+        "depreciation_to_the_sale": None if reading is None else {
+            "days": reading.days, "day_counted": reading.day_counted, "depreciation_paise": reading.depreciation_paise,
+            "adjustment_paise": adjustment, "journal_entry_id": sale_depreciation_id},
     })
+
+
+def _take_back_the_sale_depreciation(db, asset: dict, entry_id: str, sold_on: str, actor_id: Optional[str]) -> None:
+    """Reverse the depreciation posted to a sale whose own entry then failed, so the register goes back with the ledger behind it."""
+    try:
+        _reverse_tolerating_already_reversed(db, asset["firm_id"], entry_id, sold_on,
+                                             f"Reversal: the disposal of {asset.get('asset_code')} was not recorded", actor_id)
+    except Exception as exc:
+        from core.observability import capture_posting_failure
+        capture_posting_failure(exc, operation="fixed_assets.dispose.sale_depreciation_reversal", firm_id=asset["firm_id"],
+                                client_id=asset.get("client_id"), asset_id=asset["id"])
+        raise HTTPException(status_code=502, detail=(
+            f"The disposal could not be recorded, and the depreciation entry it posted first ({entry_id}) could not be reversed "
+            f"({_why_a_reversal_failed(exc)}). The asset still shows as disposed. Reverse that entry from the ledger and report this.")) from exc
 
 
 def _section_18_6_payload(result, tax_charged_paise: int) -> dict:
@@ -2008,6 +2154,29 @@ def _settle_the_block_name(db, asset: dict, changes: dict) -> None:
         changes["it_block_key"] = income_tax_block_names.settled(db, asset["firm_id"], asset["client_id"], typed)
 
 
+def _settle_the_extra_shift_class(db, asset: dict, changes: dict) -> None:
+    """Judge a CHANGED extra shift class, and a change of category under one (Schedule II Part C Note 6, POST-A-597). The classes are all plant and
+    machinery, so no other category carries one; and a class is not taken away from under days recorded for a month still to be charged, which
+    would then bear nothing without a word."""
+    after = {**asset, **changes}
+    key = after.get("extra_shift_class")
+    if key == asset.get("extra_shift_class") and after.get("asset_category") == asset.get("asset_category"):
+        return
+    if key and extra_shift.shift_class(key) is None:
+        raise HTTPException(status_code=422, detail="Choose the class from the list: only the classes Schedule II does not mark NESD bear extra shift depreciation.")
+    if key and after.get("asset_category") != extra_shift.CATEGORY:
+        raise HTTPException(status_code=422, detail=(
+            f"Extra shift depreciation is for plant and machinery alone: every class of Schedule II that is not marked NESD is one. This asset is "
+            f"under {after.get('asset_category') or 'no category'}, so it carries no such class."))
+    if not key:
+        posted = _month_label(asset.get("depreciation_posted_through")) or ""
+        waiting = [m for m in fixed_asset_shift_days.of_asset(db, asset) if m > posted]
+        if waiting:
+            raise HTTPException(status_code=422, detail=(
+                f"Extra shift days are recorded for {', '.join(_month_words(m) for m in waiting)}, not charged yet. Take them away first, or they would "
+                "bear no depreciation."))
+
+
 #: What an asset brought over may have recorded about the input credit on its purchase (POST-B-226).
 _CREDIT_FACTS = frozenset({"igst_paise", "cgst_paise", "sgst_paise", "itc_eligible", "itc_blocked_reason"})
 
@@ -2077,6 +2246,7 @@ def correct_asset(
     named_row_ownership.bank_account_is_the_clients(db, firm_id, client_id, changes.get("bank_account_id"))
 
     _settle_the_block_name(db, asset, changes)
+    _settle_the_extra_shift_class(db, asset, changes)
     tier_a, tier_b = _credit_of_an_opening_asset(asset, changes, tier_a, tier_b)
 
     # AN ASSET BROUGHT OVER WITH ITS OWN HISTORY HAS NO ACQUISITION JOURNAL TO
@@ -2629,7 +2799,12 @@ def _was_passed(asset: dict, period: str) -> bool:
     except ValueError:
         # The month's charge cannot be worked out for this row: it is not shown as a month passed with no journal.
         return False
-    return annual > 0 and monthly <= 0
+    if annual <= 0 or monthly > 0:
+        return False
+    # Nil because nothing was left, not because its share is nil: only an asset that can reach its residual inside a year is passed for that, one
+    # charged extra shifts or brought over inside the year. For any other, a missing entry of the last month is one reversed outside the register.
+    return (_month_share(annual, period, asset.get("purchase_date")) <= 0
+            or bool(asset.get("extra_shift_class") or asset.get("opening_position_date")))
 
 
 #: How many of an asset's earlier depreciation references `_an_earlier_month_was_posted` reads, newest first. Only the asset's own
@@ -2810,7 +2985,7 @@ def reverse_depreciation(
         raise HTTPException(
             status_code=422,
             detail="This asset has been disposed and the gain or loss was computed "
-                   "from its written-down value. Reverse the disposal first.")
+                   "from its written-down value, so its depreciation is settled.")
 
     entry_date = _period_end_date(period)
     period_lock_service.assert_open(db, firm_id, client_id, entry_date)
@@ -2930,6 +3105,8 @@ def depreciation_schedule(
     # the figure shown here matches what the next actual posting will charge,
     # instead of recomputing from the live (already-reduced) WDV every call.
     today_period = ist_today().strftime("%Y-%m")
+    shifts = (fixed_asset_shift_days.of_client(db, current_user["firm_id"], client_id)
+              if any(a.get("extra_shift_class") for a in assets) else {})
     schedule = []
     for a in assets:
         # An asset with no statutory basis for its charge reports itself as a
@@ -2941,7 +3118,7 @@ def depreciation_schedule(
         # order first and the year opens on what they leave, so the figure is read from the projection through this year and not
         # from the register as it stands, which would be a year's figure no posting can charge.
         this_year = get_fy_for_date(f"{today_period}-01")
-        life = project_remaining_life(a, today_period, through_fy=this_year)
+        life = project_remaining_life(a, today_period, through_fy=this_year, shift_days=shifts.get(str(a["id"])))
         if life["ends"] == "no_basis":
             annual, statutory_gap = 0, life["end_note"]
         else:

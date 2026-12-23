@@ -257,12 +257,12 @@ def test_a_disposal_clears_the_ledger_the_asset_points_at_and_leaves_a_debit_bal
     _reclassify(w, licence["id"])
     import routers.fixed_assets as fa
     from models.accounting import DisposalIn
-    early = DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=50_000_00, disposal_type="Sale")
+    early = DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale")
     with pytest.raises(HTTPException) as refused:
         fa.dispose_asset(licence["id"], early, PARTNER)
     assert refused.value.status_code == 422 and "before it was credited" in refused.value.detail, \
         "a disposal dated before the move would debit the new ledger on a day it held nothing"
-    out = fa.dispose_asset(licence["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_type="Sale"), PARTNER)
+    out = fa.dispose_asset(licence["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), PARTNER)
     assert out["success"] is True, out
     bal = _balances(w)
     assert bal["1591"] == 0, "the new ledger is cleared by the disposal"
@@ -442,7 +442,7 @@ def test_an_asset_claimed_and_never_posted_is_refused_for_disposal_listed_for_un
     preview = fa.amortisation_reclassification_preview(CLIENT, AS_AT, None, PARTNER)["data"]
     assert preview["ready"] is False and any("did not finish" in r for r in preview["refusals"])
     with pytest.raises(HTTPException) as refused:
-        fa.dispose_asset(licence["id"], DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=1_000_00, disposal_type="Sale"), PARTNER)
+        fa.dispose_asset(licence["id"], DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=1_000_00, disposal_day_counted=True, disposal_type="Sale"), PARTNER)
     assert refused.value.status_code == 422 and "did not finish" in refused.value.detail
     assert fa.amortisation_reclassification_undo(licence["id"], PARTNER)["success"] is True
     assert _rows(w.dsn, f"SELECT accumulated_account_id IS NULL FROM fixed_assets WHERE id = '{licence['id']}'") == [["t"]]
