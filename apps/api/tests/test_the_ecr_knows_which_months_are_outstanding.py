@@ -109,7 +109,7 @@ def test_a_clear_month_is_not_blocked_and_says_what_it_did_not_check():
     assert s.blocking == ()
     assert not s.is_blocked
     # The honest limit, stated in the note the CA reads.
-    assert "not visible here" in s.note
+    assert "counted only once it is declared" in s.note
     assert s.months_known_from == "2026-04"
 
 
@@ -158,7 +158,7 @@ def test_the_draft_sentence_is_asked_only_when_months_known_from_is_none():
     must not resurrect the draft sentence over a genuine outstanding list."""
     note = outstanding_note((), "2026-04", latest_unreleased_month="2026-09")
     assert "still a draft" not in note
-    assert "among those run here since 2026-04" in note
+    assert "among those run or declared here since 2026-04" in note
 
 
 def test_a_real_outstanding_list_is_unaffected_by_a_draft_argument():

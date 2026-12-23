@@ -5,10 +5,13 @@ This module FETCHES; `domain/payroll/bonus_register.py` and
 
 WHAT IT HAS TO GO AND GET, AND WHY EACH SOURCE
 
-  §2(21) SALARY is basic plus dearness allowance and nothing else — no HRA, no
-  overtime, no other allowance. `payroll_employees` holds `basic_paise` and
-  `da_percent`, which is exactly that pair; the slip's `gross_paise` is NOT it
-  and using it would inflate every bonus.
+  THE YEAR'S WAGES come off the RELEASED payslips, month by month (POST-A-666).
+  It was the employee master's basic and dearness allowance as they stand
+  today, times the months worked: a rise in March re-priced the whole year and
+  a month with unpaid leave counted in full. `month_wages` reads each slip
+  under each law: the 1965 Act's basic plus dearness allowance, and the Code's
+  s. 2(y) wage, which is the PF wage the slip already stores for a month from
+  21-11-2025. `gross_paise` is neither.
 
   MONTHS WORKED are months with a RELEASED payroll run — `finalized` or `paid`.
   A DRAFT run has paid nobody (PAY-04's reasoning: reading one credits an
@@ -25,13 +28,11 @@ WHAT IT HAS TO GO AND GET, AND WHY EACH SOURCE
 """
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import Optional
 
 from core.db_paging import fetch_all
-from core.observability import capture_soft_failure
 from core.ist_clock import fy_bounds
-from domain.payroll import bonus_register
+from domain.payroll import bonus, bonus_register, wage_base
 from core.db_provider import privileged_for
 
 #: `payroll_runs.status` values that mean somebody was actually paid. The same
@@ -58,20 +59,43 @@ def _fy_months(accounting_year: str) -> list:
     return out
 
 
-def _percent_of(base_paise: int, percent) -> int:
-    """`base_paise` times `percent` per cent, in whole-number arithmetic: the percentage is read as the decimal text it is (4.35 is
-    435 basis points, 8.33 is 833), then taken in basis points, truncating toward zero as before. It was `int(float(percent) * 100)`,
-    and binary floating point made a stored 4.35 read as 434 basis points (4.35 * 100 is 434.99999999999994) and a bonus a basis
-    point short on some stored percentages (found by an independent read, 20-11-2026)."""
-    try:
-        basis_points = int(Decimal(str(percent or 0)) * 100)
-        return int(base_paise) * basis_points // 10000
-    except (TypeError, ValueError, ArithmeticError) as unreadable:
-        # A stored percentage or base that cannot be read makes a bonus of nothing, so it is reported (POST-A-505). Only the
-        # operation and the unreadable percentage are sent: the base is an employee's basic pay, which is no business of an
-        # error tracker's, so it is not.
-        capture_soft_failure(unreadable, operation="bonus_register.percent_of_unreadable", percent=str(percent)[:40])
-        return 0
+def month_wages(slip: dict, month: str) -> tuple[dict, list[str]]:
+    """One released payslip as a `MonthWage` under each law, and what the slip cannot settle.
+
+    THE 1965 ACT: basic plus dearness allowance, with the one-off pay the slip counted as PF wages (arrears of the two, before the Code).
+    THE CODE: the s. 2(y) wage. A slip for a month the Code governs stores it. For an earlier month of 2025-26 the same arithmetic is run on the
+    slip's own components, without that month's one-off exclusions, which the slip does not itemise."""
+    n = {k: int(slip.get(k) or 0) for k in (
+        "basic_paise", "da_paise", "hra_paise", "lta_paise", "medical_paise", "special_allowance_paise", "other_allowances_paise",
+        "pf_wages_paise", "one_time_pf_wages_paise", "one_time_earnings_paise", "working_days", "lop_days")}
+    working = n["working_days"] or 26
+    paid = max(0, working - n["lop_days"])
+    one_off = n["one_time_pf_wages_paise"]
+    basic_da = n["basic_paise"] + n["da_paise"]
+    recurring = wage_base.code_wages(
+        wage_components_paise=basic_da + n["medical_paise"] + n["special_allowance_paise"] + n["other_allowances_paise"],
+        excluded_components_paise=n["hra_paise"] + n["lta_paise"]).wages_paise
+    stored = bool(slip.get("pf_wages_rule_applied")) and n["pf_wages_paise"] > 0
+    code_earned = (n["pf_wages_paise"] if stored else recurring) + one_off
+    out = {
+        bonus.ACT_1965: bonus.MonthWage(month, basic_da + one_off, basic_da, paid, working),
+        bonus.CODE_2019: bonus.MonthWage(month, code_earned, recurring, paid, working),
+    }
+    problems = []
+    if stored and one_off:
+        problems.append(bonus.ACT_1965)
+    if not stored and n["one_time_earnings_paise"] != one_off:
+        problems.append(bonus.CODE_2019)
+    return out, problems
+
+
+#: What is said of an employee whose slips carry one-off pay the reader cannot place under a law, keyed by that law.
+ONE_OFF_NOT_PLACED = {
+    bonus.ACT_1965: ("One-off pay counted as PF wages in {months} is included. Under the Payment of Bonus Act 1965, the law before 21-11-2025, only "
+                     "arrears of basic pay and dearness allowance are salary: check what it was."),
+    bonus.CODE_2019: ("One-off pay in {months} was left out of wages, and its share of the one-half test in the Code on Wages, section 2(y), is not "
+                      "worked out for a month before 21-11-2025."),
+}
 
 
 def read_register(db, *, firm_id: str, client_id: str,
@@ -82,12 +106,12 @@ def read_register(db, *, firm_id: str, client_id: str,
 
     employees = fetch_all(
         lambda: privileged_for(db).table("payroll_employees")
-        .select("id, name, basic_paise, da_percent, is_active")
+        .select("id, name")
         .eq("firm_id", firm_id).eq("client_id", client_id),
         key="id", label="bonus.employees")
 
-    months = _months_worked(db, firm_id=firm_id, client_id=client_id,
-                            accounting_year=accounting_year)
+    paid = _year_wages(db, firm_id=firm_id, client_id=client_id,
+                       accounting_year=accounting_year)
     days = _working_days(db, firm_id=firm_id, accounting_year=accounting_year,
                          employee_ids={str(e["id"]) for e in employees})
     disqualified = _disqualifications(db, firm_id=firm_id, client_id=client_id,
@@ -96,13 +120,12 @@ def read_register(db, *, firm_id: str, client_id: str,
     rows = []
     for e in employees:
         eid = str(e.get("id"))
-        basic = int(e.get("basic_paise") or 0)
+        months, gaps = paid.get(eid, ({}, []))
         rows.append({
             "employee_id": eid,
             "name": e.get("name"),
-            # §2(21) — basic plus DA. Nothing else.
-            "monthly_salary_paise": basic + _percent_of(basic, e.get("da_percent")),
-            "months_worked": months.get(eid, 0),
+            "months": months,
+            "gaps": gaps,
             "working_days": days.get(eid),
             "disqualified_ground": disqualified.get(eid),
         })
@@ -113,12 +136,14 @@ def read_register(db, *, firm_id: str, client_id: str,
         rate_bps=(declaration or {}).get("rate_bps"),
         minimum_wage_monthly_paise=(declaration or {}).get("minimum_wage_monthly_paise"),
         scheduled_employment=(declaration or {}).get("scheduled_employment"),
+        governing_law=(declaration or {}).get("governing_law"),
     )
     out = register.as_dict()
     out["declaration"] = declaration
     out["section_9_grounds"] = [
         {"value": k, "label": v} for k, v in bonus_register.SECTION_9_GROUNDS.items()
     ]
+    out["disqualified"] = [{"employee_id": eid, "ground": g} for eid, g in sorted(disqualified.items())]
     if not employees:
         out["gaps"].append(
             "No employees are on this client's payroll master, so there is "
@@ -133,18 +158,17 @@ def _declaration(db, *, firm_id: str, client_id: str,
     rows = (
         privileged_for(db).table("bonus_declarations")
         .select("id, accounting_year, rate_bps, allocable_surplus_paise, "
-                "minimum_wage_monthly_paise, scheduled_employment, notes")
+                "minimum_wage_monthly_paise, scheduled_employment, governing_law, notes")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .eq("accounting_year", accounting_year).limit(1).execute().data
     ) or []
     return rows[0] if rows else None
 
 
-def _months_worked(db, *, firm_id: str, client_id: str,
-                   accounting_year: str) -> dict:
-    """Months with a RELEASED run carrying this employee's slip.
+def _year_wages(db, *, firm_id: str, client_id: str, accounting_year: str) -> dict:
+    """For each employee, the year's months under each law of the year, oldest first, and what those months leave unsaid.
 
-    Two reads, not one per employee: the year's released runs, then their slips
+    Two reads, not one per employee: the year's RELEASED runs, then their slips
     by run id. `payroll_slips` has no `firm_id` — it is scoped through its run,
     which is what the parent read carries.
     """
@@ -162,22 +186,31 @@ def _months_worked(db, *, firm_id: str, client_id: str,
     if not run_ids:
         return {}
     slips = fetch_all(
-        lambda: privileged_for(db).table("payroll_slips").select("id, run_id, employee_id")
+        lambda: privileged_for(db).table("payroll_slips").select(
+            "id, run_id, employee_id, basic_paise, da_paise, hra_paise, lta_paise, medical_paise, special_allowance_paise, "
+            "other_allowances_paise, pf_wages_paise, pf_wages_rule_applied, one_time_pf_wages_paise, one_time_earnings_paise, "
+            "working_days, lop_days")
         .in_("run_id", run_ids),
         key="id", label="bonus.slips")
-    counted: dict = {}
-    seen: set = set()
     by_run = {str(r["id"]): str(r.get("month") or "") for r in runs}
+    laws = bonus.governing_laws(accounting_year)
+    by_employee: dict = {}
     for s in slips:
-        eid, rid = str(s.get("employee_id")), str(s.get("run_id"))
         # One month counts once however many slips it carries — a re-run or a
         # correction is not a second month of service.
-        key = (eid, by_run.get(rid, rid))
-        if key in seen:
-            continue
-        seen.add(key)
-        counted[eid] = counted.get(eid, 0) + 1
-    return counted
+        by_employee.setdefault(str(s.get("employee_id")), {}).setdefault(by_run.get(str(s.get("run_id")), ""), s)
+    out: dict = {}
+    for eid, months in by_employee.items():
+        wages: dict = {law: [] for law in laws}
+        unplaced: dict = {law: [] for law in laws}
+        for month in sorted(months):
+            read, problems = month_wages(months[month], month)
+            for law in laws:
+                wages[law].append(read[law])
+                if law in problems:
+                    unplaced[law].append(month)
+        out[eid] = (wages, [ONE_OFF_NOT_PLACED[law].format(months=", ".join(ms)) for law, ms in unplaced.items() if ms])
+    return out
 
 
 def _working_days(db, *, firm_id: str, accounting_year: str,
@@ -230,7 +263,7 @@ def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
                      rate_bps: Optional[int], allocable_surplus_paise: Optional[int],
                      minimum_wage_monthly_paise: Optional[int],
                      scheduled_employment: Optional[str], notes: Optional[str],
-                     actor_id: Optional[str]) -> dict:
+                     actor_id: Optional[str], governing_law: Optional[str] = None) -> dict:
     """Record or replace the employer's §10/§11 determination for the year."""
     existing = _declaration(db, firm_id=firm_id, client_id=client_id,
                             accounting_year=accounting_year)
@@ -239,6 +272,7 @@ def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
         "allocable_surplus_paise": allocable_surplus_paise,
         "minimum_wage_monthly_paise": minimum_wage_monthly_paise,
         "scheduled_employment": scheduled_employment,
+        "governing_law": governing_law,
         "notes": notes,
     }
     if existing:
@@ -255,6 +289,7 @@ def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
             "allocable_surplus_paise": payload["allocable_surplus_paise"],
             "minimum_wage_monthly_paise": payload["minimum_wage_monthly_paise"],
             "scheduled_employment": payload["scheduled_employment"],
+            "governing_law": payload["governing_law"],
             "notes": payload["notes"],
             "updated_at": payload["updated_at"],
          }).eq("firm_id", firm_id).eq("id", existing["id"]).execute())
@@ -266,6 +301,7 @@ def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
         "allocable_surplus_paise": payload["allocable_surplus_paise"],
         "minimum_wage_monthly_paise": payload["minimum_wage_monthly_paise"],
         "scheduled_employment": payload["scheduled_employment"],
+        "governing_law": payload["governing_law"],
         "notes": payload["notes"],
     }).execute()
     return (inserted.data or [{}])[0]

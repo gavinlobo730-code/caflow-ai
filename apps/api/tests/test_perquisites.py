@@ -104,12 +104,41 @@ def test_wholly_official_use_is_nil_but_conditional():
     assert "records" in p.note
 
 
-def test_wholly_personal_use_is_refused_not_guessed():
-    """Sl. No. 1(b) needs the actual running expenditure, 10% a year of the
-    car's cost and the driver's salary — none of which payroll holds."""
-    item, gaps = P.value_motor_car(fy=OLD, wholly_personal=True)
-    assert item is None
-    assert any("actual running" in g for g in gaps)
+@pytest.mark.parametrize("given,asked", [
+    ({}, ["running and maintenance expenditure for the year", "the car's actual cost"]),
+    ({"running_expenditure_paise": 1_00_000_00}, ["the car's actual cost"]),
+    ({"actual_cost_paise": 10_00_000_00}, ["running and maintenance expenditure for the year"]),
+])
+def test_wholly_personal_use_is_refused_not_guessed_where_a_figure_is_missing(given, asked):
+    """Sl. No. 1(b) needs the actual running expenditure and the car's actual cost, and each missing one is asked for by name."""
+    item, gaps = P.value_motor_car(fy=OLD, wholly_personal=True, **given)
+    assert item is None and len(gaps) == 1
+    assert all(a in gaps[0].split("Enter ")[1] for a in asked) and gaps[0].split("Enter ")[1].count(" and the car") == (len(asked) - 1)
+
+
+@pytest.mark.parametrize("fy,rule", [(OLD, "Rule 3(2) Sl. No. 1(b)"), (NEW, "Rule 15(3) Table II Sl. No. 1(b)")])
+def test_a_wholly_private_car_is_what_it_cost_to_run_plus_wear_less_what_was_charged(fy, rule):
+    """Rs 96,000 of running plus 10% a year of Rs 12,00,000 for nine months (Rs 90,000), less Rs 24,000 charged; both Rules read the same."""
+    p, gaps = P.value_motor_car(fy=fy, wholly_personal=True, months=9, running_expenditure_paise=96_000_00,
+                                actual_cost_paise=12_00_000_00, amount_recovered_paise=24_000_00)
+    assert p.value_paise == (96_000 + 90_000 - 24_000) * 100 and p.rule == rule
+    assert "₹90,000.00" in p.note and gaps == []
+    # nil spent is an answer, and the value never goes below nothing
+    assert P.value_motor_car(fy=fy, wholly_personal=True, running_expenditure_paise=0, actual_cost_paise=0, amount_recovered_paise=5_00)[0].value_paise == 0
+
+
+def test_a_private_car_the_employee_runs_is_not_in_the_table():
+    item, gaps = P.value_motor_car(fy=OLD, wholly_personal=True, employer_bears_running_costs=False,
+                                   running_expenditure_paise=0, actual_cost_paise=12_00_000_00)
+    assert item is None and "no line" in gaps[0]
+
+
+@pytest.mark.parametrize("fy,monthly", [(OLD, 1_800), (NEW, 5_000)])
+def test_what_the_employee_pays_does_not_reduce_the_part_use_figure(fy, monthly):
+    """THE DEFECT: it was subtracted, and "as reduced by any amount charged from the employee" stands beside 1(b) alone."""
+    p, gaps = P.value_motor_car(fy=fy, engine_litres=1.4, amount_recovered_paise=12_000_00)
+    assert p.value_paise == monthly * 12 * 100
+    assert any("was not taken off" in g for g in gaps)
 
 
 # ── Rule 3(7)(i): concessional loan ──────────────────────────────────────────

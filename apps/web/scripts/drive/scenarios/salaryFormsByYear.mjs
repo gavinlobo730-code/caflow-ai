@@ -47,6 +47,36 @@ export const scenarios = [
     },
   },
   {
+    id: "a-wholly-private-car-sends-what-it-cost-and-a-blank-is-not-nil",
+    title: "a wholly private car asks for its running and its cost, sends a blank one as not given, and its boxes go with the use",
+    async run(env) {
+      const { page, stub } = env;
+      const VALUE = /perquisites\/value$/;
+      stub.route({ method: "POST", re: VALUE, reply: () => ok({ employee_id: "emp-1", fy: "2026-27", total_paise: 0, items: [],
+        gaps: ["Enter the car's actual cost."], statement_note: NOTE }) });
+      await openEmployeeDrawer("Perquisites")(env);
+      await page.getByText("Motor car", { exact: true }).first().click();
+      await page.getByLabel("Car provided").check();
+      await page.getByLabel("Engine capacity (litres)").waitFor();
+      await page.getByLabel("How the car is used").selectOption("private");
+      assert.equal(await page.getByLabel("Engine capacity (litres)").count(), 0, "the engine size decides nothing for a private car");
+      await page.getByLabel("Months provided in the year").selectOption("9");
+      await page.getByLabel("Running and maintenance for the year").fill("96,000");
+      await page.getByLabel("Charged to the employee").fill("24000");
+      const press = () => page.getByRole("button", { name: "Value these benefits" }).click();
+      await press();
+      await page.getByText("Enter the car's actual cost.").waitFor();
+      const first = JSON.parse(stub.writesTo(VALUE, "POST").at(-1).body);
+      assert.deepEqual([first.car_wholly_personal, first.car_wholly_official, first.car_months, first.car_running_expenditure_paise,
+        first.car_actual_cost_paise, first.car_amount_recovered_paise], [true, false, 9, 9600000, null, 2400000]);
+      await page.getByLabel("How the car is used").selectOption("partly");
+      await press();
+      await until(async () => stub.writesTo(VALUE, "POST").length === 2, "the second valuation");
+      const second = JSON.parse(stub.writesTo(VALUE, "POST").at(-1).body);
+      assert.deepEqual([second.car_wholly_personal, second.car_amount_recovered_paise], [false, 0], "a hidden box was sent");
+    },
+  },
+  {
     id: "recording-shows-what-it-means-and-the-same-sentence",
     title: "recording shows what the record means and the year's sentence, both the server's",
     async run(env) {

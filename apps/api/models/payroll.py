@@ -901,7 +901,7 @@ class OneTimeEarningIn(BaseModel):
     """
     employee_id: str
     kind: str = Field(..., description="incentive | bonus | ex_gratia | arrears | "
-                                       "commission | reimbursement | other")
+                                       "commission | reimbursement | overtime | other")
     amount_paise: int = Field(..., description="Integer paise. Signed: a negative "
                                                "amount recovers an earlier overpayment.")
     pf_wages: bool
@@ -938,6 +938,8 @@ class PayrollSettingsIn(BaseModel):
         description="Day of the month the client sends inputs by. Capped at 28 "
                     "because a cut-off of the 30th does not exist in February.")
     note: Optional[str] = None
+    # Migration 861, POST-A-768: which reading of the one-half test the employer follows. An explicit null clears it.
+    employer_pf_in_half_test: Optional[bool] = None
 
 
 class PayrollEnablementIn(BaseModel):

@@ -44,14 +44,6 @@ WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
 # Endpoints with deliberately no way in, each with the reason. An entry here is
 # a claim somebody made on purpose — not a way to quiet the test.
 UNREACHED: dict[tuple[str, str], str] = {
-    ("POST", "/api/payroll/ecr-filings/{filing_id}/retract"):
-        "Retracting a recorded ECR filing un-does a statement about the EPFO "
-        "portal, not about this database — the return is still filed there. "
-        "The screen offers recording and not retraction deliberately: a CA who "
-        "recorded the wrong month fixes it by recording the right one, and an "
-        "un-record button invites the queue to be cleared rather than filed. "
-        "If it is ever surfaced it belongs beside the filing it retracts, with "
-        "the same 'this transmits nothing' wording.",
 }
 
 

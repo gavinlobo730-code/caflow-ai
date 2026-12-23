@@ -96,6 +96,11 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("einvoice_records", "sales_credit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
     ("einvoice_records", "sales_debit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
     ("eway_bill_records", "delivery_challan_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
+    ("bonus_declarations", "governing_law"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
+    ("client_payroll_settings", "employer_pf_in_half_test"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
+    ("payroll_slips", "pf_wages_employer_pf_counted"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
+    ("payroll_slips", "pf_wages_other_reading_paise"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
+    ("epfo_ecr_filings", "declared_kind"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
 }
 
 

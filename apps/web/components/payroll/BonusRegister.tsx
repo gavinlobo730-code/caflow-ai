@@ -1,22 +1,17 @@
 "use client";
 
 /**
- * The annual statutory bonus register — the Code on Wages 2019, section 26 (the Payment of Bonus Act 1965 until 21-11-2025) (PAY-23).
+ * The annual statutory bonus register — the Code on Wages 2019, section 26 (the Payment of Bonus Act 1965 before 21-11-2025) (PAY-23).
  *
- * DECIDES NOTHING. Which employees the Act reaches (§2(13)), who qualifies
- * (§8), who is disqualified (§9), what the calculation base is (§12) and what
- * is payable (§10 with §11) are all `apps/api/domain/payroll/bonus.py` and
- * `bonus_register.py`, served by GET /api/payroll/bonus-register. Every
- * sentence on this screen — the reasons, the gaps, the notes — is the
- * server's.
+ * DECIDES NOTHING. Who is owed a bonus, on what wages, at what rate, under which of the two laws and when it is due are
+ * `apps/api/domain/payroll/bonus.py` and `bonus_register.py`, served by GET /api/payroll/bonus-register. Every sentence on this
+ * screen — the reasons, the gaps, the notes, the question about the year with two laws — is the server's.
  *
- * What the CA records here is the part no ledger holds: the employer's own
- * §10/§11 rate from their allocable surplus, §12's minimum wage for the
- * scheduled employment, and any §9 dismissal.
+ * What the CA records here is the part no ledger holds: the employer's rate from their allocable surplus, the minimum wage, which law is
+ * followed for the year the Code commenced inside (POST-A-666), and a dismissal that forfeits the bonus.
  *
- * NOTHING IS POSTED FROM HERE, and that is the server's decision rather than
- * an omission: the provision is a journal the CA raises, because the rate is
- * their determination and the account is their choice.
+ * NOTHING IS POSTED FROM HERE, and that is the server's decision rather than an omission: the provision is a journal the CA raises,
+ * because the rate is their determination and the account is their choice.
  */
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Scale } from "lucide-react";
@@ -31,6 +26,10 @@ import { formatDate } from "@/lib/services/formatting";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { istToday, toLocalISO } from "@/lib/dateMath";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 
 function rupees(paise: number): string {
   return "₹" + (paise / 100).toLocaleString("en-IN", {
@@ -54,6 +53,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
   const [minWage, setMinWage] = useState("");
   const [employment, setEmployment] = useState("");
   const [surplus, setSurplus] = useState("");
+  const [law, setLaw] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -69,12 +69,13 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
         setData(null);
         return;
       }
-      setData(objectWithLists<BonusRegisterData>(res.data, "employees", "notes") ?? null);
+      setData(objectWithLists<BonusRegisterData>(res.data, "employees", "notes", "laws", "disqualified") ?? null);
       const d = res.data?.declaration;
       setRate(((res.data?.rate_bps ?? 0) / 100).toFixed(2));
       setMinWage(d?.minimum_wage_monthly_paise != null
         ? (d.minimum_wage_monthly_paise / 100).toString() : "");
       setEmployment(d?.scheduled_employment ?? "");
+      setLaw(res.data?.governing_law ?? "");
       setSurplus(d?.allocable_surplus_paise != null
         ? (d.allocable_surplus_paise / 100).toString() : "");
     } catch (e) {
@@ -125,6 +126,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
         allocable_surplus_paise: surplusPaise,
         minimum_wage_monthly_paise: minWagePaise,
         scheduled_employment: employment || null,
+        governing_law: law || null,
       });
       if (!res.success) {
         setError(res.error || "Couldn't record the determination.");
@@ -139,9 +141,11 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
     }
   }
 
+  const lawName = (value: string | null) => (data?.laws ?? []).find((l) => l.value === value)?.label ?? "";
+
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex items-end justify-between gap-4 max-sm:flex-col max-sm:items-start">
         <div>
           <div className="flex items-center gap-2">
             <Scale size={14} className="text-brand" />
@@ -193,10 +197,15 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                 <p className="text-2xs text-ps-label">
                   Due {formatDate(data.due_date)}
                   {data.minimum_wage_monthly_paise != null && (
-                    <> · §12 minimum wage {rupees(data.minimum_wage_monthly_paise)} a month
+                    <> · minimum wage {rupees(data.minimum_wage_monthly_paise)} a month
                       {data.scheduled_employment ? ` (${data.scheduled_employment})` : ""}</>
                   )}
                 </p>
+                {data.laws.length > 1 && (
+                  <p className="text-2xs text-ps-label">
+                    {data.governing_law ? `Law followed: ${lawName(data.governing_law)}` : "Law followed: not recorded"}
+                  </p>
+                )}
               </div>
               {mayRecord && (
               <button onClick={() => setEditing((v) => !v)}
@@ -208,18 +217,28 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
 
             {editing && mayRecord && (
               <div className="border-t border-ps-border px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Rate % (§10 minimum 8.33, §11 maximum 20)" htmlFor="bonus-rate" size="sm">
+                <Field label="Rate % (blank for the statutory minimum)" htmlFor="bonus-rate" size="sm">
                   <Input value={rate} onChange={(e) => setRate(e.target.value)} size="sm" />
                 </Field>
-                <Field label="Allocable surplus ₹ (§§4-7, optional)" htmlFor="bonus-surplus" size="sm">
+                <Field label="Allocable surplus ₹ (optional)" htmlFor="bonus-surplus" size="sm">
                   <Input value={surplus} onChange={(e) => setSurplus(e.target.value)} size="sm" />
                 </Field>
-                <Field label="§12 minimum wage, ₹ a month" htmlFor="bonus-minwage" size="sm">
+                <Field label="Minimum wage, ₹ a month" htmlFor="bonus-minwage" size="sm">
                   <Input value={minWage} onChange={(e) => setMinWage(e.target.value)} size="sm" />
                 </Field>
                 <Field label="Scheduled employment" htmlFor="bonus-employment" size="sm">
                   <Input value={employment} onChange={(e) => setEmployment(e.target.value)} size="sm" />
                 </Field>
+                {data.laws.length > 1 && (
+                  <div className="sm:col-span-2">
+                    <Field label="Law followed for this year" htmlFor="bonus-law" size="sm" hint={data.law_question ?? undefined}>
+                      <Select value={law} onChange={(e) => setLaw(e.target.value)} size="sm">
+                        <option value="">Not recorded</option>
+                        {data.laws.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                      </Select>
+                    </Field>
+                  </div>
+                )}
                 <div className="sm:col-span-2 flex justify-end">
                   <Button variant="plain" size="none" onClick={saveDeclaration} disabled={saving}
                           className="px-2.5 py-1.5 text-xs bg-brand-dark text-white rounded-lg hover:bg-brand disabled:opacity-50">
@@ -234,8 +253,8 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               ["Payable", rupees(data.total_payable_paise)],
-              ["§10 minimum", rupees(data.total_minimum_paise)],
-              ["§11 maximum", rupees(data.total_maximum_paise)],
+              ["Minimum", rupees(data.total_minimum_paise)],
+              ["Maximum", rupees(data.total_maximum_paise)],
               ["Employees", `${data.eligible_count} in · ${data.excluded_count} out`],
             ].map(([label, value]) => (
               <div key={label} className="border border-ps-border rounded-lg bg-white px-3 py-2">
@@ -252,10 +271,10 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
               <thead className="bg-ps-bg text-ps-label">
                 <tr>
                   <th className="text-left px-3 py-2 font-medium">Employee</th>
-                  <th className="text-right px-3 py-2 font-medium">Basic + DA</th>
+                  <th className="text-right px-3 py-2 font-medium">Monthly wage</th>
                   <th className="text-right px-3 py-2 font-medium">Months</th>
                   <th className="text-right px-3 py-2 font-medium">Days worked</th>
-                  <th className="text-right px-3 py-2 font-medium">§12 base</th>
+                  <th className="text-right px-3 py-2 font-medium">Wages counted</th>
                   <th className="text-right px-3 py-2 font-medium">Payable</th>
                 </tr>
               </thead>
@@ -274,10 +293,15 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                       {e.working_days == null ? "—" : e.working_days}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {e.eligible ? rupees(e.calculation_base_monthly_paise) : "—"}
+                      {e.eligible ? rupees(e.wages_counted_paise) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums font-medium">
                       {e.eligible ? rupees(e.payable_paise) : "—"}
+                      {e.other_law && e.other_payable_paise != null && e.other_payable_paise !== e.payable_paise && (
+                        <span className="block text-3xs font-normal text-ps-label">
+                          {rupees(e.other_payable_paise)} under {lawName(e.other_law)}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -290,12 +314,111 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
             </table>
           </div>
 
+          {mayRecord && data.employees.length > 0 && (
+            <DisqualificationForm clientId={clientId} year={year} data={data} onChanged={load} />
+          )}
+
           <div className="space-y-1">
             {data.notes.map((n, i) => (
               <p key={i} className="text-2xs text-ps-label leading-relaxed">{n}</p>
             ))}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/** A dismissal on a ground the law names, which forfeits the employee's whole bonus for the year. The grounds are the server's list, and it
+ *  refuses one the year's law does not have. */
+function DisqualificationForm({ clientId, year, data, onChanged }: {
+  clientId: string; year: string; data: BonusRegisterData; onChanged: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [employee, setEmployee] = useState("");
+  const [ground, setGround] = useState("");
+  const [dismissedOn, setDismissedOn] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dates = useDateProblems();
+  const nameOf = (id: string) => data.employees.find((e) => e.employee_id === id)?.employee_name ?? "This employee";
+
+  const send = async (call: () => Promise<{ success: boolean; error?: string | null }>, failed: string) => {
+    setSaving(true); setError(null);
+    try {
+      const res = await call();
+      if (!res.success) { setError(res.error || failed); return false; }
+      await onChanged();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : failed);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  async function record() {
+    if (dates.first) { dates.refuseWith(setError); return; }
+    if (!employee || !ground || !dismissedOn) { setError("Choose the employee and the ground, and enter the date of dismissal."); return; }
+    const done = await send(() => api.payroll.saveBonusDisqualification({
+      client_id: clientId, employee_id: employee, accounting_year: year, ground, dismissed_on: dismissedOn,
+    }), "Couldn't record the dismissal.");
+    if (done) { setEmployee(""); setGround(""); setDismissedOn(""); setOpen(false); }
+  }
+
+  async function remove(id: string) {
+    if (!(await confirmDialog({ message: `Remove the dismissal recorded for ${nameOf(id)}? Their bonus for ${year} is then worked out again.` }))) return;
+    await send(() => api.payroll.removeBonusDisqualification({ client_id: clientId, employee_id: id, accounting_year: year }),
+      "Couldn't remove the dismissal.");
+  }
+
+  return (
+    <div className="border border-ps-border rounded-lg bg-white">
+      <div className="px-4 py-3 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-ps-ink">Dismissals that forfeit the bonus</p>
+          {data.disqualified.length === 0 && <p className="text-2xs text-ps-label mt-0.5">None recorded for {year}.</p>}
+          {data.disqualified.map((d) => (
+            <p key={d.employee_id} className="text-2xs text-ps-body mt-0.5">
+              {nameOf(d.employee_id)}: {data.section_9_grounds.find((g) => g.value === d.ground)?.label ?? d.ground}{" "}
+              <Button variant="plain" size="none" onClick={() => remove(d.employee_id)} disabled={saving}
+                      className="text-2xs text-state-problem hover:underline disabled:opacity-50">Remove</Button>
+            </p>
+          ))}
+        </div>
+        <button onClick={() => { setOpen((v) => !v); setError(null); }}
+                className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
+          {open ? "Cancel" : "Add a dismissal"}
+        </button>
+      </div>
+      {error && <div className="px-4 pb-3"><Callout tone="problem">{error}</Callout></div>}
+      {open && (
+        <div className="border-t border-ps-border px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Field label="Employee" htmlFor="bonus-dismissed" size="sm">
+            <Select value={employee} onChange={(e) => setEmployee(e.target.value)} size="sm">
+              <option value="">Choose</option>
+              {data.employees.map((e) => <option key={e.employee_id} value={e.employee_id}>{e.employee_name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Dismissed for" htmlFor="bonus-ground" size="sm">
+            <Select value={ground} onChange={(e) => setGround(e.target.value)} size="sm">
+              <option value="">Choose</option>
+              {data.section_9_grounds.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+            </Select>
+          </Field>
+          <Field label="Date of dismissal" htmlFor="bonus-dismissed-on" size="sm">
+            <DateInput id="bonus-dismissed-on" className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs"
+                       value={dismissedOn} onChange={setDismissedOn} max={toLocalISO(istToday())}
+                       onStateChange={dates.watch("dismissed", "Date of dismissal", { afterMax: true })} />
+          </Field>
+          <div className="sm:col-span-3 flex justify-end">
+            <Button variant="plain" size="none" onClick={record} disabled={saving}
+                    className="px-2.5 py-1.5 text-xs bg-brand-dark text-white rounded-lg hover:bg-brand disabled:opacity-50">
+              {saving ? "Saving…" : "Record dismissal"}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

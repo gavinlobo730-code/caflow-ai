@@ -92,9 +92,12 @@ WHAT IS DELIBERATELY OUT OF THE TEST
     answer ("Monthly", FAQs of 25-10-2026, question 24), which is guidance and not a notification, and the one-time
     earnings screen says that. `one_time_earnings.bundle` decides which rows these are.
 
-    THE EMPLOYER'S OWN PF CONTRIBUTION, clause (c). The same FAQ of 16-03-2026 counts it toward the one-half. The
-    proviso speaks of payments made "to the employee", which a contribution is not, and none of the Ministry's worked
-    examples counts it. It is NOT counted here; POST-A-768 is the open item to show both readings.
+    THE EMPLOYER'S OWN PF CONTRIBUTION, clause (c), HAS TWO READINGS AND THE EMPLOYER SAYS WHICH (POST-A-768). The
+    proviso counts "payments made by the employer to the employee", and a contribution is paid to the fund. The
+    Ministry's FAQs of 16-03-2026 (question 1) count it. `employer_pf_paise` is what the second reading adds to the
+    excluded total and to all remuneration, so the wage rises by up to half of it. The contribution itself depends on the
+    wage, and no text says how that circle is closed: the caller passes the contribution the wage bears with it left
+    out, once, and the screen says so.
 
     ESI. CONFIRMED 18-12-2026 AND BUILT (POST-A-751): ESIC's circular
     P-11/12/MinistryMol&E/2024-RevII of 11-12-2025 (stored,
@@ -125,6 +128,20 @@ WAGE_RULE_EFFECTIVE_FROM = date(2025, 11, 21)
 # stays integral. 50% == 5000 bps. It is expressed as a constant because the
 # Code lets the appropriate Government notify a different percentage.
 EXCLUSION_CAP_BPS = 5000
+
+#: The question the employer answers once for a client, and the two answers with the text each rests on (POST-A-768).
+EMPLOYER_PF_QUESTION = ("Does the employer's own PF contribution count toward the one-half in the definition of wages?")
+EMPLOYER_PF_READINGS: tuple[dict, ...] = (
+    {"value": False, "label": "No, it is left out",
+     "source": "The Code's own words: the one-half is tested on \"payments made by the employer to the employee\" (Code on Social "
+               "Security, section 2(88), first proviso), and the contribution is paid to the fund."},
+    {"value": True, "label": "Yes, it is counted",
+     "source": "The Ministry of Labour's answer of 16-03-2026 (Additional FAQs, question 1): \"Only statutory components such as "
+               "employer PF and pension contributions and statutory bonus are included\". It is guidance, not a notification. The PF "
+               "and ESI wage is then the same or higher."},
+)
+EMPLOYER_PF_NOTE = ("The contribution depends on the wage and the wage on the contribution, and no text says how to settle that. "
+                    "Where it is counted, the contribution used is the one worked out with it left out.")
 
 
 @dataclass(frozen=True)
@@ -214,6 +231,7 @@ def compute(
     pre_code_wages_paise: int | None = None,
     fy_label: str | None = None,
     month: int | None = None,
+    employer_pf_paise: int = 0,
 ) -> WageBase:
     """The s.2(88) wage base for one month.
 
@@ -258,6 +276,18 @@ def compute(
             deemed_addback_paise=0,
             rule_applied=False,
         )
+
+    return code_wages(wage_components_paise=wage_components_paise, excluded_components_paise=excluded_components_paise,
+                      employer_pf_paise=employer_pf_paise)
+
+
+def code_wages(*, wage_components_paise: int, excluded_components_paise: int, employer_pf_paise: int = 0) -> WageBase:
+    """The Code's own arithmetic, whatever the month: `compute` asks it for a month the Code governs, and the statutory bonus asks it for the
+    months of 2025-26 before the Code commenced, when an employer follows the Code for the whole of that year (POST-A-666)."""
+    # The employer's own contribution, where the employer's recorded reading counts it: excluded by clause (c), and part of all remuneration.
+    excluded_components_paise = max(0, int(excluded_components_paise or 0)) + max(0, int(employer_pf_paise or 0))
+    wage_components_paise = max(0, int(wage_components_paise or 0))
+    total = wage_components_paise + excluded_components_paise
 
     # Integer arithmetic throughout (CLAUDE.md: never floating point for money).
     # The half is floored, which resolves an odd-paise total in the direction of

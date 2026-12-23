@@ -51,6 +51,7 @@ PAYROLL_READS_WITH_NO_PERSON = {
     "payroll_department_cost": "cost per department, a total",
     "get_statutory_values": "the statutory rates in force",
     "one_time_earning_defaults": "the defaults for a kind of one-time earning",
+    "payroll_wage_definition": "the question the definition of wages leaves open and the answer recorded for the client",
     "payroll_client_states": "the state each client's payroll is in",
     "get_statutory_identity": "the employer's own PF, ESI and PT registrations",
     "list_remittances": "the employer's challans",

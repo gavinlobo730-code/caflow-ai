@@ -82,12 +82,10 @@ PLATFORM_ADMIN = _REPO / "apps" / "platform-admin"
 #: the same commit that wires a screen up; raising one is a claim that a new
 #: endpoint is deliberately unreachable, and belongs in a review.
 #:
-#: `/api/payroll`'s 6 is the ECR retract — which
-#: test_a_finished_payroll_endpoint_is_reachable.py registers with its reason,
-#: and that file stays the stricter check for its own module — plus five
-#: api-client members no screen calls: the run status PATCH, the attendance
-#: settings PUT, both halves of the bonus disqualification and the employee
-#: import template. Under the concatenation all five looked wired up.
+#: `/api/payroll`'s 2 are api-client members no screen calls: the run status
+#: PATCH and the employee import template. (It was 6 until POST-A-666,
+#: POST-A-768 and POST-B-165 gave the attendance settings PUT, both halves of
+#: the bonus disqualification and the ECR retract a screen.)
 BUDGET: dict[str, int] = {
     # 31-10-2026 (POST-A-365): the pattern for a route whose path ENDS in a parameter was too loose. It matched any URL beneath the
     # route, so `GET /challans/{challan_id}` read as reached because the retract call's URL (`/challans/${id}/retract`) starts the same
@@ -154,7 +152,7 @@ BUDGET: dict[str, int] = {
     # /api/compliance-records 6 -> 5 on 2-11-2026 (POST-A-208): `GET /firm/summary` had no reader at all (no screen; the tracker pages read
     # the filing calendar instead, and the assistant reads the service function, not the route); the route, its browser method and its
     # frozen-list entry were deleted.
-    "/api/compliance-records": 5, "/api/intelligence": 2, "/api/payroll": 6,
+    "/api/compliance-records": 5, "/api/intelligence": 2, "/api/payroll": 2,
     # /api/analytics 5 -> 3 on 25-09-2026 (Phase 3a-2): `profitability` and
     # `revenue-vs-effort` were built, in integer paise, assignment-scoped
     # and tested, with no screen at all — the plan's own "you already own
@@ -373,7 +371,9 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 183 -> 179 on 13-12-2026 (POST-A-200): `/api/workflows` 13 -> 9, the workflow builder now calls the template, schedule
 # and failure routes it was built to call.
 # 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
-TOTAL_BUDGET = 177
+# 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
+# settings and the ECR retract (now the way a declared month is withdrawn).
+TOTAL_BUDGET = 173
 
 
 # ---------------------------------------------------------------------------

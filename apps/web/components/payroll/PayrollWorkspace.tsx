@@ -36,6 +36,8 @@ import { StaffLinksPanel } from "@/components/payroll/StaffLinksPanel";
 import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
 import { MetricCardSkeleton, StatementSkeleton, TransactionListSkeleton, TableSkeleton, CardGridSkeleton, Skeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import StatutoryHandoff from "@/components/payroll/StatutoryHandoff";
+import { EpfoFilingOrder } from "@/components/payroll/EpfoFilingOrder";
+import { WageDefinitionCard } from "@/components/payroll/WageDefinitionCard";
 import { BonusRegisterTab } from "@/components/payroll/BonusRegister";
 import { OpeningPositionsTab } from "@/components/payroll/OpeningPositions";
 import { Callout, GapList } from "@/components/ui/callout";
@@ -205,6 +207,12 @@ interface Slip {
   // the employer's recorded election (payroll-22, migration 477). Stored on the
   // slip by the server; this table only labels it.
   pf_on_actual_wages?: boolean;
+  /** The month's PF wage, the wage on the other reading of the one-half test, and which one was followed; the last two are null where
+   *  the readings agree (POST-A-768). */
+  pf_wages_paise?: number | null;
+  pf_wages_other_reading_paise?: number | null;
+  pf_wages_employer_pf_counted?: boolean | null;
+  one_time_pf_wages_paise?: number | null;
   payroll_employees?: { name: string; pan?: string; designation?: string };
   // apex-payroll-yearend-04 (code half): true when this employee's
   // attendance for this wage month was entered or corrected AFTER this slip
@@ -1099,6 +1107,13 @@ function RunsTab({ clientId, firmId, openDoc }:
                                 <span title="PF on actual wages (elected) — not limited to the wage ceiling"
                                   className="ml-1 text-3xs text-ps-hint">actual</span>
                               )}
+                              {s.pf_wages_other_reading_paise != null && s.pf_wages_paise != null && (
+                                <span className="block font-sans text-3xs text-ps-label">
+                                  on a wage of {fmt(s.pf_wages_paise)}; {fmt(s.pf_wages_other_reading_paise)} with the employer&apos;s PF{" "}
+                                  {s.pf_wages_employer_pf_counted ? "left out" : "counted"}
+                                  {s.one_time_pf_wages_paise ? ", before one-off pay" : ""}
+                                </span>
+                              )}
                             </td>
                             <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>
                             <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.pt_paise)}</td>
@@ -1498,37 +1513,14 @@ function ReleaseTab({ clientId }: { clientId: string }) {
 // contributions actually made; the button says so rather than spending a round
 // trip to be told.
 
-type ECRSequence = {
-  outstanding?: string[];
-  months_known_from?: string | null;
-  note?: string;
-  filings?: { id: string; wage_month: string; return_type: string; status: string;
-              return_file_id?: string | null; trrn?: string | null; submitted_on?: string; approved_on?: string | null }[];
-};
-
 export function OutputsTab({ clientId }: { clientId: string }) {
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [runId, setRunId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "warn" | "err"; text: string } | null>(null);
-  // The client's EPFO queue. Held here rather than derived from the runs list
-  // because "which months is EPFO waiting for" depends on what was FILED, which
-  // only the server knows — a run being finalised says the books closed, not
-  // that anybody uploaded anything.
-  const [ecrSeq, setEcrSeq] = useState<ECRSequence | null>(null);
-  // A read that did not answer is not an empty list, and a queue that could not be read is not an empty queue (POST-A-515 (d)): the
-  // first used to draw "No payroll runs yet" and the second drew nothing, so a CA looking for the EPFO order saw no order and no reason.
+  // A read that did not answer is not an empty list (POST-A-515 (d)): it used to draw "No payroll runs yet".
   const [runsFailed, setRunsFailed] = useState<string | null>(null);
-  const [sequenceFailed, setSequenceFailed] = useState(false);
-
-  const loadSequence = useCallback(async () => {
-    setSequenceFailed(false);
-    try {
-      const res = (await api.payroll.ecrSequence(clientId)) as { data?: ECRSequence };
-      setEcrSeq(objectWithLists<ECRSequence>(res?.data, "filings", "outstanding"));
-    } catch { setSequenceFailed(true); }
-  }, [clientId]);
 
   // No `setLoading(true)` here: the screen blocks with "Loading…" for its first read only, and a retry is a read the failure sentence stays up
   // through (clearing it first would draw "No payroll runs yet" while the retry is in flight, which is the false nothing this replaces).
@@ -1547,8 +1539,7 @@ export function OutputsTab({ clientId }: { clientId: string }) {
 
   useEffect(() => {
     loadRuns();
-    loadSequence();
-  }, [loadRuns, loadSequence]);
+  }, [loadRuns]);
 
   const run = runs.find((r) => r.id === runId);
 
@@ -1561,22 +1552,25 @@ export function OutputsTab({ clientId }: { clientId: string }) {
 
   if (loading) return <div className="p-5"><TransactionListSkeleton rows={3} /></div>;
   if (runsFailed) {
-    return <ErrorState className="m-5" title="The payroll runs could not be read" message={`${runsFailed} This is not a client with no runs; try again.`} onRetry={() => { loadRuns(); loadSequence(); }} />;
+    return <ErrorState className="m-5" title="The payroll runs could not be read" message={`${runsFailed} This is not a client with no runs; try again.`} onRetry={loadRuns} />;
   }
   if (runs.length === 0) {
     return (
-      <EmptyState
-        icon={<Play size={28} />}
-        className="py-10"
-        title="No payroll runs yet"
-        description="The month's files are built from a run, so compute one on the Register tab first."
-        action={
-          <EmptyStateActions>
-            <EmptyStateAction requires={["payroll", "write"]} icon={<Play size={14} />} label="Go to Register"
-              href={`/clients/${clientId}/payroll?tab=register`} />
-          </EmptyStateActions>
-        }
-      />
+      <div className="p-5 space-y-4">
+        <EmptyState
+          icon={<Play size={28} />}
+          className="py-10"
+          title="No payroll runs yet"
+          description="The month's files are built from a run, so compute one on the Register tab first."
+          action={
+            <EmptyStateActions>
+              <EmptyStateAction requires={["payroll", "write"]} icon={<Play size={14} />} label="Go to Register"
+                href={`/clients/${clientId}/payroll?tab=register`} />
+            </EmptyStateActions>
+          }
+        />
+        <EpfoFilingOrder clientId={clientId} />
+      </div>
     );
   }
 
@@ -1617,33 +1611,7 @@ export function OutputsTab({ clientId }: { clientId: string }) {
           : "bg-state-problem-surface text-state-problem"}`}>{msg.text}</p>
       )}
 
-      {/* THE EPFO QUEUE. Since the ECR was revamped (circulars 26-09-2025 and
-          08-10-2025) EPFO blocks a wage month while an earlier one is pending,
-          so a CA needs to see the order BEFORE they take a file to the portal.
-          The sentence is composed on the server — it carries the limit that
-          makes the list safe to read, and rebuilding it here would be the
-          business logic this codebase keeps out of the browser. */}
-      {sequenceFailed && (
-        <div role="status" className="rounded-xl border border-state-attention-border bg-state-attention-surface p-3">
-          <p className="text-2xs font-semibold text-ps-ink">EPFO filing order</p>
-          <p className="text-2xs text-ps-label mt-1">
-            The filing order could not be read, so it is not shown here. It is not empty; reopen this tab to read it again.
-          </p>
-        </div>
-      )}
-      {!sequenceFailed && ecrSeq?.note && (
-        <div className={`rounded-xl border p-3 ${(ecrSeq.outstanding?.length ?? 0)
-          ? "border-state-attention-border bg-state-attention-surface" : "border-ps-border bg-white"}`}>
-          <p className="text-2xs font-semibold text-ps-ink">EPFO filing order</p>
-          <p className="text-2xs text-ps-label mt-1">{ecrSeq.note}</p>
-          {!!ecrSeq.filings?.length && (
-            <p className="text-3xs text-ps-hint mt-2">
-              Recorded: {ecrSeq.filings.map((f) =>
-                `${f.wage_month} ${f.return_type} (${f.status})`).join(" · ")}
-            </p>
-          )}
-        </div>
-      )}
+      <EpfoFilingOrder clientId={clientId} />
 
       <div className="grid grid-cols-2 gap-3">
         {items.map((it) => (
@@ -2035,6 +2003,8 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           />
         ))}
       </div>
+
+      <WageDefinitionCard clientId={clientId} />
 
       {/* ── Professional tax, one registration per state ─────────────────── */}
       <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">

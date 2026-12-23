@@ -86,11 +86,18 @@ payroll module grows a computation for either.
 THE LIMIT OF "OUTSTANDING", STATED HONESTLY
 
 Outstanding months are drawn from the months this system holds a FINALISED
-payroll run for. A month the client ran on paper, or ran with a previous
-provider, or ran before they were onboarded here, is invisible to this module
-and will still block them at the portal. `months_known_from` names the earliest
-month considered so the CA can see where the window starts rather than reading
-an empty list as "nothing owing".
+payroll run for, and from the months the CA DECLARES (POST-B-165): run on paper
+or with another provider, or a month with no employees. A declared month is
+shown as declared and never as filed here. A month nobody ran here or declared
+is still invisible and will still block them at the portal; where one lies
+between two months that are known it is NAMED (`unknown_between`), and
+`months_known_from` says where the window starts, so an empty list is not read
+as "nothing owing".
+
+A MONTH WITH NO EMPLOYEES HAS NO RETURN (EPFO's FAQs, question 21): its
+administrative charge goes through "Direct Challan Entry". Until that is paid it
+is listed as outstanding; neither circular says whether it holds a later month
+back, and naming an earlier unpaid month is never wrong.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
@@ -117,6 +124,18 @@ REVISED = "revised"
 #: filed AND validated.
 SUBMITTED = "submitted"
 APPROVED = "approved"
+#: A declared month whose return is not filed, or whose charge is not paid, yet.
+PENDING = "pending"
+
+#: The two kinds of month a CA declares, with what each is called and what "done" means for it.
+RUN_ELSEWHERE = "run_elsewhere"
+NO_EMPLOYEES = "no_employees"
+DECLARED_KINDS: dict[str, dict] = {
+    RUN_ELSEWHERE: {"label": "Run on paper or with another provider", "done": "Return filed and approved",
+                    "pending": "Return not filed yet", "takes_return_file_id": True},
+    NO_EMPLOYEES: {"label": "No employees that month", "done": "Administrative charge paid (Direct Challan Entry)",
+                   "pending": "Administrative charge not paid yet", "takes_return_file_id": False},
+}
 
 INTEREST_AND_DAMAGES_NOTE = (
     "Interest under s.7Q and damages under s.14B on a late remittance are "
@@ -198,6 +217,8 @@ class RecordedFiling:
     return_type: str
     status: str
     members: tuple[FiledMember, ...] = ()
+    #: The kind of declared month (`DECLARED_KINDS`), or None for a return prepared here.
+    declared: str | None = None
 
     @property
     def is_approved(self) -> bool:
@@ -242,6 +263,8 @@ class Sequence:
     outstanding: tuple[str, ...]
     blocking: tuple[str, ...]
     months_known_from: str | None
+    #: Months between two known ones that were neither run here nor declared.
+    unknown_between: tuple[str, ...] = ()
 
     @property
     def is_blocked(self) -> bool:
@@ -251,25 +274,30 @@ class Sequence:
     def note(self) -> str:
         if not self.blocking:
             return (
-                "No earlier month is outstanding among the months this system "
-                "holds a finalised run for"
+                "No earlier month is outstanding among the months run or declared here"
                 + (f", starting {self.months_known_from}. " if self.months_known_from else ". ")
-                + f"A month run outside {PRODUCT_NAME} is not visible here and "
-                  "will still block the upload."
+                + _unknown_sentence(self.unknown_between)
             )
         listed = ", ".join(self.blocking)
         return (
             f"EPFO enforces month-wise sequence: {self.wage_month} cannot be "
             f"filed while {listed} "
             f"{'is' if len(self.blocking) == 1 else 'are'} outstanding. File "
-            f"{self.blocking[0]} first. This counts only months this system "
-            f"holds a finalised run for; a month run elsewhere will also block "
-            f"the upload and is not listed here."
+            f"{self.blocking[0]} first. " + _unknown_sentence(self.unknown_between)
         )
 
 
+def _unknown_sentence(unknown_between) -> str:
+    """What is not known: the months between two known ones by name, and the rest in words."""
+    named = tuple(unknown_between or ())
+    if named:
+        return (f"Nothing is recorded for {', '.join(named)}: not run here and not declared. If {'it was' if len(named) == 1 else 'they were'} run "
+                "elsewhere, or had no employees, declare that, because an unfiled month still blocks the upload.")
+    return (f"A month run outside {PRODUCT_NAME} is counted only once it is declared, and will still block the upload until then.")
+
+
 def outstanding_note(outstanding, months_known_from: str | None,
-                      latest_unreleased_month: str | None = None) -> str:
+                      latest_unreleased_month: str | None = None, unknown_between=()) -> str:
     """The client-level sentence: what EPFO is still waiting for, in order.
 
     A sentence rather than a count, and it lives here rather than in the screen
@@ -292,23 +320,19 @@ def outstanding_note(outstanding, months_known_from: str | None,
             return (
                 f"No released wage month yet — {latest_unreleased_month} is "
                 "still a draft; EPFO ordering applies once a month is "
-                "finalised. A month run on paper, with a previous provider, "
-                "or before this client was onboarded is not counted and will "
-                "still block an upload."
+                "finalised. " + _unknown_sentence(unknown_between)
             )
         return (
             "No wage month is outstanding"
-            + (f" among those run here since {months_known_from}. "
+            + (f" among those run or declared here since {months_known_from}. "
                if months_known_from else " — no month has been run here yet. ")
-            + "A month run on paper, with a previous provider, or before this "
-              "client was onboarded is not counted and will still block an "
-              "upload."
+            + _unknown_sentence(unknown_between)
         )
     return (
         f"EPFO is waiting for {len(months)} wage month"
         f"{'' if len(months) == 1 else 's'}, and blocks them out of order: "
         + ", ".join(months)
-        + f". File {months[0]} first. Only months run here are counted."
+        + f". File {months[0]} first. " + _unknown_sentence(unknown_between)
     )
 
 
@@ -323,10 +347,38 @@ def approved_regular_months(filings) -> set[str]:
             if f.return_type == REGULAR and f.is_approved and is_month(f.wage_month)}
 
 
+def known_months(*, finalised_months, filings) -> list[str]:
+    """The months this system knows of: run and finalised here, or declared by the CA. Oldest first."""
+    return _months([*(finalised_months or []), *(f.wage_month for f in (filings or []) if f.declared)])
+
+
+def unknown_between(*, finalised_months, filings) -> tuple[str, ...]:
+    """Months between the first and the last known one that are neither."""
+    known = known_months(finalised_months=finalised_months, filings=filings)
+    if len(known) < 2:
+        return ()
+    missing, (y, m) = [], (int(known[0][:4]), int(known[0][5:7]))
+    held = set(known)
+    while (label := f"{y:04d}-{m:02d}") < known[-1]:
+        if label not in held:
+            missing.append(label)
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return tuple(missing)
+
+
 def outstanding_months(*, finalised_months, filings) -> tuple[str, ...]:
-    """Finalised months with no approved Regular return, oldest first."""
+    """Known months with no approved Regular return, oldest first. A declared month that is done is recorded as approved."""
     cleared = approved_regular_months(filings)
-    return tuple(m for m in _months(finalised_months) if m not in cleared)
+    return tuple(m for m in known_months(finalised_months=finalised_months, filings=filings) if m not in cleared)
+
+
+def describe(filing: dict) -> str:
+    """One recorded row in words: a return filed from here, or a declared month, which is never called a return filed here."""
+    month, kind = str(filing.get("wage_month") or ""), DECLARED_KINDS.get(str(filing.get("declared_kind") or ""))
+    if kind is None:
+        return f"{month} {filing.get('return_type')} ({filing.get('status')})"
+    state = kind["pending"] if filing.get("status") == PENDING else kind["done"]
+    return f"{month} declared: {kind['label'][0].lower() + kind['label'][1:]}, {state[0].lower() + state[1:]}"
 
 
 def sequence_for(wage_month: str, *, finalised_months, filings) -> Sequence:
@@ -339,13 +391,14 @@ def sequence_for(wage_month: str, *, finalised_months, filings) -> Sequence:
     rule, about a month's Regular return covering all the active members of the
     month four months before; it is not encoded here.)
     """
-    known = _months(finalised_months)
-    outstanding = outstanding_months(finalised_months=known, filings=filings)
+    known = known_months(finalised_months=finalised_months, filings=filings)
+    outstanding = outstanding_months(finalised_months=finalised_months, filings=filings)
     return Sequence(
         wage_month=wage_month,
         outstanding=outstanding,
         blocking=tuple(m for m in outstanding if is_month(wage_month) and m < wage_month),
         months_known_from=known[0] if known else None,
+        unknown_between=unknown_between(finalised_months=finalised_months, filings=filings),
     )
 
 
@@ -422,6 +475,9 @@ def decide_returns(wage_month: str, *, members, filings) -> ReturnDecision:
     Regular is still in flight.
     """
     live = {m.uan: m for m in (members or [])}
+    declared = next((f for f in (filings or []) if f.wage_month == wage_month and f.declared), None)
+    # A declared month carries no members, so it says nothing about who a return here has covered.
+    filings = [f for f in (filings or []) if not f.declared]
     approved = [f for f in (filings or [])
                 if f.wage_month == wage_month and f.is_approved]
     regular = next((f for f in approved if f.return_type == REGULAR), None)
@@ -437,6 +493,10 @@ def decide_returns(wage_month: str, *, members, filings) -> ReturnDecision:
                       "submitted and not yet approved. Approve it at the "
                       "portal and record the approval here. If the portal "
                       "rejected it, this file is still the Regular return.")
+        if declared:
+            reason += (" This month is also declared as "
+                       + DECLARED_KINDS[str(declared.declared)]["label"].lower()
+                       + ", which cannot be so if it was run here: withdraw the declaration before recording this return.")
         return ReturnDecision(
             wage_month=wage_month,
             required_returns=(REGULAR,),

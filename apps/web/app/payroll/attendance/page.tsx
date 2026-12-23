@@ -105,6 +105,7 @@ const EARNING_KINDS = [
   { value: "arrears",       label: "Arrears" },
   { value: "commission",    label: "Commission" },
   { value: "reimbursement", label: "Reimbursement" },
+  { value: "overtime",      label: "Overtime" },
   { value: "other",         label: "Other" },
 ];
 

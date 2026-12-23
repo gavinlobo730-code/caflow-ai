@@ -1795,6 +1795,53 @@ export async function openApplyStructure(env) {
   await page.getByLabel("Gross salary (₹) — Asha Rao").fill("80000");
 }
 
+/** Payroll > Bonus with one employee, the dismissal form open and everything but its date chosen. */
+export async function openBonusDismissal(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
+  stub.route({ method: "GET", re: /payroll\/bonus-register\?/, reply: () => ok(BONUS_REGISTER) });
+  stub.route({ method: "PUT", re: /payroll\/bonus-disqualification$/, reply: () => ok({ recorded: true }) });
+  await page.goto(env.at("/payroll/?tab=bonus"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add a dismissal", exact: true }).click();
+  await page.getByLabel("Employee", { exact: true }).selectOption("emp-1");
+  await page.getByLabel("Dismissed for", { exact: true }).selectOption("fraud");
+}
+
+/** Payroll > Outputs with one released month, "Declare a month" open and everything but the portal's date chosen. */
+export async function openDeclaredMonth(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
+  stub.route({ method: "GET", re: /payroll\/runs\?/, reply: () => ok([{ id: "run-1", month: "2026-09", status: "finalized" }]) });
+  stub.route({ method: "GET", re: /ecr-sequence$/, reply: () => ok(EPFO_ORDER) });
+  stub.route({ method: "POST", re: /ecr-months$/, reply: () => ok({ recorded: true }) });
+  await page.goto(env.at("/payroll/?tab=outputs"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Declare a month" }).click();
+  await page.getByLabel("What happened", { exact: true }).selectOption("run_elsewhere");
+  await page.getByLabel("Is it done?", { exact: true }).selectOption("done");
+}
+
+/** The bonus register of the year with two laws, and EPFO's order with one month nobody recorded: the server's shapes, for the two above and payrollDecisions.mjs. */
+export const BONUS_REGISTER = {
+  accounting_year: "2025-26", rate_bps: 833, rate_is_the_statutory_minimum: true, minimum_wage_monthly_paise: 700000,
+  scheduled_employment: null, eligible_count: 1, excluded_count: 0, due_date: "2026-11-30", declaration: null, governing_law: null,
+  laws: [{ value: "payment_of_bonus_act_1965", label: "Payment of Bonus Act 1965" }, { value: "code_on_wages_2019", label: "Code on Wages 2019" }],
+  law_question: "Which law does the employer follow for the bonus of 2025-26?", disqualified: [],
+  section_9_grounds: [{ value: "fraud", label: "Fraud" }, { value: "conviction_for_sexual_harassment", label: "Conviction for sexual harassment" }],
+  employees: [{ employee_id: "emp-1", employee_name: "Asha Rao", eligible: true, months_worked: 12, working_days: 290, monthly_salary_paise: 700000,
+    calculation_base_monthly_paise: 700000, wages_counted_paise: 8400000, minimum_paise: 700000, payable_paise: 700000, maximum_paise: 1680000,
+    law: "code_on_wages_2019", other_law: "payment_of_bonus_act_1965", other_payable_paise: 499800, reasons: [],
+    gaps: ["Under the Payment of Bonus Act 1965 this is ₹4,998, and no text says which law governs 2025-26."] }],
+  total_payable_paise: 700000, total_minimum_paise: 700000, total_maximum_paise: 1680000, notes: ["Nothing is posted from this screen."], gaps: ["Record which law the employer follows."],
+};
+export const EPFO_ORDER = {
+  outstanding: ["2026-09"], months_known_from: "2026-07", unknown_between: ["2026-08"],
+  note: "EPFO is waiting for 1 wage month, and blocks them out of order: 2026-09. File 2026-09 first. Nothing is recorded for 2026-08.",
+  filings: [{ id: "f-1", wage_month: "2026-07", description: "2026-07 declared: run on paper or with another provider, return filed and approved", declared_kind: "run_elsewhere" },
+    { id: "f-2", wage_month: "2026-06", description: "2026-06 regular (approved)", declared_kind: null }],
+  declared_kinds: [{ value: "run_elsewhere", label: "Run on paper or with another provider", done: "Return filed and approved", pending: "Return not filed yet", takes_return_file_id: true },
+    { value: "no_employees", label: "No employees that month", done: "Administrative charge paid (Direct Challan Entry)", pending: "Administrative charge not paid yet", takes_return_file_id: false }],
+};
+
 /** Opens a form on a 1440 by 720 screen, a smaller laptop's, so that a dialog taller than 720 pixels must scroll to keep its Save in reach. */
 const onAShortScreen = (open) => async (env) => {
   await env.page.setViewportSize({ width: 1440, height: 720 });
@@ -2925,6 +2972,16 @@ const EDITORS = [
     id: "apply-salary-structure", title: "Payroll > Inputs: the date a salary structure is applied from", open: openApplyStructure, heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#apply-structure-effective-from"), label: "Effective from", key: "effective_from", full: "01/10/2026", iso: "2026-10-01" }],
     save: (p) => p.getByRole("button", { name: "Preview", exact: true }), write: /salary-structures\/st-1\/apply$/,
+  },
+  {
+    id: "bonus-dismissal-date", title: "Payroll > Bonus: the date of a dismissal that forfeits the bonus", open: openBonusDismissal,
+    fields: [{ box: (p) => p.locator("#bonus-dismissed-on"), label: "Date of dismissal", key: "dismissed_on", full: "15/01/2026", iso: "2026-01-15" }],
+    save: (p) => p.getByRole("button", { name: "Record dismissal", exact: true }), write: /payroll\/bonus-disqualification$/,
+  },
+  {
+    id: "declared-pf-month-date", title: "Payroll > Outputs: the portal's date for a PF month run elsewhere", open: openDeclaredMonth,
+    fields: [{ box: (p) => p.locator("#declared-on"), label: "Date on the portal", key: "done_on", full: "12/09/2026", iso: "2026-09-12" }],
+    save: (p) => p.getByRole("button", { name: "Declare", exact: true }), write: /ecr-months$/,
   },
   {
     id: "nrv-review-date", title: "a client's Inventory > NRV review: the date the write-downs are posted on", open: openNrvReview,
