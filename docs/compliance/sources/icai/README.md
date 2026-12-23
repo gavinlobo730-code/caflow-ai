@@ -32,7 +32,9 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
   ratio is "to be calculated in terms of value only" (78.2); material consumed includes "stores, spare parts and loose tools" (78.5);
   the value of finished goods produced is raw material consumption, stores and spare parts consumption, wages and other
   manufacturing expenses excluding depreciation, plus opening and less closing stock in process (78.6); ratio 5 need not be given by
-  a trading concern, and a service provider gives only ratios 1 and 3 (78.1). The clause 40 sentence cites these (POST-A-659); the
+  a trading concern, and a service provider gives only ratios 1 and 3 (78.1). Read again on 23-12-2026 from the same file for POST-A-750:
+  net profit is taken before tax (78.3), stock-in-trade is the closing stock of finished goods, without raw materials, stores or work in
+  progress (78.4), and the working is to be stated (78.7). Clause 40 is computed on all of these (`domain/income_tax/form_3cd_clause_40`); the
   yield in clause 35 stays the CA's, the CA choosing on screen (no CA to ask, the owner, 14-12-2026).
 - **The two Ind AS files** (read 23-12-2026 IST, for POST-B-342): the Institute's teaching material, which is a secondary source and not the
   standards. Nothing in the build rests on them: every line, order and caption is from Schedule III Division II itself, which is stored in

@@ -1407,6 +1407,14 @@ export interface Form3cdClause {
    *  it, null for a year still reported on Form 3CD. */
   form_26_items?: string[] | null;
 }
+/** What is recorded for Form 3CD clause 40: the client's business, and the ledgers that are the cost of making its goods. */
+export interface Clause40Setup {
+  concern: string | null;
+  concerns: { code: string; label: string }[];
+  /** The parts of the cost of goods made, and which kind of ledger each may be. */
+  parts: { code: string; label: string; of_stock: boolean; of_cost: boolean }[];
+  ledgers: { account_id: string; account_code: string | null; account_name: string; kind: "cost" | "stock"; part: string | null }[];
+}
 export interface Form3cdRegister {
   financial_year: string;
   client_id: string;
@@ -5889,6 +5897,15 @@ export const api = {
       if (opts?.bankRateBps !== undefined) p.set("bank_rate_bps", String(opts.bankRateBps));
       return downloadFile(`/api/income-tax/form-3cd/export?${p.toString()}`, `form-3cd-working-paper-${fy}.${format}`);
     },
+    /** What is recorded for clause 40's ratios, and the ledgers that may be marked (POST-A-750). */
+    clause40Setup: (client_id: string) =>
+      request<ApiResp<Clause40Setup>>(`/api/income-tax/form-3cd/clause-40?${new URLSearchParams({ client_id })}`),
+    /** What the client's business is, or null to take it back. */
+    recordClause40Concern: (body: { client_id: string; concern: string | null }) =>
+      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40", { method: "PUT", body: JSON.stringify(body) }),
+    /** Mark one ledger as a part of the cost of making goods, or null to take the mark away. */
+    recordClause40Ledger: (body: { client_id: string; account_id: string; part: string | null }) =>
+      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40/ledger", { method: "PUT", body: JSON.stringify(body) }),
     /** Record the CA's own answer for a clause this product does not derive.
      *  A code that IS derivable is stored but never rendered in its place —
      *  the GET only reads a manual entry for a code it could not resolve. */

@@ -83,7 +83,7 @@ UNKEYED = {("year_end_adjustments", "debit_account_id"), ("year_end_adjustments"
            ("purchase_bill_lines", "expense_account_id"), ("account_group_mappings", "account_id")}
 #: Unkeyed account columns reviewed and deliberately left unguarded, with the reason. None.
 UNKEYED_UNGUARDED: dict[tuple[str, str], str] = {}
-TOTAL_GUARDED = 23      # 14 columns of tables with their own client (813 added a production run's cost line, 864 a catalogue item's sales ledger)
+TOTAL_GUARDED = 24      # 15 columns of tables with their own client (813 added a production run's cost line, 864 a catalogue item's sales ledger, 869 a clause 40 ledger)
 #                         + 2 template lines + 3 sales document lines (864) + the 4 unkeyed links
 WORDS = "another client or firm"
 

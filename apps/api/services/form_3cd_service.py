@@ -27,6 +27,7 @@ from typing import Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.income_tax import form_3cd as f3cd
+from services import clause_40_service
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
 
 _logger = logging.getLogger("caflow.form_3cd")
@@ -460,103 +461,6 @@ def _clause_33(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
         "'pending_claims'. Nothing here checks a claim against the Act's limits, and a deduction nobody recorded is not listed.")
 
 
-# ── Clause 40 — the five ratios, this year and the preceding year (POST-A-069) ────────────────────────────────────────────────
-
-#: POST-A-659, read 18-12-2026 from the ICAI Guidance Note on Tax Audit under section 44AB (Revised 2023; its file is the one recorded
-#: in docs/compliance/sources/icai/README.md, checksum b7ae746d...): paragraph 78.2, "All the ratios mentioned in this clause are to be
-#: calculated in terms of value only"; 78.5, material consumed includes "stores, spare parts and loose tools"; 78.6, the value of
-#: finished goods produced is raw material consumption, stores and spare parts consumption, wages and other manufacturing expenses
-#: excluding depreciation, plus opening and less closing stock in process; 78.1, the ratio "need not be required to be furnished for
-#: trading concern". The ledger does not mark which wages and expenses are manufacturing ones, so the ratio is the CA's to compute.
-_NO_PRODUCTION_RECORD = (
-    "Material consumed / finished goods produced is not computed. The ICAI Guidance Note on Tax Audit (Revised 2023) takes it by "
-    "value (paragraph 78.2), counts stores, spare parts and loose tools in material consumed (78.5), and values finished goods "
-    "produced as raw material and stores consumed, wages and other manufacturing expenses other than depreciation, adjusted for "
-    "stock in process (78.6). The books do not mark which wages and expenses are manufacturing ones, so the CA computes it; a "
-    "trading concern need not give it (78.1). Where the client records production runs, clause 35 gives the quantities used and made.")
-
-
-def _year_figures(db, firm_id: str, client_id: str, fy: str, current_user: dict) -> tuple[Optional[dict], Optional[str]]:
-    """One year's turnover, gross profit, net profit and closing stock from the Profit & Loss and the stock ledger, or (None, why)."""
-    from domain.reporting import ratios
-    start, end = _fy_window(fy)
-    try:
-        from routers.accounting import _reporting_service
-        pl = _reporting_service(current_user).profit_loss(firm_id, client_id, start, end, basis="accrual")
-    except Exception as e:                                        # noqa: BLE001
-        _logger.warning("form 3CD clause 40 P&L for %s %s: %s", client_id, fy, e)
-        return None, f"The Profit & Loss for {fy} could not be read from the ledger."
-    lines = [ln for sec in ("revenue", "cost_of_sales", "operating_expenses") for ln in ((pl.get(sec) or {}).get("lines") or [])]
-    if not lines:
-        return None, f"The ledger has no income or expense entry for {fy}, so there is nothing to compute the year's ratios from."
-    turnover = sum(int(ln.get("amount_paise") or 0) for ln in (pl.get("revenue") or {}).get("lines") or []
-                   if ln.get("schedule_iii_caption") == "Revenue from operations")
-    cost_of_sales = int((pl.get("cost_of_sales") or {}).get("total_paise") or 0)
-    gross_profit = turnover - cost_of_sales
-    net_profit = pl.get("net_profit_paise")
-    stock = None
-    stock_why = None
-    try:
-        from services import stock_position_service
-        position = stock_position_service.position(db, firm_id, client_id, end)
-        # An item with movements to the date is listed even where it nets to nil, so an EMPTY list means the stock ledger holds
-        # nothing for this client, not that the closing stock is nil: stock kept only as a ledger balance (a trial-balance
-        # import, a closing-stock journal) is not seen there, and a nil read off an empty ledger would be an unknown shown as 0.
-        if position.get("items"):
-            stock = int(position.get("total_value_paise") or 0)
-        else:
-            stock_why = (f"No item is kept in the stock ledger as at {end}, so closing stock is not read from it (stock held only "
-                         "as a ledger balance is not seen there) and no stock-in-trade ratio is given.")
-    except Exception as e:                                        # noqa: BLE001
-        _logger.warning("form 3CD clause 40 stock for %s %s: %s", client_id, fy, e)
-        stock_why = f"Closing stock as at {end} could not be read from the stock ledger."
-    figures = {
-        "financial_year": fy,
-        "turnover_paise": turnover,
-        "gross_profit_paise": gross_profit,
-        "net_profit_paise": None if net_profit is None else int(net_profit),
-        "closing_stock_paise": stock,
-        "gross_profit_to_turnover_bps": ratios.ratio_bps(gross_profit, turnover),
-        "net_profit_to_turnover_bps": None if net_profit is None else ratios.ratio_bps(int(net_profit), turnover),
-        "stock_to_turnover_bps": None if stock is None else ratios.ratio_bps(stock, turnover),
-    }
-    gaps = []
-    if turnover == 0:
-        gaps.append(f"No income is posted under 'Revenue from operations' for {fy}, so no ratio to turnover exists for it.")
-    if stock_why:
-        gaps.append(stock_why)
-    figures["gaps"] = gaps
-    return figures, None
-
-
-def _clause_40(db, firm_id: str, client_id: str, financial_year: str,
-               current_user: Optional[dict]) -> tuple[Optional[object], str]:
-    """Clause 40's turnover, gross-profit, net-profit and stock-in-trade ratios for this year and the preceding one, composed from
-    two Profit & Loss calls and the stock ledger (POST-A-069).
-
-    Turnover is the P&L's income under the Schedule III caption 'Revenue from operations' (other income is not turnover);
-    gross profit is that turnover less the P&L's cost of sales; net profit is the P&L's own figure; stock is the stock ledger's
-    closing value as at the year end. Ratios are in basis points and are absent where turnover is nil. Material consumed and
-    finished goods produced are named as a gap, not computed. A year with no ledger entry is named, never shown as nil."""
-    if current_user is None:
-        return None, "The caller's scope was not given, so the Profit & Loss could not be read for this clause."
-    first_year = int(financial_year[:4])
-    prior = "%d-%02d" % (first_year - 1, first_year % 100)          # the preceding year's label: 2025-26 -> 2024-25
-    this, why_this = _year_figures(db, firm_id, client_id, financial_year, current_user)
-    before, why_prior = _year_figures(db, firm_id, client_id, prior, current_user)
-    if this is None:
-        return None, why_this or ""
-    gaps = [_NO_PRODUCTION_RECORD]
-    if before is None:
-        gaps.append(why_prior or f"The preceding year, {prior}, could not be read.")
-    value = {"this_year": this, "preceding_year": before, "gaps": gaps}
-    return value, (
-        "The Profit & Loss for each year (accrual basis, through the reporting service so the caller's scope applies) and the stock "
-        "ledger's closing value (a stock ledger holding no item is named, not read as nil). Turnover is the income under 'Revenue from operations'; gross profit is turnover less cost of "
-        "sales; net profit is the P&L's own. Ratios are in basis points. Where a figure could not be derived the value names it "
-        "under 'gaps' and gives no number.")
-
-
 # ── Clause 35 — quantitative details of the principal items traded or manufactured (POST-B-217) ─────────────────────────────
 
 def _clause_35(db, firm_id: str, client_id: str, financial_year: str) -> tuple[Optional[object], str]:
@@ -600,7 +504,7 @@ def build(db, firm_id: str, client_id: str, financial_year: str, *,
     derived["33"] = _clause_33(db, firm_id, client_id, financial_year)
     derived["34"] = _clause_34(db, firm_id, client_id, financial_year)
     derived["35"] = _clause_35(db, firm_id, client_id, financial_year)
-    derived["40"] = _clause_40(db, firm_id, client_id, financial_year, current_user)
+    derived["40"] = clause_40_service.answer(db, firm_id, client_id, financial_year, current_user)
     derived["44"] = _clause_44(db, firm_id, client_id, financial_year)
 
     manual_rows = (db.table("tax_audit_checklists")

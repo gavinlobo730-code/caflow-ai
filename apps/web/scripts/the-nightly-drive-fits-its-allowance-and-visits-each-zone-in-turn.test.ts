@@ -55,13 +55,13 @@ const ZONES = TZ_MATRIX.map((c) => c.timezoneId);
 /** The nights it takes for every (zone, shard) pair to come round once: three zones times the parts of the date group (nine, since POST-A-399). */
 const CYCLE = ZONES.length * SHARDS;
 
-// What the runner's own lines gave on the night of 18 December 2026 (smoke-walk run 50186013681, each run's milliseconds as the runner printed them): 94 date runs took 555.6 s and 220 other
-// runs took 645.1 s, which is 5.91 s a date run and 2.93 s any other run. A date run is slower because most of them type, leave, wait for the network to go quiet and assert twice, and the date
-// rows added since November assert more (a refusal said in words, each box of a form). (The figures before were 4.30 and 2.59, read off the night of 22 November 2026, smoke-walk run 44967231176,
-// and before that 4.92 and 1.71, off 4 and 5 November: each time the drive had grown slower and nothing re-read them. At the November figures the whole matrix read 97.1 minutes and passed; at
-// the real ones it was 128.6, past any deadline the 120-minute cap leaves, so it is asked for one zone at a time.)
-const SECONDS_PER_DATE_RUN = 5.91;
-const SECONDS_PER_OTHER_RUN = 2.93;
+// What the runner's own lines gave over the five nights of 19 to 23 December 2026 (smoke-walk runs 50413129606, 50552611162, 50696492653, 50952529940 and 51210088840, each run's milliseconds as the
+// runner printed them): a date run took 4.67 to 5.24 s on average and any other run 2.22 to 2.50 s, and a night's drive 14.5 to 15.9 minutes. The slowest of the five is used for each. A date run is
+// slower because most of them type, leave, wait for the network to go quiet and assert twice. The night of 18 December (run 50186013681) was slower than any of these, 5.91 and 2.93: at those
+// seconds the worst night is still inside its 24-minute deadline, which is what the margin below is for. (Before that the figures were 4.30 and 2.59, off 22 November, and 4.92 and 1.71, off 4 and
+// 5 November: read them again off the last nights' logs whenever this test fails.)
+const SECONDS_PER_DATE_RUN = 5.24;
+const SECONDS_PER_OTHER_RUN = 2.5;
 /** The most a night has cost between the job's start and the drive's start (checkout, install, the browser, the build and the walk): 16 min 26 s on 6 November (run 42141029562: the job began at 01:02:02Z and the drive
  *  step at 01:18:28Z; the browser install took 8 min 46 s), 8 min 8 s on the 5th (run 41945303205). 17 is used. */
 const WORST_SETUP_MINUTES = 17;

@@ -80,6 +80,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("chart_of_accounts", "ind_as_line"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
     ("clients", "accounting_framework"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
     ("clients", "ind_as_from_fy"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
+    ("clients", "clause_40_concern"): "migration 869 (POST-A-750): what a client's business is, for the ratios Form 3CD clause 40 asks",
 }
 
 

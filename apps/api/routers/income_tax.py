@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Annotated, Literal, Optional
 from uuid import UUID
 from models.common import api_response
-from services.audit_service import audited
+from services.audit_service import audited, log_event
 from core.authz import assert_client_access, can_access_client
 from core.permissions import can_user, rbac
 from core.ist_clock import ist_today
@@ -3048,6 +3048,61 @@ def form_3cd_working_paper(
     return Response(
         content=out.content, media_type=out.media_type,
         headers={"Content-Disposition": f'attachment; filename="{out.filename}"'})
+
+
+def _live_db():
+    """The database, or a refusal in words: what these three read and write is kept nowhere else."""
+    db = _db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="This needs the live books, which could not be reached just now.")
+    return db
+
+
+class Clause40ConcernIn(BaseModel):
+    client_id: str
+    #: What the client's business is, for which ratios are asked. Null takes back what was recorded.
+    concern: Optional[Literal["manufacturing", "trading", "services"]] = None
+
+
+class Clause40LedgerIn(BaseModel):
+    client_id: str
+    account_id: str
+    #: Which part of the cost of goods made the ledger is. Null takes the mark away.
+    part: Optional[Literal["raw_materials", "stores", "wages", "other_expenses", "in_process"]] = None
+
+
+@router.get("/form-3cd/clause-40")
+def clause_40_setup(client_id: str, current_user: dict = Depends(rbac("income_tax", "read"))):
+    """What the CA has recorded for clause 40's ratios: the client's business, and which ledgers are the cost of making goods."""
+    assert_client_access(current_user, client_id)
+    from services import clause_40_service
+    return api_response(True, clause_40_service.setup(_live_db(), current_user["firm_id"], client_id))
+
+
+@router.put("/form-3cd/clause-40")
+def record_clause_40_concern(req: Clause40ConcernIn, current_user: dict = Depends(rbac("income_tax", "write"))):
+    """Record what the client's business is for clause 40 (ICAI Guidance Note on Tax Audit, paragraph 78.1)."""
+    assert_client_access(current_user, req.client_id)
+    from services import clause_40_service
+    db, firm_id = _live_db(), current_user["firm_id"]
+    was = clause_40_service.record_concern(db, firm_id=firm_id, client_id=req.client_id, concern=req.concern)
+    log_event(firm_id, "client", req.client_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data=was, new_data={"clause_40_concern": req.concern})
+    return api_response(True, clause_40_service.setup(db, firm_id, req.client_id))
+
+
+@router.put("/form-3cd/clause-40/ledger")
+def record_clause_40_ledger(req: Clause40LedgerIn, current_user: dict = Depends(rbac("income_tax", "write"))):
+    """Mark one ledger of the client's as a part of the cost of making goods (paragraph 78.6), or take the mark away."""
+    assert_client_access(current_user, req.client_id)
+    from services import clause_40_service
+    db, firm_id = _live_db(), current_user["firm_id"]
+    was = clause_40_service.record_ledger(db, firm_id=firm_id, client_id=req.client_id, account_id=req.account_id, part=req.part,
+                                          recorded_by=current_user.get("id"))
+    log_event(firm_id, "manufacturing_ledger", req.account_id, "update", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), old_data={"client_id": req.client_id, **was},
+              new_data={"client_id": req.client_id, "part": req.part})
+    return api_response(True, clause_40_service.setup(db, firm_id, req.client_id))
 
 
 class Form3cdManualClauses(BaseModel):

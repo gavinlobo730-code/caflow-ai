@@ -134,6 +134,7 @@ late_interest_charges
 ledger_balances
 login_events
 login_sessions
+manufacturing_ledgers
 nightly_exception_results
 notifications
 onboarding_checklist_steps
