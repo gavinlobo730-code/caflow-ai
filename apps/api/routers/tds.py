@@ -371,6 +371,7 @@ def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "
 def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds", "read"))):
     """List all TDS sections with thresholds and rates for the given FY
     (defaults to the current FY)."""
+    from domain.tds import payment_kind
     from domain.tds.lower_deduction import SECTIONS_197
     from domain.tds.residency import deduction_section_refusal
     from domain.tds.section_labels import challan_sections, label_of
@@ -435,6 +436,10 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
             # WHETHER THE PAYEE IS AN INSTITUTION interest paid to bears no deduction (POST-A-737): empty for every section but
             # 194A, each choice with its clause in the year's Act (domain/tds/interest_payee.py).
             "payee_institutions": interest_payee_choices(sec, rates.fy),
+            # WHAT THE PAYMENT IS, where the section has more than one payment code on a 2025-Act statement (POST-B-133): what the
+            # typed-deduction form offers, and what the supplier form offers (s.194J(b) alone; s.194A's is the limit class above).
+            "payment_kinds": payment_kind.choices_for(sec),
+            "supplier_payment_kinds": payment_kind.supplier_choices_for(sec),
         }
         for sec, rule in rates.sections.items()
     ]

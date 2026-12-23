@@ -927,7 +927,12 @@ class ReceiptIn(BaseModel):
     # who banks ₹90,000 and deposits ₹10,000 has discharged the whole ₹1,00,000
     # invoice. Nothing SENT this until SALES-07 — the field, the journal leg and
     # the settlement arithmetic all worked and no screen filled it in.
+    #
+    # ON A RECEIPT IN A FOREIGN CURRENCY (POST-B-339) this stays RUPEES, the credit as the certificate or Form 26AS shows it, and
+    # `tds_txn` beside it is the same tax in the receipt's currency, in its minor units, which is what settles the invoice. Both or
+    # neither, and only Indian tax: a tax another country withheld is not TDS and gives no credit under s.199.
     tds_paise: int = 0
+    tds_txn: int = Field(0, ge=0)
     # WHAT THE RECEIPT WRITES OFF (POST-B-172, migration 826): a shortfall the firm will not collect, books-only, to Bad Debts
     # ('bad_debt') or Discount Allowed ('discount'), with no GST effect (a CGST s.34 credit note is a separate, deliberate act). The
     # receipt then settles amount + TDS + this, and the whole of it must be applied to invoices: a write-off is the rest of an
@@ -977,6 +982,12 @@ class ReceiptIn(BaseModel):
     @classmethod
     def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
         return registration_choice(v)
+
+    @model_validator(mode="after")
+    def _tax_in_a_foreign_currency_needs_one(self):
+        if self.tds_txn and (self.currency or "INR").strip().upper() == "INR":
+            raise ValueError("The tax withheld in a foreign currency belongs to a receipt in that currency. On a rupee receipt give it in rupees only.")
+        return self
 
     @model_validator(mode="after")
     def _writeoff_has_its_kind(self):

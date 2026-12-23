@@ -100,13 +100,13 @@ test("the screen that records a supplier's TDS section uses it", () => {
   }
 });
 
-test("a recorded class is taken back with the word for it, never by omission", () => {
-  // A PATCH drops a null, so omitting the field leaves the stored class standing
-  // while the screen shows 'Not stated'. The Vendors form sends 'ordinary'.
-  const writers = sources().filter((s) =>
-    /components\/purchases\/PurchaseVendors\.tsx$/.test(s.rel.replace(/\\/g, "/")));
-  assert.equal(writers.length, 1, "the Vendors form is missing");
-  for (const s of writers) {
-    assert.match(s.body, /"ordinary"/, `${s.rel} cannot take a recorded class back`);
+test("a recorded class is taken back by a null and never by another answer or by omission", () => {
+  // RESTATED by POST-B-133. The form sent 'ordinary' for "Not stated", which now says the payer is not a bank and gives a payment code
+  // nobody stated. The server clears both fields on a null; leaving the field out would keep the old answer under a box that shows none.
+  const form = sources().find((s) => /components\/purchases\/PurchaseVendors\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+  assert.ok(form, "the Vendors form is missing");
+  assert.doesNotMatch(form.body, /"ordinary"/, "the form names a limit class of the server's");
+  for (const field of ["interest_threshold_class", "tds_payment_kind"]) {
+    assert.match(form.body, new RegExp(`${field}: edited\\(tdsApplicable \\?`), `${field} is not sent as a null when it is emptied`);
   }
 });

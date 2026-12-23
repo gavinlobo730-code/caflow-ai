@@ -69,7 +69,7 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
       <div className="px-5 py-4 space-y-3">
         <p className="text-2xs text-ps-label">
           <span className="font-medium">In it:</span> the chart of accounts, customers and vendors, every journal entry and line, sales invoices, purchase bills, credit and debit
-          notes, receipts and vendor payments with their lines and allocations, the TDS register, challans and statements, the fixed assets with their movements, extra shift days, verifications and capital work in
+          notes, receipts and vendor payments with their lines and allocations, the TDS register, challans and statements, what suppliers were credited before the books came here, the fixed assets with their movements, extra shift days, verifications and capital work in
           progress, the item master, godowns, batches, stock ledger, transfers between registrations, stock counts and landed costs, and the bank accounts, imported statement lines, splits, matches,
           reconciliations and matching rules, the records beside the books (cost centres, advances and credits, loans and deposits, foreign-currency revaluations, price lists,
           recurring templates, quotations, orders, delivery and job-work challans, goods receipts, bills of entry and post-dated cheques), and GST (registrations, the returns

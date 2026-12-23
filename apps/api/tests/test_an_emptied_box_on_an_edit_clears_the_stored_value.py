@@ -434,6 +434,8 @@ _COLUMN_OF: dict[tuple[str, str], str] = {}
 _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("fixed_assets", "extra_shift_class"):
         "migration 866 adds it without NOT NULL and test_866_..._pg.py clears it",
+    ("vendors", "tds_payment_kind"):
+        "migration 874 adds it without NOT NULL and test_874_..._pg.py clears it",
 }
 
 

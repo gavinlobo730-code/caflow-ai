@@ -304,17 +304,15 @@ def without_carried_over(rows: list[dict]) -> list[dict]:
 #:
 #: So `row_for` writes `taxable_amount_paise = 0` and the aggregate reads it as
 #: nothing, which is the truthful answer to a question it was never asked.
-#: `resolve_tds` already takes `fy_prior_taxable_paise` and
-#: `fy_prior_tds_paise` from its caller for exactly this reason — a client
-#: migrating mid-year needs the CA to state them, and that is a separate piece
-#: of work from this one.
+#: The CA states the year-to-date figures for each supplier instead
+#: (POST-B-139, `services/vendor_tds_carried_in_service`).
 SECTION_194_AGGREGATE_IS_NOT_CARRIED = (
     "An opening bill contributes nothing to the section 194 financial-year "
     "aggregate. The aggregate is measured on what was credited or paid during "
     "the year, and an opening balance records only what is still owed — a bill "
     "credited and settled before the migration counts toward the limit and is "
-    "not carried over at all. State the year-to-date figures on the bill that "
-    "needs them."
+    "not carried over at all. Record what each supplier was credited, and the tax "
+    "deducted, on this client's Compliance, TDS, Dashboard."
 )
 
 #: An opening document withholds nothing and declares nothing. Asserted in the

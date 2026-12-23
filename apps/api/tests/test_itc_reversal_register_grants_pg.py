@@ -284,6 +284,9 @@ NOT_FOR_THE_API = {
     # Migration 873 (POST-B-100): whether a supplier's GSTR-3B was found filed. Read and written by `services/supplier_return_check_service`
     # (and read by `supplier_reliability`) with the service-role client only; 873 grants `authenticated` and `anon` nothing.
     "supplier_return_checks",
+    # Migration 874 (POST-B-139): what a supplier was credited earlier in the year than the client's books came here. Read and written by
+    # `services/vendor_tds_carried_in_service` (and read by `vendor_tds`) with the service-role client only; 874 grants nobody else anything.
+    "vendor_tds_carried_in",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

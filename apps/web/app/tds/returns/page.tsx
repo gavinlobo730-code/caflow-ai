@@ -46,8 +46,9 @@ function r(paise: number) {
  *
  *  Three states and they are not interchangeable. A code is shown (with a star
  *  where it rests on a stated default — s.192's 1002 assumes a non-government
- *  deductor, and the sentence is the tooltip). A gap is shown as "not held" with
- *  the server's reason, because that row has to be keyed by hand. Neither is
+ *  deductor, and the sentence is the tooltip). A gap is shown as "no code" with
+ *  the server's reason: what the payment was is still to be recorded, or the
+ *  list gives it none. Neither is
  *  shown as a dash: a 1961-Act statement asks for no code, and a dash there
  *  must not read as a row that is missing one. */
 function PaymentCodeCell({ d }: { d: TDSDeductee }) {
@@ -59,7 +60,7 @@ function PaymentCodeCell({ d }: { d: TDSDeductee }) {
     );
   }
   if (d.payment_code_gap) {
-    return <span className="text-state-attention" title={d.payment_code_gap}>not held</span>;
+    return <span className="text-state-attention" title={d.payment_code_gap}>no code</span>;
   }
   return <span className="text-ps-label">—</span>;
 }

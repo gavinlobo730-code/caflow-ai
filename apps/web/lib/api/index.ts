@@ -4050,10 +4050,10 @@ export type VendorWrite = {
   /** 'registered' | 'unregistered'. Omit to leave it as it is — a PATCH drops
    *  nulls, so this cannot be cleared back to unrecorded from here. */
   gst_registration_status?: string | null;
-  /** 'ordinary' | 'bank_deposit' | 'bank_deposit_senior', or omitted to leave
-   *  it. A PATCH drops a null, so a recorded class is taken back with the word
-   *  'ordinary', never by omission. */
-  interest_threshold_class?: string;
+  /** 'ordinary' | 'bank_deposit' | 'bank_deposit_senior'. Omitted leaves it as
+   *  it is and null takes it back to nobody having said; 'ordinary' is an
+   *  answer, and it gives the payment code from 01-04-2026 (POST-B-133). */
+  interest_threshold_class?: string | null;
   is_active?: boolean;
 };
 

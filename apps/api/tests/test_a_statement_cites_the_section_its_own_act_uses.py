@@ -36,10 +36,10 @@ WHAT IS TRANSLATED, AND WHAT IS NOT
 
 WHAT IS NOT CLAIMED
 
-    That the line is complete. The 2025-Act statement also wants a numeric
-    payment code 1001-1067, which `vocabulary.py` deliberately does not hold;
-    `gaps()` already says so and every one of these returns already surfaces it
-    in `statutory_gaps`.
+    That the section says everything. A 2025-Act row also carries a numeric
+    payment code, which is a different column with its own rule
+    (`domain/tds/deductee_payment_code.py`); a row it cannot code is named in
+    `statutory_gaps`.
 """
 from __future__ import annotations
 
@@ -168,13 +168,12 @@ def test_a_salary_statement_translates_too(db):
     assert v.vocabulary_for(OLD_FY).section("192") == "192"
 
 
-def test_the_payment_code_gap_still_rides_on_the_return(db):
-    """Translating the section must not read as "the line is now complete".
-    The 2025-Act statement also wants a numeric payment code 1001-1067 and
-    nothing in this repository holds the table."""
+def test_a_row_with_no_payment_code_is_still_named_on_the_return(db):
+    """Translating the section must not read as "the line is now complete": a bare s.194J has not said which clause it is, so its
+    payment code is missing and the return says so beside the section's label."""
     _bill(db, "P-1", NEW_DATE)
     gaps = " ".join(_26q(db, NEW_FY, NEW_Q)["statutory_gaps"])
-    assert "1001" in gaps
+    assert "s.194J carries no payment code" in gaps
 
 
 # ── the helper, and its refusal ──────────────────────────────────────────────

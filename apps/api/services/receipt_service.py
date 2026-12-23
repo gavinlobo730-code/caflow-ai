@@ -175,11 +175,36 @@ def _assert_open_where_a_receipt_feeds_a_return(db, firm_id: str, client_id: str
     period_lock_service.assert_open(db, firm_id or "", client_id, receipt_date)
 
 
+def _foreign_tax_withheld(data: dict, ccy: str, minor: int) -> tuple[int, int]:
+    """(the Indian tax the customer withheld in the receipt's currency, the same tax in rupees), both 0 where none was (POST-B-339).
+
+    TWO FIGURES, BOTH THE CA'S. The tax settles the invoice in the invoice's currency (IT Act s.198 deems it income received, s.199 gives
+    the payee credit for it), and the credit it gives is in rupees, at whatever rate the customer converted at, which is the figure on
+    the certificate and in Form 26AS. Neither is worked out from the other here: the customer's rate is not the receipt's and is not
+    recorded, and a credit computed at the wrong one would not match 26AS.
+
+    ALL OF SUCH A RECEIPT IS APPLIED TO INVOICES. Tax is withheld from the payment of an invoice, and an advance left over is received at
+    the receipt's own rate, so the two are recorded apart: the advance as a receipt of its own."""
+    tax_txn, tax_rupees = int(data.get("tds_txn") or 0), int(data.get("tds_paise") or 0)
+    if tax_txn == 0 and tax_rupees == 0:
+        return 0, 0
+    if tax_txn <= 0 or tax_rupees <= 0:
+        raise HTTPException(status_code=422, detail=(
+            f"Give the tax withheld twice: in {ccy}, which settles the invoice, and in rupees, as the customer's certificate or Form 26AS "
+            "shows it. Neither is worked out from the other, because the customer's rate is not known here."))
+    settles = int(data["amount_paise"]) + tax_txn
+    applied = sum(int(a.get("allocated_paise", 0) or 0) for a in data.get("allocations", []))
+    if applied != settles:
+        raise HTTPException(status_code=422, detail=(
+            f"This receipt settles {minor_units_text(settles, minor)} {ccy} (the money and the tax withheld), and "
+            f"{minor_units_text(applied, minor)} {ccy} is applied to invoices. Where tax was withheld, apply all of it to the invoices it was "
+            "withheld on, and record any advance as a receipt of its own."))
+    return tax_txn, tax_rupees
+
+
 def _refuse_what_a_foreign_receipt_cannot_carry(data: dict) -> None:
-    """TDS and a write-off on a foreign receipt are not built, so each is refused in words rather than posted at a guessed rate.
+    """A write-off on a foreign receipt is not built, so it is refused in words rather than posted at a guessed rate.
     A foreign receipt settles each invoice at its own booked rate with a realised exchange difference (POST-B-172)."""
-    if int(data.get("tds_paise", 0) or 0) != 0:
-        raise HTTPException(status_code=422, detail="TDS on a foreign receipt is not supported yet.")
     if int(data.get("writeoff_paise", 0) or 0) != 0:
         raise HTTPException(status_code=422, detail="Writing off part of an invoice billed in a foreign currency is not supported yet.")
 
@@ -216,7 +241,12 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     on the invoice (paid_txn) so partial settlements never drift and the final
     settlement clears the base exactly. Original documents/rates are never modified.
     Supports partial / multiple / over-payment (the unallocated excess is a customer
-    advance carried at R1)."""
+    advance carried at R1).
+
+    TAX THE CUSTOMER WITHHELD (POST-B-339): Dr TDS Receivable the rupees the CA states,
+    and the invoices are relieved of the money and the tax together, so the realised
+    difference is what came in (the money at R1, the tax as credited) less what the
+    invoices carried (AS 11: a settlement at a rate other than the one first recorded)."""
     from domain.currency.conversion import to_base_minor
     from services.phase2_journal_service import phase2_journal_service as K
 
@@ -227,6 +257,7 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     _assert_open_where_a_receipt_feeds_a_return(db, firm_id, client_id, data["receipt_date"])
 
     minor = _foreign_receipt_minor_unit(db, firm_id, client_id, ccy)
+    tax_txn, tax_rupees = _foreign_tax_withheld(data, ccy, minor)
     R1, r1_source, overridden = _foreign_receipt_rate(K, db, data, ccy)
 
     total_foreign = int(data["amount_paise"])   # foreign cash received (minor units)
@@ -234,7 +265,8 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
 
     total_foreign_settled = sum(int(a["allocated_paise"]) for a in allocations)
     cash_base = to_base_minor(total_foreign, R1, minor)
-    settled_cash_base = to_base_minor(total_foreign_settled, R1, minor)
+    # What of the money was applied: what the invoices were settled by, less the part of it that was tax and never came in as money.
+    settled_cash_base = to_base_minor(total_foreign_settled - tax_txn, R1, minor)
     unalloc_base = cash_base - settled_cash_base
 
     # The FOREIGN-currency receipt has the same defect as the rupee one, and the
@@ -269,13 +301,8 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
         "entry_type": "Receipt", "is_posted": True, "status": "posted",
         "posted_at": now_iso, "posted_by": actor_id, "created_by": actor_id,
         "source_type": "receipt", "source_id": receipt_id,
+        **_rate_provenance(overridden, actor_id, now_iso),
     }
-    # Rate-selection provenance, as the kernel stamps it: only when a rate was actually chosen.
-    if overridden:
-        entry_payload["rate_overridden"] = True
-    if actor_id is not None:
-        entry_payload["rate_selected_by"] = actor_id
-        entry_payload["rate_selected_at"] = now_iso
     _adv_rate, _adv_pos, _adv_interstate = _advance_treatment(
         db, firm_id, client_id, data)
     receipt_payload = {
@@ -285,7 +312,7 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
         "registration_gstin": document_registration.choose(db, firm_id, client_id, data.get("registration_gstin"),
                                                            on=data["receipt_date"]).stored,
         "receipt_date": data["receipt_date"],
-        "amount_paise": cash_base, "tds_paise": 0, "unallocated_paise": unalloc_base,
+        "amount_paise": cash_base, "tds_paise": tax_rupees, "unallocated_paise": unalloc_base,
         "payment_mode": data.get("payment_mode", ""), "reference_no": data.get("reference_no", ""),
         "notes": data.get("notes", ""),
         # The account the money was paid into: the journal above resolved its cash leg from it, so the receipt row has to say so too, or
@@ -298,7 +325,9 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
         "place_of_supply": _adv_pos,
         "is_interstate": _adv_interstate,
         "created_at": now_iso,
-        "txn_currency": ccy, "exchange_rate": str(R1), "txn_amount": total_foreign,
+        # What the receipt settles in its own currency, the money and any tax withheld: the customer's statement in that currency takes
+        # this off what they owe.
+        "txn_currency": ccy, "exchange_rate": str(R1), "txn_amount": total_foreign + tax_txn,
         "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date,
         "rate_selected_by": actor_id, "rate_overridden": overridden,
     }
@@ -317,16 +346,19 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
         seq = _next_receipt_seq(db, firm_id, client_id, fy)
         receipt_no = f"RCPT-{fy}-{seq:04d}"
         settle_plan, total_ar_relieved = _plan_foreign_settlement(db, firm_id, client_id, ccy, minor, allocations, data.get("customer_id"))
-        if total_foreign_settled > total_foreign:
+        if total_foreign_settled > total_foreign + tax_txn:
             raise HTTPException(status_code=422, detail="Allocated foreign exceeds the receipt amount.")
-        fx_diff = settled_cash_base - total_ar_relieved   # + gain / − loss (receivable)
+        fx_diff = settled_cash_base + tax_rupees - total_ar_relieved   # + gain / − loss (receivable)
         lines = [
             {"account_id": bank_id, "debit_paise": cash_base, "credit_paise": 0,
              "narration": ("Cash received (foreign)" if paid_into.source == "cash"
                            else "Bank receipt (foreign)"), "txn_debit": total_foreign, "txn_credit": 0},
             {"account_id": ar_id, "debit_paise": 0, "credit_paise": total_ar_relieved + unalloc_base,
-             "narration": "Trade receivable settled at booked rate", "txn_debit": 0, "txn_credit": total_foreign},
+             "narration": "Trade receivable settled at booked rate", "txn_debit": 0, "txn_credit": total_foreign + tax_txn},
         ]
+        if tax_rupees:
+            lines.append(_foreign_tax_line(
+                K._find_account(db, firm_id, client_id, "%TDS Receivable%", system_key="tds_receivable"), tax_txn, tax_rupees, ccy, minor))
         this_receipt = {**receipt_payload, "receipt_no": receipt_no}
         this_entry = {**entry_payload, "reference_no": receipt_no, "narration": f"Receipt {receipt_no} (foreign) from customer"}
         if fx_diff != 0:
@@ -342,8 +374,8 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
                 "p_receipt": this_receipt,
                 "p_journal_entry": this_entry,
                 # Dual storage, as the kernel writes it: the rupee amount stays authoritative, the foreign amount and the rate sit beside it.
-                "p_journal_lines": [{**l, "txn_currency": ccy, "base_currency": "INR", "exchange_rate": str(R1),
-                                     "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date} for l in lines],
+                "p_journal_lines": [{"txn_currency": ccy, "base_currency": "INR", "exchange_rate": str(R1),
+                                     "rate_source": r1_source, "rate_type": "booking", "rate_date": rate_date, **l} for l in lines],
                 "p_allocations": [
                     {"sales_invoice_id": inv["id"], "allocated_paise": ar_relieved, "allocated_txn": f,
                      # what the read saw of the invoice: the function compares it with the locked row
@@ -389,6 +421,20 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     log_event(firm_id, "receipt", receipt_id, "create", actor_id=(actor or {}).get("auth_user_id"),
               actor_email=(actor or {}).get("email"), new_data={"amount_paise": cash_base, "currency": ccy})
     return {**_with_allocated_total(receipt, alloc_rows), "allocations": alloc_rows, "journal_entry_id": entry_id, "realized_fx_paise": fx_diff}
+
+
+def _rate_provenance(overridden: bool, actor_id, now_iso: str) -> dict:
+    """Who chose the rate, on the entry's header as the kernel stamps it: only what was actually chosen."""
+    chosen = {"rate_selected_by": actor_id, "rate_selected_at": now_iso} if actor_id is not None else {}
+    return {**({"rate_overridden": True} if overridden else {}), **chosen}
+
+
+def _foreign_tax_line(account_id, tax_txn: int, tax_rupees: int, ccy: str, minor: int) -> dict:
+    """Dr TDS Receivable on a foreign receipt. A RUPEE LINE, the only one of the entry: the credit is a claim on the Indian revenue in
+    rupees (IT Act s.199) and is never revalued."""
+    return {"account_id": account_id, "debit_paise": tax_rupees, "credit_paise": 0,
+            "narration": f"TDS withheld by the customer, {minor_units_text(tax_txn, minor)} {ccy} of the invoices",
+            "txn_debit": tax_rupees, "txn_credit": 0, "txn_currency": "INR", "exchange_rate": "1", "rate_source": "identity"}
 
 
 def _foreign_receipt_minor_unit(db, firm_id: str, client_id: str, ccy: str) -> int:

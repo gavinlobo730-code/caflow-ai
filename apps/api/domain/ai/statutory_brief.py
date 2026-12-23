@@ -218,7 +218,7 @@ def act_transition_block(today: Optional[date] = None) -> str:
         f"s.{code} -> s.{v.section_code(code, fy_label=new_fy)}"
         for code in ("192", "194C", "194J", "195", "206C"))
 
-    gap = v.payment_code_gap()
+    gap = v.payment_code_position()
     event_act = v.vocabulary_for(ist_clock.ist_fy_label(today)).act_name
     return "\n".join([
         f"INCOME-TAX ACT 1961 AND INCOME-TAX ACT 2025 — the Income-tax Act 2025 with the "

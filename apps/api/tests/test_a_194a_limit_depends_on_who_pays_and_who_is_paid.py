@@ -246,7 +246,7 @@ def test_a_patch_moving_the_section_off_194a_is_refused_while_a_class_stands(sto
 
 
 def test_a_patch_can_take_a_class_back_with_the_word_for_it(stored):
-    """PATCH drops a null, so 'ordinary' is how a wrong class is withdrawn."""
+    """'ordinary' says the payer is not a bank; a null (POST-B-133) says nobody has said, and is held in the payment-kind tests."""
     out = ve.update_vendor("V1", VendorUpdateIn(interest_threshold_class="ordinary"),
                            current_user=USER)
     assert out["data"]["interest_threshold_class"] == "ordinary"

@@ -40,7 +40,7 @@ from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
 from services import buyer_turnover_service
 from domain.tds import screen_counts
-from domain.tds import manual_register
+from domain.tds import manual_register, payment_kind
 from services.tds_register_lists_service import TDS_LIST_MAX
 from domain.money_sentence import rupee_text
 
@@ -408,6 +408,9 @@ class CreateDeductionRequest(BaseModel):
     nature_of_payment: Optional[str] = None
     challan_no: Optional[str] = None
     notes: Optional[str] = None
+    # What the payment is, where the section has more than one payment code on a 2025-Act statement (POST-B-133): one of the keys
+    # `GET /api/tds/sections` serves under `payment_kinds`. For s.194A it is also which of the section's limits applies.
+    payment_kind: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("vendor_id")
     @classmethod
@@ -431,6 +434,8 @@ class UpdateDeductionRequest(BaseModel):
     nature_of_payment: Optional[str] = None
     challan_no: Optional[str] = None
     notes: Optional[str] = None
+    #: See CreateDeductionRequest. An empty string takes a recorded kind back.
+    payment_kind: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("vendor_id")
     @classmethod
@@ -846,7 +851,7 @@ def _rate_gaps(rates_confirmed: bool, section_rule) -> list[str]:
     return out
 
 
-def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id) -> tuple:
+def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, threshold_class=None) -> tuple:
     """The charge on a deduction typed with no supplier named: (tax, applies, rate in basis points, why, the engine's reason).
 
     THE s.194Q BUYER TEST IS A FACT ABOUT THE CLIENT, so it is asked here too (the review of 18-12-2026): a client whose preceding
@@ -872,6 +877,8 @@ def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, 
             fy=fy,
             # IT Act s.206AA — no PAN floors the rate at 20%.
             has_pan=has_pan(pan),
+            # s.194A(3)(i)'s limit, where the CA said who pays the interest (POST-B-133).
+            threshold_class=threshold_class,
         )
     except ValueError as ve:
         # The registry's own words, for what the question above does not name (section 195 is not in the resident registry and has
@@ -919,6 +926,12 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     if refusal:
         raise HTTPException(status_code=422, detail=refusal)
 
+    # What the payment is, where the section asks (POST-B-133): refused in words where the section has no such kind.
+    kind = str(body.get("payment_kind") or "").strip().lower() or None
+    wrong_kind = payment_kind.problem(section, kind)
+    if wrong_kind:
+        raise HTTPException(status_code=422, detail=wrong_kind)
+
     supplier, supplier_note = _supplier_of_the_deduction(db, firm_id, client_id, body)
     if supplier is not None and is_non_resident(supplier.get("residential_status")):
         raise HTTPException(status_code=422, detail=(
@@ -940,7 +953,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         from services import vendor_tds
         w = vendor_tds.resolve_resident_tds(
             supplier, section, taxable, when.isoformat(), firm_id, db,
-            client_id=client_id, exclude_deduction_id=exclude_id, event_noun="payment")
+            client_id=client_id, exclude_deduction_id=exclude_id, event_noun="payment",
+            threshold_class=payment_kind.limit_class(section, kind))
         due, applies, rate_bps = w.tds_paise, w.applies, w.rate_bps
         prior_taxable, prior_tds, why, reason = w.fy_prior_paise, w.fy_prior_tds_paise, w.why, None
         is_lower, cert_no = w.is_lower_deduction, w.certificate_no
@@ -957,7 +971,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                 db, firm_id=firm_id, client_id=client_id, section=section,
                 deductee_pan=pan, on=when, exclude_id=exclude_id)
         due, applies, rate_bps, why, reason = _charge_without_a_supplier(
-            section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id)
+            section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, payment_kind.limit_class(section, kind))
         is_lower, cert_no = False, None
         # WHOSE YEAR IT WAS: the typed deductions for its PAN that name no supplier (said with the pick it lacks), or, with no usable PAN
         # (blank, a placeholder, not a PAN), nobody's: the aggregate above is 0 because nothing was read, not because nothing was paid, and
@@ -1038,6 +1052,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         "deductee_pan": pan,
         "section": section,
         "nature_of_payment": body.get("nature_of_payment") or None,
+        "payment_kind": kind,
         "transaction_date": when.isoformat(),
         # The TAXABLE amount, excluding GST (CBDT Circular 23/2017) — the same
         # meaning tds_register_service gives this column on the bill path.
@@ -1085,6 +1100,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         # How a s.194J year was counted for a payee with no supplier but a PAN (POST-A-722); a supplier's `why` already says it.
         "aggregate_note": (aggregate_note(section, fy) if supplier is None and has_key and aggregate_tested else None),
         "shortfall_paise": shortfall,
+        # The payment code this row takes on a 2025-Act statement, or why it has none yet (POST-B-133). All None before 01-04-2026.
+        "payment_code": _payment_code_of(fy, section, pan, kind, supplier),
         "supplier": ({"id": supplier.get("id"), "name": supplier.get("name")} if supplier is not None else None),
         "supplier_note": supplier_note,
         "gaps": gaps,
@@ -1092,6 +1109,13 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                          if g in manual_register.GAP_MESSAGES] + extra_gap_messages,
     }
     return {"row": row, "explain": explain}
+
+
+def _payment_code_of(fy: str, section: str, pan: Optional[str], kind: Optional[str], supplier: Optional[dict]) -> dict:
+    """The code the statement will put on this row, from the same function the statement asks (`deductee_payment_code.for_line`)."""
+    from domain.tds import deductee_payment_code
+    line = deductee_payment_code.for_line(fy, section, deductee_pan=pan, kind=payment_kind.recorded_for(section, kind, supplier))
+    return {"code": line.code, "gap": line.gap, "assumption": line.assumption}
 
 
 def _same_name_payments(db, *, ask: bool, firm_id: str, client_id: str, section: str, name: str, when: date,
@@ -1146,6 +1170,7 @@ def create_deduction(
             "deductee_pan": row["deductee_pan"],
             "section": row["section"],
             "nature_of_payment": row["nature_of_payment"],
+            "payment_kind": row["payment_kind"],
             "transaction_date": row["transaction_date"],
             "payment_amount_paise": row["payment_amount_paise"],
             "tds_rate_pct": row["tds_rate_pct"],
@@ -1216,8 +1241,11 @@ def _correction_of(rec: dict, sent: dict) -> dict:
     capitals without spaces) means the payee was retyped, so the stored supplier is NOT kept and the new PAN decides: a stored supplier
     carried over a corrected PAN would charge the payment in the wrong supplier's year. Anything else keeps the stored supplier, a name
     included: on a row that names a supplier the name is the supplier's own (`_resolve_manual_deduction` takes it from the record), so a
-    name sent, or the stored name sent back unchanged, is not a different payee."""
+    name sent, or the stored name sent back unchanged, is not a different payee. What the payment is belongs to the section it was stated
+    under (POST-B-133), so a section moved without a new one drops it."""
     merged = {**rec, **sent}
+    if "payment_kind" not in sent and str(sent.get("section") or rec.get("section") or "").upper() != str(rec.get("section") or "").upper():
+        merged["payment_kind"] = None
     if not sent.get("vendor_id") and "deductee_pan" in sent and _pan_text(sent["deductee_pan"]) != _pan_text(rec.get("deductee_pan")):
         merged["vendor_id"] = None
     return merged
@@ -1277,6 +1305,7 @@ def update_deduction(
             "deductee_pan": row["deductee_pan"],
             "section": row["section"],
             "nature_of_payment": row["nature_of_payment"],
+            "payment_kind": row["payment_kind"],
             "transaction_date": row["transaction_date"],
             "payment_amount_paise": row["payment_amount_paise"],
             "tds_rate_pct": row["tds_rate_pct"],

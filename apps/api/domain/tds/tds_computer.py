@@ -49,6 +49,9 @@ class TDSDeducteeRecord:
     challan_date: str            # YYYY-MM-DD
     is_lower_deduction: bool = False
     lower_deduction_cert: Optional[str] = None
+    # What the payment is, where the section's payment code hangs on it (`domain/tds/payment_kind.py`): as the CA stated it on the
+    # deduction or on the supplier, None where nobody has.
+    payment_kind: Optional[str] = None
 
 
 @dataclass
@@ -143,6 +146,9 @@ class TDS27QDeducteeRecord:
     #: not an FVU remark code: those are a published list and guessing one would
     #: put a wrong code in a filed return (migration 312).
     non_deduction_reason: Optional[str] = None
+    #: The nature of income the bill was withheld under (`domain/tds/section_195_rates`), which is what Form 144's payment code hangs on
+    #: (POST-B-133). None on a row typed for the statement, which records none.
+    income_nature: Optional[str] = None
     #: NO is_lower_deduction / lower_deduction_cert, unlike TDSDeducteeRecord,
     #: and that is the §195 engine's decision showing through rather than an
     #: omission. §197(1) DOES reach §195 — the section is in

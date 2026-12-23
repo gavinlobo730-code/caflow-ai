@@ -38,30 +38,18 @@ A bill credited 25-03-2026 and paid 10-04-2026 has its event on 25 March — the
 earlier of the two — which is FY 2025-26, which is the 1961 Act, and the two
 rules return the same answer for the same reason.
 
-WHAT THIS MODULE REFUSES, AND WHAT IT NOW PARTLY DOES NOT (25-09-2026)
+THE PAYMENT CODES (25-09-2026, completed 23-12-2026)
 
-The 2025 Act's TDS statements carry NUMERIC PAYMENT CODES 1001-1067, corresponding
-to entries in the s. 393 table. (The TCS codes are a SEPARATE block and have not
-been read here; 1001-1067 is the TDS range and does not claim to cover them.) Guessing any of them would be a wrong label on
-a filed return, and a wrong code is a correction statement rather than a
-rejection — it gets accepted and is wrong. That refusal still stands for most
-of the table.
-
-A CONFIRMED SUBSET IS NOW HELD, from a primary source: the file-format
-specification Protean (formerly NSDL) publishes for the renumbered statements
-themselves, whose own Annexure 2 tables state "Nature of Payment | Section |
-Section code to be used in the return" — a [P]-graded read of the government's
-own document, not the Act's text and not a search-engine summary of either.
-`payment_code_for()` answers fourteen of the sections `section_rates.py`
-already holds (s.192 by a stated default, s.193, s.194, s.194B, s.194C by
-rate, s.194D, s.194G, s.194H, s.194I(a)/(b), s.194J(a), s.194LA, s.194Q,
-s.194T) and refuses the rest — several of which turned out to split FURTHER
-under the new table on a fact no rate difference had exposed (s.194A by the
-payee's age, s.194J(b) between a professional fee and a director's fee). See
-the comment on `_PAYMENT_CODES_CONFIRMED` for the citations and the ones that
-still refuse. `payment_code_gap()` still names the whole table's incompleteness
-at the return level; `payment_code_for()` is the per-line answer where one
-exists.
+The 2025 Act's TDS statements carry a NUMERIC PAYMENT CODE, 1001 to 1067, on
+every row, one for each entry of the s. 393 table. A wrong code is accepted and
+is wrong, so none is guessed. They are read from a primary source: the
+file-format specification Protean (formerly NSDL) publishes for Forms 138, 140
+and 144, whose Annexure 2 states "Nature of Payment | Section | Section code to
+be used in the return" (docs/compliance/sources/protean/). `payment_code_for()`
+is the answer for a section with one code. Where a section has two or three, the
+fact that decides is one the CA states (`domain/tds/payment_kind.py`), and
+`domain/tds/deductee_payment_code.py` puts the two together for one row. The TCS
+codes are a separate block, on Form 143, and have not been read.
 
 The old-to-new SECTION mapping is also ONE-WAY, deliberately. The whole
 194-series collapsed into a single s. 393(1) with a table, so 194C, 194J, 194H
@@ -173,7 +161,7 @@ SECTION_194_SERIES_2025 = "393(1)"
 #: The numeric TDS payment codes the 2025 Act's statements carry (194T is 1067,
 #: confirmed in the specification read). The RANGE is known; the FULL mapping is
 #: not held. The TCS codes are a separate block that has not been read, and this
-#: constant says nothing about them. See payment_code_gap().
+#: constant says nothing about them. See payment_code_position().
 PAYMENT_CODE_RANGE = (1001, 1067)
 
 #: THE PART OF THE TABLE THAT IS NOW HELD (25-09-2026), read from a PRIMARY
@@ -190,28 +178,23 @@ PAYMENT_CODE_RANGE = (1001, 1067)
 #: a fact no rate difference had exposed, because the split is about which
 #: NUMBER goes on the line, not what is withheld:
 #:
-#:   * "192" resolves ONE of three codes (1001 government-Central, 1002
-#:     non-government, 1003 government-Union) by who the DEDUCTOR is, a fact
-#:     this codebase does not record (no client is modelled as a government
-#:     department). 1002 is the confirmed default — every real client of this
-#:     product is a private employer — and it is a STATED SIMPLIFICATION in the
-#:     same shape section_rates.py already takes for s.194A's bank/senior-
-#:     citizen thresholds, not a silent guess: a client that IS a government
-#:     department needs 1001 or 1003 instead, and none is.
-#:   * "194A" splits into THREE codes by the payee's age and the payer's kind
-#:     (1020 senior citizen, 1021 other, 1022 residual) — none of which this
-#:     registry's single 194A rate distinguishes. Left as a gap.
-#:   * "194J(B)" — the professional-fee limb — is NOT confirmed. The table's
-#:     own Sl. No. 6(iii).D(b) row splits into codes sharing that one citation:
-#:     1027 for professional fees (and s.26(2)(h) sums) and 1028 for a
-#:     DIRECTOR's remuneration or commission. A director's fee has had its own
-#:     key since POST-A-722, "194J(BA)", which IS confirmed at 1028; "194J(B)"
-#:     still holds a royalty other than a film's (Col. B (d)), whose code this
-#:     pass did not record, so it stays a named gap. "194J(A)" (technical
-#:     services) has no such split and IS confirmed.
-#:   * "194K" and "206C" are absent from every annexure read — 206C is TCS,
-#:     reported on Form 143/27EQ, a different statement's own table this pass
-#:     did not open.
+#:   * "192" resolves ONE of three codes by who the DEDUCTOR is, in the
+#:     Annexure's words 1001 "Govt. employees other than Union Govt. employees",
+#:     1002 "employees other than Govt. employees" and 1003 "Union Govt.
+#:     employees". No client here is modelled as a government, so 1002 is a
+#:     STATED default in the same shape section_rates.py takes for s.194A's
+#:     limits, and every statement that uses it says so.
+#:   * "194A", "194J(B)", "194B", "194R" and "194S" each reach more than one
+#:     row, by a fact about the payment the CA states (POST-B-133): the kinds and
+#:     their codes are `domain/tds/payment_kind.py`, and a row that states none
+#:     says which fact is missing. A director's fee has its own key since
+#:     POST-A-722, "194J(BA)", at 1028; "194J(A)" (technical services) has no split.
+#:   * "206C" is TCS, reported on Form 143/27EQ, whose own table is not read.
+#:
+#: THE WHOLE OF ANNEXURE 2 HAS NOW BEEN READ (23-12-2026) for Forms 138, 140 and
+#: 144, from the files dated 22-07-2026 and the corrections of 04-08-2026 stored
+#: under docs/compliance/sources/protean/. Every section this product can put on
+#: one of those statements is answered here, by its kind, or by a named reason.
 #:
 #: "194C" is the one confirmed entry that needs a SECOND fact — which rate
 #: applied — because the table's own two rows (1023 individual/HUF contractor,
@@ -219,6 +202,8 @@ PAYMENT_CODE_RANGE = (1001, 1067)
 #: section_rates.py's "194C" rule already carries. No new fact is needed: the
 #: caller passes the rate the engine already resolved.
 _PAYMENT_CODES_CONFIRMED: dict[str, str] = {
+    "192A": "1004",    # "Any payment of accumulated balance due to an employee"
+                        # — s.392(7). Form 140 Annexure 2.
     "192": "1002",     # "Payments made to employees other than Govt. employees"
                         # — Form 138 Annexure 2. See the note above: a stated
                         # default, not the only code the section can carry.
@@ -256,6 +241,11 @@ _PAYMENT_CODES_CONFIRMED: dict[str, str] = {
                          # Immovable Property" — s.393(1) Table Sl. No. 3(iii).
     "194Q": "1031",      # "Any sum for purchase of any goods" — s.393(1)
                          # Table Sl. No. 8(ii).
+    "194K": "1013",      # "Income payable to a resident assessee in respect of Units
+                         # of a specified Mutual Fund..." — s.393(1) Table Sl. No. 4(i).
+    "194O": "1035",      # "Sale of goods or provision of services by an e-commerce
+                         # participant, facilitated by an e-commerce operator..." —
+                         # s.393(1) Table Sl. No. 8(v).
     "194T": "1067",      # "Any sum in the nature of salary, remuneration,
                          # commission, bonus or interest paid to a partner of
                          # the firm..." — s.393(3) Table Sl. No. 7.
@@ -270,15 +260,21 @@ _PAYMENT_CODES_CONFIRMED: dict[str, str] = {
 #: of the Protean specification, see `_PAYMENT_CODES_CONFIRMED`) and what this
 #: product does not record that would settle it.
 _PAYMENT_CODE_SPLITS: dict[str, str] = {
-    "194A": ("s.194A resolves to one of THREE payment codes (1020, 1021, "
-             "1022) by the payee's age and the payer's kind. Neither fact is "
-             "recorded against a deductee here, and this registry's single "
-             "194A rate does not distinguish them."),
-    "194J(B)": ("s.194J(b) shares one table entry (Sl. No. 6(iii).D(b)) "
-                "between a PROFESSIONAL FEE (1027) and a royalty other than "
-                "a film's, whose code is not held here. The registry's 194J(B) "
-                "key cannot tell the two apart. A director's fee has its own "
-                "key, 194J(ba), and its own code (1028)."),
+    "194A": ("Interest takes one of three payment codes: 1020 (paid by a bank, "
+             "a co-operative bank or on a post office deposit, to a senior "
+             "citizen), 1021 (the same, to anyone else) or 1022 (paid by anyone "
+             "else). Which it is has not been recorded: state it on the supplier, "
+             "or on the deduction where it was typed on the TDS screen."),
+    "194J(B)": ("s.194J(b) takes code 1027 for a professional fee or a sum for not "
+                "competing, and the list gives a royalty other than a film's no "
+                "code. Which it is has not been recorded: state it on the supplier, "
+                "or on the deduction where it was typed on the TDS screen."),
+    "194R": ("A benefit or perquisite takes code 1033 in money and 1034 in kind (or "
+             "where the money does not cover the tax). Which it was has not been "
+             "recorded: state it on the deduction."),
+    "194S": ("Consideration for a virtual digital asset takes code 1037 in money and "
+             "1038 in kind or in exchange. Which it was has not been recorded: "
+             "state it on the deduction."),
     # The bare parent sections hold both limbs, and a payment recorded under
     # the bare section has not said which one it is — the same reason
     # section_rates.py withholds at the higher rate for it.
@@ -440,7 +436,7 @@ def section_1961_for(section_2025: str) -> str:
             "s. 393(1) has no single 1961-Act section: the whole 194-series "
             "collapsed into it. What distinguishes those payments under the "
             "2025 Act is the numeric payment code, which this module does not "
-            "hold — see payment_code_gap().")
+            "hold — see payment_code_position().")
     for old, new in _SECTION_2025_ONE_TO_ONE.items():
         if new == code:
             return old
@@ -454,34 +450,18 @@ class Gap:
     note: str
 
 
-def payment_code_gap() -> Gap:
-    """The s. 393 payment-code table, which is not FULLY held and is not
-    invented for what is missing.
-
-    Same judgement as the state professional-tax slabs, the DTAA treaty rates
-    and the ESIC reason codes: where the truth has to come from a published
-    table nobody here has read, refusing is the only safe answer. A guessed
-    code would be a wrong label on a filed return — and a wrong payment code
-    is ACCEPTED and then wrong, which is worse than a rejection, because
-    nothing tells the CA.
-
-    THIS IS STILL THE RIGHT BLANKET WARNING, even though `payment_code_for()`
-    below now resolves a confirmed subset: most of the table remains unread,
-    and a caller that only checks `gaps()` — the return-level list, not a
-    per-line lookup — must still see that some lines may need one. Call
-    `payment_code_for()` per line for the sections it actually answers.
-    """
+def payment_code_position() -> Gap:
+    """Where the payment code of a 2025-Act statement comes from, and the one block that is not held. For a reader of the vocabulary
+    itself (the assistant's brief); a statement says what is missing row by row (`deductee_payment_code.statement_notes`)."""
     lo, hi = PAYMENT_CODE_RANGE
     return Gap(
         field="tds_payment_code",
         note=(f"TDS statements under the Income-tax Act 2025 carry a numeric "
-              f"payment code ({lo}-{hi}) for each line, corresponding to an "
-              f"entry in the s. 393 table (the TCS codes are a separate block "
-              f"{PRODUCT_NAME} has not read). {PRODUCT_NAME} holds a confirmed "
-              f"subset (see payment_code_for()) and not the rest, so some "
-              f"lines' codes are not filled in — read those off the current "
-              f"Rules and enter them on the portal. The section and every "
-              f"figure on this statement are computed either way."),
+              f"payment code ({lo}-{hi}) for each row, from the table in the "
+              f"statement's own file format. {PRODUCT_NAME} fills it from the "
+              f"section and, where a section has more than one code, from what the "
+              f"payment is recorded as; a row it cannot code says which fact is "
+              f"missing. The TCS codes are a separate block {PRODUCT_NAME} has not read."),
     )
 
 
@@ -527,7 +507,7 @@ def payment_code_for(section_1961: str, *, rate_bps: int | None = None,
     return None, Gap(
         field="tds_payment_code",
         note=(f"No confirmed s.393 payment code is held for {code or '(blank)'!r}. "
-              f"{payment_code_gap().note}"))
+              f"Read it off the statement's own file format and enter it on the portal."))
 
 
 @dataclass(frozen=True)
@@ -576,10 +556,6 @@ class Vocabulary:
         if not self.is_2025_act:
             return None, None
         return payment_code_for(section_1961, rate_bps=rate_bps)
-
-    def gaps(self) -> list[Gap]:
-        """What this period needs that PracticeSync cannot supply."""
-        return [payment_code_gap()] if self.is_2025_act else []
 
 
 def vocabulary_for(fy_label: str) -> Vocabulary:

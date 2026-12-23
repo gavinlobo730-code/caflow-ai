@@ -107,10 +107,10 @@ REMARK_CODE_NOT_HELD = (
 
 PAYMENT_CODE_NOT_HELD = (
     "{count} deductee row(s) (sections {sections}) have no s.393 payment code "
-    "filled in — the table is held only in part. The RPU needs one on every "
-    "row of a Form 138/140/144 statement, so read each from the current Rules "
-    "and key it yourself; the rows that DO carry one are marked in the column "
-    "beside the section."
+    "filled in: nobody has recorded what the payment was, or the table gives it "
+    "none. Each row says which. Record what it was on the supplier or on the "
+    "deduction and prepare the statement again; the RPU needs a code on every "
+    "row of a Form 138/140/144 statement."
 )
 
 UNMATCHED_DEDUCTEES = (

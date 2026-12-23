@@ -376,6 +376,11 @@ export interface TDSSection {
   /** Whether the payee is an institution interest paid to bears no deduction (POST-A-737): empty for every section but 194A, each
    *  choice the server's, with its clause in the year's Act (null for "None of these"). Optional so an older server renders none. */
   payee_institutions?: { key: string; label: string; clause: string | null }[];
+  /** What the payment is, for a section whose table has more than one payment code from 01-04-2026 (POST-B-133): what a typed deduction may
+   *  say, and what a supplier's record may (one section's). Keys and words are the server's; empty for every other section, absent from an
+   *  older server, and nothing is then asked. */
+  payment_kinds?: { key: string; label: string }[];
+  supplier_payment_kinds?: { key: string; label: string }[];
   /** The section's plain-English name (or its parent's, for a clause key), from `domain/tds/section_labels.py`; absent from a
    *  server that predates it, null for a section with no name. */
   label?: string | null;
@@ -483,6 +488,8 @@ export type DeductionExplain = {
   /** Why no supplier was found by the PAN although one or more of the client's suppliers hold it: two hold it, the only holder is
    *  non-resident (s.195 is worked on a bill), or every holder is inactive. NULL otherwise, a picked supplier included. */
   supplier_note?: string | null;
+  /** The payment code a 2025-Act statement will put on this row, or why it has none yet (POST-B-133). All null before 01-04-2026. */
+  payment_code?: { code: string | null; gap: string | null; assumption: string | null };
   gaps: string[];
   gap_messages: string[];
 };
@@ -510,6 +517,8 @@ export async function createTdsDeduction(body: {
   section: string;
   payment_amount_paise: number;
   transaction_date: string;
+  /** One of the section's `payment_kinds`, or nothing said. For a section 194A payment it also decides which limit applies. */
+  payment_kind?: string | null;
   nature_of_payment?: string | null;
   challan_no?: string | null;
   notes?: string | null;
@@ -537,6 +546,7 @@ export async function previewTdsDeduction(body: {
   section: string;
   payment_amount_paise: number;
   transaction_date: string;
+  payment_kind?: string | null;
 }): Promise<{
   tds_rate_pct: number;
   tds_paise: number;

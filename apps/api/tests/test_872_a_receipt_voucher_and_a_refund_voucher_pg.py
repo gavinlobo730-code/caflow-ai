@@ -85,8 +85,8 @@ def test_the_same_number_may_head_the_other_kind_and_another_clients_series(mone
 def test_no_signed_in_session_reaches_a_voucher(money):
     _voucher(money)
     for person in ("partner", "manager_a"):
-        _refused_as(money, person, f"SELECT count(*) FROM {T};")
-        _refused_as(money, person, f"UPDATE {T} SET amount_paise = 1;")
+        assert _refused_as(money, person, f"SELECT count(*) FROM {T};")
+        assert _refused_as(money, person, f"UPDATE {T} SET amount_paise = 1;")
 
 
 def test_it_runs_twice_and_rolls_back_twice_and_applies_again(money):

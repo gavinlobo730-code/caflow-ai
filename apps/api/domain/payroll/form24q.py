@@ -25,13 +25,9 @@ TODO(compliance): docs/compliance/03-income-tax-and-tds.md
     can ask: it writes the period's section onto each row, and the working
     paper's banner names the period's form. The stored routing key stays "192".
 
-    WHAT IS STILL OUTSTANDING is the rest of the s. 393 payment-code table. A
-    confirmed subset is held (payment_code_for answers fourteen sections,
-    s.192 among them, and services/tds_return_service.py puts the code on the
-    24Q/26Q/27Q statement builders' deductee rows), but this module's payroll
-    working paper has no payment-code column: its CSV says so in the file
-    (vocabulary.gaps()) so the CA fills the code in on the portal. Nothing is
-    guessed for a section the table splits on a fact no record holds.
+    THE PAYMENT CODE of a salary row is 1002 for the employees of anyone but a government (Form 138's Annexure 2). The statement builder
+    in services/tds_return_service.py puts it on each row; this working paper has no column for it, so its CSV says in the file which code
+    every row takes and what that assumes (domain/tds/deductee_payment_code.py).
 
     Due dates are unchanged (31 Jul / 31 Oct / 31 Jan / 31 May) and
     services/compliance_engine.py remains their single source.
@@ -97,7 +93,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
-from domain.tds import vocabulary
+from domain.tds import deductee_payment_code, vocabulary
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
@@ -445,11 +441,11 @@ def to_csv(src: "Form24QSource", *, financial_year: str, quarter: str) -> bytes:
                      f"Built from FINALISED payroll runs."])
     writer.writerow(["# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Not an FVU file; "
                      "not filed. File on the TRACES/e-filing portal."])
-    # The s. 393 payment-code table is not held here, so the code is not on the
-    # rows. Saying so IN the file is the point: a CA reading a complete-looking
-    # working paper has no other way to learn that one column is missing.
-    for gap in vocab.gaps():
-        writer.writerow([f"# MISSING — {gap.note}"])
+    # A 2025-Act statement carries a payment code on every row and this working paper has no column for it, so the file says the one code
+    # they all take, with what that assumes. A 1961-Act period has none and says nothing.
+    code = deductee_payment_code.for_line(financial_year, SECTION_192)
+    if code.code:
+        writer.writerow([f"# PAYMENT CODE: every row takes {code.code}. {code.assumption or ''}".rstrip()])
     if src.problems:
         # The problems go IN the file, not only on the screen that produced it.
         # A file downloaded while a quarter was incomplete outlives the toast

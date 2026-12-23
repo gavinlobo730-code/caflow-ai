@@ -226,6 +226,7 @@ tax_disallowances
 tds_lower_deduction_certificates
 user_notification_preferences
 user_permissions
+vendor_tds_carried_in
 workflow_action_logs
 workflow_approvals
 workflow_executions

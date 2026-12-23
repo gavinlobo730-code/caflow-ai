@@ -27,6 +27,7 @@ import AllocateReceiptModal from "@/components/sales/AllocateReceiptModal";
 import { AdvanceVoucherPanel } from "@/components/sales/AdvanceVoucherPanel";
 import { unallocatedOf } from "@/lib/sales/receiptAllocation";
 import { buildReceipts, RECEIPT_IMPORT_COLUMNS } from "@/lib/imports/mappers";
+import { statedRate } from "@/lib/invoices/statedRate";
 import { apiCall, apiGet, getAuthToken, fmt, STATUS_BADGE, type Customer, type SalesInvoice, type CurrencyOption, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -336,7 +337,7 @@ export default function Receipts({
         <Callout tone={fx.failed ? "attention" : "note"}>
           On a foreign-currency receipt, Allocated is the receivable each invoice is relieved of at its own booked rate, while Amount and
           Unallocated are at the rate the money was received at. The gap is the exchange difference, booked to the foreign exchange
-          account, so Allocated + Unallocated + Exchange difference is the Amount.
+          account, so Allocated + Unallocated + Exchange difference is the Amount, with any TDS withheld added.
           {fx.failed && " The exchange differences could not be read just now, so a foreign-currency receipt shows \"not read\" until the list is refreshed."}
         </Callout>
       )}
@@ -438,6 +439,9 @@ function ReceiptForm({
   // invoice the customer has paid in full and no TDS Receivable to claim
   // credit for under §199.
   const [tds, setTds] = useState("");
+  // The same tax in the receipt's currency, on a foreign receipt only (POST-B-339): it settles the invoice, and `tds` beside it is the
+  // rupee credit as the certificate shows it. Two figures the CA has, and neither is worked out from the other.
+  const [tdsForeign, setTdsForeign] = useState("");
   // WHAT THE RECEIPT WRITES OFF (POST-B-172): the rest of the invoices the customer will not pay, books-only, to Bad Debts or
   // Discount Allowed. No GST effect: reducing the tax on the supply is a credit note, a separate document.
   const [writeoff, setWriteoff] = useState("");
@@ -591,13 +595,19 @@ function ReceiptForm({
   // than treating as zero.
   const amountPaise = paiseFromRupeeInput(amount || "0");
   const tdsPaise = paiseFromRupeeInput(tds || "0");
+  const tdsForeignMinor = isForeign ? paiseFromRupeeInput(tdsForeign || "0") : 0;
   const writeoffPaise = paiseFromRupeeInput(writeoff || "0");
   // What can be applied against invoices. IT Act §198 deems the tax deducted
   // to be income received, and §199 gives the deductee credit for it — so the
   // customer who banked ₹90,000 and deposited ₹10,000 to the government has
   // discharged ₹1,00,000 of the invoice, and the settlement is the sum.
+  // On a foreign receipt the sum is in its own currency, so the tax counted is the one given in that currency.
+  const settlingTax = isForeign ? tdsForeignMinor : tdsPaise;
   const settlementPaise =
-    amountPaise === null || tdsPaise === null || writeoffPaise === null ? null : amountPaise + tdsPaise + writeoffPaise;
+    amountPaise === null || settlingTax === null || writeoffPaise === null ? null : amountPaise + settlingTax + (isForeign ? 0 : writeoffPaise);
+  // What the customer converted the tax at, for the CA to check the two figures against each other. Shown, never sent or used.
+  const customersRate = isForeign && tdsPaise && tdsForeignMinor
+    ? statedRate(tdsPaise, tdsForeignMinor, currencies.find((c) => c.code === currency)?.minor_unit ?? 2) : null;
   const allocationPaise = Object.fromEntries(
     Object.entries(allocations).map(([id, v]) => [id, paiseFromRupeeInput(v || "0")]),
   ) as Record<string, number | null>;
@@ -622,11 +632,13 @@ function ReceiptForm({
       setError("TDS must be a number of rupees, e.g. 10000 or 10000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
     }
-    // The server refuses it too (`create_foreign_receipt`, 422). Said here as
-    // well so the CA sees which box to clear while it is still on the screen —
-    // the same rule, before the round trip rather than instead of it.
-    if (isForeign && tdsPaise > 0) {
-      setError(`TDS on a ${currency} receipt is not supported yet — record the receipt without it.`);
+    if (tdsForeignMinor === null) {
+      setError(`The tax withheld in ${currency} is not an amount. Enter it as 100 or 100.50.`);
+      return;
+    }
+    // The server refuses it too. Said here as well so the CA sees which box is empty while it is still on the screen.
+    if (isForeign && (tdsForeignMinor > 0) !== (tdsPaise > 0)) {
+      setError(`Give the tax withheld twice: in ${currency}, which settles the invoice, and in rupees, as the certificate or Form 26AS shows it.`);
       return;
     }
     if (writeoffPaise === null) {
@@ -665,9 +677,8 @@ function ReceiptForm({
           customer_id: customerId,
           receipt_date: receiptDate,
           amount_paise: amountPaise,
-          // Omitted rather than sent as 0 on a foreign receipt: the server
-          // refuses any non-zero value there and 0 is this field's default.
           ...(tdsPaise > 0 ? { tds_paise: tdsPaise } : {}),
+          ...(isForeign && tdsForeignMinor > 0 ? { tds_txn: tdsForeignMinor } : {}),
           // Sent only when something is written off, with what it is; the server applies the rules (POST-B-172).
           ...(!isForeign && writeoffPaise > 0 ? { writeoff_paise: writeoffPaise, writeoff_kind: writeoffKind } : {}),
           payment_mode: paymentMode,
@@ -754,9 +765,8 @@ function ReceiptForm({
             className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
           />
         </div>
-        {/* TDS THE CUSTOMER WITHHELD. Hidden on a foreign receipt because the
-            server refuses it there (`create_foreign_receipt`, 422) — offering a
-            box whose only outcome is a rejection is worse than not having one.
+        {/* TDS THE CUSTOMER WITHHELD. On a foreign receipt it is asked for in both
+            currencies, beside the exchange rate below (POST-B-339).
             The settlement is amount + TDS: §198 deems the tax deducted to be
             income received and §199 gives the deductee credit for it, so a
             customer who banked ₹90,000 and deposited ₹10,000 has settled the
@@ -915,7 +925,7 @@ function ReceiptForm({
             <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
             <select aria-label="Currency"
               value={currency}
-              onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); setAllocations({}); }}
+              onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); setAllocations({}); setTds(""); setTdsForeign(""); }}
               className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             >
               <option value="">INR (default)</option>
@@ -941,6 +951,32 @@ function ReceiptForm({
               <p className="mt-1 text-3xs text-ps-hint">
                 Rate on the day cash was received — may differ from an invoice&apos;s booking rate; the
                 difference posts as Realized FX Gain/Loss.
+              </p>
+            </div>
+          )}
+          {isForeign && (
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">Indian TDS withheld ({currency})</label>
+              <input aria-label={`Indian TDS withheld (${currency})`} type="text" inputMode="decimal" autoComplete="off" value={tdsForeign}
+                onChange={(e) => { setTdsForeign(e.target.value); setError(null); }} placeholder="0.00"
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+              <p className="mt-1 text-3xs text-ps-hint">
+                {tdsForeignMinor !== null && tdsForeignMinor > 0 && amountPaise !== null
+                  ? `Settles ${fmtAmt(amountPaise + tdsForeignMinor)} of invoices, the money and the tax. Apply all of it below.`
+                  : "What the customer deducted under Indian law. Tax another country deducted is not TDS and does not belong here."}
+              </p>
+            </div>
+          )}
+          {isForeign && (
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">The same tax in rupees</label>
+              <input aria-label="The same tax in rupees" type="text" inputMode="decimal" autoComplete="off" value={tds}
+                onChange={(e) => { setTds(e.target.value); setError(null); }} placeholder="0.00"
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+              <p className="mt-1 text-3xs text-ps-hint">
+                {customersRate
+                  ? `That is ₹${customersRate} to 1 ${currency}, the customer's rate. This is the credit booked, so check it against the certificate.`
+                  : "As the customer's certificate or Form 26AS shows it. It is the credit booked to TDS Receivable."}
               </p>
             </div>
           )}
