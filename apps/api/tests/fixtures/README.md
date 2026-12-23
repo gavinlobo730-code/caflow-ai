@@ -708,3 +708,27 @@ the old snapshot's particulars were restated, not loosened: the one that read th
 it (the firm-wide keys gone, the per-client key kept), and the probe that a column only a later migration declares is accepted, which
 has no real column to try once production holds every migration's tables, now takes migration 840's column out of the snapshot and asks
 again. The drift report run on the same day is in `docs/schema-drift.md` ("What is still drifted").
+
+## Both refreshed 23 December 2026 (10:23 IST), after migration 865
+
+`ADDED_AFTER_THE_SNAPSHOT` held 38 entries and the next migration adds three, one over the forty its own guard allows, which forced this. Assembled rather than
+captured whole, then proved against production, the rule of the 6 December refresh:
+
+1. a database was built locally from every migration on `main` (`apply_migrations.py --with-compat --only-schema --continue-on-error`, the
+   tests' own build) and both snapshot scripts were run on it;
+2. schema: the 84 columns the build has and the 17 December capture did not were added (three tables among them: `client_business_turnover`,
+   `data_rights_notices`, `no_deduction_declarations`), and `epfo_ecr_filings.submitted_on`, which migration 861 made nullable, was taken from the
+   build. Everything else stayed as production was captured, so what production holds differently is untouched;
+3. guards: every constraint of the build was taken (60 new, 8 redefined), and the policies and row security of the three new tables. The
+   twelve policies the migrations declare and production does not hold stayed out.
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows (read-only, through the SQL console):
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,464 (362 rls, 1,840 policies, 2,262 constraints) | `ddfac18c2d7c49ea995b680f6ea41aac` |
+| schema | 5,701 columns in 366 tables | `ae7c9678370e3983dc4972cd203ce816` |
+
+The same assembly less migration 865's one column also hashed equal to production while it was still at 864, before 865 had applied. Because
+only what the migrations changed was added, the drift recorded in `docs/schema-drift.md` on 17 December stands as it was.
+`ADDED_AFTER_THE_SNAPSHOT` is empty again, and so is the list of clearable columns the snapshot could not vouch for.
