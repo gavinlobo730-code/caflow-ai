@@ -9,7 +9,7 @@
  * neither key, and that is "nothing to show", never a crash and never a row invented from a shape this screen does not know.
  */
 export interface UnreadRow {
-  /** Which cell stopped the row: "date", "amount", "debit" or "credit". */
+  /** Which cell stopped the row: "date", "amount", "debit", "credit", or "currency" on an OFX file. */
   column: string;
   /** That cell as the bank printed it. */
   cell: string;
@@ -18,7 +18,7 @@ export interface UnreadRow {
   description: string;
 }
 
-const COLUMN_WORDS: Readonly<Record<string, string>> = { date: "date", amount: "amount", debit: "debit", credit: "credit" };
+const COLUMN_WORDS: Readonly<Record<string, string>> = { date: "date", amount: "amount", debit: "debit", credit: "credit", currency: "currency" };
 
 /** The unread rows of an answer: only entries of the shape above, in the order sent. */
 export function unreadRowsOf(answer: unknown): UnreadRow[] {

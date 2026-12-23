@@ -239,7 +239,7 @@ async function openTheColumnMapper(env) {
   await until(async () => (await openImport.count()) > 0 && await openImport.isEnabled(), "Import statement to be offered", 20000);
   await openImport.click();
   await page.getByText("Import Bank Statement").waitFor();
-  await page.locator('input[aria-label="Statement File * (.csv, .xlsx or .pdf)"]').setInputFiles({ name: "statement-apr.csv", mimeType: "text/csv", buffer: Buffer.from(STATEMENT_CSV) });
+  await page.locator('input[aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)"]').setInputFiles({ name: "statement-apr.csv", mimeType: "text/csv", buffer: Buffer.from(STATEMENT_CSV) });
   await page.getByRole("button", { name: /^Map columns$/ }).click();
   await page.getByText("Map the statement columns").waitFor({ timeout: 10000 });
 }

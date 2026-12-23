@@ -194,7 +194,7 @@ export const scenarios = [
       }
       await tabStaysInside(page, dialog, 8, "the import dialog");
 
-      await page.locator('input[aria-label="Statement File * (.csv, .xlsx or .pdf)"]').setInputFiles({
+      await page.locator('input[aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)"]').setInputFiles({
         name: "statement-apr.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Narration,Debit,Credit,Balance\n01/04/2026,Opening,,,0.00\n") });
       await dialog.getByRole("button", { name: "Import", exact: true }).click();
       await dialog.getByRole("button", { name: "Importing…" }).waitFor({ timeout: 3000 });

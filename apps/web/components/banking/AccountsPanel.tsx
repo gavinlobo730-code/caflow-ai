@@ -28,6 +28,8 @@ import { TableSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 
 import { getBankStatements, getBankTransactions, BankStatement, BankTransaction } from "@/lib/data/bankStatements";
 import { fmt, BankAccount } from "@/components/banking/shared";
+import { ForeignEntryModal } from "@/components/banking/ForeignEntryModal";
+import type { AccountLike } from "@/components/lookups/AccountLookup";
 import { objectWithLists, objectOrNull } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -44,7 +46,7 @@ import { removedDateProblem } from "@/lib/dates/removedDate";
 import { editedText } from "@/lib/forms/editedValue";
 import { PasswordField } from "@/components/auth/PasswordField";
 
-export function BankAccounts({ clientId, onChanged }: { clientId: string; onChanged?: () => void }) {
+export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: string; ledgers: AccountLike[]; onChanged?: () => void }) {
   const [statements, setStatements] = useState<BankStatement[]>([]);
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   // {id: {deletable, blocked_by, reason}} — decides whether Delete is offered at
@@ -61,6 +63,8 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
   const [showImport, setShowImport] = useState(false);
   // null = closed, "new" = create form, BankAccount = edit that account.
   const [accountModal, setAccountModal] = useState<BankAccount | "new" | null>(null);
+  /** The foreign-currency account a transaction is being recorded on (POST-A-617). */
+  const [foreignFor, setForeignFor] = useState<BankAccount | null>(null);
   const [selectedStmt, setSelectedStmt] = useState<string | null>(null);
   const [stmtTxns, setStmtTxns] = useState<BankTransaction[]>([]);
   const [txnsLoading, setTxnsLoading] = useState(false);
@@ -186,6 +190,10 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
 
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
+      {foreignFor && (
+        <ForeignEntryModal account={foreignFor} banks={accounts} ledgers={ledgers} onClose={() => setForeignFor(null)}
+          onDone={(text) => { setForeignFor(null); setMsg({ type: "ok", text }); onChanged?.(); }} />
+      )}
       {msg && (
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <X size={14} />}
@@ -229,7 +237,10 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                     {a.ifsc && <div className="text-3xs text-ps-hint font-mono">{a.ifsc}</div>}
                   </td>
                   <td className="px-3 py-2.5 font-mono text-ps-label text-3xs">{a.account_no}</td>
-                  <td className="px-3 py-2.5 text-ps-label">{a.account_type}</td>
+                  <td className="px-3 py-2.5 text-ps-label">
+                    {a.account_type}
+                    {a.currency !== "INR" && <span className="ml-1.5 text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">{a.currency}</span>}
+                  </td>
                   <td className="px-3 py-2.5 text-ps-label">
                     {a.coa_account_id
                       ? (a.ledger_account_code
@@ -249,6 +260,9 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                    {a.is_active && a.currency !== "INR" && (
+                      <button onClick={() => setForeignFor(a)} className="mr-3 text-link hover:text-link-hover hover:underline">Record a transaction</button>
+                    )}
                     <button onClick={() => setAccountModal(a)} className="text-brand hover:text-brand-dark inline-flex items-center gap-1"><Pencil size={11} /> Edit</button>
                     {a.is_active
                       ? <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deactivateAccount(a)} className="ml-3 text-state-problem hover:text-state-problem/80">Deactivate</Button>
@@ -311,7 +325,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
           <EmptyState
             icon={<FileText size={32} />}
             title="No bank statements imported yet"
-            description="Import a statement from the bank (CSV, Excel or PDF). Each line becomes an entry to review and pass to the books."
+            description="Import a statement from the bank (CSV, Excel, PDF or OFX). Each line becomes an entry to review and pass to the books."
             action={
               <EmptyStateActions>
                 <EmptyStateAction requires={["banking", "write"]} icon={<Upload size={14} />} label="Import Statement"
@@ -711,6 +725,8 @@ interface ImportResult {
   /** This statement went in although its own printed totals disagreed with the
    *  lines read from it, on a written reason now stored against it. */
   totals_mismatch_acknowledged?: boolean;
+  /** The balance an OFX file states and its day: to be compared, and proof of nothing by itself (POST-B-242). */
+  stated_balance?: { balance_paise: number; on: string | null } | null;
 }
 
 interface StatementPreview {
@@ -824,6 +840,8 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
 
   const account = accounts.find((a) => a.id === accountId);
   const isImage = /\.(jpe?g|png|webp)$/i.test(file?.name ?? "");
+  /** An OFX or QFX file names its own values, so there is no layout to map (POST-B-242). */
+  const namesItsOwnValues = /\.(ofx|qfx)$/i.test(file?.name ?? "");
   const couldBeAScan = isImage || /\.pdf$/i.test(file?.name ?? "");
   const openingPaise = openingRs.trim() ? paiseFromRupeeInput(openingRs) : null;
   const closingPaise = closingRs.trim() ? paiseFromRupeeInput(closingRs) : null;
@@ -925,7 +943,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
 
   async function handleImport() {
     if (!account) { setError("Select a bank account."); return; }
-    if (!file) { setError("Select a statement file (.csv, .xlsx or .pdf), or a scan."); return; }
+    if (!file) { setError("Select a statement file (.csv, .xlsx, .pdf, .ofx or .qfx), or a scan."); return; }
     if (balancesBad) { setError("Enter both balances as plain amounts, e.g. 1,30,000.00"); return; }
     if (balancesTyped && (openingPaise === null || closingPaise === null)) {
       setError("Give BOTH the opening and closing balance — one alone cannot check anything.");
@@ -977,7 +995,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
       if (askForPassword(err)) return;
       // The format errors are the ones the mapper exists for, so go straight
       // there rather than leaving the CA at a dead end with an explanation.
-      if (!mapping && looksLikeAFormatProblem(message)) void startMapping();
+      if (!mapping && !namesItsOwnValues && looksLikeAFormatProblem(message)) void startMapping();
     } finally {
       setImporting(false);
       setSent(null);
@@ -1002,7 +1020,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
               nothing has been written — so Cancel stays live for that. */}
           <button onClick={onClose} disabled={importing}
                   className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">Cancel</button>
-          {!inspected && file && (
+          {!inspected && file && !namesItsOwnValues && (
             <button onClick={startMapping} disabled={busy || !account}
                     className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">
               {checking ? "Reading…" : "Map columns"}
@@ -1081,6 +1099,12 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                 Compare the totals against the statement before you rely on these figures.
               </p>
             )}
+            {result.stated_balance && (
+              <p className="text-xs text-ps-label">
+                The file says the balance was {formatPaise(result.stated_balance.balance_paise)}
+                {result.stated_balance.on ? ` on ${formatDate(result.stated_balance.on)}` : ""}. Compare it with the Bank Book.
+              </p>
+            )}
             <UnreadRows rows={unreadRowsOf(result)} />
           </>
         ) : (
@@ -1099,11 +1123,17 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                 )}
               </div>
               <div>
-                <label className="block text-xs font-medium text-ps-label mb-1">Statement File * <span className="font-normal text-ps-hint">(.csv, .xlsx or .pdf)</span></label>
-                <input aria-label="Statement File * (.csv, .xlsx or .pdf)" ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.pdf,.jpg,.jpeg,.png,.webp" onChange={handleFile} className="hidden" />
+                <label className="block text-xs font-medium text-ps-label mb-1">Statement File * <span className="font-normal text-ps-hint">(.csv, .xlsx, .pdf, .ofx or .qfx)</span></label>
+                <input aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)" ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.pdf,.ofx,.qfx,.jpg,.jpeg,.png,.webp" onChange={handleFile} className="hidden" />
                 <button onClick={() => fileRef.current?.click()} disabled={busy} className="disabled:opacity-40 w-full border-2 border-dashed border-ps-border rounded-lg py-4 text-sm text-ps-label hover:border-brand-light hover:text-brand transition-colors flex items-center justify-center gap-2">
                   <Upload size={16} /> {file ? file.name : "Click to select a statement file"}
                 </button>
+                {namesItsOwnValues && (
+                  <p className="mt-1 text-3xs text-ps-label">
+                    This file names its own values, so there is nothing to map. If these days were already imported from another kind of file, they would come in
+                    twice: the bank words its lines differently in each.
+                  </p>
+                )}
                 <p className="text-3xs text-ps-hint mt-1">The file is parsed on the server — HDFC / SBI / ICICI / Axis are auto-detected. Any other bank: use <span className="font-medium">Map columns</span> once and we&apos;ll remember it. Amounts stay exact.</p>
               </div>
 

@@ -2981,6 +2981,15 @@ class Phase2JournalService:
             "credit_paise": int(l.get("debit_paise") or 0),
             "narration":    narration,
         } for l in lines]
+        # IN THE CURRENCY IT WAS WRITTEN IN (POST-A-617). An entry with a foreign line is undone in that currency, at the same rate. Reversed
+        # in rupees alone it left the foreign amount standing: the account's balance in dollars, which counts only dollar lines, still held
+        # money that was no longer there, and the period-end revaluation retranslated it. The rate is the original's and nobody chooses one
+        # here, so this asks no currency policy: switching multi-currency off must not make an entry impossible to undo.
+        if any((l.get("txn_currency") or BASE_CURRENCY).upper() != BASE_CURRENCY for l in lines):
+            for mirror, l in zip(rev_lines, lines, strict=True):
+                mirror.update(txn_currency=l.get("txn_currency"), exchange_rate=l.get("exchange_rate"),
+                              txn_debit=int(l.get("txn_credit") or 0), txn_credit=int(l.get("txn_debit") or 0),
+                              rate_source=l.get("rate_source"), rate_type=l.get("rate_type"), rate_date=l.get("rate_date"))
         # Keyed on the ORIGINAL ENTRY's id, not its reference_no: the entry id
         # is globally unique, while references can repeat across documents
         # (e.g. a vendor bill_no equal to a sales invoice_no) — REV-{ref} let

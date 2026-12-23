@@ -24,7 +24,8 @@ from domain.banking import parse_narration
 from domain.banking import posting_map as pmap
 from domain.accounting import foreign_documents as _foreign
 from domain.banking.charge_gst import split_inclusive_charge, build_inclusive_lines
-from domain.banking.splits import build_split_lines, SplitError
+from domain.banking.memo import narrates, voucher_narration
+from domain.banking.splits import build_split_lines, carries_gst, SplitError
 from services.bank_split_service import bank_split_service
 from services.bank_transfer_service import bank_transfer_service
 from services.bank_reconciliation_service import bank_reconciliation_service
@@ -336,13 +337,15 @@ class BankPostingService:
 
     def _plan(self, db, firm_id, txn, bank_account_id, account_id, to_bank_account_id,
               gst_rate_bps: Optional[int] = None, is_interstate: bool = False,
-              blocked: bool = False):
+              blocked: bool = False, splits=None):
         """Resolve accounts and build balanced lines. Returns (entry_type, lines, bank_id).
 
         `gst_rate_bps` is None for the ordinary two-line post. Supplying it splits
         the tax-inclusive charge into taxable value + input GST. It is passed by
         the caller (ultimately a CA confirming the posting drawer), never inferred
         — see charge_gst's PLACE OF SUPPLY note.
+
+        `splits` is what `splits_for_posting` answered for this line, read once by the caller, which asks the filed-return lock from it.
         """
         amount, is_credit = _amount(txn)
         if amount <= 0:
@@ -355,21 +358,18 @@ class BankPostingService:
         # falling through to the two-leg builder would silently code the whole
         # amount to one account and throw the split away, which is the bug this
         # feature exists to prevent.
-        splits = bank_split_service.splits_for_posting(db, firm_id, txn["id"], amount)
         if splits:
             if cat == pmap.TRANSFER:
                 raise HTTPException(
                     status_code=422,
                     detail="A transfer moves money between two accounts — it cannot be split.")
             if gst_rate_bps is not None:
-                # Both want to decide the non-bank legs. Doing them together
-                # needs a rate PER split, which is a bigger design than 1.2 —
-                # refuse clearly rather than silently applying one and dropping
-                # the other.
+                # A rate for the whole line would have to be shared between parts that may differ, and one of them may carry none, so
+                # each part states its own (POST-B-230, migration 875).
                 raise HTTPException(
                     status_code=422,
-                    detail=("A GST split and a multi-account split cannot be combined yet. "
-                            "Post the GST separately, or split without a GST rate."))
+                    detail=("This line is split across ledgers, so its GST is given on each part of the split. Open the split and "
+                            "choose the rate there."))
             if self._settles_a_document(txn):
                 # The journal would credit the split accounts instead of Trade
                 # Receivables/Payables, but settle_on_post would still mark the
@@ -381,8 +381,9 @@ class BankPostingService:
                             "that document in full. Unmatch it before splitting it across "
                             "accounts."))
             try:
-                lines = build_split_lines(splits, is_credit=is_credit,
-                                          bank_account_id=bank_id, amount_paise=amount)
+                find = self._gst_output_account if is_credit else self._gst_input_account
+                lines = build_split_lines(splits, is_credit=is_credit, bank_account_id=bank_id, amount_paise=amount,
+                                          tax_account=lambda head: find(db, firm_id, txn["client_id"], head))
             except SplitError as e:
                 raise HTTPException(status_code=422, detail=str(e)) from e
             return pmap.entry_type_for(cat, is_credit), lines, bank_id
@@ -510,14 +511,15 @@ class BankPostingService:
         self._assert_matched_document_is_in_rupees(db, firm_id, txn)
         self._refuse_facts_that_do_not_fit(txn, gst_rate_bps, is_interstate, gst_facts)
         blocked = bool((gst_facts or {}).get("blocked_clause"))
-        entry_type, lines, _ = self._plan(db, firm_id, txn, bank_account_id, account_id,
-                                          to_bank_account_id, gst_rate_bps, is_interstate, blocked=blocked)
         amount, _ = _amount(txn)
+        entry_type, lines, _ = self._plan(db, firm_id, txn, bank_account_id, account_id,
+                                          to_bank_account_id, gst_rate_bps, is_interstate, blocked=blocked,
+                                          splits=bank_split_service.splits_for_posting(db, firm_id, txn_id, amount))
         out = {
             "transaction_id": txn_id,
             "category": txn.get("category"),
             "entry_type": entry_type,
-            "narration": f"Bank: {txn.get('description', '')}".strip(),
+            "narration": voucher_narration(txn),
             "lines": [{
                 "account_id": l["account_id"],
                 "account_name": self._account_name(db, firm_id, l["account_id"]),
@@ -639,8 +641,10 @@ class BankPostingService:
         # to declare the credit or the liability (BANK-24), so the client's filed-return lock applies to it
         # (POST-A-089). A line posted without a split declares nothing and is deliberately left open: June's bank
         # reconciliation happens after June's returns are filed, and refusing it would stop routine bookkeeping
-        # (migration 361's argument for leaving the posting kernel open).
-        if gst_rate_bps:
+        # (migration 361's argument for leaving the posting kernel open). A line split across ledgers states its GST on its parts.
+        splits = bank_split_service.splits_for_posting(db, firm_id, txn_id, _amount(txn)[0])
+        by_leg = carries_gst(splits)
+        if gst_rate_bps or by_leg:
             try:
                 period_lock_service.assert_open(db, firm_id or "", client_id, entry_date)
             except HTTPException as locked:
@@ -671,12 +675,12 @@ class BankPostingService:
 
         entry_type, lines, _bank_id = self._plan(
             db, firm_id, txn, bank_account_id, account_id, to_bank_account_id,
-            gst_rate_bps, is_interstate, blocked=bool((gst_facts or {}).get("blocked_clause")))
+            gst_rate_bps, is_interstate, blocked=bool((gst_facts or {}).get("blocked_clause")), splits=splits)
 
         journal_entry_id = phase2_journal_service._create_journal(
             db, firm_id=firm_id, client_id=client_id, entry_date=entry_date,
             reference_no=f"BANK-{txn_id}",       # one journal per txn (dedup)
-            narration=f"Bank: {txn.get('description', '')}".strip(),
+            narration=voucher_narration(txn),
             entry_type=entry_type, lines=lines,
             is_posted=True, source_type="bank_transaction", source_id=txn_id,
             created_by=actor_id,
@@ -687,7 +691,7 @@ class BankPostingService:
         # safe, so it is reused here rather than reimplemented.
         settled = self.settle_on_post(db, firm_id, txn_id, journal_entry_id, actor_id=actor_id,
                                       gst_rate_bps=gst_rate_bps, is_interstate=is_interstate,
-                                      actor_auth_id=actor_auth_id, gst_facts=gst_facts)
+                                      actor_auth_id=actor_auth_id, gst_facts=gst_facts, gst_by_leg=by_leg)
 
         try:
             from services.audit_service import log_event
@@ -700,6 +704,11 @@ class BankPostingService:
                 for key, value in (gst_facts or {}).items():
                     if value is not None:
                         new_data[f"gst_{key}"] = value
+            if by_leg:
+                new_data["gst_on_parts"] = [{"account_id": s.account_id, "amount_paise": s.amount_paise, "rate_bps": s.gst_rate_bps,
+                                             "interstate": s.gst_is_interstate, "blocked_clause": s.gst_credit_blocked_clause,
+                                             "place_of_supply": s.gst_place_of_supply, "recipient_class": s.gst_recipient_class}
+                                            for s in splits or [] if s.gst_rate_bps is not None]
             log_event(firm_id, "bank_transaction", txn_id, "status_change",
                       actor_id=actor_auth_id, new_data=new_data,
                       metadata={"source": "bank_post", "stage": "posted"})
@@ -715,7 +724,7 @@ class BankPostingService:
     def settle_on_post(self, db, firm_id, txn_id, journal_id, actor_id=None,
                        gst_rate_bps: Optional[int] = None,
                        is_interstate: bool = False, actor_auth_id: Optional[str] = None,
-                       gst_facts: Optional[dict] = None) -> Optional[dict]:
+                       gst_facts: Optional[dict] = None, gst_by_leg: bool = False) -> Optional[dict]:
         """Called by journal_posting_service.post_draft once the bank draft is on
         the books: mark the transaction posted and settle its invoice/bill. Idempotent.
 
@@ -744,14 +753,15 @@ class BankPostingService:
         # after a concurrent undo cleared the row, leaving a rate on a
         # transaction with no journal.
         #
-        # Two literal payloads rather than one dict with the pair added
+        # Literal payloads rather than one dict with the pair added
         # conditionally: a payload built in Python is invisible to
         # test_backend_columns_exist_pg, which checks every column name here
         # against the real schema.
         if gst_rate_bps is None:
+            # `gst_by_leg` says the line's GST is on the parts of its split (POST-B-230): the return builder reads them there.
             claim = privileged_for(db).table("bank_transactions").update({
                 "match_status": "posted", "posted_at": _now(), "posted_by": actor_id,
-                "posted_journal_id": journal_id, "updated_at": _now(),
+                "posted_journal_id": journal_id, "updated_at": _now(), "gst_by_leg": bool(gst_by_leg),
             }).eq("id", txn_id).eq("firm_id", firm_id).eq(
                 "match_status", prior_status).execute()
         else:
@@ -924,7 +934,13 @@ class BankPostingService:
         from services import bank_tie_service
         if bank_tie_service.is_a_tie(txn, je):
             return bank_tie_service.untie(db, firm_id, txn, {"auth_user_id": actor_auth_id, "id": actor_id})
-        if je and je.get("source_type") not in (None, "bank_transaction"):
+        # A line whose entry is already undone: its receipt or payment was reversed, or its cheque came back (POST-B-234).
+        document = je is not None and je.get("source_type") not in (None, "bank_transaction")
+        if txn.get("cheque_returned_on") or document:
+            released = self._release_a_line_already_undone(db, firm_id, txn, je or {}, actor_auth_id)
+            if released:
+                return released
+        if document:
             raise HTTPException(
                 status_code=422,
                 detail=("This line was settled across several documents, which created a receipt. "
@@ -990,7 +1006,10 @@ class BankPostingService:
             # difference this whole change exists to close, reintroduced from
             # the other end. The DRAFT (draft_gst_rate_bps) is untouched, so
             # re-posting still opens the drawer on the same proposal.
-            "gst_rate_bps": None, "gst_is_interstate": False,
+            # The clause and the Table 3.2 facts go with the rate: the table refuses either without one (migration 857), so leaving them
+            # made the undo of such a line fail AFTER its reversal was written.
+            "gst_rate_bps": None, "gst_is_interstate": False, "gst_credit_blocked_clause": None,
+            "gst_place_of_supply": None, "gst_recipient_class": None, "gst_by_leg": False,
         }).eq("id", txn_id).eq("firm_id", firm_id).eq("match_status", "posted").execute()
 
         try:
@@ -1039,6 +1058,41 @@ class BankPostingService:
                 int(g["amount_paise"]), source_type="bank_overpayment", source_id=txn_id,
                 created_by=actor_id, notes=f"Undo of bank transaction {txn_id}"))
         return {"revocations": len(out), "paise": sum(int(g["amount_paise"]) for g in grants)}
+
+    def _release_a_line_already_undone(self, db, firm_id: str, txn: dict, je: dict, actor_auth_id: Optional[str]) -> Optional[dict]:
+        """Put a line back in the queue when its entry has ALREADY been reversed, reversing and un-settling nothing a second time. None when
+        the entry still stands, which is the ordinary undo's to answer.
+
+        Before this, a line settled by a receipt that was then reversed could never leave the books: the undo refused it, telling the CA to
+        cancel the receipt they had already cancelled. And where the bank RETURNED the cheque, the line is right as it stands: the bank
+        showed the money in and then out, and another line is tied to the entry that undid this one. That is refused, in words, until the
+        other line is undone."""
+        txn_id, journal_id = txn["id"], txn.get("posted_journal_id")
+        reversal = (db.table("journal_entries").select("id, entry_date").eq("firm_id", firm_id).eq("reversal_of", journal_id)
+                    .limit(1).execute().data or [None])[0]
+        if not reversal:
+            return None
+        other = (privileged_for(db).table("bank_transactions").select("id, transaction_date").eq("firm_id", firm_id)
+                 .eq("client_id", txn["client_id"]).eq("posted_journal_id", reversal["id"]).limit(1).execute().data or [None])[0]
+        if other:
+            day = "/".join(reversed(str(other["transaction_date"])[:10].split("-")))
+            raise HTTPException(status_code=409, detail=(
+                f"The bank returned this cheque, and the line of {day} is tied to the entry that undid it, so both lines are in the books as "
+                "the statement shows them. If that is a mistake, undo that line first."))
+        privileged_for(db).table("bank_transactions").update({
+            "match_status": "unmatched", "posted_at": None, "posted_by": None, "posted_journal_id": None,
+            "matched_entity_type": None, "matched_entity_id": None, "cheque_returned_on": None, "updated_at": _now(),
+            "gst_rate_bps": None, "gst_is_interstate": False, "gst_credit_blocked_clause": None,
+            "gst_place_of_supply": None, "gst_recipient_class": None, "gst_by_leg": False,
+        }).eq("id", txn_id).eq("firm_id", firm_id).eq("match_status", "posted").execute()
+        try:
+            from services.audit_service import log_event
+            log_event(firm_id, "bank_transaction", txn_id, "status_change", actor_id=actor_auth_id,
+                      old_data={"match_status": "posted", "posted_journal_id": journal_id}, new_data={"match_status": "unmatched"},
+                      metadata={"source": "bank_undo", "already_reversed_by": reversal["id"]})
+        except Exception as swallowed:
+            capture_soft_failure(swallowed, operation="bank_undo.already_reversed_audit_log", firm_id=firm_id, txn_id=txn_id)
+        return {"id": txn_id, "match_status": "unmatched", "reversal_journal_id": None, "already_reversed_by": reversal["id"]}
 
     def _unsettle(self, db, firm_id, txn, actor_auth_id=None) -> Optional[dict]:
         """Give the invoice or bill back what this transaction paid off.
@@ -1236,6 +1290,9 @@ class BankPostingService:
         _n = parse_narration(txn.get("description"))
         settle_ref = (reference_no or txn.get("reference_no")
                       or _n.utr or _n.cheque_no or None)
+        # The memo ticked for the voucher (POST-B-229) is the receipt's or the payment's own note where the caller wrote none; its
+        # narration names the document's number, as every receipt's does.
+        notes = notes or narrates(txn)
         alloc_payloads = [{alloc_key: a["entity_id"], "allocated_paise": int(a["allocated_paise"])} for a in allocations]
 
         try:

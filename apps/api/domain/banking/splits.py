@@ -27,12 +27,20 @@ DIRECTION COMES FROM THE TRANSACTION, NOT THE SPLIT
     one, and modelling it here would let a ₹1,000 debit be recorded as ₹5,000 of
     expense against ₹4,000 of something else.
 
+A PART MAY CARRY ITS OWN GST (POST-B-230, migration 875)
+    A bank's ₹1,180 debit can be ₹590 of charges and ₹590 of a locker's rent, each with 18% inside it. The rate is stated on the part,
+    because the parts of one line may differ and one of them may carry none. A part's amount includes its tax, exactly as a whole
+    line's does, and `charge_gst.non_bank_legs` is what separates it for both. None is "nobody said" and 0 is "it carries none"; both
+    post the part whole. A part whose credit s.17(5) blocks posts whole too, as a blocked line does.
+
 Integer paise throughout.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
+
+from domain.banking.charge_gst import non_bank_legs, split_inclusive_charge
 from domain.money_sentence import rupee_text
 
 # A split entry needs somewhere to go and something to put there. More than this
@@ -47,6 +55,21 @@ class Split:
     account_id: str
     amount_paise: int
     narration: Optional[str] = None
+    gst_rate_bps: Optional[int] = None
+    gst_is_interstate: bool = False
+    gst_credit_blocked_clause: Optional[str] = None
+    gst_place_of_supply: Optional[str] = None
+    gst_recipient_class: Optional[str] = None
+
+    @property
+    def separates_gst(self) -> bool:
+        """Whether posting this part puts tax on a GST ledger: it has a rate and its credit is not blocked."""
+        return bool(self.gst_rate_bps) and self.gst_credit_blocked_clause is None
+
+
+def carries_gst(splits: Optional[Iterable[Split]]) -> bool:
+    """Whether any part declares GST: the return then reads the parts of this line, blocked ones included."""
+    return any(bool(s.gst_rate_bps) for s in splits or ())
 
 
 class SplitError(ValueError):
@@ -65,8 +88,12 @@ def parse_splits(raw: Iterable[dict]) -> list[Split]:
         except (TypeError, ValueError) as _cause:
             raise SplitError(f"Split {i + 1} has no amount.") from _cause
         narration = r.get("narration")
+        rate = r.get("gst_rate_bps")
         out.append(Split(account_id, amount,
-                         str(narration).strip() if narration else None))
+                         str(narration).strip() if narration else None,
+                         int(rate) if rate is not None else None, bool(r.get("gst_is_interstate")),
+                         r.get("gst_credit_blocked_clause") or None, r.get("gst_place_of_supply") or None,
+                         r.get("gst_recipient_class") or None))
     return out
 
 
@@ -109,8 +136,31 @@ def _rupees(paise: int) -> str:
     return rupee_text(paise)
 
 
+def _legs_of(s: Split, *, is_credit: bool, tax_account: Optional[Callable[[str], str]]) -> list[dict]:
+    """The legs one part puts on the entry: itself, or its taxable value and its tax. `tax_account` answers a head (CGST, SGST, IGST)
+    with the ledger it goes to; it is asked only where a part separates tax, so a split with none needs no GST ledger."""
+    words = s.narration or "Split allocation"
+    if not s.separates_gst:
+        return [{"account_id": s.account_id,
+                 "debit_paise": 0 if is_credit else s.amount_paise,
+                 "credit_paise": s.amount_paise if is_credit else 0,
+                 "narration": words}]
+    if tax_account is None:
+        raise SplitError("The ledgers for this part's GST were not given.")
+    try:
+        gst = split_inclusive_charge(s.amount_paise, int(s.gst_rate_bps or 0), s.gst_is_interstate)
+        heads = {}
+        if gst.has_gst:
+            heads = ({"igst_account_id": tax_account("IGST")} if s.gst_is_interstate
+                     else {"cgst_account_id": tax_account("CGST"), "sgst_account_id": tax_account("SGST")})
+        return non_bank_legs(gst, counter_account_id=s.account_id, is_credit=is_credit, narration=words, **heads)
+    except ValueError as e:
+        raise SplitError(str(e)) from e
+
+
 def build_split_lines(splits: list[Split], *, is_credit: bool,
-                      bank_account_id: str, amount_paise: int) -> list[dict]:
+                      bank_account_id: str, amount_paise: int,
+                      tax_account: Optional[Callable[[str], str]] = None) -> list[dict]:
     """The n-leg balanced journal for a split bank line.
 
         money OUT of the bank      Dr each split account (its own amount)
@@ -146,14 +196,10 @@ def build_split_lines(splits: list[Split], *, is_credit: bool,
                       "debit_paise": total, "credit_paise": 0,
                       "narration": "Bank receipt (split)"})
         for s in splits:
-            lines.append({"account_id": s.account_id,
-                          "debit_paise": 0, "credit_paise": s.amount_paise,
-                          "narration": s.narration or "Split allocation"})
+            lines.extend(_legs_of(s, is_credit=True, tax_account=tax_account))
     else:                               # money out: bank is credited once
         for s in splits:
-            lines.append({"account_id": s.account_id,
-                          "debit_paise": s.amount_paise, "credit_paise": 0,
-                          "narration": s.narration or "Split allocation"})
+            lines.extend(_legs_of(s, is_credit=False, tax_account=tax_account))
         lines.append({"account_id": bank_account_id,
                       "debit_paise": 0, "credit_paise": total,
                       "narration": "Bank payment (split)"})

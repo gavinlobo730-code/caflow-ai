@@ -391,7 +391,7 @@ def test_combining_a_split_with_a_gst_rate_is_refused():
     with pytest.raises(HTTPException) as ei:
         bank_posting_service.post(db, FIRM, "t1", bank_account_id=BANK,
                                   actor_id="u1", gst_rate_bps=1800)
-    assert ei.value.status_code == 422 and "cannot be combined" in ei.value.detail
+    assert ei.value.status_code == 422 and "on each part of the split" in ei.value.detail
 
 
 def test_splitting_first_and_matching_afterwards_still_refuses_to_post():

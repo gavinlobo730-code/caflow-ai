@@ -72,6 +72,8 @@ class PostDatedChequeIn(BaseModel):
     cheque_no: str
     cheque_date: str
     amount_paise: int = Field(gt=0)
+    #: Tax the customer withheld from what this cheque pays (POST-B-234); a cheque received only, which the service says in words.
+    tds_paise: int = Field(default=0, ge=0)
     drawee_bank: Optional[str] = None
     bank_account_id: Optional[str] = None
     allocations: list[AllocationIn] = []
@@ -91,6 +93,7 @@ class PostDatedChequePatchIn(BaseModel):
     cheque_no: Optional[str] = None
     cheque_date: Optional[str] = None
     amount_paise: Optional[int] = Field(default=None, gt=0)
+    tds_paise: Optional[int] = Field(default=None, ge=0)
     drawee_bank: Optional[str] = None
     bank_account_id: Optional[str] = None
     allocations: Optional[list[AllocationIn]] = None
@@ -165,7 +168,7 @@ def record_cheque(
         customer_id=body.customer_id, vendor_id=body.vendor_id, cheque_no=body.cheque_no,
         cheque_date=body.cheque_date, amount_paise=body.amount_paise,
         drawee_bank=body.drawee_bank, bank_account_id=body.bank_account_id,
-        allocations=_allocations(body.allocations), notes=body.notes, actor=current_user))
+        allocations=_allocations(body.allocations), notes=body.notes, tds_paise=body.tds_paise, actor=current_user))
 
 
 @router.patch("/{cheque_id}")

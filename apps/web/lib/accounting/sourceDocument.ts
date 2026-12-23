@@ -52,7 +52,7 @@ export interface LedgerRowSource {
 }
 
 /** journal_source.ENTRY_IS_THE_RECORD, in its own spelling. */
-export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance"];
+export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance", "foreign_bank_entry"];
 
 /** Module + sub-tab per source. The tab ids are the target page's own `TABS`
  *  values — a tab this page does not know is simply a tab the CA has to pick,

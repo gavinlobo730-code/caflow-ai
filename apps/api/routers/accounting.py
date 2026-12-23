@@ -1253,7 +1253,9 @@ def reverse_journal_entry(
         # alone here would leave the receipt/payment row un-flagged and its
         # invoice/bill allocations un-rolled-back, exactly the gap those
         # endpoints exist to close.
-        if orig.get("entry_type") in ("Receipt", "Payment"):
+        # An entry typed on a foreign-currency bank account (POST-A-617) is a receipt or a payment voucher with no document behind it, so
+        # the entry is what is reversed.
+        if orig.get("entry_type") in ("Receipt", "Payment") and orig.get("source_type") != JS.FOREIGN_BANK_ENTRY:
             kind = "receipt" if orig["entry_type"] == "Receipt" else "purchase payment"
             endpoint = "/api/receipts/{id}/reverse" if orig["entry_type"] == "Receipt" else "/api/purchase-payments/{id}/reverse"
             raise HTTPException(

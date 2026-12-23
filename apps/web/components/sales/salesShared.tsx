@@ -70,6 +70,9 @@ export interface Receipt {
    *  here — the two differ by exactly the TDS above. */
   unallocated_paise?: number;
   is_reversed?: boolean;
+  /** The day the bank returned the cheque, and the bank's reason (POST-B-234). */
+  cheque_returned_on?: string | null;
+  cheque_return_reason?: string | null;
   /** The receipt's currency (POST-A-752): one other than INR is a foreign-currency receipt, whose Allocated is at the invoices'
    *  booked rates and whose Amount and Unallocated are at the rate the money was received at. */
   txn_currency?: string | null;

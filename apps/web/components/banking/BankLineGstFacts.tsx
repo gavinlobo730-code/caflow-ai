@@ -36,6 +36,20 @@ export function gstFactsBody(value: BankLineGstFactsValue): Record<string, strin
   return out;
 }
 
+/** One read of the choices for a page, however many parts of a split ask for them. A read that failed is not kept, so the next one tries again. */
+let choicesRead: Promise<{ clauses: Choice[]; recipients: Choice[] }> | null = null;
+function readChoices(): Promise<{ clauses: Choice[]; recipients: Choice[] }> {
+  choicesRead ??= (async () => {
+    const res = await api.banking.gstFacts();
+    const data = res?.success ? objectOrNull<{ blocked_clauses?: unknown; recipient_classes?: unknown }>(res.data) : null;
+    const clauses = arrayOrEmpty<Choice>(data?.blocked_clauses);
+    const recipients = arrayOrEmpty<Choice>(data?.recipient_classes);
+    if (!clauses.length || !recipients.length) throw new Error("The choices came back empty.");
+    return { clauses, recipients };
+  })().catch((e: unknown) => { choicesRead = null; throw e; });
+  return choicesRead;
+}
+
 export function BankLineGstFacts({ isReceipt, interstate, disabled, value, onChange }: {
   isReceipt: boolean;
   interstate: boolean;
@@ -48,12 +62,8 @@ export function BankLineGstFacts({ isReceipt, interstate, disabled, value, onCha
     let live = true;
     (async () => {
       try {
-        const res = await api.banking.gstFacts();
-        if (!live) return;
-        const data = res?.success ? objectOrNull<{ blocked_clauses?: unknown; recipient_classes?: unknown }>(res.data) : null;
-        const clauses = arrayOrEmpty<Choice>(data?.blocked_clauses);
-        const recipients = arrayOrEmpty<Choice>(data?.recipient_classes);
-        setChoices(clauses.length && recipients.length ? { clauses, recipients } : "failed");
+        const read = await readChoices();
+        if (live) setChoices(read);
       } catch {
         if (live) setChoices("failed");
       }

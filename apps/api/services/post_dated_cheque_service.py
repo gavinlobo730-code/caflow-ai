@@ -74,7 +74,7 @@ def _get(db, firm_id: str, client_id: str, cheque_id: str) -> dict:
     # cannot see one reached through a name.
     rows = (db.table("post_dated_cheques")
             .select("id, firm_id, client_id, direction, customer_id, vendor_id, cheque_no, "
-                    "cheque_date, amount_paise, drawee_bank, bank_account_id, allocations, "
+                    "cheque_date, amount_paise, tds_paise, drawee_bank, bank_account_id, allocations, "
                     "status, notes, converted_receipt_id, converted_payment_id, converted_at, "
                     "cancelled_at, cancel_reason, created_at")
             .eq("id", cheque_id).eq("firm_id", firm_id).eq("client_id", client_id)
@@ -118,7 +118,7 @@ def list_register(db, firm_id: str, client_id: str, *, today=None,
     def one_page():
         q = (db.table("post_dated_cheques")
              .select("id, firm_id, client_id, direction, customer_id, vendor_id, cheque_no, "
-                     "cheque_date, amount_paise, drawee_bank, bank_account_id, allocations, "
+                     "cheque_date, amount_paise, tds_paise, drawee_bank, bank_account_id, allocations, "
                      "status, notes, converted_receipt_id, converted_payment_id, converted_at, "
                      "cancelled_at, cancel_reason, created_at")
              .eq("firm_id", firm_id).eq("client_id", client_id))
@@ -131,9 +131,12 @@ def list_register(db, firm_id: str, client_id: str, *, today=None,
                                 [r["customer_id"] for r in rows if r.get("customer_id")])
     vendors = _vendor_names(db, firm_id, client_id,
                             [r["vendor_id"] for r in rows if r.get("vendor_id")])
+    returned = _returned_days(db, firm_id, client_id, rows)
     out = []
     for r in rows:
         shown = P.register_row(r, today)
+        # The bank returned it: a fact about the receipt or payment it became, read from there (POST-B-234).
+        shown["cheque_returned_on"] = returned.get(str(r.get("converted_receipt_id") or r.get("converted_payment_id")))
         shown["party_name"] = (customers.get(r.get("customer_id")) if r.get("customer_id")
                                else vendors.get(r.get("vendor_id")))
         # The row says up front, from its own two facts, that no bank account is
@@ -155,6 +158,17 @@ def list_register(db, firm_id: str, client_id: str, *, today=None,
         ],
         "includes_finished": include_finished,
     }
+
+
+def _returned_days(db, firm_id: str, client_id: str, rows: list[dict]) -> dict[str, str]:
+    """The day the bank returned the cheque, by the id of the receipt or payment it became."""
+    receipts = sorted({str(r["converted_receipt_id"]) for r in rows if r.get("converted_receipt_id")})
+    payments = sorted({str(r["converted_payment_id"]) for r in rows if r.get("converted_payment_id")})
+    found = fetch_all_in(lambda: privileged_for(db).table("receipts").select("id, cheque_returned_on")
+                         .eq("firm_id", firm_id).eq("client_id", client_id), "id", receipts) if receipts else []
+    found += fetch_all_in(lambda: privileged_for(db).table("purchase_payments").select("id, cheque_returned_on")
+                          .eq("firm_id", firm_id).eq("client_id", client_id), "id", payments) if payments else []
+    return {str(r["id"]): str(r["cheque_returned_on"])[:10] for r in found if r.get("cheque_returned_on")}
 
 
 # ── What the "record a cheque" form offers ───────────────────────────────────
@@ -309,14 +323,16 @@ def _check_not_a_duplicate(db, client_id: str, direction: str, party_id: str,
                 "and is real again, cancel the old row first."))
 
 
-def _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations) -> None:
+def _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations, tds_paise=0) -> None:
     for problem in (
         P.cheque_no_problem(cheque_no),
         None if P.as_date(cheque_date) else "The cheque needs the date written on it.",
         (None if isinstance(amount_paise, int) and not isinstance(amount_paise, bool)
          and amount_paise > 0 else "The amount is a positive number of paise."),
+        P.tds_problem(direction, tds_paise),
         P.allocations_problem(direction, allocations or [], amount_paise
-                              if isinstance(amount_paise, int) else 0),
+                              if isinstance(amount_paise, int) else 0,
+                              tds_paise if isinstance(tds_paise, int) else 0),
     ):
         if problem:
             raise HTTPException(status_code=422, detail=problem)
@@ -328,12 +344,12 @@ def create(db, firm_id: str, client_id: str, *, direction: str,
            customer_id: Optional[str], vendor_id: Optional[str], cheque_no: str,
            cheque_date: str, amount_paise: int, drawee_bank: Optional[str],
            bank_account_id: Optional[str], allocations: list[dict],
-           notes: Optional[str], actor: Optional[dict] = None, today=None) -> dict:
+           notes: Optional[str], tds_paise: int = 0, actor: Optional[dict] = None, today=None) -> dict:
     """Record a cheque. Posts nothing, reserves nothing."""
     problem = P.party_problem(direction, customer_id, vendor_id)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
-    _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations)
+    _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations, tds_paise)
     party_id = customer_id if direction == P.RECEIVED else vendor_id
     _check_party(db, firm_id, client_id, direction, customer_id, vendor_id)
     _check_bank_account(db, firm_id, client_id, bank_account_id)
@@ -347,7 +363,7 @@ def create(db, firm_id: str, client_id: str, *, direction: str,
             "vendor_id": vendor_id if direction == P.ISSUED else None,
             "cheque_no": P.normalise_cheque_no(cheque_no),
             "cheque_date": P.as_date(cheque_date).isoformat(),
-            "amount_paise": int(amount_paise),
+            "amount_paise": int(amount_paise), "tds_paise": int(tds_paise),
             "drawee_bank": (drawee_bank or "").strip() or None,
             "bank_account_id": bank_account_id or None,
             "allocations": P.clean_allocations(direction, allocations or []),
@@ -363,7 +379,7 @@ def create(db, firm_id: str, client_id: str, *, direction: str,
     row = saved[0]
     _audit(firm_id, row["id"], "create", actor,
            {"direction": direction, "cheque_no": row.get("cheque_no"),
-            "cheque_date": row.get("cheque_date"), "amount_paise": int(amount_paise)})
+            "cheque_date": row.get("cheque_date"), "amount_paise": int(amount_paise), "tds_paise": int(tds_paise)})
     return P.register_row(row, today or ist_today())
 
 
@@ -384,8 +400,8 @@ def update(db, firm_id: str, client_id: str, cheque_id: str, changes: dict,
 
     cheque_no, cheque_date = pick("cheque_no"), pick("cheque_date")
     amount_paise, allocations = pick("amount_paise"), pick("allocations") or []
-    bank_account_id = pick("bank_account_id")
-    _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations)
+    bank_account_id, tds_paise = pick("bank_account_id"), pick("tds_paise") or 0
+    _shape_problems(direction, cheque_no, cheque_date, amount_paise, allocations, tds_paise)
     if "bank_account_id" in changes:
         _check_bank_account(db, firm_id, client_id, bank_account_id)
     if "allocations" in changes:
@@ -395,7 +411,7 @@ def update(db, firm_id: str, client_id: str, cheque_id: str, changes: dict,
     saved = (db.table("post_dated_cheques").update({
         "cheque_no": P.normalise_cheque_no(cheque_no),
         "cheque_date": P.as_date(cheque_date).isoformat(),
-        "amount_paise": int(amount_paise),
+        "amount_paise": int(amount_paise), "tds_paise": int(tds_paise),
         "drawee_bank": (pick("drawee_bank") or "").strip() or None,
         "bank_account_id": bank_account_id or None,
         "allocations": P.clean_allocations(direction, allocations),

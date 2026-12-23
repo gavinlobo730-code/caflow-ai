@@ -391,13 +391,15 @@ def test_the_password_is_never_an_argument_to_a_log_call_an_error_or_a_response(
     assert not offences, offences
 
 
-def test_the_router_hands_the_password_to_four_things_and_to_no_model():
+def test_the_router_hands_the_password_only_to_what_opens_the_file_and_to_no_model():
     """The password may be a parameter and an argument to the functions that OPEN
     the file. Any other use — in particular any call into the vision model
     (`statement_vision.call`, `vision.read_statement`, `read_printed_totals`) —
     fails, because the password is for one decrypt and a model is a third party."""
     allowed = {"inspect_statement", "parse_statement_detailed", "_read_statement_file",
-               "page_images"}
+               "page_images",
+               # The router's own helper that finds the saved column layout: it hands the password to `inspect_statement` and nothing else.
+               "_layout_for"}
     tree = _tree("routers/banking.py")
     parents = {}
     for p in ast.walk(tree):
@@ -454,7 +456,8 @@ def test_the_password_is_a_form_field_and_never_a_query_parameter():
         defaults = ([None] * (len(fn.args.args) - len(fn.args.defaults)) + list(fn.args.defaults)
                     + list(fn.args.kw_defaults))
         for a, d in zip(args, defaults, strict=False):
-            if a.arg == "pdf_password" and fn.name != "_read_statement_file":
+            # A route's parameter comes from a request; the two private helpers are called with what a route already took.
+            if a.arg == "pdf_password" and fn.name not in ("_read_statement_file", "_layout_for"):
                 seen += 1
                 assert _how_declared(a, d) == "Form", (
                     f"{fn.name}: pdf_password must be a Form field, not "

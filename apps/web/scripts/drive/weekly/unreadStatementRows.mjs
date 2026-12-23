@@ -42,7 +42,7 @@ async function withTheFileChosen(env) {
   await until(async () => (await openImport.count()) > 0 && await openImport.isEnabled(), "Import statement to be offered", 20000);
   await openImport.click();
   await page.getByText("Import Bank Statement").waitFor();
-  await page.locator('input[aria-label="Statement File * (.csv, .xlsx or .pdf)"]').setInputFiles({ name: "statement-apr.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
+  await page.locator('input[aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)"]').setInputFiles({ name: "statement-apr.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
 }
 
 const notice = (page) => page.locator("[data-unread-rows]");
@@ -93,7 +93,7 @@ export const scenarios = [
       await until(async () => (await openImport.count()) > 0 && await openImport.isEnabled(), "Import statement to be offered again", 20000);
       await openImport.click();
       await page.getByText("Import Bank Statement").waitFor();
-      await page.locator('input[aria-label="Statement File * (.csv, .xlsx or .pdf)"]').setInputFiles({ name: "statement-may.csv", mimeType: "text/csv", buffer: Buffer.from(CSV.replace("12x4.00", "1234.00")) });
+      await page.locator('input[aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)"]').setInputFiles({ name: "statement-may.csv", mimeType: "text/csv", buffer: Buffer.from(CSV.replace("12x4.00", "1234.00")) });
       await page.getByRole("button", { name: /^Import$/ }).click();
       await page.getByText("3 transactions imported").waitFor({ timeout: 10000 });
       assert.equal(n, 2, `expected two uploads, there were ${n}`);

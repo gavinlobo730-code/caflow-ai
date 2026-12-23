@@ -2065,10 +2065,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
                       onChange={e => setGstRateBps(e.target.value)}>
                 <option value="">Not stated</option>
                 <option value="0">No GST</option>
-                <option value="500">5%</option>
-                <option value="1200">12%</option>
-                <option value="1800">18%</option>
-                <option value="2800">28%</option>
+                {[["300", "3%"], ["500", "5%"], ["1200", "12%"], ["1800", "18%"], ["2800", "28%"], ["4000", "40%"]].map(([bps, label]) => <option key={bps} value={bps}>{label}</option>)}
               </select>
             </Field>
             <Field label="Head" group>

@@ -51,6 +51,7 @@ WATCHED_NAMES = BANK_LINE_TABLES | INVOKER_RIGHTS_FUNCTIONS
 BANKING_MODULE = {
     "routers/banking.py",
     "services/bank_batch_service.py", "services/bank_candidate_search_service.py", "services/bank_entry_service.py",
+    "services/bank_memo_service.py", "services/cheque_return_service.py",
     "services/bank_exception_service.py", "services/bank_matching_service.py", "services/bank_payee_service.py",
     "services/bank_posting_service.py", "services/bank_reconciliation_service.py", "services/bank_register_service.py",
     "services/bank_split_service.py", "services/bank_tie_service.py", "services/bank_transfer_service.py",

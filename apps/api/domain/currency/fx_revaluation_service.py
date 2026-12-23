@@ -17,8 +17,8 @@ Design guarantees (Task 5/6):
     period are rejected with clear messages.
 
 NOT here (Phase 5): foreign TB/BS/P&L, presentation currency, translation reserve.
-Foreign bank-balance revaluation is structurally supported but has no data source
-until foreign-currency bank accounts exist (a deferred master), so it is a no-op.
+A foreign bank account's balance is its own ledger's foreign amounts: receipts and payments in its currency,
+and since POST-A-617 the entries of `services/foreign_bank_entry_service` (its statement is not imported).
 """
 from __future__ import annotations
 

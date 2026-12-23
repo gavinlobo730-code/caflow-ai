@@ -117,8 +117,8 @@ test("the panel reads the marks, writes one and takes one back through the API c
  * `mayWriteBooks && (...)` and `mayWriteBooks && !row.somethingElse && (...)` alike (POST-A-092: a row the retry cannot finish is not
  * offered Complete the stock, so that button carries a second condition). `!mayWriteBooks`, and one side of an `||`, are not the gate.
  */
-function writeButtonsOutsideCanWrite(rel: string, labels: string[]): { drawn: string[]; unguarded: string[] } {
-  const sf = ts.createSourceFile(rel, fs.readFileSync(path.join(WEB, rel), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+function writeButtonsOutsideCanWrite(source: string, labels: string[]): { drawn: string[]; unguarded: string[] } {
+  const sf = ts.createSourceFile("panel.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const drawn: string[] = [];
   const unguarded: string[] = [];
   const conjuncts = (e: ts.Expression): ts.Expression[] =>
@@ -148,22 +148,18 @@ test("both buttons that write are offered only to someone the routes admit, and 
   const src = code(PANEL);
   assert.match(src, /const \{ can: canDo, resolved: permissionsRead \} = usePermissions\(\);/);
   assert.match(src, /const mayWriteBooks = canDo\("accounting", "write"\);/);
-  const found = writeButtonsOutsideCanWrite(PANEL, ["Complete the stock", "Mark as settled", "Take the mark off"]);
+  const found = writeButtonsOutsideCanWrite(fs.readFileSync(path.join(WEB, PANEL), "utf8"), ["Complete the stock", "Mark as settled", "Take the mark off"]);
   assert.deepEqual([...new Set(found.drawn)].sort(), ["Complete the stock", "Mark as settled", "Take the mark off"], "a button is no longer drawn by the panel");
   assert.deepEqual(found.unguarded, [], "a button that writes is offered to someone the route would refuse");
 });
 
 test("self-test: the rule finds a write button drawn outside the permission, in each of the shapes it could be", () => {
   const real = fs.readFileSync(path.join(WEB, PANEL), "utf8");
-  const tmp = path.join(WEB, "components", "inventory", "__spoiled_unrecorded_panel.tsx");
+  // The spoiled text is judged as text and never written into the tree: a file there for a moment was read by the scans that walk the components
+  // in another process, and one of them failed on a file that had already gone.
   const found = (spoiled: string) => {
     assert.notEqual(spoiled, real, "the self-test's anchor is gone");
-    fs.writeFileSync(tmp, spoiled);
-    try {
-      return writeButtonsOutsideCanWrite(path.join("components", "inventory", "__spoiled_unrecorded_panel.tsx"), ["Complete the stock", "Mark as settled"]).unguarded;
-    } finally {
-      fs.rmSync(tmp, { force: true });
-    }
+    return writeButtonsOutsideCanWrite(spoiled, ["Complete the stock", "Mark as settled"]).unguarded;
   };
   // the permission taken off the chain: the other condition alone is not the gate
   assert.deepEqual(found(real.replace("{mayWriteBooks && !d.hand_fix_says && (", "{!d.hand_fix_says && (")), ["Complete the stock"]);
@@ -171,12 +167,7 @@ test("self-test: the rule finds a write button drawn outside the permission, in 
   assert.deepEqual(found(real.replace("{mayWriteBooks && !d.hand_fix_says && (", "{!mayWriteBooks && !d.hand_fix_says && (")), ["Complete the stock"]);
   assert.deepEqual(found(real.replace("{mayWriteBooks && !d.hand_fix_says && (", "{(mayWriteBooks || !d.hand_fix_says) && (")), ["Complete the stock"]);
   // and the real file, whose Complete the stock sits under a chain of two conditions, is clean
-  fs.writeFileSync(tmp, real);
-  try {
-    assert.deepEqual(writeButtonsOutsideCanWrite(path.join("components", "inventory", "__spoiled_unrecorded_panel.tsx"), ["Complete the stock", "Mark as settled"]).unguarded, []);
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
+  assert.deepEqual(writeButtonsOutsideCanWrite(real, ["Complete the stock", "Mark as settled"]).unguarded, []);
 });
 
 test("a failed read of the marks is said in words, apart from the list, and never drawn as none marked", () => {

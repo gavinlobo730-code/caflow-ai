@@ -433,6 +433,14 @@ class JournalReversalIn(BaseModel):
     narration: Optional[str] = None
 
 
+class ChequeReturnedIn(BaseModel):
+    """The bank returned this receipt's or payment's cheque unpaid (POST-B-234): the day, why if the bank said, and its charge where no
+    statement will carry it."""
+    returned_on: IsoDate
+    reason: Optional[str] = Field(default=None, max_length=400)
+    charge_paise: int = Field(default=0, ge=0)
+
+
 class DepreciationMethod(str, Enum):
     SL = "SL"
     WDV = "WDV"

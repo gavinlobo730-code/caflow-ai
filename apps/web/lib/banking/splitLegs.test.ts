@@ -9,6 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  NO_PART_GST, partGstBody, partGstOf,
   rupeesToPaise, filledLegs, unallocatedPaise, splitBlock, takeTheRestPaise,
   type SplitLeg,
 } from "./splitLegs.ts";
@@ -162,4 +163,26 @@ test("take the rest replaces what that leg already had, rather than adding to it
 test("take the rest declines when there is nothing left", () => {
   const legs = [leg("acc-rent", "400"), leg("acc-maint", "72"), leg("acc-park", "")];
   assert.equal(takeTheRestPaise(legs, legs[2].key, 47_200), null);
+});
+
+// ── GST stated on one part (POST-B-230) ──────────────────────────────────────
+
+test("a part nobody spoke about sends no GST key at all, which is not the same as nil", () => {
+  assert.deepEqual(partGstBody(undefined), {});
+  assert.deepEqual(partGstBody(NO_PART_GST), {});
+  assert.deepEqual(partGstBody({ ...NO_PART_GST, rateBps: "0", interstate: true, blockedClause: "b_i" }), { gst_rate_bps: 0 });
+});
+
+test("a part with a rate sends its facts, and the place and the recipient only where it is inter-State", () => {
+  const said = { rateBps: "1800", interstate: false, blockedClause: "b_i", placeOfSupply: "29", recipientClass: "unregistered" };
+  assert.deepEqual(partGstBody(said), { gst_rate_bps: 1800, gst_is_interstate: false, gst_credit_blocked_clause: "b_i" });
+  assert.deepEqual(partGstBody({ ...said, interstate: true, blockedClause: null }),
+    { gst_rate_bps: 1800, gst_is_interstate: true, gst_place_of_supply: "29", gst_recipient_class: "unregistered" });
+});
+
+test("a stored part comes back into the form as it was said, and null stays nobody said", () => {
+  assert.deepEqual(partGstOf({}), NO_PART_GST);
+  assert.equal(partGstOf({ gst_rate_bps: 0 }).rateBps, "0");
+  const body = { gst_rate_bps: 750, gst_is_interstate: true, gst_place_of_supply: "29", gst_recipient_class: "unregistered" };
+  assert.deepEqual(partGstBody(partGstOf(body)), body);
 });

@@ -154,7 +154,7 @@ export const scenarios = [
       await openImport.click();
       await page.getByText("Import Bank Statement").waitFor();
       assert.equal(await page.locator("#stmt-pdf-password").count(), 0, "the password box is offered before the server asked for one");
-      await page.locator('input[aria-label="Statement File * (.csv, .xlsx or .pdf)"]').setInputFiles({
+      await page.locator('input[aria-label="Statement File * (.csv, .xlsx, .pdf, .ofx or .qfx)"]').setInputFiles({
         name: "statement-apr.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n% locked\n") });
       await page.getByRole("button", { name: /^Import$/ }).click();
 

@@ -358,6 +358,42 @@ def test_converting_a_due_cheque_makes_one_receipt_settled_exactly_as_a_normal_r
     assert converted["cheque"]["state"] == P.CONVERTED
 
 
+def test_the_tax_the_customer_withheld_settles_the_invoice_with_the_cheque(monkeypatch):
+    """POST-B-234: an invoice of ₹11,800 paid by a cheque of ₹10,800 after ₹1,000 of TDS is settled in full, and the receipt carries the
+    tax (IT Act s.198 with s.199) exactly as one typed with it does. The register passed nil before, so the invoice stayed part unpaid."""
+    db = _book(monkeypatch)
+    inv = _issued_invoice()
+    cheque = svc.create(db, FIRM, CLI, direction=P.RECEIVED, customer_id="CUST", vendor_id=None, cheque_no="5", cheque_date="2026-11-15",
+                        amount_paise=1_080_000, tds_paise=100_000, drawee_bank=None, bank_account_id=None, notes=None, actor=CALLER,
+                        allocations=[{"sales_invoice_id": inv["id"], "allocated_paise": 1_180_000}], today=TODAY)
+    assert cheque["tds_paise"] == 100_000
+    doc = svc.convert(db, FIRM, CLI, cheque["id"], actor=CALLER, today=TODAY)["document"]
+    receipt = next(r for r in db.rows("receipts") if r["id"] == doc["id"])
+    assert (receipt["amount_paise"], receipt["tds_paise"]) == (1_080_000, 100_000)
+    assert next(r for r in db.rows("client_sales_invoices") if r["id"] == inv["id"])["status"] == "paid"
+    assert any(d == 100_000 for _name, d, _c in _journal_shape(db, doc["journal_entry_id"])), "no TDS receivable was booked"
+
+
+@pytest.mark.parametrize("direction, tds, allocated, says", [
+    (P.ISSUED, 1, 0, "Only a cheque received can carry tax withheld"),
+    (P.RECEIVED, -1, 0, "nil or more"),
+    (P.RECEIVED, 100_000, 1_180_001, "more than the cheque and the tax withheld"),
+    (P.RECEIVED, 0, 1_080_001, "more than the cheque (")])
+def test_tax_on_a_cheque_is_a_received_cheques_and_the_documents_may_not_exceed_both_together(direction, tds, allocated, says):
+    problem = P.tds_problem(direction, tds) or P.allocations_problem(
+        direction, [{"sales_invoice_id": "x", "allocated_paise": allocated}], 1_080_000, tds)
+    assert problem and says in problem
+
+
+def test_the_register_says_a_converted_cheque_came_back(monkeypatch):
+    db = _book(monkeypatch)
+    cheque = _received(db, _issued_invoice(), date_="2026-11-15")
+    doc = svc.convert(db, FIRM, CLI, cheque["id"], actor=CALLER, today=TODAY)["document"]
+    next(r for r in db.rows("receipts") if r["id"] == doc["id"])["cheque_returned_on"] = "2026-11-18"
+    row = svc.list_register(db, FIRM, CLI, include_finished=True, today=TODAY)["cheques"][0]
+    assert (row["status"], row["cheque_returned_on"]) == (P.CONVERTED, "2026-11-18")
+
+
 def test_the_receipt_is_dated_the_day_it_was_presented_not_the_day_it_was_written(monkeypatch):
     db = _book(monkeypatch)
     c = _received(db, None, no="7", date_="2026-11-10", amount=500_000)

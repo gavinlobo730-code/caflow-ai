@@ -11,7 +11,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import ReceiptIn, ReceiptAllocationsUpdateIn
-from models.accounting import JournalReversalIn
+from models.accounting import ChequeReturnedIn, JournalReversalIn
 from core.exceptions import document_failure_detail, document_failure_status, log_door_failure
 from core.db_provider import privileged_for
 from core.permissions import rbac
@@ -20,7 +20,7 @@ from core.query_day import query_day
 from services.audit_service import log_event
 from services.document_header_writer import update_header
 from services import receipt_service
-from services import reversal_service
+from services import cheque_return_service, reversal_service
 # Re-exported for backward compat — collections_service and tests import these here.
 from services.receipt_service import MOCK_RECEIPTS, MOCK_RECEIPT_ALLOCATIONS
 from domain.accounting.payment_account import stamp as _stamp_posting_account, stamp_all as _stamp_posting_accounts
@@ -438,6 +438,35 @@ def update_allocations(
     except Exception as e:
         log_door_failure(_logger, e, "update_allocations")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
+
+
+@router.post("/{receipt_id}/cheque-returned")
+def receipt_cheque_returned(
+    receipt_id: str,
+    data: ChequeReturnedIn,
+    current_user: dict = Depends(rbac("accounting", "approve")),
+):
+    """The bank returned this receipt's cheque unpaid (POST-B-234): the receipt is undone on that day and says why, and its invoices are
+    owed again. The same permission a reversal asks, because it is one."""
+    if _USE_MOCK:
+        return api_response(True, {"id": receipt_id, "reversed": True, "cheque_returned_on": data.returned_on, "mock": True})
+    try:
+        _assert_receipt_scope(current_user, receipt_id)
+        from core.supabase_client import get_supabase
+        result = cheque_return_service.return_document(
+            get_supabase(), current_user["firm_id"], cheque_return_service.RECEIPT, receipt_id, returned_on=data.returned_on,
+            reason=data.reason, charge_paise=data.charge_paise, actor=current_user)
+        log_event(
+            current_user.get("firm_id", ""), "receipt", receipt_id,
+            "cheque_returned", actor_id=current_user.get("auth_user_id"),
+            actor_email=current_user.get("email"), new_data=result,
+        )
+        return api_response(True, result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        log_door_failure(_logger, e, "receipt_cheque_returned")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="record the returned cheque")) from e
 
 
 @router.post("/{receipt_id}/reverse")

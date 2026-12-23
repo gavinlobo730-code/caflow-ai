@@ -40,11 +40,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# GST rates a bank charge can realistically carry. Banking services are taxable
+# GST rates a bank line, a matching rule and an asset's sale can carry. Banking services are taxable
 # at 18% (Notification 11/2017-CTR, as amended); 0 means the charge carries no
 # GST at all, which some do (interest, certain government levies). Anything else
 # is a typo, and a typo in a tax head becomes a wrong GSTR-3B.
-ALLOWED_RATES_BPS: tuple[int, ...] = (0, 500, 1200, 1800, 2800)
+# 3% and 40% are Schedules IV and III of Notification 9/2025-Central Tax (Rate) with the State's equal half; 40% took the place of 28% for most
+# goods from 22-09-2025, and 12% and 28% stay for what was supplied before it and for its Schedule VII. The database's CHECKs hold the same list
+# (migration 875), and `tests/test_875_*_pg.py` holds the two together.
+ALLOWED_RATES_BPS: tuple[int, ...] = (0, 300, 500, 1200, 1800, 2800, 4000)
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,47 @@ def split_inclusive_charge(gross_paise: int, rate_bps: int,
     return ChargeSplit(gross, taxable, cgst, sgst, 0, rate, False)
 
 
+def non_bank_legs(split: ChargeSplit, *, counter_account_id: str, is_credit: bool = False,
+                  cgst_account_id: str | None = None, sgst_account_id: str | None = None,
+                  igst_account_id: str | None = None, narration: str | None = None) -> list[dict]:
+    """The legs of a tax-inclusive amount other than the bank's: the taxable value on the ledger chosen, and the tax on its heads.
+
+    A whole line (`build_inclusive_lines`) and one part of a line split across ledgers (`splits.build_split_lines`, POST-B-230) both
+    take their legs from here, so the two cannot put the tax on different accounts. `narration` replaces the taxable leg's own words.
+    """
+    side = "Output" if is_credit else "Input"
+    # CGST Act s.9 levies the tax on an outward supply; s.16 grants the credit
+    # on an inward one. Both are stated on the line so the ledger explains
+    # itself without the reader going back to the bank statement.
+    section = "CGST Act s.9" if is_credit else "CGST Act s.16"
+
+    def leg(account_id: str, amount: int, narration: str) -> dict:
+        """One non-bank leg. It moves opposite to the bank: money into the bank
+        is a debit there, so everything else on the entry is a credit."""
+        return {
+            "account_id": account_id,
+            "debit_paise": 0 if is_credit else amount,
+            "credit_paise": amount if is_credit else 0,
+            "narration": narration,
+        }
+
+    lines = [leg(counter_account_id, split.taxable_paise,
+                 narration or ("Receipt excluding GST" if is_credit else "Bank charges"))]
+
+    if split.is_interstate and split.igst_paise:
+        if not igst_account_id:
+            raise ValueError(f"An IGST {side.lower()} account is required for an inter-state amount.")
+        lines.append(leg(igst_account_id, split.igst_paise,
+                         f"{side} IGST ({section})"))
+    elif not split.is_interstate and (split.cgst_paise or split.sgst_paise):
+        if not cgst_account_id or not sgst_account_id:
+            raise ValueError(f"CGST and SGST {side.lower()} accounts are required for an intra-state amount.")
+        lines.append(leg(cgst_account_id, split.cgst_paise, f"{side} CGST ({section})"))
+        lines.append(leg(sgst_account_id, split.sgst_paise, f"{side} SGST ({section})"))
+
+    return lines
+
+
 def build_inclusive_lines(split: ChargeSplit, *, bank_account_id: str,
                           counter_account_id: str, is_credit: bool = False,
                           cgst_account_id: str | None = None,
@@ -144,36 +188,8 @@ def build_inclusive_lines(split: ChargeSplit, *, bank_account_id: str,
     if not bank_account_id or not counter_account_id:
         raise ValueError("Both the bank and the counter account are required.")
 
-    side = "Output" if is_credit else "Input"
-    # CGST Act s.9 levies the tax on an outward supply; s.16 grants the credit
-    # on an inward one. Both are stated on the line so the ledger explains
-    # itself without the reader going back to the bank statement.
-    section = "CGST Act s.9" if is_credit else "CGST Act s.16"
-
-    def leg(account_id: str, amount: int, narration: str) -> dict:
-        """One non-bank leg. It moves opposite to the bank: money into the bank
-        is a debit there, so everything else on the entry is a credit."""
-        return {
-            "account_id": account_id,
-            "debit_paise": 0 if is_credit else amount,
-            "credit_paise": amount if is_credit else 0,
-            "narration": narration,
-        }
-
-    lines = [leg(counter_account_id, split.taxable_paise,
-                 "Receipt excluding GST" if is_credit else "Bank charges")]
-
-    if split.is_interstate and split.igst_paise:
-        if not igst_account_id:
-            raise ValueError(f"An IGST {side.lower()} account is required for an inter-state amount.")
-        lines.append(leg(igst_account_id, split.igst_paise,
-                         f"{side} IGST ({section})"))
-    elif not split.is_interstate and (split.cgst_paise or split.sgst_paise):
-        if not cgst_account_id or not sgst_account_id:
-            raise ValueError(f"CGST and SGST {side.lower()} accounts are required for an intra-state amount.")
-        lines.append(leg(cgst_account_id, split.cgst_paise, f"{side} CGST ({section})"))
-        lines.append(leg(sgst_account_id, split.sgst_paise, f"{side} SGST ({section})"))
-
+    lines = non_bank_legs(split, counter_account_id=counter_account_id, is_credit=is_credit, cgst_account_id=cgst_account_id,
+                          sgst_account_id=sgst_account_id, igst_account_id=igst_account_id)
     lines.append({
         "account_id": bank_account_id,
         "debit_paise": split.gross_paise if is_credit else 0,
