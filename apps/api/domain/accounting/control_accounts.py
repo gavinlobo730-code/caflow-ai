@@ -25,7 +25,7 @@ class ControlLedger:
     key: str            # chart_of_accounts.system_account_key
     name: str           # the canonical name on the standard chart (services/coa_seed_service.STANDARD_COA)
     code: str           # its code on the standard chart
-    pattern: str        # the ILIKE pattern the kernel searches an unkeyed chart with
+    pattern: str        # the ILIKE pattern the kernel searches an unkeyed chart with; "" where only the key is asked
     account_type: str   # the only account type that may carry the key
     what: str           # what the account is for, in a person's words
 
@@ -34,6 +34,11 @@ AR = ControlLedger("ar", "Trade Receivables", "1201", "%Trade Receivable%", "Ass
 AP = ControlLedger("ap", "Trade Payables", "2001", "%Trade Payable%", "Liability", "what is owed to suppliers")
 BANK = ControlLedger("bank", "Bank Account", "1101", "%Bank%", "Asset", "the bank account money is received into and paid from")
 GST_INPUT = ControlLedger("gst_input", "GST Input Tax Credit", "1301", "%GST Input%", "Asset", "GST input tax credit")
+# One ledger per head (POST-B-176), seeded for a new firm beside the one above, which then takes only what records no head. Found by
+# `phase2_journal_service.gst_input_ledger`, by key alone: no name pattern may lead a purchase to a ledger the GST tie-out does not count.
+GST_INPUT_CGST = ControlLedger("gst_input_cgst", "Input CGST", "1303", "", "Asset", "CGST input credit")
+GST_INPUT_SGST = ControlLedger("gst_input_sgst", "Input SGST", "1304", "", "Asset", "SGST input credit")
+GST_INPUT_IGST = ControlLedger("gst_input_igst", "Input IGST", "1305", "", "Asset", "IGST input credit")
 CESS_INPUT = ControlLedger("gst_cess_input", "Compensation Cess Input Credit", "1302", "%Compensation Cess Input%", "Asset",
                            "compensation cess input credit")
 CESS_OUTPUT = ControlLedger("gst_cess_output", "Compensation Cess Payable", "2010", "%Compensation Cess Payable%", "Liability",
@@ -45,7 +50,9 @@ COGS = ControlLedger("cogs", "Cost of Goods Sold", "5000", "%Cost of Goods Sold%
 REVENUE = ControlLedger("revenue", "Sales Revenue", "4001", "%Sales%", "Revenue", "sales")
 ROUND_OFF = ControlLedger("round_off", "Round Off", "5015", "%Round Off%", "Expense", "the rounding of an invoice total")
 
+#: The three seeded for a new firm only; an existing chart is not given them (the owner, 29-11-2026: no backfill).
+GST_INPUT_BY_HEAD: tuple[ControlLedger, ...] = (GST_INPUT_CGST, GST_INPUT_SGST, GST_INPUT_IGST)
 ALL: tuple[ControlLedger, ...] = (AR, AP, BANK, GST_INPUT, CESS_INPUT, CESS_OUTPUT, TDS_RECEIVABLE, INVENTORY, COGS, REVENUE,
                                   ROUND_OFF)
-BY_KEY: Mapping[str, ControlLedger] = {ledger.key: ledger for ledger in ALL}
-BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in ALL}
+BY_KEY: Mapping[str, ControlLedger] = {ledger.key: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD)}
+BY_CODE: Mapping[str, ControlLedger] = {ledger.code: ledger for ledger in (*ALL, *GST_INPUT_BY_HEAD)}

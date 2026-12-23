@@ -139,9 +139,12 @@ def _source(dsn, entry) -> tuple:
 
 def _everything_else(dsn) -> str:
     """A fingerprint of everything the migration must not move: every column of every entry except the two source columns and the
-    row's own updated_at, every line, and the monthly balances the reports read."""
+    row's own updated_at, every line, and the monthly balances the reports read. The voucher number (migration 863) is left out: it follows
+    the source, since an entry that turns out to be a document's carries the document's number and none of its own. No entry this migration
+    ran over in production had one."""
     return _val(dsn, """
-        SELECT md5(coalesce((SELECT string_agg((to_jsonb(j) - 'source_type' - 'source_id' - 'updated_at')::text, '|' ORDER BY j.id)
+        SELECT md5(coalesce((SELECT string_agg((to_jsonb(j) - 'source_type' - 'source_id' - 'updated_at'
+                                                   - 'voucher_no' - 'voucher_series' - 'voucher_seq')::text, '|' ORDER BY j.id)
                                FROM journal_entries j), '')
                  || coalesce((SELECT string_agg(to_jsonb(l)::text, '|' ORDER BY l.id) FROM journal_lines l), '')
                  || coalesce((SELECT string_agg(to_jsonb(b)::text, '|' ORDER BY b.id) FROM account_period_balances b), ''));""")

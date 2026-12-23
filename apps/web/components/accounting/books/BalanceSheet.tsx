@@ -21,6 +21,7 @@ import { type BSApiSection, type BSApiData } from "@/lib/accounting/statementSha
 import { EmptyState } from "@/components/ui/states";
 import { NO_FILTER, filterStatementRows, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { StatementFilterBar } from "@/components/accounting/StatementFilterBar";
+import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import { type AccountBalance, fmt, isDrillableAccount, groupBy } from "@/components/accounting/books/shared";
 
 /** The client's Balance Sheet. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -42,7 +43,8 @@ interface BSColumnResult {
 export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillDown, ledgerSpan }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; onDrillDown: (accountId: string) => void; ledgerSpan: LedgerSpan }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const basis = (searchParams.get("basis") as "accrual" | "cash") ?? "accrual";
+  const reportBasis = useReportBasis(clientId);
+  const { basis, ready: basisReady } = reportBasis;
 
   // Period + "Display columns by" — see ProfitAndLoss for the shared design.
   // A Balance Sheet is a point-in-time snapshot, so each column fetches "as
@@ -88,14 +90,8 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  const updateBasis = (b: "accrual" | "cash") => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("basis", b);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
   const load = useCallback(async (force?: boolean) => {
-    if (!clientId || clientId === "_placeholder") return;
+    if (!clientId || clientId === "_placeholder" || !basisReady) return;
     setLoading(true);
     try {
       const results = await Promise.all(columnDefs.map(async (col): Promise<BSColumnResult> => {
@@ -159,7 +155,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
       // Same as ProfitAndLoss.load above.
       setLoading(false);
     }
-  }, [clientId, basis, columnDefs]);
+  }, [clientId, basis, columnDefs, basisReady]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -216,13 +212,6 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
   const liabExtraBuckets = Object.keys(liabBuckets).filter((k) => !BS_LIAB_ORDER.includes(k));
   const eqExtraBuckets = Object.keys(equityBuckets).filter((k) => !BS_EQ_ORDER.includes(k));
 
-  const BasisToggle = () => (
-    <div className="flex rounded border border-ps-border overflow-hidden text-xs">
-      <button onClick={() => updateBasis("accrual")} className={`px-3 py-1 font-medium transition-colors ${basis === "accrual" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Accrual</button>
-      <button onClick={() => updateBasis("cash")} className={`px-3 py-1 font-medium border-l border-ps-border transition-colors ${basis === "cash" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Cash</button>
-    </div>
-  );
-
   // CSV export — plain rupee numbers (no ₹ prefix / comma grouping), one
   // column per displayed period.
   const buildBsExportRows = (): Record<string, string>[] => {
@@ -267,7 +256,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="As of / period"
           />
-          <BasisToggle />
+          <ReportBasisSwitch value={reportBasis} />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Balance Sheet as at the period's end, from the same function the columns call (POST-B-171). */}
           <ReportExportButtons report="balance-sheet" clientId={clientId} formats={["pdf", "xlsx"]}
@@ -296,14 +285,9 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
         </div>
       )}
 
-      {/* Cash basis disclaimer — Companies Act §128 */}
-      {basis === "cash" && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
-          Cash basis — management reporting only (IT Act §145). Companies Act §128 requires accrual for statutory accounts. Unpaid receivables and payables are excluded from this view.
-        </div>
-      )}
+      <ReportBasisNote value={reportBasis} leavesOut="Unpaid receivables and payables are left out." />
 
-      {loading && <StatementSkeleton sections={3} rowsPerSection={3} />}
+      {(loading || !basisReady) && <StatementSkeleton sections={3} rowsPerSection={3} />}
 
       {!loading && loaded && everyAccount.length > 0 && (
         <StatementFilterBar idPrefix="bs" accounts={everyAccount} filter={filter} onChange={setFilter} />

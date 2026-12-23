@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from models.common import api_response
 from models.accounting import AccountIn, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn
 from domain.accounting import journal_source as JS
+from domain.accounting.voucher_numbers import cited_as
 from domain.accounting_service import accounting_service
 from domain.reporting import ReportingService
 from domain.reporting.cash_book import (
@@ -1213,8 +1214,6 @@ def reverse_journal_entry(
     Audit trail: reversal_of field links back to original entry id.
     """
     try:
-        narration = data.narration or f"Reversal of journal {entry_id}"
-
         if not os.environ.get("SUPABASE_URL"):
             return api_response(True, {"id": "mock-reversal", "reversal_of": entry_id})
         from core.supabase_client import get_supabase
@@ -1227,7 +1226,7 @@ def reverse_journal_entry(
 
         # Original (firm-scoped) — only for the timeline reference; reverse_entry
         # re-validates existence/posted/not-already-reversed itself.
-        orig = (db.table("journal_entries").select("client_id, reference_no, entry_type, source_type")
+        orig = (db.table("journal_entries").select("client_id, reference_no, voucher_no, entry_type, source_type")
                 .eq("id", entry_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
 
         # `approve` is Partner-only by RBAC (firm-wide), so M2 cannot be
@@ -1268,7 +1267,7 @@ def reverse_journal_entry(
         # Single reversal path through the kernel (append-only; original untouched).
         rev_id = phase2_journal_service.reverse_entry(
             db, firm_id, entry_id, data.reversal_date,
-            narration=narration, created_by=current_user.get("id"),
+            narration=data.narration or None, created_by=current_user.get("id"),
         )
 
     except HTTPException:
@@ -1292,7 +1291,7 @@ def reverse_journal_entry(
         )
         timeline_service.log(
             orig.get("client_id"), "accounting", "Journal Reversed",
-            f"Reversal of {orig.get('reference_no') or entry_id[:8]} posted",
+            f"Reversal of {cited_as(orig.get('voucher_no'), orig.get('reference_no')) or entry_id[:8]} posted",
             "warning", firm_id=firm_id,
             entity_type="journal_entry", entity_id=rev_id,
             actor_id=current_user.get("auth_user_id"),
@@ -1483,6 +1482,34 @@ def get_cash_book(
         "cash_accounts_checked": len(cash_accounts),
         "clean": not negatives,
     })
+
+
+class ReportBasisIn(BaseModel):
+    client_id: str
+    basis: Literal["accrual", "cash"]
+
+
+@router.get("/report-basis")
+def get_report_basis(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The basis this client's statements open on, and what to say when one is shown on cash (`services/report_basis_service`, POST-B-187)."""
+    assert_client_access(current_user, client_id)
+    from core.supabase_client import get_supabase
+    from services import report_basis_service
+    return api_response(True, report_basis_service.read(get_supabase(), firm_id=current_user["firm_id"], client_id=client_id))
+
+
+@router.put("/report-basis")
+def put_report_basis(data: ReportBasisIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Record the basis this client's statements open on. It changes what a report shows first, and no figure in the books."""
+    assert_client_access(current_user, data.client_id)
+    from core.supabase_client import get_supabase
+    from services import report_basis_service
+    firm_id = current_user["firm_id"]
+    result = report_basis_service.choose(get_supabase(), firm_id=firm_id, client_id=data.client_id, basis=data.basis)
+    was = result.pop("was")
+    log_event(firm_id, "client", data.client_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"report_basis": was}, new_data={"report_basis": data.basis})
+    return api_response(True, result)
 
 
 @router.get("/trial-balance")

@@ -25,6 +25,8 @@ import { readWindow } from "@/lib/lists/readWindow";
 import { windowDescription } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { EntryNumber } from "@/components/accounting/books/EntryNumber";
+import { citedAs } from "@/lib/accounting/entryNumber";
 import { type JournalEntry, entryAmountPaise, dayBookRow, fmt } from "@/components/accounting/books/shared";
 
 /** The Journal (manual entries) and the Day Book (every posted entry) of a client, one component in two modes. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -197,7 +199,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
         .from("journal_entries")
         // Alias the embed to `lines` so it matches the JournalEntry type (and the
         // amount column, which sums debit_paise across the entry's lines).
-        .select("id, entry_date, reference_no, narration, entry_type, is_posted, source_type, lines:journal_lines(account_id, debit_paise, credit_paise, narration)")
+        .select("id, entry_date, reference_no, voucher_no, narration, entry_type, is_posted, source_type, lines:journal_lines(account_id, debit_paise, credit_paise, narration)")
         .eq("client_id", clientId)
         .is("deleted_at", null)
         .gte("entry_date", journalRange.start)
@@ -230,8 +232,8 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
   const journalColumns: Column<JournalEntry>[] = useMemo(() => [
     { key: "entry_date", header: "Date", accessor: (e) => e.entry_date, sortable: true, sticky: true, hideable: false, width: "7rem",
       render: (e) => <span className="text-ps-label whitespace-nowrap">{formatDate(e.entry_date)}</span> },
-    { key: "reference_no", header: "Ref", accessor: (e) => e.reference_no ?? "", searchable: true,
-      render: (e) => <span className="font-mono text-ps-hint">{e.reference_no || "—"}</span> },
+    { key: "reference_no", header: "Voucher / ref", accessor: (e) => citedAs(e.voucher_no, e.reference_no), searchable: true,
+      render: (e) => <EntryNumber voucherNo={e.voucher_no} referenceNo={e.reference_no} /> },
     { key: "narration", header: "Narration", accessor: (e) => e.narration, searchable: true,
       render: (e) => <span className="text-ps-body">{e.narration}</span> },
     { key: "entry_type", header: "Type", accessor: (e) => e.entry_type, sortable: true,
@@ -322,7 +324,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
         gone.add(e.id);
         collateral?.(result).forEach((id) => gone.add(id));
       }
-      catch (err) { failed.push(`${e.reference_no || e.id.slice(0, 8)}: ${err instanceof Error ? err.message : "failed"}`); }
+      catch (err) { failed.push(`${citedAs(e.voucher_no, e.reference_no) || e.id.slice(0, 8)}: ${err instanceof Error ? err.message : "failed"}`); }
     }
     // Counted from what the server says it REMOVED, not from the rows clicked —
     // the two differ in both directions once a pair can go in one call. Removed
@@ -400,7 +402,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
         (e) => api.accounting.reverseJournalEntry(
           e.id,
           todayIstISO(),
-          `Reversal of ${e.reference_no || "journal entry"}`,
+          `Reversal of ${citedAs(e.voucher_no, e.reference_no) || "journal entry"}`,
         ),
         "reverse", "reversed",
       ),

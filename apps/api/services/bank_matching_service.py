@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 
+from domain.accounting.voucher_numbers import cited_as
 from domain.banking import (
     Candidate, rank_suggestions, match_rule, is_valid_category, CATEGORIES,
     NEAR_MATCH_BAND_BPS, parse_narration, parsed_view,
@@ -474,7 +475,7 @@ class BankMatchingService:
         filter — the amount test is done per line, in Python — so it was
         always ONE query that happened to be re-issued once per row."""
         return (db.table("journal_entries")
-                .select("id, entry_date, narration, reference_no, "
+                .select("id, entry_date, narration, reference_no, voucher_no, "
                         "journal_lines(debit_paise, credit_paise)")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .eq("is_posted", True).limit(200).execute().data or [])
@@ -489,7 +490,7 @@ class BankMatchingService:
                    for l in (e.get("journal_lines") or [])):
                 out.append(Candidate(
                     entity_type="journal_entry", entity_id=e["id"],
-                    label=f"{e.get('reference_no') or 'JE'} · {(e.get('narration') or '')[:32]}",
+                    label=f"{cited_as(e.get('voucher_no'), e.get('reference_no')) or 'JE'} · {(e.get('narration') or '')[:32]}",
                     amount_paise=amount, entity_date=str(e.get("entry_date") or "")[:10],
                 ))
         return out

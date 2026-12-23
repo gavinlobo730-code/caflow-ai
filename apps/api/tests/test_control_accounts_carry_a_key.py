@@ -8,9 +8,11 @@ kernel itself searches with, so a stamped key finds what the name found.
 from __future__ import annotations
 
 import ast
+import inspect
 from pathlib import Path
 
 from domain.accounting import control_accounts as C
+from domain.gst import tax_control_accounts
 from services import coa_seed_service as seed
 from services.phase2_journal_service import phase2_journal_service as K
 
@@ -85,12 +87,13 @@ def test_an_unkeyed_chart_is_still_found_by_its_name():
 
 def test_a_new_firm_is_seeded_with_every_control_key_on_the_standard_row():
     keyed = {name: seed.standard_key(code, name) for code, name, _t, _s in seed.STANDARD_COA}
-    for ledger in C.ALL:
+    seeded = (*C.ALL, *C.GST_INPUT_BY_HEAD)
+    for ledger in seeded:
         assert keyed.get(ledger.name) == ledger.key, ledger.key
         assert any(code == ledger.code and name == ledger.name and atype == ledger.account_type
                    for code, name, atype, _s in seed.STANDARD_COA), ledger.key
     # nothing else on the chart picked up a control key by accident
-    assert sorted(k for k in keyed.values() if k and not k.startswith("payroll_")) == sorted(ledger.key for ledger in C.ALL)
+    assert sorted(k for k in keyed.values() if k and not k.startswith("payroll_")) == sorted(ledger.key for ledger in seeded)
 
 
 def test_each_vocabulary_pattern_is_one_the_kernel_itself_searches_that_key_with():
@@ -107,5 +110,10 @@ def test_each_vocabulary_pattern_is_one_the_kernel_itself_searches_that_key_with
                 key = next((k.value.value for k in n.keywords if k.arg == "system_key" and isinstance(k.value, ast.Constant)), None)
                 if pattern and key:
                     asked.setdefault(key, set()).add(pattern)
+    # The input-tax ledger is found by a finder of its own, because there may be one for each head (POST-B-176): the same key and name.
+    finder = inspect.getsource(K.gst_input_ledgers)
+    assert "tax_control_accounts.INPUT_KEYS" in finder and "tax_control_accounts.INPUT_NAME" in finder
+    assert {C.GST_INPUT.key, *(ledger.key for ledger in C.GST_INPUT_BY_HEAD)} == tax_control_accounts.INPUT_KEYS
+    asked.setdefault(C.GST_INPUT.key, set()).add(tax_control_accounts.INPUT_NAME)
     for ledger in C.ALL:
         assert ledger.pattern in asked.get(ledger.key, set()), (ledger.key, sorted(asked.get(ledger.key, set())))

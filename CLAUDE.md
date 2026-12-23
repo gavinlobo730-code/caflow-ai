@@ -790,7 +790,7 @@ _Longer design records for this area were moved to `docs/design-record/ai.md`; s
   called `assert_open` and always had. A CA could create a June asset after
   June's GSTR-3B was filed and then be refused when they tried to fix it, and
   create-but-not-correct cannot be right whichever way the rule should fall.
-  It falls on `assert_open` because the acquisition journal debits `%GST Input%`
+  It falls on `assert_open` because the acquisition journal debits input GST
   from `itc_claimable_paise`, which feeds Table 4(A) — a capitalised purchase
   IS a document that feeds a return. Unconditional rather than gated on whether
   ITC was recorded: a rule that depends on the order two fields are filled in

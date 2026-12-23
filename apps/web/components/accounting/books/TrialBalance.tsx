@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { formatPaise } from "@/lib/services/formatting";
+import { formatDate } from "@/lib/dates/format";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { api } from "@/lib/api";
 import { cachedReport, reportKey } from "@/lib/accounting/reportCache";
@@ -13,6 +14,7 @@ import { readStatementShape, writeStatementShape, type StatementShape } from "@/
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { type TrialRow, type TBApiData } from "@/lib/accounting/statementShapes";
 import { NO_FILTER, accountCounts, filterNotice, filterRows, isFiltering, typeChoices, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
+import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import { fmt } from "@/components/accounting/books/shared";
 
 /** The client's Trial Balance. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -22,7 +24,8 @@ import { fmt } from "@/components/accounting/books/shared";
 export function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillDown, ledgerSpan }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; onDrillDown: (accountId: string) => void; ledgerSpan: LedgerSpan }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const basis = (searchParams.get("basis") as "accrual" | "cash") ?? "accrual";
+  const reportBasis = useReportBasis(clientId);
+  const { basis, ready: basisReady } = reportBasis;
 
   const [rows, setRows] = useState<TrialRow[]>([]);
   // Authoritative totals come from the backend — never recomputed here.
@@ -72,14 +75,8 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
   // with a derived "Surplus brought forward" row carrying the prior result.
   const periodStart = period.start;
 
-  const updateBasis = (b: "accrual" | "cash") => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("basis", b);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
   const load = useCallback(async (force?: boolean) => {
-    if (!clientId || clientId === "_placeholder") return;
+    if (!clientId || clientId === "_placeholder" || !basisReady) return;
     setLoading(true);
     // Both bases are computed server-side from the same posted ledger, scoped to
     // this client (IT Act §145). The frontend only passes parameters (CLAUDE.md).
@@ -126,7 +123,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
     } finally {
       setLoading(false); setLoaded(true);
     }
-  }, [clientId, asOf, periodStart, basis]);
+  }, [clientId, asOf, periodStart, basis, basisReady]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -163,7 +160,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
     <div className="space-y-4 mx-auto max-w-ps-data">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-xs font-semibold text-ps-body">
-          Trial Balance — {periodic ? `${periodStart} to ${asOf}` : `as at ${asOf}`}
+          Trial Balance — {periodic ? `${formatDate(periodStart)} to ${formatDate(asOf)}` : `as at ${formatDate(asOf)}`}
         </p>
         <div className="flex items-center gap-2 flex-wrap">
           <PeriodPicker
@@ -173,25 +170,17 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
             onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="As at"
           />
-          {/* Accrual | Cash toggle — IT Act Section 145 */}
-          <div className="flex rounded border border-ps-border overflow-hidden text-xs">
-            <button onClick={() => updateBasis("accrual")} className={`px-3 py-1 font-medium transition-colors ${basis === "accrual" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Accrual</button>
-            <button onClick={() => updateBasis("cash")} className={`px-3 py-1 font-medium border-l border-ps-border transition-colors ${basis === "cash" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Cash</button>
-          </div>
+          <ReportBasisSwitch value={reportBasis} />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server builds this PDF from the same trial_balance call the
               screen made, with the same window and basis (accounting-16). The
               spreadsheet is the XLSX button on the Reports tab. */}
           <ReportExportButtons report="trial-balance" clientId={clientId}
             params={{ as_of_date: asOf, start_date: periodStart, basis }}
-            disabled={loading || !loaded || loadFailed} />
+            disabled={loading || !loaded || loadFailed || !basisReady} />
         </div>
       </div>
-      {basis === "cash" && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
-          Cash basis — management reporting only (IT Act §145). GST returns remain invoice-based per CGST Act.
-        </div>
-      )}
+      <ReportBasisNote value={reportBasis} />
       {/* ACC-08. The backend's sentence, shown because the alternative is a
           report that looks like the year and is not one. */}
       {periodGap && (
@@ -199,7 +188,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
           {periodGap}
         </div>
       )}
-      {loading ? <TableSkeleton cols={5} rows={6} /> : loaded && rows.length > 0 ? (
+      {loading || !basisReady ? <TableSkeleton cols={5} rows={6} /> : loaded && rows.length > 0 ? (
         <>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="tb-search" className="sr-only">Search accounts by code or name</label>

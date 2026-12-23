@@ -602,6 +602,9 @@ def test_without_the_row_lock_the_same_race_stores_both_payments_against_one_bil
                  "IF position('FOR NO KEY UPDATE;' IN d) = 0 THEN RAISE EXCEPTION 'the lock clause was not found'; END IF; "
                  "EXECUTE replace(d, 'FOR NO KEY UPDATE;', ';'); END $do$;")
     assert r.returncode == 0, r.stderr
+    # Two payments of one client in one year also queue for their voucher number (migration 863), which hides the race: that wait is
+    # taken away here, so what is left is the row lock's work alone.
+    _run(db, "DROP TRIGGER IF EXISTS trg_journal_voucher_number ON journal_entries;")
     first = _rupee("VPMT-784-R7", 70000, [_alloc(B_INR, 70000)])
     second = _rupee("VPMT-784-R8", 70000, [_alloc(B_INR, 70000)], day="2026-05-05")
     r, _waited = _race(db, first, second)

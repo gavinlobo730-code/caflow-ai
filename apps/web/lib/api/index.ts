@@ -2378,12 +2378,17 @@ export type ExpiringEwayBill = {
 
 /** GST-20 — an in-scope invoice with no live IRN. `domain/gst/irn_worklist.py`
  *  decides every field and sentence; this carries shapes only. */
+/** `GET /api/accounting/report-basis` (POST-B-187): `is_chosen` is false while the client has none of its own and opens on accrual. */
+export type ReportBasisDefault = { client_id: string; default_basis: "accrual" | "cash"; is_chosen: boolean; cash_notes: string[] };
+
 /** One entry of the Day Book (POST-A-091): a POSTED entry with its debit and credit totals already summed by the
  *  database. `source_type` and `source_id` are always present and null where the entry carries none. */
 export type DayBookEntry = {
   entry_id: string;
   entry_date: string;
   reference_no: string | null;
+  /** The running number it took when posted, or null for an entry that takes none (POST-B-178). */
+  voucher_no?: string | null;
   narration: string | null;
   entry_type: string | null;
   source_type: string | null;
@@ -2740,6 +2745,7 @@ export type JournalEntryDetail = {
   client_id: string;
   entry_date: string;
   reference_no: string | null;
+  voucher_no?: string | null;
   narration: string;
   entry_type: string;
   is_posted: boolean;
@@ -6280,6 +6286,10 @@ export const api = {
       request<ApiResp<PartyBreakdownPayload>>(
         `/api/accounting/ledger/parties?${new URLSearchParams(
           Object.entries(params).filter(([, v]) => v) as [string, string][])}`),
+    // The basis this client's statements open on, and what the server says of this client on cash (POST-B-187).
+    reportBasis: (clientId: string) => request<ApiResp<ReportBasisDefault>>(`/api/accounting/report-basis?client_id=${encodeURIComponent(clientId)}`),
+    setReportBasis: (clientId: string, basis: "accrual" | "cash") =>
+      request<ApiResp<ReportBasisDefault>>("/api/accounting/report-basis", { method: "PUT", body: JSON.stringify({ client_id: clientId, basis }) }),
     trialBalance: (params?: Record<string, string>) => request(`/api/accounting/trial-balance${params ? "?" + new URLSearchParams(params) : ""}`),
     // Bring an imported trial balance into a client's ledger as one balanced
     // opening journal. `preview: true` validates and returns totals without

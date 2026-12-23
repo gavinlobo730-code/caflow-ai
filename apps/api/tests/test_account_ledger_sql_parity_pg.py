@@ -43,6 +43,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._voucher_numbers import numbered
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -141,10 +143,10 @@ def _with_metadata(entries: list) -> list:
     would pass. Verified — deleting the tiebreak left this file green until a
     scenario pinned created_at against insertion order."""
     import dataclasses
-    return [dataclasses.replace(e, id=_entry_uuid(e),
-                                reference_no=f"REF-{i}", narration=f"narr {i}",
-                                created_at=e.created_at or _created_at(i))
-            for i, e in enumerate(entries)]
+    return numbered([dataclasses.replace(e, id=_entry_uuid(e),
+                                         reference_no=f"REF-{i}", narration=f"narr {i}",
+                                         created_at=e.created_at or _created_at(i))
+                     for i, e in enumerate(entries)])
 
 
 # ── Scenarios ────────────────────────────────────────────────────────────────

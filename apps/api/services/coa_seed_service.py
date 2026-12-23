@@ -54,7 +54,12 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("1101", "Bank Account",                 "Asset", "Bank"),          # %Bank%
     ("1201", "Trade Receivables",            "Asset", "Receivable"),    # %Trade Receivable%
     ("1202", "Inventory",                    "Asset", "Inventory"),     # %Inventor% (domain/inventory_service.py)
+    # Input tax by head (POST-B-176): each purchase, note and bank charge debits its own head's ledger, found by key. 1301 stays for
+    # credit whose head nobody records (stock written off), and is the only one a firm seeded before has.
     ("1301", "GST Input Tax Credit",         "Asset", "Tax"),           # %GST Input%
+    ("1303", "Input CGST",                   "Asset", "Tax"),           # gst_input_cgst
+    ("1304", "Input SGST",                   "Asset", "Tax"),           # gst_input_sgst
+    ("1305", "Input IGST",                   "Asset", "Tax"),           # gst_input_igst
     # GST (Compensation to States) Act 2017 s.11(2), proviso: credit of this
     # cess "shall be utilised only towards payment of cess". Its own asset,
     # never folded into GST Input — a set-off the electronic credit ledger

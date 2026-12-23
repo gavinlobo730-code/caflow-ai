@@ -369,7 +369,8 @@ def _stored(dsn: str, receipt_no: str) -> dict:
     return _json(dsn, f"""
         SELECT json_build_object(
           'receipt', to_jsonb(r) - 'id' - 'receipt_no' - 'journal_entry_id' - 'updated_at',
-          'entry', to_jsonb(j) - 'id' - 'reference_no' - 'source_id' - 'created_at' - 'updated_at' - 'entry_number',
+          'entry', to_jsonb(j) - 'id' - 'reference_no' - 'source_id' - 'created_at' - 'updated_at' - 'entry_number'
+                     - 'voucher_no' - 'voucher_seq',
           'lines', (SELECT jsonb_agg(to_jsonb(l) - 'id' - 'journal_entry_id' - 'created_at' - 'line_order' ORDER BY l.debit_paise DESC) FROM journal_lines l WHERE l.journal_entry_id = j.id),
           'line_order', (SELECT jsonb_agg(l.line_order ORDER BY l.debit_paise DESC) FROM journal_lines l WHERE l.journal_entry_id = j.id),
           'allocations', (SELECT jsonb_agg(to_jsonb(a) - 'id' - 'receipt_id' - 'created_at') FROM receipt_allocations a WHERE a.receipt_id = r.id)

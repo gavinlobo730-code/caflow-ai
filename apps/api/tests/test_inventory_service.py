@@ -1006,9 +1006,12 @@ def test_apply_stock_adjustment_writeoff_reverses_itc_using_item_gst_rate(monkey
     )
 
     import services.phase2_journal_service as pjs
-    accounts = {"%Inventor%": "acct-inventory", "%Write%off%": "acct-writeoff", "%GST Input%": "acct-gst-input"}
+    accounts = {"%Inventor%": "acct-inventory", "%Write%off%": "acct-writeoff"}
     monkeypatch.setattr(pjs.phase2_journal_service, "_find_account",
                         lambda db, firm_id, client_id, pattern, system_key=None: accounts[pattern])
+    # The goods lost record no head, so the ledger asked for is the one that takes all three (POST-B-176).
+    monkeypatch.setattr(pjs.phase2_journal_service, "gst_input_ledger",
+                        lambda db, firm_id, client_id, head, ledgers=None: {None: "acct-gst-input"}[head])
     captured = {}
     def _fake_create_journal(**kwargs):
         captured.update(kwargs)

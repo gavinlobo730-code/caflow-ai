@@ -7,7 +7,6 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { Download, Share2 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
@@ -23,11 +22,10 @@ import { formatDate } from "@/lib/dates/format";
 import { fyDateRange } from "@/lib/accounting/statementShapes";
 import { exportErrorMessage, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 
-export default function ExportAndShare({ clientId, financialYear, onFinancialYearChange }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void }) {
+export default function ExportAndShare({ basis: chosen, clientId, financialYear, onFinancialYearChange }: { /** Null until it is known. */ basis: "accrual" | "cash" | null; clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void }) {
   const { can: canDo, resolved: permissionsRead } = usePermissions();
-  // Exports follow the basis chosen above this card, kept in the address as the statements keep it.
-  const searchParams = useSearchParams();
-  const basis = (searchParams.get("basis") as "accrual" | "cash") ?? "accrual";
+  // Exports follow the basis chosen above this card.
+  const basis = chosen ?? "accrual";
   const basisLabel = basis === "cash" ? "Cash" : "Accrual";
 
   const [sharedReports, setSharedReports] = useState<{
@@ -162,7 +160,7 @@ export default function ExportAndShare({ clientId, financialYear, onFinancialYea
                     has a server PDF on its tab. */}
                 <button
                   onClick={() => exportXLSX(r.id)}
-                  disabled={exporting === r.id}
+                  disabled={exporting === r.id || chosen === null}
                   className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-label disabled:opacity-50"
                 >
                   <Download size={12} />
@@ -170,7 +168,7 @@ export default function ExportAndShare({ clientId, financialYear, onFinancialYea
                 </button>
                 <Button variant="plain" size="none"
                   onClick={() => shareToPortal(r.id)}
-                  disabled={sharing === r.id}
+                  disabled={sharing === r.id || chosen === null}
                   className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 ${
                     shareSuccess === r.id
                       ? "bg-state-ready-surface text-state-ready border border-state-ready-border"

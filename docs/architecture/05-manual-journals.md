@@ -29,7 +29,7 @@ Validation (at the model boundary, so both paths are covered):
 `manual_journal_service.create`:
 1. re-checks entry_type/status, ≥2 lines, non-empty, and base balance;
 2. if `status="posted"`, runs the **FY-lock** check (`validate_posting_date`) — a draft is validated later at approval;
-3. generates a unique `reference_no` (`MJ-<8hex>`) when none is given, so the kernel's `(ref, date, client)` dedup never collapses two blank-reference journals;
+3. generates a unique `reference_no` (`MJ-<8hex>`) when none is given, so the kernel's `(ref, date, client)` dedup never collapses two blank-reference journals. It is a key, not a number: once posted, the entry is cited by its voucher number (`02-posting-kernel.md`, step 6);
 4. posts via `_create_journal` with `source_type="manual"`, `created_by=<internal users.id>`, and `attachments`.
 
 ## Capabilities

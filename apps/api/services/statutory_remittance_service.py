@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from typing import Optional
 
 from core.ist_clock import ist_now, ist_today
+from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.payroll import remittance_match
 from domain.payroll.statutory import esi_contribution_period
@@ -527,7 +528,7 @@ def entries_clearing_account(db, *, firm_id: str, client_id: str, account_id: st
     # lacks the entry that paid the challan reads as "nothing paid it". `fetch_all` pages by `id`.
     entries = fetch_all(
         lambda: (db.table("journal_entries")
-                 .select("id, entry_date, reference_no, narration, " + ", ".join(remittance_match.ENTRY_STATE_COLUMNS))
+                 .select("id, entry_date, reference_no, voucher_no, narration, " + ", ".join(remittance_match.ENTRY_STATE_COLUMNS))
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .gte("entry_date", lo).lte("entry_date", hi)
                  .is_("deleted_at", "null")),
@@ -568,7 +569,7 @@ def entries_clearing_account(db, *, firm_id: str, client_id: str, account_id: st
     # account is not a candidate for paying it.
     shortlist = [
         {"journal_entry_id": e["id"], "entry_date": e.get("entry_date"),
-         "reference_no": e.get("reference_no"), "narration": e.get("narration"),
+         "reference_no": cited_as(e.get("voucher_no"), e.get("reference_no")) or None, "narration": e.get("narration"),
          "liability_debit_paise": debited.get(e["id"], 0),
          "entry_total_paise": total.get(e["id"], 0)}
         for e in entries

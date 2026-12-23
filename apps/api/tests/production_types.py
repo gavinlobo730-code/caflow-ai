@@ -103,6 +103,10 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("epfo_ecr_filings", "declared_kind"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
     ("payroll_employees", "payslip_email_enabled"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
     ("payroll_employees", "payslip_email_chosen_at"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
+    ("journal_entries", "voucher_no"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
+    ("journal_entries", "voucher_series"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
+    ("journal_entries", "voucher_seq"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
+    ("clients", "report_basis"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
 }
 
 

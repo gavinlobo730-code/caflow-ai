@@ -10,7 +10,7 @@ import os
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Optional
+from typing import Mapping, Optional
 
 from fastapi import HTTPException
 
@@ -22,7 +22,8 @@ from services.ledger_door import ledger_rpc
 from core.observability import capture_posting_failure
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
 from domain.accounting import journal_figures, journal_source as JS
-from domain.gst import note_blocked_credit
+from domain.accounting.voucher_numbers import cited_as
+from domain.gst import note_blocked_credit, tax_control_accounts
 from domain.sales import issue_readiness
 from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
 from core.db_provider import privileged_for
@@ -560,9 +561,6 @@ class Phase2JournalService:
                 purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
             except ValueError:
                 purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
-            gst_input_id = self._find_account(
-                db, firm_id, client_id, "%GST Input%", system_key="gst_input"
-            )
 
             # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked was never credit, so the bill put it on
             # the cost; the note takes it back off the cost, and the credit ledgers move by the creditable tax only, as the bill's did.
@@ -578,15 +576,9 @@ class Phase2JournalService:
                 "credit_paise": int(dn["taxable_amount_paise"]) + sum(blocked.values()),
                 "narration": "Purchase returns — debit note",
             }]
-            gst_reversed = (int(dn.get("cgst_paise", 0)) + int(dn.get("sgst_paise", 0)) + int(dn.get("igst_paise", 0))
-                            - blocked["cgst"] - blocked["sgst"] - blocked["igst"])
-            if gst_reversed > 0:
-                lines.append({
-                    "account_id": gst_input_id,
-                    "debit_paise": 0,
-                    "credit_paise": gst_reversed,
-                    "narration": "GST input tax credit reversed",
-                })
+            lines += self.input_tax_lines(
+                db, firm_id, client_id, {h: int(dn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
+                side="credit_paise", narration="GST input tax credit reversed")
             # The cess credit the bill took goes back to its OWN asset (Compensation
             # Act s.11(2) proviso), the ledger the bill debited; a blocked line's cess was cost.
             cess_reversed = int(dn.get("cess_paise") or 0) - blocked["cess"]
@@ -752,9 +744,6 @@ class Phase2JournalService:
                 purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
             except ValueError:
                 purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
-            gst_input_id = self._find_account(
-                db, firm_id, client_id, "%GST Input%", system_key="gst_input"
-            )
 
             # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked is cost, as on the bill, and only the
             # creditable tax reaches the credit ledgers.
@@ -765,15 +754,9 @@ class Phase2JournalService:
                 "credit_paise": 0,
                 "narration": "Additional purchases — credit note",
             }]
-            gst_claimed = (int(cn.get("cgst_paise", 0)) + int(cn.get("sgst_paise", 0)) + int(cn.get("igst_paise", 0))
-                           - blocked["cgst"] - blocked["sgst"] - blocked["igst"])
-            if gst_claimed > 0:
-                lines.append({
-                    "account_id": gst_input_id,
-                    "debit_paise": gst_claimed,
-                    "credit_paise": 0,
-                    "narration": "GST input tax credit — additional",
-                })
+            lines += self.input_tax_lines(
+                db, firm_id, client_id, {h: int(cn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
+                side="debit_paise", narration="GST input tax credit — additional")
             # Additional cess credit, to its OWN asset (Compensation Act s.11(2)
             # proviso), as the bill's own cess credit was; a blocked line's cess is cost.
             cess_claimed = int(cn.get("cess_paise") or 0) - blocked["cess"]
@@ -844,9 +827,6 @@ class Phase2JournalService:
                 except ValueError:
                     purchases_id = self._find_account(db, firm_id, client_id, "%Expense%")
 
-            gst_input_id = self._find_account(
-                db, firm_id, client_id, "%GST Input%", system_key="gst_input"
-            )
             payables_id = self._find_account(
                 db, firm_id, client_id, "%Trade Payable%", system_key="ap"
             )
@@ -936,33 +916,18 @@ class Phase2JournalService:
 
             # Only the CREDITABLE tax reaches GST Input. The §17(5) portion is
             # already on the expense accounts above — see the comment there.
-            creditable_cgst = (int(bill.get("cgst_paise") or 0)
-                               - int(bill.get("ineligible_itc_cgst_paise") or 0))
-            creditable_sgst = (int(bill.get("sgst_paise") or 0)
-                               - int(bill.get("ineligible_itc_sgst_paise") or 0))
-            creditable_igst = (int(bill.get("igst_paise") or 0)
-                               - int(bill.get("ineligible_itc_igst_paise") or 0))
-            if creditable_cgst > 0:
-                lines.append({
-                    "account_id": gst_input_id,
-                    "debit_paise": creditable_cgst,
-                    "credit_paise": 0,
-                    "narration": "CGST input tax credit",
-                })
-            if creditable_sgst > 0:
-                lines.append({
-                    "account_id": gst_input_id,
-                    "debit_paise": creditable_sgst,
-                    "credit_paise": 0,
-                    "narration": "SGST input tax credit",
-                })
-            if creditable_igst > 0:
-                lines.append({
-                    "account_id": gst_input_id,
-                    "debit_paise": creditable_igst,
-                    "credit_paise": 0,
-                    "narration": "IGST input tax credit",
-                })
+            # Each head to its own ledger where the chart keeps them apart (POST-B-176), one leg per head either way.
+            creditable = {head: int(bill.get(f"{head.lower()}_paise") or 0) - int(bill.get(f"ineligible_itc_{head.lower()}_paise") or 0)
+                          for head in tax_control_accounts.INPUT_HEAD_KEYS}
+            input_ledgers = self.gst_input_ledgers(db, firm_id, client_id) if any(v > 0 for v in creditable.values()) else None
+            for head, amount in creditable.items():
+                if amount > 0:
+                    lines.append({
+                        "account_id": self.gst_input_ledger(db, firm_id, client_id, head, input_ledgers),
+                        "debit_paise": amount,
+                        "credit_paise": 0,
+                        "narration": f"{head} input tax credit",
+                    })
 
             # Compensation cess credit is its OWN asset, never GST Input.
             # s.11(2) of the Compensation Act, proviso: it "shall be utilised
@@ -1725,12 +1690,9 @@ class Phase2JournalService:
             ]
             claimable = tax if asset.get("itc_eligible") is True else 0
             if claimable:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%GST Input%", system_key="gst_input"),
-                    "debit_paise": claimable, "credit_paise": 0,
-                    "narration": "Input tax credit on asset acquisition",
-                })
+                lines += self.input_tax_lines(
+                    db, firm_id, client_id, {h: int(asset.get(f"{h.lower()}_paise") or 0) for h in tax_control_accounts.INPUT_HEAD_KEYS},
+                    side="debit_paise", narration="Input tax credit on asset acquisition")
 
             # ── the CREDIT side, which is what FA-07 is about ───────────────
             if mode == "from_bill":
@@ -2000,12 +1962,9 @@ class Phase2JournalService:
                       "credit_paise": 0,
                       "narration": f"CWIP: {addition.get('description') or ''}".strip()}]
             if claimable:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%GST Input%", system_key="gst_input"),
-                    "debit_paise": claimable, "credit_paise": 0,
-                    "narration": "Input tax credit on construction cost",
-                })
+                lines += self.input_tax_lines(
+                    db, firm_id, client_id, {h: int(addition.get(f"{h.lower()}_paise") or 0) for h in tax_control_accounts.INPUT_HEAD_KEYS},
+                    side="debit_paise", narration="Input tax credit on construction cost")
 
             if mode == "from_bill":
                 expense_id = self._find_account(db, firm_id, client_id, "%Purchase%")
@@ -2370,6 +2329,44 @@ class Phase2JournalService:
             f"Required account not found: {name_pattern}. "
             "Please set up Chart of Accounts before posting."
         )
+
+    def gst_input_ledgers(self, db, firm_id: str, client_id: str) -> tax_control_accounts.InputLedgers:
+        """The input-credit ledgers of this client's chart (POST-B-176): the keyed ones, or by name on a chart with none keyed. The
+        same accounts, chosen the same way, as `tax_control_accounts.output_and_input_ids` counts for the GST tie-out. Read once for
+        an entry and asked per head."""
+        def read():
+            return (db.table("chart_of_accounts").select("id, client_id, account_name, system_account_key")
+                    .eq("firm_id", firm_id).or_(f"client_id.eq.{client_id},client_id.is.null").eq("is_active", True))
+        rows = (read().in_("system_account_key", sorted(tax_control_accounts.INPUT_KEYS)).execute().data
+                or read().ilike("account_name", tax_control_accounts.INPUT_NAME).execute().data or [])
+        return tax_control_accounts.InputLedgers(rows, client_id)
+
+    def gst_input_ledger(self, db, firm_id: str, client_id: str, head: Optional[str],
+                         ledgers: Optional[tax_control_accounts.InputLedgers] = None) -> str:
+        """The ledger one head's input credit goes to, or the one that takes all three; `head` None is a posting that records no
+        head. Raises ValueError where the chart has none, in the words every missing ledger is refused in."""
+        chosen = (ledgers if ledgers is not None else self.gst_input_ledgers(db, firm_id, client_id)).account_for(head)
+        if chosen:
+            return chosen
+        raise ValueError(
+            (f"Required account not found: an input GST ledger for {head}, or one that takes every head. " if head else
+             "Required account not found: a GST Input Tax Credit ledger that takes every head, which this entry needs because it "
+             "records no head. ") + "Please set up Chart of Accounts before posting.")
+
+    def input_tax_lines(self, db, firm_id: str, client_id: str, by_head: Mapping[str, int], *, side: str, narration: str) -> list[dict]:
+        """The input-credit legs of one entry, debited or credited: one per ledger, so a chart with one ledger keeps the single leg it
+        always had and one with a ledger per head gets a leg for each, with the head named."""
+        amounts = {head: int(paise) for head, paise in by_head.items() if int(paise) > 0}
+        if not amounts:
+            return []
+        ledgers = self.gst_input_ledgers(db, firm_id, client_id)
+        legs: dict[str, list[str]] = {}
+        for head in amounts:
+            legs.setdefault(self.gst_input_ledger(db, firm_id, client_id, head, ledgers), []).append(head)
+        other = "credit_paise" if side == "debit_paise" else "debit_paise"
+        return [{"account_id": account_id, side: sum(amounts[h] for h in heads), other: 0,
+                 "narration": narration if len(legs) == 1 else f"{narration} ({', '.join(heads)})"}
+                for account_id, heads in legs.items()]
 
     def _party_name(
         self, db, firm_id: str, client_id: str, table: str,
@@ -2953,7 +2950,7 @@ class Phase2JournalService:
         if not lines:
             raise HTTPException(status_code=422, detail="Cannot reverse a journal entry with no lines")
 
-        narration = narration or f"Reversal of journal {entry_id}"
+        narration = narration or f"Reversal of journal {cited_as(orig.get('voucher_no'), orig.get('reference_no')) or entry_id}"
         rev_lines = [{
             "account_id":   l["account_id"],
             "debit_paise":  int(l.get("credit_paise") or 0),

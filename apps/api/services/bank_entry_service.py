@@ -34,6 +34,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from domain.accounting.voucher_numbers import cited_as
 from domain.banking import entry as E
 from domain.banking import match_rule, parse_narration, parsed_view
 from domain.banking import posting_map as pmap
@@ -472,9 +473,9 @@ class BankEntryService:
                     .eq("firm_id", firm_id).in_("id", ids).execute().data) or []
             return {str(r["id"]): str(r["payment_no"]) for r in rows if r.get("payment_no")}
         if entity_type == "journal_entry":
-            rows = (db.table("journal_entries").select("id, reference_no")
+            rows = (db.table("journal_entries").select("id, reference_no, voucher_no")
                     .eq("firm_id", firm_id).in_("id", ids).execute().data) or []
-            return {str(r["id"]): str(r["reference_no"]) for r in rows if r.get("reference_no")}
+            return {str(r["id"]): cited for r in rows if (cited := cited_as(r.get("voucher_no"), r.get("reference_no")))}
         return {}
 
     # ── redraft ──────────────────────────────────────────────────────────────

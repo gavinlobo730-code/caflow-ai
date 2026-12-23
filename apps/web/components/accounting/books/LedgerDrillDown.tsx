@@ -18,6 +18,8 @@ import { DrCr } from "@/components/ui/drcr";
 import { objectWithLists } from "@/lib/api/shape";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import { EntryNumber } from "@/components/accounting/books/EntryNumber";
+import { citedAs } from "@/lib/accounting/entryNumber";
 import { type Account, type LedgerLine, type LedgerView, fmt } from "@/components/accounting/books/shared";
 import { EditAccountModal } from "@/components/accounting/books/AccountModals";
 
@@ -136,8 +138,8 @@ export function LedgerDrillDown({
       render: (l) => <span className="text-ps-label whitespace-nowrap">{formatDate(l.entry_date)}</span> },
     { key: "narration", header: "Particulars", accessor: (l) => l.narration ?? "", searchable: true,
       render: (l) => <span className="text-ps-body">{l.narration ?? "—"}</span> },
-    { key: "reference_no", header: "Ref", accessor: (l) => l.reference_no ?? "", searchable: true,
-      render: (l) => <span className="font-mono text-ps-hint">{l.reference_no ?? "—"}</span> },
+    { key: "reference_no", header: "Voucher / ref", accessor: (l) => citedAs(l.voucher_no, l.reference_no), searchable: true,
+      render: (l) => <EntryNumber voucherNo={l.voucher_no} referenceNo={l.reference_no} /> },
     { key: "debit", header: "Debit", accessor: (l) => l.debit_paise, sortable: true, align: "right",
       exportValue: (l) => l.debit_paise / 100,
       render: (l) => <span className="font-mono text-ps-body">{fmt(l.debit_paise)}</span> },

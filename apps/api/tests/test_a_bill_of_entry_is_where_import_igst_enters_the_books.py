@@ -409,6 +409,8 @@ def _lines_for(monkeypatch, row: dict):
     monkeypatch.setattr(period_lock_service, "assert_open", lambda *a, **k: None)
     monkeypatch.setattr(pjs, "_find_account",
                         lambda db, f, c, pattern, system_key=None: f"ACC:{system_key}")
+    # Which ledger the IGST goes to is the purchase side's own question (POST-B-176), asked for that head.
+    monkeypatch.setattr(pjs, "gst_input_ledger", lambda db, f, c, head, ledgers=None: {"IGST": "ACC:gst_input"}[head])
 
     def _fake(db, firm_id, client_id, entry_date, **kw):
         raise _CapturedJournal(kw["lines"], kw)

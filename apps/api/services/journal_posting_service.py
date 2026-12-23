@@ -37,7 +37,7 @@ class JournalPostingService:
     # and every post_draft timeline entry was written with no client. The tests
     # could not see it because FakeDB skips its column projection whenever the
     # select carries an embed — and this one carries journal_lines(...).
-    _SELECT = ("id, client_id, entry_date, reference_no, narration, entry_type, "
+    _SELECT = ("id, client_id, entry_date, reference_no, voucher_no, narration, entry_type, "
                "is_posted, status, deleted_at, "
                "source_type, source_id, created_by, created_at, posted_at, posted_by, "
                "journal_lines(account_id, debit_paise, credit_paise)")
@@ -72,7 +72,7 @@ class JournalPostingService:
         total_credit = sum(int(l.get("credit_paise") or 0) for l in lines)
         return {
             "id": r["id"], "entry_date": r.get("entry_date"),
-            "reference_no": r.get("reference_no"), "narration": r.get("narration"),
+            "reference_no": r.get("reference_no"), "voucher_no": r.get("voucher_no"), "narration": r.get("narration"),
             "entry_type": r.get("entry_type"),
             "source_type": r.get("source_type"), "source_id": r.get("source_id"),
             "created_by": r.get("created_by"), "created_at": r.get("created_at"),

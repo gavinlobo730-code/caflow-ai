@@ -42,6 +42,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 from core.db_paging import fetch_all
+from domain.gst import tax_control_accounts
 from domain.money_sentence import rupee_text
 from core.db_provider import privileged_for
 
@@ -105,21 +106,16 @@ def _gst_input_credit_on(db, firm_id: str, client_id: str, journal_entry_id: str
     reversal shows here as a positive number. A journal that debits GST Input
     (taking credit) nets negative and can never support a reversal row.
 
-    Resolved the same way _gl_gst_movements resolves it — by system key, then
-    by name and account_type — because a chart built by coa_seed_service leaves
-    system_account_key NULL and the live firm that broke the GSTR-3B
-    reconciliation was exactly that shape.
+    WHICH ledgers those are is `tax_control_accounts`' one rule, the GSTR-3B
+    tie-out's: every input ledger the chart keeps, one for all heads or one for
+    each (POST-B-176), by key and by name only where none is keyed.
     """
     coa = (db.table("chart_of_accounts")
            .select("id, client_id, system_account_key, account_name, account_type")
            .eq("firm_id", firm_id)
            .or_(f"client_id.eq.{client_id},client_id.is.null")
            .execute().data) or []
-    in_ids = {c["id"] for c in coa if c.get("system_account_key") == "gst_input"}
-    if not in_ids:
-        in_ids = {c["id"] for c in coa
-                  if c.get("account_type") == "Asset"
-                  and "gst input" in (c.get("account_name") or "").lower()}
+    in_ids = tax_control_accounts.output_and_input_ids(coa)[1]
     if not in_ids:
         raise ITCRegisterError(
             "No GST Input account found for this client, so a reversal cannot "

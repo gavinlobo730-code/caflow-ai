@@ -18,6 +18,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from domain.gst.tax_control_accounts import InputLedgers
 from models.accounting import FixedAssetIn
 
 
@@ -105,6 +106,7 @@ def _lines_for(asset: dict) -> list[dict]:
     try:
         import unittest.mock as m
         with m.patch("core.supabase_client.get_supabase", return_value=_DB()), \
+             m.patch.object(K, "gst_input_ledgers", lambda *a: InputLedgers([{"id": _Acct()(None, None, None, "%GST Input%"), "client_id": None}], None)), \
              m.patch("domain.accounting.payment_account.resolve_payment_account") as rp:
             from domain.accounting.payment_account import PaymentAccount
             src = "cash" if str(asset.get("payment_mode", "")).lower() == "cash" else "generic_bank"

@@ -38,6 +38,7 @@ export type FieldChange = { key: string; label: string; before: string; after: s
 const FIELD_LABELS: Record<string, string> = {
   entry_date: "Date",
   reference_no: "Reference No.",
+  voucher_no: "Voucher No.",
   narration: "Narration",
   entry_type: "Entry Type",
   status: "Status",
@@ -73,6 +74,8 @@ const FIELD_DROP = new Set([
   "txn_credit", "rate_source", "rate_type", "rate_date",
   "rate_selected_by", "rate_overridden", "rate_selected_at",
   "line_count",
+  // Stored apart so the next number can be found; `voucher_no` says both.
+  "voucher_series", "voucher_seq",
 ]);
 
 function humanizeKey(key: string): string {

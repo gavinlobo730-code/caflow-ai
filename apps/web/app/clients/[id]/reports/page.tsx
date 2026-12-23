@@ -9,6 +9,7 @@ import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNav
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useLedgerSpan } from "@/lib/accounting/useLedgerSpan";
 import BooksExportCard from "@/components/reports/BooksExportCard";
+import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import ExportAndShare from "@/components/reports/ExportAndShare";
 import { FXReports } from "@/components/reports/ClientFxReports";
 import { StatementAnalysisPanel } from "@/components/accounting/StatementAnalysisPanel";
@@ -529,50 +530,28 @@ function DrillDown({ clientId, financialYear, accountId, onClose }: {
   );
 }
 
-/** Accrual or cash, kept in the address as the statements keep it, so an export matches them. */
-function useBasis(): ["accrual" | "cash", (b: "accrual" | "cash") => void] {
-  const params = useSearchParams();
-  const router = useRouter();
-  const basis = (params.get("basis") as "accrual" | "cash") ?? "accrual";
-  const set = (b: "accrual" | "cash") => {
-    const next = new URLSearchParams(params.toString());
-    next.set("basis", b);
-    router.replace(`?${next.toString()}`, { scroll: false });
-  };
-  return [basis, set];
-}
-
-function BasisToggle({ basis, onChange }: { basis: "accrual" | "cash"; onChange: (b: "accrual" | "cash") => void }) {
-  return (
-    <div role="group" aria-label="Basis" className="flex rounded border border-ps-border overflow-hidden text-xs">
-      <button type="button" aria-pressed={basis === "accrual"} onClick={() => onChange("accrual")}
-        className={`px-3 py-1 font-medium transition-colors ${basis === "accrual" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Accrual</button>
-      <button type="button" aria-pressed={basis === "cash"} onClick={() => onChange("cash")}
-        className={`px-3 py-1 font-medium border-l border-ps-border transition-colors ${basis === "cash" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Cash</button>
-    </div>
-  );
-}
-
 function ExportBody({ clientId, financialYear, onFinancialYearChange }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void }) {
-  const [basis, setBasis] = useBasis();
+  const reportBasis = useReportBasis(clientId);
   return (
     <>
-      <div className="flex justify-end"><BasisToggle basis={basis} onChange={setBasis} /></div>
-      <ExportAndShare clientId={clientId} financialYear={financialYear} onFinancialYearChange={onFinancialYearChange} />
+      <div className="flex justify-end"><ReportBasisSwitch value={reportBasis} /></div>
+      <ReportBasisNote value={reportBasis} />
+      <ExportAndShare basis={reportBasis.ready ? reportBasis.basis : null} clientId={clientId} financialYear={financialYear} onFinancialYearChange={onFinancialYearChange} />
       <BooksExportCard clientId={clientId} />
     </>
   );
 }
 
 function AnalysisBody({ clientId, financialYear, onFinancialYearChange }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void }) {
-  const [basis, setBasis] = useBasis();
+  const reportBasis = useReportBasis(clientId);
   return (
     <>
       <div className="flex flex-wrap items-center justify-end gap-2">
         <FinancialYearPicker value={financialYear} onChange={onFinancialYearChange} ariaLabel="Analysis financial year" />
-        <BasisToggle basis={basis} onChange={setBasis} />
+        <ReportBasisSwitch value={reportBasis} />
       </div>
-      <StatementAnalysisPanel clientId={clientId} financialYear={financialYear} basis={basis} />
+      <ReportBasisNote value={reportBasis} />
+      {reportBasis.ready && <StatementAnalysisPanel clientId={clientId} financialYear={financialYear} basis={reportBasis.basis} />}
     </>
   );
 }

@@ -36,6 +36,7 @@ from pathlib import Path
 
 import pytest
 from tests._cross_tenant_rows import LEGACY_ROWS_ALLOWED
+from tests._voucher_numbers import numbered
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -106,7 +107,7 @@ def _stamp(entries: list) -> list:
             reference_no=f"REF-{i}" if e.reference_no == AUTO else e.reference_no,
             narration=f"narr {i}" if e.narration == AUTO else e.narration,
             created_at=e.created_at or f"2026-01-01T00:{i // 60:02d}:{i % 60:02d}+00:00"))
-    return out
+    return numbered(out, _UNPOSTED_IDS)
 
 
 def _at(entry, hms: str):
