@@ -1810,12 +1810,14 @@ class Phase2JournalService:
 
     def journal_for_depreciation(
         self, asset: dict, depreciation_paise: int, period: str, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
+        *, created_by: Optional[str] = None, including: Optional[str] = None,
     ) -> Optional[str]:
         """
         Monthly/annual depreciation journal.
         Dr  Depreciation Expense        (depreciation_paise)
           Cr  Accumulated Depreciation  (depreciation_paise)
+
+        `including` says in the narration what the month holds beyond its ordinary share (extra shift days, POST-A-597).
         """
         if _USE_MOCK:
             return None
@@ -1840,7 +1842,7 @@ class Phase2JournalService:
                 db=db, firm_id=firm_id, client_id=client_id,
                 entry_date=entry_date,
                 reference_no=f"FA-DEPN-{(asset.get('asset_code') or asset['id'][:8])}-{period}",
-                narration=f"Depreciation on {asset['asset_name']} for {period}",
+                narration=f"Depreciation on {asset['asset_name']} for {period}" + (f", including {including}" if including else ""),
                 entry_type="Journal",
                 lines=[
                     {"account_id": depn_exp_id,  "debit_paise": depreciation_paise, "credit_paise": 0,
@@ -1859,6 +1861,37 @@ class Phase2JournalService:
             # journal_for_asset_acquisition's comment above.
             _logger.error("journal_for_depreciation error: %s", e, exc_info=True)
             raise
+
+    def journal_for_depreciation_to_a_sale(
+        self, asset: dict, adjustment_paise: int, sold_on: str, days_words: str, firm_id: str, client_id: str,
+        *, created_by: Optional[str] = None,
+    ) -> Optional[str]:
+        """Depreciation up to the day an asset was sold (Schedule II Part C Note 2, POST-A-113), dated that day.
+
+        Dr  Depreciation Expense / Cr  Accumulated Depreciation, or the other way round where the months already posted charged days after the
+        sale and `adjustment_paise` is negative. Posted before the disposal's own entry, which clears what has accumulated.
+        """
+        if _USE_MOCK:
+            return None
+        if not adjustment_paise:
+            raise ValueError("Depreciation to a sale needs an amount to charge or take back.")
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        expense = self._find_account(db, firm_id, client_id, "%Depreciation Expense%")
+        accumulated = self._accumulated_account_id(db, asset, firm_id, client_id)
+        charged, amount = adjustment_paise > 0, abs(adjustment_paise)
+        said = (f"Depreciation on {asset['asset_name']} for {days_words} to its sale on {sold_on}" if charged
+                else f"Depreciation charged on {asset['asset_name']} after its sale on {sold_on}, taken back")
+        return self._create_journal(
+            created_by=created_by, db=db, firm_id=firm_id, client_id=client_id, entry_date=sold_on,
+            reference_no=f"FA-DEPN-{(asset.get('asset_code') or asset['id'][:8])}-SALE", narration=said, entry_type="Journal",
+            lines=[
+                {"account_id": expense, "debit_paise": amount if charged else 0, "credit_paise": 0 if charged else amount, "narration": said},
+                {"account_id": accumulated, "debit_paise": 0 if charged else amount, "credit_paise": amount if charged else 0,
+                 "narration": f"Accumulated depreciation: {asset['asset_name']}"},
+            ],
+            source_type=JS.DEPRECIATION, source_id=asset.get("id"),
+        )
 
     def journal_for_amortisation_reclass(
         self, asset: dict, *, entry_date: str, tranche: int, from_accounts: list[tuple[str, int]],

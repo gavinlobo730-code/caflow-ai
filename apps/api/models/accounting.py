@@ -729,6 +729,10 @@ class FixedAssetUpdateIn(BaseModel):
     #: answering §32(1)(iia) after the asset was entered is the ordinary case.
     additional_depreciation_eligible: Optional[bool] = None
 
+    #: Tier A (POST-A-597): which class of Schedule II Part C that is not marked NESD the asset is, by its key in
+    #: domain/fixed_assets/extra_shift, or null for none. It posts nothing; the months still to be charged read it.
+    extra_shift_class: Optional[str] = None
+
     useful_life_years: Optional[int] = None
     salvage_value_paise: Optional[int] = None
     depreciation_method: Optional[DepreciationMethod] = None
@@ -806,6 +810,9 @@ class DisposalIn(BaseModel):
     is_supply: Optional[bool] = None
     gst_rate_bps: Optional[int] = None
     is_interstate: bool = False
+    #: Whether the day of the sale is charged depreciation (Schedule II Part C Note 2, "up to the date", POST-A-113). The words do not settle it,
+    #: so it is stated: unset is refused where the two readings come to different amounts.
+    disposal_day_counted: Optional[bool] = None
 
     @field_validator("sale_proceeds_paise")
     @classmethod

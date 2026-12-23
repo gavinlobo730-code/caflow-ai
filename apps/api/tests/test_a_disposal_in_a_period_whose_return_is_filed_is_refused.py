@@ -41,7 +41,7 @@ def _file_gstr1(db, client=CLIENT, month="2025-06", filing_type="GSTR-1"):
 def _dispose(db, asset, disposal_date):
     return fa.dispose_asset(
         asset["id"],
-        DisposalIn(disposal_type="Sale", sale_proceeds_paise=5_90_000_00, disposal_date=disposal_date,
+        DisposalIn(disposal_type="Sale", sale_proceeds_paise=5_90_000_00, disposal_date=disposal_date, disposal_day_counted=True,
                    is_supply=True, gst_rate_bps=1800),
         CALLER)
 
@@ -97,7 +97,7 @@ def test_a_disposal_that_states_no_rate_declares_nothing_so_it_is_not_refused(db
     _file_gstr1(db, filing_type="GSTR-3B")
 
     out = fa.dispose_asset(
-        asset["id"], DisposalIn(disposal_type="Scrapped", sale_proceeds_paise=0, disposal_date="2025-06-20"), CALLER)["data"]
+        asset["id"], DisposalIn(disposal_type="Scrapped", sale_proceeds_paise=0, disposal_date="2025-06-20", disposal_day_counted=True), CALLER)["data"]
 
     assert out["journal_entry_id"]
     assert db.rows("fixed_assets")[0]["is_disposed"] is True

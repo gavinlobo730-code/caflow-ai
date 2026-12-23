@@ -24,11 +24,15 @@ import { VerificationTab } from "@/components/fixed-assets/VerificationTab";
 import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRegisterImport";
 import { AmortisationReclassification } from "@/components/fixed-assets/AmortisationReclassification";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
+import { DisposalFigures } from "@/components/fixed-assets/DisposalFigures";
+import { ExtraShiftDays } from "@/components/fixed-assets/ExtraShiftDays";
+import { EXTRA_SHIFT_CATEGORY } from "@/lib/fixedAssets/extraShift";
+import { days, whyNotYet, type DepreciationToTheSale, type DisposalPreview } from "@/lib/fixedAssets/disposal";
 import { IncomeTaxBlockField } from "@/components/fixed-assets/IncomeTaxBlockField";
 import { OpeningCreditFields } from "@/components/fixed-assets/OpeningCreditFields";
 import { RegisterLedgerTieOut } from "@/components/fixed-assets/RegisterLedgerTieOut";
 import { ComponentOfField, withComponentsUnderTheirAsset } from "@/components/fixed-assets/AssetComponents";
-import type { LifeState, RemainingLife, RemainingLifeYear, UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
+import type { LifeState, RemainingLife, UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { PAYMENT_MODES, isCashMode } from "@/lib/payments/modes";
 import { Callout, GapList } from "@/components/ui/callout";
@@ -1428,6 +1432,10 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
   async function toggleLife(assetId: string) {
     if (lifeOpen === assetId) { setLifeOpen(null); return; }
     setLifeOpen(assetId);
+    await readLife(assetId);
+  }
+
+  async function readLife(assetId: string) {
     setLives((m) => ({ ...m, [assetId]: { state: "loading" } }));
     try {
       const j = await request<ApiEnvelope<RemainingLife>>(`/api/fixed-assets/${assetId}/remaining-life`);
@@ -1689,7 +1697,7 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
                       className="mt-1 inline-flex items-center gap-1 text-3xs font-normal text-link hover:underline"
                     >
                       {lifeOpen === r.asset_id ? <ChevronDown className="h-3 w-3" aria-hidden /> : <ChevronRight className="h-3 w-3" aria-hidden />}
-                      Remaining life
+                      {r.asset_category === EXTRA_SHIFT_CATEGORY ? "Remaining life and extra shifts" : "Remaining life"}
                     </Button>
                   </td>
                   <td className="px-3 py-2.5 text-ps-label">
@@ -1757,8 +1765,12 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
                 </tr>
                 {lifeOpen === r.asset_id && (
                   <tr className="bg-ps-bg/40">
-                    <td colSpan={6} className="px-4 py-3" id={`remaining-life-${r.asset_id}`} data-testid={`remaining-life-${r.asset_id}`}>
-                      <RemainingLifePanel state={lives[r.asset_id]} />
+                    <td colSpan={6} className="p-0" id={`remaining-life-${r.asset_id}`} data-testid={`remaining-life-${r.asset_id}`}>
+                      {/* The table is wider than a phone and scrolls in its box; what is opened in it stays as wide as the box shows. */}
+                      <div className="px-4 py-3 max-lg:sticky max-lg:left-0 max-lg:w-[100cqw] max-lg:bg-ps-bg">
+                        <RemainingLifePanel state={lives[r.asset_id]} />
+                        {r.asset_category === EXTRA_SHIFT_CATEGORY && <ExtraShiftDays key={r.depreciation_posted_through ?? ""} assetId={r.asset_id} onChanged={() => { void readLife(r.asset_id); }} />}
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -1781,36 +1793,6 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
 }
 
 // ── Disposal Tab ────────────────────────────────────────────────────────────
-
-/** The s.18(6) working the server sends, rendered and never re-derived. */
-type Section186Heads = {
-  cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number;
-};
-type Section186Reading = {
-  reading: string;
-  elapsed: number;
-  working: string;
-  reduced_credit: Section186Heads;
-  amount_payable: Section186Heads;
-  basis: string;
-  excess_over_tax_charged_paise: number;
-};
-type DisposalPreview = {
-  wdv_at_disposal: number;
-  gain_loss_paise: number;
-  tax_charged_paise: number;
-  depreciation_months_outstanding: string[];
-  section_18_6: {
-    applies: boolean;
-    readings_agree: boolean;
-    credit_taken: Section186Heads;
-    tax_on_transaction_value: Section186Heads;
-    tax_charged_paise: number;
-    readings: Section186Reading[];
-    caveats: string[];
-    gaps: string[];
-  } | null;
-};
 
 const RULE_LABEL: Record<string, string> = {
   rule_40_2: "Rule 40(2) — five points a quarter",
@@ -1839,18 +1821,12 @@ function DisposalTab({ clientId }: { clientId: string }) {
   const [error, setError] = useState("");
   // Text that is not a date reads as blank to the form (frontend_ux-19).
   const dates = useDateProblems();
-  // WHAT THE DISPOSAL DID NOT CHARGE, which the server has always said and no
-  // screen ever showed. The engine posts WHOLE months (Schedule II Note 3
-  // makes the purchase month the single pro-rated exception), so the days
-  // between the last month end and the disposal date carry no depreciation
-  // and the gain is that much larger. `dispose` returns
-  // `part_month_depreciation_not_charged` precisely so the CA is told —
-  // `grep -rn part_month apps/web` returned nothing, so the figure was
-  // computed, sent, and dropped on the floor. That is how FA-08 survived: the
-  // WDV looked right.
-  const [lastDisposal, setLastDisposal] = useState<{
-    asset: string; gainLoss: number; partMonthUncharged: boolean;
-  } | null>(null);
+  // Whether the day of the sale is charged depreciation: Schedule II Part C Note 2 runs it "up to the date" of the sale and does not say whether
+  // that day is one of the days, so the CA does, where it changes the figure. A new asset or a new date is a new question.
+  const [dayCounted, setDayCounted] = useState<boolean | null>(null);
+  useEffect(() => { setDayCounted(null); }, [selected, disposalDate]);
+  // What the disposal charged for the month of the sale, or took back, said once it is posted.
+  const [lastDisposal, setLastDisposal] = useState<{ asset: string; gainLoss: number; toTheSale: DepreciationToTheSale | null } | null>(null);
   // THE GST TREATMENT, WHICH THE CA STATES (FA-08b). A sale of a capital asset
   // is a supply and the disposal journal posted no tax line at all, so the tax
   // was never declared and nothing prompted the CA to raise a separate
@@ -1866,6 +1842,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
   // s.18(6) working included. Fetched rather than derived: the reduced-credit
   // limb is a statutory calculation and CLAUDE.md keeps those in apps/api.
   const [preview, setPreview] = useState<DisposalPreview | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!clientId || clientId === "_placeholder") { setLoading(false); return; }
@@ -1923,12 +1900,14 @@ function DisposalTab({ clientId }: { clientId: string }) {
         // form no longer shows, and applying it would overwrite a preview
         // computed on what the CA actually has entered now.
         if (latestPreviewRequest.current !== requestId) return;
-        setPreview(j.success ? (objectWithLists<DisposalPreview>(j.data, "depreciation_months_outstanding") ?? null) : null);
+        const answer = j.success ? (objectWithLists<DisposalPreview>(j.data, "depreciation_months_outstanding") ?? null) : null;
+        setPreview(answer);
+        setPreviewFailed(answer === null);
       } catch {
-        // A failed preview must not block the disposal itself — the panel
-        // falls back to the figures it can show without the server.
+        // A failed preview says so and shows no figure: the days up to the sale are the server's to work out, and it asks for the choice itself.
         if (latestPreviewRequest.current !== requestId) return;
         setPreview(null);
+        setPreviewFailed(true);
       }
     }, 400);
     return () => window.clearTimeout(id);
@@ -1942,6 +1921,8 @@ function DisposalTab({ clientId }: { clientId: string }) {
                + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
     }
+    const why = whyNotYet(preview, dayCounted);
+    if (why) { setError(why); return; }
     setDisposing(true); setError("");
     try {
       // A refusal is a SENTENCE, and FastAPI puts it in `detail` — a 422 body
@@ -1951,7 +1932,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
       // shape, so the non-2xx case is handled before this line.
       const j = await request<ApiEnvelope<{
         gain_loss_paise: number;
-        part_month_depreciation_not_charged: boolean;
+        depreciation_to_the_sale: DepreciationToTheSale | null;
       }>>(`/api/fixed-assets/${selected.id}/dispose`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -1963,13 +1944,14 @@ function DisposalTab({ clientId }: { clientId: string }) {
           is_supply:             isSupply === "" ? null : isSupply === "yes",
           gst_rate_bps:          gstRateBps ? Number(gstRateBps) : null,
           is_interstate:         interstate,
+          disposal_day_counted:  dayCounted,
         }),
       });
       if (!j.success) throw new Error(j.error ?? "Failed");
       setLastDisposal({
         asset: `${selected.asset_code} ${selected.asset_name}`.trim(),
         gainLoss: Number(j.data?.gain_loss_paise ?? 0),
-        partMonthUncharged: Boolean(j.data?.part_month_depreciation_not_charged),
+        toTheSale: j.data?.depreciation_to_the_sale ?? null,
       });
       setSelected(null); setProceeds(""); setGstRateBps(""); setIsSupply("");
       setInterstate(false); setPreview(null); await load();
@@ -1988,12 +1970,11 @@ function DisposalTab({ clientId }: { clientId: string }) {
             {lastDisposal.gainLoss >= 0 ? "gain" : "loss"}{" "}
             {fmt(Math.abs(lastDisposal.gainLoss))}
           </p>
-          {lastDisposal.partMonthUncharged && (
-            <p className="text-2xs text-state-attention">
-              Part-month depreciation was NOT charged. Depreciation posts whole
-              months — Schedule II Note 3 makes the purchase month the only
-              pro-rated one — so the days between the last month end and the
-              disposal date carry none, and this gain is that much larger.
+          {lastDisposal.toTheSale && lastDisposal.toTheSale.adjustment_paise !== 0 && (
+            <p className="text-2xs text-ps-label">
+              {lastDisposal.toTheSale.adjustment_paise > 0
+                ? `${fmt(lastDisposal.toTheSale.adjustment_paise)} of depreciation was charged for ${days(lastDisposal.toTheSale.days)} of the month up to the sale.`
+                : `${fmt(-lastDisposal.toTheSale.adjustment_paise)} of depreciation charged for days after the sale was taken back.`}
             </p>
           )}
         </div>
@@ -2111,34 +2092,8 @@ function DisposalTab({ clientId }: { clientId: string }) {
             Sale proceeds are the amount the buyer paid, GST included. The tax is
             worked out of it, so the P&amp;L below is measured on the value net of tax.
           </p>
-          <div className="bg-ps-bg rounded-lg px-4 py-3 text-xs space-y-1">
-            <div className="flex justify-between"><span className="text-ps-hint">WDV at disposal:</span><span className="font-mono text-ps-ink">{fmt(selected.purchase_cost_paise - selected.accumulated_depreciation_paise)}</span></div>
-            <div className="flex justify-between"><span className="text-ps-hint">Sale proceeds (incl. GST):</span><span className="font-mono text-ps-ink">{proceedsPaise === null ? "—" : fmt(proceedsPaise)}</span></div>
-            {(preview?.tax_charged_paise ?? 0) > 0 && (
-              <div className="flex justify-between">
-                <span className="text-ps-hint">Output tax on the transaction value (s.15):</span>
-                <span className="font-mono text-ps-ink">−{fmt(preview!.tax_charged_paise)}</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-ps-border pt-1 mt-1">
-              <span className="font-medium text-ps-ink">P&L on disposal:</span>
-              {/* The SERVER's figure wherever it has answered — it nets the tax
-                  the same way the journal does. The local fallback is the
-                  no-GST case, which is the same arithmetic. */}
-              <span className={`font-mono font-semibold ${
-                (preview
-                  ? preview.gain_loss_paise
-                  : (proceedsPaise ?? 0) - (selected.purchase_cost_paise - selected.accumulated_depreciation_paise)
-                ) >= 0 ? "text-state-ready" : "text-state-problem"
-              }`}>
-                {proceedsPaise === null
-                  ? "—"
-                  : fmt(preview
-                        ? preview.gain_loss_paise
-                        : proceedsPaise - (selected.purchase_cost_paise - selected.accumulated_depreciation_paise))}
-              </span>
-            </div>
-          </div>
+          <DisposalFigures preview={preview} failed={previewFailed} proceedsPaise={proceedsPaise} dayCounted={dayCounted}
+                           onChoose={(counted) => { setDayCounted(counted); setError(""); }} />
 
           {/* CGST Act s.18(6) — the HIGHER of the credit taken on the asset,
               reduced for the time it was held, and the tax on the transaction
@@ -2188,13 +2143,6 @@ function DisposalTab({ clientId }: { clientId: string }) {
                 <p key={i} className="text-2xs text-state-attention">{g}</p>
               ))}
             </div>
-          )}
-          {(preview?.depreciation_months_outstanding?.length ?? 0) > 0 && (
-            <p className="text-2xs text-state-attention">
-              Depreciation for {preview!.depreciation_months_outstanding.join(", ")} has
-              not been posted. The disposal will be refused until it is — the gain
-              is computed from the written-down value.
-            </p>
           )}
           <div className="flex gap-3">
             <button onClick={() => {

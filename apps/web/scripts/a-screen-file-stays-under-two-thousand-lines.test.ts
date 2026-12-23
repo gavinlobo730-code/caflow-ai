@@ -28,7 +28,7 @@ const LIMIT = 2000;
 const OVER: Record<string, number> = {
   "app/clients/[id]/tax/computation/page.tsx": 2730,
   "components/payroll/PayrollWorkspace.tsx": 2693,
-  "components/fixed-assets/FixedAssetsWorkspace.tsx": 2615,
+  "components/fixed-assets/FixedAssetsWorkspace.tsx": 2563,
 };
 
 function lines(rel: string): number {

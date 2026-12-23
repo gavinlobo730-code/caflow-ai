@@ -70,11 +70,16 @@ test("the browser works out no part of the tax", () => {
     + "44(6)'s sixtieths are the server's");
 });
 
-test("the P&L shown is the server's wherever it has answered", () => {
+test("the P&L shown is the server's, and is not worked out here", () => {
   // The panel used to compute proceeds − WDV. That figure is wrong by the tax
   // the moment a disposal carries GST, because the buyer's tax is not the
   // seller's proceeds.
-  const src = code(SCREEN);
-  assert.match(src, /preview\s*\n?\s*\?\s*preview\.gain_loss_paise/,
-    "the gain must come from the preview when there is one");
+  const src = code("components/fixed-assets/DisposalFigures.tsx");
+  assert.match(src, /reading\?\.gain_loss_paise \?\? preview\?\.gain_loss_paise \?\? null/,
+    "the gain comes from the server's answer, and from the reading the CA chose where it sent two");
+  // And nowhere else: a gain worked out here would leave out the days up to the sale and the tax.
+  for (const file of [SCREEN, "components/fixed-assets/DisposalFigures.tsx"]) {
+    assert.doesNotMatch(code(file), /proceedsPaise\s*-|proceedsPaise \?\? 0\)\s*-/, file);
+  }
+  assert.match(src, /: "Not known yet"/, "a figure the server cannot know yet is said to be unknown");
 });

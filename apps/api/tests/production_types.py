@@ -70,10 +70,13 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    # EMPTY: the schema fixture was refreshed to migration 865 on 23 December 2026 (10:23 IST), assembled from a build of every migration over the
+    # The schema fixture was refreshed to migration 865 on 23 December 2026 (10:23 IST), assembled from a build of every migration over the
     # 17 December capture and proved by md5 ae7c9678370e3983dc4972cd203ce816 over 5,701 columns in 366 tables, production working out the same
     # hash over its own rows (the fixtures' README has the steps). The entries for migrations 845 to 865 that were here are in the snapshot
     # now. An entry belongs here only for a migration added after the snapshot.
+    ("fixed_assets", "disposal_day_counted"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
+    ("fixed_assets", "extra_shift_class"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
+    ("fixed_assets", "shift_days_changed_at"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
 }
 
 

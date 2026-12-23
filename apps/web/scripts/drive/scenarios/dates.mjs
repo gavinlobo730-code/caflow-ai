@@ -349,7 +349,7 @@ async function openDisposal(env) {
     purchase_date: "2025-04-01", purchase_cost_paise: 12500000, salvage_value_paise: 0, depreciation_method: "WDV",
     wdv_rate_percent: 63.16, accumulated_depreciation_paise: 2000000, is_disposed: false, current_wdv_paise: 10500000,
   }]) });
-  stub.route({ method: "PATCH", re: /api\/fixed-assets\/fa-9\/dispose$/, reply: () => ok({ gain_loss_paise: 0, part_month_depreciation_not_charged: false }) });
+  stub.route({ method: "PATCH", re: /api\/fixed-assets\/fa-9\/dispose$/, reply: () => ok({ gain_loss_paise: 0, depreciation_to_the_sale: null }) });
   await page.goto(env.at("/fixed-assets/"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Disposal", exact: true }).click();
   await page.getByRole("button", { name: "Dispose", exact: true }).first().click();

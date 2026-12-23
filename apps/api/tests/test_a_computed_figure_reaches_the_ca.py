@@ -28,9 +28,9 @@ finding files record them closed and the CA still cannot see them.
       `domain/income_tax/section_32.py` implements it and the bridge endpoint
       feeds it in. Prose, but it is the module's central claim.
 
-  FA §2.5 — `dispose` returns `part_month_depreciation_not_charged` precisely
-      so the CA is told the gain is a whole month short. `grep -rn part_month
-      apps/web` returned nothing.
+  FA §2.5 — a disposal said the part of the month before the sale went
+      uncharged, and no screen read it. The days are charged now and the screen
+      says so (POST-A-113, `test_a_sale_is_charged_to_its_day.py`).
 
   FA §2.3 — asset CREATION was not checked against the client's period lock at
       all, while `correct_asset` and `delete_asset` both were. So a June asset

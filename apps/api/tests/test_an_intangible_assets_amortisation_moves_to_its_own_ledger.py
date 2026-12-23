@@ -162,7 +162,7 @@ def test_the_born_asset_depreciates_into_its_own_ledger_and_disposes_out_of_it(m
         assert fa.post_depreciation(row["id"], DepreciationIn(period=period), CALLER)["success"]
     _sync_balances(db)
     assert _credit(db, OWN) == row["accumulated_depreciation_paise"] > 0 and _credit(db, SHARED) == 0
-    fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-05-31", sale_proceeds_paise=50_000_00, disposal_type="Sale"), CALLER)
+    fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-05-31", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
     assert _credit(db, OWN) == 0 and _credit(db, SHARED) == 0, "the disposal cleared the ledger the asset points at"
 
 
@@ -216,8 +216,8 @@ def test_a_disposal_that_loses_the_race_with_a_reclassification_misses_its_claim
     monkeypatch.setattr(fa, "_live_asset", lambda db_, asset_id, firm_id: stale)
     entries_before = len(db.rows("journal_entries"))
     with pytest.raises(HTTPException) as exc:
-        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=50_000_00, disposal_type="Sale"), CALLER)
-    assert exc.value.status_code == 409 and "ledger changed" in exc.value.detail
+        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-06-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
+    assert exc.value.status_code == 409 and "a reclassification, in between" in exc.value.detail
     assert row["is_disposed"] is False and len(db.rows("journal_entries")) == entries_before
 
 
@@ -295,7 +295,7 @@ def test_after_the_move_depreciation_credits_and_a_disposal_debits_the_new_ledge
     assert fa.post_depreciation(row["id"], DepreciationIn(period="2025-09"), CALLER)["success"]
     _sync_balances(db)
     assert _credit(db, OWN) == row["accumulated_depreciation_paise"] and _credit(db, SHARED) == 0
-    fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_type="Sale"), CALLER)
+    fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
     _sync_balances(db)
     assert _credit(db, OWN) == 0 and _credit(db, SHARED) == 0
 
@@ -939,10 +939,10 @@ def test_a_disposal_dated_before_the_move_is_refused_because_it_would_debit_the_
     _post(db, [row["id"]], row["accumulated_depreciation_paise"], as_at="2025-09-30")
     entries_before = len(db.rows("journal_entries"))
     with pytest.raises(HTTPException) as exc:
-        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=50_000_00, disposal_type="Sale"), CALLER)
+        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
     assert exc.value.status_code == 422 and "2025-09-30" in exc.value.detail and row["is_disposed"] is False
     assert len(db.rows("journal_entries")) == entries_before
-    assert fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_type="Sale"),
+    assert fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"),
                             CALLER)["success"] is True
 
 
@@ -1379,7 +1379,7 @@ def test_a_half_moved_asset_cannot_be_disposed_of_or_deleted_because_the_undo_re
     assert out["failed"][0]["partly_moved"] is True and row["accumulated_account_id"] == OWN
     monkeypatch.setattr(svc, "journal_for_amortisation_reclass", real_journal)
     with pytest.raises(HTTPException) as exc:
-        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=1_000_00), CALLER)
+        fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=1_000_00, disposal_day_counted=True), CALLER)
     assert exc.value.status_code == 422 and "did not finish" in exc.value.detail
     assert not row.get("is_disposed") and not row.get("deleted_at")
     # the other half-moved state: an Undo took the pointer back and could not empty the ledger
@@ -1401,7 +1401,7 @@ def test_a_half_moved_asset_cannot_be_disposed_of_or_deleted_because_the_undo_re
     monkeypatch.setattr(svc, "reverse_entry", real_reverse)
     if row.get("accumulated_account_id") is None and _live(db):
         with pytest.raises(HTTPException) as exc:
-            fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=1_000_00), CALLER)
+            fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=1_000_00, disposal_day_counted=True), CALLER)
         assert exc.value.status_code == 422 and "did not finish" in exc.value.detail
     arcs.undo(db, FIRM, row["id"], CALLER)                                # finishing the undo is what lifts the refusal
     assert _live(db) == []
@@ -1423,7 +1423,7 @@ def test_a_clean_reclassified_asset_is_still_disposed_of_normally(monkeypatch):
     row = _legacy(db, months=("2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09"))
     _post(db, [row["id"]], row["accumulated_depreciation_paise"])
     assert arcs.unfinished_move_reason(db, FIRM, CLIENT, row) is None
-    out = fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=1_000_00), CALLER)
+    out = fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=1_000_00, disposal_day_counted=True), CALLER)
     assert out["success"] is True
 
 

@@ -450,7 +450,10 @@ UNFIXED: dict[str, str] = {}
 # 486 (23-12-2026, POST-B-227): one more, the register's comparison with the ledger (services/register_tie_out_service._ledgers), whose chart
 # read filters `or_(f"client_id.eq.{client_id},client_id.is.null")`, the interpolated client_id the other chart reads already use, with
 # the select list beside it naming the columns.
-MAX_UNREADABLE = 486
+# 488 (23-12-2026, POST-A-113): two more, a disposal's claim and its rollback (routers/fixed_assets.dispose_asset), which spread the register's own
+# figures after depreciation to the sale, or as they were before it, and nothing where the sale moves none. `_register_after_the_sale` names the
+# five columns, which the posting of a month writes as literals in the same module.
+MAX_UNREADABLE = 488
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
