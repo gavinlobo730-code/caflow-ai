@@ -19,7 +19,7 @@ WHY THIS IS NOT RULE 37 (GST-28, second half)
     one is measured from the bill's own date, the other from a financial year;
     one the client can fix by paying, the other only the supplier can fix.
 
-THE ONE FACT THIS PRODUCT DOES NOT HOLD, AND WILL NOT GUESS
+THE ONE FACT NO FILE CARRIES, WHICH A CA RECORDS AND THE PRODUCT WILL NOT GUESS
     Whether the supplier furnished their GSTR-3B. GSTR-2B is generated FROM
     filed GSTR-1s, so a document appearing in it proves the GSTR-1 and says
     nothing about the 3B — `domain/gst/gstr2b.py` parses the whole envelope
@@ -27,10 +27,12 @@ THE ONE FACT THIS PRODUCT DOES NOT HOLD, AND WILL NOT GUESS
     filing status; this product reconciles against 2B, which is what
     s.16(2)(aa) makes decisive.
 
-    So every answer NAMES the gap and says where to look, and no credit is
-    reported as reversible on a supplier nobody has checked. Guessing "filed"
-    would leave a reversal undone with s.50 interest running; guessing "not
-    filed" would reverse credit the client is entitled to.
+    So a CA looks on the portal and records what they found, for a supplier
+    and a month (POST-B-100, the owner's decision of 1-12-2026; migration 873,
+    `supplier_return_checks`). A month nobody has checked stays unknown: no
+    credit is reported as reversible on it. Guessing "filed" would leave a
+    reversal undone with s.50 interest running; guessing "not filed" would
+    reverse credit the client is entitled to.
 
 WHAT IS NARROWED, AND HOW
     The population is NOT every bill. Rule 37A reaches a supply whose invoice
@@ -57,7 +59,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional
+from typing import Mapping, Optional
 
 from domain.gst.late_filing import interest_on_rule_37a_unreversed
 
@@ -73,13 +75,18 @@ RULE = "CGST Rule 37A (Notification 26/2022-Central Tax, 26-12-2022)"
 #: Said once, here, so no screen paraphrases the one thing the product cannot
 #: answer.
 SUPPLIER_FILING_NOT_HELD = (
-    "Whether the supplier furnished their GSTR-3B for the period is not "
-    "recorded anywhere in these books, and it cannot be derived: GSTR-2B is "
-    "generated FROM filed GSTR-1s, so a document appearing in it proves the "
-    "GSTR-1 and says nothing about the 3B. Check each supplier on the portal "
-    "(Search Taxpayer, then Returns filed) before reversing — guessing 'filed' "
-    "leaves a reversal undone with s.50 interest running, and guessing 'not "
-    "filed' reverses credit the client is entitled to."
+    "Whether a supplier furnished their GSTR-3B cannot be read from any file: "
+    "GSTR-2B is generated FROM filed GSTR-1s, so a document appearing in it "
+    "proves the GSTR-1 and says nothing about the 3B. Check each supplier on "
+    "the portal (Search Taxpayer, then Returns filed) and record what you find "
+    "here, month by month. A month nobody has recorded is not known, and it is "
+    "never counted as filed or as not filed."
+)
+
+#: What a recorded month does and does not say (POST-B-100). The rule turns on 30 September; the record holds no filing date.
+RECORDED_AS_FILED_IS_NOT_WHEN = (
+    "A month recorded as filed says the return is filed, not the day it was. Where the supplier filed after 30 September, the rule "
+    "still asks for the reversal by 30 November, and lets the credit be taken again in a return for a tax period after that."
 )
 
 #: The other half of the rule, which is why a reversal here is RECLAIMABLE and
@@ -103,14 +110,15 @@ INTEREST_FROM_1_DECEMBER = (
 )
 
 
-#: A reversal under this rule is NOT posted from here, for the reason
-#: `services/itc_register_service.py` records for Rule 37: the CA raises the
-#: journal and registers it with ground `rule_37a`.
+#: The report posts nothing. `services/itc_reversal_entry_service` prepares the journal for the months recorded as not filed, the CA
+#: checks it and posts it, and it is registered with ground `rule_37a` (POST-B-101).
 POSTS_NOTHING = (
-    "Nothing is posted. The CA raises the reversal journal and registers it "
-    "with ground 'rule_37a', which the ITC reversal register has accepted "
-    "since migration 362."
+    "This report posts nothing. For a supplier recorded as not having filed, "
+    "the reversal can be prepared from here; the CA checks the journal and "
+    "posts it, and it goes into the ITC reversal register with ground 'rule_37a'."
 )
+
+_HEADS = ("igst", "cgst", "sgst", "cess")
 
 
 def _fy_end_year(financial_year: str) -> int:
@@ -152,11 +160,29 @@ class SupplierExposure:
     cess_paise: int
     #: Section 50(1) from 1 December to the report's date, once 30 November has passed; None before (INTEREST_FROM_1_DECEMBER).
     interest_if_unreversed_paise: Optional[int] = None
+    #: One entry for each month of the year the supplier's documents are in, with what the CA recorded of its GSTR-3B.
+    months: tuple = ()
+    #: Per head: the credit of the months recorded as not filed, less what the register already carries for this supplier and year.
+    to_reverse: tuple = (0, 0, 0, 0)
+    reversed_paise: int = 0
 
     @property
     def total_paise(self) -> int:
         return (self.igst_paise + self.cgst_paise + self.sgst_paise
                 + self.cess_paise)
+
+    @property
+    def at_risk_paise(self) -> int:
+        """The credit of every month NOT recorded as filed, unknown ones included."""
+        return sum(m["total_paise"] for m in self.months if m["gstr3b_filed"] is not True)
+
+    @property
+    def filed(self) -> Optional[bool]:
+        """False when any month is recorded as not filed, True when every month is recorded as filed, None otherwise."""
+        said = [m["gstr3b_filed"] for m in self.months]
+        if False in said:
+            return False
+        return True if said and all(s is True for s in said) else None
 
     def as_dict(self) -> dict:
         return {
@@ -170,9 +196,12 @@ class SupplierExposure:
             "cess_paise": self.cess_paise,
             "total_paise": self.total_paise,
             "interest_if_unreversed_paise": self.interest_if_unreversed_paise,
-            # NEVER a verdict. Whether this supplier filed is the one fact
-            # nobody here holds.
-            "supplier_filed_gstr3b": None,
+            "months": [dict(m) for m in self.months],
+            "at_risk_paise": self.at_risk_paise,
+            "to_reverse": {**{f"{h}_paise": v for h, v in zip(_HEADS, self.to_reverse, strict=True)}, "total_paise": sum(self.to_reverse)},
+            "reversed_paise": self.reversed_paise,
+            # What a CA RECORDED, never a verdict of the product's: None while any month of theirs is unknown and none is "not filed".
+            "supplier_filed_gstr3b": self.filed,
         }
 
 
@@ -214,8 +243,22 @@ class Rule37AReport:
         }
 
 
+def _months_of(months: dict, gstin: Optional[str], filings: Mapping) -> tuple:
+    """The supplier's months in time order, each with its credit and what was recorded of its GSTR-3B."""
+    out = []
+    for period in sorted(months, key=lambda p: (p[2:], p[:2])):
+        m = months[period]
+        said = filings.get((gstin or "", period)) or {}
+        out.append({
+            "return_period": period, "bill_count": m["bill_count"],
+            **{f"{h}_paise": m[h] for h in _HEADS}, "total_paise": sum(m[h] for h in _HEADS),
+            "gstr3b_filed": said.get("gstr3b_filed"), "checked_on": said.get("checked_on")})
+    return tuple(out)
+
+
 def build(*, financial_year: str, as_of: date, matched_bills: list,
-          vendors: Optional[dict] = None) -> Rule37AReport:
+          vendors: Optional[dict] = None, filings: Optional[Mapping] = None,
+          reversed_by_supplier: Optional[Mapping] = None) -> Rule37AReport:
     """The credit at risk under Rule 37A, by supplier, for one financial year.
 
     `matched_bills` are the bills the GSTR-2B reconciliation MATCHED — the
@@ -223,7 +266,11 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
     supply whose invoice the supplier DID declare in GSTR-1. A bill missing
     from 2B is a s.16(2)(aa) problem and belongs in the reconciliation, not
     here.
+
+    `filings` is `{(supplier GSTIN, MMYYYY): {"gstr3b_filed": bool, "checked_on": day}}`, what the CA recorded, and
+    `reversed_by_supplier` `{supplier GSTIN: {head: paise}}`, what the register already carries for this year.
     """
+    filings, already = filings or {}, reversed_by_supplier or {}
     out = Rule37AReport(financial_year=financial_year, as_of=as_of.isoformat())
     sup = supplier_deadline(financial_year)
     rec = recipient_deadline(financial_year)
@@ -231,7 +278,7 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
     out.recipient_deadline = rec.isoformat()
     out.supplier_deadline_passed = as_of > sup
     out.recipient_deadline_passed = as_of > rec
-    out.caveats = [SUPPLIER_FILING_NOT_HELD, RE_AVAILMENT, INTEREST_FROM_1_DECEMBER,
+    out.caveats = [SUPPLIER_FILING_NOT_HELD, RECORDED_AS_FILED_IS_NOT_WHEN, RE_AVAILMENT, INTEREST_FROM_1_DECEMBER,
                    POSTS_NOTHING]
 
     by_vendor: dict = {}
@@ -239,28 +286,34 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
         vid = b.get("vendor_id")
         key = str(vid) if vid else ""
         acc = by_vendor.setdefault(key, {
-            "vendor_id": vid, "bill_count": 0,
+            "vendor_id": vid, "bill_count": 0, "months": {},
             "igst": 0, "cgst": 0, "sgst": 0, "cess": 0})
-        acc["bill_count"] += 1
-        acc["igst"] += int(b.get("igst_paise") or 0)
-        acc["cgst"] += int(b.get("cgst_paise") or 0)
-        acc["sgst"] += int(b.get("sgst_paise") or 0)
-        acc["cess"] += int(b.get("cess_paise") or 0)
+        month = acc["months"].setdefault(str(b.get("return_period") or ""),
+                                         {"bill_count": 0, "igst": 0, "cgst": 0, "sgst": 0, "cess": 0})
+        for held in (acc, month):
+            held["bill_count"] += 1
+            for h in _HEADS:
+                held[h] += int(b.get(f"{h}_paise") or 0)
 
     names = vendors or {}
     rows: list = []
     for key, acc in by_vendor.items():
         v = names.get(key) or {}
+        months = _months_of(acc["months"], v.get("gstin"), filings)
+        done = already.get(v.get("gstin") or "") or {}
+        reversed_paise = sum(int(done.get(f"{h}_paise") or 0) for h in _HEADS)
+        to_reverse = tuple(max(0, sum(m[f"{h}_paise"] for m in months if m["gstr3b_filed"] is False) - int(done.get(f"{h}_paise") or 0))
+                           for h in _HEADS)
+        unreversed = max(0, sum(m["total_paise"] for m in months if m["gstr3b_filed"] is not True) - reversed_paise)
         rows.append(SupplierExposure(
             vendor_id=acc["vendor_id"],
             vendor_name=str(v.get("name") or acc["vendor_id"] or "—"),
             vendor_gstin=v.get("gstin"),
             bill_count=acc["bill_count"],
             igst_paise=acc["igst"], cgst_paise=acc["cgst"],
-            sgst_paise=acc["sgst"], cess_paise=acc["cess"],
+            sgst_paise=acc["sgst"], cess_paise=acc["cess"], months=months, to_reverse=to_reverse, reversed_paise=reversed_paise,
             interest_if_unreversed_paise=(
-                interest_on_rule_37a_unreversed(
-                    credit_paise=acc["igst"] + acc["cgst"] + acc["sgst"] + acc["cess"], deadline=rec, to_date=as_of).interest_paise
+                interest_on_rule_37a_unreversed(credit_paise=unreversed, deadline=rec, to_date=as_of).interest_paise
                 if out.recipient_deadline_passed else None)))
         if not v.get("gstin"):
             out.gaps.append(
@@ -269,7 +322,7 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
 
     # Largest exposure first: that is the supplier worth checking without
     # scrolling.
-    rows.sort(key=lambda r: (-r.total_paise, r.vendor_name))
+    rows.sort(key=lambda r: (-r.at_risk_paise, r.vendor_name))
     out.suppliers = rows
     out.totals = {
         "igst_paise": sum(r.igst_paise for r in rows),
@@ -277,6 +330,9 @@ def build(*, financial_year: str, as_of: date, matched_bills: list,
         "sgst_paise": sum(r.sgst_paise for r in rows),
         "cess_paise": sum(r.cess_paise for r in rows),
         "total_paise": sum(r.total_paise for r in rows),
+        "at_risk_paise": sum(r.at_risk_paise for r in rows),
+        "to_reverse_paise": sum(sum(r.to_reverse) for r in rows),
+        "not_checked_months": sum(1 for r in rows for m in r.months if m["gstr3b_filed"] is None),
         "interest_if_unreversed_paise": (sum(r.interest_if_unreversed_paise or 0 for r in rows)
                                          if out.recipient_deadline_passed else None),
         "supplier_count": len(rows),

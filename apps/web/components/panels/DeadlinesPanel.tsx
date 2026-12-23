@@ -66,6 +66,7 @@ const FILING_WORKSPACE_ITEMS: Array<{
     children: [
       { href: "/gst/gstr1", label: "GSTR-1", icon: FileText },
       { href: "/gst/gstr3b", label: "GSTR-3B", icon: FileSpreadsheet },
+      { href: "/gst/suppliers", label: "Suppliers at risk", icon: Building2 },
     ],
   },
   { href: "/einvoice", label: "e-Invoice", icon: QrCode },

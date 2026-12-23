@@ -1,11 +1,12 @@
 /**
  * CGST Rule 37A — the browser must not decide it (GST-28, second half).
  *
- * The one fact this product cannot hold is whether the SUPPLIER furnished
- * their GSTR-3B: GSTR-2B is generated FROM filed GSTR-1s and carries no 3B
- * status at all. Guessing "filed" leaves a reversal undone with §50 interest
- * running; guessing "not filed" reverses credit the client is entitled to. So
- * the screen renders the server's sentence and never fills the field in.
+ * No file says whether the SUPPLIER furnished their GSTR-3B: GSTR-2B is
+ * generated FROM filed GSTR-1s and carries no 3B status at all. Guessing
+ * "filed" leaves a reversal undone with §50 interest running; guessing "not
+ * filed" reverses credit the client is entitled to. What a CA found on the
+ * portal is RECORDED, month by month (POST-B-100), and shown as recorded: a
+ * month nobody checked says so, and the screen never fills one in.
  *
  * And Rule 37A is NOT Rule 37. They share a reason code and a box on Table
  * 4(B)(2) and nothing else: one is about what the RECIPIENT did (the supplier
@@ -19,6 +20,7 @@ import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = "app/gst/gstr3b/page.tsx";
+const PANEL = "components/gst/Rule37aPanel.tsx";
 const DATA = "lib/data/gst.ts";
 
 function code(rel: string): string {
@@ -28,16 +30,16 @@ function code(rel: string): string {
 }
 
 test("the screen never fills in whether the supplier filed", () => {
-  const src = code(PAGE);
-  assert.doesNotMatch(src, /supplier_filed_gstr3b\s*[=:]/,
-    "the one fact nobody holds must not be written here");
+  const src = code(PAGE) + code(PANEL);
+  assert.doesNotMatch(src, /supplier_filed_gstr3b\s*[=:]|gstr3b_filed\s*=[^=]/,
+    "what nobody checked must not be written here");
   assert.doesNotMatch(src, /supplier_filed_on/,
     "that column is the GSTR-1's date, and reading it would report every "
     + "supplier as compliant");
 });
 
 test("both deadlines and every sentence are the server's", () => {
-  const src = code(PAGE);
+  const src = code(PANEL);
   assert.match(src, /rule37a\.supplier_deadline/);
   assert.match(src, /rule37a\.recipient_deadline/);
   assert.match(src, /rule37a\.caveats\.map/);
@@ -63,8 +65,8 @@ test("a Rule 37A failure does not fail the return", () => {
      43 already take. */
   const src = code(PAGE);
   assert.match(src, /setRule37aError\(\s*\n?\s*e instanceof Error/);
-  assert.match(src, /Rule 37A not checked/);
-  assert.match(src, /The figures above are unaffected/);
+  assert.match(code(PANEL), /Rule 37A not checked/);
+  assert.match(code(PANEL), /The figures above are unaffected/);
 });
 
 test("the fetcher carries shapes and no statute", () => {
@@ -78,12 +80,19 @@ test("the fetcher carries shapes and no statute", () => {
   assert.doesNotMatch(fn, /apiPost|method: "POST"/);
 });
 
-test("the type says the supplier-filed field is always null", () => {
-  /* A `boolean | null` would invite a screen to set it. */
+test("the supplier-filed field is three-valued and cannot be written by a screen", () => {
   const src = fs.readFileSync(path.join(WEB, DATA), "utf8");
   const start = src.indexOf("export interface Rule37ASupplier");
   assert.ok(start > 0);
-  const iface = src.slice(start, src.indexOf("}", start));
-  assert.match(iface, /supplier_filed_gstr3b: null;/);
-  assert.doesNotMatch(iface, /supplier_filed_gstr3b: boolean/);
+  const iface = src.slice(start, src.indexOf("\n}", start));
+  assert.match(iface, /readonly supplier_filed_gstr3b: boolean \| null;/);
+  assert.match(iface, /gstr3b_filed: boolean \| null;/);
+});
+
+test("a month nobody checked is shown as not checked, and only a recorded answer is sent", () => {
+  const src = code(PANEL);
+  assert.match(src, /\["", "Not checked"\]/);
+  assert.match(src, /recordSupplierFiling\(/);
+  // The reversal is offered for what the server says is to be reversed, never for the credit at risk.
+  assert.match(src, /to_reverse\.total_paise > 0 && <Button/);
 });

@@ -83,6 +83,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("clients", "clause_40_concern"): "migration 869 (POST-A-750): what a client's business is, for the ratios Form 3CD clause 40 asks",
     ("purchase_bills", "disallowed_43b_h_paise"): "migration 871 (POST-B-124): what an earlier return disallowed under s.43B(h) on a bill carried over from another system",
     ("fixed_assets", "before_disposal"): "migration 870 (POST-A-773): what the register stood at before a sale, so that one recorded by mistake can be taken back",
+    ("itc_reversal_register", "supplier_gstin"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
+    ("itc_reversal_register", "availed_in_fy"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
 }
 
 

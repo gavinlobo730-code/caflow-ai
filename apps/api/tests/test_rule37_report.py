@@ -327,13 +327,10 @@ def test_the_notes_are_read_in_bulk_not_once_per_bill(db):
 # running since. domain/gst/late_filing.py computes §50 interest, so the report
 # can now say what each overdue bill costs.
 #
-# THE OTHER HALF OF GST-28 IS NOT BUILT AND IS NOT A BUG. The finding asks for
-# a "Post this reversal" action that creates the journal and registers it in
-# one step. services/itc_register_service.py records the opposite choice in its
-# own docstring, with the reason: a journal crediting GST Input could be a Rule
-# 37 reversal, a Rule 42 apportionment or a §17(5) block, only the CA knows
-# which, and a one-click poster would also have to choose the debit account.
-# That is an owner decision to re-take, not a defect to fix.
+# THE OTHER HALF OF GST-28 WAS AN OWNER DECISION, TAKEN ON 30-11-2026 (POST-B-101):
+# `services/itc_reversal_entry_service` prepares the entry, the CA picks the debit
+# account and posts it, and it is registered with its ground in the same step
+# (`tests/test_a_credit_reversal_is_prepared_from_its_working_and_posted_in_one_step.py`).
 
 def _monthly(db, client_id=CLIENT, frequency="monthly"):
     db.seed("clients", {"id": client_id, "firm_id": FIRM, "gst_filing_frequency": frequency})

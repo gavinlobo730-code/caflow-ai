@@ -63,7 +63,7 @@ def _bills(db, firm_id: str, client_id: str, window: bar.ScanWindow) -> list[dic
     rows = fetch_all(
         lambda: db.table("purchase_bills").select(
             "id, vendor_id, bill_no, our_reference, bill_date, status, "
-            "is_opening, is_reverse_charge, created_at, igst_paise, cgst_paise, "
+            "is_opening, is_reverse_charge, registration_gstin, created_at, igst_paise, cgst_paise, "
             "sgst_paise, cess_paise, ineligible_itc_igst_paise, "
             "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
             "ineligible_itc_cess_paise")
@@ -147,14 +147,27 @@ def _from_the_database(db, firm_id: str, client_id: str, window: bar.ScanWindow,
     return out
 
 
+def _unexamined(db, firm_id: str, client_id: str, raw: list[dict]) -> set:
+    """The bills no reconciliation of their OWN registration has looked at (migration 873's function reads the same header). A client with
+    two registrations keeps two for a month (migration 794), and one says nothing about a bill received under the other."""
+    from services import gst_registration_scope as scope
+    out: set = set()
+    for gstin in sorted({str(b.get("registration_gstin") or "").strip().upper() for b in raw}):
+        # A bill naming none is the main registration's, which is what a scope opened for none is.
+        with scope.for_gstin(db, firm_id, client_id, gstin or None):
+            headers = recon.reconciled_at_by_period(db, firm_id=firm_id, client_id=client_id)
+        out |= returns._documents_the_recon_never_saw(
+            [b for b in raw if str(b.get("registration_gstin") or "").strip().upper() == gstin], headers)
+    return out
+
+
 def _read_here(db, firm_id: str, client_id: str, window: bar.ScanWindow,
-               reconciled: list[str], headers: dict) -> _Judged:
+               reconciled: list[str]) -> _Judged:
     """The twin: every bill of the reconciled months, with the 2B rows and headers read here (what the radar did before 616)."""
     months = set(reconciled)
     raw = [b for b in _bills(db, firm_id, client_id, window) if _month_key(b) in months]
     stored = returns._gstr2a_for_periods(db, firm_id, client_id, reconciled) if reconciled else []
-    out = _Judged(two_b=returns._two_b_by_document(stored),
-                  unexamined=returns._documents_the_recon_never_saw(raw, headers))
+    out = _Judged(two_b=returns._two_b_by_document(stored), unexamined=_unexamined(db, firm_id, client_id, raw))
     for b in raw:
         out.bills.append({
             "id": str(b.get("id") or ""), "vendor_id": b.get("vendor_id"), "bill_no": b.get("bill_no"),
@@ -192,7 +205,7 @@ def radar(db, *, firm_id: str, client_id: str, as_of: date) -> dict:
 
     judged = (_from_the_database(db, firm_id, client_id, window, reconciled) if reconciled else _Judged())
     if judged is None:
-        judged = _read_here(db, firm_id, client_id, window, reconciled, headers)
+        judged = _read_here(db, firm_id, client_id, window, reconciled)
 
     # PER MONTH — see the module docstring.
     verdicts: list[rule_36_4.DocumentVerdict] = []

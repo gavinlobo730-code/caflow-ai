@@ -33,6 +33,7 @@ import domain.gst.late_filing as late_filing
 from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
+from services import itc_register_service
 from domain.gst.itc_reversal import (
     days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
     reversal_period,
@@ -190,6 +191,22 @@ def _from_reversal_due_date(reversal_paise: int, bill_date, today, frequency: Op
     ).as_dict()
 
 
+#: Said only where it bites: the working runs on the whole reversal and cannot know the day the part already given back was paid.
+INTEREST_IS_ON_THE_WHOLE = (
+    "Credit on one or more of these bills has been given back already. The interest shown is still worked on the whole of the bill's "
+    "reversal to the date above; for the part given back, it stopped on the day the return that declared it was filed.")
+
+
+def _say_what_is_reversed_already(db, firm_id: str, items: list[dict]) -> None:
+    """Each bill's reversal less what the register carries for it, head by head."""
+    done = itc_register_service.reversed_by_bill(db, firm_id, [str(i["bill_id"]) for i in items if i.get("bill_id")]) if items else {}
+    for i in items:
+        heads = done.get(str(i["bill_id"])) or {}
+        i["already_reversed_paise"] = sum(max(0, v) for v in heads.values())
+        i["left_to_reverse_paise"] = sum(max(0, i["reversal"][f"{h}_paise"] - max(0, heads.get(f"{h}_paise", 0)))
+                                         for h in ("igst", "cgst", "sgst"))
+
+
 def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
                   as_of: Optional[str] = None) -> dict:
     """Bills past the 180-day mark with credit still to reverse.
@@ -291,6 +308,8 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         for head in totals:
             totals[head] += reversal[head]
 
+    _say_what_is_reversed_already(db, firm_id, items)
+
     # Longest overdue first: that is the one accruing the most §50 interest and
     # the one the CA wants to see without scrolling.
     items.sort(key=lambda i: (-i["days_outstanding"], str(i["bill_no"] or "")))
@@ -312,7 +331,11 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
                 None if any(i["interest"]["from_reversal_due_date"]["interest_paise"] is None for i in items)
                 else sum(i["interest"]["from_reversal_due_date"]["interest_paise"] for i in items)),
         },
-        "interest_caveats": [late_filing.RULE_37_CLOCK_NOT_STATED],
+        # What the register already carries on these bills, and what is left (POST-B-101).
+        "already_reversed_paise": sum(i["already_reversed_paise"] for i in items),
+        "left_to_reverse_paise": sum(i["left_to_reverse_paise"] for i in items),
+        "interest_caveats": [late_filing.RULE_37_CLOCK_NOT_STATED,
+                             *([INTEREST_IS_ON_THE_WHOLE] if any(i["already_reversed_paise"] > 0 for i in items) else [])],
         # CA REVIEW REQUIRED — this reports what the rule requires; it posts
         # nothing and files nothing.
         "ca_review_required": True,

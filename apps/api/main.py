@@ -76,6 +76,7 @@ from routers import firm_hsn_library  # Firm-owned, CA-curated HSN/SAC library (
 from routers import firm_hsn_rate_history  # Per-firm rate history, mechanism only (Decision D)
 from routers import recurring_invoices
 from routers import recurring_purchase_bills
+from routers import itc_reversals     # POST-B-100, 101, 105 — ITC that rests on a supplier, and giving it back
 from routers import advance_vouchers  # POST-A-770 — s.31(3)(d) receipt voucher, s.31(3)(e) refund voucher
 from routers import rcm_documents  # PUR-19 — s.31(3)(f) self-invoice, s.31(3)(g) payment voucher
 from routers import bills_of_entry  # PUR-18 — the customs assessment on an import of goods
@@ -496,6 +497,7 @@ app.include_router(recurring_invoices.router, dependencies=_STAFF)
 app.include_router(recurring_purchase_bills.router, dependencies=_STAFF)
 app.include_router(rcm_documents.router, dependencies=_STAFF)
 app.include_router(advance_vouchers.router, dependencies=_STAFF)
+app.include_router(itc_reversals.router, dependencies=_STAFF)
 app.include_router(bills_of_entry.router, dependencies=_STAFF)
 app.include_router(client_gst_registrations.router, dependencies=_STAFF)
 app.include_router(ecommerce_operator.router, dependencies=_STAFF)

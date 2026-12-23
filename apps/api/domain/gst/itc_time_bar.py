@@ -121,8 +121,9 @@ BLOCKED_IS_NOT_A_DEADLINE = (
 
 NOT_ASSESSED_IS_NOT_AT_RISK = (
     "These bills were recorded after the GSTR-2B for their month was reconciled, "
-    "so §16(2)(aa) has not been asked of them and they are not counted as at "
-    "risk. Run the reconciliation for those months again.")
+    "or were received under a GST registration whose GSTR-2B for that month has "
+    "not been, so §16(2)(aa) has not been asked of them and they are not counted "
+    "as at risk. Run the reconciliation for those months and registrations.")
 
 MATCHING_IS_PER_MONTH = (
     "Each bill is judged against the GSTR-2B for its OWN month, as the "

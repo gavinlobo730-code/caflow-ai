@@ -225,8 +225,9 @@ def for_period(db, firm_id: str, client_id: str, period: str,
     out["how_to_declare"] = (
         "Rule 43(1)(h) adds Te to the output tax liability. In this product "
         "that is a manual journal crediting GST Input, registered through the "
-        "ITC reversal register with ground 'rule_43' — a permanent reversal, "
-        "so GSTR-3B Table 4(B)(1). Nothing here posts or declares it."
+        "ITC reversal register with ground 'rule_43', a permanent reversal, so "
+        "GSTR-3B Table 4(B)(1). \"Prepare the reversal\" drafts both, and nothing "
+        "is posted until you check the entry and post it."
     )
     out["ca_review_required"] = True
     # A quarterly filer is shown both readings of the tax period, with neither chosen (POST-A-726 point 9). Only on the books'
