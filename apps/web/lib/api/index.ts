@@ -1407,6 +1407,22 @@ export interface Form3cdClause {
    *  it, null for a year still reported on Form 3CD. */
   form_26_items?: string[] | null;
 }
+/** One transfer of stock between two GST registrations of a client (POST-B-221). `invoice` is null while none answers for it. */
+export interface TransferSupply {
+  id: string; movement_date: string; item_name: string; quantity: string; unit: string | null; cost_paise: number;
+  from_godown: string | null; to_godown: string | null; from_gstin: string; to_gstin: string; hsn_sac: string | null; gst_rate_bps: number | null;
+  invoice: { id: string; invoice_no: string; status: string; taxable_amount_paise: number; value_basis: string | null } | null;
+}
+export interface TransferSupplies {
+  rows: TransferSupply[]; owing: number; what_issuing_does: string; not_listed: string;
+  /** The ways CGST Rule 28 gives of reaching the value: what each asks the CA to type, and what has to be true for it to be open. */
+  bases: { code: string; label: string; asks: string | null; condition: string | null; citation: string }[];
+}
+export interface PrepareTransferInvoice {
+  client_id: string; basis: string; confirmed: boolean; stated_paise: number | null; gst_rate_bps: number | null;
+  income_account_id: string | null; invoice_date: string | null;
+}
+
 /** What is recorded for Form 3CD clause 40: the client's business, and the ledgers that are the cost of making its goods. */
 export interface Clause40Setup {
   concern: string | null;
@@ -6704,6 +6720,13 @@ export const api = {
   },
   inventory: {
     items: (params: Record<string, string>) => request(`/api/inventory/items?${new URLSearchParams(params)}`),
+    /** POST-B-221: stock moved between two GST registrations of the client, the transfers still owing a tax invoice first. */
+    transferSupplies: (clientId: string) =>
+      request<ApiResp<TransferSupplies>>(`/api/inventory/transfer-supplies?${new URLSearchParams({ client_id: clientId })}`),
+    /** The DRAFT tax invoice for one of them, at the value the way chosen under Rule 28 gives. Posts and issues nothing. */
+    prepareTransferInvoice: (supplyId: string, body: PrepareTransferInvoice) =>
+      request<ApiResp<{ invoice_id: string; invoice_no: string | null; working: string }>>(
+        `/api/inventory/transfer-supplies/${encodeURIComponent(supplyId)}/invoice`, { method: "POST", body: JSON.stringify(body) }),
     /** POST-A-092 — the client's issued documents whose stock was not all recorded. A failed read is a failure and never an empty list. */
     unrecordedStock: (clientId: string) =>
       request<ApiResp<UnrecordedStock>>(`/api/inventory/stock-effects/unrecorded?${new URLSearchParams({ client_id: clientId })}`),

@@ -9,8 +9,9 @@
  *   registrations of one entity distinct persons and Schedule I paragraph 2
  *   treats a movement between them as a supply even without consideration —
  *   so it needs a tax invoice. The browser asks /transfer-preview and renders
- *   the answer; it never compares two GSTINs itself, and it never mints the
- *   invoice, because Rule 28's valuation option is the client's.
+ *   the answer; it never compares two GSTINs itself. The transfers that owe
+ *   an invoice are listed by `TransferSupplies`, where the CA prepares the
+ *   draft and says how its value is reached under Rule 28.
  *
  *   WHICH BUCKET a batch's expiry falls in. "Expires within 30 days" is a
  *   boundary the server owns, including the part that is easy to get wrong:
@@ -39,6 +40,7 @@ import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { TransferSupplies } from "@/components/inventory/TransferSupplies";
 
 interface Godown {
   id: string;
@@ -115,6 +117,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
   const { loading, reader: firstRead } = useFirstRead(`${clientId}|${asOf}`);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [movedCount, setMovedCount] = useState(0);
 
   const load = useCallback(async () => {
     const read = firstRead.begin();
@@ -482,8 +485,9 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
 
       {godowns.filter((g) => g.is_active).length >= 2 && mayWriteBooks && (
         <TransferPanel clientId={clientId} godowns={godowns.filter((g) => g.is_active)}
-          detail={detail} onDone={load} />
+          detail={detail} onDone={() => { setMovedCount((n) => n + 1); void load(); }} />
       )}
+      <TransferSupplies clientId={clientId} movedCount={movedCount} />
 
       {adding && (
         <GodownModal clientId={clientId} onClose={() => setAdding(false)}
@@ -547,7 +551,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
     if (parseQuantity(quantity) === null || plainQuantity === null) { setError("Quantity: enter a number, like 5 or 12.5 (up to three decimals)."); return; }
     setSaving(true);
     try {
-      await request("/api/inventory/transfer", {
+      const res = await request<{ success: boolean; data: { invoice_note_not_kept?: string | null } | null; error: string | null }>("/api/inventory/transfer", {
         method: "POST",
         body: JSON.stringify({
           client_id: clientId, service_catalogue_id: item,
@@ -556,6 +560,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
         }),
       });
       setQuantity("");
+      if (res?.data?.invoice_note_not_kept) setError(res.data.invoice_note_not_kept);
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't move the stock.");

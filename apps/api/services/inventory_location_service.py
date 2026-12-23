@@ -15,9 +15,9 @@ TWO THINGS IT IS RESPONSIBLE FOR THAT NEITHER DOMAIN MODULE IS
 
   THE TRANSFER, which moves stock between godowns and posts NOTHING. Within one
   entity the value of the stock does not change, so there is no journal to
-  raise; where the two godowns are under different registrations it is a supply
-  and the CA raises the tax invoice, because Rule 28's valuation option is not
-  recorded anywhere here.
+  raise; where the two godowns are under different registrations it is a supply,
+  and it is kept on the list of transfers that owe a tax invoice until the CA
+  prepares one and says how its value is reached under Rule 28.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
@@ -319,9 +319,10 @@ def transfer(db, *, firm_id: str, client_id: str, service_catalogue_id: str,
     in if the two godowns hold stock at different costs, and the per-godown
     position would drift from the total it must sum to.
 
-    IT DOES NOT MINT THE TAX INVOICE a cross-registration transfer needs. The
-    decision is returned so the caller can show it; Rule 28's valuation option
-    is the client's and is recorded nowhere here.
+    IT DOES NOT MAKE THE TAX INVOICE a cross-registration transfer needs. The
+    decision is returned so the caller can show it, and the transfer is kept as
+    owing one (`stock_transfer_supply_service`): how its value is reached is the
+    CA's choice under Rule 28, made when the invoice is prepared.
     """
     rows = {str(r["id"]): r for r in
             _godown_rows(db, firm_id=firm_id, client_id=client_id)}
@@ -400,7 +401,7 @@ def transfer(db, *, firm_id: str, client_id: str, service_catalogue_id: str,
     # on one such column. The same reason `routers/bills_of_entry.py` spells
     # its insert out.
     writer = ledger_writer(db)
-    writer.table("inventory_stock_ledger").insert({
+    left = writer.table("inventory_stock_ledger").insert({
         "firm_id": firm_id,
         "client_id": client_id,
         "service_catalogue_id": service_catalogue_id,
@@ -439,5 +440,13 @@ def transfer(db, *, firm_id: str, client_id: str, service_catalogue_id: str,
         "running_avg_cost_paise": running_avg,
     }).execute()
 
+    # A supply is kept until its tax invoice is raised (POST-B-221). Both rows are in by now, so a failure here is told and never undone.
+    not_kept = None
+    if decision.is_supply:
+        from services import stock_transfer_supply_service as supplies
+        not_kept = supplies.record(
+            db, firm_id=firm_id, client_id=client_id, movement_id=(left.data or [{}])[0].get("id"), item_id=service_catalogue_id,
+            source=_as_godown(src), destination=_as_godown(dst), movement_date=when.isoformat(), quantity=str(qty), cost_paise=value,
+            actor_id=actor_id)
     return {"ok": True, "quantity": str(qty), "value_paise": value,
-            "decision": decision.as_dict()}
+            "decision": decision.as_dict(), "invoice_note_not_kept": not_kept}

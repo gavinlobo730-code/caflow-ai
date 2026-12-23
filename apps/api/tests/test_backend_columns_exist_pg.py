@@ -456,7 +456,9 @@ UNFIXED: dict[str, str] = {}
 # 489 (23-12-2026, POST-A-750): one more, the ledgers clause 40 may mark (services/clause_40_service._accounts), whose chart read filters
 # `or_(f"client_id.eq.{client_id},client_id.is.null")`, as the others do, with the select list beside it naming the columns. That list is why
 # this test is run before a push: it named a column that does not exist, and only this said so.
-MAX_UNREADABLE = 489
+# 491 (23-12-2026, POST-A-773): two more, both in services/fixed_asset_disposal_undo: the row an asset stood at before a sale, and the same
+# row put back when the reversal fails. Their keys are that module's two literal tuples, and tests/test_870_*_pg.py asks the table for each.
+MAX_UNREADABLE = 491
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

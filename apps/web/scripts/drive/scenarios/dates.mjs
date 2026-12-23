@@ -1039,6 +1039,7 @@ export function openStockLocations(how) {
     stub.route({ method: "GET", re: /api\/inventory\/batches\?/, reply: () => ok([]) });
     stub.route({ method: "GET", re: /api\/inventory\/transfer-preview\?/, reply: () => ok({ is_supply: false, reason: "Both godowns are in the same state, so this is not a supply." }) });
     stub.route({ method: "POST", re: /api\/inventory\/transfer$/, reply: () => ok({ id: "tr-1" }) });
+    stub.route({ method: "GET", re: /api\/inventory\/transfer-supplies\?/, reply: () => ok({ rows: [], owing: 0, bases: [], not_listed: "", what_issuing_does: "" }) });
     stub.route({ method: "POST", re: /api\/inventory\/batches$/, reply: () => ok({ id: "b-1" }) });
     // The inventory page shows one section at a time beside the list of them since POST-A-681 (11-12-2026): the godowns and lots are ?tab=locations.
     await page.goto(env.at("/inventory/?tab=locations"), { waitUntil: "networkidle" });

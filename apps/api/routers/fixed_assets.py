@@ -32,7 +32,8 @@ from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accumulated_account_pointer
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
-from services import fixed_asset_components, fixed_asset_shift_days, income_tax_block_names, named_row_ownership, register_tie_out_service
+from services import (
+    fixed_asset_components, fixed_asset_disposal_undo, fixed_asset_shift_days, income_tax_block_names, named_row_ownership, register_tie_out_service)
 from services.fixed_asset_ledger_links import fetch_ledger_links
 from domain.fixed_assets import disposal_month, extra_shift, opening_register, schedule_ii
 from domain.gst import section_18_6 as s186
@@ -1828,6 +1829,7 @@ def dispose_asset(
             "disposal_gst_rate_bps":  None,
             "disposal_is_interstate": False,
             "disposal_day_counted":   None,
+            "before_disposal":        None,
         }).eq("id", asset_id).eq("firm_id", current_user["firm_id"]).execute()
 
     # Claim the disposal atomically: only succeeds if still not disposed.
@@ -1848,6 +1850,8 @@ def dispose_asset(
         # the days were worked out from: a month posted or taken back in between makes it a miss.
         **register,
         "disposal_day_counted":   reading.day_counted if month and month.choice_needed else None,
+        # What stood before, so that a sale recorded by mistake can be taken back (POST-A-773, migration 870).
+        "before_disposal":        fixed_asset_disposal_undo.as_it_stands(asset),
     }).eq("id", asset_id).eq("firm_id", current_user["firm_id"]).eq("is_disposed", False)
     claim = _with_version_as_read(_with_marker_as_read(claim, asset), asset)
     if "accumulated_account_id" in asset:
@@ -1916,6 +1920,29 @@ def dispose_asset(
             "days": reading.days, "day_counted": reading.day_counted, "depreciation_paise": reading.depreciation_paise,
             "adjustment_paise": adjustment, "journal_entry_id": sale_depreciation_id},
     })
+
+
+@router.post("/{asset_id}/dispose/take-back")
+def take_back_disposal(asset_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Take back a disposal recorded by mistake: its entries are reversed on the day of the sale and the register stands as it did before.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    db = _db()
+    if not db:
+        return api_response(True, {"asset_id": asset_id, "disposed": False})
+    asset = _live_asset(db, asset_id, current_user["firm_id"])
+    if not asset or not can_access_client(current_user, asset.get("client_id")):
+        raise HTTPException(status_code=404, detail="Asset not found")
+    done = fixed_asset_disposal_undo.take_back(
+        db, firm_id=current_user["firm_id"], asset=asset, actor_id=current_user.get("id"),
+        as_read=lambda query, row: _with_version_as_read(_with_marker_as_read(query, row), row),
+        reverse=_reverse_tolerating_already_reversed, why=_why_a_reversal_failed)
+    log_event(current_user["firm_id"], "fixed_asset", asset_id, "disposal_taken_back", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), old_data=dict(asset), new_data=done)
+    timeline_service.log(asset["client_id"], "accounting", "Disposal Taken Back",
+                         f"{asset.get('asset_code')}: the disposal recorded for {done['sold_on']} was taken back", "warning")
+    return api_response(True, done)
 
 
 def _take_back_the_sale_depreciation(db, asset: dict, entry_id: str, sold_on: str, actor_id: Optional[str]) -> None:
@@ -2463,8 +2490,8 @@ def delete_asset(
     if asset.get("is_disposed"):
         raise HTTPException(
             status_code=422,
-            detail="This asset has been disposed. A disposal is a transaction, not a "
-                   "mistake to remove — reverse the disposal journal instead.")
+            detail="This asset has been disposed of. If the sale was recorded by mistake, take it back on the Disposal tab "
+                   "first, then delete the asset.")
     if asset.get("depreciation_reversal_month"):
         # POST-A-349. A reversal that claimed the register and did not finish may have left its month's journal live, and the first
         # month's leaves no posted-through mark for the test above to see; a deleted asset can never be finished (the routes read live

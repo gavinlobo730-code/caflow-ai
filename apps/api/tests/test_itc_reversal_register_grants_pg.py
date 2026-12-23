@@ -272,6 +272,9 @@ NOT_FOR_THE_API = {
     # Migration 869 (POST-A-750): which part of the cost of goods made a client's ledger is, for Form 3CD clause 40. Read and written by
     # `services/clause_40_service` with the service-role client only; 869 grants `authenticated` and `anon` nothing.
     "manufacturing_ledgers",
+    # Migration 870 (POST-B-221): stock moved between two registrations of one client, and the invoice that answers for it. Read and written by
+    # `services/stock_transfer_supply_service` with the service-role client only; 870 grants `authenticated` and `anon` nothing.
+    "stock_transfer_supplies",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

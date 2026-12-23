@@ -23,14 +23,12 @@ a taxable supply needing a tax invoice; a transfer between two godowns under
 the SAME registration is not a supply at all and is a movement of the client's
 own goods from one shelf to another.
 
-THIS MODULE STATES THAT AND REFUSES TO ACT ON IT. It does not mint the invoice,
-because the VALUE of such a supply is s.15 read with Rule 28 — open market
-value, or the value of goods of like kind and quality, or 90% of the price the
-recipient charges on, at the supplier's own option, with the second proviso
-allowing ANY declared value where the recipient is eligible for full credit —
-and which of those a client elects is a decision nothing here holds. Naming it
-puts the question in front of the CA; guessing it files a return on a figure
-nobody chose.
+THIS MODULE STATES THAT AND DOES NOT ACT ON IT. The VALUE of such a supply is
+s.15 read with Rule 28, which gives several ways of reaching it and leaves the
+choice to the facts and to the supplier (`domain/gst/rule_28`). So the transfer
+is kept as owing a tax invoice, and the CA prepares the draft and picks the way
+(`services/stock_transfer_supply_service`, migration 870). Guessing one would
+file a return on a figure nobody chose.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
@@ -57,13 +55,11 @@ UNALLOCATED_MEANS = (
 #: reason this module goes no further.
 INTERSTATE_TRANSFER_IS_A_SUPPLY = (
     "These two godowns operate under different GST registrations, which CGST "
-    "s.25(4) makes distinct persons — so Schedule I paragraph 2 treats this "
+    "s.25(4) makes distinct persons, so Schedule I paragraph 2 treats this "
     "movement as a supply even though no money changes hands, and it needs a "
-    "tax invoice. This software does not raise it: the value is s.15 with Rule "
-    "28 (open market value, the value of like goods, or 90% of the recipient's "
-    "onward price, at the supplier's option — and any declared value where the "
-    "recipient may take full credit), and which of those the client elects is "
-    "not recorded anywhere here."
+    "tax invoice. Moving the stock does not raise it: the transfer is listed "
+    "under Transfers that need a tax invoice, where you prepare the draft and "
+    "say how its value is reached under Rule 28."
 )
 
 SAME_REGISTRATION_IS_NOT_A_SUPPLY = (
