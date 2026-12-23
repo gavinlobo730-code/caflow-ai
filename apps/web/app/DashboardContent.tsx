@@ -347,8 +347,8 @@ export default function DashboardContent() {
           )}
         </Link>
         {/* The "Demo Filed" KPI is gone with the browser-side simulation it
-            counted (see app/deadlines/page.tsx). demo_filings has no writer
-            now, so the card could only ever have read zero. */}
+            counted (see app/deadlines/page.tsx), and so is the table it wrote
+            (migration 879). */}
       </div>
 
       {/* ── Three-column Briefing Grid ──────────────────────────────────── */}

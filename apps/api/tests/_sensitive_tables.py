@@ -19,10 +19,9 @@ PAYROLL_TABLES = frozenset({
     "firm_pt_slabs", "statutory_remittances",
 })
 
-#: The document tables.
+#: The document tables. (`documents`, `document_extractions` and `document_risks`, the retired second store, went with migration 879.)
 DOCUMENT_TABLES = frozenset({
-    "client_documents", "documents", "document_requests",
-    "document_extractions", "document_risks", "entity_documents",
+    "client_documents", "document_requests", "entity_documents",
 })
 
 #: Exact names the prefixes do not cover.

@@ -9,12 +9,14 @@ worth holding for its own sake: the rollback has to leave a database whose files
 
 Those modules call `give_the_signed_in_document_access_back` once their rows are seeded; the live state is measured by
 `test_551_*_pg.py`, and the access matrix keeps controls that put it back. The rollback file is the source, so this cannot drift from
-what the migration took away.
+what the migration took away. Three of the five tables are gone since migration 879, so its own rollback puts them back first.
 """
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+
+from tests._tables_before_879 import put_the_dropped_tables_back_sql
 
 _ROLLBACK = (Path(__file__).resolve().parents[1] / "migrations" /
              "551_a_signed_in_session_reads_and_writes_none_of_the_document_tables_and_opens_no_stored_file_rollback.sql")
@@ -22,5 +24,5 @@ _ROLLBACK = (Path(__file__).resolve().parents[1] / "migrations" /
 
 def give_the_signed_in_document_access_back(dsn: str) -> None:
     done = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", "-"],
-                          input=_ROLLBACK.read_text(encoding="utf-8"), capture_output=True, text=True)
+                          input=put_the_dropped_tables_back_sql() + _ROLLBACK.read_text(encoding="utf-8"), capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

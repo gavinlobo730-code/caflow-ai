@@ -50,6 +50,7 @@ import pytest
 
 from tests._signed_in_five_table_access import give_the_five_tables_access_back
 from tests._signed_in_writes_handed_back import hand_back
+from tests._tables_before_879 import put_the_dropped_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -81,8 +82,9 @@ _F = f"'{FIRM}'"
 # the columns the clearing function guards here that a signed-in member can still reach: (table, column); the chart has its own function
 CLEARABLE = [("activity_logs", "client_id"), ("ai_evidence", "client_id"), ("ai_signals", "client_id"),
              ("client_lifecycle_events", "client_id"), ("knowledge_articles", "client_id"), ("mca_filings", "client_id"),
-             ("proposals", "client_id"), ("reminders", "client_id"), ("scheduled_reports", "client_id"),
+             ("proposals", "client_id"), ("scheduled_reports", "client_id"),
              ("task_recurring_configs", "client_id"), ("onboarding_tasks", "workflow_id")]
+#: `reminders` was one of these until migration 879 dropped it (POST-B-304).
 #: `time_entries` was the twelfth. Migration 778 (22-11-2026, POST-A-546) took every write of a time entry from the signed-in role once
 #: the server wrote it with its own client, so no signed-in member reaches this trigger any more: a Manager's and a Partner's update
 #: are both refused by the privilege, before the trigger is asked. The trigger is still on the table (540 is not undone, and the
@@ -93,14 +95,14 @@ CHART = ("chart_of_accounts", "client_id")
 EXEMPT_FROM_THE_CATALOGUE_RULE = {"notifications": "a notification is read by its recipient; its client is a label and not an access path"}
 # the four 537 guarded, so the catalogue rule can be seen to cover the whole family
 GUARDED_BY_537 = {"engagements", "properties", "tally_migration_jobs"}      # (and customer_payment_events, whose column is payment_id)
-# migrations 505, 509 and 536 (a sandbox table nothing reads or writes), and 715 (a bulk GSTR-2B drop's file rows, whose client is
+# migrations 505 and 509, and 715 (a bulk GSTR-2B drop's file rows, whose client is
 # NULL for a file routed to no client; the signed-in role holds no privilege on it); found by their grant and not by this list
 # and 778 (a time entry, written by the API only: see GUARDED_AND_CLOSED_BY_778 above)
 # and 799 (who opened a person's payroll, bank or document record: appended and read by the API only; the signed-in role holds no
 # privilege on it)
 # and 836 (a books export job, whose client is NULL for a whole-firm export; prepared, read and removed by the API only, the signed-in
 # role holds no privilege on it)
-READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "demo_filings", "gstr2b_bulk_drop_files", "personal_data_access_log",
+READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "gstr2b_bulk_drop_files", "personal_data_access_log",
                                     "data_principal_requests", "personal_data_breaches", "data_export_jobs"}
                                    | GUARDED_AND_CLOSED_BY_778)
 
@@ -114,6 +116,7 @@ def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
 
 
 def _psql_file(dsn: str, path: Path) -> subprocess.CompletedProcess:
+    put_the_dropped_tables_back(dsn)      # the migration and its rollback both name a table migration 879 dropped
     return subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-1", "-f", str(path)], capture_output=True, text=True)
 
 
@@ -164,7 +167,6 @@ def _values(table: str, n: int, ids: dict) -> dict:
         "knowledge_articles": {"scope": "'client'", "title": _q(f"Article {n}")},
         "mca_filings": {"form_type": "'AOC-4'", "due_date": "'2026-10-30'"},
         "proposals": {"proposal_no": _q(f"P-{n}"), "title": _q(f"Proposal {n}")},
-        "reminders": {"reminder_type": "'email'", "scheduled_for": "'2026-11-01 10:00+00'"},
         "scheduled_reports": {"report_type": "'pl'", "frequency": "'monthly'"},
         "task_recurring_configs": {"frequency": "'monthly'", "next_due_date": "'2026-11-01'"},
         "time_entries": {"user_id": _q(PEOPLE["manager_a"][0]), "started_at": "'2026-10-01 09:00+00'"},
@@ -318,7 +320,7 @@ def test_filling_a_null_column_is_not_clearing_it(world, table, column):
 OTHER_COLUMN = {"activity_logs": "description = 'edited'", "ai_evidence": "evidence_type = 'edited'", "ai_signals": "signal_type = 'edited'",
                 "chart_of_accounts": "account_name = 'Renamed'", "client_lifecycle_events": "event_type = 'edited'",
                 "knowledge_articles": "title = 'Renamed'",
-                "mca_filings": "status = 'in_progress'", "proposals": "title = 'Renamed'", "reminders": "status = 'sent'",
+                "mca_filings": "status = 'in_progress'", "proposals": "title = 'Renamed'",
                 "scheduled_reports": "is_active = false", "task_recurring_configs": "is_active = false",
                 "time_entries": "description = 'edited'", "onboarding_tasks": "task_name = 'renamed'"}
 
@@ -401,7 +403,7 @@ def test_every_table_with_a_nullable_client_and_a_write_grant_carries_a_guard(wo
     assert read_only == READ_ONLY_TO_THE_SIGNED_IN_ROLE, f"the tables the signed-in role cannot write changed: {sorted(read_only)}"
     expected = {t for t, c in CLEARABLE if c == "client_id"} | {CHART[0]} | GUARDED_BY_537 | GUARDED_AND_CLOSED_BY_778
     assert guarded == expected, f"the guarded set is not the one this family is known by: missing {sorted(expected - guarded)}, extra {sorted(guarded - expected)}"
-    assert len(guarded) == 15, "the eleven and the chart of 540 and the three of 537 that guard a client column"
+    assert len(guarded) == 14, "the ten left of 540's eleven (879 dropped the reminders), its chart, and the three of 537 that guard a client column"
     assert {r[0] for r in rows} == guarded | read_only | set(EXEMPT_FROM_THE_CATALOGUE_RULE), "a table with a nullable client is neither guarded nor named"
     assert guarded & read_only == GUARDED_AND_CLOSED_BY_778, "a table that is both guarded and closed to the signed-in role is not the one this file names"
 
@@ -415,14 +417,14 @@ def test_the_rule_sees_a_table_the_moment_the_signed_in_role_can_write_it(world)
     assert _psql(world.dsn, "REVOKE UPDATE ON public.ai_recommendations FROM authenticated; "
                             "GRANT UPDATE (client_id) ON public.workflow_instances TO authenticated;").returncode == 0
     assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances"}, "a column-only grant must be seen"
-    assert _psql(world.dsn, "DROP TRIGGER a_reminder_keeps_its_client_unless_a_partner_clears_it ON public.reminders;").returncode == 0
-    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "reminders"}
+    assert _psql(world.dsn, "DROP TRIGGER a_proposal_keeps_its_client_unless_a_partner_clears_it ON public.proposals;").returncode == 0
+    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "proposals"}
     # A guarded table the signed-in role cannot write is not named when its guard goes (it is not writable), and is named the moment
     # the write comes back: the time entry, closed by migration 778.
     assert _psql(world.dsn, "DROP TRIGGER a_time_entry_keeps_its_client_unless_a_partner_clears_it ON public.time_entries;").returncode == 0
-    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "reminders"}
+    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "proposals"}
     assert _psql(world.dsn, "GRANT UPDATE ON public.time_entries TO authenticated;").returncode == 0
-    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "reminders", "time_entries"}
+    assert _unguarded_and_writable(_family(world.dsn)) == {"workflow_instances", "proposals", "time_entries"}
 
 
 # ── THE CLIENTS TABLE ─────────────────────────────────────────────────────────────
@@ -577,10 +579,10 @@ def _catalog(dsn: str) -> list:
         dsn, "SELECT 'acl', coalesce(array_to_string(relacl, ','), '') FROM pg_class WHERE oid = 'public.clients'::regclass")
 
 
-def test_there_are_seventeen_triggers_on_the_two_functions_and_the_function_is_closed_to_a_browser_role(world):
+def test_there_are_sixteen_triggers_on_the_two_functions_and_the_function_is_closed_to_a_browser_role(world):
     cat = _catalog(world.dsn)
     triggers = [r for r in cat if r[0] != "acl"]
-    assert len(triggers) == 17, [r[:2] for r in triggers]           # the four of 537, the twelve clearing ones and the chart's
+    assert len(triggers) == 16, [r[:2] for r in triggers]           # the four of 537, the eleven clearing ones left and the chart's
     assert all(r[2] == "O" for r in triggers)
     assert _rows(world.dsn, f"SELECT has_function_privilege('authenticated', 'public.{FUNCTION2}()', 'EXECUTE'), "
                             f"has_function_privilege('anon', 'public.{FUNCTION2}()', 'EXECUTE')") == [["f", "f"]]
@@ -604,6 +606,9 @@ def test_the_account_function_stays_closed_to_a_signed_in_role_when_the_platform
 
 
 def test_a_second_run_of_the_migration_changes_nothing(world):
+    # Once on a database holding the reminders table 879 dropped, which is the state the migration was written for; then again.
+    first = _psql_file(world.dsn, MIGRATION)
+    assert first.returncode == 0, first.stderr
     before = _catalog(world.dsn)
     again = _psql_file(world.dsn, MIGRATION)
     assert again.returncode == 0, again.stderr
@@ -611,9 +616,9 @@ def test_a_second_run_of_the_migration_changes_nothing(world):
 
 
 def test_the_rollback_gives_the_earlier_behaviour_back_and_a_reapply_closes_it_again(world):
-    # A reminder, where this used a time entry until migration 778 took the signed-in write of one away.
-    row = world.row("reminders", "A")
-    clear = f"UPDATE reminders SET client_id = NULL WHERE id = '{row}'"
+    # A proposal, where this used a time entry until migration 778 took the signed-in write of one away, and a reminder until 879.
+    row = world.row("proposals", "A")
+    clear = f"UPDATE proposals SET client_id = NULL WHERE id = '{row}'"
     bare = _bare_client(world, "07")
     assert _refused(_count_op(world.dsn, "manager_a", clear))
     assert _refused(_count_op(world.dsn, "partner", f"DELETE FROM clients WHERE id = '{bare}'"))

@@ -95,7 +95,7 @@ Request-scoped memoizations sit on top (no report-cache *table* beyond the one a
 - `ReportingService._firm_wide_cache`: the accounts and summed buckets for an "All Clients" report, so Schedule III's four calls cost one read.
 - `LedgerSnapshot` (an in-memory value object) and `CashBasisProjector._dist_cache` (per-invoice memo).
 
-**`ledger_balances` is dead.** It is a table from migration 003 that nothing writes (no migration creates a trigger or function that does, and nothing in `apps/api` or `apps/web` inserts into it) and that no report reads. Its only reader is the disposability check in `routers/banking.py`, which refuses to delete a bank account's chart row while a `ledger_balances` row names it. Its production row count was **not** checked from here; a person with read access can run `select count(*) from ledger_balances`. A DROP is the end state and moves both sides of the production-fixture comparison at once, so it needs the refresh in `docs/schema-drift.md` (migration 371's decision about `tds_section_limits`); it is not proposed here.
+**`ledger_balances` is gone.** Migration 003 made it, nothing ever wrote it and no report read it; migration 879 dropped it, empty, on 24-12-2026 (POST-B-304).
 
 ## Customer & vendor ledgers
 

@@ -53,7 +53,7 @@ MIGRATION_SOURCES = _migrations_that_put_a_role_rule_on_a_table()
 # that writes the same table.
 GUARDED = {
     # migration 260 — mirrored an existing endpoint's rbac() guard
-    "chart_of_accounts", "clients", "customers", "tasks", "documents",
+    "chart_of_accounts", "clients", "customers", "tasks",
     "fee_invoices", "fee_engagements", "mca_filings", "firms",
     # migration 261 — no endpoint existed; each rule argued in that file's header
     "attendance", "leave_balances", "compliance_calendar", "it_notices",

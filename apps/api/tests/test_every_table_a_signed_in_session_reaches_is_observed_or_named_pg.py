@@ -49,8 +49,8 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
-CEILING = 183  # 842 drops suppliers, tds_section_limits, msme_payments and msme_vendors (POST-B-306)
-WRITABLE_CEILING = 62  # 842 drops three tables a signed-in session could write (suppliers and the two MSME ones, POST-B-306)
+CEILING = 179  # 879 drops client_health_scores, ledger_balances, reminders and sales_invoices (POST-B-304)
+WRITABLE_CEILING = 59  # 879 drops three tables a signed-in session could write (all but sales_invoices, POST-B-304)
 
 _REACHABLE = """
 SELECT c.relname,

@@ -242,8 +242,7 @@ READ_OFF_A_ROW: dict[tuple[str, str, str], tuple[str, str]] = {
 NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("ai_actions", "executed_by"), ("ai_recommendations", "acted_by"), ("client_firm_customer_links", "created_by"),
     ("client_health_overrides", "created_by"), ("client_lifecycle_events", "created_by"), ("client_timeline_events", "deleted_by"),
-    ("cross_client_matches", "reviewed_by"), ("debit_notes", "created_by"), ("demo_filings", "simulated_by"),
-    ("documents", "deleted_by"),
+    ("cross_client_matches", "reviewed_by"), ("debit_notes", "created_by"),
     ("engagement_letters", "created_by"), ("entities", "created_by"), ("entity_relationships", "created_by"),
     ("fee_invoices", "deleted_by"), ("firm_hsn_library", "created_by"), ("firm_hsn_library", "updated_by"),
     ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"),
@@ -869,8 +868,8 @@ def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_i
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
     # 33 -> 28: migration 818 dropped three tables (POST-B-315). 28 -> 27: a lead's `created_by` has a writer since migration 877 (POST-B-035).
-    # 27 -> 28: nothing writes the retired document store any more (POST-B-303).
-    assert len(NO_PERSON_WRITTEN_YET) == 28 and len(OTHER_PRINCIPALS) == 4
+    # 27 -> 26: migration 879 dropped `demo_filings` (POST-B-304).
+    assert len(NO_PERSON_WRITTEN_YET) == 26 and len(OTHER_PRINCIPALS) == 4
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:

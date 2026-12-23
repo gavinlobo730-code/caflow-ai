@@ -20,7 +20,7 @@ WHAT THIS HOLDS (real Postgres)
     * a refusal is a business rule written for a person (P0001, its message surfaced as it is), never the 42501 that the API words as a
       fault on our side;
     * THE CATALOG: every foreign key to chart_of_accounts of a table with its own uuid firm_id and client_id carries both triggers, the
-      three exceptions (journal lines, two balance tables) carry none, the line tables carry them through their parents, every uuid column
+      two exceptions (journal lines and the balance table) carry none, the line tables carry them through their parents, every uuid column
       named for a ledger account that is a key to nothing is guarded or on a reviewed list (empty), no other table has one, and nobody
       signed in may run the installer;
     * the apply-time report counts the rows that already break the rule and changes none; the file can be run again; its rollback
@@ -71,7 +71,6 @@ PARTNER_AUTH = "57000000-1111-0000-0000-000000000001"
 EXCEPTIONS = {
     "journal_lines": "migration 360 asks, at the statement level, for every line",
     "account_period_balances": "written only by the database's own triggers, from lines 360 has checked",
-    "ledger_balances": "written only by the database's own triggers, from lines 360 has checked",
 }
 #: Tables judged through their template.
 THROUGH_A_PARENT = {"recurring_journal_template_lines": "account_id", "recurring_purchase_bill_template_lines": "expense_account_id",

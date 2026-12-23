@@ -45,8 +45,10 @@ RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
 
 # 074: named, and why 074's own policy is not on it.
-NO_CLIENT_COLUMN = {"attendance", "document_extractions", "leave_balances"}
+NO_CLIENT_COLUMN = {"attendance", "leave_balances"}
 NEVER_EXISTED_074 = {"compliance_tasks"}
+# Dropped, empty, by migration 879 (POST-B-304). `document_extractions` had no client column.
+DROPPED_SINCE_074 = {"document_extractions", "documents", "ledger_balances", "sales_invoices"}
 CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE = {"bank_accounts", "salary_structures"}
 # 154: names no migration builds a table for, or one a later migration dropped (818: notes_to_accounts, year_end_checklists and
 # year_end_reviews, POST-B-315).
@@ -78,7 +80,7 @@ def test_each_guards_list_is_read_whole():
 
 def test_the_exceptions_are_names_the_guards_were_given():
     t074, t154 = _lists()
-    assert (NO_CLIENT_COLUMN | NEVER_EXISTED_074 | CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE) <= set(t074)
+    assert (NO_CLIENT_COLUMN | NEVER_EXISTED_074 | DROPPED_SINCE_074 | CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE) <= set(t074)
     assert NEVER_EXISTED_154 <= set(t154)
 
 
@@ -134,7 +136,7 @@ def test_074_every_table_it_named_is_protected_or_is_a_named_exception(db):
     for name in NO_CLIENT_COLUMN:
         assert facts[name]["exists"] and not facts[name]["client_id"], (
             f"{name} now has a client_id column: it is no longer an exception, give it 074's policy and take it off the list")
-    for name in NEVER_EXISTED_074:
+    for name in NEVER_EXISTED_074 | DROPPED_SINCE_074:
         assert not facts[name]["exists"], f"{name} exists now: take it off the list and give it 074's policy"
     for name in CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE:
         f = facts[name]
@@ -144,7 +146,7 @@ def test_074_every_table_it_named_is_protected_or_is_a_named_exception(db):
         # a per-person tier that carries the same assignment test (salary_structures_*_tier).
         assert f["policies"] & {f"{name}_assignment_scope", f"{name}_read_tier"}, (
             f"{name} lost the rule that covers the internal practice: {sorted(f['policies'])}")
-    exceptions = NO_CLIENT_COLUMN | NEVER_EXISTED_074 | CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE
+    exceptions = NO_CLIENT_COLUMN | NEVER_EXISTED_074 | DROPPED_SINCE_074 | CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE
     for name in t074:
         if name in exceptions:
             continue

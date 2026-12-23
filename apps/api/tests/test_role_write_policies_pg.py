@@ -324,7 +324,7 @@ def test_an_unknown_minimum_denies_rather_than_admits(db):
 
 GUARDED = [
     # migration 260
-    "chart_of_accounts", "clients", "customers", "tasks", "documents",
+    "chart_of_accounts", "clients", "customers", "tasks",
     "fee_invoices", "fee_engagements", "mca_filings", "firms",
     # migration 261 (compliance_calendar was here until migration 804 dropped the table, POST-B-326; suppliers and msme_payments
     # until migration 842 dropped them, POST-B-306)

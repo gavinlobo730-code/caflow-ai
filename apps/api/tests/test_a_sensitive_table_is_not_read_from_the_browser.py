@@ -187,7 +187,7 @@ def test_the_prefixes_cover_every_payroll_and_bank_table_in_the_schema():
     ('sb.from("payroll_runs").select("*")', {"payroll_runs": 1}),
     ("sb.from('bank_accounts').select('id')", {"bank_accounts": 1}),
     ('sb\n  .from(\n    "client_documents"\n  )\n  .select("id")', {"client_documents": 1}),
-    ("sb.from(`documents`)", {"documents": 1}),
+    ("sb.from(`client_documents`)", {"client_documents": 1}),
     ('await deleteRowAndConfirm(getSupabaseClient(), "document_requests", id)', {"document_requests": 1}),
     ('await deleteRowAndConfirm(sb, "it_notices", id)', {}),
     ('sb.storage.from("Documents").remove([p])', {"storage": 1}),

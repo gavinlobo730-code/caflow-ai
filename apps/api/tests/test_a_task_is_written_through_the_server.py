@@ -6,7 +6,7 @@ WHAT WAS WRONG
     an assignee belongs to the firm (the foreign keys only require a users row, so a cross-firm assignee id was accepted
     directly), the check that the client a task is moved to is one the caller may act on, the audit log, the timeline and the
     notification to a new assignee. The helpers also ignored the database's reply, so a refused write looked saved until the
-    next load, and a delete of a task still linked to a reminder was refused by a foreign key the screen never read.
+    next load, and a delete of a task another row still pointed at was refused by a foreign key the screen never read.
 
 WHAT IS HELD HERE (no database)
     * the browser writes no `tasks` row any more;
@@ -264,12 +264,12 @@ def test_a_delete_names_the_firm_purges_what_hangs_off_and_audits_the_whole_row(
     assert kwargs["old_data"]["due_date"] == "2026-11-05" and kwargs["old_data"]["assigned_to"] == "u-old"
 
 
-def test_a_task_still_linked_to_a_reminder_is_refused_in_words_and_nothing_else_is_removed(world):
+def test_a_task_another_record_points_at_is_refused_in_words_and_nothing_else_is_removed(world):
     repo, audit, extras = world
     repo.delete_error = RuntimeError('update or delete on table "tasks" violates foreign key constraint (23503)')
     with pytest.raises(HTTPException) as e:
         tr.delete_task("T1", USER)
-    assert e.value.status_code == 409 and "reminder or a compliance record" in e.value.detail
+    assert e.value.status_code == 409 and "Another record still refers to this task" in e.value.detail
     assert audit == [] and not [x for x in extras if "purge" in x]
 
 

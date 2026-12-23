@@ -48,6 +48,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._tables_before_879 import put_the_dropped_tables_back
+
 from tests._cross_tenant_rows import allow_legacy_rows
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
 
@@ -548,6 +550,7 @@ def test_the_rollback_restores_the_earlier_behaviour_and_a_reapply_closes_it_aga
 
     # rollbacks run in reverse order: migration 540 attaches this migration's trigger function to twelve more columns, and a function
     # that triggers depend on cannot be dropped
+    put_the_dropped_tables_back(dsn)      # 540's rollback names `reminders`, which migration 879 dropped
     for later in sorted(MIGRATIONS.glob("540_*_rollback.sql")):
         done = _psql_file(dsn, later)
         assert done.returncode == 0, done.stderr

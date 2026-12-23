@@ -125,10 +125,6 @@ NOT_FOR_THE_API = {
     "production_voucher_costs",
     # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.
     "production_voucher_outputs",
-    # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
-    # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
-    # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.
-    "demo_filings",
     # Migration 791 (PRE-B-002): the scheduled reports the daily run prepared, where their files are stored, who each was sent to and
     # who sent it. Row-level security is on and `authenticated` holds no privilege, which is the point: the daily run and the
     # scheduled-report routes read and write it on the service-role client, and the screen reaches it only through those routes.
@@ -183,12 +179,12 @@ NOT_FOR_THE_API = {
     # them, lost EXECUTE in the same migration; this list holds tables.)
     "bank_accounts", "bank_statements", "bank_transactions", "bank_transaction_splits",
     "bank_reconciliation_matches", "bank_matching_rules", "bank_reconciliations", "bank_statement_column_mappings",
-    # Migration 551 (POST-A-339): the five document tables, on the same reasoning. `apps/web` has read none of them since
+    # Migration 551 (POST-A-339): the document tables (five of them until migration 879 dropped the retired store's three), on the same reasoning. `apps/web` has read none of them since
     # POST-A-010 (the Documents page, the vault, the portal page and the bank entry's attachment ask the API), every query
     # `apps/api` makes on them is made with the privileged client naming the firm (the document repository and the three document
     # routers), and 551 took every privilege away from `authenticated`, `anon` and PUBLIC; their row policies stay as the second
     # lock. (`entity_documents` lost its privileges in 538.)
-    "documents", "client_documents", "document_requests", "document_extractions", "document_risks",
+    "client_documents", "document_requests",
     # Migration 617 (POST-A-056): the two GSTR-8 amendment tables (Table 4 and 4.1). Created for the API's privileged client alone,
     # which is their one reader and writer (`ecommerce_operator_service`, naming the firm and the client after the route's own
     # client check); `authenticated`, `anon` and PUBLIC hold no privilege, and the deny-list test below proves it for each name.

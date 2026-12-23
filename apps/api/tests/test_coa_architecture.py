@@ -40,7 +40,7 @@ def _account(account_id=None, code="5205", name="Digital Marketing Expense",
 
 
 def _ledger_balance(account_id, client_id, balance_paise):
-    """Simulate ledger_balances row: isolation key = (firm_id, client_id, account_id)."""
+    """Simulate a balance row (account_period_balances): isolation key = (firm_id, client_id, account_id)."""
     return {
         "firm_id": FIRM_ID,
         "client_id": client_id,
@@ -104,7 +104,7 @@ class TestAccountVisibility:
 
 class TestBalanceIsolation:
     """
-    Even though 5205 is a shared firm account, ledger_balances are keyed by
+    Even though 5205 is a shared firm account, its balances are keyed by
     (firm_id, client_id, account_id) so Client A and Client B have independent balances.
     """
 

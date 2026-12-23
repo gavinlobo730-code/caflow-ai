@@ -337,7 +337,7 @@ def test_a_parameter_is_not_privileged_whatever_the_name():
 
 def test_the_door_the_alias_and_the_local_bound_to_one_are_privileged():
     assert not _flagged(_HEAD + 'def f(db):\n    return privileged_for(db).table("bank_accounts").select("*")\n')
-    assert not _flagged(_HEAD + '_db = db_provider.service_db_or_none\ndef f():\n    return _db().table("documents").select("*")\n')
+    assert not _flagged(_HEAD + '_db = db_provider.service_db_or_none\ndef f():\n    return _db().table("client_documents").select("*")\n')
     assert not _flagged(_HEAD + 'def f(db):\n    reader = db_provider.service_db_or_none() or db\n    return reader.table("bank_transactions").select("*")\n')
     assert not _flagged(_HEAD + 'def _svc():\n    return db_provider.service_db()\ndef f():\n    return _svc().table("client_documents").select("*")\n')
     assert not _flagged(_HEAD + 'def _db():\n    return None if MOCK else db_provider.service_db()\ndef f():\n    return _db().table("document_requests").select("*")\n')
@@ -354,7 +354,7 @@ def test_a_helper_that_answers_the_privileged_client_or_the_callers_is_privilege
 def test_a_local_bound_to_the_request_client_or_to_two_things_is_not_privileged():
     assert _flagged(_HEAD + 'def f():\n    db = db_provider.request_db()\n    return db.table("payroll_slips").select("*")\n')
     assert _flagged(_HEAD + 'def f(db, wide):\n    c = privileged_for(db)\n    c = db\n    return c.table("bank_statements").select("*")\n')
-    assert _flagged(_HEAD + 'def f(db):\n    return (db or privileged_for(db)).table("documents").select("*")\n')
+    assert _flagged(_HEAD + 'def f(db):\n    return (db or privileged_for(db)).table("client_documents").select("*")\n')
 
 
 def test_a_table_chosen_at_run_time_is_judged_when_a_sensitive_one_can_reach_it():
@@ -363,7 +363,7 @@ def test_a_table_chosen_at_run_time_is_judged_when_a_sensitive_one_can_reach_it(
     # a caller in the same module hands it one, by position, by keyword and through a method
     assert _flagged('def f(db, table):\n    return db.table(table).select("id")\ndef g(db):\n    return f(db, "bank_transactions")\n')
     assert _flagged('def f(db, table):\n    return db.table(table).select("id")\ndef g(db):\n    return f(db, table="payroll_runs")\n')
-    assert _flagged('class C:\n    def f(self, db, table):\n        return db.table(table).select("id")\n    def g(self, db):\n        return self.f(db, "documents")\n')
+    assert _flagged('class C:\n    def f(self, db, table):\n        return db.table(table).select("id")\n    def g(self, db):\n        return self.f(db, "client_documents")\n')
     # nothing sensitive can reach it: a party lookup, a module that merely names a sensitive table elsewhere
     assert not _flagged('def f(db, table):\n    return db.table(table).select("id")\ndef g(db):\n    return f(db, "customers")\n')
     assert not _flagged('X = "bank_transactions"\ndef f(db, table):\n    return db.table(table).select("id")\n')

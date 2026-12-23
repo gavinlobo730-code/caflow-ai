@@ -1,0 +1,25 @@
+"""Put back, empty, the eight retired tables migration 879 dropped (POST-B-304).
+
+A test that REPLAYS a migration older than 879 which names one of them (529, 536, 540, 551), or its rollback, runs it against a database
+built from every migration, 879 included, where the name no longer resolves. So the replay is run against the schema it was written for, by
+applying 879's own rollback to the throwaway database first: rollbacks are applied newest first. Production never replays them: each ran
+once, before 879.
+"""
+from __future__ import annotations
+
+import pathlib
+import subprocess
+
+_ROLLBACK = next((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("879_*_rollback.sql"))
+
+DROPPED = ("sales_invoices", "client_health_scores", "ledger_balances", "documents", "document_extractions", "document_risks",
+           "demo_filings", "reminders")
+
+
+def put_the_dropped_tables_back_sql() -> str:
+    return _ROLLBACK.read_text(encoding="utf-8")
+
+
+def put_the_dropped_tables_back(dsn: str) -> None:
+    r = subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-f", str(_ROLLBACK)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
