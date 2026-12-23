@@ -10,7 +10,8 @@ Security note: the backend uses the SERVICE_ROLE key (RLS bypassed), so the
 visibility helpers here are the PRIMARY control; migration 079 RLS is defense-in-depth.
 
 Validated model:
-- Manager/Partner: firm-wide. Executive/Reviewer: assignment-gated. Client: none.
+- Partner: firm-wide. Manager/Executive/Reviewer: the clients assigned to them. Client: none. (A Manager was firm-wide here and nowhere else
+  until 877; the owner decided on 01-12-2026 that a Manager sees the articles of their own clients, POST-B-029.)
 - Internal practice client KB/instructions: Partner-only (G1).
 - Articles authored by Manager+; client instructions by Executive+ (Executive only
   for assigned clients). Reviewer read-only. No acknowledgement/completion.
@@ -31,7 +32,8 @@ from core.observability import capture_soft_failure
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.knowledge")
 
-_FIRMWIDE_ROLES = {"partner", "owner", "manager"}   # see client-scoped content firm-wide
+_FIRMWIDE_ROLES = {"partner", "owner"}   # see client-scoped content firm-wide (core.authz's rule, POST-B-029)
+_ASSIGNED_ROLES = {"manager", "executive", "staff", "article", "reviewer", "viewer"}   # see their assigned clients' content
 _PARTNER_ROLES = {"partner", "owner"}
 
 
@@ -50,10 +52,10 @@ def can_view_client_content(current_user: dict, client_id: Optional[str],
     role = _role(current_user)
     if is_internal:                       # G1 overrides everything
         return role in _PARTNER_ROLES
-    if role in _FIRMWIDE_ROLES:           # Partner / Manager firm-wide
+    if role in _FIRMWIDE_ROLES:
         return True
-    if role in ("executive", "staff", "article", "reviewer", "viewer"):
-        return is_assigned                # Executive/Reviewer assignment-gated
+    if role in _ASSIGNED_ROLES:
+        return is_assigned
     return False                          # Client / unknown: none
 
 
@@ -64,7 +66,7 @@ def can_write_instruction(current_user: dict, is_internal: bool, is_assigned: bo
         return role in _PARTNER_ROLES
     if role in _FIRMWIDE_ROLES:
         return True
-    if role in ("executive", "staff", "article"):
+    if role in ("manager", "executive", "staff", "article"):
         return is_assigned
     return False                          # Reviewer/Viewer/Client: read-only
 

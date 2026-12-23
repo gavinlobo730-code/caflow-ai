@@ -1063,10 +1063,10 @@ def intended_cells(observed: dict[tuple[str, str], dict[str, str]]) -> dict[tupl
 
 
 # ── the five rules the expectation must obey, whatever else it says ─────────
-#: Where a Manager is firm-wide by design. Migration 079 says so of the first
-#: two; `user_permissions` describes STAFF, not a client's books, and its policy
-#: (user_permissions_role_select) is Manager and up.
-FIRM_WIDE_BY_DESIGN = {"client_instructions", "knowledge_articles", "user_permissions"}
+#: Where a Manager is firm-wide by design: `user_permissions` describes STAFF, not a client's books, and its policy
+#: (user_permissions_role_select) is Manager and up. The knowledge base and the client instructions stood here until the
+#: owner decided on 01-12-2026 that a Manager reads those of their own clients (POST-B-029, migration 877).
+FIRM_WIDE_BY_DESIGN = {"user_permissions"}
 #: Empty since migration 811 (POST-B-041). The assignment rows used to be read firm-wide by every member, on the
 #: belief that the API read the caller's own rows under the caller's sign-in; `core.authz` and the assignments screen
 #: read them as the server, and a member now reads only their own, which the harness's seeded rows are not (they belong

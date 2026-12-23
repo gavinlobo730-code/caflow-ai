@@ -154,8 +154,9 @@ def test_an_executive_assigned_to_one_client_reads_only_the_versions_of_articles
     assert _readable("executive", db) == {"firm", "client_a"}
 
 
-def test_a_manager_reads_every_client_article_but_not_the_practices_own(db):
-    assert _readable("manager", db) == {"firm", "client_a", "client_b"}
+def test_a_manager_reads_the_articles_of_the_clients_assigned_to_them(db):
+    """877 moved the article's rule to the assignment, and the versions moved with it: the policy here asks the article (POST-B-029)."""
+    assert _readable("manager", db) == {"firm", "client_a"}
 
 
 def test_a_partner_reads_all_of_their_firms_versions_and_not_another_firms(db):

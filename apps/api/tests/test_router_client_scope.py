@@ -1151,9 +1151,9 @@ EXEMPT: dict[str, str] = {
         "breakdown is over firm-level definitions.",
     "/api/lifecycle/leads":
         "leads has a firm_id and no client_id (migration 059) — a lead is not "
-        "yet a client, so there is no assignment to check against. Whether "
-        "leads should carry a scope of their own is an open product question, "
-        "recorded in the audit doc.",
+        "yet a client, so there is no assignment to check against. It has a scope "
+        "of its own (POST-B-035): its assignee's or its creator's, "
+        "core.authz.can_see_lead, held by test_a_lead_is_its_assignees_or_its_creators.",
     "/api/lifecycle/leads/{lead_id}":
         "same table, addressed by id.",
     "/api/tasks/transitions":

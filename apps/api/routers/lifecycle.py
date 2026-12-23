@@ -16,7 +16,9 @@ import os
 import uuid
 
 from models.common import api_response
-from core.authz import assert_client_access, filter_by_client
+from core.authz import (
+    assert_client_access, assert_lead_access, can_see_lead, filter_by_client, filter_by_client_or_lead, scope_query_to_leads,
+)
 from core.permissions import rbac
 from services.audit_service import audited
 from core.validators import validate_pan, validate_gstin
@@ -78,14 +80,20 @@ def _letters_db(request_db):
 #   * `onboarding_tasks` and `onboarding_checklist_steps` — a `firm_id` and a
 #     `workflow_id`, no client_id of their own. Scoped THROUGH the parent, the
 #     same shape as workflow_builder's executions/failures/approvals.
-#   * `leads` — a `firm_id` and nothing else. A lead is not yet a client, so
-#     there is no assignment to check; the /leads endpoints are listed in EXEMPT
-#     with that reason. (Whether leads SHOULD have their own scope is an open
-#     product question, recorded in the audit doc.)
+#   * `leads` — a `firm_id` and no client. A lead is not yet a client, so
+#     there is no assignment to check: a member who is not a Partner sees the
+#     leads assigned to them or added by them (POST-B-035, decided 01-12-2026;
+#     `core.authz.can_see_lead`, and migration 877 in the database), and a
+#     proposal or a letter that names a lead and no client follows the lead.
+
+#: The tables of this router whose row may name a lead instead of a client.
+_NAMES_A_LEAD = frozenset({"proposals"})
+
 
 def _row_owner(db, current_user: dict, table: str, row_id: str,
                mock_rows: Optional[list] = None) -> tuple[bool, Optional[str]]:
-    """`(row_exists, client_id)` for one row, firm-scoped.
+    """`(row_exists, client_id)` for one row, firm-scoped. A row that names a lead and no client is asked about its lead: one the caller may
+    not see answers as a row that does not exist.
 
     A pair, not just the id: several of these tables have a nullable client_id
     (a proposal to a lead), and collapsing "no client" into "not found" would
@@ -96,8 +104,13 @@ def _row_owner(db, current_user: dict, table: str, row_id: str,
         row = next((r for r in (mock_rows or [])
                     if r.get("id") == row_id and r.get("firm_id") == firm_id), None)
         return (row is not None, row.get("client_id") if row else None)
-    rows = (db.table(table).select("client_id")
+    rows = (db.table(table).select("client_id, lead_id" if table in _NAMES_A_LEAD else "client_id")
             .eq("id", row_id).eq("firm_id", firm_id).limit(1).execute().data) or []
+    if rows and not rows[0].get("client_id") and rows[0].get("lead_id"):
+        try:
+            assert_lead_access(current_user, rows[0]["lead_id"], db)
+        except HTTPException:
+            return (False, None)
     return (bool(rows), rows[0].get("client_id") if rows else None)
 
 
@@ -601,9 +614,9 @@ class LeadIn(BaseModel):
 
 class LeadUpdateIn(BaseModel):
     #: What an edit may CLEAR (POST-A-399, fifth slice; read through `models.clearable.patch_dict`): a prospect's email and phone and
-    #: the note, which are soft and optional. NOT the company or the stage, which every lead has; NOT the source, the estimated fee,
-    #: the person it is assigned to or the expected close date, which no screen sends empty (each still reads null as "not sent").
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "notes"})
+    #: the note, which are soft and optional, and who it is with (a lead may be with nobody, POST-B-035). NOT the company or the stage, which
+    #: every lead has; NOT the source, the estimated fee or the expected close date, which no screen sends empty (each still reads null as "not sent").
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"email", "phone", "notes", "assigned_to"})
 
     company_name: Optional[str] = None
     contact_name: Optional[str] = None
@@ -735,7 +748,8 @@ def list_leads(
     offset: int = Query(0, ge=0),
     current_user: dict = Depends(rbac("pipeline", "read")),
 ):
-    """A window of the firm's active pipeline leads, newest first, and whether more exist beyond it. The board used to
+    """A window of the active pipeline leads the caller may see (a Partner the firm's, anybody else the ones assigned to them or added by
+    them), newest first, and whether more exist beyond it. The board used to
     decide it had been cut short by asking whether the row count equalled the limit it had asked for (POST-A-259's family);
     `has_more` comes from the read now: one row more than the window is asked for and it is never returned."""
     db = _db()
@@ -766,7 +780,7 @@ def list_leads(
             q = q.eq("stage", stage)
         if assigned_to:
             q = q.eq("assigned_to", assigned_to)
-        return q
+        return scope_query_to_leads(q, current_user)
 
     # Read in requests the server will honour (a window of up to LEAD_LIST_MAX asked for in one range came back 1,000 long over a
     # firm with 1,500 leads and `has_more` read False; POST-A-295). `id` breaks a tie between two leads created at the same
@@ -803,6 +817,7 @@ def create_lead(
         "assigned_to":           data.assigned_to,
         "expected_close_date":   data.expected_close_date,
         "notes":                 data.notes,
+        "created_by":            current_user.get("id"),   # who added it: one of the two ways a member sees a lead (core.authz.can_see_lead)
         "is_converted":          False,
         "created_at":            now,
         "updated_at":            now,
@@ -855,6 +870,7 @@ def create_lead(
         "assigned_to":           data.assigned_to,   # asked about above; the screen no longer sends an entity type here (test_lead_creation)
         "expected_close_date":   data.expected_close_date,
         "notes":                 data.notes,
+        "created_by":            current_user.get("id"),   # who added it: one of the two ways a member sees a lead (core.authz.can_see_lead)
         "is_converted":          False,
         "created_at":            now,
         "updated_at":            now,
@@ -929,8 +945,9 @@ def update_lead(
                 return api_response(True, lead)
         raise HTTPException(status_code=404, detail="Lead not found")
 
-    existing = db.table("leads").select("stage").eq("id", lead_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
-    if not existing:
+    existing = (db.table("leads").select("stage, assigned_to, created_by").eq("id", lead_id).eq("firm_id", current_user["firm_id"])
+                .maybe_single().execute().data)
+    if not existing or not can_see_lead(current_user, existing):
         raise HTTPException(status_code=404, detail="Lead not found")
 
     old_stage = existing.get("stage")
@@ -947,7 +964,8 @@ def update_lead(
             actor_id=current_user.get("auth_user_id"),
         )
         try:
-            db.table("client_lifecycle_events").insert({
+            # As the server: an edit that also hands the lead to somebody else leaves the caller unable to see it, and an event follows its lead.
+            privileged_for(db).table("client_lifecycle_events").insert({
                 "id":          str(uuid.uuid4()),
                 "firm_id":     current_user["firm_id"],
                 "lead_id":     lead_id,
@@ -979,7 +997,8 @@ def update_lead(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.lead_update_audit", firm_id=current_user.get("firm_id"), lead_id=lead_id)
 
-    return api_response(True, result)
+    # `yours`: whether the caller still sees the lead, which an edit that gives it to somebody else can end.
+    return api_response(True, {**result, "yours": can_see_lead(current_user, {**existing, **update})})
 
 
 @router.post("/leads/{lead_id}/convert")
@@ -1041,9 +1060,12 @@ def convert_lead(
             capture_soft_failure(swallowed, operation="lifecycle.convert_audit_mock", firm_id=current_user.get("firm_id"), lead_id=lead_id)
         return api_response(True, lead)
 
-    # Try to fetch lead from DB — if not found (e.g. localStorage lead), use request body data
-    existing = db.table("leads").select("*").eq("id", lead_id).eq("firm_id", current_user["firm_id"]).limit(1).execute().data
-    lead_in_db = bool(existing)
+    # A lead the caller may not see answers as one that does not exist. (A lead that was not in the database at all used to be converted from what
+    # the request said about it, from the days the board kept its leads in the browser. It could not get past the signed letter below, which is
+    # keyed to a stored lead, so that branch had been unreachable since the letter became a condition and is gone.)
+    existing = (db.table("leads").select("*").eq("id", lead_id).eq("firm_id", current_user["firm_id"]).limit(1).execute().data or [None])[0]
+    if not existing or not can_see_lead(current_user, existing):
+        raise HTTPException(status_code=404, detail="Lead not found")
 
     # Track non-fatal integrity issues so the caller is never left guessing
     # (Objective 3 — no silent data corruption).
@@ -1070,19 +1092,8 @@ def convert_lead(
             f"used the most recently signed one "
             f"({chosen_engagement.get('engagement_number') or signed_engagement_id})."
         )
-    if lead_in_db:
-        existing = existing[0]
-        if existing.get("is_converted"):
-            raise HTTPException(status_code=409, detail="Lead already converted")
-    else:
-        # Lead was created in localStorage — synthesize from request body
-        existing = {
-            "company_name":  data.company_name or "",
-            "contact_name":  data.name or "",
-            "email":         data.email,
-            "phone":         data.phone,
-            "is_converted":  False,
-        }
+    if existing.get("is_converted"):
+        raise HTTPException(status_code=409, detail="Lead already converted")
 
     firm_id = current_user["firm_id"]
     client_id = data.client_id
@@ -1231,22 +1242,20 @@ def convert_lead(
         except Exception as e:
             warnings.append(f"Client created, but the onboarding workflow could not be created: {e}")
 
-    # Update lead in DB only if it was there. CRITICAL: if this fails the client
-    # exists but the lead still shows as unconverted — surface it loudly rather
+    # CRITICAL: if this fails the client exists but the lead still shows as unconverted — surface it loudly rather
     # than corrupting the pipeline silently.
-    if lead_in_db:
-        try:
-            privileged_for(db).table("leads").update({
-                "is_converted":         True,
-                "stage":                "Active",
-                "converted_client_id":  client_id,
-                "updated_at":           now,
-            }).eq("id", lead_id).eq("firm_id", firm_id).execute()
-        except Exception as e:
-            warnings.append(
-                f"CRITICAL: client {client_id} was created but the lead could not be "
-                f"marked converted (it may still appear in the pipeline): {e}"
-            )
+    try:
+        privileged_for(db).table("leads").update({
+            "is_converted":         True,
+            "stage":                "Active",
+            "converted_client_id":  client_id,
+            "updated_at":           now,
+        }).eq("id", lead_id).eq("firm_id", firm_id).execute()
+    except Exception as e:
+        warnings.append(
+            f"CRITICAL: client {client_id} was created but the lead could not be "
+            f"marked converted (it may still appear in the pipeline): {e}"
+        )
 
     timeline_service.log(
         client_id, "lifecycle", "Lead Converted",
@@ -1298,8 +1307,7 @@ def list_proposals(
     current_user: dict = Depends(rbac("client", "read")),
 ):
     # Optional client_id: check the one asked for, or narrow the firm-wide view.
-    # filter_by_client keeps rows with no client_id, so a proposal made to a LEAD
-    # survives the narrowing instead of vanishing from the pipeline.
+    # filter_by_client_or_lead keeps a proposal made to a LEAD where the lead is the caller's to see.
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
@@ -1312,7 +1320,7 @@ def list_proposals(
         if status:
             result = [p for p in result if p.get("status") == status]
         if not client_id:
-            result = filter_by_client(current_user, result)
+            result = filter_by_client_or_lead(current_user, result, db)
         return api_response(True, result[offset: offset + limit])
 
     q = db.table("proposals").select("*").eq("firm_id", current_user["firm_id"])
@@ -1325,7 +1333,7 @@ def list_proposals(
     res = q.order("created_at", desc=True).range(offset, offset + limit - 1).execute()
     rows = res.data or []
     if not client_id:
-        rows = filter_by_client(current_user, rows)
+        rows = filter_by_client_or_lead(current_user, rows, db)
     return api_response(True, rows)
 
 
@@ -1336,9 +1344,10 @@ def create_proposal(
 ):
     assert_client_access(current_user, data.client_id)
     db = _db()
-    # A lead belongs to the firm and `proposals.lead_id` is a global foreign key (POST-A-353).
+    # A lead belongs to the firm and `proposals.lead_id` is a global foreign key (POST-A-353); and it is its assignee's or its creator's (POST-B-035).
     from services import named_row_ownership
     named_row_ownership.lead_is_the_firms(db, current_user["firm_id"], data.lead_id)
+    assert_lead_access(current_user, data.lead_id, db, detail="That lead was not found.")
     proposal_no = _next_proposal_no(db, current_user["firm_id"])
     now = datetime.now(timezone.utc).isoformat()
 

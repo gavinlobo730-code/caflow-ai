@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from models.common import api_response
 from core.permissions import can_user, rbac
-from core.authz import effective_client_ids
+from core.authz import can_see_lead, effective_client_ids, scope_query_to_leads, visible_lead_ids
 from repositories.client_repository import client_repo
 from core import db_provider
 from core.observability import capture_soft_failure
@@ -80,7 +80,7 @@ def _in_scope(eff, client_id) -> bool:
     return str(client_id) in eff
 
 
-# ── Leads (pipeline) — firm-scoped; assignment-scoped via converted client ──
+# ── Leads (pipeline) — a Partner's all, anybody else's their own (core.authz.can_see_lead); a converted one by its client too ──
 def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
     """The pipeline's leads that hold the words."""
     firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
@@ -91,16 +91,16 @@ def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
             leads = [l for l in _MOCK_LEADS if l.get("firm_id") == firm_id]
         else:
             like = f"%{query}%"
-            lr = (_db().table("leads")
-                  .select("id, company_name, contact_name, email, phone, stage, converted_client_id")
-                  .eq("firm_id", firm_id)
+            lr = (scope_query_to_leads(_db().table("leads")
+                                       .select("id, company_name, contact_name, email, phone, stage, converted_client_id, assigned_to, created_by")
+                                       .eq("firm_id", firm_id), current_user)
                   .or_(f"company_name.ilike.{like},contact_name.ilike.{like},"
                        f"email.ilike.{like},phone.ilike.{like}")
                   .limit(8).execute())
             leads = lr.data or []
         count = 0
         for l in leads:
-            if not _in_scope(eff, l.get("converted_client_id")):
+            if not _in_scope(eff, l.get("converted_client_id")) or not can_see_lead(current_user, l):
                 continue
             hay = " ".join(str(l.get(k, "")) for k in
                            ("company_name", "contact_name", "email", "phone")).lower()
@@ -120,7 +120,7 @@ def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
     return results
 
 
-# ── Engagement letters — firm-scoped (no per-client assignment column) ──────
+# ── Engagement letters — by their client, or by their lead before there is one ──────
 def _letters_found(current_user: dict, query: str, eff) -> list[dict]:
     """The engagement letters that hold the words."""
     firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
@@ -132,16 +132,20 @@ def _letters_found(current_user: dict, query: str, eff) -> list[dict]:
         else:
             like = f"%{query}%"
             er = (_db().table("engagements")
-                  .select("id, title, engagement_number, recipient_name, status, client_id")
+                  .select("id, title, engagement_number, recipient_name, status, client_id, lead_id")
                   .eq("firm_id", firm_id)
                   .or_(f"title.ilike.{like},engagement_number.ilike.{like},"
                        f"recipient_name.ilike.{like}")
                   .limit(8).execute())
             engagements = er.data or []
+        leads_seen = visible_lead_ids(current_user, [e.get("lead_id") for e in engagements if not e.get("client_id")],
+                                      None if _USE_MOCK else _db())
         count = 0
         for e in engagements:
             if not _in_scope(eff, e.get("client_id")):
                 continue
+            if leads_seen is not None and not e.get("client_id") and e.get("lead_id") and str(e["lead_id"]) not in leads_seen:
+                continue   # a letter to a prospect follows the prospect
             hay = " ".join(str(e.get(k, "")) for k in
                            ("title", "engagement_number", "recipient_name")).lower()
             if ql in hay:

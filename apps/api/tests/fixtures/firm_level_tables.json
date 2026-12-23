@@ -127,9 +127,9 @@
       "why": "The firm's invoice layouts, shared by all its clients. The signed-in role holds no write."
     },
     "leads": {
-      "category": "firm_wide",
+      "category": "personal",
       "writes": "",
-      "why": "The firm's pipeline of prospective clients, who are by definition not yet clients. The signed-in role holds no write; the server writes it."
+      "why": "The firm's pipeline of prospective clients, who are by definition not yet clients. A Partner reads every lead and any other member the ones assigned to them or added by them (migration 877). The signed-in role holds no write; the server writes it."
     },
     "login_events": {
       "category": "tiered",

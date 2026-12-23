@@ -40,7 +40,7 @@ ENTITY_PAGE = WEB / "app" / "relationships" / "[entity_id]" / "EntityDetailClien
 
 def test_what_each_of_the_three_may_clear():
     assert clearable_fields(rel.EntityUpdateIn()) == {"email", "phone", "address", "notes"}
-    assert clearable_fields(lifecycle.LeadUpdateIn()) == {"email", "phone", "notes"}
+    assert clearable_fields(lifecycle.LeadUpdateIn()) == {"email", "phone", "notes", "assigned_to"}  # a prospect may be given to nobody (POST-B-035)
     assert clearable_fields(FirmHsnLibraryUpdateIn()) == {"gst_rate_pct", "notes"}
 
 

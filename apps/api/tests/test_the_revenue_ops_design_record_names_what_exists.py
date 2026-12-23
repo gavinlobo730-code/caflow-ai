@@ -356,18 +356,15 @@ def test_knowledge_base_search_reads_the_title_and_the_current_text_with_no_rank
     assert not kb_sql, f"a migration builds knowledge-base text search: {kb_sql}; the record says there is none"
 
 
-def test_the_manager_is_firm_wide_in_the_knowledge_base_alone_and_the_record_says_so():
-    """EXPIRES. POST-B-029 is the decision; when it is taken one of these two sets changes.
-
-    When this fails: the Manager's scope was decided. Rewrite the Manager column of the §7 table and the §9 row,
-    then change this test to hold the decision.
-    """
+def test_a_manager_is_assignment_scoped_in_the_knowledge_base_as_everywhere_else_and_the_record_says_so():
+    """The owner's decision of 01-12-2026 (POST-B-029). It used to expire here, as the one place a Manager was firm-wide."""
     from core import authz
     from services import knowledge_service
-    assert "firm-wide in the knowledge base alone" in _doc(), "the record's claim moved; move this test with it"
-    assert "manager" in knowledge_service._FIRMWIDE_ROLES
-    assert Role.MANAGER not in authz._FIRMWIDE_ROLES
-    assert "get_my_role() IN ('Partner','Manager')" in _migrations()["079_knowledge_rls.sql"]
+    assert "A Manager reads and writes for the clients assigned to them, as everywhere else." in _doc()
+    assert knowledge_service._FIRMWIDE_ROLES == {"partner", "owner"}
+    assert authz._FIRMWIDE_ROLES == {Role.PARTNER}
+    policy = next(text for name, text in _migrations().items() if name.startswith("877_") and "rollback" not in name)
+    assert "'Manager'" not in policy.split('CREATE POLICY "knowledge_articles_assignment"', 1)[1].split("UPDATE public.leads", 1)[0]
 
 
 def test_the_defects_observed_while_writing_the_record_are_still_there():

@@ -51,8 +51,8 @@ routers/health.py :: C901 :: _detect_hard_override_with_reason_db :: 20
 routers/health.py :: C901 :: _dimension_detail_db :: 30
 routers/health.py :: PLR0915 :: _dimension_detail_db :: 78
 routers/hsn.py :: C901 :: search_hsn :: 18
-routers/lifecycle.py :: C901 :: convert_lead :: 25
-routers/lifecycle.py :: PLR0915 :: convert_lead :: 99
+routers/lifecycle.py :: C901 :: convert_lead :: 24
+routers/lifecycle.py :: PLR0915 :: convert_lead :: 95
 routers/payroll.py :: C901 :: _undo_loan_recoveries :: 16
 routers/purchase_bills.py :: C901 :: bulk_create_purchase_bills :: 21
 routers/purchase_bills.py :: C901 :: cancel_purchase_bill :: 19

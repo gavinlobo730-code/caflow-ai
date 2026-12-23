@@ -24,8 +24,10 @@ def test_view_partner_sees_everything():
     assert view(PARTNER, internal=True, assigned=False) is True   # internal: partner-only allows
 
 
-def test_view_manager_firm_wide_but_not_internal():
-    assert view(MANAGER, internal=False, assigned=False) is True  # firm-wide, no assignment needed
+def test_view_manager_is_assignment_gated():
+    """The owner's decision of 01-12-2026 (POST-B-029): a Manager was firm-wide here and nowhere else."""
+    assert view(MANAGER, internal=False, assigned=True) is True
+    assert view(MANAGER, internal=False, assigned=False) is False
     assert view(MANAGER, internal=True, assigned=True) is False   # internal -> partner-only (G1)
 
 
@@ -46,7 +48,8 @@ def test_view_client_never():
 
 def test_write_instruction_matrix():
     assert kb.can_write_instruction(PARTNER, False, False) is True
-    assert kb.can_write_instruction(MANAGER, False, False) is True       # firm-wide
+    assert kb.can_write_instruction(MANAGER, False, True) is True        # assigned
+    assert kb.can_write_instruction(MANAGER, False, False) is False      # unassigned (POST-B-029)
     assert kb.can_write_instruction(MANAGER, True, True) is False        # internal -> partner-only
     assert kb.can_write_instruction(EXEC, False, True) is True           # assigned
     assert kb.can_write_instruction(EXEC, False, False) is False         # unassigned

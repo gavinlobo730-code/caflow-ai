@@ -42,6 +42,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
+import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { arrayOrEmpty } from "@/lib/api/shape";
 
@@ -482,7 +483,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  const addButton = (
+  const addButton = can("accounting", "write") ? (
     <button
       onClick={() => tab === "loans" ? setShowAddLoan(true) : setShowAddFD(true)}
       className="flex items-center gap-1.5 px-3 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
@@ -490,7 +491,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       <Plus className="w-4 h-4" />
       {tab === "loans" ? "Add Loan" : "Add FD"}
     </button>
-  );
+  ) : null;
 
   return (
     <div className={clientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
@@ -579,7 +580,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 className="py-12"
                 icon={<TrendingDown size={40} />}
                 title="No loans recorded yet"
-                description="Press Add Loan at the top of the page to record a client's borrowing."
+                description="Record a client's borrowing: the lender, the balance, the rate and the EMI."
+                action={<EmptyStateActions><EmptyStateAction label="Add Loan" icon={<Plus size={14} />} requires={["accounting", "write"]} onClick={() => setShowAddLoan(true)} /></EmptyStateActions>}
               />
             ) : (
               <div className="overflow-x-auto">
@@ -790,7 +792,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 className="py-12"
                 icon={<Landmark size={40} />}
                 title="No fixed deposits recorded yet"
-                description="Press Add FD at the top of the page to record a client's deposit."
+                description="Record a client's deposit: the bank, the rate and the day it matures."
+                action={<EmptyStateActions><EmptyStateAction label="Add FD" icon={<Plus size={14} />} requires={["accounting", "write"]} onClick={() => setShowAddFD(true)} /></EmptyStateActions>}
               />
             ) : (
               <div className="overflow-x-auto">
