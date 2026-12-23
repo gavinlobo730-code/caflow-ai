@@ -81,6 +81,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { RetractChallanModal } from "@/components/tds/RetractChallanModal";
 import { MatchChallanToLedgerModal } from "@/components/tds/MatchChallanToLedgerModal";
+import { PaymentCodeNote, PaymentKindSelect } from "@/components/tds/PaymentKindSelect";
 import { UnlinkedChallansPanel } from "@/components/tds/UnlinkedChallansPanel";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -261,6 +262,9 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
   const [partyName, setPartyName] = useState("");
   const [partyPan, setPartyPan] = useState("");
   const [section, setSection] = useState("194J");
+  // What the payment is (POST-B-133), one of the section's own choices, so another section starts with nothing said.
+  const [paymentKind, setPaymentKind] = useState("");
+  const chooseSection = (next: string) => { if (next !== section) setPaymentKind(""); setSection(next); };
   // THE SUPPLIER THE PAYMENT WAS MADE TO, IF IT IS ONE (POST-A-078). Picking one sends its id: the server takes the name and PAN from its record and
   // counts the payment in the supplier's year of purchase bills, advances and typed deductions, so a fee typed here and the supplier's bills are
   // tested against one yearly threshold, and its s.197 certificate and s.194A class apply. Not picking one is ordinary (a dividend, a partner's
@@ -321,7 +325,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
     setPartyName(v.name);
     setPartyPan((v.pan ?? "").toUpperCase());
     // The supplier's own section, where it has one this form offers; the CA may still choose another.
-    if (v.tds_section && choices.deductible.includes(v.tds_section)) setSection(v.tds_section);
+    if (v.tds_section && choices.deductible.includes(v.tds_section)) chooseSection(v.tds_section);
   }
 
   // THE FIGURE COMES FROM THE SERVER, through the same function the save uses,
@@ -342,13 +346,14 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
         section,
         payment_amount_paise: grossPaise,
         transaction_date: paymentDate,
+        payment_kind: paymentKind || null,
       })
         .then((q) => { if (alive) { setQuote(q); setQuoteErr(null); } })
         .catch((e) => { if (alive) { setQuote(null); setQuoteErr(e instanceof Error ? e.message : "Could not compute"); } })
         .finally(() => { if (alive) setQuoting(false); });
     }, 350);
     return () => { alive = false; clearTimeout(t); };
-  }, [clientId, vendorId, section, grossPaise, paymentDate, partyPan, partyName]);
+  }, [clientId, vendorId, section, paymentKind, grossPaise, paymentDate, partyPan, partyName]);
 
   async function handleSubmit() {
     if (dates.first) { dates.refuseWith(setErr); return; }
@@ -380,6 +385,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
         section,
         payment_amount_paise: grossPaise,
         transaction_date: paymentDate,
+        payment_kind: paymentKind || null,
         challan_no: challanNo.trim() || null,
       });
       onAdded();
@@ -426,12 +432,17 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
             <EntityLookup ariaLabel="TDS Section"
               items={choices.deductible.length === 0 ? [section] : choices.deductible}
               value={section}
-              onChange={setSection}
+              onChange={chooseSection}
               getId={k => k}
               getLabel={k => (choices.deductible.length === 0 ? k : sectionOptionText(k, choices.labels))}
               searchPlaceholder="Search sections…"
             />
           </div>
+          <PaymentKindSelect id="tds-payment-kind" section={section} offers="payment_kinds" value={paymentKind} onChange={setPaymentKind} disabled={saving}
+            emptyText={picked ? "As the supplier's record says, if it does" : "Not stated"}
+            hint="It decides the payment code on a statement from 1 April 2026."
+            labelClass="text-xs font-medium text-ps-body block mb-1"
+            selectClass="w-full border border-ps-border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand" />
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Gross Payment (₹)</label>
             <input aria-label="Gross Payment (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={grossRupees} onChange={e => setGrossRupees(e.target.value)} placeholder="0.00" />
@@ -516,6 +527,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
                 Recorded in {shown.quarter}, derived from the payment date.
               </p>
             )}
+            <PaymentCodeNote explain={shown?.explain} />
             {shown?.explain.gap_messages.map((m) => (
               <p key={m} className="text-2xs text-state-attention bg-state-attention-surface rounded px-2 py-1">{m}</p>
             ))}

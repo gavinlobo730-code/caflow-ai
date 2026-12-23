@@ -1,23 +1,11 @@
-"""The s. 393 payment code for ONE deductee line (TDS-31).
+"""The s. 393 payment code for ONE deductee line (TDS-31, POST-B-133).
 
 WHY THIS IS ITS OWN MODULE
 
-    `domain/tds/vocabulary.payment_code_for` has answered fourteen sections from
-    the Protean specification since 25-09-2026, and CLAUDE.md recorded it as
-    "deliberately NOT yet wired into `tds_return_service.py`'s per-line deductee
-    output" with the wiring named as the next step. So for a FY 2026-27
-    statement the CA was told, in one return-level sentence, that "some lines'
-    codes are not filled in" — and was shown no line that had one. From April
-    2026 the portal wants a code on every row of Form 138, 140 and 144, and the
-    product already knew most of them.
-
-    `vocabulary.py` answers "which code does THIS section carry". It cannot
-    answer "which code does THIS ROW carry", because for exactly one section
-    the answer needs a fact about the deductee that the section key does not
-    hold: s.194C's two rows (1023 individual or HUF contractor, 1024 any other)
-    split on WHO THE CONTRACTOR IS. That is read off the deductee's own PAN, so
-    it lives here beside the other per-row reads rather than inside a
-    vocabulary module that takes no PAN.
+    `domain/tds/vocabulary.payment_code_for` answers "which code does THIS section carry". It cannot answer "which code does THIS ROW
+    carry", because some sections split on a fact the section key does not hold: s.194C on who the contractor is, read off the PAN;
+    s.194A, s.194J(b), s.194B, s.194R and s.194S on what the payment is, which the CA states (`domain/tds/payment_kind.py`); and
+    s.195 on the nature of the income, which the bill records.
 
 THE ONE THAT NEEDS A SECOND FACT, AND WHY IT IS NOT READ OFF THE RATE
 
@@ -44,21 +32,17 @@ THE ONE THAT NEEDS A SECOND FACT, AND WHY IT IS NOT READ OFF THE RATE
 
 WHAT IS HELD ON A STATED DEFAULT
 
-    s.192 resolves one of three codes by who the DEDUCTOR is (1001 Central
-    Government, 1002 anyone else, 1003 Union territory), and no client here is
-    modelled as a government department. 1002 is returned with an
-    `assumption` naming the other two — the same shape `section_rates.py` takes
-    for the 194A bank/senior-citizen thresholds, a stated simplification and
-    not a silent guess.
+    s.192 resolves one of three codes by who the DEDUCTOR is (1001 a government other than the Union Government, 1002 anyone else, 1003
+    the Union Government), and no client here is modelled as a government. 1002 is returned with an `assumption` naming the other two.
+    s.194B with nothing stated is winnings in money (1058), which is what it answered before anything could be stated, and now says so.
+    s.195 is 1057, "any interest (not being interest referred to against serial numbers 2, 3, 4 and 5) or any other sum chargeable";
+    a dividend, interest or a capital gain says which earlier rows of the table would take it instead.
 
 WHAT THIS DOES NOT DO
 
-    It does not widen the table. A section the specification read does not
-    answer, or splits on a fact nobody records, comes back as a NAMED gap with
-    its own reason (`vocabulary._PAYMENT_CODE_SPLITS`), and `payment_code_gap()`
-    still names the whole table's incompleteness at the statement level. A
-    1961-Act period carries no payment code at all and is answered
-    `(None, None, None)` — nothing is missing there, because nothing is asked.
+    A section the specification does not answer, or splits on a fact nobody has recorded, comes back as a NAMED gap with its own reason.
+    A 1961-Act period carries no payment code at all and is answered `(None, None, None)`: nothing is missing there, because nothing is
+    asked.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
@@ -67,7 +51,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
-from domain.tds import vocabulary
+from domain.tds import payment_kind, vocabulary
 from domain.tds.section_rates import tds_rates_for
 from domain.tds.tds_computer import has_pan
 
@@ -82,11 +66,24 @@ from domain.tds.tds_computer import has_pan
 _INDIVIDUAL_OR_HUF = frozenset("PH")
 _OTHER_HOLDER_TYPES = frozenset("CFATBLJG")
 
-#: 192's stated default, and the sentence that says it is one.
+#: 192's stated default, and the sentence that says it is one, in the words of Form 138's Annexure 2.
 _SECTION_192_ASSUMPTION = (
-    "Code 1002 assumes the deductor is not a government department. A "
-    "Central Government deductor files under 1001 and a Union territory under "
-    "1003, and nothing in this product records which a client is.")
+    "Code 1002 is for employees of anyone other than a government. The Union Government files its employees under 1003 and any other "
+    "government under 1001, and nothing in this product records which a client is.")
+
+#: 194B's, and the row it would be instead.
+_SECTION_194B_ASSUMPTION = (
+    "Code 1058 is for winnings paid in money. Winnings in kind, or money that does not cover the tax, take 1059: state it on the "
+    "deduction if it is one of those.")
+
+#: s.195: the natures the table's last row plainly takes, and the ones an earlier row may take instead.
+_195_PLAINLY_1057 = frozenset({"royalty", "fees_for_technical_services", "other_sums"})
+_195_MAY_BE_AN_EARLIER_ROW = frozenset({"interest", "dividend", "ltcg_112", "ltcg_112a", "stcg_111a"})
+_SECTION_195_ASSUMPTION = (
+    "Code 1057 is for interest or another sum chargeable that no earlier row of section 393(2)'s table names. Income on units or bonds "
+    "bought in foreign currency (sections 208 and 209), on a foreign investor's securities (section 210), from a business trust or an "
+    "investment fund, or interest on certain loans and bonds raised abroad has a row and a code of its own, 1039 to 1056: use that one "
+    "where the payment is one of them.")
 
 
 @dataclass(frozen=True)
@@ -98,13 +95,12 @@ class LinePaymentCode:
     assumption: Optional[str] = None
 
 
-def for_line(fy_label: str, section_1961: str, *,
-             deductee_pan: Optional[str] = None) -> LinePaymentCode:
+def for_line(fy_label: str, section_1961: str, *, deductee_pan: Optional[str] = None, kind: Optional[str] = None,
+             income_nature: Optional[str] = None) -> LinePaymentCode:
     """The payment code for one deductee row of a statement for `fy_label`.
 
-    `section_1961` is the STORED routing key (`d.section`), never the label the
-    row is printed under: s.393(1) has no reverse, so a code keyed on the label
-    could not tell 194C from 194J.
+    `section_1961` is the STORED routing key (`d.section`), never the label the row is printed under: s.393(1) has no reverse, so a code
+    keyed on the label could not tell 194C from 194J. `kind` is what the CA stated the payment is, `income_nature` a s.195 bill's nature.
     """
     vocab = vocabulary.vocabulary_for(fy_label)
     if not vocab.is_2025_act:
@@ -114,13 +110,37 @@ def for_line(fy_label: str, section_1961: str, *,
 
     if section == "194C":
         return _contractor_code(vocab, fy_label, deductee_pan)
+    if section == "195":
+        return _non_resident_code(income_nature)
+
+    stated = payment_kind.kind_named(section, kind)
+    if stated is not None:
+        return LinePaymentCode(code=stated.code, gap=stated.gap, assumption=stated.assumption)
 
     code, gap = vocab.payment_code(section)
     if code is None:
         return LinePaymentCode(gap=gap.note if gap else None)
-    return LinePaymentCode(
-        code=code,
-        assumption=_SECTION_192_ASSUMPTION if section == "192" else None)
+    return LinePaymentCode(code=code, assumption={"192": _SECTION_192_ASSUMPTION, "194B": _SECTION_194B_ASSUMPTION}.get(section))
+
+
+def _non_resident_code(nature: Optional[str]) -> LinePaymentCode:
+    """s.195: Form 144's Annexure 2, by the nature of income the bill was withheld under."""
+    key = str(nature or "").strip().lower()
+    if key in _195_PLAINLY_1057:
+        return LinePaymentCode(code="1057")
+    if key in _195_MAY_BE_AN_EARLIER_ROW:
+        return LinePaymentCode(code="1057", assumption=_SECTION_195_ASSUMPTION)
+    if key == "interest_194lc":
+        return LinePaymentCode(gap=(
+            "Interest at the concessional rate of s.194LC takes code 1040 where the money was borrowed in foreign currency, 1041 on a "
+            "rupee denominated bond and 1042 or 1043 on a bond listed only in an International Financial Services Centre, by when it was "
+            "issued. Which it is is not recorded, so none is filled in."))
+    if key == "business_profits_no_pe":
+        return LinePaymentCode(gap=(
+            "Business profits of a non-resident with no permanent establishment here are not chargeable, and the list of payment codes is "
+            "of sums that are, so none is filled in."))
+    return LinePaymentCode(gap="The nature of this income is not one the product records for s.195, so no payment code is filled in. Read it "
+                               "off Form 144's list and enter it on the portal.")
 
 
 def _contractor_code(vocab: vocabulary.Vocabulary, fy_label: str,
@@ -164,12 +184,9 @@ def _contractor_code(vocab: vocabulary.Vocabulary, fy_label: str,
 def statement_notes(rows: Iterable[tuple[str, LinePaymentCode]]) -> list[str]:
     """What a statement's own `statutory_gaps` must say about its rows.
 
-    One sentence per distinct section that went unanswered — with how many
-    lines it reaches — and one per distinct assumption. The statement already
-    carries the blanket `payment_code_gap()` sentence; these are the PER-ROW
-    half of it, so a CA reading the list learns which of their lines need
-    keying by hand and which do not. Empty for a 1961-Act period, whose rows
-    are all `LinePaymentCode()`.
+    One sentence per distinct section that went unanswered, with how many lines it reaches, and one per distinct assumption, so a CA
+    reading the list learns which of their lines need keying by hand and which do not. Empty for a 1961-Act period, whose rows are all
+    `LinePaymentCode()`.
     """
     unanswered: dict[str, list[str]] = {}
     assumptions: list[str] = []

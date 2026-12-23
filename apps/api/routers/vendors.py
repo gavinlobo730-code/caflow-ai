@@ -20,6 +20,7 @@ from domain.tds.residency import NON_RESIDENT
 from domain.tds.section_rates import threshold_class_problem
 from domain.tds.no_pe_declaration import declarant_write
 from core.authz import assert_client_access, can_access_client
+from core.db_provider import privileged_for
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import can_user, rbac
 from services import party_erasure
@@ -154,7 +155,12 @@ _VENDOR_DEPENDENCY_TABLES: list[tuple[str, str, str | None]] = [
     # without this line a permanent delete would reach the database's refusal and come back as a general failure. DATED: it is a statutory
     # register row (s.200, the 26Q), kept as the rest of the register is.
     ("tds_register", "tds_deductions", None),
+    # What the supplier was credited earlier in the year than the client's books came here (POST-B-139, migration 874): typed by a person,
+    # ON DELETE CASCADE, and counted toward the payee's yearly limit. UNDATED: it is a figure about documents kept elsewhere.
+    ("earlier_in_the_year", "vendor_tds_carried_in", None),
 ]
+#: A table no signed-in session may read (migration 874): counted with the API's own client, for a supplier the route has already vouched for.
+_PRIVILEGED_VENDOR_DEPENDENCY_TABLES = {"vendor_tds_carried_in"}
 # Tables with a deleted_at (soft-delete) column — a deleted row is no longer
 # a live accounting record and must not block a vendor's permanent delete.
 _SOFT_DELETE_VENDOR_DEPENDENCY_TABLES = {"purchase_bills", "debit_notes", "purchase_credit_notes"}
@@ -173,7 +179,8 @@ def _vendor_dependencies(db, vendor_id: str, opening_balance_paise: int) -> dict
     for label, table, date_col in _VENDOR_DEPENDENCY_TABLES:
         try:
             columns = "id" if date_col is None else f"id, {date_col}"
-            q = db.table(table).select(columns).eq("vendor_id", vendor_id)
+            reader = privileged_for(db) if table in _PRIVILEGED_VENDOR_DEPENDENCY_TABLES else db
+            q = reader.table(table).select(columns).eq("vendor_id", vendor_id)
             if table in _SOFT_DELETE_VENDOR_DEPENDENCY_TABLES:
                 q = q.is_("deleted_at", None)
             resp = q.execute()
@@ -206,9 +213,9 @@ def _vendor_dependencies(db, vendor_id: str, opening_balance_paise: int) -> dict
 
 
 def _drop_unset_tds_columns(payload: dict) -> None:
-    """An unset interest class (migration 454) or institution (migration 854, POST-A-737) is not sent at all, so a supplier created
-    with neither writes what it wrote before those columns existed and does not depend on the migration having landed first."""
-    for column in ("interest_threshold_class", "interest_payee_institution"):
+    """An unset interest class (migration 454), institution (854, POST-A-737) or payment kind (874, POST-B-133) is not sent at all, so a
+    supplier created with none writes what it wrote before those columns existed and does not depend on the migration having landed first."""
+    for column in ("interest_threshold_class", "interest_payee_institution", "tds_payment_kind"):
         if payload.get(column) is None:
             payload.pop(column, None)
 
@@ -764,6 +771,20 @@ def _merged_residency_problem(sent: dict, stored: dict) -> Optional[str]:
     return NON_RESIDENT_NEEDS_COUNTRY if status == NON_RESIDENT and not str(country or "").strip() else None
 
 
+def _merged_tds_fact_problem(sent: dict, stored: dict) -> Optional[str]:
+    """Why the section an edit would leave cannot carry the supplier's limit class (TDS-30) or its s.194J(b) kind (POST-B-133), or None."""
+    from domain.tds.payment_kind import supplier_problem
+    section = sent.get("tds_section", stored.get("tds_section"))
+    asked = "tds_section" in sent
+    if asked or "interest_threshold_class" in sent:
+        problem = threshold_class_problem(section, sent.get("interest_threshold_class", stored.get("interest_threshold_class")))
+        if problem:
+            return problem
+    if asked or "tds_payment_kind" in sent:
+        return supplier_problem(section, sent.get("tds_payment_kind", stored.get("tds_payment_kind")))
+    return None
+
+
 @router.patch("/{vendor_id}")
 def update_vendor(
     vendor_id: str,
@@ -806,13 +827,9 @@ def update_vendor(
         # 'bank_deposit' on a row whose section cannot honour it, and every
         # later bill would refuse. Asked of the MERGED row, so the stale class
         # is caught at the edit that makes it stale.
-        if "tds_section" in data or "interest_threshold_class" in data:
-            _class_problem = threshold_class_problem(
-                data.get("tds_section", prior.get("tds_section")),
-                data.get("interest_threshold_class",
-                         prior.get("interest_threshold_class")))
-            if _class_problem:
-                raise HTTPException(status_code=422, detail=_class_problem)
+        _tds_fact_problem = _merged_tds_fact_problem(data, prior)
+        if _tds_fact_problem:
+            raise HTTPException(status_code=422, detail=_tds_fact_problem)
 
         if _USE_MOCK:
             for i, v in enumerate(MOCK_VENDORS):
@@ -873,7 +890,8 @@ def get_vendor_dependencies(
         opening = vend.get("opening_balance_paise") or 0
         if _USE_MOCK:
             deps = {"counts": {"bills": 0, "payments": 0, "debit_notes": 0, "credit_notes": 0, "recurring_templates": 0,
-                               "cheques": 0, "certificates": 0, "tds_register": 0, "opening_balance": 1 if opening else 0},
+                               "cheques": 0, "certificates": 0, "tds_register": 0, "earlier_in_the_year": 0,
+                               "opening_balance": 1 if opening else 0},
                     "total": 1 if opening else 0, "has_any": bool(opening)}
         else:
             from core.supabase_client import get_supabase

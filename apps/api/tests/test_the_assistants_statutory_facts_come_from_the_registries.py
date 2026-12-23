@@ -170,7 +170,7 @@ def test_the_event_rule_and_the_refusals_are_stated():
     assert "01-04-2026" in p
     assert "whichever is EARLIER" in p and "never by the date of filing" in p
     assert "s.393(1) has NO single 1961 equivalent" in p
-    assert vocab.payment_code_gap().note in p, "the payment-code position is the vocabulary's own"
+    assert vocab.payment_code_position().note in p, "the payment-code position is the vocabulary's own"
     assert "ITR-1 to ITR-7 were not renumbered" in p
     assert "does not hold how" in p, "non-TDS 2025-Act sections must be refused, not guessed"
     assert "falls under the Income-tax Act, 2025" in p

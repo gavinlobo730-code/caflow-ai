@@ -30,6 +30,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { StatementPack } from "@/components/tds/StatementPack";
 import { BuyerTurnoverPanel } from "@/components/tds/BuyerTurnoverPanel";
+import { EarlierInTheYearPanel } from "@/components/tds/EarlierInTheYearPanel";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
@@ -155,7 +156,9 @@ const KYC_COLORS: Record<string, string> = {
 
 function TDSDashboard({ clientId }: { clientId: string }) {
   // Recording the client's turnover for the s.194Q buyer test asks `tds` `compute`, as the route does (POST-A-612).
-  const mayCompute = usePermissions().can("tds", "compute");
+  const { can } = usePermissions();
+  const mayCompute = can("tds", "compute");
+  const mayWrite = can("tds", "write");
   const [summary, setSummary] = useState<{
     total_challans: number; total_deposited_paise: number;
     total_returns: number; total_certificates: number;
@@ -217,6 +220,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
       </div>
     </div>
     <BuyerTurnoverPanel clientId={clientId} apiFetch={apiFetch} mayRecord={mayCompute} />
+    <EarlierInTheYearPanel clientId={clientId} apiFetch={apiFetch} mayRecord={mayCompute} mayRemove={mayWrite} />
     </div>
   );
 }

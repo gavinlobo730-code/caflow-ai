@@ -21,6 +21,7 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 
 from domain.gst import amendments, exception_report
 from domain.gst import place_of_supply as pos
@@ -280,18 +281,22 @@ def test_the_settlement_and_not_the_cash_measures_what_is_unallocated():
     assert "amountPaise - totalAllocated" not in form
 
 
-def test_tds_is_refused_on_a_foreign_receipt_before_the_round_trip():
-    """`create_foreign_receipt` raises 422 for any non-zero TDS. Offering a box
-    whose only outcome is a rejection is worse than not having one."""
+def test_the_tax_on_a_foreign_receipt_is_asked_for_in_both_currencies():
+    """RESTATED by POST-B-339. A foreign receipt took no tax at all; it takes the tax in its own currency, which settles the invoice, and
+    in rupees, which is the credit, and the screen says so when one of the two is missing, before the round trip."""
     form = _receipt_form()
-    assert "isForeign && tdsPaise > 0" in form
-    assert "{!isForeign && (" in form, "the box must be hidden on a foreign receipt"
+    assert "isForeign && (tdsForeignMinor > 0) !== (tdsPaise > 0)" in form
+    assert "tds_txn: tdsForeignMinor" in form
+    assert "{!isForeign && (" in form, "the rupee-receipt box and the write-off stay off a foreign receipt"
 
 
-def test_the_server_still_refuses_tds_on_a_foreign_receipt():
+def test_the_server_refuses_one_of_the_two_figures_alone():
     """The screen's guard is the same rule said earlier, never instead."""
-    src = Path("services/receipt_service.py").read_text()
-    assert "TDS on a foreign receipt is not supported yet" in src
+    from services import receipt_service
+    for one in ({"tds_paise": 100}, {"tds_txn": 100}):
+        with pytest.raises(HTTPException) as e:
+            receipt_service._foreign_tax_withheld({"amount_paise": 900, "allocations": [], **one}, "USD", 2)
+        assert e.value.status_code == 422 and "twice" in e.value.detail
 
 
 def test_the_field_comment_names_the_right_deductor():

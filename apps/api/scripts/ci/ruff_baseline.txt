@@ -33,7 +33,7 @@ jobs/scheduler.py :: C901 :: run_daily_jobs :: 21
 jobs/scheduler.py :: PLR0915 :: run_daily_jobs :: 141
 models/parties.py :: C901 :: CustomerIn.validate_identifiers :: 16
 models/parties.py :: C901 :: CustomerUpdateIn.validate_identifiers :: 16
-models/parties.py :: C901 :: _normalise_residency :: 21
+models/parties.py :: C901 :: _normalise_residency :: 19
 repositories/assignment_rule_repository.py :: C901 :: AssignmentRuleRepository.evaluate_rules :: 18
 routers/accounting.py :: C901 :: update_account :: 17
 routers/banking.py :: C901 :: upload_statement :: 19

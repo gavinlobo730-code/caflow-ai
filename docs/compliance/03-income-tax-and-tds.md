@@ -148,21 +148,13 @@ relied on silently.
 
 Three things it **refuses** rather than guessing:
 
-- **The s. 393 payment-code table (TDS, 1001–1067; the TCS block is separate and unread) is held only in part.** A confirmed
-  subset is held (25-09-2026): `payment_code_for()` answers fourteen sections (s.192,
-  193, 194, 194B, 194C, 194D, 194G, 194H, 194I(a), 194I(b), 194J(a), 194LA, 194Q,
-  194T) from Annexure 2 of Protean's specification for the renumbered statements, and
-  `domain/tds/deductee_payment_code.py` puts the code on every deductee row of the
-  24Q, 26Q and 27Q builders in `services/tds_return_service.py` (`payment_code`,
-  `payment_code_gap` and `payment_code_assumption`, always present, null for a
-  1961-Act period). A section that splits on a fact no record holds (s.194A, s.194J(b),
-  the bare 194I and 194J) is a named gap with its own reason and is never guessed:
-  sixty-seven guessed codes would be sixty-seven wrong labels, and a wrong payment
-  code is *accepted* and then wrong — worse than a rejection, because nothing tells
-  the CA. `payment_code_gap()` still names the table's incompleteness at the return
-  level. The payroll-built 24Q CSV (`domain/payroll/form24q.py`) has no payment-code
-  column and says so in the file. **The rest of the table is a human step**, like the
-  ITR schemas and the state PT slabs.
+- **A payment code nobody has the facts for.** Annexure 2 of Protean's specification has been read in full for Forms 138, 140 and
+  144 (23-12-2026; stored under `docs/compliance/sources/protean/`), and `domain/tds/deductee_payment_code.py` puts the code on every
+  deductee row of the 24Q, 26Q and 27Q builders (null for a 1961-Act period). Five sections reach more than one code on what the payment
+  was (s.194A, s.194J(b), s.194B, s.194R, s.194S): the CA states it on the supplier or the deduction (`domain/tds/payment_kind.py`), and a
+  row nobody has answered for has none and says which fact is missing. A bare 194I or 194J is named too. No code is guessed: a wrong
+  payment code is *accepted* and then wrong, which is worse than a rejection, because nothing tells the CA. The payroll-built 24Q CSV
+  (`domain/payroll/form24q.py`) says at its head that every row takes 1002. **The TCS block (Form 143) is separate and not read.**
 - **s. 393(1) has no reverse.** The whole 194-series collapsed into it, so
   asking which of 194C, 194J or 194H a line was means inventing one.
 - **A form cannot be asked for without a period.** Defaulting to today would
@@ -476,9 +468,9 @@ schemas.
 owner fetched Protean's file-format specification for the renumbered statements
 (Forms 138/140/144, Tax Year 2026-27), and its Annexure 2, the payment-code table,
 was read directly: `domain/tds/vocabulary.py` records it and is the authority for
-what was taken. Only that annexure was used. No copy of the specification is
-committed under `docs/compliance/sources/`, and this document does not claim to hold
-the record layouts, the FVU version or a CSI, so the decision above stands.
+what was taken. The files are stored under `docs/compliance/sources/protean/` since
+19-12-2026, record layouts included; no FVU run or CSI is held, so the decision above
+stands.
 
 ### ⚠️ The highest-value lead in this whole document
 

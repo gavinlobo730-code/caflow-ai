@@ -85,6 +85,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("fixed_assets", "before_disposal"): "migration 870 (POST-A-773): what the register stood at before a sale, so that one recorded by mistake can be taken back",
     ("itc_reversal_register", "supplier_gstin"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
     ("itc_reversal_register", "availed_in_fy"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
+    ("vendors", "tds_payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
+    ("tds_deductions", "payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
 }
 
 

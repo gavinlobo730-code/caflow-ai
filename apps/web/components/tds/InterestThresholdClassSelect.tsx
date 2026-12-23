@@ -15,7 +15,10 @@ import { arrayOrEmpty } from "@/lib/api/shape";
  * whether it is a deposit with a bank.
  *
  * "Not stated" is a real option and the default: it takes the section's own
- * limit, the lowest, which is what every supplier did before this existed. And
+ * limit, the lowest, which is what every supplier did before this existed. It is
+ * NOT the same as the server's first class, which says the payer is not a bank:
+ * the limit is equal and the payment code on a statement from 01-04-2026 is given
+ * only for the second (POST-B-133), so the two are shown apart. And
  * a payee being a senior citizen is NOT offered on its own — the server's
  * senior-citizen limit exists only for a deposit with a bank, so the options
  * are the server's three and nothing finer-grained.
@@ -62,7 +65,8 @@ export function InterestThresholdClassSelect({
       </select>
       <p className="text-xs text-ps-label mt-1">
         A payee&apos;s age alone does not raise the limit: the higher figures apply only where
-        the one paying is a bank, a co-operative bank or a post office.
+        the one paying is a bank, a co-operative bank or a post office. The answer also gives the payment code
+        on a statement from 1 April 2026; left as not stated, the statement says the row has none.
       </p>
     </div>
   );

@@ -186,7 +186,7 @@ from core.permissions import Role  # noqa: E402
 from domain.reporting.export_document import ExportRefused  # noqa: E402
 
 _BANK_FILES = {n for n in _NEW_FILES if n.startswith("bank_")} | {"bank_reconciliation_matches.csv"}
-_TDS_FILES = {"tds_deductions.csv", "tds_challans.csv", "tds_returns.csv"}
+_TDS_FILES = {"vendor_tds_carried_in.csv", "tds_deductions.csv", "tds_challans.csv", "tds_returns.csv"}
 
 
 def _partner(**blocked) -> dict:

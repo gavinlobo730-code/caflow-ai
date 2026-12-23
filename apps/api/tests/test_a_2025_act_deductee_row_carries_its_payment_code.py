@@ -17,8 +17,11 @@ WHAT THIS PINS
       row happened to be deducted at — a no-PAN row deducted at 20% and a §197
       row at a lower rate still have a knowable class, and a missing PAN is a
       named gap rather than "other";
-    * a section the table cannot answer is a NAMED gap with its own reason (194A
-      and 194J(b) split on facts nobody records), never a guess;
+    * a section that splits on what the payment is (194A, 194J(b), 194B, 194R,
+      194S) takes its code from what the CA stated on the supplier or on the
+      deduction, and is a NAMED gap with its own reason until they do
+      (POST-B-133), never a guess;
+    * a s.195 row takes Form 144's code by the nature of the income;
     * a 1961-Act period carries NO code and NO gap — nothing is asked of it;
     * the keying sheet names the rows that still need a code keyed by hand.
 """
@@ -74,6 +77,9 @@ def db(monkeypatch):
         ("J-BARE", "194J", PAN_COMPANY),
     ]:
         d.seed("vendors", _vendor(vid, section, pan))
+    d.seed("vendors", {**_vendor("A-ORD", "194A", PAN_INDIVIDUAL), "interest_threshold_class": "ordinary"})
+    d.seed("vendors", {**_vendor("J-FEE", "194J(B)", PAN_COMPANY), "tds_payment_kind": "professional_fee"})
+    d.seed("vendors", {**_vendor("J-ROY", "194J(B)", PAN_COMPANY), "tds_payment_kind": "royalty"})
     seed_standard_coa(d, FIRM, "CLI")
     d.seed("service_catalogue", {"id": "SVC-1", "firm_id": FIRM, "client_id": "CLI",
                                  "name": "Services", "kind": "service"})
@@ -176,15 +182,61 @@ def test_194a_is_a_named_gap_with_its_own_reason(db):
     _bill(db, "A", NEW_DATE)
     row = _row(_26q(db, NEW_FY, NEW_Q), "Vendor A")
     assert row["payment_code"] is None
-    assert "1020" in row["payment_code_gap"], "the three codes the section splits into"
-    assert "age" in row["payment_code_gap"]
+    assert all(c in row["payment_code_gap"] for c in ("1020", "1021", "1022")), "the three codes the section splits into"
+    assert "state it on the supplier" in row["payment_code_gap"], "and where to say which"
 
 
-def test_194j_b_is_a_named_gap_naming_the_director_fee_split(db):
+def test_194j_b_is_a_named_gap_until_the_ca_says_what_is_paid_for(db):
     _bill(db, "J-B", NEW_DATE)
     row = _row(_26q(db, NEW_FY, NEW_Q), "Vendor J-B")
     assert row["payment_code"] is None
-    assert "1027" in row["payment_code_gap"] and "1028" in row["payment_code_gap"]
+    assert "1027" in row["payment_code_gap"] and "royalty" in row["payment_code_gap"]
+
+
+@pytest.mark.parametrize("vendor_id,expected", [("A-ORD", "1022"), ("J-FEE", "1027")])
+def test_what_the_supplier_is_recorded_as_paid_for_gives_the_code(db, vendor_id, expected):
+    """POST-B-133: `ordinary` is a statement about who pays the interest and an empty column is not, so only the first has a code."""
+    _bill(db, vendor_id, NEW_DATE)
+    row = _row(_26q(db, NEW_FY, NEW_Q), f"Vendor {vendor_id}")
+    assert row["payment_code"] == expected and row["payment_code_gap"] is None
+
+
+def test_a_royalty_other_than_a_films_has_no_code_in_the_list_and_says_so(db):
+    _bill(db, "J-ROY", NEW_DATE)
+    row = _row(_26q(db, NEW_FY, NEW_Q), "Vendor J-ROY")
+    assert row["payment_code"] is None and "no code to a royalty" in row["payment_code_gap"]
+
+
+@pytest.mark.parametrize("section,kind,code", [
+    ("194A", "ordinary", "1022"), ("194A", "bank_deposit", "1021"), ("194A", "bank_deposit_senior", "1020"),
+    ("194J(B)", "professional_fee", "1027"), ("194J(B)", "not_to_compete", "1027"),
+    ("194B", "in_money", "1058"), ("194B", "in_kind", "1059"),
+    ("194R", "in_money", "1033"), ("194R", "in_kind", "1034"),
+    ("194S", "in_money", "1037"), ("194S", "in_kind", "1038"),
+])
+def test_each_stated_kind_takes_the_annexures_own_code(section, kind, code):
+    """Form 140's Annexure 2, row by row."""
+    assert dpc.for_line(NEW_FY, section, kind=kind).code == code
+
+
+def test_a_kind_stated_for_another_section_gives_nothing():
+    assert dpc.for_line(NEW_FY, "194R", kind="professional_fee").code is None
+    assert dpc.for_line(NEW_FY, "194H", kind="professional_fee").code == "1006", "a section with one code keeps it"
+
+
+def test_a_supplier_typed_under_another_section_does_not_lend_its_kind():
+    """What a supplier is paid for says nothing about a payment under a section that is not the supplier's."""
+    from domain.tds import payment_kind
+    supplier = {"tds_section": "194J(b)", "tds_payment_kind": "professional_fee", "interest_threshold_class": "ordinary"}
+    assert payment_kind.recorded_for("194J(B)", None, supplier) == "professional_fee"
+    assert payment_kind.recorded_for("194A", None, supplier) is None
+    assert payment_kind.recorded_for("194A", "bank_deposit", supplier) == "bank_deposit", "what was typed on the deduction is its own"
+
+
+def test_winnings_with_nothing_stated_are_taken_as_money_and_say_so():
+    line = dpc.for_line(NEW_FY, "194B")
+    assert line.code == "1058" and "1059" in line.assumption
+    assert dpc.for_line(NEW_FY, "194B", kind="in_money").assumption is None
 
 
 def test_a_bare_194j_says_to_record_the_clause(db):
@@ -198,7 +250,7 @@ def test_the_three_reasons_are_three():
     """194A, 194J(b) and bare 194J are different reasons and must not collapse
     into one paragraph."""
     reasons = {s: v.payment_code_for(s)[1].note
-               for s in ("194A", "194J(B)", "194J", "194I", "194K")}
+               for s in ("194A", "194J(B)", "194J", "194I", "194R", "194S")}
     assert len(set(reasons.values())) == len(reasons)
 
 
@@ -211,8 +263,8 @@ def test_the_statement_names_the_sections_it_could_not_answer(db):
     notes = [g for g in out["statutory_gaps"] if "no payment code" in g]
     assert len(notes) == 1
     assert "s.194A" in notes[0] and "1 line " in notes[0]
-    # The blanket sentence is still there: the table is held only in part.
-    assert any("1001" in g for g in out["statutory_gaps"])
+    # And nothing else: the blanket sentence that some codes are missing went when the table was read whole (POST-B-133).
+    assert not [g for g in out["statutory_gaps"] if "1001" in g]
 
 
 def test_a_statement_with_every_row_coded_names_no_per_row_gap(db):
@@ -259,7 +311,8 @@ def _record(section, pan="AAAPB1234C", rate_pct=1.0):
 def test_a_salary_row_carries_1002_on_a_stated_default():
     rows, notes = trs._payment_codes(NEW_FY, [_record("192")])
     assert rows[0]["payment_code"] == "1002"
-    assert "government department" in rows[0]["payment_code_assumption"]
+    # Form 138's Annexure 2: 1001 is a government's other than the Union's, 1003 the Union Government's. The two were the wrong way round here.
+    assert "The Union Government files its employees under 1003" in rows[0]["payment_code_assumption"]
     assert any("1001" in n and "1003" in n for n in notes), (
         "the default is named on the statement, not only on the row")
 
@@ -270,13 +323,36 @@ def test_the_assumption_is_named_once_however_many_rows_carry_it():
     assert len([n for n in notes if "1002" in n]) == 1
 
 
-def test_a_27q_row_for_s195_is_a_named_gap():
-    """s.195's own table (Form 144) carries codes per nature of remittance
-    that the specification read here did not answer."""
-    rows, notes = trs._payment_codes(NEW_FY, [_record("195")])
-    assert rows[0]["payment_code"] is None
-    assert rows[0]["payment_code_gap"]
+def _remittance(nature):
+    from domain.tds.tds_computer import TDS27QDeducteeRecord
+    return TDS27QDeducteeRecord(
+        deductee_name="Z", deductee_pan="", section="195", nature_of_payment="n", payment_date="2026-05-01", payment_amount_paise=1,
+        tds_rate_pct=20.0, tds_deducted_paise=1, tds_deposited_paise=1, challan_no="", bsr_code="", challan_date="", income_nature=nature)
+
+
+@pytest.mark.parametrize("nature,assumed", [("royalty", False), ("fees_for_technical_services", False), ("other_sums", False),
+                                            ("interest", True), ("dividend", True), ("ltcg_112", True)])
+def test_a_27q_row_for_s195_takes_the_last_row_of_form_144s_table(nature, assumed):
+    """Annexure 2 of Form 144: 1057 is "Any interest (not being interest referred to against serial numbers 2, 3, 4 and 5) or any other
+    sum chargeable". A nature an EARLIER row may take says which."""
+    rows, _notes = trs._payment_codes(NEW_FY, [_remittance(nature)])
+    assert rows[0]["payment_code"] == "1057" and rows[0]["payment_code_gap"] is None
+    assert bool(rows[0]["payment_code_assumption"]) is assumed
+
+
+@pytest.mark.parametrize("nature,says", [("interest_194lc", "1040"), ("business_profits_no_pe", "not chargeable"), (None, "nature of this income")])
+def test_a_27q_row_nobody_can_code_says_why(nature, says):
+    rows, notes = trs._payment_codes(NEW_FY, [_remittance(nature)])
+    assert rows[0]["payment_code"] is None and says in rows[0]["payment_code_gap"]
     assert any("s.195" in n for n in notes)
+
+
+def test_the_natures_the_code_rule_names_are_the_natures_the_product_records():
+    """A nature added to s.195's registry has to be put against the table, not left to the last sentence by accident."""
+    from domain.tds import section_195_rates
+    known = dpc._195_PLAINLY_1057 | dpc._195_MAY_BE_AN_EARLIER_ROW | {"interest_194lc", "business_profits_no_pe"}
+    held = {str(n).lower() for n in section_195_rates.ALL_NATURES}
+    assert held <= known, held - known
 
 
 def test_a_1961_act_period_is_silent_through_the_helper():

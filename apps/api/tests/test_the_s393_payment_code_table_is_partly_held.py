@@ -1,5 +1,5 @@
 """The s.393 payment-code table was a named, blanket gap (`payment_code_gap()`,
-`vocabulary_for(...).gaps()`) for every Income-tax Act 2025 period. A confirmed
+`vocabulary_for(...).gaps()`, both gone since the table was read whole) for every Income-tax Act 2025 period. A confirmed
 subset is held now (25-09-2026), read from a PRIMARY SOURCE — the file-format
 specification Protean (formerly NSDL) publishes for the renumbered statements
 themselves (Form 138/140/144, "Q1 to Q3/Q4 Version 1.1/1.2, for Tax Year
@@ -7,16 +7,10 @@ themselves (Form 138/140/144, "Q1 to Q3/Q4 Version 1.1/1.2, for Tax Year
 Annexure 2 ("Nature of Payment | Section | Section code to be used in the
 return"), not from the Act's text and not from memory.
 
-WHY SOME CONFIRMED SECTIONS ARE ABSENT FROM THIS FILE, DELIBERATELY. Several
-1961-Act keys this registry already holds turned out to split FURTHER under
-the new table on a fact no rate difference had exposed — s.194A by the payee's
-age and the payer's kind (1020/1021/1022), s.194J's professional-fee limb
-between an ordinary professional fee and a director's remuneration sharing one
-citation but two different codes (1027 vs 1028). Recording either would be
-the exact guess this module exists to refuse, so both stayed named gaps. A
-director's fee has had its own key since POST-A-722 (194J(BA), 1028); the
-professional-fee limb still holds a royalty whose code is not recorded, so it
-stays a named gap and is tested as such below.
+THE SECTIONS THAT SPLIT ARE NOT IN `CONFIRMED`, DELIBERATELY. s.194A, s.194J(b), s.194R and s.194S each reach two or three rows of the
+table on a fact the section key does not hold, so the vocabulary refuses them by section alone; the code comes from what the CA stated the
+payment is (`domain/tds/payment_kind.py`, POST-B-133, tested in test_a_2025_act_deductee_row_carries_its_payment_code.py). s.194K and
+s.194O were read on 23-12-2026.
 """
 import pytest
 
@@ -54,6 +48,9 @@ CONFIRMED = {
     ("194J(BA)", None): ("1028", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
                                  "6(iii).D(b): a director's remuneration or "
                                  "commission, its own key since POST-A-722"),
+    ("192A", None): ("1004", "Form 140 Annexure 2, s.392(7): 'Any payment of accumulated balance due to an employee'"),
+    ("194K", None): ("1013", "Form 140 Annexure 2, s.393(1) Table Sl. No. 4(i): income in respect of units of a mutual fund"),
+    ("194O", None): ("1035", "Form 140 Annexure 2, s.393(1) Table Sl. No. 8(v): sale of goods or services through an e-commerce operator"),
     ("194LA", None): ("1012", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
                               "3(iii): 'Payment of Compensation on "
                               "Acquisition of Certain Immovable Property'"),
@@ -91,7 +88,7 @@ def test_every_confirmed_entry_is_inside_the_stated_range():
 
 
 def test_the_confirmed_table_matches_the_module_constant_exactly():
-    """The test file and the module must name the SAME fifteen sections —
+    """The test file and the module must name the SAME sections —
     a mismatch either way means one of them silently drifted."""
     module_keys = set(v._PAYMENT_CODES_CONFIRMED) | {"194C"}
     test_keys = {s for (s, _r) in CONFIRMED}
@@ -127,7 +124,8 @@ def test_194c_with_an_unrecognised_rate_is_a_named_gap():
     "194J(B)",  # professional fee (1027) vs a royalty other than a film's
                 # (code not recorded) share one Sl. No. 6(iii).D(b) citation
                 # and 194J(B) cannot tell them apart
-    "194K",     # absent from every annexure this pass read
+    "194R",     # a benefit in money (1033) or in kind (1034)
+    "194S",     # a digital asset paid for in money (1037) or in kind (1038)
     "206C",     # TCS — reported on a different statement (27EQ/143), whose
                 # own table this pass did not open
     "195",      # non-resident payments; 27Q/144's own table has different
@@ -173,13 +171,9 @@ def test_a_2025_act_period_still_refuses_what_is_unconfirmed():
     assert gap is not None
 
 
-def test_a_2025_act_period_still_carries_the_blanket_gap_too():
-    """payment_code() narrows the picture per line; gaps() must still warn at
-    the return level, because most of the table remains unconfirmed and a
-    caller checking only gaps() must not be told the statement is complete."""
-    vocab = v.vocabulary_for("2026-27")
-    notes = [g.note for g in vocab.gaps()]
-    assert any("393" in n for n in notes)
+def test_no_blanket_sentence_says_codes_are_missing():
+    """A statement says what is missing row by row. The sentence that some codes were not held stood on every statement, coded or not."""
+    assert not hasattr(v, "payment_code_gap") and not hasattr(v.vocabulary_for("2026-27"), "gaps")
 
 
 def test_194c_through_the_vocabulary_still_needs_the_rate():

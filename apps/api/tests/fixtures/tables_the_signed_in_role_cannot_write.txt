@@ -36,6 +36,7 @@
 # 871 creates regime_elections (POST-B-130) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 872 creates advance_vouchers (POST-A-770) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 873 creates supplier_return_checks (POST-B-100) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+# 874 creates vendor_tds_carried_in (POST-B-139) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -255,6 +256,7 @@ tds_returns
 team_members
 time_entries
 user_capacity
+vendor_tds_carried_in
 workflow_action_logs
 workflow_approvals
 workflow_conditions

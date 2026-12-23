@@ -760,11 +760,10 @@ The uploaded research reached the same conclusion by a different route
 not find the portal at all. **Two emails to `suvidha-support@tdscpc.gov.in`
 would settle it and cost nothing** — see §6.4 row 3 and Email 2 in Appendix C.
 
-**One thing no registration fixes.** `domain/tds/vocabulary.py` holds only a
-confirmed subset of the s.393 **payment-code table** (14 sections, read from
-Protean's specification on 25-09-2026: `payment_code_for`) and names the rest as
-gaps, and an API makes that worse: a wrong payment code is *accepted* and then
-wrong. The 7 September research reported the range as **1001–1092, not
+**One thing no registration fixes.** `domain/tds/vocabulary.py` fills the s.393
+**payment code** from Protean's specification (read in full for Forms 138, 140 and
+144) and names a row whose facts nobody has recorded, and an API makes a wrong one
+worse: a wrong payment code is *accepted* and then wrong. The 7 September research reported the range as **1001–1092, not
 1001–1067** (1068–1092 being the s.394 TCS codes, so anything range-checking at
 ≤ 1067 would reject every valid TCS code), while `vocabulary.PAYMENT_CODE_RANGE`
 holds `(1001, 1067)`: which is right is unverified either way. `[S]`

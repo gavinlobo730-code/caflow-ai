@@ -53,6 +53,35 @@ def _normalise_interest_payee_institution(model) -> list[str]:
               "name, or none."]
 
 
+def _normalise_tds_answers(model) -> list[str]:
+    """The two answers a TDS section leaves to a fact about the supplier: s.194A's limit class and what a s.194J(b) payment is.
+    Normalised in place and judged for every door, and the problems returned in words."""
+    errors: list[str] = []
+    # s.194A(3)(i)'s limit class (TDS-30, migration 454). Normalised and
+    # validated HERE for the reason this function exists — a create path that
+    # accepts "Bank_Deposit" and an update path that rejects it lets the value
+    # in by one door and makes it uneditable through the other. Judged against
+    # the section only where both are in the request; the PATCH route asks the
+    # same question of the merged row (routers/vendors.update_vendor).
+    klass = getattr(model, "interest_threshold_class", None)
+    if klass is not None:
+        model.interest_threshold_class = str(klass).strip().lower() or None
+        problem = threshold_class_problem(
+            getattr(model, "tds_section", None), model.interest_threshold_class)
+        if problem:
+            errors.append(problem)
+
+    # What the supplier is paid for under s.194J(b) (POST-B-133, migration 874), judged like the limit class above.
+    kind = getattr(model, "tds_payment_kind", None)
+    if kind is not None:
+        from domain.tds.payment_kind import supplier_problem
+        model.tds_payment_kind = str(kind).strip().lower() or None
+        problem = supplier_problem(getattr(model, "tds_section", None), model.tds_payment_kind)
+        if problem:
+            errors.append(problem)
+    return errors
+
+
 def _normalise_residency(model) -> list[str]:
     """Validate and canonicalise a vendor's residency fields IN PLACE.
 
@@ -121,19 +150,7 @@ def _normalise_residency(model) -> list[str]:
                   "Part II First Schedule surcharge ladder a s.195 withholding "
                   "takes, and the ladders differ by a wide margin.")
 
-    # s.194A(3)(i)'s limit class (TDS-30, migration 454). Normalised and
-    # validated HERE for the reason this function exists — a create path that
-    # accepts "Bank_Deposit" and an update path that rejects it lets the value
-    # in by one door and makes it uneditable through the other. Judged against
-    # the section only where both are in the request; the PATCH route asks the
-    # same question of the merged row (routers/vendors.update_vendor).
-    klass = getattr(model, "interest_threshold_class", None)
-    if klass is not None:
-        model.interest_threshold_class = str(klass).strip().lower() or None
-        problem = threshold_class_problem(
-            getattr(model, "tds_section", None), model.interest_threshold_class)
-        if problem:
-            errors.append(problem)
+    errors.extend(_normalise_tds_answers(model))
 
     # The institution interest paid to bears no s.194A deduction (POST-A-737, migration 854): normalised and judged here for every
     # door, against the values domain/tds/interest_payee.py names.
@@ -508,6 +525,9 @@ class VendorIn(BaseModel):
     # Whether the payee is an institution interest paid to bears no s.194A deduction (POST-A-737, migration 854): one of
     # domain/tds/interest_payee.VALUES, 'none' to say it is none of them, NULL for nobody said.
     interest_payee_institution: Optional[str] = None
+    # What this supplier is paid for under s.194J(b) (POST-B-133, migration 874): professional_fee | not_to_compete | royalty, NULL for
+    # nobody said. It decides the payment code on a 2025-Act statement and nothing about the tax. domain/tds/payment_kind.py.
+    tds_payment_kind: Optional[str] = None
     # IT Act residential status of the PAYEE. NULL is a real third state —
     # "nobody has said" — and is treated as resident for computation while
     # being reported as a gap. It decides the charging section as well as the
@@ -622,12 +642,14 @@ class VendorIn(BaseModel):
 class VendorUpdateIn(BaseModel):
     # POST-A-399. What an edit may take away: a contact particular, and the answers whose NULL is "nobody has said" (the credit limit and the
     # payment terms, migrations 378 and 202; the treaty rate, which the engine refuses rather than assume; the residential status, the GST
-    # registration status, the nature of income and the payee class, each a recorded third state). Read through `models.clearable.patch_dict`.
+    # registration status, the nature of income and the payee class, each a recorded third state; the s.194A limit class and what a s.194J(b)
+    # supplier is paid for, POST-B-133). Read through `models.clearable.patch_dict`.
     # NOT the GSTIN, the PAN, the state code or the foreign tax number (`PARTY_IDENTIFIERS`), and NOT the no-PE declaration's date and reference,
     # which are evidence (POST-A-388, and the evidence texts are still POST-A-399's).
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({
         "email", "phone", "address", "city", "state", "pincode", "credit_limit_paise", "credit_days", "treaty_rate_bps",
         "country_of_residence", "residential_status", "gst_registration_status", "section_195_nature_of_income", "non_resident_payee_class",
+        "interest_threshold_class", "tds_payment_kind",
     })
     name: Optional[str] = None
     gstin: Optional[str] = None
@@ -646,9 +668,11 @@ class VendorUpdateIn(BaseModel):
     tds_applicable: Optional[bool] = None
     tds_section: Optional[str] = None
     tds_rate_bps: Optional[int] = None
-    # See VendorIn. A PATCH cannot set a column back to NULL
-    # (`model_dump(exclude_none=True)`), which is why 'ordinary' exists.
+    # See VendorIn. Sent empty it goes back to "nobody has said" (`CLEARABLE`), which is not 'ordinary': 'ordinary' says who pays, and a
+    # 2025-Act statement takes payment code 1022 from it (POST-B-133).
     interest_threshold_class: Optional[str] = None
+    #: POST-B-133: see VendorIn.
+    tds_payment_kind: Optional[str] = None
     #: POST-A-737: see VendorIn ('none' takes a recorded institution back).
     interest_payee_institution: Optional[str] = None
     residential_status: Optional[str] = None

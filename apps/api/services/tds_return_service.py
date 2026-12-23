@@ -74,6 +74,7 @@ import logging
 
 from domain.tds import vocabulary as _vocabulary
 from domain.tds import deductee_payment_code as _deductee_payment_code
+from domain.tds import payment_kind as _payment_kind
 
 from core.ist_clock import month_end_date
 from core.observability import capture_soft_failure
@@ -230,7 +231,8 @@ def _typed_deductions_in_quarter(db, firm_id: str, client_id: str, start: str, e
     # database in the statement tests do not have.
     rows = fetch_all(lambda: db.table("tds_deductions")
             .select("id, deductee_name, deductee_pan, section, transaction_date, payment_amount_paise, tds_paise, tds_rate_pct, "
-                    "is_lower_deduction, lower_deduction_cert, nature_of_payment, vendor_id, return_type, purchase_bill_id, purchase_payment_id")
+                    "is_lower_deduction, lower_deduction_cert, nature_of_payment, payment_kind, vendor_id, return_type, purchase_bill_id, "
+                    "purchase_payment_id")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .gte("transaction_date", start).lte("transaction_date", end))
     return [r for r in rows
@@ -443,6 +445,7 @@ def _as_deduction_event(row: dict, *, kind: str) -> dict:
             "surcharge_paise": 0,
             "cess_paise": 0,
             "nature": nature or None,
+            "payment_kind": row.get("payment_kind") or None,
             "basis": None,
             "form_15ca_ack_no": None,
             "certificate_no": (row.get("lower_deduction_cert") or None) if row.get("is_lower_deduction") else None,
@@ -504,7 +507,7 @@ def _vendors_by_id(db, firm_id: str, vendor_ids: set[str]) -> dict[str, dict]:
     # rather than joined at filing time, so one query serves both returns.
     rows = (db.table("vendors")
             .select("id, name, pan, residential_status, country_of_residence, "
-                    "tax_identification_number")
+                    "tax_identification_number, tds_section, interest_threshold_class, tds_payment_kind")
             .eq("firm_id", firm_id).in_("id", list(vendor_ids)).execute().data) or []
     return {v["id"]: v for v in rows}
 
@@ -573,11 +576,12 @@ def _payment_codes(fy: str, deductees) -> tuple[list[dict], list[str]]:
     `d.section` is the STORED routing key and is what the code is asked of,
     never the label the row is printed under — s.393(1) has no reverse, so a
     code keyed on the label could not tell 194C from 194J. The deductee's PAN
-    travels with it because s.194C's two rows split on the contractor's class.
+    travels with it because s.194C's two rows split on the contractor's class,
+    and what the payment is, where the CA has stated it (POST-B-133).
     See `domain/tds/deductee_payment_code.py`.
     """
-    answers = [_deductee_payment_code.for_line(fy, d.section,
-                                               deductee_pan=d.deductee_pan)
+    answers = [_deductee_payment_code.for_line(fy, d.section, deductee_pan=d.deductee_pan, kind=getattr(d, "payment_kind", None),
+                                               income_nature=getattr(d, "income_nature", None))
                for d in deductees]
     per_row = [{"payment_code": a.code,
                 "payment_code_gap": a.gap,
@@ -805,6 +809,7 @@ def tds_26q_from_books(
             # and nothing ever set (PUR-07).
             is_lower_deduction=bool(e.get("certificate_no")),
             lower_deduction_cert=e.get("certificate_no"),
+            payment_kind=_payment_kind.recorded_for(e.get("section"), e.get("payment_kind"), vendor),
         ))
 
     payload = _computer.compute_26q(
@@ -835,8 +840,7 @@ def tds_26q_from_books(
         # belated or revised one filed today. See domain/tds/vocabulary.py.
         "form": _vocabulary.statement_form(_vocabulary.RESIDENT_NON_SALARY, fy_label=fy),
         "act": _vocabulary.vocabulary_for(fy).act_name,
-        "statutory_gaps": ([g.note for g in _vocabulary.vocabulary_for(fy).gaps()]
-                           + _pay_notes + _sec_gaps
+        "statutory_gaps": (_pay_notes + _sec_gaps
                            + _credit_moved_gaps(db, firm_id, events, mapping)
                            + mirror_gaps),
         "source": "posted_purchase_bills_and_advances_and_typed_deductions",
@@ -1047,6 +1051,7 @@ def tds_27q_from_books(
             # The NATURE of the income, which is what §115A and Part II rate on
             # — not the kind of work, which is what the resident series asks.
             nature_of_payment=e.get("nature") or e["narration"],
+            income_nature=(e.get("nature") if e["kind"] != "typed" else None),
             payment_date=e["on_date"],
             payment_amount_paise=e["base_paise"],
             tds_rate_pct=e["rate_bps"] / 100,
@@ -1098,8 +1103,7 @@ def tds_27q_from_books(
         # belated or revised one filed today. See domain/tds/vocabulary.py.
         "form": _vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy),
         "act": _vocabulary.vocabulary_for(fy).act_name,
-        "statutory_gaps": ([g.note for g in _vocabulary.vocabulary_for(fy).gaps()]
-                           + _pay_notes + _sec_gaps
+        "statutory_gaps": (_pay_notes + _sec_gaps
                            + _credit_moved_gaps(db, firm_id, events, mapping)
                            + ([TYPED_NON_RESIDENT_SPLIT] if typed_events else [])),
         "source": "posted_purchase_bills_and_advances_and_typed_deductions",
@@ -1268,8 +1272,7 @@ def tds_24q_from_books(
         # leaves the employees of that month showing 'U' in their 26AS, and
         # they are the people most likely to ask about it.
         "challan_gaps": mapping.gaps,
-        "statutory_gaps": ([g.note for g in _vocabulary.vocabulary_for(fy).gaps()]
-                           + _pay_notes
+        "statutory_gaps": (_pay_notes
                            # NOT _credit_moved_gaps: 24Q is SALARY (§192), built
                            # from payroll runs. A purchase note cannot reach it,
                            # and this builder has no bill events to ask about.

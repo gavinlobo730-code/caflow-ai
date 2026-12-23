@@ -188,24 +188,13 @@ def test_an_unknown_section_is_refused_rather_than_passed_through():
         v.section_code("196D", fy_label="2026-27")
 
 
-def test_the_payment_code_table_is_named_as_a_gap_not_invented():
-    """A guessed code would be a wrong label — and a wrong payment code is
-    ACCEPTED and then wrong, which is worse than a rejection. A confirmed
-    subset is held now (see test_the_s393_payment_code_table_is_partly_held.py)
-    and this blanket, return-level gap still names the rest as unconfirmed."""
-    gap = v.payment_code_gap()
-    assert gap.field == "tds_payment_code"
-    assert "1001-1067" in gap.note
-    assert "confirmed subset" in gap.note
-    # POST-A-079: the range is the TDS one and the note says the TCS block is separate and unread, so it does not read as covering
-    # every code of the table.
-    assert "TCS" in gap.note and "separate block" in gap.note and "has not read" in gap.note
-    assert "1092" not in gap.note, "the TCS range is unconfirmed (POST-C-113) and is not written into the note"
-
-
-def test_only_a_2025_act_period_carries_the_payment_code_gap():
-    assert v.vocabulary_for("2025-26").gaps() == []
-    assert [g.field for g in v.vocabulary_for("2026-27").gaps()] == ["tds_payment_code"]
+def test_the_payment_code_position_says_where_a_code_comes_from_and_what_is_not_held():
+    """The one place that describes the table to a reader (the assistant's brief). The TCS block is separate and unread (POST-A-079)."""
+    said = v.payment_code_position()
+    assert said.field == "tds_payment_code" and "1001-1067" in said.note
+    assert "from what the payment is recorded as" in said.note
+    assert "TCS" in said.note and "separate block" in said.note and "has not read" in said.note
+    assert "1092" not in said.note, "the TCS range is unconfirmed (POST-C-113) and is not written into the note"
 
 
 # ── The bundle ───────────────────────────────────────────────────────────────
@@ -302,9 +291,8 @@ def test_the_working_paper_names_the_periods_form_and_section():
                       financial_year="2026-27", quarter="Q1").decode("utf-8-sig")
     assert "Form 138" in text and "s.392" in text
     assert "Form 24Q" not in text
-    # And the gap rides on the file, because nothing else tells the CA a column
-    # is missing.
-    assert "1001-1067" in text
+    # And the code every row takes rides on the file, because it has no column for one.
+    assert "PAYMENT CODE: every row takes 1002" in text and "1003" in text
 
 
 def test_an_old_period_working_paper_still_says_24q():
@@ -312,4 +300,4 @@ def test_an_old_period_working_paper_still_says_24q():
     text = f24.to_csv(f24.Form24QSource(),
                       financial_year="2025-26", quarter="Q4").decode("utf-8-sig")
     assert "Form 24Q" in text and "s.192" in text
-    assert "1001-1067" not in text
+    assert "PAYMENT CODE" not in text

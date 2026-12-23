@@ -152,6 +152,9 @@ def test_every_dated_dependency_table_names_a_real_date_column():
         # A deduction typed on the TDS screen that names the supplier (POST-A-078) blocks the delete on the same referential ground and
         # names no retention year: which period keeps a TDS register row is a statutory reading nobody has supplied.
         "tds_deductions": None,
+        # What a supplier was credited earlier in the year, before the books came here (POST-B-139): it blocks the delete because it names
+        # the supplier, and it is a figure somebody stated and not a record of account, so it names no retention year either.
+        "vendor_tds_carried_in": None,
     }
     for _label, table, date_col in [*_DEPENDENCY_TABLES, *_VENDOR_DEPENDENCY_TABLES]:
         assert table in expected, f"{table} is a new dependency with no date decision"

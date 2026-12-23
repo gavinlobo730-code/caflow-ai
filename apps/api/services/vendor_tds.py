@@ -99,6 +99,13 @@ class Aggregate:
     typed_count: int = 0
     typed_base_paise: int = 0
     typed_tds_paise: int = 0
+    #: What the CA recorded the payee was credited earlier in the year, before the client's books came here (POST-B-139, migration 874):
+    #: already inside `base_paise` and `tds_paise`, kept apart so the bill's sentence can say it. `carried_in_window_known` is False where a
+    #: s.197 certificate runs over only part of the days the figure covers, so how much of its ceiling was used is not known.
+    carried_in_base_paise: int = 0
+    carried_in_tds_paise: int = 0
+    carried_in_up_to: Optional[str] = None
+    carried_in_window_known: bool = True
     #: How many OTHER records of this client holding the same PAN were added in (POST-A-444): already inside every figure above, kept
     #: so the bill's sentence can say the year is the person's across their registrations.
     other_records: int = 0
@@ -256,6 +263,13 @@ def aggregate_so_far(
     withheld += typed_tds
     in_window += typed_in_window
 
+    # A FOURTH SOURCE: WHAT THE CLIENT CREDITED THIS SUPPLIER BEFORE ITS BOOKS CAME HERE (POST-B-139). The year is the payee's whole year, so
+    # the amount counts toward the limit and the tax withheld on it is credited (s.200). It is on no statement built here.
+    carried = _carried_in(db, firm_id=firm_id, vendor_id=vendor_id, section=section, label=label, year_start=fy_start, window=window)
+    base += carried.base_paise
+    withheld += carried.tds_paise
+    in_window += carried.base_in_window_paise
+
     # AN ADJUSTMENT WHOSE ADVANCE HAS SINCE GONE PUTS THE SUM BACK IN THE BASE.
     # A bill that absorbed ₹5,00,000 of advance took that ₹5,00,000 out of its
     # own charged base, because the advance had already carried the tax. If that
@@ -276,6 +290,10 @@ def aggregate_so_far(
         typed_count=typed_count,
         typed_base_paise=typed_base,
         typed_tds_paise=typed_tds,
+        carried_in_base_paise=carried.base_paise,
+        carried_in_tds_paise=carried.tds_paise,
+        carried_in_up_to=carried.carried_in_up_to,
+        carried_in_window_known=carried.carried_in_window_known,
     )
     if not _with_the_same_payee:
         return own
@@ -302,8 +320,60 @@ def aggregate_so_far(
         typed_count=own.typed_count + sum(p.typed_count for p in parts) + loose_count,
         typed_base_paise=own.typed_base_paise + sum(p.typed_base_paise for p in parts) + loose_base,
         typed_tds_paise=own.typed_tds_paise + sum(p.typed_tds_paise for p in parts) + loose_tds,
+        carried_in_base_paise=own.carried_in_base_paise + sum(p.carried_in_base_paise for p in parts),
+        carried_in_tds_paise=own.carried_in_tds_paise + sum(p.carried_in_tds_paise for p in parts),
+        carried_in_up_to=max((d for d in [own.carried_in_up_to, *(p.carried_in_up_to for p in parts)] if d), default=None),
+        carried_in_window_known=own.carried_in_window_known and all(p.carried_in_window_known for p in parts),
         other_records=len(others),
     )
+
+
+def _carried_in(db, *, firm_id: str, vendor_id: str, section: str, label: Optional[str], year_start: str, window: Optional[tuple]) -> Aggregate:
+    """What this supplier was credited under the section earlier in the year than the client's books came here, as the CA recorded it
+    (POST-B-139, `services/vendor_tds_carried_in_service`). A s.194-I row cannot be recorded, so rent's month is never touched.
+
+    THE CERTIFICATE'S WINDOW. A s.197 certificate's ceiling is used up by what was credited while it ran. Where it ran over every day the
+    figure covers, the whole of it counts; where it ran over none, none does; where it ran over some, the figure cannot say how much, so
+    none is counted and the bill says so."""
+    if not label:
+        return Aggregate()
+    from core.db_provider import privileged_for
+    from domain.tds.section_rates import aggregate_counts
+    rows = (privileged_for(db).table("vendor_tds_carried_in").select("id, section, credited_paise, tds_paise, up_to")
+            .eq("firm_id", firm_id).eq("vendor_id", vendor_id).eq("financial_year", label).execute().data) or []
+    base = withheld = in_window = 0
+    last: Optional[str] = None
+    known = True
+    w_from, w_to = (window or (None, None))
+    for r in rows:
+        if not aggregate_counts(section, r.get("section") or "", label):
+            continue
+        credited, up_to = int(r.get("credited_paise") or 0), str(r.get("up_to") or "")[:10]
+        base += credited
+        withheld += int(r.get("tds_paise") or 0)
+        last = max(last or "", up_to)
+        if w_from and w_to and w_from <= up_to and w_to >= year_start:
+            if w_from <= year_start and w_to >= up_to:
+                in_window += credited
+            else:
+                known = False
+    return Aggregate(base_paise=base, tds_paise=withheld, base_in_window_paise=in_window, carried_in_up_to=last, carried_in_window_known=known)
+
+
+def _day_words(iso: Optional[str]) -> str:
+    return datetime.strptime(str(iso)[:10], "%Y-%m-%d").strftime("%d %B %Y").lstrip("0")
+
+
+def _carried_in_sentence(agg: Aggregate, certificate_no: Optional[str]) -> str:
+    """What the year's total holds from before the client's books came here, said on the document it moves (POST-B-139)."""
+    if not agg.carried_in_base_paise:
+        return ""
+    said = (f" That total includes {rupee_whole_text(agg.carried_in_base_paise)} credited up to {_day_words(agg.carried_in_up_to)}, before the "
+            f"books came here, with {rupee_whole_text(agg.carried_in_tds_paise)} deducted, as recorded on the TDS screen.")
+    if certificate_no and not agg.carried_in_window_known:
+        said += (f" Section 197 certificate {certificate_no} ran for only part of that time, so how much of its limit was used then is not "
+                 "known and none is counted: check it.")
+    return said
 
 
 def _same_payee(db, *, firm_id: str, client_id: Optional[str], vendor_id: str, vendor_pan: Optional[str],
@@ -762,6 +832,7 @@ def resolve_resident_tds(
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
     payee_cache: Optional[dict] = None,
+    threshold_class: Optional[str] = None,
 ) -> ResidentWithholding:
     """TDS on a sum credited or paid to a RESIDENT payee — the §194 series.
 
@@ -883,7 +954,8 @@ def resolve_resident_tds(
             # supplier's OWN section: a deduction typed under another section
             # (POST-A-078) carries a class the engine refuses for a section with
             # one limit, and the class says nothing about that payment.
-            threshold_class=_class_for(vendor, tds_section, event_fy),
+            # A payment typed with its own answer (POST-B-133) is tested by that and not by the supplier's record.
+            threshold_class=threshold_class or _class_for(vendor, tds_section, event_fy),
         )
     except ValueError as ve:
         # The ENGINE's ValueError is the backstop, not the message. A vendor
@@ -916,14 +988,15 @@ def resolve_resident_tds(
                     f"{_threshold_class_words(_tds.threshold_class)} "
                     f"(§194A(3)(i)).")
     elif fy_prior > 0:
-        earlier = ("earlier bills, advances and deductions typed on the TDS screen" if agg.typed_count
+        earlier = ("what was credited earlier in the year" if agg.carried_in_base_paise
+                   else "earlier bills, advances and deductions typed on the TDS screen" if agg.typed_count
                    else "earlier bills and advances")
         why = (f"§{tds_section} at {_tds.rate_pct:g}% on the year's aggregate of "
                f"{rupee_whole_text((fy_prior + own_base))}, less {rupee_whole_text(fy_prior_tds)} "
                f"already withheld on {earlier} (§200).")
     else:
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}."
-    why += _other_records_sentence(agg, vendor)
+    why += _other_records_sentence(agg, vendor) + _carried_in_sentence(agg, cert.certificate_no if cert else None)
     if _tds.applies and _tds.threshold_class:
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
                 f"the supplier is recorded under "

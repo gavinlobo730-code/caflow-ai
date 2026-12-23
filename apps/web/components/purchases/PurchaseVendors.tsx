@@ -20,6 +20,7 @@ import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import { Combobox } from "@/components/ui/combobox";
 import { InterestThresholdClassSelect } from "@/components/tds/InterestThresholdClassSelect";
+import { PaymentKindSelect } from "@/components/tds/PaymentKindSelect";
 import { InterestPayeeInstitutionSelect } from "@/components/tds/InterestPayeeInstitutionSelect";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
@@ -81,6 +82,7 @@ interface VendorRow {
   // is tested against; null is "nobody said" and takes the lowest. Optional in
   // the type for a row read before the column existed.
   interest_threshold_class?: string | null;
+  tds_payment_kind?: string | null;
   /** POST-A-737: an institution interest paid to bears no TDS; 'none' is the CA's statement, null is nobody said. */
   interest_payee_institution?: string | null;
   // The supplier's credit terms (migrations 202 and 378). Null is "nobody has said", which is not 0 days or no limit. They were
@@ -143,6 +145,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // TDS-30. "" is "not stated" and is a real value: the server takes the
   // section's own (lowest) limit for it.
   const [interestThresholdClass, setInterestThresholdClass] = useState("");
+  const [tdsPaymentKind, setTdsPaymentKind] = useState("");
   const [interestPayeeInstitution, setInterestPayeeInstitution] = useState("");
   const [tdsRate, setTdsRate] = useState("2");
   const [openingBalance, setOpeningBalance] = useState("");
@@ -394,11 +397,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setBillRs("");
     setTdsApplicable(v.tds_applicable);
     setTdsSection(v.tds_section ?? "194C");
-    // 'ordinary' is a statement and "" is an absence, but both resolve to the
-    // same limit — the picker shows either as "Not stated".
-    setInterestThresholdClass(
-      v.interest_threshold_class && v.interest_threshold_class !== "ordinary"
-        ? v.interest_threshold_class : "");
+    // The first class is a statement and "" is an absence: the limit is the same and the payment code is not (POST-B-133), so each shows as itself.
+    setInterestThresholdClass(v.interest_threshold_class ?? "");
+    setTdsPaymentKind(v.tds_payment_kind ?? "");
     setInterestPayeeInstitution(v.interest_payee_institution ?? "");
     setResidentialStatus(v.residential_status ?? "");
     setGstRegistrationStatus(v.gst_registration_status ?? "");
@@ -500,15 +501,10 @@ export default function Vendors({ clientId }: { clientId: string }) {
         credit_days: edited(creditDaysNumber, was?.credit_days),
         tds_applicable: tdsApplicable,
         tds_section: tdsApplicable ? tdsSection : undefined,
-        // TDS-30. PATCH drops a null, so taking a recorded class back is done
-        // with the word the server has for it ('ordinary'), never by omission
-        // — omitting it would leave the stored class standing while the
-        // screen showed "Not stated".
-        interest_threshold_class:
-          (tdsApplicable && interestThresholdClass)
-          || (editingVendor?.interest_threshold_class
-              && editingVendor.interest_threshold_class !== "ordinary"
-              ? "ordinary" : undefined),
+        // TDS-30, POST-B-133. One left "Not stated" over a value on file is sent as null and cleared: another answer in its place would
+        // say something nobody said. Both belong to the section, so they go with the tick.
+        interest_threshold_class: edited(tdsApplicable ? interestThresholdClass : "", was?.interest_threshold_class),
+        tds_payment_kind: edited(tdsApplicable ? tdsPaymentKind : "", was?.tds_payment_kind),
         // POST-A-737. A recorded institution left "Not stated" is taken back with 'none', the server's word for none of them, because
         // a PATCH drops a null. Unlike the limit class it is a fact about the PAYEE, not about the section or whether TDS is ticked,
         // so unticking TDS or changing the section keeps it: only the person choosing "Not stated" takes it back (the review of
@@ -579,7 +575,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setShowForm(false);
       setEditingVendor(null);
       setName(""); setGstin(""); setPan(""); setEmail(""); setPhone("");
-      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance("");
+      setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsPaymentKind(""); setInterestPayeeInstitution(""); setTdsRate("2"); setOpeningBalance("");
       setCreditLimit(""); setCreditDays(""); setBillRs("");
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
       setGstRegistrationStatus("");
@@ -898,6 +894,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       ["cheques", "Post-dated cheques"],
                       ["certificates", "Lower-deduction certificates"],
                       ["tds_register", "TDS deductions typed on the TDS screen"],
+                      ["earlier_in_the_year", "Amounts credited earlier in the year, recorded for TDS"],
                       ["opening_balance", "Opening balance"],
                     ] as const)
                       .filter(([k]) => (deleteDeps.dependencies?.[k] ?? 0) > 0)
@@ -1301,7 +1298,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                         // under; carrying it to another would be refused by
                         // the server and by a control that is no longer shown.
                         // The institution is the payee's and is kept (POST-A-737).
-                        if (s.value !== tdsSection) setInterestThresholdClass("");
+                        if (s.value !== tdsSection) { setInterestThresholdClass(""); setTdsPaymentKind(""); }
                         setTdsSection(s.value);
                       }
                     }}
@@ -1325,6 +1322,11 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   onChange={setInterestThresholdClass}
                   disabled={saving}
                 />
+                <PaymentKindSelect id="vendor-payment-kind" section={tdsSection} offers="supplier_payment_kinds" value={tdsPaymentKind}
+                  onChange={setTdsPaymentKind} disabled={saving}
+                  hint="True of every payment to this supplier. It gives the payment code on a statement from 1 April 2026; left as not stated, the statement says the row has none."
+                  labelClass="block text-xs font-medium text-ps-label mb-1"
+                  selectClass="w-full text-xs border border-ps-border rounded-lg px-3 py-2 bg-white disabled:opacity-40" />
                 {/* POST-A-737: the institutions interest paid to bears no TDS, the server's list for the section. */}
                 <InterestPayeeInstitutionSelect
                   section={tdsSection}

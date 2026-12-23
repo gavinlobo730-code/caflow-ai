@@ -95,8 +95,8 @@ orphaning.
    where that line of work ends: route 3, closed.
 4. **`03` §0** — the Income-tax Act 2025 renumbered every TDS form the product
    emits. The fork is built (`domain/tds/vocabulary.py`, both vocabularies
-   permanent); what is still open there is the part of the s. 393 payment-code
-   table nobody has read.
+   permanent); what is still open there is the TCS block of the payment-code
+   table, which nobody has read.
 
 ## What is deliberately NOT duplicated here
 

@@ -928,8 +928,8 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   deducted to be income received and §199 gives the deductee credit for it — so
   a ₹1,00,000 invoice paid ₹90,000 net of ₹10,000 §194J is settled in full. No
   screen sent the field until SALES-07, so the invoice stayed part-unpaid and
-  no TDS Receivable existed to claim against. The box is hidden on a FOREIGN
-  receipt because `create_foreign_receipt` refuses any non-zero value, and the
+  no TDS Receivable existed to claim against. A FOREIGN receipt takes the tax
+  twice, in its currency and in rupees (POST-B-339), and the
   unallocated figure on the screen measures against the settlement rather than
   the cash, which is the same figure the server's over-allocation refusal uses.
 - **`tds_deductions.return_type` and `tds_returns.return_type` store the 1961-Act
@@ -1563,12 +1563,11 @@ bill by bill with dates for exactly this reason.
   disallowance actually PAID during this year comes back as a deduction, and
   nothing on a carried-over bill records whether it was disallowed. The answer
   lists them rather than showing a nil that reads as "none".
-- **A §194 FY AGGREGATE CANNOT BE CARRIED OVER AT ALL**, and the module says so
-  rather than approximating. The aggregate is measured on what was CREDITED
-  during the year, while an opening balance records what is still OWED — a bill
-  credited in April and settled before the migration counts toward the limit and
-  is not carried over. `resolve_tds` already takes `fy_prior_taxable_paise` and
-  `fy_prior_tds_paise` from its caller for exactly this reason.
+- **AN OPENING DOCUMENT CANNOT CARRY A §194 FY AGGREGATE, SO THE CA RECORDS IT**
+  (POST-B-139, `vendor_tds_carried_in`): the aggregate is what was CREDITED in
+  the year, while an opening balance is what is still OWED, so a bill settled
+  before the migration counts and is not carried over. Counted in the
+  supplier's year and on no statement (`docs/design-record/tax-tds.md`).
 - **THE OTHER DOUBLE COUNT: two mechanisms open one position and neither
   corrects the other.** `opening_balance_service` posts the masters under
   `source_type='Opening'`; `trial_balance_import_service` posts an imported
