@@ -20,8 +20,11 @@ const report = (passed) => ({
   supplier_deadline: "2026-09-30", recipient_deadline: "2026-11-30", supplier_deadline_passed: true, recipient_deadline_passed: passed,
   suppliers: [{ vendor_id: "V1", vendor_name: "Acme Tools", vendor_gstin: "27AAPFU0939F1ZV", bill_count: 2, igst_paise: 100000,
     cgst_paise: 5000, sgst_paise: 5000, cess_paise: 0, total_paise: 110000, supplier_filed_gstr3b: null,
+    months: [{ return_period: "062025", bill_count: 2, total_paise: 110000, gstr3b_filed: null, checked_on: null }], at_risk_paise: 110000,
+    to_reverse: { igst_paise: 0, cgst_paise: 0, sgst_paise: 0, cess_paise: 0, total_paise: 0 }, reversed_paise: 0,
     interest_if_unreversed_paise: passed ? 1682 : null }],
   totals: { igst_paise: 100000, cgst_paise: 5000, sgst_paise: 5000, cess_paise: 0, total_paise: 110000,
+    at_risk_paise: 110000, to_reverse_paise: 0, not_checked_months: 1,
     interest_if_unreversed_paise: passed ? 1682 : null, supplier_count: 1, bill_count: 2 },
   gaps: [], caveats: ["The figure shown for each supplier once 30 November has passed is section 50(1) at 18% a year."],
   source: "books", ca_review_required: true,
@@ -52,7 +55,7 @@ export const scenarios = [
       await until(async () => (await panel.getByRole("columnheader", { name: "Interest if not reversed" }).count()) === 1,
         "the interest column");
       const row = panel.getByRole("row").filter({ hasText: "Acme Tools" });
-      assert.match(await row.innerText(), /₹1,100\.00\s+₹16\.82/);
+      assert.match(await row.innerText(), /₹1,100\.00\s+₹0\.00\s+₹16\.82/);
       assert.match(await panel.locator("tfoot").innerText(), /₹16\.82/);
     },
   },

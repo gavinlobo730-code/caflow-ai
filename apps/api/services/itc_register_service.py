@@ -1,5 +1,9 @@
 """Reclaimable ITC reversals and their reclaims — GSTR-3B 4(B)(2) and 4(D)(1).
 
+THE FOUR RULE REVERSALS CAN BE PREPARED IN ONE STEP (POST-B-101, the owner's decision of 30-11-2026)
+    `services/itc_reversal_entry_service` prepares the journal of a Rule 37, 37A, 42 or 43 reversal, posts it when the CA clicks Post,
+    through the manual journal's own door, and registers it here with `record_reversal`. This module still posts nothing.
+
 WHY IT REGISTERS A JOURNAL RATHER THAN POSTING ONE
     CLAUDE.md: one posting kernel, no alternative paths. Giving credit back is
     a real movement — a credit to GST Input — and that posting already has a
@@ -99,7 +103,15 @@ def _took_back(net_debit_paise: int) -> str:
     return "takes back no input tax"
 
 
-def _gst_input_credit_on(db, firm_id: str, client_id: str, journal_entry_id: str) -> int:
+def ledgers_open_to_the_client(db, firm_id: str, client_id: str) -> list[dict]:
+    """The accounts an entry of this client may use: its own, and the firm-level ones. Every page of them, because a ledger past the first
+    page would read as one the client does not have."""
+    return fetch_all(lambda: db.table("chart_of_accounts")
+                     .select("id, client_id, account_code, account_name, account_type, system_account_key, is_active")
+                     .eq("firm_id", firm_id).or_(f"client_id.eq.{client_id},client_id.is.null"), key="id", label="itc register: chart")
+
+
+def _gst_input_credit_on(db, firm_id: str, client_id: str, journal_entry_id: str, *, with_cess: bool = False) -> int:
     """Net CREDIT to GST Input on one posted journal, in paise.
 
     Credit to an asset is the direction that gives input tax back, so a
@@ -110,12 +122,12 @@ def _gst_input_credit_on(db, firm_id: str, client_id: str, journal_entry_id: str
     tie-out's: every input ledger the chart keeps, one for all heads or one for
     each (POST-B-176), by key and by name only where none is keyed.
     """
-    coa = (db.table("chart_of_accounts")
-           .select("id, client_id, system_account_key, account_name, account_type")
-           .eq("firm_id", firm_id)
-           .or_(f"client_id.eq.{client_id},client_id.is.null")
-           .execute().data) or []
+    coa = ledgers_open_to_the_client(db, firm_id, client_id)
     in_ids = tax_control_accounts.output_and_input_ids(coa)[1]
+    # THE CESS HAS A LEDGER OF ITS OWN (`gst_cess_input`), so a reversal that carries cess is supported by what both moved. Counting the
+    # tax ledgers alone refused every reversal with cess in it, although its journal credited the cess ledger.
+    if with_cess:
+        in_ids = in_ids | {c["id"] for c in coa if c.get("system_account_key") == tax_control_accounts.CESS_INPUT_KEY}
     if not in_ids:
         raise ITCRegisterError(
             "No GST Input account found for this client, so a reversal cannot "
@@ -155,8 +167,13 @@ def record_reversal(db, firm_id: str, client_id: str, *, journal_entry_id: str,
                     period: str, reason_code: str, amounts: dict,
                     purchase_bill_id: Optional[str] = None,
                     notes: Optional[str] = None,
+                    supplier_gstin: Optional[str] = None,
+                    availed_in_fy: Optional[str] = None,
                     actor_id: Optional[str] = None) -> dict:
     """Classify a posted journal as a Table 4(B) reversal.
+
+    `supplier_gstin` and `availed_in_fy` (migration 873) say which supplier and which year a Rule 37A reversal answers, so the report can
+    tell what of that supplier's credit has gone back already.
 
     `reason_code` decides the box: a reclaimable ground is 4(B)(2), a permanent
     one is 4(B)(1). Both are declared; only the reclaimable one can ever come
@@ -183,7 +200,7 @@ def record_reversal(db, firm_id: str, client_id: str, *, journal_entry_id: str,
             "That journal is already registered. Declaring one posting twice "
             "would double the reversal on the return.")
 
-    moved = _gst_input_credit_on(db, firm_id, client_id, journal_entry_id)
+    moved = _gst_input_credit_on(db, firm_id, client_id, journal_entry_id, with_cess=amt["cess_paise"] > 0)
     if _total(amt) > moved:
         raise ITCRegisterError(
             f"The journal {_gave_back(moved)}; this row "
@@ -208,6 +225,8 @@ def record_reversal(db, firm_id: str, client_id: str, *, journal_entry_id: str,
         # rather than relying on NULL arriving by omission.
         "reverses_id": None,
         "purchase_bill_id": purchase_bill_id,
+        "supplier_gstin": supplier_gstin,
+        "availed_in_fy": availed_in_fy,
         "notes": notes,
         "created_by": actor_id,
         "igst_paise": amt["igst_paise"],
@@ -276,7 +295,7 @@ def record_reclaim(db, firm_id: str, client_id: str, *, journal_entry_id: str,
 
     # A reclaim TAKES credit again, so its journal debits GST Input — the
     # opposite sign to a reversal.
-    moved = -_gst_input_credit_on(db, firm_id, client_id, journal_entry_id)
+    moved = -_gst_input_credit_on(db, firm_id, client_id, journal_entry_id, with_cess=amt["cess_paise"] > 0)
     if _total(amt) > moved:
         raise ITCRegisterError(
             f"The journal {_took_back(moved)}; this row "
@@ -297,6 +316,51 @@ def record_reclaim(db, firm_id: str, client_id: str, *, journal_entry_id: str,
         "sgst_paise": amt["sgst_paise"],
         "cess_paise": amt["cess_paise"],
     }).execute().data or [{}])[0]
+
+
+def _less_reclaims(db, firm_id: str, reversals: list[dict]) -> dict:
+    """What these reversals gave back, per head, less what has been taken again since."""
+    out = {h: sum(int(r.get(h) or 0) for r in reversals) for h in _HEADS}
+    ids = [r["id"] for r in reversals]
+    for i in range(0, len(ids), 200):
+        taken = (db.table("itc_reversal_register").select("igst_paise, cgst_paise, sgst_paise, cess_paise")
+                 .eq("firm_id", firm_id).in_("reverses_id", ids[i:i + 200]).execute().data) or []
+        for r in taken:
+            for h in _HEADS:
+                out[h] -= int(r.get(h) or 0)
+    return out
+
+
+def rule_37a_reversed_by_supplier(db, firm_id: str, client_id: str, financial_year: str) -> dict[str, dict]:
+    """`{supplier GSTIN: heads}` already given back under Rule 37A for credit availed in this year (POST-B-101)."""
+    rows = fetch_all(lambda: db.table("itc_reversal_register").select("id, supplier_gstin, igst_paise, cgst_paise, sgst_paise, cess_paise")
+                     .eq("firm_id", firm_id).eq("client_id", client_id).eq("kind", "reversal").eq("reason_code", "rule_37a")
+                     .eq("availed_in_fy", financial_year), key="id", label="itc register: rule 37A")
+    by_supplier: dict[str, list[dict]] = {}
+    for r in rows:
+        if r.get("supplier_gstin"):
+            by_supplier.setdefault(str(r["supplier_gstin"]), []).append(r)
+    return {gstin: _less_reclaims(db, firm_id, rs) for gstin, rs in by_supplier.items()}
+
+
+def reversed_by_bill(db, firm_id: str, bill_ids: list[str]) -> dict[str, dict]:
+    """`{purchase bill id: heads}` already given back on these bills, whatever the ground, less what has been taken again. The bills are
+    the caller's own scoped rows, of one client or of the firm's."""
+    by_bill: dict[str, list[dict]] = {}
+    for i in range(0, len(bill_ids), 200):
+        rows = (db.table("itc_reversal_register").select("id, purchase_bill_id, igst_paise, cgst_paise, sgst_paise, cess_paise")
+                .eq("firm_id", firm_id).eq("kind", "reversal").in_("purchase_bill_id", bill_ids[i:i + 200]).execute().data) or []
+        for r in rows:
+            by_bill.setdefault(str(r["purchase_bill_id"]), []).append(r)
+    return {bill: _less_reclaims(db, firm_id, rs) for bill, rs in by_bill.items()}
+
+
+def reversed_in_a_period(db, firm_id: str, client_id: str, period: str, reason_code: str) -> dict:
+    """What one return already carries under one ground, per head."""
+    rows = (db.table("itc_reversal_register").select("id, igst_paise, cgst_paise, sgst_paise, cess_paise")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("kind", "reversal").eq("reason_code", reason_code)
+            .eq("period", period).execute().data) or []
+    return _less_reclaims(db, firm_id, rows)
 
 
 def for_period(db, firm_id: str, client_id: str, period: str) -> dict:

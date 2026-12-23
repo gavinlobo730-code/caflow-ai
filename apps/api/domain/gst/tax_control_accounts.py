@@ -34,6 +34,7 @@ INPUT_KEY = "gst_input"
 #: Each head's own input ledger, on a chart that keeps them apart. The cess has its own already (`gst_cess_input`) and is never in
 #: this total: its credit pays only cess.
 INPUT_HEAD_KEYS: Mapping[str, str] = {"CGST": "gst_input_cgst", "SGST": "gst_input_sgst", "IGST": "gst_input_igst"}
+CESS_INPUT_KEY = "gst_cess_input"
 INPUT_KEYS: frozenset[str] = frozenset({INPUT_KEY, *INPUT_HEAD_KEYS.values()})
 #: The input ledger is searched for by this name only on a chart with no key on that side.
 INPUT_NAME = "%GST Input%"

@@ -2702,7 +2702,7 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
     period's. A POST because it carries those figures; it writes nothing.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This computes a working. It posts no journal, writes no register row and files nothing:
-    # D1 + D2 reaches Table 4(B)(1) only when the CA raises the reversal and registers it with ground 'rule_42'.
+    # D1 + D2 reaches Table 4(B)(1) only when the CA posts the reversal, which registers it with ground 'rule_42' (`itc_reversals`).
     """
     from domain.gst import rule_42
     assert_client_access(current_user, body.client_id)
@@ -2734,8 +2734,9 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
         "exempt_turnover_paise": w.exempt_paise, "total_turnover_paise": w.total_turnover_paise, "turnover_source": source,
         "non_business_common": w.non_business_common, "reversal_total_paise": w.reversal_total_paise,
         "caveats": list(w.caveats) + turnover_caveats,
-        "how_to_declare": ("Reverse D1 + D2 of each head in GSTR-3B Table 4(B)(1) (or through DRC-03), and register the reversal with "
-                           "ground 'rule_42' so the return counts it."),
+        "how_to_declare": ("Reverse D1 + D2 of each head in GSTR-3B Table 4(B)(1) (or through DRC-03). \"Prepare the reversal\" drafts the "
+                           "entry and its register row (ground 'rule_42'), which is what the return counts. Nothing is posted until you "
+                           "check the entry and post it."),
         "ca_review_required": True,
     })
 

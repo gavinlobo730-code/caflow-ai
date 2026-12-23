@@ -446,6 +446,18 @@
   ]
  },
  {
+  "id": "firm:/gst/suppliers",
+  "name": "Suppliers putting credit at risk",
+  "section": "GST",
+  "words": [
+   "supplier reliability",
+   "itc at risk",
+   "2b",
+   "37a",
+   "not filed"
+  ]
+ },
+ {
   "id": "firm:/einvoice",
   "name": "e-Invoice",
   "section": "GST",

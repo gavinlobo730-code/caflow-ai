@@ -281,6 +281,9 @@ NOT_FOR_THE_API = {
     # Migration 872 (POST-A-770): the receipt vouchers and refund vouchers of advances. Read and written by `services/advance_voucher_service`
     # and read by GSTR-1's Table 13 with the service-role client only; 872 grants `authenticated` and `anon` nothing.
     "advance_vouchers",
+    # Migration 873 (POST-B-100): whether a supplier's GSTR-3B was found filed. Read and written by `services/supplier_return_check_service`
+    # (and read by `supplier_reliability`) with the service-role client only; 873 grants `authenticated` and `anon` nothing.
+    "supplier_return_checks",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

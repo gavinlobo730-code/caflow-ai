@@ -4,7 +4,7 @@
  * CGST RULE 42 ON THE GSTR-3B SCREEN (POST-B-093): the common credit on inputs and input services attributable to exempt supplies
  * (D1) and to non-business use (D2), worked out head by head by the server from the T to T4 the CA declares and the period's exempt
  * and total turnover from the books. The figures typed are amounts of input tax for the period; nothing here is computed in the
- * browser, posted or filed: the reversal reaches Table 4(B)(1) only when the CA raises it and registers it with ground 'rule_42'.
+ * browser, posted or filed here: "Prepare the reversal" opens the entry, and it reaches Table 4(B)(1) when the CA posts it (POST-B-101).
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,11 @@ function financialYearOf(period: string): string {
   return financialYearOfMonth(`${period.slice(2)}-${period.slice(0, 2)}`);
 }
 
-export function Rule42Panel({ clientId, period }: { clientId: string; period: string }) {
+export function Rule42Panel({ clientId, period, onPrepare }: {
+  clientId: string; period: string;
+  /** Opens the reversal entry with this working's figure (POST-B-101); absent for a reader who may not post. */
+  onPrepare?: (heads: { igst_paise: number; cgst_paise: number; sgst_paise: number }) => void;
+}) {
   // The period's working, or the year-end true-up of Rule 42(2) for the financial year the period falls in.
   const [mode, setMode] = useState<"period" | "year">("period");
   const [yearTyped, setYearTyped] = useState({ reversedIgst: "", reversedCgst: "", reversedSgst: "", exempt: "", total: "" });
@@ -212,7 +216,13 @@ export function Rule42Panel({ clientId, period }: { clientId: string; period: st
               </tbody>
             </table>
           </div>
-          <p className="text-ps-ink font-medium">To reverse this period: {formatPaise(working.reversal_total_paise)}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-ps-ink font-medium">To reverse this period: {formatPaise(working.reversal_total_paise)}</p>
+            {onPrepare && working.reversal_total_paise > 0 && (
+              <Button size="sm" variant="outline" onClick={() => onPrepare({ igst_paise: working.heads.igst.reversal,
+                cgst_paise: working.heads.cgst.reversal, sgst_paise: working.heads.sgst.reversal })}>Prepare the reversal</Button>
+            )}
+          </div>
           <p className="text-ps-label">{working.how_to_declare}</p>
           <ul className="list-disc pl-4 text-ps-label space-y-0.5">{working.caveats.map((c) => <li key={c}>{c}</li>)}</ul>
         </div>

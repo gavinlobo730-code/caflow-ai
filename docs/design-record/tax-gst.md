@@ -724,9 +724,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   under-state a sum the client pays over. The panel sums over the bills THIS
   return carries, never every overdue bill: Rule 37(1) puts each reversal in
   one specific return, and an earlier one's interest belongs to a return
-  already filed. **A one-click "Post this reversal" is deliberately NOT built**
-  — `itc_register_service` records why, and a guard asserts no such button
-  appeared.
+  already filed.
+
+  **A REVERSAL IS PREPARED FROM ITS WORKING, AND THE CA CHOOSES WHERE THE CREDIT GOES** (POST-B-101, the owner's decision of 30-11-2026,
+  reversing the earlier "no one-click post"). "Prepare the reversal" on the Rule 37, 37A, 42 and 43 workings opens one entry with the figure,
+  the ground, the return's month and the input ledgers filled in; the CA picks the debit, checks it and posts it.
+  `services/itc_reversal_entry_service` joins three things that existed: the working's figure, the manual journal's own door (so the year
+  closures, the filed-return lock and a firm's approval rule are asked as for any entry) and `itc_register_service.record_reversal`. Every
+  refusal comes before the posting, because an entry with no register row is a movement no return declares; if the register write itself
+  fails after it, the answer names the entry and says not to post it again. **The debit is never chosen for them**: no text read here says
+  which ledger carries a credit out of the return, so the client's last choice under the same ground is offered and nothing else. Interest is
+  not in the entry: it is paid in cash. A Rule 37 entry gives back no more than the bill's credit less what is already back, a Rule 37A one no
+  more than the months recorded as not filed, and a second entry for the same thing asks the CA to say it is in addition. The register could
+  not take a reversal carrying compensation cess, because it did not count the cess ledger; it does now.
 
 - **RULE 37A IS THE SUPPLIER'S DEFAULT AND RULE 37 IS THE RECIPIENT'S; THEY
   SHARE A BOX AND NOTHING ELSE** (GST-28, second half). `itc_reversal_register`
@@ -741,15 +751,22 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **BOTH DATES HANG OFF THE END OF THE AVAILMENT YEAR**, which is the part that
   is easy to get wrong twice over: the FY's own September and November would be
   a year early, and "sixty days after the supplier's date" two months late.
-  **THE ONE FACT THIS PRODUCT CANNOT HOLD IS WHETHER THE SUPPLIER FILED**, and
-  it is NAMED on every answer rather than guessed — GSTR-2B is generated FROM
+  **NO FILE SAYS WHETHER THE SUPPLIER FILED, SO A CA RECORDS WHAT THE PORTAL SHOWED** (POST-B-100, the owner's decision of 1-12-2026;
+  migration 873, `supplier_return_checks`): one answer for a supplier and a month, for the whole FIRM, because the return is the
+  supplier's and not the client's, with the day looked and who looked. It is asked of a client the caller may see and only for a supplier
+  in that client's own 2B. A month nobody checked stays unknown and is NAMED rather than guessed — GSTR-2B is generated FROM
   filed GSTR-1s, so a document appearing in it proves the GSTR-1 and says
   nothing about the 3B, and `gstr2a_records.supplier_filed_on` is the trap
   (it is the GSTR-1's date, so reading it would report every supplier as
   compliant). Guessing "filed" leaves a reversal undone with interest running;
   guessing "not filed" reverses credit the client is entitled to.
-  `supplier_filed_gstr3b` is typed `null` in the browser so a screen cannot
-  fill it in.
+  Only the months recorded as not filed are "to reverse"; the credit of an
+  unchecked month is still at risk. A month recorded as filed does not say
+  WHEN it was filed, and the report says so, because the rule turns on 30
+  September. In the browser the answer is `readonly` and three-valued, so a
+  screen can show it and cannot fill it in. **`itc_available` IS THE TEXT "Y"
+  OR "N"**: the service tested it against False, which no stored row is, so
+  credit the portal had refused was counted here until 873's change.
   **THE POPULATION IS THE MATCHED DOCUMENTS**, read from `gstr2a_records`
   rather than from `purchase_bills`: the rule reaches a supply whose invoice
   the supplier DID declare in GSTR-1, which is exactly what a 2B match proves,
@@ -758,8 +775,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   interest is deliberately NOT computed** — the rule does not say which date it
   runs from, and `late_filing.interest_on_rule_37_reversal` already shows two
   readings for the same silence in Rule 37; a single figure here would be a
-  third answer to an open question. Nothing is posted: the CA raises the
-  journal and registers it with ground `rule_37a`, which is RECLAIMABLE
+  third answer to an open question. The report posts nothing: the reversal is
+  prepared from it as above, with ground `rule_37a`, which is RECLAIMABLE
   (4(B)(2), released into 4(D)(1)) because the rule lets the credit be
   re-availed once the supplier files. ⚠️ Every date is `[S]`-graded and pinned.
 
@@ -1525,6 +1542,20 @@ real document with wrong figures.
   year's document; two same-numbered bills in ONE year still join nothing, and
   a bill whose date cannot be read joins nothing. Held by two tests in the same
   file, one of which fails on the code before the change.
+
+  **A BILL IS JUDGED BY ITS OWN REGISTRATION'S RECONCILIATION** (migration 873 restates the function). Since migration 794 a client with two
+  registrations keeps two reconciliation headers for a month, and the join on the month alone listed each such bill once for each header and
+  read one registration's upload as having looked at the other's bills. The bill takes the header of the registration it was received under
+  (none named is the main one), once, and a bill whose own registration has not been reconciled is "not assessed" and never "not filed".
+
+  **THE SAME READ, ADDED UP PER SUPPLIER ACROSS THE PRACTICE** (POST-B-105, the owner's decision of 1-12-2026): GST, Suppliers at risk.
+  `public.supplier_reliability` sums the candidates of every client in scope by the supplier's GSTIN, beside the months recorded as not filed,
+  so a year of purchases never crosses the wire. The scope is the caller's: every client for a Partner, the assigned ones for anybody else, and an
+  EMPTY scope is no client and never all of them. The practice's own books are in nobody's list, and no other firm is ever looked at. What says
+  nothing about a supplier is in no figure: a month with no GSTR-2B, a bill recorded after its month was reconciled, credit the portal itself
+  blocks, and a bill the supplier filed in a later month. A bill whose supplier has no GSTIN is counted apart and said, because it cannot be put
+  to anybody.
+
 - **A BULK GSTR-2B DROP NEVER PUTS AN OLDER DOWNLOAD OVER A NEWER
   RECONCILIATION, ACROSS REQUESTS TOO** (POST-A-057, part; no migration). What
   was wrong: the bulk door refused two files for one client and month in ONE

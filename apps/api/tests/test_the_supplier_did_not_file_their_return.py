@@ -12,11 +12,12 @@ WHAT WAS MISSING
     GSTR-3B). One the client can fix by paying, the other only the supplier
     can fix.
 
-THE ONE FACT THE PRODUCT CANNOT HOLD
+THE ONE FACT NO FILE CARRIES
     Whether the supplier furnished their GSTR-3B. GSTR-2B is generated FROM
     filed GSTR-1s, so a document appearing in it proves the GSTR-1 and says
-    nothing about the 3B. Every answer names that and no credit is reported as
-    reversible on a supplier nobody has checked — guessing "filed" leaves a
+    nothing about the 3B. A CA looks on the portal and records it, month by
+    month (POST-B-100, migration 873); a month nobody checked stays unknown,
+    and no credit is reported as reversible on it — guessing "filed" leaves a
     reversal undone with §50 interest running, and guessing "not filed"
     reverses credit the client is entitled to.
 """
@@ -67,9 +68,9 @@ def _report(**kw):
     base = dict(
         financial_year="2025-26", as_of=date(2026, 10, 15),
         matched_bills=[
-            {"vendor_id": "V1", "igst_paise": 100000},
-            {"vendor_id": "V1", "cgst_paise": 5000, "sgst_paise": 5000},
-            {"vendor_id": "V2", "igst_paise": 20000, "cess_paise": 1000},
+            {"vendor_id": "V1", "igst_paise": 100000, "return_period": "062025"},
+            {"vendor_id": "V1", "cgst_paise": 5000, "sgst_paise": 5000, "return_period": "012026"},
+            {"vendor_id": "V2", "igst_paise": 20000, "cess_paise": 1000, "return_period": "062025"},
         ],
         vendors={"V1": {"name": "Acme Tools", "gstin": "27AAPFU0939F1ZV"},
                  "V2": {"name": "Beta Traders", "gstin": "29AAPFU0939F1ZR"}})
@@ -95,15 +96,49 @@ def test_the_largest_exposure_comes_first():
         == ["Acme Tools", "Beta Traders"]
 
 
-def test_NO_supplier_is_ever_reported_as_having_filed_or_not():
-    """The one fact this product cannot hold. Guessing 'filed' leaves a
-    reversal undone with §50 interest running; guessing 'not filed' reverses
-    credit the client is entitled to."""
+ACME, BETA = "27AAPFU0939F1ZV", "29AAPFU0939F1ZR"
+
+
+def _said(**by_month):
+    return {(ACME, m[1:]): {"gstr3b_filed": v, "checked_on": "2026-10-10"} for m, v in by_month.items()}
+
+
+def test_a_month_nobody_checked_is_never_reported_as_filed_or_not():
+    """Guessing 'filed' leaves a reversal undone with §50 interest running;
+    guessing 'not filed' reverses credit the client is entitled to."""
     r = _report()
     assert all(s["supplier_filed_gstr3b"] is None for s in r["suppliers"])
+    assert all(m["gstr3b_filed"] is None for s in r["suppliers"] for m in s["months"])
+    assert r["totals"]["not_checked_months"] == 3 and r["totals"]["to_reverse_paise"] == 0
+    assert r["totals"]["at_risk_paise"] == r["totals"]["total_paise"], "credit nobody checked is still at risk"
     assert rule.SUPPLIER_FILING_NOT_HELD in r["caveats"]
     assert "GSTR-2B is generated FROM filed GSTR-1s" in rule.SUPPLIER_FILING_NOT_HELD
     assert "Search Taxpayer" in rule.SUPPLIER_FILING_NOT_HELD
+
+
+def test_only_the_months_recorded_as_not_filed_are_to_be_reversed():
+    r = _report(filings=_said(m062025=False, m012026=True))
+    acme = next(s for s in r["suppliers"] if s["vendor_gstin"] == ACME)
+    assert [(m["return_period"], m["gstr3b_filed"], m["total_paise"]) for m in acme["months"]] == [("062025", False, 100000), ("012026", True, 10000)]
+    assert acme["to_reverse"] == {"igst_paise": 100000, "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0, "total_paise": 100000}
+    assert acme["supplier_filed_gstr3b"] is False, "one month not filed is a supplier who did not file"
+    assert acme["at_risk_paise"] == 100000, "the month recorded as filed is at risk no longer"
+    every = next(s for s in _report(filings=_said(m062025=True, m012026=True))["suppliers"] if s["vendor_gstin"] == ACME)
+    assert every["supplier_filed_gstr3b"] is True and every["at_risk_paise"] == 0
+
+
+def test_what_the_register_already_carries_is_taken_off_the_reversal_and_off_the_interest():
+    done = {ACME: {"igst_paise": 60000, "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0}}
+    r = _report(as_of=date(2026, 12, 31), filings=_said(m062025=False, m012026=True), reversed_by_supplier=done)
+    acme = next(s for s in r["suppliers"] if s["vendor_gstin"] == ACME)
+    assert acme["to_reverse"]["igst_paise"] == 40000 and acme["reversed_paise"] == 60000
+    # 40000 paise x 1800 x 31 / (10000 x 365) = 611.5..., so 612 paise
+    assert acme["interest_if_unreversed_paise"] == 612
+
+
+def test_a_recorded_filing_does_not_claim_the_day_it_was_made():
+    """The rule turns on 30 September and the record holds no filing date."""
+    assert rule.RECORDED_AS_FILED_IS_NOT_WHEN in _report()["caveats"]
 
 
 def test_the_two_deadlines_are_reported_as_passed_or_not():
@@ -216,6 +251,10 @@ class _Q:
         self._rows = [r for r in self._rows if r.get(col) == val]
         return self
 
+    def in_(self, col, vals):
+        self._rows = [r for r in self._rows if r.get(col) in vals]
+        return self
+
     def gt(self, col, val):
         self._rows = [r for r in self._rows if str(r.get(col)) > str(val)]
         return self
@@ -244,7 +283,7 @@ def _rec(rid, **kw):
     base = {"id": rid, "firm_id": "F1", "client_id": "C1",
             "supplier_gstin": "27AAPFU0939F1ZV", "supplier_name": "Acme Tools",
             "return_period": "062025", "match_status": "matched",
-            "igst_paise": 10000, "itc_available": True}
+            "igst_paise": 10000, "itc_available": "Y"}
     base.update(kw)
     return base
 
@@ -281,15 +320,27 @@ def test_the_service_reads_only_THIS_financial_years_periods():
 
 
 def test_a_document_the_PORTAL_says_carries_no_credit_is_left_out():
-    """`itc_available` is 2B's own `itcavl`. A document the portal has already
-    marked unavailable never gave the client anything to reverse."""
+    """`itc_available` is 2B's own `itcavl`, the TEXT "Y" or "N". A document the
+    portal has already marked unavailable never gave the client anything to
+    reverse. The service tested it against False until migration 873's change,
+    which no stored row ever is, so every refused document was counted."""
     from services import rule_37a_service as svc
     db = _FakeDB(gstr2a_records=[
         _rec("r1", igst_paise=10000),
-        _rec("r2", igst_paise=50000, itc_available=False),
+        _rec("r2", igst_paise=50000, itc_available="N"),
     ])
     out = svc.build(db, "F1", "C1", financial_year="2025-26")
     assert out["totals"]["total_paise"] == 10000
+
+
+def test_the_service_reads_what_the_FIRM_recorded_and_nobody_elses():
+    """A supplier's return is the supplier's, so one client's check answers for every client of the firm, and for no other firm."""
+    from services import rule_37a_service as svc
+    check = {"id": "c1", "firm_id": "F1", "supplier_gstin": ACME, "return_period": "062025", "gstr3b_filed": False, "checked_on": "2026-10-10"}
+    mine = svc.build(_FakeDB(gstr2a_records=[_rec("r1")], supplier_return_checks=[check]), "F1", "C1", financial_year="2025-26")
+    assert mine["totals"]["to_reverse_paise"] == 10000
+    theirs = svc.build(_FakeDB(gstr2a_records=[_rec("r1")], supplier_return_checks=[{**check, "firm_id": "F2"}]), "F1", "C1", financial_year="2025-26")
+    assert theirs["totals"]["to_reverse_paise"] == 0 and theirs["suppliers"][0]["supplier_filed_gstr3b"] is None
 
 
 def test_another_firms_or_clients_records_never_reach_the_answer():

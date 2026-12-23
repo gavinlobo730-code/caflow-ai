@@ -14,6 +14,9 @@ WHY IT READS `gstr2a_records` AND NOT `purchase_bills`
     missing from 2B, which are a s.16(2)(aa) problem and belong in the
     reconciliation rather than here.
 
+WHAT THE CA RECORDED of each supplier's GSTR-3B is `supplier_return_checks` (migration 873, POST-B-100), and what has already been
+reversed for the supplier and the year is the reversal register's own rows; both are read here and neither is worked out.
+
 `supplier_filed_on` IS ON THAT TABLE AND IS THE TRAP. It records when the
 GSTR-1 was filed, which is what GSTR-2B communicates. Rule 37A turns on the
 GSTR-3B, which 2B does not carry at all — see
@@ -29,6 +32,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds, ist_today
 from domain.gst import rule_37a as rule
+from services import itc_register_service, supplier_return_check_service
 
 _logger = logging.getLogger("caflow.rule_37a")
 
@@ -81,8 +85,10 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str) -> dict:
             continue
         # A document the portal itself says carries no credit never gave the
         # client anything to reverse. `itc_available` is 2B's own `itcavl`,
-        # which `domain/gst/gstr2b.py` reads off the document.
-        if r.get("itc_available") is False:
+        # which `domain/gst/gstr2b.py` reads off the document: the TEXT "Y" or
+        # "N", never a boolean, so testing it against False let every refused
+        # document through until migration 873's change.
+        if str(r.get("itc_available") or "").strip().upper() == "N":
             continue
         gstin = str(r.get("supplier_gstin") or "")
         key = gstin or str(r.get("supplier_name") or "")
@@ -93,14 +99,18 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str) -> dict:
         })
         matched.append({
             "vendor_id": key,
+            "return_period": str(r.get("return_period") or ""),
             "igst_paise": int(r.get("igst_paise") or 0),
             "cgst_paise": int(r.get("cgst_paise") or 0),
             "sgst_paise": int(r.get("sgst_paise") or 0),
             "cess_paise": int(r.get("cess_paise") or 0),
         })
 
-    out = rule.build(financial_year=financial_year, as_of=ist_today(),
-                     matched_bills=matched, vendors=vendors).as_dict()
+    gstins = sorted({v["gstin"] for v in vendors.values() if v.get("gstin")})
+    out = rule.build(financial_year=financial_year, as_of=ist_today(), matched_bills=matched, vendors=vendors,
+                     filings=supplier_return_check_service.recorded(db, firm_id, gstins),
+                     reversed_by_supplier=itc_register_service.rule_37a_reversed_by_supplier(
+                         db, firm_id, client_id, financial_year)).as_dict()
     out["source"] = ("derived from gstr2a_records — the documents the GSTR-2B "
                      "reconciliation matched, which is the population Rule "
                      "37A's own opening words describe")

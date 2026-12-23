@@ -763,6 +763,9 @@ export interface Rule37Bill {
   /** MMYYYY. Rule 37(1): the period AFTER the one the 180 days expired in. */
   reverse_in_period: string;
   reversal: { igst_paise: number; cgst_paise: number; sgst_paise: number; total_paise: number };
+  /** What the reversal register already carries on this bill, and what is left (POST-B-101). Absent from an older server. */
+  already_reversed_paise?: number;
+  left_to_reverse_paise?: number;
   /** What being late COSTS. Rule 37(1) requires the credit back "along with
    *  interest payable thereon under section 50" (GST-28). No source settles
    *  when it starts (POST-A-726 (8)), so two figures and neither chosen:
@@ -827,11 +830,16 @@ export interface Rule37ASupplier {
   sgst_paise: number;
   cess_paise: number;
   total_paise: number;
-  /** ALWAYS null. Whether the supplier furnished their GSTR-3B is the one fact
-   *  this product cannot hold — GSTR-2B is generated FROM filed GSTR-1s and
-   *  carries no 3B status at all. The server never guesses it and the screen
-   *  must not fill it in. */
-  supplier_filed_gstr3b: null;
+  /** What a CA RECORDED after looking on the portal (POST-B-100): false when any month was found not filed, true when every month was
+   *  found filed, null while it is not known. No file carries it, the server never guesses it and the screen must not fill it in. */
+  readonly supplier_filed_gstr3b: boolean | null;
+  /** Each month of the year this supplier's documents are in, with what was recorded of its GSTR-3B. */
+  months: { return_period: string; bill_count: number; total_paise: number; gstr3b_filed: boolean | null; checked_on: string | null }[];
+  /** The credit of every month not recorded as filed. */
+  at_risk_paise: number;
+  /** The credit of the months recorded as not filed, less what is reversed already. */
+  to_reverse: { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number; total_paise: number };
+  reversed_paise: number;
   /** Section 50(1) from 1 December to the report's date, once the client's 30 November deadline has passed; null before. Owed only
    *  if the supplier did not file and the credit is still not reversed (the report's caveat says so and names its source). */
   interest_if_unreversed_paise: number | null;
@@ -852,6 +860,7 @@ export interface Rule37AReport {
   totals: {
     igst_paise: number; cgst_paise: number; sgst_paise: number;
     cess_paise: number; total_paise: number;
+    at_risk_paise: number; to_reverse_paise: number; not_checked_months: number;
     interest_if_unreversed_paise?: number | null;
     supplier_count: number; bill_count: number;
   };

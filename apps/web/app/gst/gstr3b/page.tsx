@@ -52,7 +52,10 @@ import {
 import { periodEndDate, splitRule37Bills } from "@/lib/gst/rule37Period";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
+import { ItcReversalDialog } from "@/components/gst/ItcReversalDialog";
+import { Rule37aPanel } from "@/components/gst/Rule37aPanel";
 import { Rule42Panel } from "@/components/gst/Rule42Panel";
+import type { ReversalEntryAsk } from "@/lib/api";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -136,6 +139,10 @@ export default function GSTR3BPage() {
   // posted for it either.
   const [rule43, setRule43] = useState<Rule43Working | null>(null);
   const [rule43Error, setRule43Error] = useState<string | null>(null);
+  // The reversal being prepared, and the entry the last one posted (POST-B-101).
+  const [reversal, setReversal] = useState<ReversalEntryAsk | null>(null);
+  const [reversalPosted, setReversalPosted] = useState<string | null>(null);
+  const mayPostReversal = mayCompute && canDo("accounting", "write");
 
   // Mark as Filed modal
   const [showFiledModal, setShowFiledModal] = useState(false);
@@ -178,6 +185,24 @@ export default function GSTR3BPage() {
       .then(({ data }) => setClients((data ?? []) as unknown as { id: string; name: string; gstin: string | null }[]));
   }, []);
 
+  // Read on their own as well as with the return: an entry posted from a panel, or an answer recorded on it, changes only its own report.
+  async function readRule37() {
+    try {
+      setRule37(await fetchRule37Report(clientId, periodEndDate(yearMonth)));
+      setRule37Error(null);
+    } catch (e) {
+      setRule37Error(e instanceof Error ? e.message : "Could not check Rule 37");
+    }
+  }
+  async function readRule37a() {
+    try {
+      setRule37a(await fetchRule37AReport(clientId, financialYearOfMonth(yearMonth)));
+      setRule37aError(null);
+    } catch (e) {
+      setRule37aError(e instanceof Error ? e.message : "Could not check Rule 37A");
+    }
+  }
+
   async function handleCompute() {
     if (!clientId || !yearMonth) return;
     // A GSTIN the client does not hold is refused here, never defaulted to the
@@ -186,6 +211,7 @@ export default function GSTR3BPage() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setReversalPosted(null);
     setRule37(null);
     setRule37Error(null);
     setRule37a(null);
@@ -203,22 +229,12 @@ export default function GSTR3BPage() {
       // Asked as at the PERIOD END, not today: a bill that crosses 180 days
       // next week belongs in next month's return, not this one. Failing this
       // must not fail the return — the figures above stand on their own.
-      try {
-        setRule37(await fetchRule37Report(clientId, periodEndDate(yearMonth)));
-      } catch (e) {
-        setRule37Error(e instanceof Error ? e.message : "Could not check Rule 37");
-      }
+      await readRule37();
       // Rule 37A is asked for the FINANCIAL YEAR, not the month: the supplier
       // has until 30 September following the end of the availment year to file
       // their GSTR-3B, and the client until 30 November to reverse. Failing
       // must not fail the return, same as Rule 37 above.
-      try {
-        setRule37a(await fetchRule37AReport(
-          clientId, financialYearOfMonth(yearMonth)));
-      } catch (e) {
-        setRule37aError(
-          e instanceof Error ? e.message : "Could not check Rule 37A");
-      }
+      await readRule37a();
       // Asked for the PERIOD, not a date: Rule 43 apportions per tax period,
       // and the sixty instalments are counted from the invoice month. Failing
       // must not fail the return, same as Rule 37 above.
@@ -1005,101 +1021,13 @@ export default function GSTR3BPage() {
           {/* Rule 37A — the SUPPLIER's default. Reported beside the return and
               never folded into it, same as Rule 37 above, and separately from
               it because they are unrelated rules that share one box. */}
+          {reversalPosted && (
+            <p role="status" className="text-sm px-4 py-3 rounded-xl border border-state-ready-border bg-state-ready-surface text-state-ready">{reversalPosted}</p>
+          )}
           {(rule37a || rule37aError) && (
-            <section className="bg-white border border-ps-border rounded-xl shadow-sm">
-              <header className="px-5 py-3 border-b border-ps-border">
-                <h3 className="text-sm font-semibold text-ps-ink">
-                  Rule 37A — credit resting on a supplier&apos;s GSTR-3B
-                </h3>
-                {rule37a && (
-                  <p className="mt-0.5 text-xs text-ps-label">{rule37a.rule}</p>
-                )}
-              </header>
-
-              {rule37aError ? (
-                <p className="px-5 py-4 text-sm text-ps-label">
-                  <strong className="text-ps-body">Rule 37A not checked.</strong>{" "}
-                  {rule37aError} The figures above are unaffected.
-                </p>
-              ) : rule37a ? (
-                <div className="px-5 py-4 space-y-3 text-sm">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <p className="text-ps-body">
-                      Supplier files GSTR-3B by{" "}
-                      <strong>{rule37a.supplier_deadline}</strong>
-                      {rule37a.supplier_deadline_passed && " — passed"}
-                    </p>
-                    <p className="text-ps-body">
-                      Client reverses by{" "}
-                      <strong>{rule37a.recipient_deadline}</strong>
-                      {rule37a.recipient_deadline_passed && " — passed"}
-                    </p>
-                  </div>
-
-                  {rule37a.suppliers.length > 0 ? (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead className="text-left text-xs uppercase text-ps-label">
-                          <tr className="bg-ps-bg">
-                            <th className="py-1">Supplier</th>
-                            <th className="py-1">GSTIN</th>
-                            <th className="py-1">Documents</th>
-                            <th className="py-1 text-right">Credit at risk</th>
-                            {rule37a.recipient_deadline_passed && (
-                              <th className="py-1 text-right">Interest if not reversed</th>
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rule37a.suppliers.map((s) => (
-                            <tr key={`${s.vendor_id ?? s.vendor_name}`}
-                                className="border-t border-ps-border">
-                              <td className="py-1">{s.vendor_name}</td>
-                              <td className="py-1 font-mono text-xs">
-                                {s.vendor_gstin ?? "—"}
-                              </td>
-                              <td className="py-1 tabular-nums">{s.bill_count}</td>
-                              <td className="py-1 text-right tabular-nums">
-                                {r(s.total_paise)}
-                              </td>
-                              {rule37a.recipient_deadline_passed && (
-                                <td className="py-1 text-right tabular-nums">
-                                  {s.interest_if_unreversed_paise == null ? "—" : r(s.interest_if_unreversed_paise)}
-                                </td>
-                              )}
-                            </tr>
-                          ))}
-                        </tbody>
-                        <tfoot>
-                          <tr className="border-t border-ps-border font-medium">
-                            <td className="py-1" colSpan={3}>
-                              {rule37a.totals.supplier_count} supplier(s),{" "}
-                              {rule37a.totals.bill_count} document(s)
-                            </td>
-                            <td className="py-1 text-right tabular-nums">
-                              {r(rule37a.totals.total_paise)}
-                            </td>
-                            {rule37a.recipient_deadline_passed && (
-                              <td className="py-1 text-right tabular-nums">
-                                {rule37a.totals.interest_if_unreversed_paise == null
-                                  ? "—" : r(rule37a.totals.interest_if_unreversed_paise)}
-                              </td>
-                            )}
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
-                  ) : null}
-
-                  {rule37a.gaps.map((g) => (
-                    <p key={g} className="text-xs text-state-attention">{g}</p>
-                  ))}
-                  {rule37a.caveats.map((c) => (
-                    <p key={c} className="text-xs text-ps-label">{c}</p>
-                  ))}
-                </div>
-              ) : null}
-            </section>
+            <Rule37aPanel clientId={clientId} report={rule37a} error={rule37aError} onRecorded={readRule37a}
+              onPrepare={(s) => setReversal({ client_id: clientId, ground: "rule_37a", period: toPeriod(yearMonth),
+                supplier_gstin: s.vendor_gstin ?? "", financial_year: rule37a?.financial_year ?? "" })} />
           )}
 
           {/* Rule 37 — reported beside the return, never folded into it */}
@@ -1178,7 +1106,16 @@ export default function GSTR3BPage() {
                               {formatDate(b.bill_date)} · {b.days_outstanding} days · {r(b.unpaid_paise)} unpaid
                             </span>
                           </span>
-                            <span className="font-mono shrink-0">{r(b.reversal.total_paise)}</span>
+                          <span className="flex items-baseline gap-3 shrink-0">
+                            <span className="font-mono">{r(b.reversal.total_paise)}</span>
+                            {(b.already_reversed_paise ?? 0) > 0 && <span>{r(b.already_reversed_paise ?? 0)} reversed already</span>}
+                            {mayPostReversal && (b.left_to_reverse_paise ?? 0) > 0 && (
+                              <button type="button" aria-label={`Prepare the reversal of ${b.bill_no ?? "this bill"}`} className="underline font-medium"
+                                onClick={() => setReversal({ client_id: clientId, ground: "rule_37", period: toPeriod(yearMonth), purchase_bill_id: b.bill_id })}>
+                                Prepare the reversal
+                              </button>
+                            )}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -1228,15 +1165,16 @@ export default function GSTR3BPage() {
                   <strong>Not included in Table 4(B) above.</strong> {PRODUCT_NAME} computes this return
                   from posted books, and no journal has been posted for these reversals — so adding
                   them here would put the return out of step with the ledger and the reconciliation
-                  would flag it. Post the reversal journal, then recompute and it will appear in
-                  4(B)(2) on its own.
+                  would flag it. Prepare and post the reversal, then compute the return again and it
+                  is in 4(B)(2).
                 </div>
               </section>
             );
           })()}
 
           {/* Rule 42 — inputs and input services used partly for exempt supplies (POST-B-093): the CA declares T to T4, the server works it out */}
-          {clientId && yearMonth && <Rule42Panel key={`${clientId}-${yearMonth}`} clientId={clientId} period={toPeriod(yearMonth)} />}
+          {clientId && yearMonth && <Rule42Panel key={`${clientId}-${yearMonth}`} clientId={clientId} period={toPeriod(yearMonth)}
+            onPrepare={mayPostReversal ? (heads) => setReversal({ client_id: clientId, ground: "rule_42", period: toPeriod(yearMonth), ...heads }) : undefined} />}
 
           {/* Rule 43 — the capital-goods twin, and reported the same way */}
           {(rule43 || rule43Error) && (() => {
@@ -1393,6 +1331,14 @@ export default function GSTR3BPage() {
                             <td className="py-1.5 pr-3 text-ps-body">{label}</td>
                             <td className="py-1.5 text-right font-mono text-ps-body">
                               {reading.te_total_paise === null ? "—" : r(reading.te_total_paise)}
+                              {mayPostReversal && (reading.te_total_paise ?? 0) > 0 && reading.te_paise && (
+                                // The CA chooses the reading by choosing its button, and the entry goes on the quarter's return.
+                                <button type="button" aria-label={`Prepare the reversal: ${label}`} className="block ml-auto mt-1 font-sans underline text-link"
+                                  onClick={() => setReversal({ client_id: clientId, ground: "rule_43", period: (r43.quarterly_filer?.months ?? []).at(-1) ?? toPeriod(yearMonth),
+                                    igst_paise: reading.te_paise?.igst ?? 0, cgst_paise: reading.te_paise?.cgst ?? 0, sgst_paise: reading.te_paise?.sgst ?? 0 })}>
+                                  Prepare the reversal
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -1416,6 +1362,13 @@ export default function GSTR3BPage() {
 
                 <div className="px-5 py-3 bg-state-attention-hover/60 border-t border-state-attention-border text-xs text-state-attention">
                   <strong>Not included in Table 4(B) above.</strong> {r43.how_to_declare}
+                  {mayPostReversal && r43.te_total_paise > 0 && !r43.quarterly_filer && (
+                    <button type="button" className="block mt-1.5 underline font-medium"
+                      onClick={() => setReversal({ client_id: clientId, ground: "rule_43", period: toPeriod(yearMonth),
+                        igst_paise: r43.te_paise.igst, cgst_paise: r43.te_paise.cgst, sgst_paise: r43.te_paise.sgst })}>
+                      Prepare the reversal
+                    </button>
+                  )}
                 </div>
               </section>
             );
@@ -1549,6 +1502,16 @@ export default function GSTR3BPage() {
               </p>
             )}
         </Modal>
+      )}
+      {reversal && (
+        <ItcReversalDialog ask={reversal} onClose={() => setReversal(null)}
+          onPosted={(reference, table) => {
+            setReversalPosted(`Posted as ${reference}. It is in the reversal register for Table ${table}. Compute the return again to see it there.`);
+            const under = reversal.ground;
+            setReversal(null);
+            if (under === "rule_37") void readRule37();
+            if (under === "rule_37a") void readRule37a();
+          }} />
       )}
     </div>
   );

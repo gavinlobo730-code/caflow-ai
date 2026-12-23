@@ -1,27 +1,28 @@
 "use client";
 
 /**
- * THE RECLAIMABLE HALF OF GSTR-3B TABLE 4, AND TABLE 11 ADVANCES (GST-13).
+ * THE REVERSALS AND RECLAIMS OF GSTR-3B TABLE 4, AND TABLE 11 ADVANCES (GST-13).
  *
  * Four finished endpoints that no screen reached:
  *
- *   GET  /gst-workspace/itc/register            what 4(B)(2) and 4(D)(1) declare
+ *   GET  /gst-workspace/itc/register            what 4(B) and 4(D)(1) declare
  *   POST /gst-workspace/itc/register/reversal   classify a journal as a reversal
  *   POST /gst-workspace/itc/register/reclaim    …and its reclaim
  *   GET  /gst-workspace/gstr1/advances          GSTR-1 Table 11
  *
  * IT REGISTERS A JOURNAL, IT DOES NOT POST ONE. Giving credit back is a real
- * movement — a credit to GST Input — and that posting already has a home: the
- * CA raises it as a manual journal like any other entry, through the one
- * posting kernel. What was missing was never a way to POST the reversal; it
+ * movement — a credit to GST Input — and a Rule 37, 37A, 42 or 43 reversal is
+ * prepared and posted from its own working on the GSTR-3B screen, which
+ * registers it in the same step (POST-B-101). This form is for an entry already
+ * on the books. What was missing was never a way to POST the reversal; it
  * was a way to say WHAT IT WAS. A journal crediting GST Input could be a
  * Rule 37 reversal, a cancelled bill, or a plain correction, and the return
  * has to tell them apart.
  *
- * ONLY THE RECLAIMABLE ONES. Rules 38, 42, 43 and §17(5) are PERMANENT
- * reversals — Table 4(B)(1) — derived from the documents themselves (a
- * cancelled bill, blocked credit on a line). Registering one here would
- * double-count it, which is why the reason list is short and fixed.
+ * BOTH BOXES, SINCE MIGRATION 362. A reclaimable reversal is Table 4(B)(2) and a
+ * permanent one Table 4(B)(1). What must NOT be registered is a reversal the
+ * return already reads off a document (a cancelled bill, blocked credit on a
+ * line): that would declare it twice, and the notes on the list say so.
  *
  * TABLE 11 IS NAMED AND NOT COMPUTED, and the panel says so in the server's
  * own words. A Table 11 row needs the place of supply and the tax RATE of a
@@ -56,11 +57,9 @@ function money(paise?: number | null) {
 const FIELD =
   "border border-ps-border rounded-lg px-2 py-1.5 text-sm outline-none focus:border-brand";
 
-/** The reclaimable reasons, and ONLY those. Kept in step with
- *  services/itc_register_service.RECLAIMABLE_REASONS — a reason this list
- *  offers that the server rejects is a form that fails on submit, and a
- *  permanent-reversal reason offered here would be a double count in 4(B)(1). */
-const REASONS: { code: string; label: string; note: string }[] = [
+/** Kept in step with services/itc_register_service.ALL_REASONS — a reason this list offers that the server rejects is a form that fails
+ *  on submit. `permanent` says which box it is declared in, and that it can never be reclaimed. */
+const REASONS: { code: string; label: string; note: string; permanent?: true }[] = [
   { code: "rule_37", label: "Rule 37 — supplier unpaid 180 days",
     note: "Credit taken on a bill not paid within 180 days of the invoice date. Reclaimable on payment." },
   { code: "rule_37a", label: "Rule 37A — supplier did not pay the tax",
@@ -70,7 +69,17 @@ const REASONS: { code: string; label: string; note: string }[] = [
   { code: "section_16_2c", label: "§16(2)(c) — tax not paid to Government",
     note: "Reclaimable once the supplier's tax reaches the Government." },
   { code: "other", label: "Other reclaimable reversal",
-    note: "Anything else that will come back. NOT for Rules 38/42/43 or §17(5) — those are permanent, Table 4(B)(1), and derived from the documents." },
+    note: "Anything else that will come back." },
+  { code: "rule_42", label: "Rule 42 — inputs used partly for exempt supplies", permanent: true,
+    note: "D1 + D2 of the period. Permanent: it is not reclaimed, and the year-end true-up settles it." },
+  { code: "rule_43", label: "Rule 43 — capital goods used partly for exempt supplies", permanent: true,
+    note: "Te of the period. Permanent: it is not reclaimed." },
+  { code: "rule_38", label: "Rule 38 — bank or financial institution", permanent: true,
+    note: "The half of the credit a bank or financial institution gives up. Permanent." },
+  { code: "section_17_5_h", label: "§17(5)(h) — goods lost, destroyed, written off or given away", permanent: true,
+    note: "Permanent. A stock write-off made on the Inventory screen registers this itself: do not register it again here." },
+  { code: "section_17_5_other", label: "§17(5) — any other blocked credit", permanent: true,
+    note: "Permanent. NOT for blocked credit recorded on a bill's own line: the return reads that off the bill, and this would count it twice." },
 ];
 
 const HEADS: { key: keyof ITCHeads; label: string }[] = [
@@ -164,7 +173,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
         api.gstWorkspace.gstr1Advances(clientId, p),
       ]);
       if (!reg?.success) throw new Error(reg?.error ?? "The register did not load.");
-      setRegister(objectWithLists<ITCRegisterPeriod>(reg.data, "reversals"));
+      setRegister(objectWithLists<ITCRegisterPeriod>(reg.data, "reversals", "reclaims", "permanent_reversals"));
       // The advances panel is supplementary: a failure there must not hide the
       // register, which is the figure a return depends on.
       setAdvances(adv?.success ? objectWithLists<GSTR1Advances>(adv.data, "unadjusted_advances") : null);
@@ -201,7 +210,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
           });
       if (!res?.success) throw new Error(res?.error ?? "That was not recorded.");
       setOk(kind === "reversal"
-        ? "Recorded. It will be declared in GSTR-3B Table 4(B)(2)."
+        ? `Recorded. It will be declared in GSTR-3B Table ${REASONS.find((r) => r.code === reason)?.permanent ? "4(B)(1)" : "4(B)(2)"}.`
         : "Recorded. It will be declared in GSTR-3B Table 4(D)(1).");
       setJournalId(""); setReverses(""); setPurchaseBillId(""); setNotes("");
       setAmounts({});
@@ -218,15 +227,15 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
     <div className="space-y-5">
       <div className="rounded-xl border border-ps-border bg-ps-bg p-3">
         <p className="text-xs text-ps-body">
-          Reclaimable ITC reversals (Table <b>4(B)(2)</b>) and the reclaims that
-          bring them back (Table <b>4(D)(1)</b>).
+          Credit given back for good (Table <b>4(B)(1)</b>), credit given back that can be
+          reclaimed (Table <b>4(B)(2)</b>), and the reclaims (Table <b>4(D)(1)</b>).
         </p>
         <p className="text-3xs text-ps-hint mt-1 max-w-[90ch]">
-          Nothing here posts to the ledger. The CA raises the journal like any other
-          entry; this says what it <i>was</i>, so the return can declare it — and a row
-          claiming more than its journal actually moved is refused. Rules 38, 42, 43 and
-          §17(5) are permanent reversals and belong in 4(B)(1), derived from the
-          documents; registering one here would double-count it.
+          Nothing here posts to the ledger. It says what a posted entry <i>was</i>, so the
+          return can declare it, and a row claiming more than its entry moved is refused.
+          A Rule 37, 37A, 42 or 43 reversal can be prepared, posted and registered in one
+          step from its working under GST, GSTR-3B. A cancelled bill and blocked credit on
+          a bill&apos;s line are read off the documents, so neither is registered here.
         </p>
       </div>
 
@@ -258,9 +267,13 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
 
       {register && (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div className="rounded-lg border border-ps-border p-2.5">
-              <p className="text-3xs text-ps-hint">Reversed · Table 4(B)(2)</p>
+              <p className="text-3xs text-ps-hint">Given back for good · Table 4(B)(1)</p>
+              <HeadTotals totals={register.permanent_reversal_totals} />
+            </div>
+            <div className="rounded-lg border border-ps-border p-2.5">
+              <p className="text-3xs text-ps-hint">Reversed, reclaimable · Table 4(B)(2)</p>
               <HeadTotals totals={register.reversal_totals} />
             </div>
             <div className="rounded-lg border border-ps-border p-2.5">
@@ -269,7 +282,9 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             </div>
           </div>
 
-          <RegisterTable rows={register.reversals} title="Reversals" table="4(B)(2)"
+          <RegisterTable rows={register.permanent_reversals ?? []} title="Permanent reversals" table="4(B)(1)"
+            empty="No permanent reversal is registered for this period. Blocked credit on a bill and cancelled bills are read off the documents." />
+          <RegisterTable rows={register.reversals} title="Reclaimable reversals" table="4(B)(2)"
             empty="Nothing reclaimable was reversed in this period." />
           <RegisterTable rows={register.reclaims} title="Reclaims" table="4(D)(1)"
             empty="Nothing was reclaimed in this period." />

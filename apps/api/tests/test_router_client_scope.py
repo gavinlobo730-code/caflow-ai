@@ -132,6 +132,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/gst-workspace": (
         "assert_client_access", "_visible_or_none", "can_access_client",
         "_load_return_or_none",
+        # The supplier list adds up the caller's own clients (POST-B-105): None is a Partner's every client, an empty set is none.
+        "effective_client_ids",
     ),
     "/api/gst-portal": ("assert_client_access", "_assert_job_scope"),
     "/api/gst": ("assert_client_access",),

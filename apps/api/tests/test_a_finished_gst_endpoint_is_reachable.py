@@ -162,24 +162,25 @@ def test_two_that_the_finding_wrongly_called_orphaned(path):
     assert _pattern(path).search(BLOB)
 
 
-# ─────────── what must NOT be registered as a reclaimable reversal ───────────
+# ─────────── which box a registered reversal goes in ───────────
 
-def test_only_reclaimable_reasons_are_offered():
-    """Rules 38, 42, 43 and §17(5) are PERMANENT reversals — Table 4(B)(1) —
-    derived from the documents themselves. Registering one in this register
-    would declare it twice: once from the document and once from the row."""
-    from services.itc_register_service import RECLAIMABLE_REASONS
+def test_the_screen_offers_every_ground_the_server_takes_and_says_which_do_not_come_back():
+    """This held the register to the five reclaimable grounds, on the reading that Rules 38, 42, 43 and §17(5) are always derived from a
+    document. Migration 362 ended that: a stock write-off and a Rule 42 or 43 apportionment have no document, so they are registered and
+    declared in Table 4(B)(1). What must still not be registered is a reversal the return reads off a document, and the notes say which."""
+    from services.itc_register_service import ALL_REASONS, PERMANENT_REASONS, RECLAIMABLE_REASONS
     assert set(RECLAIMABLE_REASONS) == {
         "rule_37", "rule_37a", "section_16_2b", "section_16_2c", "other"}
-    for permanent in ("rule_38", "rule_42", "rule_43", "section_17_5"):
-        assert permanent not in RECLAIMABLE_REASONS
+    assert not set(RECLAIMABLE_REASONS) & set(PERMANENT_REASONS)
 
-    # …and the screen offers exactly those and no others. A reason the picker
-    # offers that the server rejects is a form that fails on submit; one the
-    # server takes and the picker hides is a figure a CA cannot record.
+    # A reason the picker offers that the server rejects is a form that fails on submit; one the server takes and the picker hides is a
+    # figure a CA cannot record.
     tab = (WEB / "components" / "gst" / "ItcRegisterTab.tsx").read_text()
-    offered = set(re.findall(r'code: "([a-z0-9_]+)"', tab))
-    assert offered == set(RECLAIMABLE_REASONS), offered
+    entries = dict(re.findall(r'\{ code: "([a-z0-9_]+)",(.*?)\n?    note: ', tab, re.S))
+    assert set(entries) == set(ALL_REASONS), set(entries) ^ set(ALL_REASONS)
+    assert {code for code, rest in entries.items() if "permanent: true" in rest} == set(PERMANENT_REASONS)
+    assert "the return reads that off the bill, and this would count it twice" in tab
+    assert "registers this itself: do not register it again here" in tab
 
 
 def test_table_11_computed_is_the_clients_own_flag_not_a_constant():

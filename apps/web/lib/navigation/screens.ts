@@ -142,6 +142,7 @@ export const SCREENS: Screen[] = [
   firm("/gst", "GST", "GST", ["goods and services tax"]),
   firm("/gst/gstr1", "GSTR-1", "GST", ["gstr1", "outward supplies", "sales return"]),
   firm("/gst/gstr3b", "GSTR-3B", "GST", ["gstr3b", "3b", "summary return", "monthly return"]),
+  firm("/gst/suppliers", "Suppliers putting credit at risk", "GST", ["supplier reliability", "itc at risk", "2b", "37a", "not filed"]),
   firm("/einvoice", "e-Invoice", "GST", ["irn", "irp", "e invoice", "einvoice"]),
 
   // ── Income tax and TDS ────────────────────────────────────────────────────

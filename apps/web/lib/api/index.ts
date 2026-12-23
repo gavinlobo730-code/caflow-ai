@@ -1816,10 +1816,8 @@ export type ITCRegisterRow = {
   kind: "reversal" | "reclaim";
   period: string;
   journal_entry_id: string;
-  /** rule_37 | rule_37a | section_16_2b | section_16_2c | other — the
-   *  RECLAIMABLE reasons only. Rules 38/42/43 and §17(5) are permanent and
-   *  belong in Table 4(B)(1), derived from the documents; registering one here
-   *  would double-count it. */
+  /** The ground: the five that can be reclaimed (Table 4(B)(2)), and the permanent ones with no document behind them (Table 4(B)(1)):
+   *  Rules 38, 42 and 43 and section 17(5) on goods written off. */
   reason_code?: string;
   reverses_id?: string | null;
   purchase_bill_id?: string | null;
@@ -1831,6 +1829,9 @@ export type ITCRegisterPeriod = {
   period: string;
   /** -> GSTR-3B Table 4(B)(2) */
   reversals: ITCRegisterRow[];
+  /** -> GSTR-3B Table 4(B)(1); absent from an older server. */
+  permanent_reversals?: ITCRegisterRow[];
+  permanent_reversal_totals?: Partial<ITCHeads>;
   /** -> GSTR-3B Table 4(D)(1) */
   reclaims: ITCRegisterRow[];
   reversal_totals: Partial<ITCHeads>;
@@ -10043,6 +10044,21 @@ export const api = {
    *  and must not learn it — `domain/gst/rcm_documents.py` decides, and the
    *  preview carries the answer with its reasons. */
   /** An advance's receipt voucher and refund voucher: CGST Act s.31(3)(d) and (e) (POST-A-770). */
+  itcReversals: {
+    preview: (params: ReversalEntryAsk) =>
+      request<ApiResp<ReversalEntryPreview>>(`/api/gst-workspace/itc/reversal-entry?${new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]))}`),
+    post: (body: ReversalEntryIn, saveKey?: string) =>
+      request<ApiResp<ReversalEntryPosted>>("/api/gst-workspace/itc/reversal-entry", {
+        method: "POST", body: JSON.stringify(body), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
+    /** What the CA found on the portal of a supplier's GSTR-3B: true filed, false not filed, null clears it. */
+    recordSupplierFiling: (body: { client_id: string; supplier_gstin: string; periods: string[]; filed: boolean | null }) =>
+      request<ApiResp<{ periods: string[]; checked_on: string | null }>>("/api/gst-workspace/itc/rule37a/supplier-filing", {
+        method: "POST", body: JSON.stringify(body) }),
+    supplierReliability: (financialYear: string) =>
+      request<ApiResp<SupplierReliability>>(`/api/gst-workspace/suppliers/reliability?financial_year=${encodeURIComponent(financialYear)}`),
+  },
+
   advanceVouchers: {
     preview: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherPreview>>("/api/advance-vouchers/preview", { method: "POST", body: JSON.stringify(body) }),
     issue: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherRow>>("/api/advance-vouchers", { method: "POST", body: JSON.stringify(body) }),
@@ -11196,6 +11212,39 @@ export type RcmDocumentRow = {
   cess_paise: number;
   amount_paid_paise: number;
 };
+
+/** The four grounds a reversal can be prepared under (`domain/gst/itc_reversal_entry`, POST-B-101). */
+export type ReversalGround = "rule_37" | "rule_37a" | "rule_42" | "rule_43";
+export type ReversalHeads = { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number };
+/** What a reversal is about: the bill of a Rule 37 one, the supplier and year of a Rule 37A one, the working's own figure for 42 and 43. */
+export interface ReversalEntryAsk extends Partial<ReversalHeads> {
+  client_id: string; ground: ReversalGround; period: string;
+  purchase_bill_id?: string; supplier_gstin?: string; financial_year?: string;
+}
+export interface ReversalEntryPreview extends ReversalHeads {
+  ground: ReversalGround; ground_text: string; table: string; period: string; entry_date: string; narration: string; about: string;
+  total_paise: number; credit_lines: { account_id: string; account_name: string; credit_paise: number }[];
+  debit_accounts: { id: string; account_code: string | null; account_name: string | null; account_type: string | null }[];
+  suggested_debit_account_id: string | null; already_reversed_paise: number; debit_hint: string; notes: string[];
+}
+export interface ReversalEntryIn extends ReversalEntryAsk {
+  entry_date: string; debit_account_id: string; narration?: string; in_addition?: boolean;
+}
+export interface ReversalEntryPosted { journal: { id: string; reference_no: string }; register: { id: string }; table: string }
+
+/** One supplier who puts credit at risk, across the clients the caller may see (`GET /api/gst-workspace/suppliers/reliability`). */
+export interface SupplierAtRisk {
+  supplier_gstin: string; supplier_name: string | null; client_count: number; documents_filed: number;
+  unfiled_count: number; unfiled_paise: number; short_count: number; short_paise: number; furnished_later_count: number;
+  unpaid_months: number; unpaid_paise: number; at_risk_paise: number;
+  clients: { client_id: string; client_name: string; unfiled_count: number; unfiled_paise: number; short_count: number; short_paise: number;
+    unpaid_months: number; unpaid_paise: number; at_risk_paise: number }[];
+}
+export interface SupplierReliability {
+  financial_year: string; suppliers: SupplierAtRisk[]; supplier_count: number; shown: number; list_is_cut: boolean; at_risk_paise: number;
+  no_gstin: { bill_count: number; credit_paise: number; client_count: number }; clients_in_scope: number; clients_reconciled: number;
+  scoped: boolean; how_it_is_counted: string[];
+}
 
 export type AdvanceVoucherKind = "receipt_voucher" | "refund_voucher";
 /** What the CA has typed about one voucher; everything left out is the server's to offer. */
