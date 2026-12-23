@@ -24,8 +24,14 @@ WHAT THIS DOES INSTEAD
     `public.msme_payments` is gone: unread and unwritten since this module
     replaced it, and dropped by migration 842 (17-12-2026, POST-B-306).
 
+THE ONE THING IT STORES
+
+    On a bill carried over from another system, the deduction an earlier return
+    disallowed (`record_earlier_disallowance`, migration 871): a fact about a
+    return prepared elsewhere, which no row here could show.
+
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This computes a working for the
-    # tax computation. It writes nothing and files nothing.
+    # tax computation. It files nothing.
 """
 from __future__ import annotations
 
@@ -33,10 +39,14 @@ import logging
 from datetime import date
 from typing import Optional
 
+from fastapi import HTTPException
+
 from core.db_paging import fetch_all, fetch_all_in
+from core.db_provider import privileged_for
 from domain.accounting import opening_documents as _opening
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
+from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
 
@@ -64,11 +74,8 @@ def _bills(db, firm_id: str, client_id: str) -> list[dict]:
     s.43B(h) disallows a DEDUCTION claimed in this previous year. An opening
     bill's expense was claimed in a year whose return was prepared elsewhere, so
     adding it back here would tax the client on a deduction their own books
-    never took. ⚠️ The other direction is NAMED rather than computed: an opening
-    bill paid during this year could be an earlier year's disallowance coming
-    back as a deduction under the same clause, and nothing here records whether
-    it was disallowed — `_carried_over_named` reports them so the CA can decide
-    (ACC-14, migration 391).
+    never took. The other direction, an earlier year's disallowance coming back
+    when the bill is paid here, is `_carried_over_answer`'s (POST-B-124).
     """
     return _opening.without_carried_over(fetch_all(
         lambda: (db.table("purchase_bills")
@@ -178,22 +185,75 @@ def _capitalised(db, firm_id: str, client_id: str) -> set:
             if r.get("purchase_bill_id")}
 
 
-def _carried_over_bills(db, firm_id: str, client_id: str) -> list[dict]:
-    """The opening bills, so the answer can NAME what it left out."""
+def _carried_over_bills(db, firm_id: str, client_id: str, vendors: dict) -> list[dict]:
+    """The bills brought over from the client's old system that s.43B(h) can reach: dated in a year it applies to, and not of a supplier the
+    books record as neither micro nor small. Each with the disallowance the CA stated on it, if any."""
     rows = fetch_all(
         lambda: (db.table("purchase_bills")
-                 .select("id, bill_no, bill_date, vendor_id, total_paise, "
-                         "is_opening")
+                 .select("id, bill_no, bill_date, vendor_id, total_paise, is_opening, disallowed_43b_h_paise")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
-                 .in_("status", list(LIVE_STATUSES))),
+                 .is_("deleted_at", "null").in_("status", list(LIVE_STATUSES))),
         label="msme_43bh.carried_over_bills")
-    return [
-        {"bill_id": str(r.get("id")), "bill_no": r.get("bill_no"),
-         "bill_date": str(r.get("bill_date") or "")[:10] or None,
-         "vendor_id": r.get("vendor_id"),
-         "total_paise": int(r.get("total_paise") or 0)}
-        for r in rows if _opening.carried_over(r)
-    ]
+    out = []
+    for r in rows:
+        dated, vendor = _iso(r.get("bill_date")), vendors.get(str(r.get("vendor_id"))) or {}
+        if not _opening.carried_over(r) or dated is None or rule.fy_of(dated) < rule.FIRST_FY:
+            continue
+        status, stated = vendor.get("msme_status"), r.get("disallowed_43b_h_paise")
+        if stated is None and status is not None and status not in rule.COVERED_STATUSES:
+            continue
+        out.append({"bill_id": str(r.get("id")), "bill_no": r.get("bill_no"), "bill_date": dated.isoformat(),
+                    "bill_financial_year": rule.fy_of(dated), "vendor_id": r.get("vendor_id"),
+                    "vendor_name": str(vendor.get("name") or r.get("vendor_id") or "—"), "msme_status": status,
+                    "total_paise": int(r.get("total_paise") or 0), "disallowed_paise": None if stated is None else int(stated)})
+    out.sort(key=lambda r: (r["bill_date"], str(r["bill_no"] or "")))
+    return out
+
+
+def _carried_over_answer(carried: list[dict], pays: dict, financial_year: str) -> tuple[int, list[str]]:
+    """What the carried-over bills give back this year, written onto each, and a sentence for what the books cannot say about the rest."""
+    total = 0
+    for row in carried:
+        if row["disallowed_paise"] is None:
+            continue
+        row |= rule.carried_over_release(
+            disallowed_paise=row["disallowed_paise"], owed_paise=row["total_paise"], bill_date=date.fromisoformat(row["bill_date"]),
+            payments=pays.get(row["bill_id"]) or (), financial_year=financial_year)
+        total += row["allowed_this_year_paise"]
+    unsaid = [r for r in carried if r["disallowed_paise"] is None and r["bill_financial_year"] < financial_year]
+    own_year = [r for r in carried if r["bill_financial_year"] == financial_year]
+    gaps = []
+    if unsaid:
+        gaps.append(f"{len(unsaid)} bill(s) carried over from the client's old system do not say whether the return for their own year disallowed "
+                    "them under s.43B(h). One that was disallowed comes back as a deduction in the year it is paid. Enter the amount disallowed "
+                    "on each, or 0 where nothing was, in the list of carried-over bills on this screen.")
+    if own_year:
+        gaps.append(f"{len(own_year)} carried-over bill(s) are dated in FY {financial_year} itself. The books hold what is owed on them and not the "
+                    "deduction claimed, so if one was not paid within the MSMED s.15 limit, its disallowance is the CA's to add.")
+    return total, gaps
+
+
+def record_earlier_disallowance(db, *, firm_id: str, client_id: str, bill_id: str, disallowed_paise: Optional[int]) -> dict:
+    """State the deduction an earlier return disallowed on a carried-over bill, or take the statement back with None. Returns what was held."""
+    found = (db.table("purchase_bills").select("id, bill_no, bill_date, total_paise, is_opening, disallowed_43b_h_paise")
+             .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", bill_id).is_("deleted_at", "null").limit(1).execute()).data or []
+    if not found:
+        raise HTTPException(status_code=404, detail="Bill not found.")
+    bill = found[0]
+    if not _opening.carried_over(bill):
+        raise HTTPException(status_code=422, detail=(
+            f"Bill {bill.get('bill_no')} is recorded in these books, so its disallowance is worked out from its own dates. This is stated only on a "
+            "bill carried over from another system."))
+    dated, total = _iso(bill.get("bill_date")), int(bill.get("total_paise") or 0)
+    if disallowed_paise and (dated is None or rule.fy_of(dated) < rule.FIRST_FY):
+        raise HTTPException(status_code=422, detail=(
+            f"Section 43B(h) begins with FY {rule.FIRST_FY}, so nothing on a bill dated before that year was disallowed under it."))
+    if disallowed_paise is not None and disallowed_paise > total:
+        raise HTTPException(status_code=422, detail=f"The deduction disallowed cannot be more than the {rupee_text(total)} owed on the bill.")
+    # On the server's own client: an issued bill's row is not a signed-in session's to edit (migration 541).
+    (privileged_for(db).table("purchase_bills").update({"disallowed_43b_h_paise": disallowed_paise})
+     .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", bill_id).execute())
+    return {"bill_no": bill.get("bill_no"), "disallowed_43b_h_paise": bill.get("disallowed_43b_h_paise")}
 
 
 def for_financial_year(db, firm_id: str, client_id: str,
@@ -211,9 +271,9 @@ def for_financial_year(db, firm_id: str, client_id: str,
     many monthly rests) with the charge itself refused and NAMED.
     """
     rows = _bills(db, firm_id, client_id)
-    carried_over = _carried_over_bills(db, firm_id, client_id)
     vendors = _vendors(db, firm_id, client_id)
-    pays = _payments(db, firm_id, [str(r.get("id")) for r in rows])
+    carried_over = _carried_over_bills(db, firm_id, client_id, vendors)
+    pays = _payments(db, firm_id, [*(str(r.get("id")) for r in rows), *(r["bill_id"] for r in carried_over if r["disallowed_paise"])])
     capitalised = _capitalised(db, firm_id, client_id)
     # THE DAY MSMED §15 ACTUALLY RUNS FROM, where the books hold one (PUR-25,
     # migration 393). §2(b)'s Explanation makes the day of acceptance the day
@@ -285,21 +345,14 @@ def for_financial_year(db, firm_id: str, client_id: str,
             late.extend(_msmed.late_amounts(bill, outcome))
     out["msmed_interest"] = _msmed.compute(
         late, financial_year=financial_year, bank_rate_bps=bank_rate_bps).to_dict()
-    # THE OPENING BILLS ARE NAMED, NOT COUNTED (ACC-14, migration 391). They are
-    # out of the computation because their expense was claimed in a year whose
-    # return was prepared elsewhere — but s.43B(h)'s other direction is that an
-    # earlier year's disallowance ACTUALLY PAID during this year comes back as a
-    # deduction now, and nothing on a carried-over bill records whether it was
-    # disallowed. A nil here would read as "none", so the answer says which
-    # bills it could not speak for.
+    # THE OTHER DIRECTION ON A CARRIED-OVER BILL (ACC-14, POST-B-124). Its expense was claimed in a year whose return was prepared elsewhere, so
+    # it is out of the computation above; but what that return disallowed comes back when it is paid here. The CA states the amount on the
+    # bill (migration 871). A bill with nothing stated is NAMED: a nil would read as "none".
     if carried_over:
+        released, gaps = _carried_over_answer(carried_over, pays, financial_year) if out["applicable"] else (0, [])
         out["carried_over_bills"] = carried_over
-        out.setdefault("gaps", []).append(
-            f"{len(carried_over)} bill(s) carried over from the system this "
-            f"client migrated from are outside this computation: the deduction "
-            f"was claimed in a year whose return was prepared elsewhere. If any "
-            f"of them was disallowed under s.43B(h) that year and has been paid "
-            f"during this one, it comes back as a deduction now — a fact these "
-            f"books do not hold.")
+        out["carried_over_allowed_paise"] = released
+        out["allowed_on_payment_paise"] += released
+        out["gaps"] = [*out["gaps"], *gaps]
     out["ca_review_required"] = True
     return out

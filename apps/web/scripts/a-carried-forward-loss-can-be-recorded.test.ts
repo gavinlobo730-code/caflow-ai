@@ -32,10 +32,16 @@ function withoutComments(src: string): string {
     .join("\n");
 }
 
-const raw = fs.readFileSync(PAGE, "utf8");
+const page = withoutComments(fs.readFileSync(PAGE, "utf8"));
+const raw = fs.readFileSync(path.join(WEB, "components/tax/RecordLossForm.tsx"), "utf8");
 const code = withoutComments(raw);
 
 test("a carried-forward loss can be recorded", async (t) => {
+  await t.test("the form is on the computation screen, with the server's list", () => {
+    assert.match(page, /<RecordLossForm[^>]*lossTypes=\{lossTypes\}/);
+    assert.match(page, /"\/api\/itr\/loss-types"/);
+  });
+
   await t.test("the screen posts to the endpoint that existed with no caller", () => {
     assert.match(code, /"\/api\/itr\/bf-losses"/,
       "nothing writes brought_forward_losses — the panel is read-only again");
@@ -50,12 +56,11 @@ test("a carried-forward loss can be recorded", async (t) => {
   });
 
   await t.test("the vocabulary and the sections are the server's", () => {
-    assert.match(code, /"\/api\/itr\/loss-types"/);
     assert.match(code, /lossTypes\.map\(/, "the head dropdown is not built from the server's list");
     // No head, no section and no period spelled in the browser.
     for (const p of [/"business"/, /"speculation"/, /"capital_long_term"/,
                      /§72/, /§73/, /§74/, /§71B/, /8 yrs/, /4 yrs/]) {
-      assert.ok(!p.test(code), `${p} is hardcoded in the screen`);
+      assert.ok(!p.test(code) && !p.test(page), `${p} is hardcoded in the screen`);
     }
   });
 
@@ -69,15 +74,17 @@ test("a carried-forward loss can be recorded", async (t) => {
   await t.test("the head's own rule is shown before saving", () => {
     // A CA picking "speculation" should see it is four years and reaches only
     // speculation income, in the server's words, before they commit.
-    assert.match(code, /lossTypes\.find\(t => t\.loss_type === lossForm\.loss_type\)\?\.note/);
+    assert.match(code, /const chosen = lossTypes\.find\(t => t\.loss_type === lossForm\.loss_type\)/);
+    assert.match(code, /chosen\.note/);
   });
 
-  await t.test("the years that have no row at all are named", () => {
-    // §32(2) and §73A carry forward indefinitely and are not in the stored
-    // vocabulary, so the screen says why rather than inviting `other`.
-    assert.match(code, /lossNotModelled\.map\(/);
-    for (const p of [/unabsorbed depreciation/i, /73A/, /indefinitel/i]) {
-      assert.ok(!p.test(code), `${p} is written into the screen`);
+  await t.test("a loss with no limit of time is asked for no last year, and says so in the list", () => {
+    // Which kinds those are is the server's word (POST-A-074). A year typed for one would end a loss the Act does not end.
+    assert.match(code, /chosen\?\.never_expires \?/);
+    assert.match(code, /loss_type: e\.target\.value, expiry: ""/, "a last year chosen for another kind would travel with this one");
+    assert.match(page, /l\.expiry_assessment_year \? `Expires AY \$\{l\.expiry_assessment_year\}` : "Never expires"/);
+    for (const p of [/unabsorbed/i, /73A/, /indefinitel/i, /specified_business/]) {
+      assert.ok(!p.test(code) && !p.test(page.replace(/l\.loss_type === "unabsorbed_depreciation"/g, "")), `${p} is written into the screen`);
     }
   });
 

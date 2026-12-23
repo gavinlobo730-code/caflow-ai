@@ -27,6 +27,7 @@ from domain.income_tax import aop_boi
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.relief_reach import reaches, why_not
 from domain.income_tax.entity_rates import compute_entity_tax
+from domain.income_tax.current_year_set_off import HEAD_WORDS, set_off_current_year
 from domain.income_tax.loss_set_off import (
     apply_brought_forward_losses, BroughtForwardLoss,
 )
@@ -486,6 +487,12 @@ class ITRComputeRequest:
     # recorded them, the screen displayed them, and the computed tax moved by
     # exactly nothing.
     brought_forward_losses: list = field(default_factory=list)
+    # How much of a business-head loss (the year's own, or depreciation brought
+    # forward under §32(2)) the CA sets against each capital gain, as
+    # {"stcg": paise, "ltcg": paise, "ltcg_other": paise}. §71(2) says "may",
+    # and the gains bear rates of their own, so nothing is set against one
+    # unless it is said here.
+    losses_against_gains: dict = field(default_factory=dict)
     capital_gains_stcg_paise: int = 0
     capital_gains_ltcg_paise: int = 0      # equity, 12.5% (Section 112A)
     capital_gains_ltcg_other_paise: int = 0  # property, debt MF etc, 12.5%/20%
@@ -600,6 +607,9 @@ class ITRComputeResult:
     #: carried forward still.
     brought_forward_set_off_paise: int = 0
     brought_forward_set_off: list = field(default_factory=list)
+    #: The same for a loss of the year itself (§71; ITR-3 Schedule CYLA).
+    current_year_set_off_paise: int = 0
+    current_year_set_off: list = field(default_factory=list)
     gross_total_income_paise: int = 0
     total_deductions_paise: int = 0
     taxable_income_paise: int = 0
@@ -866,11 +876,7 @@ class ITREngine:
         # regime has been the DEFAULT since AY 2024-25 — so applying the old
         # regime's cap to a new-regime filer understated the tax on the return
         # most people now file.
-        if req.house_property_income_paise < 0 and req.use_new_regime:
-            house_property = 0
-        else:
-            house_property = max(req.house_property_income_paise,
-                                 -LIMIT_SET_OFF_71_3A_PAISE)
+        house_property_cap = 0 if req.use_new_regime else LIMIT_SET_OFF_71_3A_PAISE
         salary_after_std_ded = max(0, req.gross_salary_paise - std_ded)
 
         # Disallowed expenditure is added back to business income: the expense
@@ -905,79 +911,35 @@ class ITREngine:
         stcg = max(0, req.capital_gains_stcg_paise)
         ltcg = max(0, req.capital_gains_ltcg_paise)
         ltcg_other = max(0, req.capital_gains_ltcg_other_paise)
-        # Brought-forward losses (IT-10), set off head by head. This happens
-        # AFTER each capital head is floored at zero above: §71(3) denies a
-        # current-year capital loss any relief against other income, and a
-        # negative head reaching this point would let a brought-forward loss
-        # appear to create one.
-        #
-        # house_property is passed through max(0, …) for the same reason and
-        # for one more: where the head is already a LOSS this year, there is no
-        # income under it for §71B to reach, and the brought-forward loss stays
-        # carried forward rather than deepening a loss.
-        if req.brought_forward_losses:
-            set_off = apply_brought_forward_losses(
-                losses=[l if isinstance(l, BroughtForwardLoss) else BroughtForwardLoss(**l)
-                        for l in req.brought_forward_losses],
-                business_income_paise=max(0, business_income),
-                house_property_income_paise=max(0, house_property),
-                stcg_paise=stcg, ltcg_paise=ltcg, ltcg_other_paise=ltcg_other,
-                assessment_year=_assessment_year_for(req.fy),
-            )
-            # Only the POSITIVE part of each head is offered to the set-off, so
-            # a head that was negative keeps its own figure.
-            business_income = (set_off.business_income_paise if business_income > 0
-                               else business_income)
-            house_property = (set_off.house_property_income_paise if house_property > 0
-                              else house_property)
-            stcg, ltcg, ltcg_other = (set_off.stcg_paise, set_off.ltcg_paise,
-                                      set_off.ltcg_other_paise)
-            result.brought_forward_set_off_paise = set_off.total_set_off_paise
-            result.brought_forward_set_off = [
-                {
-                    "loss_type": ln.loss_type, "section": ln.section,
-                    "offered_paise": ln.offered_paise,
-                    "set_off_paise": ln.set_off_paise,
-                    "carried_forward_paise": ln.carried_forward_paise,
-                    "against": list(ln.against), "reasons": list(ln.reasons),
-                    "loss_id": ln.loss_id,
-                }
-                for ln in set_off.lines
-            ]
-            result.warnings.extend(set_off.warnings)
-
-        ordinary_income = (
-            salary_after_std_ded
-            + req.other_income_paise
-            + house_property
-            + business_income
-        )
-        gti = ordinary_income + stcg + ltcg + ltcg_other
-
-        # WHAT EACH HEAD CAME TO, RECORDED (IT-17). These are the figures a CA
-        # keys into Part B-TI, and until now they existed only as locals here:
-        # the result carried gross total income and the tax, so a keying sheet
-        # had nothing to place head by head and the transcription was done by
-        # eye off the input boxes.
-        #
-        # They are the POST-set-off, POST-§16 figures — salary after the
-        # standard deduction, each capital head after the brought-forward loss
-        # it absorbed — because that is what the head line of the form asks
-        # for. Recording the inputs instead would put pre-relief figures on a
-        # sheet headed "income chargeable under the head".
+        # THE HEADS AS THE RETURN PRINTS THEM (IT-17), before any loss is set
+        # off: Part B-TI asks each head's own income ("enter nil if loss"),
+        # then the year's losses at item 7 and the earlier years' at item 9
+        # (the ITR-3 notified for AY 2026-27, items 1 to 10). These figures
+        # used to be taken AFTER the brought-forward loss, beside that loss's
+        # own line, so a CA keying the sheet took the same loss off twice.
         result.income_heads_paise = {
             "salary": salary_after_std_ded,
-            "house_property": house_property,
-            "business_income": business_income,
+            "house_property": max(0, req.house_property_income_paise),
+            "business_income": max(0, business_income),
             "capital_gains_short_term": stcg,
             # Both §112A equity and §112 other long-term gains: the form's
             # long-term TOTAL is one figure and the split by rate lives in
             # Schedule CG, which this payload does not carry.
             "capital_gains_long_term": ltcg + ltcg_other,
             "capital_gains_total": stcg + ltcg + ltcg_other,
-            "other_sources": req.other_income_paise,
-            "brought_forward_set_off": result.brought_forward_set_off_paise,
+            "other_sources": max(0, req.other_income_paise),
         }
+        # A loss of the YEAR first, then the losses brought forward: ITR-3
+        # fills Schedule CYLA before Schedule BFLA.
+        heads = self._set_off_losses(
+            req, result, salary_paise=salary_after_std_ded, business_paise=business_income,
+            house_property_cap_paise=house_property_cap, stcg_paise=stcg, ltcg_paise=ltcg, ltcg_other_paise=ltcg_other,
+            regime_section="115BAC" if req.use_new_regime else None)
+        result.income_heads_paise["current_year_set_off"] = result.current_year_set_off_paise
+        result.income_heads_paise["brought_forward_set_off"] = result.brought_forward_set_off_paise
+        stcg, ltcg, ltcg_other = heads["stcg"], heads["ltcg"], heads["ltcg_other"]
+        ordinary_income = heads["salary"] + heads["house_property"] + heads["business"] + heads["other_sources"]
+        gti = ordinary_income + stcg + ltcg + ltcg_other
 
         # 3. Chapter VI-A deductions (only for old regime for most)
         #
@@ -1513,6 +1475,57 @@ class ITREngine:
                                          "not arise for a {what}"),
     )
 
+    #: What this product cannot see and the Act makes the loss depend on. Neither reaches depreciation: both speak of a loss.
+    _LOSS_AFTER_A_CHANGE = {
+        "firm": "Section 78 does not let a firm set off the share of a loss that belonged to a partner who has retired or died. Nothing here "
+                "records a change of partners, so check it for each loss set off.",
+        "domestic_company": "Section 79 limits a loss brought forward by a company in which the public are not substantially interested, where "
+                            "its shareholding has changed. Nothing here records the shareholding, so check it for each loss set off.",
+    }
+
+    def _set_off_losses(self, req: ITRComputeRequest, result: ITRComputeResult, *, salary_paise: int, business_paise: int,
+                        house_property_cap_paise: int, stcg_paise: int, ltcg_paise: int, ltcg_other_paise: int,
+                        regime_section: Optional[str]) -> dict[str, int]:
+        """Every head after the year's own losses (§71) and then the brought-forward ones, each by its own section. The working of both
+        goes on the result; the heads come back at nil or more."""
+        year = set_off_current_year(
+            salary_paise=salary_paise, house_property_paise=req.house_property_income_paise, business_paise=business_paise,
+            other_sources_paise=req.other_income_paise, house_property_cap_paise=house_property_cap_paise,
+            stcg_paise=stcg_paise, ltcg_paise=ltcg_paise, ltcg_other_paise=ltcg_other_paise,
+            allowed_against_gains=req.losses_against_gains)
+        result.current_year_set_off_paise = year.total_set_off_paise
+        result.current_year_set_off = [
+            {"head": HEAD_WORDS[ln.head], "section": ln.section, "loss_paise": ln.loss_paise, "left_paise": ln.left_paise,
+             "against": [{"head": HEAD_WORDS[h], "amount_paise": n} for h, n in ln.against]}
+            for ln in year.lines]
+        result.warnings.extend(year.warnings)
+        heads = year.heads
+        if not req.brought_forward_losses:
+            return heads
+        so = apply_brought_forward_losses(
+            losses=[l if isinstance(l, BroughtForwardLoss) else BroughtForwardLoss(**l) for l in req.brought_forward_losses],
+            business_income_paise=heads["business"], house_property_income_paise=heads["house_property"],
+            other_sources_income_paise=heads["other_sources"], stcg_paise=heads["stcg"], ltcg_paise=heads["ltcg"],
+            ltcg_other_paise=heads["ltcg_other"], assessment_year=_assessment_year_for(req.fy),
+            allowed_against_gains=year.gains_allowance, regime_section=regime_section,
+            income_is_presumptive=req.presumptive_income_paise is not None)
+        result.brought_forward_set_off_paise = so.total_set_off_paise
+        result.brought_forward_set_off = [
+            {
+                "loss_type": ln.loss_type, "section": ln.section,
+                "offered_paise": ln.offered_paise,
+                "set_off_paise": ln.set_off_paise,
+                "carried_forward_paise": ln.carried_forward_paise,
+                "against": list(ln.against), "reasons": list(ln.reasons),
+                "loss_id": ln.loss_id,
+            }
+            for ln in so.lines
+        ]
+        result.warnings.extend(so.warnings)
+        return {**heads, "business": so.business_income_paise, "house_property": so.house_property_income_paise,
+                "other_sources": so.other_sources_income_paise, "stcg": so.stcg_paise, "ltcg": so.ltcg_paise,
+                "ltcg_other": so.ltcg_other_paise}
+
     def _compute_entity(self, req: ITRComputeRequest) -> ITRComputeResult:
         """A firm, an LLP or a domestic company.
 
@@ -1593,8 +1606,17 @@ class ITREngine:
         # §71(3A) caps the set-off of a house-property loss against other heads
         # at ₹2,00,000 for EVERY assessee. §115BAC's outright denial is an
         # individual/HUF rule and deliberately does not run here.
-        house_property = max(req.house_property_income_paise, -LIMIT_SET_OFF_71_3A_PAISE)
-        gti = req.other_income_paise + house_property + business_income
+        #
+        # A BROUGHT-FORWARD LOSS WAS DROPPED HERE WITHOUT A WORD until
+        # 23-12-2026: the screen offered it, this branch never read it, and a
+        # company's tax was computed as if it had none (found by POST-A-074).
+        heads = self._set_off_losses(
+            req, result, salary_paise=0, business_paise=business_income, house_property_cap_paise=LIMIT_SET_OFF_71_3A_PAISE,
+            stcg_paise=0, ltcg_paise=0, ltcg_other_paise=0,
+            regime_section=req.company_regime if req.assessee_kind == "domestic_company" else None)
+        if any(ln["set_off_paise"] and ln["loss_type"] != "unabsorbed_depreciation" for ln in result.brought_forward_set_off):
+            result.warnings.append(self._LOSS_AFTER_A_CHANGE.get(req.assessee_kind, self._LOSS_AFTER_A_CHANGE["firm"]))
+        gti = heads["house_property"] + heads["business"] + heads["other_sources"]
         result.gross_total_income_paise = gti
 
         # ── Deductions: §80G and whatever Chapter VI-A Part C the CA entered ──

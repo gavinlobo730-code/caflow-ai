@@ -275,6 +275,9 @@ NOT_FOR_THE_API = {
     # Migration 870 (POST-B-221): stock moved between two registrations of one client, and the invoice that answers for it. Read and written by
     # `services/stock_transfer_supply_service` with the service-role client only; 870 grants `authenticated` and `anon` nothing.
     "stock_transfer_supplies",
+    # Migration 871 (POST-B-130): the years a client opted out of the new regime or withdrew the option. Read and written by
+    # `services/regime_election_service` with the service-role client only; 871 grants `authenticated` and `anon` nothing.
+    "regime_elections",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

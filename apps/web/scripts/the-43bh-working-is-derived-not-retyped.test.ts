@@ -105,7 +105,7 @@ test("the suppliers left OUT of the working are named", () => {
   // is understated by whatever they are owed — and no number on the screen can
   // say so.
   assert.match(PAGE, /working\.gaps\.map/);
-  assert.match(PAGE, /not\s+in this working, and should be/);
+  assert.match(PAGE, /Not in this working yet/);
 });
 
 test("the caveats travel with the figure", () => {

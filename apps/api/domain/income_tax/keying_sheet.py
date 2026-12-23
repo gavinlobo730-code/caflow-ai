@@ -32,7 +32,10 @@ WHY IT READS THE SNAPSHOT'S `computation_json` AND NOT THE COLUMNS
     of them is an INPUT. The form asks for income CHARGEABLE UNDER THE HEAD:
     salary after the §16(ia) standard deduction, business after the
     disallowances added back and the presumptive substitution, each capital
-    head after the brought-forward loss §72/§74 let it absorb. Keying the
+    head at nil where it is a loss. The losses set off are lines of their own
+    below the heads (Part B-TI items 7 and 9), so the heads are BEFORE them:
+    until 23-12-2026 they were after, and the sheet took a brought-forward
+    loss off twice. Keying the
     inputs would put pre-relief figures under a heading that means something
     else — and the figures are only a few thousand rupees apart, which is the
     kind of wrong that survives a review.

@@ -851,6 +851,16 @@ def msme_43bh_document(w: dict) -> ReportDocument:
     rows.append(Row(("Allowed on payment this year (an earlier year's disallowance paid)", "", "", None, "", None, None, None, None,
                      None, int(w.get("allowed_on_payment_paise") or 0), ""), EMPHASIS))
     tables = [Table(columns=columns, rows=tuple(rows), heading="Section 43B(h): sums payable to micro and small enterprises")]
+    carried = [b for b in w.get("carried_over_bills") or [] if b.get("disallowed_paise")]
+    if carried:
+        ccols = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", TEXT, 0.9),
+                 Column("total", "Owed when brought over", MONEY, 1.2), Column("disallowed", "Disallowed by the earlier return", MONEY, 1.3),
+                 Column("before", "Allowed in earlier years", MONEY, 1.2), Column("now", "Allowed this year", MONEY, 1.1), Column("left", "Still disallowed", MONEY, 1.1))
+        crows = [Row((b.get("vendor_name") or "", b.get("bill_no") or "", b.get("bill_date") or "", int(b.get("total_paise") or 0),
+                      int(b["disallowed_paise"]), int(b.get("allowed_before_paise") or 0), int(b.get("allowed_this_year_paise") or 0),
+                      int(b.get("left_paise") or 0))) for b in carried]
+        tables.append(Table(columns=ccols, rows=tuple(crows),
+                            heading="Bills carried over from another system, with the disallowance its CA stated (included in the line above)"))
     interest = w.get("msmed_interest") or {}
     amounts = list(interest.get("amounts") or [])
     if amounts:

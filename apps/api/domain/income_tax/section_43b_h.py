@@ -252,6 +252,25 @@ def _fy_bounds(fy: str) -> tuple:
     return date(start_year, 4, 1), date(start_year + 1, 3, 31)
 
 
+def carried_over_release(*, disallowed_paise: int, owed_paise: int, bill_date: date, payments: Iterable[Payment], financial_year: str) -> dict:
+    """What a bill brought over from another system gives back this year (POST-B-124).
+
+    `disallowed_paise` is the CA's statement: the deduction a return prepared elsewhere disallowed for the year the bill is dated in, and had
+    not allowed when the books moved. `owed_paise` is what was owed then. §43B allows it "in computing the income ... of that previous year in
+    which such sum is actually paid", so each payment releases its own share of the sum, by the proportion `compute` uses for a bill recorded
+    here. The shares are taken off a running total, so the years add up to the whole and never to a paisa more."""
+    start, end = _fy_bounds(financial_year)
+    if financial_year <= fy_of(bill_date) or owed_paise <= 0:
+        return {"allowed_before_paise": 0, "allowed_this_year_paise": 0, "left_paise": disallowed_paise}
+
+    def released(paid: int) -> int:
+        return disallowed_paise * min(paid, owed_paise) // owed_paise
+    settled = [(p.paid_on, max(0, int(p.amount_paise))) for p in payments if p.paid_on is not None]
+    before = released(sum(a for d, a in settled if d < start))
+    by_end = released(sum(a for d, a in settled if d <= end))
+    return {"allowed_before_paise": before, "allowed_this_year_paise": by_end - before, "left_paise": disallowed_paise - by_end}
+
+
 def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
     """What §43B(h) adds back for one previous year, and what it releases.
 

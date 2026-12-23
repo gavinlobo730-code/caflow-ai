@@ -230,12 +230,23 @@ def test_clause_32_reads_brought_forward_losses():
     db = FakeDB()
     value, note = _clause_32(db, FIRM, CLIENT, "2025-26")
     assert len(value) == 1
-    assert value[0]["nature_of_loss"] == "business"
+    assert value[0]["nature_of_loss"] == "Business loss"
     assert value[0]["amount_as_returned_paise"] == 10_00_000_00
     assert value[0]["carried_into_the_year_paise"] == 10_00_000_00
     assert value[0]["remaining_after_the_latest_return_paise"] == 10_00_000_00
     assert value[0]["amount_as_assessed"].startswith("No assessment is recorded")
     assert "columns (5) and (6)" in note.lower()
+
+
+def test_clause_32_names_a_loss_in_words_and_says_when_it_has_no_limit_of_time():
+    """§32(2) sets no period, so the row says so; an unrecorded last year of another kind stays blank and is never read as "no limit"."""
+    from services.form_3cd_service import _clause_32_row
+    base = {"assessment_year": "2024-25", "original_amount_paise": 5_00_000_00, "remaining_amount_paise": 5_00_000_00}
+    dep = _clause_32_row({**base, "loss_type": "unabsorbed_depreciation", "expiry_assessment_year": None}, "2025-26")
+    assert (dep["nature_of_loss"], dep["expiry_assessment_year"]) == ("Unabsorbed depreciation", "No limit of time")
+    spec = _clause_32_row({**base, "loss_type": "speculation", "expiry_assessment_year": "2028-29"}, "2025-26")
+    assert (spec["nature_of_loss"], spec["expiry_assessment_year"]) == ("Speculation loss", "2028-29")
+    assert _clause_32_row({**base, "loss_type": "other", "expiry_assessment_year": None}, "2025-26")["expiry_assessment_year"] is None
 
 
 def test_clause_32_is_the_position_at_the_start_of_the_reported_year_and_states_the_assessment():

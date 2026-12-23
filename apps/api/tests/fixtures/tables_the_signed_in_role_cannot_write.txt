@@ -33,6 +33,7 @@
 # 866 creates fixed_asset_shift_days (POST-A-597) with no signed-in privilege at all: the API's privileged client is its one reader, and record_fixed_asset_shift_days, which only it may call, is its one writer.
 # 869 creates manufacturing_ledgers (POST-A-750) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 870 creates stock_transfer_supplies (POST-B-221) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+# 871 creates regime_elections (POST-B-130) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -216,6 +217,7 @@ recurring_invoice_templates
 recurring_journal_template_lines
 recurring_journal_templates
 recurring_purchase_bill_templates
+regime_elections
 reminder_settings
 retainer_logs
 salary_structures

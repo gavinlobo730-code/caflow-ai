@@ -431,15 +431,13 @@ def create_bf_loss(
     assessment_year: str,
     loss_type: str,
     original_amount_paise: int,
-    expiry_assessment_year: str,
+    expiry_assessment_year: str | None,
     created_by: str,
     source_itr_ack: str | None = None,
     notes: str | None = None,
 ) -> dict:
-    """
-    IT Act Section 72: business loss carry-forward up to 8 assessment years.
-    Section 74: capital loss carry-forward up to 8 assessment years.
-    """
+    """One row of the register. The last assessment year is `loss_carry_forward`'s to derive, and is None for a loss
+    that never expires (s.32(2), s.73A; migration 871 holds that)."""
     if _USE_MOCK:
         row = {
             "id": str(uuid4()),
@@ -450,7 +448,6 @@ def create_bf_loss(
             "original_amount_paise": original_amount_paise,
             "utilized_amount_paise": 0,
             "remaining_amount_paise": original_amount_paise,
-            "max_carry_forward_years": 8,
             "expiry_assessment_year": expiry_assessment_year,
             "is_expired": False,
             "source_itr_ack": source_itr_ack,

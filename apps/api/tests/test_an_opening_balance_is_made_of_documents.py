@@ -619,11 +619,12 @@ def test_SECTION_43B_H_drops_a_carried_over_bill_and_NAMES_it():
         "the deduction was claimed in a year whose return was prepared "
         "elsewhere; adding it back here taxes the client on a deduction their "
         "own books never took")
-    named = svc._carried_over_bills(db, "F1", "C1")
+    named = svc._carried_over_bills(db, "F1", "C1", svc._vendors(db, "F1", "C1"))
     assert [b["bill_no"] for b in named] == ["OLD/9"], (
         "and it has to be NAMED: an earlier year's disallowance actually PAID "
-        "during this year comes back as a deduction, and nothing on the bill "
-        "records whether it was disallowed")
+        "during this year comes back as a deduction, and until its CA states "
+        "the amount on the bill nothing records whether it was disallowed")
+    assert named[0]["disallowed_paise"] is None, "not stated is not nil"
 
 
 # ── The OTHER double count ──────────────────────────────────────────────────

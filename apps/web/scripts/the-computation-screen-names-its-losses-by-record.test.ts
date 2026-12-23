@@ -33,6 +33,7 @@ function withoutComments(src: string): string {
 }
 
 const code = withoutComments(fs.readFileSync(PAGE, "utf8"));
+const WORKING = withoutComments(fs.readFileSync(path.join(WEB, "components/tax/LossSetOffWorking.tsx"), "utf8"));
 const block = (() => {
   const at = code.indexOf("brought_forward_losses: bfLosses");
   assert.ok(at >= 0, "the screen no longer sends brought_forward_losses");
@@ -54,5 +55,14 @@ test("every loss ever recorded is sent, a fully used one included", () => {
 });
 
 test("the server's sentence for a figure it changed is shown", () => {
-  assert.match(code, /offered_from_record\s*\?\?\s*\[\]\)\.map\(/, "the notes the server sends are not rendered");
+  assert.match(code, /<LossSetOffWorking[^>]*broughtForward=\{computeResult\.brought_forward\}/, "the page no longer draws the working");
+  assert.match(WORKING, /offered_from_record\s*\?\?\s*\[\]\)\.map\(/, "the notes the server sends are not rendered");
+});
+
+test("this year's own losses are shown with where each one went, and a gain is touched only where the CA says how much", () => {
+  // POST-A-074: s.71(2A) keeps a business loss off salary and s.71(2) only lets it reach a gain, so a CA has to see both.
+  assert.match(code, /<LossSetOffWorking currentYear=\{computeResult\.current_year\}/);
+  assert.match(WORKING, /ln\.against\.map\(/);
+  assert.match(code, /losses_against_gains:\s*lossMayMeetAGain/);
+  assert.match(WORKING, /NO_GAINS_CHOICE: GainsChoice = \{ stcg: "", ltcg: "", ltcg_other: "" \}/, "nothing may be proposed against a gain");
 });
