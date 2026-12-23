@@ -1,74 +1,65 @@
 "use client";
 
 /**
- * WHAT CHOOSING THE OLD REGIME ACTUALLY REQUIRES — §115BAC(6), Rule 21AGA.
+ * WHAT CHOOSING A REGIME ACTUALLY REQUIRES, AND THE CLIENT'S OWN RECORD OF IT (POST-B-130).
  *
- * Since AY 2024-25 the §115BAC regime is the DEFAULT, and opting out is not
- * one rule with two variations. A client WITH income from business or
- * profession files FORM 10-IEA by the §139(1) due date and has, in effect,
- * one return journey for life: opting out and then going back closes the old
- * regime to them permanently. A client WITHOUT such income opts out in the
- * return itself, with no form and no lock-out.
+ * The new regime is the default, and opting out is not one rule with two variations. A client with income from business or profession makes the
+ * option once: it carries into later years, may be withdrawn once, and after that the old regime is closed. A client without such income
+ * chooses in each year's return. Neither failure is visible in the return, which computes cleanly either way.
  *
- * `domain/income_tax/regime_election.py` has held all of that since it was
- * written and had NO CALLER. Its own docstring says why that mattered: a
- * missed Form 10-IEA taxes a client on the new regime for a year they planned
- * around the old one and cannot be cured after the due date, and neither
- * failure is visible in the return — it computes cleanly either way.
+ * So the earlier years decide this year's answer, and they are RECORDED here once per client instead of being asked every time. Nothing
+ * recorded is "not known", which the server never reads as "the option is open". An employee's intimation to an employer is a different thing
+ * and never writes here.
  *
- * This panel computes NOTHING. The route, the form, the due date, whether the
- * option is still available and every sentence come from the server.
+ * This panel computes NOTHING. The route, the form, the date, whether the option is still open, the years offered and every sentence are the
+ * server's (`domain/income_tax/regime_election.py`).
  */
 import { useCallback, useEffect, useState } from "react";
-
-import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
+import { api, type RegimeElectionAnswer, type RegimeElectionRecord } from "@/lib/api";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { objectWithLists } from "@/lib/api/shape";
+import { usePermissions } from "@/lib/auth/AuthContext";
+import { formatDate } from "@/lib/dates/format";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
 
-interface Election {
-  financial_year: string;
-  regime: "old" | "new";
-  route: "form_10iea" | "in_the_return" | "in_the_return_by_due_date";
-  form_10iea_required: boolean;
-  due_date: string | null;
-  election_is_available: boolean;
-  history_unknown: boolean;
-  reasons: string[];
-}
+const BOX = "text-xs px-2 py-1 border border-ps-border rounded bg-white text-ps-ink";
+const EMPTY = { year: "", action: "", filed: "", ack: "" };
 
 export default function RegimeElectionPanel({
+  clientId,
   financialYear,
   wantsOldRegime,
   hasBusinessIncome,
   isAudit,
 }: {
+  clientId: string;
   financialYear: string;
   wantsOldRegime: boolean;
   hasBusinessIncome: boolean;
   isAudit?: boolean;
 }) {
-  const [data, setData] = useState<Election | null>(null);
+  const [data, setData] = useState<RegimeElectionAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Prior-year elections are the CA's own knowledge — the product holds no
-  // filing history. Empty means "not stated", which the server answers as
-  // `history_unknown` rather than as "the option is available".
-  const [prior, setPrior] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    if (!financialYear) return;
+    if (!financialYear || !clientId) return;
     try {
       const res = await api.incomeTax.regimeElection({
+        client_id: clientId,
         wants_old_regime: wantsOldRegime,
         has_business_income: hasBusinessIncome,
         financial_year: financialYear,
         is_audit: isAudit,
-        prior,
-      }) as { success: boolean; data: Election | null; error?: string | null };
-      if (res && res.success && res.data) { setData(objectWithLists<Election>(res.data, "reasons")); setError(null); }
-      else { setData(null); setError(res?.error ?? null); }
-    } catch {
+      });
+      if (res?.success && res.data) { setData(objectWithLists<RegimeElectionAnswer>(res.data, "reasons")); setError(null); }
+      else { setData(null); setError(res?.error ?? "What this regime requires could not be read."); }
+    } catch (e) {
       setData(null);
+      setError(failureSentence(e, "What this regime requires could not be read."));
     }
-  }, [financialYear, wantsOldRegime, hasBusinessIncome, isAudit, prior]);
+  }, [clientId, financialYear, wantsOldRegime, hasBusinessIncome, isAudit]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -84,64 +75,122 @@ export default function RegimeElectionPanel({
       : "bg-ps-bg border-ps-border text-ps-label";
 
   return (
-    <div className={`rounded-lg border p-2.5 space-y-1.5 ${tone}`}>
-      <p className="text-2xs font-semibold">
-        {data.form_10iea_required
-          ? `Form 10-IEA is required${data.due_date ? `, on or before ${data.due_date}` : ""}`
-          : data.route === "in_the_return_by_due_date" && data.regime === "old"
-            ? `The option is made in the return itself${data.due_date ? `, furnished on or before ${data.due_date}` : ""}`
-            : data.route === "in_the_return"
-              ? "The election is made in the return itself — no separate form"
-              : "No election is needed for the new regime"}
-      </p>
+    <div className={`rounded-lg border p-2.5 space-y-1.5 ${tone}`} data-testid="regime-election">
+      <p className="text-2xs font-semibold">{data.headline}{data.due_date ? `, on or before ${formatDate(data.due_date)}` : ""}</p>
       {data.reasons.map((r, i) => (
         <p key={i} className="text-2xs leading-snug">{r}</p>
       ))}
-
-      {/* §115BAC(6)(i)'s once-only withdrawal cannot be derived from anything
-          this product holds, so it is ASKED. Leaving it unanswered is a real
-          answer — the server says the history is unknown rather than assuming
-          the option is still there, which is the direction that would tell a
-          CA the old regime is open when the client spent it years ago. */}
-      {(data.route === "form_10iea" || data.route === "in_the_return_by_due_date") && (
-        <div className="pt-1 space-y-1">
-          <label className="text-3xs block opacity-80">
-            Earlier years, if you know them — this decides whether the option is still available
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {["opted_out", "withdrew"].map((action) => (
-              <button
-                key={action}
-                type="button"
-                onClick={() => setPrior((p) =>
-                  p.some((x) => x.endsWith(`:${action}`))
-                    ? p.filter((x) => !x.endsWith(`:${action}`))
-                    : [...p, `${previousFy(financialYear)}:${action}`])}
-                className={`text-3xs px-2 py-0.5 rounded border ${
-                  prior.some((x) => x.endsWith(`:${action}`))
-                    ? "bg-brand-dark text-white border-brand-dark"
-                    : "bg-white border-ps-border text-ps-label"}`}
-              >
-                {action === "opted_out" ? "Opted out before" : "Withdrew before"}
-              </button>
-            ))}
-            {prior.length > 0 && (
-              <button type="button" onClick={() => setPrior([])}
-                className="text-3xs px-2 py-0.5 rounded border bg-white border-ps-border text-ps-hint">
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
+      {/* A choice made in each year's return leaves nothing to carry, so there is no record to keep for it. */}
+      {data.route !== "in_the_return" && Array.isArray(data.recorded) && Array.isArray(data.years) && Array.isArray(data.actions) && (
+        <RecordedYears clientId={clientId} record={{ recorded: data.recorded, years: data.years, actions: data.actions }} onChanged={load} />
       )}
     </div>
   );
 }
 
-/** The year before this one, in the same YYYY-YY shape. Presentation only —
- *  the server validates and canonicalises whatever is sent. */
-function previousFy(fy: string): string {
-  const start = Number(String(fy).slice(0, 4));
-  if (!Number.isFinite(start)) return fy;
-  return `${start - 1}-${String(start % 100).padStart(2, "0")}`;
+function RecordedYears({ clientId, record, onChanged }: { clientId: string; record: RegimeElectionRecord; onChanged: () => Promise<void> }) {
+  const mayWrite = usePermissions().can("income_tax", "write");
+  const [adding, setAdding] = useState(false);
+  const [form, setFormNow] = useState(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const dates = useDateProblems();
+  /** What the last attempt was refused for is no longer about what is in the boxes. */
+  const setForm = (next: typeof EMPTY | ((f: typeof EMPTY) => typeof EMPTY)) => { setProblem(null); setFormNow(next); };
+  const formUsed = form.action !== "none_before" && record.years.find((y) => y.financial_year === form.year)?.form_10iea === true;
+
+  const write = async (send: () => Promise<{ success: boolean; error: string | null }>) => {
+    setBusy(true); setProblem(null);
+    try {
+      const res = await send();
+      if (!res.success) throw new Error(res.error ?? "It was not recorded.");
+      setAdding(false); setForm(EMPTY);
+      await onChanged();
+    } catch (e) {
+      setProblem(failureSentence(e, "It was not recorded."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = () => {
+    if (!form.year || !form.action) { setProblem("Choose the year and what happened in it."); return undefined; }
+    if (formUsed && dates.first) { dates.refuseWith(setProblem); return undefined; }
+    return write(() => api.incomeTax.recordRegimeElection({
+      client_id: clientId, financial_year: form.year, action: form.action,
+      form_10iea_filed_on: formUsed && form.filed ? form.filed : null, form_10iea_acknowledgement: formUsed && form.ack.trim() ? form.ack.trim() : null,
+    }));
+  };
+
+  return (
+    <div className="pt-1.5 mt-1 border-t border-ps-border space-y-1.5 text-ps-ink">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-2xs font-semibold">Recorded for this client</p>
+        {mayWrite && (
+          <button type="button" onClick={() => { setAdding((a) => !a); setProblem(null); setForm(EMPTY); }} disabled={busy}
+            className="text-2xs px-2 py-0.5 rounded border border-ps-border bg-white text-ps-body disabled:opacity-50">
+            {adding ? "Cancel" : "Record a year"}
+          </button>
+        )}
+      </div>
+      {record.recorded.length === 0
+        ? <p className="text-2xs text-ps-label">Nothing yet. If the client never opted out, record that too.</p>
+        : (
+          <ul className="space-y-1">
+            {record.recorded.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-2xs">
+                <span className="tabular-nums">FY {r.financial_year}</span>
+                <span>{r.words}</span>
+                {r.form_10iea_filed_on && (
+                  <span className="text-ps-label">Form 10-IEA of {formatDate(r.form_10iea_filed_on)}{r.form_10iea_acknowledgement ? `, ${r.form_10iea_acknowledgement}` : ""}</span>
+                )}
+                {mayWrite && (
+                  <Button variant="plain" size="none" type="button" disabled={busy} aria-label={`Take FY ${r.financial_year} off the record`}
+                    onClick={() => write(() => api.incomeTax.removeRegimeElection(clientId, r.financial_year))}
+                    className="text-2xs underline text-ps-label disabled:opacity-50">
+                    Take off
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      {adding && (
+        <div className="rounded border border-ps-border bg-white p-2 space-y-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+            <label className="text-2xs text-ps-label">Financial year
+              <select value={form.year} onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))} className={`${BOX} mt-0.5 w-full`}>
+                <option value="">Select…</option>
+                {record.years.map((y) => <option key={y.financial_year} value={y.financial_year}>{y.financial_year}</option>)}
+              </select>
+            </label>
+            <label className="text-2xs text-ps-label">What happened
+              <select value={form.action} onChange={(e) => setForm((f) => ({ ...f, action: e.target.value }))} className={`${BOX} mt-0.5 w-full`}>
+                <option value="">Select…</option>
+                {record.actions.map((a) => <option key={a.code} value={a.code}>{a.label}</option>)}
+              </select>
+            </label>
+            {formUsed && form.action !== "" && (
+              <>
+                <label className="text-2xs text-ps-label">Form 10-IEA filed on
+                  <DateInput className={`${BOX} mt-0.5 w-full`} value={form.filed} onChange={(v) => setForm((f) => ({ ...f, filed: v }))}
+                    onStateChange={dates.watch("filed", "Form 10-IEA filed on")} />
+                </label>
+                <label className="text-2xs text-ps-label">Acknowledgement number
+                  <input value={form.ack} maxLength={60} onChange={(e) => setForm((f) => ({ ...f, ack: e.target.value }))} className={`${BOX} mt-0.5 w-full`} />
+                </label>
+              </>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button variant="plain" size="none" type="button" onClick={save} disabled={busy}
+              className="px-2.5 py-1 rounded bg-brand-dark text-white text-2xs font-medium disabled:opacity-40">
+              {busy ? "Recording…" : "Record"}
+            </Button>
+          </div>
+        </div>
+      )}
+      {problem && <p role="alert" className="text-2xs text-state-problem">{problem}</p>}
+    </div>
+  );
 }

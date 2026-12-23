@@ -149,18 +149,18 @@ def test_the_expired_message_no_longer_quotes_two_sections_at_every_head():
 
 # ── What is deliberately absent ──────────────────────────────────────────────
 
-def test_the_indefinitely_carried_losses_are_named_not_squeezed_into_other():
-    """§32(2) unabsorbed depreciation and §73A both carry forward with NO
-    expiry, and neither is in the stored vocabulary. Recording one as `other`
-    with any expiry would end a loss the Act does not end, so they are named
-    instead — and the endpoint serves the note so a screen can say why."""
-    assert len(lcf.NOT_MODELLED) == 2
-    joined = " ".join(lcf.NOT_MODELLED) + " " + " ".join(lcf.NOT_MODELLED.values())
-    assert "32(2)" in joined and "73A" in joined
-    for why in lcf.NOT_MODELLED.values():
-        assert "indefinitel" in why, "the reason must say WHY there is no row"
-    for name in lcf.NOT_MODELLED:
-        assert name.split()[0].lstrip("§").rstrip("(2)") not in KNOWN_LOSS_TYPES
+def test_the_two_losses_with_no_limit_of_time_have_types_of_their_own():
+    """§32(2) adds unabsorbed depreciation to the next year's allowance "and so
+    on for the succeeding previous years", and §73A(2)(ii) carries a specified
+    business's loss to the following assessment year "and so on". Neither sets
+    a period, which is not the same as `other`, whose period nobody knows."""
+    for kind in ("unabsorbed_depreciation", "specified_business"):
+        assert kind in KNOWN_LOSS_TYPES and lcf.never_expires(kind)
+        rule = lcf.rule_for(kind)
+        assert rule.years is None and "32(2)" in rule.section or "73A" in rule.section
+        expiry, _why = lcf.expiry_for(kind, "2020-21")
+        assert expiry is None, "a year here would end a loss the Act does not end"
+    assert not lcf.never_expires("other") and not lcf.never_expires("business")
 
 
 # ── The door ─────────────────────────────────────────────────────────────────
@@ -197,7 +197,7 @@ def test_the_vocabulary_is_served_so_a_form_holds_none_of_it():
     assert by_type["business"]["years"] == 8
     assert by_type["other"]["years"] is None
     assert data["verified"] is True   # read 15-12-2026, POST-C-089
-    assert len(data["not_modelled"]) == 2
+    assert {k for k, t in by_type.items() if t["never_expires"]} == {"unabsorbed_depreciation", "specified_business"}
 
 
 def test_an_unknown_loss_type_is_a_422_and_not_a_500():

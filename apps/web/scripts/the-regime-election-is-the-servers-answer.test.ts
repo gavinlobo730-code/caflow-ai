@@ -91,13 +91,21 @@ test("an unknown prior history is a DISTINCT state from an unavailable option", 
     "both states must be distinguishable on screen");
 });
 
-test("prior elections are SENT, not assumed", () => {
-  assert.match(PANEL, /prior,?\s*\}\)/s, "the prior list must travel to the server");
-  assert.match(API, /for \(const one of q\.prior \?\? \[\]\) p\.append\("prior", one\)/,
-    "each prior election is a repeated query parameter");
-  // Nothing may default the history to "available" on the way out.
-  assert.ok(!/prior:\s*\[["'`]/.test(PANEL),
-    "the panel must not seed a prior election the CA did not state");
+test("the earlier years come from the client's own record, and nothing seeds one", () => {
+  // POST-B-130: two toggles used to stand for "the year before", were forgotten on every reload, and named a year nobody had stated.
+  assert.match(PANEL, /client_id: clientId/, "the client must travel, or its record is not read");
+  assert.match(API, /if \(q\.client_id\) p\.set\("client_id", q\.client_id\)/);
+  assert.match(PANEL, /recordRegimeElection\(/);
+  assert.match(PANEL, /removeRegimeElection\(clientId, r\.financial_year\)/);
+  assert.match(PANEL, /const EMPTY = \{ year: "", action: "", filed: "", ack: "" \}/, "the form must not open on a year or an answer");
+  assert.ok(!/previousFy|\bprior\b/.test(PANEL), "a year is worked out in the browser");
+});
+
+test("the years offered, what each is called and whether the form is used for it are the server's", () => {
+  assert.match(PANEL, /record\.years\.map\(/);
+  assert.match(PANEL, /record\.actions\.map\(/);
+  assert.match(PANEL, /form_10iea === true/);
+  assert.ok(!/"20\d\d-\d\d"/.test(PANEL), "a year is written into the panel");
 });
 
 test("the panel sits with the regime picker on the computation screen", () => {

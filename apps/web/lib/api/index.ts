@@ -1424,6 +1424,28 @@ export interface PrepareTransferInvoice {
 }
 
 /** What is recorded for Form 3CD clause 40: the client's business, and the ledgers that are the cost of making its goods. */
+/** A client's own record of the new-regime option, year by year, and what can be added to it (POST-B-130). */
+export interface RegimeElectionRecord {
+  recorded: {
+    id: string; financial_year: string; action: string; words: string; form_10iea_filed_on: string | null; form_10iea_acknowledgement: string | null;
+  }[];
+  actions: { code: string; label: string }[];
+  years: { financial_year: string; form_10iea: boolean }[];
+}
+
+/** What choosing a regime requires this year. The record comes with it when a client was named. */
+export interface RegimeElectionAnswer extends Partial<RegimeElectionRecord> {
+  financial_year: string;
+  regime: "old" | "new";
+  route: "form_10iea" | "in_the_return" | "in_the_return_by_due_date";
+  headline: string;
+  form_10iea_required: boolean;
+  due_date: string | null;
+  election_is_available: boolean;
+  history_unknown: boolean;
+  reasons: string[];
+}
+
 export interface Clause40Setup {
   concern: string | null;
   concerns: { code: string; label: string }[];
@@ -1519,7 +1541,24 @@ export interface MSMEDInterest {
   caveats: string[];
 }
 
+/** A bill brought over from the client's old system, and what its CA said an earlier return disallowed on it (POST-B-124). The amounts after
+ *  `disallowed_paise` come only where something is stated. */
+export interface CarriedOver43BHBill {
+  bill_id: string;
+  bill_no: string | null;
+  bill_date: string;
+  bill_financial_year: string;
+  vendor_name: string;
+  total_paise: number;
+  /** null: nothing is stated. 0: none of it was disallowed. */
+  disallowed_paise: number | null;
+  allowed_before_paise?: number;
+  allowed_this_year_paise?: number;
+  left_paise?: number;
+}
+
 export interface MSME43BHWorking {
+  carried_over_bills?: CarriedOver43BHBill[];
   financial_year: string;
   applicable: boolean;
   disallowed_paise: number;
@@ -5805,10 +5844,11 @@ export const api = {
      *  gets one return journey for life; a client without files in the return
      *  and may choose afresh every year.
      *
-     *  Prior-year elections are an INPUT the CA supplies as repeated `prior`
-     *  parameters (`2024-25:withdrew`). The product holds no filing history,
-     *  and supplying none is answered as `history_unknown` — a different
-     *  answer from "the option is available". */
+     *  With a client named, the earlier years come from the client's own record
+     *  (`regime_elections`, POST-B-130), and the answer carries that record and
+     *  the years that can be added. Without one they are repeated `prior`
+     *  parameters (`2024-25:withdrew`). None at all is answered as
+     *  `history_unknown`, a different answer from "the option is available". */
     regimeElection: (q: {
       wants_old_regime: boolean;
       has_business_income: boolean;
@@ -5818,6 +5858,7 @@ export const api = {
       has_transfer_pricing_report?: boolean;
       business_income_ceased?: boolean;
       prior?: string[];
+      client_id?: string;
     }) => {
       const p = new URLSearchParams({
         wants_old_regime: String(q.wants_old_regime),
@@ -5829,8 +5870,16 @@ export const api = {
       if (q.has_transfer_pricing_report) p.set("has_transfer_pricing_report", "true");
       if (q.business_income_ceased) p.set("business_income_ceased", "true");
       for (const one of q.prior ?? []) p.append("prior", one);
-      return request(`/api/income-tax/regime-election?${p.toString()}`);
+      if (q.client_id) p.set("client_id", q.client_id);
+      return request<ApiResp<RegimeElectionAnswer>>(`/api/income-tax/regime-election?${p.toString()}`);
     },
+    /** Record what a client did about the regime option in one year, or replace what was recorded for it. Files nothing. */
+    recordRegimeElection: (body: {
+      client_id: string; financial_year: string; action: string; form_10iea_filed_on: string | null; form_10iea_acknowledgement: string | null;
+    }) => request<ApiResp<RegimeElectionRecord>>("/api/income-tax/regime-election", { method: "PUT", body: JSON.stringify(body) }),
+    removeRegimeElection: (client_id: string, financial_year: string) =>
+      request<ApiResp<RegimeElectionRecord>>(
+        `/api/income-tax/regime-election?${new URLSearchParams({ client_id, financial_year })}`, { method: "DELETE" }),
     taxAuditApplicability: (q: {
       nature: "business" | "profession";
       turnover_paise: number;
@@ -5879,6 +5928,10 @@ export const api = {
         `/api/income-tax/msme-43bh?client_id=${encodeURIComponent(client_id)}` +
         `&fy=${encodeURIComponent(fy)}` +
         (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`)),
+    /** State what an earlier return disallowed on a carried-over bill; null takes the statement back. */
+    stateEarlierDisallowance: (body: { client_id: string; bill_id: string; disallowed_paise: number | null }) =>
+      request<ApiResp<{ bill_id: string; disallowed_paise: number | null }>>(
+        "/api/income-tax/msme-43bh/carried-over", { method: "PUT", body: JSON.stringify(body) }),
     /** The same working as a server-made PDF or spreadsheet (POST-B-171), headed by the practice and the client. */
     msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number) =>
       downloadFile(

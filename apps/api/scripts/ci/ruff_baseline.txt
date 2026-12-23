@@ -18,9 +18,8 @@ domain/gst/gstr1_builder.py :: C901 :: build_gstr1 :: 17
 domain/gst/gstr2b.py :: C901 :: parse_gstr2b :: 22
 domain/gst/gstr9_builder.py :: C901 :: _table_4_and_5 :: 22
 domain/income_tax/advance_tax_interest_engine.py :: C901 :: _apply_proviso :: 17
-domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 23
-domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 154
-domain/income_tax/loss_set_off.py :: C901 :: apply_brought_forward_losses :: 17
+domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 21
+domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 147
 domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 35
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/income_tax/section_43b_h.py :: C901 :: compute :: 19

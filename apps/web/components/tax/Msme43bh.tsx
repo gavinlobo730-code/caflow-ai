@@ -41,6 +41,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
+import CarriedOver43bh from "@/components/tax/CarriedOver43bh";
 
 /** One client's §43B(h) working: the MSME §43B(h) tab of the client's Purchases (POST-A-678, the owner's decision of
  *  7-12-2026, IST). It was a firm page with a client picker; the working is a figure in one client's tax computation, read
@@ -93,7 +94,7 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
           </p>
         </div>
         {/* The PDF and the spreadsheet are built by the server from the same working, under the same permission (POST-B-171). */}
-        <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="working" disabled={rows.length === 0}
+        <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="working" disabled={rows.length === 0 && !working?.carried_over_bills?.length}
           download={(format) => {
             const bps = bankRate.trim() === "" ? undefined : bpsFromPercentInput(bankRate);
             return api.incomeTax.msme43bhExport(clientId, fy, format, bps ?? undefined);
@@ -160,17 +161,19 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
               interest outright, so paying it never releases it. */}
           <MsmedInterestPanel interest={working.msmed_interest} />
 
+          {/* What a gap needs is in its own sentence: some are a supplier's class, some a carried-over bill's. */}
           {working.gaps.length > 0 && (
-            <Callout tone="attention"
-                     title={`${working.gaps.length} supplier${working.gaps.length !== 1 ? "s are" : " is"} not in this working, and should be`}>
+            <Callout tone="attention" title="Not in this working yet">
               <ul className="space-y-1">
                 {working.gaps.map((g, i) => <li key={i}>{g}</li>)}
               </ul>
               <p className="pt-1.5">
-                Record it on the client&apos;s Schedule III ageing screen, then recompute.
+                A supplier&apos;s MSMED class is recorded on the client&apos;s Schedule III ageing screen.
               </p>
             </Callout>
           )}
+
+          <CarriedOver43bh clientId={clientId} financialYear={working.financial_year} bills={working.carried_over_bills ?? []} onChanged={load} />
 
           <div className="bg-ps-bg border border-ps-border rounded-xl px-5 py-4 space-y-1.5">
             <div className="flex items-start gap-2">

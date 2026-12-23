@@ -417,7 +417,10 @@ def test_a_loss_reaches_the_engine_and_its_own_cap_is_applied_there():
     eng = itr_engine.compute(ITRComputeRequest(
         fy=FY, use_new_regime=False, house_property_income_paise=old.head_income_paise,
         other_income_paise=rs(1_000_000)))
-    assert eng.income_heads_paise["house_property"] == -rs(200_000)
+    # The form's head line is nil for a loss, and what the loss relieved is its own line (Part B-TI item 7), up to s.71(3A)'s two lakh.
+    assert eng.income_heads_paise["house_property"] == 0
+    assert eng.income_heads_paise["current_year_set_off"] == rs(200_000)
+    assert eng.gross_total_income_paise == rs(800_000)
 
 
 # ══ it is kept, and recomputed for the regime asked ══════════════════════════

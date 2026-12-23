@@ -124,6 +124,7 @@ CLASSIFIED = {
             # migration 839 (POST-A-723): the months a rent bill is for and the tax deducted in each, particulars of the deduction
             # recorded with it, frozen with `tds_paise` once the bill is received
             'rent_month_from', 'rent_month_count', 'tds_by_month',
+            'disallowed_43b_h_paise',   # migration 871 (POST-B-124): a tax fact the API records on a carried-over bill
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {

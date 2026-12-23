@@ -36,13 +36,23 @@ around the old one, and it cannot be cured after the due date. A withdrawal
 made without realising it is final closes an option worth lakhs over a career.
 Neither failure is visible in the return — it computes cleanly either way.
 
-WHAT THIS DOES NOT KNOW
+WHAT IT IS TOLD, AND WHAT HAPPENS WHEN IT IS NOT
 
-Prior-year elections. The product holds no filing history, so the lock-out
-cannot be derived; it is an INPUT (`prior_elections`) the CA supplies, and when
-nothing is supplied the result says the history is unknown rather than assuming
-the option is available. Assuming availability is the dangerous direction: it
-would tell a CA the old regime is open when the client spent it years ago.
+Prior-year elections are an INPUT (`prior_elections`): the CA records them per
+client (`regime_elections`, migration 871), and when nothing is recorded the
+result says the history is unknown rather than assuming the option is
+available. Assuming availability is the dangerous direction: it would tell a CA
+the old regime is open when the client spent it years ago.
+
+THE OPTION CARRIES FORWARD (POST-B-130). "such option once exercised shall
+apply to subsequent assessment years" (s.115BAC(6)(i); s.202(4)(a)(ii) of the
+2025 Act says the same). So a client whose option is in force stays in the old
+regime with NO new form, and it is going to the new regime that needs one: the
+printed ITR-3 for AY 2026-27 asks "have you furnished form 10IEA for
+re-entering in new tax regime", and where not, "then furnish ITR in old tax
+regime" (item A19(b)(I)(A)(b)). Until 23-12-2026 this module asked for a fresh
+form every year and told a client in the old regime that the new one needed no
+option.
 
 FROM TAX YEAR 2026-27, THE INCOME-TAX ACT 2025 (POST-A-725)
 
@@ -69,7 +79,15 @@ from typing import Literal, Optional
 # What a taxpayer did in one earlier year, as the CA reports it.
 #   "opted_out"  — exercised the clause (i) option and used the old regime
 #   "withdrew"   — withdrew that option and returned to the new regime
-ElectionAction = Literal["opted_out", "withdrew"]
+#   "none_before" — made no option in any year before this one, which is a fact; recording nothing is not
+ElectionAction = Literal["opted_out", "withdrew", "none_before"]
+
+#: What each is called on a screen and in a refusal.
+ACTION_WORDS: dict[str, str] = {
+    "opted_out": "Opted out of the new regime", "withdrew": "Withdrew the option", "none_before": "No option before this year"}
+
+#: s.115BAC(6) begins with the assessment year commencing on 1 April 2024. An option of an earlier year was s.115BAC(5)'s, INTO the new regime.
+FIRST_YEAR = "2023-24"
 
 # How the election must be made. "in_the_return_by_due_date" is the 2025 Act's limb (a): in the return, on or before its due
 # date, with the once-only withdrawal (s.202(4)(a) with rule 136, from tax year 2026-27).
@@ -88,6 +106,8 @@ def under_the_2025_act(financial_year_end: int) -> bool:
 class PriorElection:
     fy: str
     action: ElectionAction
+    #: When Form 10-IEA was filed for it, where one was (a 1961-Act year).
+    form_filed_on: Optional[date] = None
 
 
 @dataclass(frozen=True)
@@ -103,6 +123,23 @@ class RegimeElectionResult:
     # supplied. Distinct from "unavailable": one is a fact, the other is a gap.
     history_unknown: bool
     reasons: tuple[str, ...]
+    #: What to do, in a few words, where the plain cases of `headline` do not say it.
+    said: Optional[str] = None
+
+
+def headline(result: RegimeElectionResult) -> str:
+    """The answer in one line. Where a date belongs to it, `due_date` carries the date and the screen writes it after these words."""
+    if result.said:
+        return result.said
+    if not result.election_is_available:
+        return "The old regime is not available this year"
+    if result.form_10iea_required:
+        return "Form 10-IEA is required"
+    if result.route == "in_the_return":
+        return "The choice is made in the return itself, with no separate form"
+    if result.regime == "old":
+        return "The option is made in the return itself" if result.route == "in_the_return_by_due_date" else "The old regime applies"
+    return "No option is needed for the new regime"
 
 
 def election_route(has_business_income: bool, financial_year_end: Optional[int] = None) -> ElectionRoute:
@@ -137,6 +174,28 @@ def form_10iea_due_date(
     return itr_due_date(financial_year_end, is_audit=is_audit,
                         has_transfer_pricing_report=has_transfer_pricing_report,
                         business_income_not_audited=not is_audit)
+
+
+def history_problem(rows: list[PriorElection]) -> Optional[str]:
+    """Why these years cannot all be true of one client, or None. Read in time order."""
+    ordered = sorted(rows, key=lambda r: r.fy)
+    withdrawn: Optional[str] = None
+    for i, row in enumerate(ordered):
+        if row.fy < FIRST_YEAR:
+            return (f"The option to stay out of the new regime begins with FY {FIRST_YEAR} (AY 2024-25), so there is none to record for FY {row.fy}. "
+                    "An option of an earlier year was to go INTO the new regime, and it does not count here.")
+        if row.action == "none_before" and i > 0:
+            return f"FY {ordered[0].fy} is already recorded, so it cannot be said that no option was made before FY {row.fy}."
+        if row.action == "withdrew":
+            if withdrawn:
+                return f"The option can be withdrawn only once, and FY {withdrawn} already records it."
+            if row.fy == FIRST_YEAR:
+                return f"An option is withdrawn in a later year than the one it was made in, so FY {FIRST_YEAR}, the first year it could be made, cannot hold a withdrawal."
+            withdrawn = row.fy
+        if row.action == "opted_out" and withdrawn:
+            return (f"The option was withdrawn in FY {withdrawn}, and after that it can never be made again while there is income from business or "
+                    f"profession, so it cannot have been made in FY {row.fy}.")
+    return None
 
 
 def _option_is_spent(prior: list[PriorElection]) -> bool:
@@ -191,6 +250,28 @@ def _evaluate_election(
     due = (form_10iea_due_date(financial_year_end, is_audit=is_audit,
                                has_transfer_pricing_report=has_transfer_pricing_report)
            if route in ("form_10iea", "in_the_return_by_due_date") else None)
+
+    # In the old regime already: the new one is not reached by doing nothing.
+    in_force = [p.fy for p in prior_elections or [] if p.action == "opted_out"]
+    if not wants_old_regime and has_business_income and in_force and not _option_is_spent(prior_elections or []):
+        since = min(in_force)
+        final = ("The withdrawal is allowed once. After it the old regime is closed to this client for every later year in which there is income "
+                 "from business or profession.")
+        if new_act:
+            return RegimeElectionResult(
+                regime="new", route=route, form_10iea_required=False, due_date=None, election_is_available=True, history_unknown=False,
+                reasons=(f"The option exercised for FY {since} is still in force (s.202(4)(a)(ii), and s.536(2)(f) for one made under the 1961 Act), so the "
+                         "new regime applies only if the option is withdrawn, which rule 136 of the Income-tax Rules 2026 puts in this year's return.",
+                         final), said="The option is withdrawn in this year's return")
+        filed = (f"Form 10-IEA withdrawing it was filed on {form_10iea_filed_on.isoformat()}, so the new regime applies." if form_10iea_filed_on else
+                 "It is withdrawn in Form 10-IEA. Until that is filed the old regime applies, and the return is furnished in the old regime (the printed "
+                 "ITR-3 for AY 2026-27, item A19(b)).")
+        return RegimeElectionResult(
+            regime="new" if form_10iea_filed_on else "old", route=route, form_10iea_required=True, due_date=None,
+            election_is_available=True, history_unknown=False,
+            reasons=(f"The option exercised for FY {since} is still in force, because once exercised it applies to later years (s.115BAC(6)(i)). {filed}",
+                     final, "The section gives no last date for the withdrawal itself, so none is shown here. File it before the return."),
+            said="The option is withdrawn in Form 10-IEA")
 
     # The default. Everything below is about whether it can be displaced.
     if not wants_old_regime:
@@ -260,6 +341,20 @@ def _evaluate_election(
             regime="new", route=route, form_10iea_required=False,
             due_date=due, election_is_available=False,
             history_unknown=history_unknown, reasons=tuple(reasons),
+        )
+    # "such option once exercised shall apply to subsequent assessment years": in force until it is withdrawn.
+    exercised = [p.fy for p in prior if p.action == "opted_out"]
+    if exercised and not spent:
+        reasons.append(
+            f"The option was exercised for FY {min(exercised)} and has not been withdrawn, and once exercised it applies to later years "
+            f"({'s.202(4)(a)(ii) of the Income-tax Act 2025' if new_act else 's.115BAC(6)(i)'}). The old regime applies this year "
+            f"{'with no new option' if new_act else 'without a new Form 10-IEA'}.")
+        reasons.append(
+            "It may be withdrawn only ONCE, and after that the old regime is closed while the client has income from business or profession.")
+        return RegimeElectionResult(
+            regime="old", route=route, form_10iea_required=False,
+            due_date=None, election_is_available=True,
+            history_unknown=False, reasons=tuple(reasons), said="The option made earlier still applies",
         )
     if spent and business_income_ceased:
         reasons.append(
@@ -340,3 +435,33 @@ def _evaluate_election(
         due_date=due, election_is_available=True,
         history_unknown=history_unknown, reasons=tuple(reasons),
     )
+
+
+def evaluate_recorded(rows: list[PriorElection], *, financial_year: str, **facts) -> RegimeElectionResult:
+    """`evaluate_election` on a client's RECORDED years. What is recorded for the asked year itself is that year's own option or withdrawal,
+    and only the years before it are its history. No year recorded at all is `history_unknown`, never "none"."""
+    this = next((r for r in rows if r.fy == financial_year), None)
+    earlier = [r for r in rows if r.fy < financial_year]
+    # "No option before FY X" answers for every year before X as well.
+    said_none = any(r.action == "none_before" and r.fy >= financial_year for r in rows)
+    prior = earlier if earlier or this or said_none else None
+    route = election_route(facts["has_business_income"], facts["financial_year_end"])
+    if this and this.action != "none_before" and facts["has_business_income"]:
+        in_form = f", in Form 10-IEA filed on {this.form_filed_on.isoformat()}" if this.form_filed_on else ""
+        if this.action == "withdrew" and not facts["wants_old_regime"]:
+            return RegimeElectionResult(
+                regime="new", route=route, form_10iea_required=False, due_date=None, election_is_available=False, history_unknown=False,
+                reasons=(f"The option was withdrawn for this year{in_form}, so the new regime applies.",
+                         "After a withdrawal the old regime is closed for every later year in which there is income from business or profession."),
+                said="The option was withdrawn this year")
+        if this.action == "opted_out" and not facts["wants_old_regime"]:
+            return RegimeElectionResult(
+                regime="old", route=route, form_10iea_required=False, due_date=None, election_is_available=True, history_unknown=False,
+                reasons=(f"The option to stay out of the new regime is recorded as made for this year{in_form}, so the old regime applies.",
+                         "It can be withdrawn only for a later year than the one it was made in. If it was not made, take it off the record below."),
+                said="The old regime applies this year")
+        if this.action == "withdrew":
+            prior = [*earlier, this]
+        elif this.form_filed_on:
+            facts["form_10iea_filed_on"] = this.form_filed_on
+    return evaluate_election(prior_elections=prior, **facts)

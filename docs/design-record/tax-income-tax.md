@@ -227,6 +227,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   ACCEPTANCE and the books hold the BILL DATE; the proxy gives the earliest due
   date and so the largest disallowance, which puts the item in front of the CA
   rather than hiding it, and every answer says so.
+  **A BILL CARRIED OVER FROM THE OLD SYSTEM SAYS WHAT ITS OWN RETURN DISALLOWED** (POST-B-124, migration 871, 23-12-2026). The bill's tax
+  was claimed in a return prepared elsewhere, so what that return added back is a fact only the CA has. It is stated on the bill
+  (`purchase_bills.disallowed_43b_h_paise`; empty is not stated and is named as a gap, 0 is none), for opening bills only, and
+  `section_43b_h.carried_over_release` gives it back in the year the bill is paid, in proportion to what was paid of what was owed when it
+  came over. The year is the bill's own (`bill_date`), so no year is typed. The figure is the CA's and is never estimated from the bill.
 
 - **HOW LONG A CARRIED-FORWARD LOSS LIVES IS PER HEAD, AND ONE OF THEM IS NOT
   EIGHT YEARS.** `domain/income_tax/loss_set_off.py` decides WHICH HEAD a
@@ -256,6 +261,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   15-12-2026 confirmed each against both Acts (POST-C-089; the module is marked read, POST-A-732), and each is pinned by a test: the error direction is unsafe BOTH
   ways, since too short expires relief the client is entitled to and too long
   claims relief they are not.
+  **THE TWO THAT NEVER EXPIRE ARE STORED, AND A LOSS OF THE YEAR ITSELF IS SET OFF FIRST** (POST-A-074, migration 871, 23-12-2026; the
+  paragraph above describes the state before it). `unabsorbed_depreciation` (§32(2)) and `specified_business` (§73A) are stored types;
+  the last year is NULL for exactly those two, at the table and at the door. `current_year_set_off.py` applies §71 to the year's own
+  losses before any brought-forward loss, as ITR-3 fills Schedule CYLA before Schedule BFLA: **a business loss never reaches salary**
+  (§71(2A)), which the engine allowed before and so under-taxed; a house-property loss reaches the other heads up to ₹2,00,000 (§71(3A)).
+  §71(2) lets a loss go against a capital gain, which has a rate of its own, and does not say in which order, so nothing is taken from a
+  gain until the CA says how much (`losses_against_gains`). Unabsorbed depreciation comes after a brought-forward business loss
+  (§72(2)) and follows the same rule. A firm's or a company's brought-forward loss is used, which it was not. A regime that bars losses
+  from its withdrawn deductions (`loss_set_off.CONCESSIONAL`) warns, because no record says which part of a loss is one. A
+  specified-business loss is carried forward whole, because the computation holds no income of such a business.
 
 - **WHETHER §44AB applies is `domain/income_tax/tax_audit.py`, and the NATURE
   OF THE ACTIVITY is an input, never inferred from the amount.** §44AB(a)
@@ -304,6 +319,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   DIFFERENT answer from "the option is available". Assuming availability is
   the dangerous direction — it tells a CA the old regime is open when their
   client spent it years ago.
+  **THE OPTION IS RECORDED ONCE PER CLIENT AND CARRIES FORWARD** (POST-B-130, migration 871, 23-12-2026). `regime_elections` holds one row
+  a client and year: opted out, withdrew, or no option before that year (so "never" is a statement and an empty record is still unknown).
+  `services/regime_election_service.py` is its one reader and writer. An option in force stands for later years (§115BAC(6)(i), and ITR-3's
+  own question A19(b)), so it asks for no new Form 10-IEA, and choosing the new regime while it stands asks for the withdrawal; both were
+  answered wrongly before. A 1961-Act year asks for the form's date; a year of the 2025 Act (from FY 2026-27) is made in the return, so a
+  form is refused. A history that cannot be true is refused (`history_problem`). Nothing is ever recorded from the payroll intimation.
 
 - **A HUF, AN AOP AND A BOI ARE ASSESSEES, NOT INDIVIDUALS, AND THE ENGINE ASKS A TABLE WHO EACH RELIEF REACHES** (TDS-INCOME-TAX-16, migration 453). `clients.entity_type` was CHECKed to eight values with none of the three, so each was recorded as "Individual" and computed on the individual slabs with the s.87A rebate ("an assessee, being an individual resident"), the s.16(ia) standard deduction (a salary deduction) and the senior-citizen slab ("every individual"). Migration 453 widens the CHECK (NOT VALID then VALIDATE) and rewrites nothing: a HUF already recorded as Individual stays one until edited, because a mistyped PAN is the record this change may not overrule. `domain/income_tax/relief_reach.py` is a table of who each relief reaches by the section's own words and `itr_engine` asks it (s.87A, s.16(ia), the senior slab, the unused-basic-exemption absorption) instead of testing a kind by name; an individual-only claim (s.80CCD, 80E, 80EE, 80U, 80GG, salary, s.10(13A)) on a HUF/AOP/BOI is REFUSED with the section's words quoted, never dropped; a kind absent from a row is refused the relief. A HUF keeps s.80C/80D/80TTA/80DD/80DDB and the absorption provisos (they name it), so parity tests show the three reliefs are the ONLY differences. `domain/income_tax/aop_boi.py` resolves s.167B from two facts about the members no record holds (shares determinate; a member above the exemption limit), so they are tri-state inputs to the computation and an unstated one is REFUSED, because "slab" under-charges and "top rate" over-charges: top rate from the first rupee where shares are indeterminate or a member is above the limit, slabs without s.87A otherwise; the rate is read off the slab table's last bracket, never stated, and capital gains at the top rate are refused rather than choosing between two readings. s.44AD names a HUF and s.44ADA(1) does not; the two used to share one set because a HUF could not be recorded, and are split. The server serves the default ITR form (HUF ITR-2, AOP/BOI ITR-5), the reliefs a kind does not get (the screen hides those boxes) and whether to ask the two s.167B questions; every browser list of entity types is pinned from Python. Deliberately NOT done: no stored client is re-typed; form eligibility is not enforced at filing creation; `clients.constitution` (dead, own CHECK) is left alone; s.167B's provisos (a member above the MMR, an all-company AOP, a non-resident member, s.86) are named on every answer; the s.2(29C) "including surcharge" reading is [S] and uses the lower, own-bracket figure. Every section reading is [S]-graded and pinned exactly.
 

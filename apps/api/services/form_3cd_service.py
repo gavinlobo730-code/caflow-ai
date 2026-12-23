@@ -148,6 +148,12 @@ CLAUSE_32_COLUMNS_NOT_HELD = (
     "depreciation, on opting for taxation under section 115BAA, 115BAC, 115BAD or 115BAE) are not held here and are the CA's own entry.")
 
 
+#: What clause 32(b) to (e) ask of the year itself. A loss of these kinds from an EARLIER year can be on the record and is then a row of (a).
+CLAUSE_32_B_TO_E_NOT_HELD = (
+    "Whether a change in shareholding bars a loss (§79), and any speculation loss (§73) or specified-business loss (§73A) of this year "
+    "itself, are not worked out here and are the CA's own answer.")
+
+
 def _clause_32_row(r: dict, financial_year: str) -> dict:
     """One loss as clause 32(a) asks it (POST-A-367): the amount as returned (column 4), the amount as assessed with the order (column 7)
     or a sentence that no assessment is recorded, and the loss carried into the reported year, read from the record's own entries.
@@ -155,6 +161,7 @@ def _clause_32_row(r: dict, financial_year: str) -> dict:
     THE POSITION AT THE START OF THE REPORTED YEAR is the loss as returned less the part recorded by hand with no year and less every
     year's use before the reported one, so a later year's return does not change this year's report; `remaining_amount_paise`, the
     position after the latest return on record, is kept beside it under its own name."""
+    from domain.income_tax.loss_carry_forward import LABELS, never_expires
     from domain.income_tax.loss_utilisation import baseline_paise, entries_of, is_earlier_year
     entries = entries_of(r)
     earlier = sorted({e["financial_year"] for e in entries.values() if is_earlier_year(e["financial_year"], financial_year)})
@@ -163,7 +170,7 @@ def _clause_32_row(r: dict, financial_year: str) -> dict:
     original = int(r.get("original_amount_paise") or 0)
     row: dict = {
         "assessment_year": r.get("assessment_year"),
-        "nature_of_loss": r.get("loss_type"),
+        "nature_of_loss": LABELS.get(str(r.get("loss_type")), r.get("loss_type")),
         "amount_as_returned_paise": original,
     }
     if r.get("assessed_amount_paise") is not None:
@@ -176,7 +183,7 @@ def _clause_32_row(r: dict, financial_year: str) -> dict:
     if hand:
         row["recorded_by_hand_with_no_year_paise"] = hand
     row["remaining_after_the_latest_return_paise"] = r.get("remaining_amount_paise")
-    row["expiry_assessment_year"] = r.get("expiry_assessment_year")
+    row["expiry_assessment_year"] = r.get("expiry_assessment_year") or ("No limit of time" if never_expires(str(r.get("loss_type"))) else None)
     return row
 
 
@@ -189,9 +196,7 @@ def _clause_32(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
         return None, "Brought-forward losses could not be read."
     if not rows:
         return [], ("brought_forward_losses — no rows recorded for this "
-                    "client. §79 shareholding-change, §73 speculation loss "
-                    "and §73A specified-business loss are not tracked here "
-                    "and are the CA's own answer regardless.")
+                    f"client. {CLAUSE_32_B_TO_E_NOT_HELD}")
     losses = [_clause_32_row(r, financial_year) for r in rows]
     return losses, (
         "brought_forward_losses, one row per year and head, laid out as clause 32(a) asks: the amount as returned (column 4) and the "
@@ -200,8 +205,7 @@ def _clause_32(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
         "recorded says so and is never shown as allowed in full. The loss carried into the year is the amount as returned less the "
         f"uses recorded for years before FY {financial_year} (and any part recorded by hand with no year); the remaining figure after "
         f"the latest return on record is shown beside it. {CLAUSE_32_COLUMNS_NOT_HELD} Expiry is "
-        "domain/income_tax/loss_carry_forward.py's. §79, §73 and §73A are NOT tested here and are named regardless of whether any row "
-        "exists.")
+        f"domain/income_tax/loss_carry_forward.py's. {CLAUSE_32_B_TO_E_NOT_HELD}")
 
 
 GAP_CHALLAN_RECORDED_MORE_THAN_ONCE = deposit_state.GAP_CHALLAN_RECORDED_MORE_THAN_ONCE

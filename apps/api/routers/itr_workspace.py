@@ -1133,10 +1133,9 @@ def create_bf_loss(
     req: BFLossRequest,
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
-    """
-    Record brought-forward loss.
-    IT Act Section 72 (business loss, 8 years), Section 74 (capital loss, 8 years).
-    """
+    """Record a loss, or depreciation, brought forward. How long it lives is the head's own section's to say
+    (`loss_carry_forward`): eight assessment years, four for a speculation loss, and no limit at all for unabsorbed
+    depreciation (s.32(2)) and a specified business (s.73A)."""
     assert_client_access(current_user, req.client_id)
     from domain.income_tax import loss_carry_forward
     from domain.income_tax.computation_workspace import create_bf_loss as _create
@@ -1149,7 +1148,14 @@ def create_bf_loss(
     # claims relief they are not.
     expiry = req.expiry_assessment_year
     derivation = None
-    if not expiry:
+    if loss_carry_forward.never_expires(req.loss_type):
+        # No last year exists, and one that was sent would end a loss the Act does not end.
+        if expiry:
+            rule = loss_carry_forward.rule_for(req.loss_type)
+            raise HTTPException(status_code=422, detail=(
+                f"{rule.section} carries this forward with no limit of time, so it has no last assessment year. Leave that box empty."))
+        derivation = loss_carry_forward.rule_for(req.loss_type).note
+    elif not expiry:
         expiry, derivation = loss_carry_forward.expiry_for(
             req.loss_type, req.assessment_year)
         if not expiry:
@@ -1187,18 +1193,16 @@ def loss_types(
     Served so the FORM holds no vocabulary and no period. §73(4)'s four years
     against everything else's eight is exactly the kind of difference a
     hardcoded dropdown gets wrong, and `loss_carry_forward` is the one place
-    that knows it. `not_modelled` is part of the answer: §32(2) unabsorbed
-    depreciation and §73A both carry forward indefinitely and have no row here,
-    so the screen says why instead of inviting one under `other`.
+    that knows it. `never_expires` keeps "no limit of time" (§32(2), §73A)
+    apart from "no period known" (`other`), which both have no years.
     """
     from domain.income_tax import loss_carry_forward as lcf
     return api_response(True, {
         "types": [
-            {"loss_type": r.loss_type, "section": r.section,
-             "years": r.years, "note": r.note}
+            {"loss_type": r.loss_type, "label": lcf.LABELS[r.loss_type], "section": r.section,
+             "years": r.years, "never_expires": r.never_expires, "note": r.note}
             for r in lcf.known_types()
         ],
-        "not_modelled": [{"what": k, "why": v} for k, v in lcf.NOT_MODELLED.items()],
         "verified": lcf.VERIFIED,
     })
 

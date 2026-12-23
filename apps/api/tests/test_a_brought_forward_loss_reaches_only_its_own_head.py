@@ -206,7 +206,8 @@ def test_every_stored_loss_type_has_a_rule():
     added to the CHECK without a rule here must fail loudly, not fall through
     to being silently ignored."""
     assert KNOWN_LOSS_TYPES == {"business", "speculation", "capital_short_term",
-                                "capital_long_term", "house_property", "other"}
+                                "capital_long_term", "house_property", "other",
+                                "unabsorbed_depreciation", "specified_business"}
     for kind in KNOWN_LOSS_TYPES:
         r = _set_off([BroughtForwardLoss(kind, 1 * L)],
                      business_income_paise=5 * L, house_property_income_paise=5 * L,

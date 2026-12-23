@@ -18,6 +18,11 @@ THE PERIODS, AND THE ONE THAT IS NOT EIGHT
     capital_short_term  §74(2)   EIGHT.
     capital_long_term   §74(2)   EIGHT.
     house_property      §71B     EIGHT.
+    unabsorbed_         §32(2)   NO PERIOD. It is "added to the amount of the
+      depreciation               allowance for depreciation for the following
+                                 previous year ... and so on".
+    specified_business  §73A(2)  NO PERIOD. "carried forward to the following
+                                 assessment year and so on".
     other               —        the head is not identified, so no section
                                  applies and no period can be derived. REFUSED
                                  and named, never defaulted to eight.
@@ -26,13 +31,12 @@ THE PERIODS, AND THE ONE THAT IS NOT EIGHT
     assessment years" for EVERY head, speculation included. Two heads named in
     a sentence about a third is how four becomes eight.
 
-WHAT IS NOT MODELLED, AND SAYS SO RATHER THAN BEING APPROXIMATED
-    §32(2) unabsorbed depreciation and §73A's loss of a specified business are
-    both carried forward INDEFINITELY, and neither is in the stored vocabulary
-    (`loss_set_off.KNOWN_LOSS_TYPES`, pinned to migration 319's CHECK). A CA
-    holding one has no row to put it in, and inventing `other` + a made-up
-    expiry would be worse than the gap: it would silently expire a loss the Act
-    never expires. NAMED in `NOT_MODELLED` so the screen can say so.
+NO PERIOD IS NOT AN UNKNOWN PERIOD (POST-A-074, migration 871)
+    §32(2) and §73A(2) set no limit, so a row of either type has NO expiry
+    (NULL), and the database holds that both ways: a type with a period must
+    carry one and these two may not. `never_expires` says which they are.
+    `other` has no period either, for the opposite reason, and its CA must
+    still give the last year.
 
 GRADE
     Every period here was read on 15-12-2026 (docs/compliance/readings-2026-12-15.md,
@@ -64,9 +68,11 @@ class CarryForwardRule:
     loss_type: str
     section: str
     #: Assessment years the loss may be carried INTO, counted from the year it
-    #: was first computed. None where no period can be derived.
+    #: was first computed. None where no period can be derived, or there is none.
     years: int | None
     note: str
+    #: The section carries it forward with no limit of time.
+    never_expires: bool = False
 
 
 _RULES: dict[str, CarryForwardRule] = {
@@ -87,6 +93,14 @@ _RULES: dict[str, CarryForwardRule] = {
         CarryForwardRule("house_property", "§71B", 8,
                          "Eight assessment years, against income from house "
                          "property only."),
+        CarryForwardRule("unabsorbed_depreciation", "§32(2)", None,
+                         "No limit of time. It is treated as the year's own "
+                         "depreciation, after any business loss brought forward "
+                         "(§72(2)), so what business income cannot take reaches "
+                         "the other heads, except salary.", never_expires=True),
+        CarryForwardRule("specified_business", "§73A(2)", None,
+                         "No limit of time, and set off only against the income "
+                         "of a business specified in §35AD.", never_expires=True),
         CarryForwardRule("other", "—", None,
                          "The head is not identified, so no section fixes a "
                          "period. Record the last assessment year this loss may "
@@ -94,16 +108,11 @@ _RULES: dict[str, CarryForwardRule] = {
     )
 }
 
-#: Carried forward INDEFINITELY and absent from the stored vocabulary. Named so
-#: a screen can say why there is no row for them, rather than inviting a CA to
-#: file one under `other` with an expiry that would end it.
-NOT_MODELLED: dict[str, str] = {
-    "§32(2) unabsorbed depreciation":
-        "carried forward indefinitely, with no expiry at all. There is no loss "
-        "type for it here, and recording it as another type would expire it.",
-    "§73A loss of a specified business":
-        "carried forward indefinitely under §73A(2). Not in the stored "
-        "vocabulary either.",
+#: What each is called on a screen.
+LABELS: dict[str, str] = {
+    "business": "Business loss", "speculation": "Speculation loss", "capital_short_term": "Short-term capital loss",
+    "capital_long_term": "Long-term capital loss", "house_property": "House-property loss", "unabsorbed_depreciation": "Unabsorbed depreciation",
+    "specified_business": "Specified-business loss", "other": "Other loss",
 }
 
 
@@ -115,6 +124,12 @@ def rule_for(loss_type: str) -> CarryForwardRule | None:
 def known_types() -> list[CarryForwardRule]:
     """Every rule, in the order a form should offer them."""
     return list(_RULES.values())
+
+
+def never_expires(loss_type: str) -> bool:
+    """True where the section carries this loss forward with no limit of time, so a row of it holds no last year."""
+    rule = rule_for(loss_type)
+    return rule is not None and rule.never_expires
 
 
 def _ay_start_year(assessment_year: str | None) -> int | None:
@@ -149,7 +164,7 @@ def expiry_for(loss_type: str, assessment_year: str) -> tuple[str | None, str]:
         return None, (f"'{loss_type}' is not a loss type this product stores, so "
                       f"no carry-forward period applies to it.")
     if rule.years is None:
-        return None, rule.note
+        return None, rule.note      # none at all (`never_expires`), or the CA's to give ("other")
     start = _ay_start_year(assessment_year)
     if start is None:
         return None, (f"'{assessment_year}' is not an assessment year label, so "

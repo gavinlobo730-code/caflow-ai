@@ -220,7 +220,9 @@ def test_the_salary_head_is_after_the_standard_deduction():
     assert r.income_heads_paise["salary"] != gross
 
 
-def test_the_capital_head_is_after_the_brought_forward_loss_it_absorbed():
+def test_the_heads_are_before_the_losses_and_the_losses_are_lines_of_their_own():
+    """Part B-TI asks for the heads, then the losses of the current year (item 7), then the brought-forward losses (item 9), and takes both
+    off. The heads used to be after the brought-forward loss, with the loss printed again below, so a CA keying the sheet took it off twice."""
     from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
     r = itr_engine.compute(ITRComputeRequest(
         fy="2025-26", capital_gains_stcg_paise=5_00_000_00,
@@ -229,7 +231,10 @@ def test_the_capital_head_is_after_the_brought_forward_loss_it_absorbed():
             "loss_type": "capital_short_term", "amount_paise": 2_00_000_00,
             "assessment_year": "2023-24"}]))
     assert r.brought_forward_set_off_paise == 2_00_000_00
-    assert r.income_heads_paise["capital_gains_short_term"] == 3_00_000_00
+    heads = r.income_heads_paise
+    assert heads["capital_gains_short_term"] == 5_00_000_00
+    assert heads["brought_forward_set_off"] == 2_00_000_00
+    assert heads["capital_gains_total"] - heads["current_year_set_off"] - heads["brought_forward_set_off"] == r.gross_total_income_paise == 3_00_000_00
 
 
 def test_the_long_term_head_is_both_buckets():

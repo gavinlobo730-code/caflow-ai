@@ -230,6 +230,13 @@ class BroughtForwardLossInput(BaseModel):
         return t
 
 
+class GainsSetOffIn(BaseModel):
+    """How much of a business-head loss goes against each capital gain (s.71(2) says "may", and each gain has its own rate)."""
+    stcg_paise: int = Field(default=0, ge=0)
+    ltcg_paise: int = Field(default=0, ge=0)
+    ltcg_other_paise: int = Field(default=0, ge=0)
+
+
 class MatCreditIn(BaseModel):
     """One year's credit carried forward under §115JAA, as on 31-03-2026 (POST-A-637)."""
     amount_paise: int = Field(ge=0)
@@ -365,6 +372,7 @@ class ComputeITRRequest(BaseModel):
     # it since IT-01, and no request model carried it, so the §44AD/§44ADA/§44AE
     # branch was unreachable from this endpoint (IT-16).
     brought_forward_losses: list[BroughtForwardLossInput] = Field(default_factory=list)
+    losses_against_gains: Optional[GainsSetOffIn] = None
     presumptive_income_paise: Optional[int] = Field(default=None, ge=0)
 
 
@@ -428,6 +436,8 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         disallowances_paise=req.disallowances_paise,
         presumptive_income_paise=req.presumptive_income_paise,
         brought_forward_losses=[BroughtForwardLoss(**l) for l in losses_to_compute],
+        losses_against_gains=({"stcg": req.losses_against_gains.stcg_paise, "ltcg": req.losses_against_gains.ltcg_paise,
+                               "ltcg_other": req.losses_against_gains.ltcg_other_paise} if req.losses_against_gains else {}),
         capital_gains_stcg_paise=req.capital_gains_stcg_paise,
         capital_gains_ltcg_paise=req.capital_gains_ltcg_paise,
         capital_gains_ltcg_other_paise=req.capital_gains_ltcg_other_paise,
@@ -541,10 +551,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         # WHAT EACH HEAD CAME TO (IT-17). These are the figures a CA keys into
         # Part B-TI, and they are NOT the request's own inputs: salary is after
         # the §16(ia) standard deduction, business after the disallowances were
-        # added back and any presumptive substitution applied, each capital head
-        # after the brought-forward loss §72/§74 let it absorb. The form's head
-        # lines ask for income CHARGEABLE UNDER THE HEAD, so the inputs would be
-        # the wrong figure under the right label.
+        # added back and any presumptive substitution applied, and a head that is
+        # a loss is nil. The form's head lines ask for income CHARGEABLE UNDER
+        # THE HEAD, before the losses set off, which are its items 7 and 9 and
+        # are here under their own keys.
         #
         # Empty for a firm, an LLP or a company — the entity branch computes one
         # figure and has no heads, which `assessee` already reports.
@@ -610,6 +620,12 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "tds_and_advance_paise": result.tds_and_advance_paise,
             "net_payable_paise": result.net_payable_paise,
             "is_refund": result.net_payable_paise < 0,
+        },
+        # A loss of the YEAR ITSELF against the other heads (s.71): where it
+        # went, and what is left of it.
+        "current_year": {
+            "set_off_paise": result.current_year_set_off_paise,
+            "lines": result.current_year_set_off,
         },
         # What the brought-forward losses actually relieved, and the working
         # behind it: which section reached which head, and what is carried
@@ -816,7 +832,8 @@ def regime_election(
     is_audit: bool = Query(False),
     has_transfer_pricing_report: bool = Query(False),
     business_income_ceased: bool = Query(False, description="§115BAC(6)(i)'s escape — clause (ii) becomes available instead"),
-    prior: list[str] = Query(default_factory=list, description="An earlier year's election as FY:action, e.g. 2024-25:opted_out or 2025-26:withdrew. Repeat the parameter."),
+    prior: list[str] = Query(default_factory=list, description="An earlier year's election as FY:action, e.g. 2024-25:opted_out or 2025-26:withdrew. Repeat the parameter. Ignored where client_id is given."),
+    client_id: Optional[str] = Query(None, description="Read this client's recorded years instead of `prior`, and serve them for the screen"),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """Which regime applies, and what the CA must do to get there.
@@ -829,14 +846,13 @@ def regime_election(
     final closes an option worth lakhs over a career. Neither failure is
     visible in the return, which computes cleanly either way.
 
-    Reads nothing and writes nothing — arithmetic and dates on facts the
-    caller states, like the §44AB and HRA endpoints beside it. The due date
-    comes from `compliance_engine.itr_due_date` through the domain module, so
-    a CBDT extension moves it here too.
+    Writes nothing. The due date comes from `compliance_engine.itr_due_date`
+    through the domain module, so a CBDT extension moves it here too.
 
-    PRIOR-YEAR HISTORY IS AN INPUT, NEVER ASSUMED. The product holds no filing
-    history, so clause (i)'s once-only withdrawal cannot be derived. Supplying
-    nothing is answered as `history_unknown`, which is a DIFFERENT answer from
+    PRIOR-YEAR HISTORY IS THE CA'S RECORD, NEVER ASSUMED (POST-B-130). With a
+    client named, the years come from `regime_elections`, where the CA records
+    them once; without one they are the `prior` parameters. No year at all is
+    answered as `history_unknown`, which is a DIFFERENT answer from
     "the option is available": assuming availability would tell a CA the old
     regime is open when their client spent it years ago, and that is the
     dangerous direction.
@@ -858,36 +874,86 @@ def regime_election(
     for raw in prior:
         fy, _, action = str(raw).partition(":")
         action = action.strip().lower()
-        if action not in ("opted_out", "withdrew"):
+        if action not in re_mod.ACTION_WORDS:
             return api_response(False, None, (
                 f"'{raw}' is not a prior election. Use FY:action, where action "
-                f"is opted_out or withdrew — e.g. 2024-25:withdrew."))
+                f"is opted_out, withdrew or none_before, e.g. 2024-25:withdrew."))
         try:
             fy = normalise_fy_label(fy)
         except ValueError as e:
             return api_response(False, None, f"'{raw}': {e}")
         prior_elections.append(re_mod.PriorElection(fy=fy, action=action))
 
-    result = re_mod.evaluate_election(
-        wants_old_regime=wants_old_regime,
-        has_business_income=has_business_income,
-        financial_year_end=fy_end_year(financial_year),
-        form_10iea_filed_on=filed_on,
-        is_audit=is_audit,
-        has_transfer_pricing_report=has_transfer_pricing_report,
-        prior_elections=prior_elections or None,
-        business_income_ceased=business_income_ceased,
-    )
+    facts = {
+        "wants_old_regime": wants_old_regime, "has_business_income": has_business_income,
+        "financial_year_end": fy_end_year(financial_year), "form_10iea_filed_on": filed_on, "is_audit": is_audit,
+        "has_transfer_pricing_report": has_transfer_pricing_report, "business_income_ceased": business_income_ceased}
+    record: dict = {}
+    if client_id:
+        assert_client_access(current_user, client_id)
+        from services import regime_election_service
+        rows = regime_election_service.recorded_elections(_db(), current_user.get("firm_id") or "", client_id)
+        result = re_mod.evaluate_recorded(regime_election_service.as_elections(rows), financial_year=financial_year, **facts)
+        record = regime_election_service.on_screen(rows)
+    else:
+        result = re_mod.evaluate_election(prior_elections=prior_elections or None, **facts)
     return api_response(True, {
+        **record,
         "financial_year": financial_year,
         "regime": result.regime,
         "route": result.route,
         "form_10iea_required": result.form_10iea_required,
         "due_date": result.due_date.isoformat() if result.due_date else None,
+        "headline": re_mod.headline(result),
         "election_is_available": result.election_is_available,
         "history_unknown": result.history_unknown,
         "reasons": list(result.reasons),
     })
+
+
+class RegimeElectionIn(BaseModel):
+    """One year of a client's option, as its CA records it. Never written from an employee's intimation to an employer."""
+    client_id: str
+    financial_year: FYLabel
+    action: Literal["opted_out", "withdrew", "none_before"]
+    form_10iea_filed_on: Optional[date] = None
+    form_10iea_acknowledgement: Optional[str] = Field(default=None, max_length=60)
+
+    @field_validator("form_10iea_acknowledgement")
+    @classmethod
+    def _trimmed(cls, v: Optional[str]) -> Optional[str]:
+        return (v or "").strip() or None
+
+
+def _regime_event(current_user: dict, client_id: str, action: str, was: Optional[dict], now: Optional[dict]) -> None:
+    log_event(current_user["firm_id"], "regime_election", client_id, action, actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), old_data=was, new_data=now)
+
+
+@router.put("/regime-election")
+def record_regime_election(req: RegimeElectionIn, current_user: dict = Depends(rbac("income_tax", "write"))):
+    """Record what a client did about the regime option in one year (s.115BAC(6); s.202(4) of the 2025 Act). Files nothing.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: Form 10-IEA is filed by the taxpayer on the income-tax portal."""
+    assert_client_access(current_user, req.client_id)
+    from services import regime_election_service as svc
+    db, firm_id = _live_db(), current_user["firm_id"]
+    was = svc.record_election(db, firm_id=firm_id, client_id=req.client_id, financial_year=req.financial_year, action=req.action,
+                     form_10iea_filed_on=req.form_10iea_filed_on, form_10iea_acknowledgement=req.form_10iea_acknowledgement,
+                     recorded_by=current_user.get("id"))
+    _regime_event(current_user, req.client_id, "update" if was else "create", was, req.model_dump(mode="json"))
+    return api_response(True, svc.on_screen(svc.recorded_elections(db, firm_id, req.client_id)))
+
+
+@router.delete("/regime-election")
+def remove_regime_election(client_id: str, financial_year: Annotated[FYLabel, Query()],
+                           current_user: dict = Depends(rbac("income_tax", "write"))):
+    """Take one year off a client's record of the option. The row as it stood stays in the audit log."""
+    assert_client_access(current_user, client_id)
+    from services import regime_election_service as svc
+    db, firm_id = _live_db(), current_user["firm_id"]
+    was = svc.remove_election(db, firm_id=firm_id, client_id=client_id, financial_year=financial_year)
+    _regime_event(current_user, client_id, "delete", was, None)
+    return api_response(True, svc.on_screen(svc.recorded_elections(db, firm_id, client_id)))
 
 
 @router.post("/hra/compute")
@@ -2670,6 +2736,26 @@ def msme_section_43bh(
             bank_rate_bps=bank_rate_bps))
     except MSME43BHError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+class EarlierDisallowanceIn(BaseModel):
+    client_id: str
+    bill_id: str
+    #: The deduction the earlier return disallowed under s.43B(h) and had not allowed yet. 0 is none of it; null takes the statement back.
+    disallowed_paise: Optional[int] = Field(default=None, ge=0)
+
+
+@router.put("/msme-43bh/carried-over")
+def state_earlier_disallowance(req: EarlierDisallowanceIn, current_user: dict = Depends(rbac("income_tax", "write"))):
+    """State what an earlier return disallowed on a bill carried over from the client's old system (POST-B-124). s.43B(h) allows it in the
+    year the bill is paid, and no row in these books can show it."""
+    assert_client_access(current_user, req.client_id)
+    from services import msme_43bh_service
+    was = msme_43bh_service.record_earlier_disallowance(
+        _live_db(), firm_id=current_user["firm_id"], client_id=req.client_id, bill_id=req.bill_id, disallowed_paise=req.disallowed_paise)
+    log_event(current_user["firm_id"], "purchase_bill", req.bill_id, "update", actor_id=current_user.get("auth_user_id"),
+              actor_email=current_user.get("email"), old_data=was, new_data={"disallowed_43b_h_paise": req.disallowed_paise})
+    return api_response(True, {"bill_id": req.bill_id, "disallowed_paise": req.disallowed_paise})
 
 
 @router.get("/msme-43bh/export")

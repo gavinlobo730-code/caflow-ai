@@ -310,6 +310,9 @@ _SECTIONS: tuple[Section, ...] = (
         tier="income_tax"),
     Section("tax_audits.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("tax_audits").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("regime_elections.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("regime_elections").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
     Section("manufacturing_ledgers.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("manufacturing_ledgers").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
         tier="income_tax"),

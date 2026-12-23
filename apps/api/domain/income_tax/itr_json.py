@@ -116,7 +116,7 @@ class FieldMapping:
 INCOME_HEAD_KEYS: tuple[str, ...] = (
     "salary", "house_property", "business_income",
     "capital_gains_short_term", "capital_gains_long_term",
-    "capital_gains_total", "other_sources", "brought_forward_set_off",
+    "capital_gains_total", "other_sources", "current_year_set_off", "brought_forward_set_off",
 )
 
 #: THE CHAPTER VI-A SECTIONS, EACH IN ITS OWN BOX (IT-17 with IT-32).
@@ -143,6 +143,7 @@ _INCOME_HEAD_LINES: tuple[tuple[str, str, str], ...] = (
     ("other_sources", "Income from Other Sources", "IT Act §56"),
     # Not a HEAD but a Part B-TI line, and it sits with them because that is
     # where the form puts it — between the heads and gross total income.
+    ("current_year_set_off", "Losses of the current year set off", "IT Act §71"),
     ("brought_forward_set_off", "Brought-forward losses set off",
      "IT Act §72 / §73 / §73A / §74 / §71B"),
 )
@@ -370,6 +371,7 @@ _HEAD_PATHS: dict[str, dict[str, str]] = {
         "capital_gains_long_term": "ITR.ITR2.PartB-TI.CapGain.LongTerm.TotalLongTerm",
         "capital_gains_total": "ITR.ITR2.PartB-TI.CapGain.TotalCapGains",
         "other_sources": "ITR.ITR2.PartB-TI.IncFromOS.TotIncFromOS",
+        "current_year_set_off": "ITR.ITR2.PartB-TI.CurrentYearLoss",
         "brought_forward_set_off": "ITR.ITR2.PartB-TI.BroughtFwdLossesSetoff",
     },
     "ITR-3": {
@@ -380,6 +382,7 @@ _HEAD_PATHS: dict[str, dict[str, str]] = {
         "capital_gains_long_term": "ITR.ITR3.PartB-TI.CapGain.LongTerm.TotalLongTerm",
         "capital_gains_total": "ITR.ITR3.PartB-TI.CapGain.TotalCapGains",
         "other_sources": "ITR.ITR3.PartB-TI.IncFromOS.TotIncFromOS",
+        "current_year_set_off": "ITR.ITR3.PartB-TI.CurrentYearLoss",
         "brought_forward_set_off": "ITR.ITR3.PartB-TI.BroughtFwdLossesSetoff",
     },
     "ITR-4": {
@@ -395,6 +398,7 @@ _HEAD_PATHS: dict[str, dict[str, str]] = {
         "capital_gains_long_term": "ITR.ITR5.PartB-TI.CapGain.LongTerm.TotalLongTerm",
         "capital_gains_total": "ITR.ITR5.PartB-TI.CapGain.TotalCapGains",
         "other_sources": "ITR.ITR5.PartB-TI.IncFromOS.TotIncFromOS",
+        "current_year_set_off": "ITR.ITR5.PartB-TI.CurrentYearLoss",
         "brought_forward_set_off": "ITR.ITR5.PartB-TI.BroughtFwdLossesSetoff",
     },
     "ITR-6": {
@@ -404,6 +408,7 @@ _HEAD_PATHS: dict[str, dict[str, str]] = {
         "capital_gains_long_term": "ITR.ITR6.PartB-TI.CapGain.LongTerm.TotalLongTerm",
         "capital_gains_total": "ITR.ITR6.PartB-TI.CapGain.TotalCapGains",
         "other_sources": "ITR.ITR6.PartB-TI.IncFromOS.TotIncFromOS",
+        "current_year_set_off": "ITR.ITR6.PartB-TI.CurrentYearLoss",
         "brought_forward_set_off": "ITR.ITR6.PartB-TI.BroughtFwdLossesSetoff",
     },
     "ITR-7": {
@@ -471,6 +476,10 @@ _NO_CAPITAL_GAINS_HEAD = (
     "exemption, which go in Schedule 112A) — a client with one files ITR-2 or "
     "ITR-3."
 )
+_NO_CURRENT_YEAR_LINE = (
+    "This form has no line for a loss of the year set off against another head. "
+    "ITR-1 and ITR-4 are for income without one."
+)
 _NO_BROUGHT_FORWARD_HEAD = (
     "This form has no brought-forward loss set-off head. ITR-1 and ITR-4 may "
     "not be used where a loss is carried forward or brought forward; ITR-7's "
@@ -508,6 +517,8 @@ def _absences_for(form: str) -> dict[str, str]:
             out[key] = _NO_CAPITAL_GAINS_HEAD
     if "brought_forward_set_off" not in heads:
         out["brought_forward_set_off"] = _NO_BROUGHT_FORWARD_HEAD
+    if "current_year_set_off" not in heads:
+        out["current_year_set_off"] = _NO_CURRENT_YEAR_LINE
     carried = set(_VIA_PER_FORM.get(form, ()))
     for key in _VIA_FIELDS:
         if key not in carried:

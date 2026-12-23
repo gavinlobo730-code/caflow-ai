@@ -11,6 +11,8 @@ import { formatWhole } from "@/lib/money/format";
 import { LossUses, type LossUsesState } from "@/components/tax/LossUses";
 import { LossHandEntryModal } from "@/components/tax/LossHandEntryModal";
 import { LossAssessment, type AssessedLoss } from "@/components/tax/LossAssessmentModal";
+import { LossPeriods, RecordLossForm, lossLabel, type LossTypeRule } from "@/components/tax/RecordLossForm";
+import { GAINS_BOXES, LossSetOffWorking, LossesAgainstGains, NO_GAINS_CHOICE, type BroughtForwardSetOff, type CurrentYearSetOff } from "@/components/tax/LossSetOffWorking";
 import { lossUsesOf, type LossUse, type LossUsesView } from "@/lib/tax/lossUses";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -125,30 +127,9 @@ interface ComputeResult {
   payable: { net_payable_paise: number; is_refund: boolean };
   warnings: string[];
   validation_errors?: string[];
-  /** IT-10. What the brought-forward losses actually relieved, and the working
-   *  behind it. A total with no breakdown is not checkable, and a loss the
-   *  statute would not let through has to be visibly NOT set off rather than
-   *  quietly absent — §71(3) and §74 deny a capital loss any relief against
-   *  salary, business or other income, and a CA has to be able to see that
-   *  the engine agreed. */
-  brought_forward?: {
-    set_off_paise: number;
-    lines: {
-      loss_type: string;
-      section: string;
-      offered_paise: number;
-      set_off_paise: number;
-      carried_forward_paise: number;
-      against: string[];
-      reasons: string[];
-      /** The record this figure came from, when it came from one (POST-A-073). */
-      loss_id?: string | null;
-    }[];
-    /** A loss whose offered figure the SERVER took from its record and not from
-     *  the figure this screen sent, with the server's own sentence. Empty when
-     *  every figure was as sent. */
-    offered_from_record?: { loss_id: string; sent_paise: number; offered_paise: number; note: string }[];
-  };
+  /** Where each loss went: the year's own (s.71), then the ones brought forward (IT-10, POST-A-074). */
+  current_year?: CurrentYearSetOff;
+  brought_forward?: BroughtForwardSetOff;
   /** WHO was assessed, and on what basis. A firm, an LLP and a company are
    *  each taxed differently from an individual and from each other; until
    *  IT-01 this screen ran individual slabs for every client, so a Private
@@ -262,17 +243,8 @@ interface PresumptiveResult {
   workings: string[];
 }
 
-interface LossTypeRule {
-  loss_type: string;
-  section: string;
-  /** Assessment years the loss may be carried into. null where no section
-   *  fixes a period, which is `other` — the head is not identified. */
-  years: number | null;
-  note: string;
-}
-
 /** A loss record as the list draws it; the assessment fields are `AssessedLoss`'s (POST-A-367, migration 856). */
-type BFLoss = AssessedLoss & { original_amount_paise: number; remaining_amount_paise: number; expiry_assessment_year: string };
+type BFLoss = AssessedLoss & { original_amount_paise: number; remaining_amount_paise: number; expiry_assessment_year: string | null };
 
 export default function TaxComputationPage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
@@ -314,11 +286,8 @@ export default function TaxComputationPage() {
   const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [lossTypes, setLossTypes] = useState<LossTypeRule[]>([]);
-  const [lossNotModelled, setLossNotModelled] = useState<{ what: string; why: string }[]>([]);
   const [showAddLoss, setShowAddLoss] = useState(false);
-  const [lossForm, setLossForm] = useState({ assessment_year: "", loss_type: "", amount: "", expiry: "" });
-  const [savingLoss, setSavingLoss] = useState(false);
-  const [lossError, setLossError] = useState<string | null>(null);
+  const [againstGains, setAgainstGains] = useState(NO_GAINS_CHOICE);
   // Where each loss went (POST-A-368): the server's per-record uses, read apart from the loss list so a failure to read them says so
   // and never reads as "no use". `clientShown` is the client the screen is on NOW and `lossUsesSeq` numbers the reads: an answer is drawn
   // only if it is the newest read AND for the client still shown, and a read started by a closure of an earlier render (a loss saved,
@@ -500,7 +469,12 @@ export default function TaxComputationPage() {
   // One action at a time: every button that starts work waits for whichever
   // is already running. Guarding each on its own flag alone let two fire at
   // once, and the second could act on what the first was still changing.
-  const actionInFlight = computing || savingDisall || presComputing || savingLoss;
+  // A loss from the business head beside a capital gain: the only case in which how much of one goes against the other is the CA's to say.
+  const typed = (v: string) => paiseFromRupeeInput(v || "0") ?? 0;
+  const lossMayMeetAGain = !isEntity && [stcg, ltcgEquity, ltcgOther].some(v => typed(v) > 0)
+    && ([businessIncome, housePropertyIncome, otherIncome].some(v => typed(v) < 0)
+      || bfLosses.some(l => l.loss_type === "unabsorbed_depreciation" && l.remaining_amount_paise > 0));
+  const actionInFlight = computing || savingDisall || presComputing;
 
   // Distinguishes "fetch failed" from "nothing recorded yet" — a masked
   // failure previously rendered the whole workspace (snapshots,
@@ -525,7 +499,6 @@ export default function TaxComputationPage() {
       const res = await apiFetch("/api/itr/loss-types");
       if (res?.success && res.data) {
         setLossTypes(res.data.types ?? []);
-        setLossNotModelled(res.data.not_modelled ?? []);
       }
     })();
   }, []);
@@ -544,42 +517,6 @@ export default function TaxComputationPage() {
       setStatusError(e instanceof Error ? e.message : "The status was not changed.");
     } finally {
       setStatusBusy(null);
-    }
-  };
-
-  const saveLoss = async () => {
-    setLossError(null);
-    const paise = paiseFromRupeeInput(lossForm.amount);
-    if (paise === null || paise <= 0) { setLossError("Enter the loss amount."); return; }
-    if (!lossForm.assessment_year) { setLossError("Which assessment year was the loss computed in?"); return; }
-    if (!lossForm.loss_type) { setLossError("Which head is the loss under?"); return; }
-    setSavingLoss(true);
-    try {
-      // expiry_assessment_year is sent ONLY when the CA typed one. Left out,
-      // the server derives it from the head's own section — and refuses rather
-      // than guessing for `other`, whose head is not identified.
-      const res = await apiFetch("/api/itr/bf-losses", {
-        method: "POST",
-        body: JSON.stringify({
-          client_id: clientId,
-          assessment_year: lossForm.assessment_year,
-          loss_type: lossForm.loss_type,
-          original_amount_paise: paise,
-          ...(lossForm.expiry ? { expiry_assessment_year: lossForm.expiry } : {}),
-        }),
-      });
-      if (res?.success) {
-        setShowAddLoss(false);
-        setLossForm({ assessment_year: "", loss_type: "", amount: "", expiry: "" });
-        await load();
-        void loadLossUses();
-      } else {
-        setLossError(res?.error ?? "The loss was not recorded.");
-      }
-    } catch (e) {
-      setLossError(e instanceof Error ? e.message : "The loss was not recorded.");
-    } finally {
-      setSavingLoss(false);
     }
   };
 
@@ -881,6 +818,7 @@ export default function TaxComputationPage() {
       ["Short-term capital gains", stcg],
       ["Long-term capital gains (equity)", ltcgEquity],
       ["Long-term capital gains (other)", ltcgOther],
+      ...(lossMayMeetAGain ? GAINS_BOXES.map((b): [string, string] => [`Losses ${b.label.replace(" (₹)", "").toLowerCase()}`, againstGains[b.key]]) : []),
       ["Exempt income", exemptIncome],
       ["Section 80C", s80cTotal],
       ["Section 80D — self and family", s80dSelf],
@@ -1032,6 +970,10 @@ export default function TaxComputationPage() {
             presumptiveScheme && presResult?.eligible
               ? presResult.presumptive_income_paise
               : null,
+
+          losses_against_gains: lossMayMeetAGain
+            ? { stcg_paise: toP(againstGains.stcg), ltcg_paise: toP(againstGains.ltcg), ltcg_other_paise: toP(againstGains.ltcg_other) }
+            : null,
 
           // IT-10 — the losses this screen has always LOADED and never sent.
           // Each goes with its RECORD'S ID (POST-A-073): the server reads the
@@ -1267,7 +1209,7 @@ export default function TaxComputationPage() {
 
         {activeSection === "compute" && (
           <div className="px-5 pb-5 border-t border-ps-border space-y-4 pt-4">
-            <div className="flex gap-3">
+            <div className="flex gap-3 max-sm:flex-col">
               <div className="flex-1">
                 <label className="text-3xs text-ps-label mb-1 block">Assessment Year</label>
                 {/* Read-only: it follows the financial year above (§2(9)). */}
@@ -1318,6 +1260,7 @@ export default function TaxComputationPage() {
                         screen rather than asked twice. */}
                     <div className="mt-2">
                       <RegimeElectionPanel
+                        clientId={clientId}
                         financialYear={fy}
                         wantsOldRegime={regime === "old"}
                         hasBusinessIncome={entityImpliesBusinessIncome
@@ -1494,6 +1437,8 @@ export default function TaxComputationPage() {
                 </div>
               ))}
             </div>
+
+            {lossMayMeetAGain && <div className="mt-3"><LossesAgainstGains value={againstGains} onChange={setAgainstGains} /></div>}
 
             {/* IT-16 — the presumptive schemes. The engine has honoured
                 `presumptive_income_paise` since IT-01 and the three endpoints
@@ -2268,35 +2213,7 @@ export default function TaxComputationPage() {
                     ))}
                   </div>
                 ) : null}
-                {/* IT-10. Which section reached which head, per loss — and a
-                    loss that found no home shown as such, with the reason. A
-                    zero beside "set off" and a loss simply missing from the
-                    list are opposite statements, and the CA needs the first. */}
-                {computeResult.brought_forward?.lines?.length ? (
-                  <div className="mt-3 border-t border-ps-border pt-2 space-y-1.5">
-                    <p className="text-3xs font-semibold text-ps-body">
-                      Brought-forward losses — {paise(computeResult.brought_forward.set_off_paise)} set off
-                    </p>
-                    {(computeResult.brought_forward.offered_from_record ?? []).map(n => (
-                      <p key={n.loss_id} className="text-3xs text-ps-label">{n.note}</p>
-                    ))}
-                    {computeResult.brought_forward.lines.map((ln, i) => (
-                      <div key={i} className="text-3xs">
-                        <p className={ln.set_off_paise > 0 ? "text-ps-ink" : "text-ps-hint"}>
-                          <span className="font-mono">{ln.section}</span>{" "}
-                          {ln.loss_type.replace(/_/g, " ")} — {paise(ln.set_off_paise)} set off
-                          {ln.against.length ? ` against ${ln.against.join(", ").replace(/_/g, " ")}` : ""}
-                          {ln.carried_forward_paise > 0
-                            ? `, ${paise(ln.carried_forward_paise)} carried forward`
-                            : ""}
-                        </p>
-                        {ln.reasons.map((r, j) => (
-                          <p key={j} className="text-3xs text-ps-hint pl-3">{r}</p>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+                <LossSetOffWorking currentYear={computeResult.current_year} broughtForward={computeResult.brought_forward} lossTypes={lossTypes} />
                 {(computeResult.warnings?.length > 0) && (
                   <div className="mt-2 space-y-1">
                     {computeResult.warnings.map((w: string, i: number) => (
@@ -2515,25 +2432,12 @@ export default function TaxComputationPage() {
 
         {activeSection === "losses" && (
           <div className="px-5 pb-5 border-t border-ps-border pt-4 space-y-3">
-            {/* THE PERIODS COME FROM THE SERVER, one line per head. The old
-                text here read "§72 (Business, 8 yrs) · §74 (Capital, 8 yrs)"
-                and was hardcoded — true of three heads and wrong about
-                speculation, which §73(4) carries for FOUR years. */}
-            {lossTypes.length > 0 && (
-              <p className="text-2xs text-ps-label">
-                IT Act{" "}
-                {lossTypes.filter(t => t.years !== null).map((t, i) => (
-                  <span key={t.loss_type}>
-                    {i > 0 ? " · " : ""}{t.section} ({t.loss_type.replace(/_/g, " ")}, {t.years} yrs)
-                  </span>
-                ))}
-              </p>
-            )}
+            <LossPeriods types={lossTypes} />
 
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => { setShowAddLoss(v => !v); setLossError(null); }}
+                onClick={() => setShowAddLoss(v => !v)}
                 disabled={actionInFlight}
                 className="text-2xs px-2.5 py-1 disabled:opacity-40 rounded border border-ps-border text-ps-body hover:bg-ps-bg inline-flex items-center gap-1"
               >
@@ -2542,87 +2446,8 @@ export default function TaxComputationPage() {
             </div>
 
             {showAddLoss && (
-              <div className="rounded-lg border border-ps-border bg-ps-bg p-3 space-y-2">
-                <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-                  <label className="text-2xs text-ps-label">
-                    Assessment year the loss was computed in
-                    <YearPicker id="bf-loss-ay" kind="ay" count={10} placeholder="Select…" size="sm"
-                    className="mt-1" value={lossForm.assessment_year}
-                    onChange={v => setLossForm(f => ({ ...f, assessment_year: v }))} />
-                  </label>
-                  <label className="text-2xs text-ps-label">
-                    Head
-                    <select
-                      id="bf-loss-type"
-                      className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-xs bg-white"
-                      value={lossForm.loss_type}
-                      onChange={e => setLossForm(f => ({ ...f, loss_type: e.target.value }))}
-                    >
-                      <option value="">Select…</option>
-                      {lossTypes.map(t => (
-                        <option key={t.loss_type} value={t.loss_type}>
-                          {t.loss_type.replace(/_/g, " ")} — {t.section}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                {/* The head's own rule, in the server's words. A CA picking
-                    "speculation" should see that it is four years and reaches
-                    only speculation income before they save. */}
-                {lossForm.loss_type && (
-                  <p className="text-2xs text-ps-label bg-white border border-ps-border rounded px-2 py-1">
-                    {lossTypes.find(t => t.loss_type === lossForm.loss_type)?.note}
-                  </p>
-                )}
-
-                <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-                  <label className="text-2xs text-ps-label">
-                    Loss amount (₹)
-                    <input
-                      id="bf-loss-amount"
-                      inputMode="decimal"
-                      className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-xs font-mono bg-white"
-                      placeholder="0"
-                      value={lossForm.amount}
-                      onChange={e => setLossForm(f => ({ ...f, amount: e.target.value }))}
-                    />
-                  </label>
-                  <label className="text-2xs text-ps-label">
-                    Last assessment year it may be set off in
-                    <YearPicker id="bf-loss-expiry" kind="ay" count={12} size="sm" className="mt-1"
-                    placeholder="Work it out from the section" value={lossForm.expiry}
-                    onChange={v => setLossForm(f => ({ ...f, expiry: v }))} />
-                  </label>
-                </div>
-                <p className="text-3xs text-ps-hint">
-                  Left blank, the expiry is worked out from the head&apos;s own section.
-                  Set one only where you mean to override it.
-                </p>
-
-                {lossNotModelled.length > 0 && (
-                  <ul className="space-y-0.5">
-                    {lossNotModelled.map(n => (
-                      <li key={n.what} className="text-3xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded px-2 py-1">
-                        <span className="font-medium">{n.what}</span> — {n.why}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {lossError && <Callout tone="problem">{lossError}</Callout>}
-                <div className="flex justify-end">
-                  <Button variant="plain" size="none"
-                    type="button"
-                    onClick={saveLoss}
-                    disabled={actionInFlight}
-                    className="px-3 py-1.5 rounded bg-brand-dark text-white text-xs font-medium disabled:opacity-40"
-                  >
-                    {savingLoss ? "Recording…" : "Record loss"}
-                  </Button>
-                </div>
-              </div>
+              <RecordLossForm clientId={clientId} lossTypes={lossTypes} disabled={actionInFlight} apiFetch={apiFetch}
+                onSaved={async () => { setShowAddLoss(false); await load(); void loadLossUses(); }} />
             )}
 
             {bfLosses.length === 0 ? (
@@ -2636,10 +2461,10 @@ export default function TaxComputationPage() {
                 {bfLosses.map(l => (
                   <div key={l.id} className="flex items-center justify-between p-3 bg-ps-bg rounded-lg">
                     <div>
-                      <p className="text-xs font-medium text-ps-ink capitalize">
-                        {l.loss_type.replace(/_/g, " ")} Loss — AY {l.assessment_year}
+                      <p className="text-xs font-medium text-ps-ink">
+                        {lossLabel(lossTypes, l.loss_type)} — AY {l.assessment_year}
                       </p>
-                      <p className="text-3xs text-ps-hint">Expires AY {l.expiry_assessment_year}</p>
+                      <p className="text-3xs text-ps-hint">{l.expiry_assessment_year ? `Expires AY ${l.expiry_assessment_year}` : "Never expires"}</p>
                       <LossAssessment loss={l} canEdit={can("income_tax", "compute")} apiFetch={apiFetch} onSaved={load} />
                       <LossUses state={lossUses.state} view={lossUses.byId[l.id]} canEdit={can("income_tax", "compute")}
                         onRecord={() => { setHandError(null); setHandEdit({ loss: l }); }}
@@ -2712,12 +2537,12 @@ export default function TaxComputationPage() {
       {handEdit && (
         <LossHandEntryModal
           mode={handEdit.take
-            ? { kind: "take_back", lossName: `${handEdit.loss.loss_type.replace(/_/g, " ")} loss, AY ${handEdit.loss.assessment_year}`,
+            ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}`,
                 entryLabel: `the use for FY ${handEdit.take.financial_year}`, byAReturn: handEdit.take.return_type !== "manual" }
             : handEdit.takeHand
-              ? { kind: "take_back", lossName: `${handEdit.loss.loss_type.replace(/_/g, " ")} loss, AY ${handEdit.loss.assessment_year}`,
+              ? { kind: "take_back", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}`,
                   entryLabel: `the ${paise(handEdit.takeHand.amount_paise)} recorded by hand with no year`, byAReturn: false }
-              : { kind: "record", lossName: `${handEdit.loss.loss_type.replace(/_/g, " ")} loss, AY ${handEdit.loss.assessment_year}` }}
+              : { kind: "record", lossName: `${lossLabel(lossTypes, handEdit.loss.loss_type)}, AY ${handEdit.loss.assessment_year}` }}
           busy={handBusy}
           error={handError}
           onRecord={recordYearUse}

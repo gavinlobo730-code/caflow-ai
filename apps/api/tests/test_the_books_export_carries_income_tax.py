@@ -31,7 +31,7 @@ CLIENT, OTHER_CLIENT = "client-a", "client-b"
 
 _IT = ("itr_filings", "tax_computation_snapshots", "advance_tax_payments", "self_assessment_challans", "capital_gains", "capital_gain_reinvestments",
        "brought_forward_losses", "ais_uploads", "ais_records", "ais_reconciliations", "ais_computation_decisions", "form_26as_uploads", "form_26as_records",
-       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "it_notices", "tax_planning_records")
+       "form_26as_reconciliations", "tax_audits", "tax_audit_checklists", "manufacturing_ledgers", "regime_elections", "it_notices", "tax_planning_records")
 _IT_FILES = {f"{t}.csv" for t in _IT} | {"itr_filing_versions.csv"}
 
 _CARD = Path(__file__).resolve().parents[3] / "apps/web/components/reports/BooksExportCard.tsx"
