@@ -145,7 +145,7 @@ _SECTIONS: tuple[Section, ...] = (
     Section("fixed_asset_movements.csv", (
         lambda db, f, c, **kw: db.table("fixed_asset_movements").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_shift_days.csv", (
-        lambda db, f, c, **kw: db.table("fixed_asset_shift_days").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+        lambda db, f, c, **kw: privileged_for(db).table("fixed_asset_shift_days").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_verifications.csv", (
         lambda db, f, c, **kw: db.table("fixed_asset_verifications").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_asset_verification_findings.csv", (

@@ -12,8 +12,8 @@
 --    said, and no extra shift depreciation is charged.
 --  * `fixed_assets.shift_days_changed_at`: moves whenever the days below change, so a depreciation post that read the days before them misses
 --    its compare-and-set (migration 635) instead of charging the month without them.
---  * `fixed_asset_shift_days`: one row per asset per month, the days on double and on triple shift. Read by the members assigned to the client
---    and written by the API only, the shape of migration 591.
+--  * `fixed_asset_shift_days`: one row per asset per month, the days on double and on triple shift. Read and written by the
+--    API's privileged client alone, the shape of migrations 852 and 853.
 --  * `record_fixed_asset_shift_days(...)`: the one way the days are written. In ONE transaction it locks the asset and refuses what cannot be
 --    recorded: an asset that is not this client's, is deleted or is sold, one with no class, a month already charged, before the purchase or not
 --    begun, and more days than the asset was held or have passed. Nil days take the row away.
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS public.fixed_asset_shift_days (
 
 COMMENT ON TABLE public.fixed_asset_shift_days IS
   'POST-A-597, migration 866. The days of a month an asset worked on double and on triple shift (Schedule II Part C Note 6). Written only by '
-  'record_fixed_asset_shift_days. Read by the members assigned to the client.';
+  'record_fixed_asset_shift_days, and read and written by the API''s privileged client alone.';
 
 CREATE INDEX IF NOT EXISTS idx_fixed_asset_shift_days_client ON public.fixed_asset_shift_days (firm_id, client_id, month_start);
 
@@ -109,8 +109,24 @@ CREATE POLICY "fixed_asset_shift_days_internal_partner_only" ON public.fixed_ass
   WITH CHECK ((SELECT public.get_my_role()) = 'Partner'::text
               OR (client_id)::text IS DISTINCT FROM ((SELECT public.my_internal_client_id()))::text);
 
+-- A member made read-only on a client writes nothing in it (797), as on every table that asks the assignment scope.
+DROP POLICY IF EXISTS "fixed_asset_shift_days_ro_insert" ON public.fixed_asset_shift_days;
+CREATE POLICY "fixed_asset_shift_days_ro_insert" ON public.fixed_asset_shift_days
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+DROP POLICY IF EXISTS "fixed_asset_shift_days_ro_update" ON public.fixed_asset_shift_days;
+CREATE POLICY "fixed_asset_shift_days_ro_update" ON public.fixed_asset_shift_days
+  AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false))
+  WITH CHECK (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+DROP POLICY IF EXISTS "fixed_asset_shift_days_ro_delete" ON public.fixed_asset_shift_days;
+CREATE POLICY "fixed_asset_shift_days_ro_delete" ON public.fixed_asset_shift_days
+  AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+
+-- No signed-in session holds any privilege on it: the API reads and writes it with its privileged client, naming the firm. The
+-- policies stay as the second lock.
 REVOKE ALL ON public.fixed_asset_shift_days FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.fixed_asset_shift_days TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.fixed_asset_shift_days TO service_role;
 
 DO $$

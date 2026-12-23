@@ -4,6 +4,9 @@
 database function, which asks under the asset's lock that the month is not charged yet and that the days fit. A posting reads the days AFTER the
 asset row it charges from, and its register write is conditional on that row's version, which recording days moves: days recorded in between
 make the post a miss, never a month charged without them.
+
+No signed-in session holds a privilege on the table, so every read goes through the server's own client and names the firm, after the route has
+asked whether the caller may see the client.
 """
 from __future__ import annotations
 
@@ -27,14 +30,14 @@ def of_month(db, asset: dict, period: str) -> ShiftDays:
     """What is recorded for one asset and one 'YYYY-MM' month. An asset with no class bears no extra shift depreciation, so nothing is read."""
     if not asset.get("extra_shift_class"):
         return SINGLE_SHIFT
-    rows = (db.table("fixed_asset_shift_days").select("double_days, triple_days")
+    rows = (privileged_for(db).table("fixed_asset_shift_days").select("double_days, triple_days")
             .eq("firm_id", asset["firm_id"]).eq("asset_id", asset["id"]).eq("month_start", f"{period}-01").limit(1).execute().data) or []
     return _days(rows[0]) if rows else SINGLE_SHIFT
 
 
 def of_asset(db, asset: dict) -> dict[str, ShiftDays]:
     """Every month recorded for one asset, by 'YYYY-MM'."""
-    rows = fetch_all(lambda: db.table("fixed_asset_shift_days").select("id, month_start, double_days, triple_days")
+    rows = fetch_all(lambda: privileged_for(db).table("fixed_asset_shift_days").select("id, month_start, double_days, triple_days")
                      .eq("firm_id", asset["firm_id"]).eq("asset_id", asset["id"]), label="fixed_asset_shift_days.asset")
     return {str(r["month_start"])[:7]: _days(r) for r in sorted(rows, key=lambda r: str(r["month_start"]))}
 
@@ -42,7 +45,7 @@ def of_asset(db, asset: dict) -> dict[str, ShiftDays]:
 def of_client(db, firm_id: str, client_id: str) -> dict[str, dict[str, ShiftDays]]:
     """Every month recorded for a client's assets, by asset."""
     out: dict[str, dict[str, ShiftDays]] = {}
-    for r in fetch_all(lambda: db.table("fixed_asset_shift_days").select("id, asset_id, month_start, double_days, triple_days")
+    for r in fetch_all(lambda: privileged_for(db).table("fixed_asset_shift_days").select("id, asset_id, month_start, double_days, triple_days")
                        .eq("firm_id", firm_id).eq("client_id", client_id), label="fixed_asset_shift_days.client"):
         out.setdefault(str(r["asset_id"]), {})[str(r["month_start"])[:7]] = _days(r)
     return out

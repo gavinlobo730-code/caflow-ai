@@ -78,7 +78,6 @@ firm_hsn_library	read
 firm_hsn_rate_history	read
 firm_profiles	read
 fixed_asset_movements	read
-fixed_asset_shift_days	read
 fixed_asset_verification_findings	read
 fixed_asset_verifications	read
 form_26as_records	write

@@ -5,7 +5,7 @@ WHAT IS PROVEN HERE
       what cannot be recorded, leaving nothing behind;
     * the asset's register version moves with every change of the days or of the class, so a posting that read the days before misses, and not
       with a change of a name;
-    * the signed-in role reads the days of the clients it may see and writes none of them, and cannot call the function;
+    * no signed-in session reads or writes the days or calls the function, and the policies behind that closed grant are all there;
     * the choice about the day of a sale is held only beside a sale;
     * the migration runs twice, its rollback takes everything away and leaves 635's version trigger as it was, and it then applies again.
 
@@ -94,15 +94,14 @@ def test_each_refusal_carries_the_code_the_api_answers_by(held):
     assert _state(held, f"'{CLIENT_A}'", f"'{ASSET_A}'", "'2025-06-01'", "40", "0") == "23514"
 
 
-def test_the_signed_in_role_reads_its_clients_days_writes_none_and_cannot_call_the_function(held):
+def test_no_signed_in_session_reads_or_writes_the_days_or_calls_the_function(held):
     _ok(held, f"UPDATE fixed_assets SET extra_shift_class = 'general' WHERE id IN ('{ASSET_INT}', '{ASSET_FOREIGN}');")
     for asset, client, firm, by, days in ((ASSET_A, CLIENT_A, FIRM, "partner", 1), (ASSET_B, CLIENT_B, FIRM, "partner", 2),
                                           (ASSET_INT, INTERNAL, FIRM, "partner", 3), (ASSET_FOREIGN, FOREIGN, OTHER_FIRM, "other_firm", 4)):
         r = _record(held, "2025-06-01", days, asset=asset, client=client, firm=firm, by=by)
         assert r.returncode == 0, r.stderr
-    for who, sees in (("partner", "1 2 3"), ("manager_a", "1"), ("manager_internal", ""), ("manager_none", ""), ("other_firm", "4"), ("stranger", "")):
-        got = _val(held, _as(who) + f"SELECT 'sees ' || coalesce(string_agg(double_days::text, ' ' ORDER BY double_days), '') FROM {T}").splitlines()[-1]
-        assert got.strip() == f"sees {sees}".strip(), who
+    for who in ("partner", "manager_a", "manager_internal", "manager_none", "other_firm", "stranger"):
+        assert _refused_as(held, who, f"SELECT double_days FROM {T};"), who
     for who in ("partner", "manager_a"):
         assert _refused_as(held, who, f"UPDATE {T} SET double_days = 9;") and _refused_as(held, who, f"DELETE FROM {T};")
         assert _refused_as(held, who, f"INSERT INTO {T} (firm_id, client_id, asset_id, month_start, double_days) "
@@ -152,4 +151,9 @@ def test_the_migration_runs_twice_and_its_rollback_leaves_the_trigger_635_made(h
 def test_the_table_and_the_function_are_the_only_two_doors(held):
     out = subprocess.run(["psql", held, "-X", "-tA", "-c", f"SELECT relrowsecurity FROM pg_class WHERE oid = '{T}'::regclass"], capture_output=True, text=True)
     assert out.stdout.strip() == "t"
-    assert _val(held, f"SELECT count(*) FROM pg_policy WHERE polrelid = '{T}'::regclass AND NOT polpermissive") == "2"
+    # The assignment scope, the practice's own records and the three of a read-only member (797): the second lock behind the closed grant.
+    assert _val(held, f"SELECT string_agg(polname, ' ' ORDER BY polname) FROM pg_policy WHERE polrelid = '{T}'::regclass AND NOT polpermissive") == (
+        "fixed_asset_shift_days_assignment_scope fixed_asset_shift_days_internal_partner_only fixed_asset_shift_days_ro_delete "
+        "fixed_asset_shift_days_ro_insert fixed_asset_shift_days_ro_update")
+    for right in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+        assert _val(held, f"SELECT has_table_privilege('authenticated', '{T}', '{right}')") == "f", right

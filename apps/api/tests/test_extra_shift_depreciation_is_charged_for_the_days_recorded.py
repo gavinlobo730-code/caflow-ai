@@ -212,6 +212,21 @@ def test_an_asset_of_a_client_the_caller_does_not_hold_is_not_found(db, monkeypa
         assert (refused.value.status_code, refused.value.detail) == (404, "Asset not found")
 
 
+def test_the_days_are_read_with_the_servers_own_client(db, monkeypatch):
+    """Migration 866 gives a signed-in session nothing on the table, so a read on the caller's own client would be refused in production."""
+    asset = _press(db)
+    db.seed("fixed_asset_shift_days", {
+        "firm_id": FIRM, "client_id": CLIENT, "asset_id": asset["id"], "month_start": "2025-05-01", "double_days": 3, "triple_days": 0})
+
+    class Caller:
+        def table(self, name):
+            raise AssertionError(f"{name} read as the caller")
+    monkeypatch.setattr(door.shift_days, "privileged_for", lambda d: db)
+    assert door.shift_days.of_month(Caller(), asset, "2025-05").double == 3
+    assert list(door.shift_days.of_asset(Caller(), asset)) == ["2025-05"]
+    assert list(door.shift_days.of_client(Caller(), FIRM, CLIENT)) == [asset["id"]]
+
+
 def test_recording_goes_through_the_one_function_and_leaves_an_audit_row(db, monkeypatch):
     asset, calls, logged = _press(db), [], []
 
@@ -221,7 +236,7 @@ def test_recording_goes_through_the_one_function_and_leaves_an_audit_row(db, mon
 
         def execute(self):
             return None
-    monkeypatch.setattr(door.shift_days, "privileged_for", lambda d: type("P", (), {"rpc": staticmethod(_Rpc)}))
+    monkeypatch.setattr(door.shift_days, "privileged_for", lambda d: type("P", (), {"rpc": staticmethod(_Rpc), "table": staticmethod(d.table)}))
     monkeypatch.setattr(door, "log_event", lambda *a, **k: logged.append((a, k)))
     door.record_shift_days(asset["id"], door.ShiftDaysIn(month="2025-05", double_days=4, triple_days=1), CALLER)
     assert calls == [("record_fixed_asset_shift_days", {
