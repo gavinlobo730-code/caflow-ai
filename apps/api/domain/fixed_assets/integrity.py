@@ -292,7 +292,8 @@ def disposed_without_disposal_journal(asset: dict, links: LedgerLinks) -> Option
         "what_it_means": (
             "The register says this asset was disposed of and the ledger holds no disposal entry for it, so its cost and its "
             "accumulated depreciation are still on the balance sheet and no gain or loss has reached the profit and loss "
-            "account. Post the disposal, or un-dispose the asset if it was not sold."),
+            "account. If the asset was not sold, take the sale back on the Disposal tab. If it was, take it back there and record "
+            "it again, which posts the entry."),
     }
 
 

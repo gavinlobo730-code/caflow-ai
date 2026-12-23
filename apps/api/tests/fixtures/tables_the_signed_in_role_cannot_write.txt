@@ -32,6 +32,7 @@
 # 823 closes clients, customers, chart_of_accounts, client_timeline_events, gstr1_returns and gstr3b_returns (POST-A-619): the screens write them through the API, and the API writes them with its privileged client, since the changes that shipped before it.
 # 866 creates fixed_asset_shift_days (POST-A-597) with no signed-in privilege at all: the API's privileged client is its one reader, and record_fixed_asset_shift_days, which only it may call, is its one writer.
 # 869 creates manufacturing_ledgers (POST-A-750) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+# 870 creates stock_transfer_supplies (POST-B-221) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -233,6 +234,7 @@ statutory_remittances
 stock_count_lines
 stock_count_sessions
 stock_effect_settlements
+stock_transfer_supplies
 task_dependencies
 task_escalations
 task_tags

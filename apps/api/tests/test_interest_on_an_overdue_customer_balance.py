@@ -874,9 +874,9 @@ def test_the_draft_goes_through_the_one_sales_engine():
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
                 and n.func.attr == "insert" and isinstance(n.func.value, ast.Call)
                 and n.func.value.args}
-    # The claim, and the one catalogue preset every line must name. NEVER an
-    # invoice or a line: those are the engine's to write.
-    assert inserted == {"'late_interest_charges'", "'service_catalogue'"}, inserted
+    # The claim. NEVER an invoice or a line: those are the engine's to write (the
+    # one catalogue preset every line must name is `unstocked_item`'s to add).
+    assert inserted == {"'late_interest_charges'"}, inserted
 
 
 def _paise_names_in(node: ast.AST) -> set[str]:

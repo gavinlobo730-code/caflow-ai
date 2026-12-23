@@ -25,6 +25,7 @@ import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRe
 import { AmortisationReclassification } from "@/components/fixed-assets/AmortisationReclassification";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
 import { DisposalFigures } from "@/components/fixed-assets/DisposalFigures";
+import { DisposalReviewNotice, RecordedDisposals } from "@/components/fixed-assets/RecordedDisposals";
 import { ExtraShiftDays } from "@/components/fixed-assets/ExtraShiftDays";
 import { EXTRA_SHIFT_CATEGORY } from "@/lib/fixedAssets/extraShift";
 import { days, whyNotYet, type DepreciationToTheSale, type DisposalPreview } from "@/lib/fixedAssets/disposal";
@@ -1808,6 +1809,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
   const mayWriteBooks = canDo("accounting", "write");
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [disposed, setDisposed] = useState<Asset[]>([]);
   // True when the LAST load failed rather than genuinely finding no disposable
   // assets — otherwise a failed load reads as "No active assets" (M17).
   const [loadFailed, setLoadFailed] = useState(false);
@@ -1848,14 +1850,14 @@ function DisposalTab({ clientId }: { clientId: string }) {
     if (!clientId || clientId === "_placeholder") { setLoading(false); return; }
     setLoading(true);
     try {
-      // include_disposed defaults to false server-side — already-disposed
-      // assets are excluded without needing a (nonexistent) status filter.
-      const j = await request<ApiEnvelope<Asset[]>>(`/api/fixed-assets?client_id=${clientId}`);
+      // The whole register, split here: what can be sold, and the sales on record that can be taken back.
+      const j = await request<ApiEnvelope<Asset[]>>(`/api/fixed-assets?client_id=${clientId}&include_disposed=true`);
       if (!j.success) throw new Error(j.error ?? "Failed to load");
-      setAssets(j.data ?? []);
+      setAssets((j.data ?? []).filter((a) => !a.is_disposed));
+      setDisposed((j.data ?? []).filter((a) => a.is_disposed));
       setLoadFailed(false);
     } catch {
-      setAssets([]); setLoadFailed(true);
+      setAssets([]); setDisposed([]); setLoadFailed(true);
     } finally {
       // In a finally rather than after the catch: a throw from inside the catch
       // (or a `return` added inside the try later) would skip a trailing call
@@ -1984,18 +1986,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
           Recording a disposal needs write access to the books, so the Dispose button is not shown to you. The assets below are listed to read.
         </p>
       )}
-      {mayWriteBooks && (
-      <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3 flex gap-2">
-        <AlertCircle size={14} className="text-state-problem shrink-0 mt-0.5" />
-        <div>
-          <p className="text-xs font-semibold text-state-problem">Asset Disposal — CA Review Required</p>
-          <p className="text-2xs text-state-problem mt-0.5">
-            Disposal creates a journal entry: Dr Accumulated Depreciation (or Accumulated Amortisation, for an intangible asset on its own ledger) + Dr/Cr Bank / Cr Fixed Asset ± Profit/Loss on Disposal.
-            This action cannot be undone. CA must review before confirming.
-          </p>
-        </div>
-      </div>
-      )}
+      {mayWriteBooks && <DisposalReviewNotice />}
 
       {loading ? (
         <TableSkeleton cols={5} rows={3} />
@@ -2155,6 +2146,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
           </div>
         </div>
       )}
+      {!selected && <RecordedDisposals rows={disposed} mayWrite={mayWriteBooks} onTakenBack={load} />}
     </div>
   );
 }

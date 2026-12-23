@@ -79,6 +79,7 @@ from core.ist_clock import ist_today
 from domain.money_sentence import rupee_text
 from domain.sales import late_interest as L
 from core.observability import capture_soft_failure
+from services import unstocked_item
 
 _logger = logging.getLogger("caflow.late_interest")
 
@@ -425,33 +426,12 @@ def preview(db, firm_id: str, client_id: str, as_of: Optional[date] = None,
 INTEREST_ITEM_NAME = "Interest on delayed payment"
 
 
-def _norm(name) -> str:
-    return " ".join(str(name or "").split()).lower()
-
-
 def _interest_item(db, firm_id: str, client_id: str) -> str:
-    rows = (db.table("service_catalogue").select("id, name, kind, is_active")
-            .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("is_active", True).execute().data) or []
-    for r in rows:
-        if _norm(r.get("name")) != _norm(INTEREST_ITEM_NAME):
-            continue
-        if (r.get("kind") or "service") != "service":
-            raise HTTPException(status_code=422, detail=(
-                f"This client already has a stocked product called '{INTEREST_ITEM_NAME}'. "
-                "Interest cannot be put on a stock item — rename that product, then "
-                "try again."))
-        return r["id"]
-    made = (db.table("service_catalogue").insert({
-        "firm_id": firm_id, "client_id": client_id, "name": INTEREST_ITEM_NAME,
-        "kind": "service", "default_rate_paise": 0, "is_active": True,
-        "notes": "Created for the overdue-interest drafts (accounting-22). Interest lines are "
-                 "priced on the draft itself; this item carries no rate.",
-    }).execute().data) or []
-    if not made:
-        raise HTTPException(status_code=500,
-                            detail="The 'Interest on delayed payment' item could not be created.")
-    return made[0]["id"]
+    return unstocked_item.find_or_add(
+        db, firm_id=firm_id, client_id=client_id, name=INTEREST_ITEM_NAME, subject="Interest",
+        notes="Created for the overdue-interest drafts (accounting-22). Interest lines are "
+              "priced on the draft itself; this item carries no rate.")
+
 
 def _invoice_facts(db, firm_id: str, client_id: str, invoice_ids: list[str]) -> dict[str, dict]:
     """What each invoice's own header and lines say about the tax its interest

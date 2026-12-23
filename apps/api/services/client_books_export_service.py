@@ -6,7 +6,7 @@ WHAT IT IS, AND WHAT IT IS NOT
     documents with their lines, the receipts and vendor payments with their allocations and the TDS register, as plain CSV, with a manifest that names every
     file, its row count and its SHA-256, and a trial balance computed FROM THE FILES so the person who receives them can check the books add up without us.
     Slice 2 (17-11-2026) added the registers beside the ledger: fixed assets with their movements, physical verifications and capital work in progress; the
-    item master (the service catalogue), godowns, batches, the stock ledger, stock counts, landed costs and hand settlements, with a stock position computed from
+    item master (the service catalogue), godowns, batches, the stock ledger, transfers between registrations that owe a tax invoice, stock counts, landed costs and hand settlements, with a stock position computed from
     the stock ledger file; and the bank's accounts, imported statements and lines, splits, matches, reconciliations and matching rules.
     Slice 3 (18-11-2026) added the records beside the books (cost centres, advances and credits, loans, deposits and related-party loans, FX revaluations, price
     lists, recurring templates, quotations and orders with their lines, delivery and job-work challans with the lots returned, goods receipts, bills of entry and
@@ -163,6 +163,8 @@ _SECTIONS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("inventory_batches").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("inventory_stock_ledger.csv", (
         lambda db, f, c, **kw: db.table("inventory_stock_ledger").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("stock_transfer_supplies.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("stock_transfer_supplies").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("stock_count_sessions.csv", (
         lambda db, f, c, **kw: db.table("stock_count_sessions").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("stock_count_lines.csv", (

@@ -986,11 +986,11 @@ def put_costing_policy(
 
 from datetime import date as _date  # noqa: E402 — module already imported above
 
-from pydantic import BaseModel as _BaseModel, field_validator, model_validator  # noqa: E402
+from pydantic import BaseModel as _BaseModel, Field, field_validator, model_validator  # noqa: E402
 from core.ist_clock import ist_today  # noqa: E402
 from core import db_provider
 from core.query_day import query_day
-from models.iso_date import a_real_date  # noqa: E402
+from models.iso_date import OptionalIsoDate, a_real_date  # noqa: E402
 
 
 class GodownIn(_BaseModel):
@@ -1116,6 +1116,19 @@ class TransferIn(_BaseModel):
         if problem:
             raise ValueError(problem)
         return v
+
+
+class TransferInvoiceIn(_BaseModel):
+    """The draft tax invoice for stock moved between two registrations. Rule 28's way of reaching the value is stated, never defaulted."""
+    client_id: str
+    basis: str
+    #: What the way chosen asks for, a unit, in paise. Rule 28's 110% of cost asks for nothing: the cost is the transfer's own.
+    stated_paise: Optional[int] = Field(default=None, gt=0)
+    #: That the condition the way depends on is met, ticked by the CA.
+    confirmed: bool = False
+    gst_rate_bps: Optional[int] = Field(default=None, ge=0, le=10_000)
+    income_account_id: Optional[str] = None
+    invoice_date: OptionalIsoDate = None
 
 
 def _loc():
@@ -1343,3 +1356,29 @@ def transfer_stock(
               actor_id=current_user.get("auth_user_id"),
               actor_email=current_user.get("email"), new_data=result)
     return api_response(True, result)
+
+
+@router.get("/transfer-supplies")
+def transfer_supplies(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """Stock moved between two registrations of this client, the transfers still owing a tax invoice first."""
+    assert_client_access(current_user, client_id)
+    from services import stock_transfer_supply_service as supplies
+    if _USE_MOCK:
+        return api_response(True, supplies.nothing_listed())
+    return api_response(True, supplies.listing(_loc_db(), current_user.get("firm_id") or "", client_id))
+
+
+@router.post("/transfer-supplies/{supply_id}/invoice")
+def prepare_transfer_invoice(supply_id: str, data: TransferInvoiceIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Prepare the DRAFT tax invoice for one transfer. Nothing is posted or issued: the CA numbers it and issues it."""
+    assert_client_access(current_user, data.client_id)
+    if _USE_MOCK:
+        raise HTTPException(status_code=404, detail="That transfer was not found for this client.")
+    from services import stock_transfer_supply_service as supplies
+    made = supplies.prepare_invoice(
+        _loc_db(), actor=current_user, client_id=data.client_id, supply_id=supply_id, basis=data.basis, stated_paise=data.stated_paise,
+        confirmed=data.confirmed, gst_rate_bps=data.gst_rate_bps, income_account_id=data.income_account_id, invoice_date=data.invoice_date)
+    log_event(current_user.get("firm_id") or "", "stock_transfer_supply", supply_id, "prepare_invoice",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              new_data={"basis": data.basis, "stated_paise": data.stated_paise, "confirmed": data.confirmed, **made})
+    return api_response(True, made)

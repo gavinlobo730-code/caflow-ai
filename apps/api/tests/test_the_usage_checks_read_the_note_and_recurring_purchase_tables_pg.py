@@ -65,6 +65,8 @@ NEIGHBOUR_SERVICE = "31200000-0000-0000-0000-0000000000a2"
 SERVICE_LINK_NOT_READ = {
     "price_list_items": "CASCADE; a price entry is a pre-fill for an invoice line's rate and nothing else (the price-list "
                         "design record), so it goes with the item it prices (POST-A-324)",
+    "stock_transfer_supplies": "every row names a stock movement of the same item (movement_id is NOT NULL and a trigger holds that the "
+                               "movement is the item's, migration 870), and the stock ledger it names is read (POST-B-221)",
 }
 
 # Tables that carry `hsn_sac` and that `_find_hsn_usage` does not read.

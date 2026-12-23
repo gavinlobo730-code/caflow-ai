@@ -211,6 +211,7 @@ statutory_remittances
 stock_count_lines
 stock_count_sessions
 stock_effect_settlements
+stock_transfer_supplies
 tally_migration_items
 tally_migration_jobs
 task_dependencies
