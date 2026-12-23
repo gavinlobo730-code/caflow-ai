@@ -171,6 +171,10 @@ export interface InvoiceLine {
   /** The sales ledger this line posts to (POST-B-177). Empty is its item's own ledger, else Sales: the server settles it at save. Set by the
    *  sales invoice editor alone; a note's line follows the invoice it corrects. */
   incomeAccountId?: string | null;
+  /** Freight, packing, insurance or another charge (POST-B-199): an amount and no product. `goesWith` is the row it is taxed as, on the invoice
+   *  editor alone, and is never sent. */
+  chargeKind?: ChargeKind | null;
+  goesWith?: number | null;
   /**
    * A discount recorded in the invoice — CGST §15(3)(a) — as a PERCENTAGE, as
    * typed. Excluded from the value of supply, so the GST is charged on the net.
@@ -260,6 +264,8 @@ export interface ServerInvoiceLine {
   sales_order_line_id?: string | null;
   /** The sales ledger this line posts to, or null for the client's Sales ledger (POST-B-177, migration 864). */
   income_account_id?: string | null;
+  /** What this line charges with the supply (POST-B-199, migration 876), or null on an ordinary line. */
+  charge_kind?: ChargeKind | null;
 }
 
 /** Full invoice detail (header + lines + accounting + customer embed). */
@@ -291,6 +297,8 @@ export interface InvoiceDetail {
   /** The client's GST registration it is issued under (POST-B-091); null is the main registration. */
   registration_gstin?: string | null;
   notes: string | null;
+  /** The documents kept with the invoice (POST-B-202, migration 876). */
+  attachments?: KeptDocument[] | null;
   // Invoice-level round-off to the nearest ₹1 is opt-in (migration 247);
   // absent/false means the invoice carries its exact calculated amount.
   round_off_enabled?: boolean | null;
@@ -581,6 +589,8 @@ export function previewTotals(
 // The place-of-supply code set, from the module that already owns it. See the
 // note on isValidStateCode for why this is NOT lib/gst/gstin.ts's list.
 import { isValidStateCode } from "./compliance.ts";
+import { chargesProblem, type ChargeKind } from "./charges.ts";
+import type { KeptDocument } from "../documents/keptDocuments.ts";
 
 export interface EditorValidationInput {
   customerId: string;
@@ -654,7 +664,8 @@ export function isValidLine(l: InvoiceLine): boolean {
   return (
     (typedNumber(l.qty) || 0) > 0 &&
     (typedNumber(l.rate) || 0) > 0 &&
-    !!l.serviceCatalogueId
+    // A charge for freight, packing or insurance is an amount and names no product (POST-B-199).
+    (!!l.serviceCatalogueId || !!l.chargeKind)
   );
 }
 
@@ -685,6 +696,8 @@ export function validateInvoiceEditor(input: EditorValidationInput): EditorValid
   if (validLineCount === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  const charges = chargesProblem(input.lines.map((l, i) => ({ _k: i, ...l })));
+  if (charges) errors.lines = charges;
 
   if (input.isForeign && (!input.exchangeRate.trim() || !(parseFloat(input.exchangeRate) > 0))) {
     errors.exchangeRate = "Enter a valid exchange rate.";

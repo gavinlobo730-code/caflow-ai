@@ -101,6 +101,12 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("receipts", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
     ("purchase_payments", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
     ("purchase_payments", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("client_sales_invoice_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("credit_note_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("sales_debit_note_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("client_sales_invoices", "attachments"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("customers", "customer_group_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("late_interest_charges", "interest_debit_note_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
 }
 
 

@@ -7,10 +7,9 @@ determination engine:
 
   - Every row is CA-entered. Caflow ships no seed data here and asserts no
     Caflow-authoritative rate for any code.
-  - `GET /resolve` is a PRE-FILL HINT for a form only — the caller (product
-    form, invoice line) still requires explicit CA confirmation before the
-    value is used anywhere, and the invoice line snapshots its own
-    gst_rate_bps exactly as it does today, unaffected by this table.
+  - `GET /resolve` is a HINT shown on the invoice line (POST-B-200): the
+    CA clicks to use it, and the line keeps its own gst_rate_bps exactly as
+    before, unaffected by this table.
   - No slab/cess/RCM branching logic. Overlapping or ambiguous ranges are
     the CA's judgement call (recorded via `notes`); this router does not
     try to compute which one applies to a given transaction.
@@ -19,7 +18,6 @@ import os
 import uuid
 import logging
 from datetime import date, datetime, timezone
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
@@ -37,18 +35,19 @@ router = APIRouter(prefix="/api/firm-hsn-rate-history", tags=["firm_hsn_rate_his
 MOCK_RATE_HISTORY: list[dict] = []
 
 
-def resolve_rate(rows: list[dict], as_of: date) -> Optional[dict]:
-    """Pure resolution: the row covering `as_of`, preferring the most
-    recently effective one if ranges somehow overlap. Unit-testable without
-    a database. Never called automatically outside an explicit hint request."""
-    candidates = [
-        r for r in rows
-        if str(r.get("effective_from", "")) <= as_of.isoformat()
-        and (r.get("effective_to") is None or as_of.isoformat() <= str(r.get("effective_to")))
-    ]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda r: r.get("effective_from", ""))
+def rates_on(rows: list[dict], as_of: date) -> list[dict]:
+    """The versions in force on `as_of`: those that cover the day, and of them the ones that began most recently. Usually one. Two recorded from the
+    same day (a code taxed by its sale price) are both the answer, because which of them a supply takes is the CA's to say."""
+    day = as_of.isoformat()
+    covering = [r for r in rows if str(r.get("effective_from", "")) <= day and (r.get("effective_to") is None or day <= str(r["effective_to"]))]
+    latest = max((str(r["effective_from"]) for r in covering), default=None)
+    return sorted((r for r in covering if str(r["effective_from"]) == latest), key=lambda r: float(r.get("gst_rate_pct") or 0))
+
+
+def _mock_library(firm_id: str) -> list[dict]:
+    """The firm's codes in mock mode, which the library's own router holds."""
+    from routers.firm_hsn_library import MOCK_LIBRARY
+    return [r for r in MOCK_LIBRARY if r.get("firm_id") == firm_id]
 
 
 @router.get("/")
@@ -79,34 +78,37 @@ def list_history(
         return api_response(False, None, "Unable to load rate history. Please try again.")
 
 
+#: More codes than one invoice carries.
+MAX_CODES = 100
+
+
 @router.get("/resolve")
 def resolve(
-    firm_hsn_library_id: str = Query(...),
-    as_of: date = Query(..., description="Resolve the rate in effect on this date"),
+    codes: str = Query(..., description="HSN or SAC codes, separated by commas"),
+    as_of: date = Query(..., description="The date of the supply"),
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
-    """Pre-fill hint only: the rate version covering `as_of`, or null if
-    none was recorded. The caller must still let the CA confirm/override —
-    this endpoint never writes anywhere and nothing downstream reads it
-    without that confirmation step."""
+    """What the firm has recorded for each of these codes on a date (POST-B-200). A HINT: the invoice line shows it beside the rate typed and the CA
+    chooses; it never writes and no calculation reads it. A code with nothing recorded for the day is left out, never answered with a rate."""
+    firm_id = current_user.get("firm_id")
+    wanted = sorted({c.strip() for c in codes.split(",") if c.strip()})[:MAX_CODES]
+    if not wanted:
+        return api_response(True, {"codes": []})
     try:
-        firm_id = current_user.get("firm_id")
         if _USE_MOCK:
-            rows = [r for r in MOCK_RATE_HISTORY
-                    if r.get("firm_id") == firm_id and r.get("firm_hsn_library_id") == firm_hsn_library_id]
-            return api_response(True, resolve_rate(rows, as_of))
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        rows = (
-            db.table("firm_hsn_rate_history").select("*")
-            .eq("firm_id", firm_id).eq("firm_hsn_library_id", firm_hsn_library_id)
-            .execute().data or []
-        )
-        return api_response(True, resolve_rate(rows, as_of))
+            library = [r for r in _mock_library(firm_id) if r.get("hsn_code") in wanted]
+            rows = [r for r in MOCK_RATE_HISTORY if r.get("firm_id") == firm_id]
+        else:
+            from core.supabase_client import get_supabase
+            db = get_supabase()
+            library = (db.table("firm_hsn_library").select("id, hsn_code").eq("firm_id", firm_id).in_("hsn_code", wanted).execute().data or [])
+            rows = (db.table("firm_hsn_rate_history").select("*").eq("firm_id", firm_id)
+                    .in_("firm_hsn_library_id", [r["id"] for r in library]).execute().data or []) if library else []
     except Exception as e:
         _logger.error("resolve: %s", e)
-        return api_response(False, None, "Unable to resolve a rate. Please try again.")
+        return api_response(False, None, "The recorded rates could not be read. Please try again.")
+    by_code = [(r["hsn_code"], rates_on([h for h in rows if h.get("firm_hsn_library_id") == r["id"]], as_of)) for r in library]
+    return api_response(True, {"codes": [{"hsn_code": code, "rates": rates} for code, rates in sorted(by_code) if rates]})
 
 
 @router.post("/")
@@ -123,11 +125,7 @@ def add_rate_version(
         now = datetime.now(timezone.utc).isoformat()
 
         if _USE_MOCK:
-            from routers.firm_hsn_library import MOCK_LIBRARY
-            owned_code = any(
-                r for r in MOCK_LIBRARY
-                if r.get("id") == payload["firm_hsn_library_id"] and r.get("firm_id") == firm_id
-            )
+            owned_code = any(r for r in _mock_library(firm_id) if r.get("id") == payload["firm_hsn_library_id"])
             if not owned_code:
                 raise HTTPException(status_code=404, detail="That code is not in your library.")
             payload["id"] = str(uuid.uuid4())

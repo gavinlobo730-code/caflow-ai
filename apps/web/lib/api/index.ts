@@ -4968,10 +4968,13 @@ export interface LateInterestPreview extends LateInterestStatement {
   gaps: string[];
 }
 
+/** What the interest is prepared on: one sales invoice, or a debit note against each late invoice (POST-B-209). */
+export type LateInterestDocumentKind = "invoice" | "debit_note";
+
 export interface LateInterestDrafts extends LateInterestStatement {
   as_of: string;
   drafts: {
-    invoice_id: string; invoice_no: string | null; status: string;
+    document: LateInterestDocumentKind; id: string; number: string | null; status: string;
     total_paise: number | null; interest_paise: number; gst_rate_bps: number;
     is_interstate: boolean; invoice_nos: string[];
   }[];
@@ -5088,7 +5091,17 @@ export interface PriceListCustomerRow {
   price_list_id: string | null;
   price_list_name: string | null;
   price_list_archived: boolean;
+  customer_group_id: string | null;
+  customer_group_name: string | null;
 }
+
+/** A GST rate the firm recorded for one of its HSN or SAC codes, from a day and, where it ended, to a day (POST-B-200). */
+export interface RecordedHsnRate {
+  id: string; gst_rate_pct: number | string; effective_from: string; effective_to: string | null; notes: string | null;
+}
+
+/** Customers that share a price list (POST-B-205). */
+export interface CustomerGroup { id: string; name: string; price_list_id: string | null }
 
 /** Where a pre-filled rate came from. `none` carries a null rate, never 0. */
 export interface ResolvedRate {
@@ -8977,15 +8990,16 @@ export const api = {
     // (Decision D: mechanism only, never a Caflow-authoritative rate).
     // See routers/firm_hsn_rate_history.py.
     list: (firmHsnLibraryId: string) =>
-      request(`/api/firm-hsn-rate-history/?firm_hsn_library_id=${encodeURIComponent(firmHsnLibraryId)}`),
-    resolve: (firmHsnLibraryId: string, asOf: string) =>
-      request(
-        `/api/firm-hsn-rate-history/resolve?firm_hsn_library_id=${encodeURIComponent(firmHsnLibraryId)}&as_of=${encodeURIComponent(asOf)}`,
+      request<ApiResp<RecordedHsnRate[]>>(`/api/firm-hsn-rate-history/?firm_hsn_library_id=${encodeURIComponent(firmHsnLibraryId)}`),
+    /** What the firm recorded for these codes on a date: a hint, and only for the codes with something recorded. */
+    resolve: (codes: string[], asOf: string) =>
+      request<ApiResp<{ codes: { hsn_code: string; rates: RecordedHsnRate[] }[] }>>(
+        `/api/firm-hsn-rate-history/resolve?codes=${encodeURIComponent(codes.join(","))}&as_of=${encodeURIComponent(asOf)}`,
       ),
-    add: (body: unknown) =>
-      request("/api/firm-hsn-rate-history/", { method: "POST", body: JSON.stringify(body) }),
+    add: (body: { firm_hsn_library_id: string; gst_rate_pct: number; effective_from: string; effective_to: string | null; notes: string | null }) =>
+      request<ApiResp<RecordedHsnRate>>("/api/firm-hsn-rate-history/", { method: "POST", body: JSON.stringify(body) }),
     remove: (id: string) =>
-      request(`/api/firm-hsn-rate-history/${id}`, { method: "DELETE" }),
+      request<ApiResp<unknown>>(`/api/firm-hsn-rate-history/${encodeURIComponent(id)}`, { method: "DELETE" }),
   },
   receipts: {
     // `create` is gone (POST-A-620): nothing called it, and a receipt create without a save key is the second-press hole every
@@ -9338,7 +9352,7 @@ export const api = {
       request<ApiResp<LateInterestTerms>>("/api/late-interest/terms",
         { method: "PUT", body: JSON.stringify(body) }),
     prepareDrafts: (body: {
-      client_id: string; customer_id: string; as_of_date?: string; invoice_ids?: string[];
+      client_id: string; customer_id: string; as_of_date?: string; invoice_ids?: string[]; document?: LateInterestDocumentKind;
     }) =>
       request<ApiResp<LateInterestDrafts>>("/api/late-interest/drafts",
         { method: "POST", body: JSON.stringify(body) }),
@@ -9394,6 +9408,20 @@ export const api = {
     assign: (clientId: string, customerId: string, priceListId: string | null) =>
       request<ApiResp<unknown>>("/api/price-lists/assign", { method: "PUT",
         body: JSON.stringify({ client_id: clientId, customer_id: customerId, price_list_id: priceListId }) }),
+    groups: (clientId: string) =>
+      request<ApiResp<{ groups: CustomerGroup[] }>>(`/api/price-lists/groups?client_id=${encodeURIComponent(clientId)}`),
+    createGroup: (clientId: string, name: string) =>
+      request<ApiResp<CustomerGroup>>("/api/price-lists/groups", { method: "POST", body: JSON.stringify({ client_id: clientId, name }) }),
+    /** Only what is sent changes; a price list sent as null is taken away. */
+    updateGroup: (groupId: string, clientId: string, body: { name?: string; price_list_id?: string | null }) =>
+      request<ApiResp<CustomerGroup>>(`/api/price-lists/groups/${encodeURIComponent(groupId)}`, {
+        method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId }) }),
+    deleteGroup: (groupId: string, clientId: string) =>
+      request<ApiResp<unknown>>(
+        `/api/price-lists/groups/${encodeURIComponent(groupId)}?client_id=${encodeURIComponent(clientId)}`, { method: "DELETE" }),
+    putInGroup: (clientId: string, customerId: string, groupId: string | null) =>
+      request<ApiResp<unknown>>("/api/price-lists/group-member", { method: "PUT",
+        body: JSON.stringify({ client_id: clientId, customer_id: customerId, customer_group_id: groupId }) }),
   },
 
   /** accounting-21 — the post-dated cheque register. `create`, `update` and `cancel`

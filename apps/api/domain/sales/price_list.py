@@ -74,8 +74,20 @@ def _positive(value) -> Optional[int]:
     return int(value) if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
+def list_that_applies(own_list_id: Optional[str], group: Optional[dict]) -> tuple[Optional[str], Optional[str]]:
+    """(the list to read, the name of the group it came through or None) for a customer (POST-B-205).
+
+    A customer's OWN list decides wherever it has one, whatever that list holds: somebody chose it for that customer. The group's list answers
+    only for a customer with none, so putting a customer in a group never overrides a choice already made."""
+    if own_list_id:
+        return own_list_id, None
+    if group and group.get("price_list_id"):
+        return group["price_list_id"], group.get("name")
+    return None, None
+
+
 def resolve(*, list_id: Optional[str], list_name: Optional[str], list_active: bool,
-            list_rate_paise, catalogue_rate_paise) -> dict:
+            list_rate_paise, catalogue_rate_paise, group_name: Optional[str] = None) -> dict:
     """The pre-fill for one (customer, item): a rate or None, where it came from,
     and — when the catalogue rate stands in for a list the CA might expect — why.
 
@@ -93,7 +105,7 @@ def resolve(*, list_id: Optional[str], list_name: Optional[str], list_active: bo
 
     if not list_id:
         return fall_back(None)
-    label = list_name or "the customer's price list"
+    label = (list_name or "the customer's price list") + (f" (the group {group_name})" if group_name else "")
     if not list_active:
         return {**fall_back(f"The price list {label} is archived, so the catalogue rate is used."),
                 "price_list_id": list_id, "price_list_name": list_name}

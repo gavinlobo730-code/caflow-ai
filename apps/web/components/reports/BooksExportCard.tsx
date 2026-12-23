@@ -71,7 +71,7 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
           <span className="font-medium">In it:</span> the chart of accounts, customers and vendors, every journal entry and line, sales invoices, purchase bills, credit and debit
           notes, receipts and vendor payments with their lines and allocations, the TDS register, challans and statements, what suppliers were credited before the books came here, the fixed assets with their movements, extra shift days, verifications and capital work in
           progress, the item master, godowns, batches, stock ledger, transfers between registrations, stock counts and landed costs, and the bank accounts, imported statement lines, splits, matches,
-          reconciliations and matching rules, the records beside the books (cost centres, advances and credits, loans and deposits, foreign-currency revaluations, price lists,
+          reconciliations and matching rules, the records beside the books (cost centres, advances and credits, loans and deposits, foreign-currency revaluations, price lists and customer groups,
           recurring templates, quotations, orders, delivery and job-work challans, goods receipts, bills of entry and post-dated cheques), and GST (registrations, the returns
           as built here with their JSON, GST challans, GSTR-2B lines and reconciliations, the ITC reversal register, reverse-charge documents, vouchers for advances and the e-invoice and e-way bill
           records), and income tax (the returns of income with their saved versions, computations, advance-tax and self-assessment challans, capital gains,

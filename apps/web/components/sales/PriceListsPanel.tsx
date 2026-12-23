@@ -25,6 +25,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import {
   api,
+  type CustomerGroup,
   type PriceList,
   type PriceListCustomerRow,
   type PriceListItemRow,
@@ -35,6 +36,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { Callout } from "@/components/ui/callout";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { EmptyState } from "@/components/ui/states";
+import { CustomerGroups } from "@/components/sales/CustomerGroups";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -58,6 +60,7 @@ export default function PriceListsPanel({
   const [open, setOpen] = useState(false);
   const [lists, setLists] = useState<PriceList[]>([]);
   const [customers, setCustomers] = useState<PriceListCustomerRow[]>([]);
+  const [groups, setGroups] = useState<CustomerGroup[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
@@ -75,10 +78,12 @@ export default function PriceListsPanel({
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [l, c] = await Promise.all([
+      const [l, c, g] = await Promise.all([
         api.priceLists.list(clientId, true),
         api.priceLists.customers(clientId),
+        api.priceLists.groups(clientId),
       ]);
+      if (g.success) setGroups(objectWithLists<{ groups: CustomerGroup[] }>(g.data, "groups")?.groups ?? []);
       if (l.success && l.data) {
         const loadedLists = objectWithLists<{ price_lists: PriceList[] }>(l.data, "price_lists");
         setLists(loadedLists ? loadedLists.price_lists : []);
@@ -197,6 +202,18 @@ export default function PriceListsPanel({
     if (!r.success) throw new Error(r.error || "The customer's list was not changed.");
     await loadAll();
   });
+
+  const putInGroup = (customerId: string, groupId: string) => run(`group-of:${customerId}`, async () => {
+    const r = await api.priceLists.putInGroup(clientId, customerId, groupId || null);
+    if (!r.success) throw new Error(r.error || "The customer's group was not changed.");
+    await loadAll();
+  });
+  const members = new Map(groups.map((g) => [g.id, customers.filter((c) => c.customer_group_id === g.id).length]));
+  /** The list a customer with none of its own is on through its group, or null. */
+  const throughGroup = (c: PriceListCustomerRow) => {
+    const listId = c.price_list_id ? null : groups.find((g) => g.id === c.customer_group_id)?.price_list_id;
+    return listId ? lists.find((l) => l.id === listId)?.name ?? null : null;
+  };
 
   const onArchivedList = customers.filter((c) => c.price_list_archived);
 
@@ -373,6 +390,8 @@ export default function PriceListsPanel({
             </div>
           )}
 
+          {loaded && <CustomerGroups clientId={clientId} groups={groups} lists={lists} members={members} busy={busy !== null} reload={loadAll} />}
+
           <div>
             <h3 className="text-xs font-semibold text-ps-ink">Each customer&apos;s default list</h3>
             {onArchivedList.length > 0 && (
@@ -401,6 +420,7 @@ export default function PriceListsPanel({
                   <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
                     <tr>
                       <th className="px-3 py-2">Customer</th>
+                      {groups.length > 0 && <th className="px-3 py-2">Group</th>}
                       <th className="px-3 py-2">Default price list</th>
                     </tr>
                   </thead>
@@ -410,6 +430,15 @@ export default function PriceListsPanel({
                         <td className="px-3 py-2">
                           {c.customer_name ?? "—"}{c.is_active ? "" : " (inactive)"}
                         </td>
+                        {groups.length > 0 && (
+                          <td className="px-3 py-2">
+                            <select value={c.customer_group_id ?? ""} onChange={(e) => void putInGroup(c.customer_id, e.target.value)} disabled={busy !== null}
+                              aria-label={`Group of ${c.customer_name ?? "customer"}`} className="rounded-lg border border-ps-border px-2 py-1 text-xs">
+                              <option value="">No group</option>
+                              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                            </select>
+                          </td>
+                        )}
                         <td className="px-3 py-2">
                           <select
                             value={c.price_list_id ?? ""}
@@ -418,7 +447,7 @@ export default function PriceListsPanel({
                             aria-label={`Default price list for ${c.customer_name ?? "customer"}`}
                             className="rounded-lg border border-ps-border px-2 py-1 text-xs"
                           >
-                            <option value="">None — catalogue rate</option>
+                            <option value="">{throughGroup(c) ? `From the group: ${throughGroup(c)}` : "None — catalogue rate"}</option>
                             {c.price_list_archived && c.price_list_id && (
                               <option value={c.price_list_id} disabled>
                                 {c.price_list_name ?? "Archived list"} (archived)

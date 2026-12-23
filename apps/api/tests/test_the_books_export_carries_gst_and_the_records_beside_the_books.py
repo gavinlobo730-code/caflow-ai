@@ -29,7 +29,7 @@ FIRM, OTHER_FIRM = "firm-1", "firm-2"
 CLIENT, OTHER_CLIENT = "client-a", "client-b"
 
 _BESIDE = ("cost_centres", "party_credit_balances", "party_credit_ledger", "loans", "fixed_deposits", "related_party_loans", "fx_revaluations",
-           "fx_adjustments", "price_lists", "price_list_items", "recurring_journal_templates", "recurring_invoice_templates",
+           "fx_adjustments", "price_lists", "price_list_items", "customer_groups", "recurring_journal_templates", "recurring_invoice_templates",
            "recurring_purchase_bill_templates", "sales_quotations", "sales_quotation_lines", "sales_orders", "sales_order_lines", "purchase_orders",
            "purchase_order_lines", "delivery_challans", "delivery_challan_lines", "delivery_challan_returns", "goods_receipt_notes", "goods_receipt_lines",
            "bills_of_entry", "post_dated_cheques")

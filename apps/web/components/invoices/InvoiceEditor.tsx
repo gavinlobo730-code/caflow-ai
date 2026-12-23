@@ -32,7 +32,15 @@ import { joinSentences, stockEffectProblem } from "@/lib/documents/stockEffect";
 import { computeLineGst, discountPaise, gstRateBpsFromPercent,
          quantityFromInput, splitLineGst } from "@/lib/money/gstLine";
 import { lineCess } from "@/lib/money/cessLine";
-import { bpsFromPercentInput, paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { minorFromCurrencyInput } from "@/lib/money/currencyAmount";
+import { amountAsTyped, linesAsHundredths, linesAsTyped, withoutAmounts } from "@/lib/invoices/linesInCurrency";
+import { chargeLabel, followTheirLines, withTheLineEachGoesWith } from "@/lib/invoices/charges";
+import { ChargeGoesWith, ChargeKindSelect, ChargesNote } from "@/components/invoices/ChargeCells";
+import { KeptDocuments } from "@/components/documents/KeptDocuments";
+import { RecordedRateHint } from "@/components/invoices/RecordedRateHint";
+import { documentsToSend, type KeptDocument } from "@/lib/documents/keptDocuments";
+import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 import { api } from "@/lib/api";
 import {
   PAYMENT_TERM_PRESETS, CUSTOM_TERM, termLabelForDays, daysForTermLabel,
@@ -50,7 +58,7 @@ import {
   apiCall, apiGet, getAuthToken, fmt,
   gstRateOptions, gstRateToPercent, gstRatePercentFromSelect, INDIAN_STATES, STATUS_BADGE,
   percentBpsOf, previewTotals, validateInvoiceEditor, isValidLine,
-  type Customer, type InvoiceDetail, type InvoiceLine, type CurrencyOption,
+  type Customer, type InvoiceDetail, type InvoiceLine,
 } from "@/lib/invoices/shared";
 import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
@@ -58,7 +66,11 @@ import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
 import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
 import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
-import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
+import { documentOptions, registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
+import { applyInvoiceDraft, draftLinesOf, editorLinesOf, invoiceRestoreNote, linkInvoiceCatalogue, validateInvoiceDraft, type InvoiceDraftFields } from "@/lib/invoices/invoiceDraft";
+import { priceListRate } from "@/lib/sales/priceListRate";
+import { useUnsentDraft } from "@/lib/drafts/useUnsentDraft";
+import { DraftOffer } from "@/components/ui/draft-offer";
 import { HELD_SENTENCE, holdsTheIssue, type ReadinessState } from "@/lib/invoices/issueReadiness";
 import { editorMode } from "@/lib/invoices/editorMode";
 import { formatPaise } from "@/lib/money/format";
@@ -104,7 +116,7 @@ type EditorLine = InvoiceLine & { _k: number; id?: string; product?: ServiceCata
 /** existing.lines / duplicateSeed.lines are the same InvoiceDetail shape —
  * shared so the two seeding paths below can't drift apart. */
 function detailLinesToEditorLines(lines: InvoiceDetail["lines"]): EditorLine[] {
-  return lines.map((l, i) => ({
+  return withTheLineEachGoesWith(lines.map((l, i) => ({
     description: l.description ?? "",
     hsn_sac: l.hsn_sac ?? "",
     qty: String(l.quantity ?? 1),
@@ -121,6 +133,7 @@ function detailLinesToEditorLines(lines: InvoiceDetail["lines"]): EditorLine[] {
     salesOrderLineId: l.sales_order_line_id ?? null,
     // The sales ledger it posts to (POST-B-177), rehydrated for the same reason: dropped, the next save would put the line back on its item's.
     incomeAccountId: l.income_account_id ?? null,
+    chargeKind: l.charge_kind ?? null,
     // §15(3)(a) — rehydrated for the same reason serviceCatalogueId is:
     // update_invoice deletes and reinserts every line from whatever is sent
     // back, so a discount the editor did not carry would be silently dropped
@@ -138,7 +151,7 @@ function detailLinesToEditorLines(lines: InvoiceDetail["lines"]): EditorLine[] {
       ? undefined : String(l.cess_specific_paise_per_unit / 100),
     id: l.id,
     _k: i,
-  }));
+  })));
 }
 
 export function InvoiceEditor({
@@ -320,6 +333,9 @@ export function InvoiceEditor({
   });
   const [notes, setNotes] = useState(existing?.notes ?? duplicateSeed?.notes ?? "");
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
+  // The purchase order or work order behind the invoice (POST-B-202). A copy of an invoice starts with none: they are that invoice's papers.
+  const [kept, setKept] = useState<KeptDocument[]>(existing?.attachments ?? []);
+  const [linkNotAdded, setLinkNotAdded] = useState(false);
   // The line (by its key) whose "price including GST" box is open, or null. The key and not the position, so a line added
   // or removed while the box is open cannot make the answer land on a different line.
   const [inclusiveFor, setInclusiveFor] = useState<number | null>(null);
@@ -361,35 +377,34 @@ export function InvoiceEditor({
   // save has to know which it was (frontend_ux-19).
   const dates = useDateProblems();
 
-  // Multi-Currency (create-only) — mirrors the legacy form.
+  // Multi-Currency (create-only) — mirrors the legacy form. A copy of a foreign invoice is in that currency; its rate of exchange is not copied.
+  const foreign = (inv?: InvoiceDetail | null) => (inv?.txn_currency && inv.txn_currency !== "INR" ? inv.txn_currency : null);
+  const storedCurrency = isEdit ? foreign(existing) : null;
+  const copiedCurrency = isEdit ? null : foreign(duplicateSeed);
   const [currency, setCurrency] = useState(
-    isEdit && existing?.txn_currency && existing.txn_currency !== "INR" ? existing.txn_currency : "",
+    () => storedCurrency ?? copiedCurrency ?? "",
   );
   const [exchangeRate, setExchangeRate] = useState(
     isEdit && existing?.exchange_rate ? String(existing.exchange_rate) : "",
   );
-  const [mcActive, setMcActive] = useState(false);
-  const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
-
-  useEffect(() => {
-    if (isEdit || !clientId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        const pol = await apiGet(`/api/currencies/policy?client_id=${clientId}`, token);
-        if (cancelled) return;
-        const active = Boolean(pol.success && (pol.data as { active?: boolean } | null)?.active);
-        setMcActive(active);
-        if (!active) return;
-        const list = await apiGet(`/api/currencies?active_only=true`, token);
-        if (!cancelled && list.success) setCurrencies((list.data as CurrencyOption[]) ?? []);
-      } catch {
-        // Best-effort: multi-currency is optional; on failure the editor stays INR-only.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [clientId, isEdit]);
+  const { mcActive, currencies } = useDocumentCurrencies({
+    clientId, isEdit, storedCurrency, copiedCurrency, read: async (path) => apiGet(path, await getAuthToken()),
+    onStoredUnit: (unit) => openedAt((l) => linesAsTyped(l, unit), (d) => amountAsTyped(d, unit)),
+    onCopiedUnit: (unit) => {
+      if (unit !== null) { openedAt((l) => linesAsTyped(l, unit), (d) => amountAsTyped(d, unit)); return; }
+      setCurrency("");
+      openedAt(withoutAmounts, () => "");
+      setRestoreNote(`The invoice copied was in ${copiedCurrency}, which this client cannot use on a new invoice now. This copy is in rupees and its amounts are empty.`);
+    },
+  });
+  /** The amounts the form OPENED with, once their currency is known: nobody typed the change, so it is not an unsaved one. */
+  function openedAt(read: <L extends { rate: string; cessPerUnit?: string }>(lines: readonly L[]) => L[], readAmount: (text: string) => string) {
+    const discount = (text: string, mode: string) => (mode === "amount" ? readAmount(text) : text);
+    setLines((prev) => read(prev));
+    setDocDiscount((prev) => discount(prev, docDiscountMode));
+    initialSnapshot.current = { ...initialSnapshot.current, lines: read(initialSnapshot.current.lines), docDiscount: discount(initialSnapshot.current.docDiscount, docDiscountMode) };
+    setPristineDraft((p) => ({ ...p, lines: read(p.lines), docDiscount: discount(p.docDiscount, p.docDiscountMode) }));
+  }
 
   // THE NEXT NUMBER IN THE FIRM'S SERIES, and whether the one on screen is a
   // legal, consecutive member of it. One debounced request answers both, so a
@@ -503,6 +518,10 @@ export function InvoiceEditor({
   }, [isEdit, existing?.id, clientId]);
 
   const isForeign = currency !== "" && currency !== "INR";
+  // How many decimals the currency has; null until the master has said. Every sum and the save read `linesRead`, the boxes show `lines`.
+  const currencyUnit = isForeign ? currencies.find((c) => c.code === currency)?.minor_unit ?? null : 2;
+  // A charge for freight or packing is read as the line it goes with: that line's code, rate and cess (POST-B-199).
+  const linesRead = useMemo(() => linesAsHundredths(followTheirLines(lines), currencyUnit), [lines, currencyUnit]);
 
   // ── Dirty detection (Batch 2 carry-forward: real "Unsaved changes" indicator) ──
   const initialSnapshot = useRef({
@@ -523,12 +542,70 @@ export function InvoiceEditor({
     shippingBillNo: existing?.shipping_bill_no ?? "",
     shippingBillDate: existing?.shipping_bill_date ?? "",
     portCode: existing?.port_code ?? "",
-    lines: initialLines, currency, exchangeRate,
+    lines: initialLines, currency, exchangeRate, kept, docDiscount, docDiscountMode,
     registrationChoice: null as string | null,
   });
-  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, registrationChoice };
-  const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
+  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, kept, docDiscount, docDiscountMode, registrationChoice };
+  const dirty = hasChanges(initialSnapshot.current, currentSnapshot) || linkNotAdded;
   const { confirmLeave } = useUnsavedChanges(dirty && saving === null, undefined, confirmDialog);
+
+  // ── An unsent draft, offered back after a reload (POST-B-290) ─────────────
+  // The raw fields in this tab's sessionStorage; `lib/invoices/invoiceDraft` says what is kept. Compared with what THIS form opened with, or last
+  // saved, and never with `dirty` above: a copied invoice opens with lines already on it.
+  const draftFields: InvoiceDraftFields = {
+    customerId, typedNumber: isEdit || numberTouched.current ? invoiceNo : "", invoiceDate, dueDate, referenceNo, creditDays, termCustom,
+    supplyStateCode, isInterstate, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, roundOffEnabled,
+    docDiscount, docDiscountMode, notes, currency, exchangeRate, registrationChoice: registrationChoice ?? "", kept, lines: draftLinesOf(lines),
+  };
+  const [pristineDraft, setPristineDraft] = useState<InvoiceDraftFields>(draftFields);
+  const draft = useUnsentDraft<InvoiceDraftFields>({
+    kind: "sales-invoice", clientId,
+    // An invoice saved as a draft and then refused at the issue is that draft from then on: offered back as a new one it would be raised twice.
+    entityId: existing?.id ?? createdDraftId ?? (duplicateSeed ? `copy-${duplicateSeed.id}` : "new"),
+    fields: draftFields, dirty: !isLocked && hasChanges(pristineDraft, draftFields), validate: validateInvoiceDraft, enabled: !isLocked,
+  });
+  const [restoreNote, setRestoreNote] = useState<string | null>(null);
+
+  /** Called from the banner's button and from nowhere else. */
+  function restoreDraft() {
+    const offered = draft.restore();
+    if (!offered) return;
+    const applied = applyInvoiceDraft(offered, {
+      isEdit: mode.currencyIsFrozen, current: { currency, exchangeRate },
+      customerIds: new Set(customers.map((c) => c.id)),
+      currencyCodes: new Set(mcActive ? currencies.filter((c) => c.code !== "INR").map((c) => c.code) : []),
+      registrationGstins: new Set(documentOptions(registrations.list, storedRegistration).map((r) => r.gstin)),
+    });
+    const f = applied.fields;
+    setCustomerId(f.customerId);
+    if (f.typedNumber) { numberTouched.current = true; setInvoiceNo(f.typedNumber); }
+    setInvoiceDate(f.invoiceDate); setDueDate(f.dueDate); setReferenceNo(f.referenceNo); setCreditDays(f.creditDays); setTermCustom(f.termCustom);
+    setSupplyStateCode(f.supplyStateCode); setIsInterstate(f.isInterstate); setSupplyType(f.supplyType); setInvoiceType(f.invoiceType);
+    setIsReverseCharge(f.isReverseCharge); setShippingBillNo(f.shippingBillNo); setShippingBillDate(f.shippingBillDate); setPortCode(f.portCode);
+    setRoundOffEnabled(f.roundOffEnabled); setDocDiscount(f.docDiscount); setDocDiscountMode(f.docDiscountMode); setNotes(f.notes);
+    setCurrency(f.currency); setExchangeRate(f.exchangeRate); setRegistrationChoice(f.registrationChoice || null); setKept(f.kept);
+    const restored: EditorLine[] = f.lines.length ? editorLinesOf(f.lines, nextKey) : [{ ...EMPTY_LINE, _k: nextKey() }];
+    setLines(restored);
+    setAmountsAre("excluding");   // a price including GST is not kept: the rate it was worked back to is
+    setShowCess(restored.some((l) => l.cessPercent || l.cessPerUnit));
+    setError(null);
+    setAttempted(false);
+    setRestoreNote(invoiceRestoreNote(applied, { catalogueMissing: 0 }));
+    const ids = [...new Set(restored.flatMap((l) => (l.serviceCatalogueId ? [l.serviceCatalogueId] : [])))];
+    if (!ids.length) return;
+    (async () => {
+      const { data, error: unread } = await getSupabaseClient().from("service_catalogue").select("*").eq("client_id", clientId).in("id", ids);
+      if (unread || !data) return;   // a failed lookup says nothing about any id: the lines stay as restored
+      const linked = linkInvoiceCatalogue(restored, new Map((data as ServiceCatalogueItem[]).map((s) => [s.id, s])));
+      // Only a line still holding the id the restore gave it: one the person has picked again since is theirs.
+      const was = new Map(restored.map((l, i) => [l._k, { id: l.serviceCatalogueId, now: linked.lines[i] }]));
+      setLines((prev) => prev.map((l) => {
+        const w = was.get(l._k);
+        return w && w.id === l.serviceCatalogueId ? { ...l, product: w.now.product, serviceCatalogueId: w.now.serviceCatalogueId } : l;
+      }));
+      if (linked.missing > 0) setRestoreNote(invoiceRestoreNote(applied, { catalogueMissing: linked.missing }));
+    })();
+  }
 
   // ── The customer's credit position (SALES-25 b) ─────────────────────────
   //
@@ -572,12 +649,12 @@ export function InvoiceEditor({
     if (!raw) return undefined;
     return docDiscountMode === "percent"
       ? { percentBps: bpsFromPercentInput(raw) }
-      : { amountPaise: paiseFromRupeeInput(raw) };
-  }, [docDiscount, docDiscountMode]);
+      : { amountPaise: currencyUnit === null ? null : minorFromCurrencyInput(raw, currencyUnit) };
+  }, [docDiscount, docDiscountMode, currencyUnit]);
 
   const totals = useMemo(
-    () => previewTotals(lines, isInterstate, !isForeign && roundOffEnabled, documentDiscount),
-    [lines, isInterstate, isForeign, roundOffEnabled, documentDiscount],
+    () => previewTotals(linesRead, isInterstate, !isForeign && roundOffEnabled, documentDiscount),
+    [linesRead, isInterstate, isForeign, roundOffEnabled, documentDiscount],
   );
   const validation = useMemo(
     // The place of supply and the GSTR-1 classification are validated HERE, at
@@ -585,10 +662,10 @@ export function InvoiceEditor({
     // server refuses the same two things at issue; this is the same refusal
     // early enough that the invoice is still a draft.
     () => validateInvoiceEditor({
-      customerId, invoiceNo, invoiceDate, lines, isForeign, exchangeRate,
+      customerId, invoiceNo, invoiceDate, lines: linesRead, isForeign, exchangeRate,
       supplyStateCode, supplyType, isReverseCharge,
     }),
-    [customerId, invoiceNo, invoiceDate, lines, isForeign, exchangeRate,
+    [customerId, invoiceNo, invoiceDate, linesRead, isForeign, exchangeRate,
      supplyStateCode, supplyType, isReverseCharge],
   );
   // The INR total the save will store: each head converted at the typed rate and the results added, the save's own rule
@@ -601,7 +678,7 @@ export function InvoiceEditor({
     : null;
 
   function fmtAmt(minor: number): string {
-    return isForeign ? formatMoney(minor, currency, currencies.find((c) => c.code === currency)?.minor_unit) : fmt(minor);
+    return isForeign ? formatMoney(minor, currency, currencyUnit) : fmt(minor);
   }
 
   const termValue = termCustom
@@ -694,7 +771,7 @@ export function InvoiceEditor({
   // Every line's price including GST, worked back by the server (POST-A-587). Not on a locked invoice, nor a foreign-currency
   // one: an export carries no GST to be included, the reason the per-line helper is not offered there either.
   const inclusiveOffered = !isLocked && !isForeign;
-  const inclusiveLines = useMemo(() => lines.map((l) => ({ _k: l._k, qty: l.qty, gstRatePercent: l.gst_rate,
+  const inclusiveLines = useMemo(() => followTheirLines(lines).map((l) => ({ _k: l._k, qty: l.qty, gstRatePercent: l.gst_rate,
     discountPercent: l.discountPercent, cessPercent: l.cessPercent, cessPerUnit: l.cessPerUnit })), [lines]);
   const inclusive = useInclusivePrices({
     clientId, documentKind: "invoice", active: inclusiveOffered && amountsAre === "including", lines: inclusiveLines,
@@ -721,27 +798,15 @@ export function InvoiceEditor({
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
     const prefill = serviceToLine(item);
     const key = lines[idx]?._k;
-    setLine(idx, { ...prefill, product: item, serviceCatalogueId: item.id, incomeAccountId: item.income_account_id ?? null });
-    setPriceNotice(null);
-    if (!customerId || isLocked || key === undefined) return;
-    void (async () => {
-      try {
-        const r = await api.priceLists.resolve(clientId, customerId, item.id);
-        const got = r.success ? r.data : null;
-        if (!got) return;
-        if (got.source === "price_list" && got.rate_paise != null) {
-          setLines((prev) => prev.map((l) =>
-            l._k === key && l.serviceCatalogueId === item.id && l.rate === prefill.rate
-              ? { ...l, rate: rupeeInputFromPaise(got.rate_paise as number) }
-              : l));
-        }
-        // Said whenever a list was involved: the Dealer rate applied, or the
-        // reason the catalogue rate stands in for it.
-        setPriceNotice(got.price_list_id && got.note ? got.note : null);
-      } catch {
-        /* the catalogue rate is already in the box; nothing to undo */
-      }
-    })();
+    // The catalogue and the price lists are in rupees: put on a dollar invoice, 500 would be read as 500 dollars.
+    setLine(idx, { ...prefill, ...(isForeign ? { rate: lines[idx]?.rate ?? "" } : {}), product: item, serviceCatalogueId: item.id, incomeAccountId: item.income_account_id ?? null });
+    setPriceNotice(isForeign && prefill.rate ? "The catalogue's rate is in rupees, so it is not put on this invoice. Type the rate in the invoice's currency." : null);
+    if (!customerId || isLocked || isForeign || key === undefined) return;
+    void priceListRate(clientId, customerId, item.id).then(({ rate, note }) => {
+      // Only a line still holding the catalogue's rate for that same item: a rate typed meanwhile is the person's.
+      if (rate !== null) setLines((prev) => prev.map((l) => (l._k === key && l.serviceCatalogueId === item.id && l.rate === prefill.rate ? { ...l, rate } : l)));
+      setPriceNotice(note);
+    });
   }
   // QuickBooks-style "Add line": appends a blank row whose FIRST field is the
   // Product/Service selector (not a free-text description) — the previous
@@ -750,6 +815,10 @@ export function InvoiceEditor({
     const newIdx = lines.length;
     setLines((prev) => [...prev, { ...EMPTY_LINE, _k: nextKey() }]);
     setFocusProductRow(newIdx);
+  }
+  // A charge made with the supply: freight to begin with, taxed as the line it goes with.
+  function addCharge() {
+    setLines((prev) => [...prev, { ...EMPTY_LINE, qty: "1", chargeKind: "freight", goesWith: null, _k: nextKey() }]);
   }
   function onLineKeyDown(e: React.KeyboardEvent, idx: number) {
     if (e.key !== "Enter" || e.shiftKey) return;
@@ -841,6 +910,7 @@ export function InvoiceEditor({
       setError(`The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.`);
       return;
     }
+    if (linkNotAdded) { setError("A document link is typed and not added. Press Add link, or empty the two boxes."); return; }
     // The date on file cannot be emptied (above). Said beside the button as a derived sentence; a server answer left over from an earlier press is not shown next to it.
     if (shippingBillCleared) { setError(null); shippingBillRefusal.refuse(); return; }
     if (shippingEvidenceCleared) { setError(null); shippingEvidenceRefusal.refuse(); return; }
@@ -865,7 +935,7 @@ export function InvoiceEditor({
       setError("This customer has no email on file. Add one, or use Save & Issue.");
       return;
     }
-    const linePayload = lines.filter(isValidLine).map(toInvoiceLinePayload);
+    const linePayload = linesRead.filter(isValidLine).map(toInvoiceLinePayload);
     // §15(3)(a) at document level. Sent as ONE of percent or amount, never
     // both: the server's discount_for takes the percentage when both arrive,
     // and sending a derived amount beside a typed percentage is how a form's
@@ -899,7 +969,7 @@ export function InvoiceEditor({
           // so mirroring isLocked here keeps a soft-field edit from failing on
           // fields the CA never touched.
           const lineUnits = Object.fromEntries(
-            lines.filter((l) => l.id).map((l) => [l.id as string, l.unit || ""]),
+            lines.filter((l) => l.id && !l.chargeKind).map((l) => [l.id as string, l.unit || ""]),
           );
           // A reference or a note the person EMPTIED is sent as null so the server clears it (POST-A-399): `x.trim() || undefined` sent nothing, the stored value stayed and the screen said
           // the invoice was updated. What was on file is the snapshot the form opened with, or last saved; a box that was empty then and is empty now sends nothing. The due date is not
@@ -939,12 +1009,15 @@ export function InvoiceEditor({
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
           ...shippingBillSent,
           lines: linePayload,
+          attachments: documentsToSend(kept),
           ...docDiscountPayload,
           ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
         }, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update invoice");
         // The draft on the server is what the editor shows now, so a failed issue below leaves nothing unsaved.
         initialSnapshot.current = snapshotOfWhatWasSaved();
+        draft.clear();
+        setPristineDraft(draftFields);
       } else {
         const created = await apiCall("/api/sales-invoices/", "POST", {
           client_id: clientId,
@@ -961,14 +1034,17 @@ export function InvoiceEditor({
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
           ...shippingBillSent,
           lines: linePayload,
+          attachments: documentsToSend(kept),
           ...docDiscountPayload,
           currency: isForeign ? currency : undefined,
           exchange_rate: isForeign ? exchangeRate : undefined,
           ...registrationPayload(registrations.list, chosenRegistration, null),
         }, token, { saveKey: saveKey.current() });
         if (!created.success) throw new Error(created.error ?? "Failed to create invoice");
-        // Saved: the next document this editor makes gets a key of its own (POST-B-279).
+        // Saved: the next document this editor makes gets a key of its own (POST-B-279), and the tab's copy of the typing is not wanted.
         saveKey.renew();
+        draft.clear();
+        setPristineDraft(draftFields);
         const inv = created.data as {
           id: string; invoice_no: string;
           // SALES-25 (b). ALWAYS present, and `state: "not_set"` is a
@@ -1221,6 +1297,10 @@ export function InvoiceEditor({
       summary={summary}
     >
       <div className="space-y-5">
+        {/* An unsent draft is OFFERED, never applied. */}
+        {draft.offer && <DraftOffer what="sales invoice" savedAt={draft.offer.savedAt} onRestore={restoreDraft} onDiscard={draft.discard} />}
+        {restoreNote && <Callout tone="attention">{restoreNote}</Callout>}
+
         {/* Party + metadata */}
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
@@ -1577,8 +1657,9 @@ export function InvoiceEditor({
                   // share of it against one row would make the column stop
                   // being qty x rate less this line's own discount.
                   const lineTotal = (() => {
-                    const heads = computeLineGst(line, isInterstate);
-                    const bps = percentBpsOf(line.discountPercent);
+                    const read = linesRead[idx];
+                    const heads = computeLineGst(read, isInterstate);
+                    const bps = percentBpsOf(read.discountPercent);
                     // Compensation cess rides on whatever taxable value the
                     // §15(3)(a) branch below settles on, and is added to the
                     // Amount column because the customer pays it. Omitting it
@@ -1587,10 +1668,10 @@ export function InvoiceEditor({
                     // discount comment above records.
                     const cessOn = (taxable: number) => lineCess(
                       taxable,
-                      quantityFromInput(line.qty),
-                      percentBpsOf(line.cessPercent) ?? 0,
-                      line.cessPerUnit?.trim()
-                        ? (paiseFromRupeeInput(line.cessPerUnit.trim()) ?? 0) : 0,
+                      quantityFromInput(read.qty),
+                      percentBpsOf(read.cessPercent) ?? 0,
+                      read.cessPerUnit?.trim()
+                        ? (paiseFromRupeeInput(read.cessPerUnit.trim()) ?? 0) : 0,
                     ).cess_paise;
                     if (bps === null) {
                       return heads.line_total_paise + cessOn(heads.taxable_paise);
@@ -1601,15 +1682,20 @@ export function InvoiceEditor({
                     }
                     const net = splitLineGst(
                       heads.taxable_paise - d,
-                      gstRateBpsFromPercent(line.gst_rate),
+                      gstRateBpsFromPercent(read.gst_rate),
                       isInterstate,
                     );
                     return net.line_total_paise + cessOn(heads.taxable_paise - d);
                   })();
+                  const taxed = linesRead[idx];
                   const invalid = !isLocked && attempted && !isValidLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
                       <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
+                        {line.chargeKind ? (
+                          <ChargeKindSelect value={line.chargeKind} disabled={isLocked} ariaLabel={`Line ${idx + 1} charge`}
+                            onChange={(chargeKind) => setLine(idx, { chargeKind })} />
+                        ) : (
                         <ServiceCataloguePicker
                           ref={(el) => { productRefs.current[idx] = el; }}
                           clientId={clientId}
@@ -1619,6 +1705,7 @@ export function InvoiceEditor({
                           disabled={isLocked}
                           ariaLabel={`Line ${idx + 1} product or service`}
                         />
+                        )}
                       </td>
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         {/* Plain, editable — NOT a search box (Final Invoice
@@ -1630,7 +1717,7 @@ export function InvoiceEditor({
                           value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)}
                           disabled={isLocked}
-                          placeholder="Description" aria-label={`Line ${idx + 1} description`}
+                          placeholder={line.chargeKind ? chargeLabel(line.chargeKind) : "Description"} aria-label={`Line ${idx + 1} description`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
                         {/* POST-A-104: a line raised from a sales order bills that order's line, and its quantity is checked against what
                             the order has left when it is saved and again when it is issued. Said on the line, with a way to stop. */}
@@ -1656,6 +1743,10 @@ export function InvoiceEditor({
                             override for this line, searching the firm's own
                             HSN/SAC Library (never writes back to the
                             Product/Service master). */}
+                        {line.chargeKind ? (
+                          <ChargeGoesWith charge={line} lines={lines} disabled={isLocked} ariaLabel={`Line ${idx + 1} goes with`}
+                            onChange={(goesWith) => setLine(idx, { goesWith })} />
+                        ) : (
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}
                           onPick={(p) => {
                             const patch: Partial<InvoiceLine> = {};
@@ -1664,11 +1755,14 @@ export function InvoiceEditor({
                             setLine(idx, patch);
                           }}
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" disabled={isLocked} />
+                        )}
                       </td>
                       <td data-label="Qty" className="py-1.5 pr-2">
+                        {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} aria-label={`Line ${idx + 1} quantity`}
                           className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                        )}
                       </td>
                       <td data-label="Unit" className="py-1.5 pr-2">
                         {/* Unit (UQC) only for goods — CGST Rule 46(h) requires
@@ -1680,7 +1774,7 @@ export function InvoiceEditor({
                             (not squeezed into the Qty cell) — that used to
                             shrink the Qty input to a sliver whenever a goods
                             line made the Unit select appear alongside it. */}
-                        {(line.product?.kind === "good" || !!line.unit) ? (
+                        {!line.chargeKind && (line.product?.kind === "good" || !!line.unit) ? (
                           <select value={line.unit} onChange={(e) => setLine(idx, { unit: e.target.value })}
                             aria-label={`Line ${idx + 1} unit`}
                             className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs text-ps-label">
@@ -1718,6 +1812,7 @@ export function InvoiceEditor({
                             always lands on the NEXT row's Product/Service
                             cell, creating that row first if this is the last
                             one (see onGstKeyDown). */}
+                        {line.chargeKind ? <span className="block text-ps-label">{taxed.hsn_sac || taxed.gst_rate ? `${taxed.gst_rate}%` : "—"}</span> : (
                         <select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: gstRatePercentFromSelect(e.target.value) })}
                           onKeyDown={(e) => onGstKeyDown(e, idx)}
                           disabled={isLocked}
@@ -1725,6 +1820,7 @@ export function InvoiceEditor({
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg disabled:text-ps-hint">
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </select>
+                        )}
                       </td>
                       <td data-label="Disc %" className="py-1.5 pr-2">
                         <input type="number" min="0" max="100" step="0.01"
@@ -1737,20 +1833,24 @@ export function InvoiceEditor({
                       {showCess && (
                         <>
                           <td data-label="Cess %" className="py-1.5 pr-2">
+                            {line.chargeKind ? <span className="block text-right text-ps-label">{taxed.cessPercent?.trim() ? `${taxed.cessPercent.trim()}%` : "—"}</span> : (
                             <input type="number" min="0" step="0.01"
                               value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                            )}
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 pr-2">
+                            {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
                             <input type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
+                            )}
                           </td>
                         </>
                       )}
@@ -1776,17 +1876,25 @@ export function InvoiceEditor({
             </table>
           </div>
           {!isLocked && (
-            <button
-              type="button"
-              onClick={addLine}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover max-lg:py-1.5"
-            >
-              <Plus size={13} /> Add line
-            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <button
+                type="button"
+                onClick={addLine}
+                className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover max-lg:py-1.5"
+              >
+                <Plus size={13} /> Add line
+              </button>
+              <button type="button" onClick={addCharge}
+                className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover max-lg:py-1.5">
+                <Plus size={13} /> Add freight, packing or insurance
+              </button>
+            </div>
           )}
+          {lines.some((l) => l.chargeKind) && <ChargesNote />}
           {ledgerColumn && <IncomeLedgersUnread of={incomeLedgers} />}
           {fieldErr(validation.errors.lines)}
           {!isLocked && <CessInForceNotice on={invoiceDate} lines={lines} side="sale" />}
+          {!isLocked && <RecordedRateHint lines={lines} invoiceDate={invoiceDate} onUse={(idx, gst_rate) => setLine(idx, { gst_rate })} />}
           {priceNotice && !isLocked && (
             <p className="mt-2 text-xs text-ps-label" role="status">{priceNotice}</p>
           )}
@@ -1809,6 +1917,10 @@ export function InvoiceEditor({
               To correct the amount, dates, customer or line items, issue a Credit Note instead (CGST Act §34).
             </p>
           )}
+        </section>
+
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
+          <KeptDocuments clientId={clientId} value={kept} onChange={setKept} readOnly={isLocked} onUnadded={setLinkNotAdded} />
         </section>
 
         {error && <Callout tone="problem">{error}</Callout>}

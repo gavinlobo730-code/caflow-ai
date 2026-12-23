@@ -37,7 +37,7 @@ function functionBody(src: string, name: string): string {
 test("a draft re-opened in the editor keeps each line's order link, and the save hands the whole line to the payload", () => {
   const editor = code("components/invoices/InvoiceEditor.tsx");
   assert.match(functionBody(editor, "detailLinesToEditorLines"), /salesOrderLineId:\s*l\.sales_order_line_id\b/);
-  assert.match(editor, /lines\.filter\(isValidLine\)\.map\(toInvoiceLinePayload\)/,
+  assert.match(editor, /linesRead\.filter\(isValidLine\)\.map\(toInvoiceLinePayload\)/,
     "the save must hand each whole editor line to the one payload builder, which sends the link");
 });
 

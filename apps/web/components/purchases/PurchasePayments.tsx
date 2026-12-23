@@ -17,6 +17,7 @@ import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { amountReader, currencyAmountHint } from "@/lib/money/currencyAmount";
 import { formatMoney } from "@/lib/services/formatting";
 import { DataTable } from "@/components/ui/data-table";
 import AllocatePaymentModal from "@/components/purchases/AllocatePaymentModal";
@@ -184,8 +185,12 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   const isForeign = currency !== "" && currency !== "INR";
   const rateNum = parseFloat(exchangeRate);
 
+  // How many decimals the currency has, null until the master has said, and the reader of the amount box in the payment's own currency.
+  const currencyUnit = isForeign ? currencies.find((c) => c.code === currency)?.minor_unit ?? null : 2;
+  const readAmount = amountReader(isForeign, currencyUnit);
+
   function fmtAmt(paise: number): string {
-    return isForeign ? formatMoney(paise, currency, currencies.find((c) => c.code === currency)?.minor_unit) : fmt(paise);
+    return isForeign ? formatMoney(paise, currency, currencyUnit) : fmt(paise);
   }
 
   const visibleBills = openBills.filter(
@@ -222,7 +227,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     .filter((e) => e.paise === null || e.paise > 0);
   const allocInvalid = allocEntries.some((e) => e.paise === null);
   const allocTotal = allocEntries.reduce((s, e) => s + (e.paise ?? 0), 0);
-  const amountPaiseTyped = paiseFromRupeeInput((amount || "0").trim());
+  const amountPaiseTyped = readAmount(amount);
   const discountPaise = paiseFromRupeeInput((discount || "0").trim());
   // What the payment settles: what is paid, plus a discount received (the server's own sum; this only shows it).
   const unallocatedPaise = (amountPaiseTyped ?? 0) + (discountPaise ?? 0) - allocTotal;
@@ -308,7 +313,12 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     // check raises on text that is not a date and the person got a failure with no sentence, for a payment that posts to the books.
     if (!payDate) { setMsg({ type: "err", text: "Date: enter the date the payment was made." }); return; }
     if (!vendorId) { setMsg({ type: "err", text: "Select a vendor" }); return; }
-    const amtPaise = paiseFromRupeeInput(amount || "0");
+    const amtPaise = readAmount(amount);
+    if (isForeign && amtPaise === null) {
+      setMsg({ type: "err", text: currencyUnit === null ? `How ${currency} is counted could not be read, so its amounts cannot be. Reload the page and try again.`
+        : `The amount is not an amount. ${currencyAmountHint(currency, currencyUnit)}` });
+      return;
+    }
     if (amtPaise === null) {
       setMsg({ type: "err", text: "Amount must be a number of rupees, e.g. 125000 or "
                                   + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000)." });

@@ -10,20 +10,23 @@
  * table of what the server returned, a terms form that turns typed text into
  * two integers (`lib/sales/lateInterest`), and one button.
  *
- * NOTHING IS POSTED, ISSUED OR EMAILED FROM HERE. "Prepare draft invoice" makes
- * an ordinary DRAFT sales invoice through the sales engine; it changes no ledger
- * until somebody issues it from the Sales Invoices tab, and the CA still has to
- * type the real invoice number. The preview is a worklist, not a bill.
+ * NOTHING IS POSTED, ISSUED OR EMAILED FROM HERE. "Prepare draft" makes an
+ * ordinary DRAFT through the sales engine, one invoice or a debit note against
+ * each late invoice as the CA chose (POST-B-209); it changes no ledger until
+ * somebody issues it from its own tab, and the CA still has to type the real
+ * number. The preview is a worklist, not a bill.
  *
  * A BLANK RATE IS NOT A ZERO RATE. A customer with overdue invoices and no rate
  * is LISTED, with the balance the rate would apply to and no figure — a nil that
  * means "nobody can tell" must not look like a nil that means "none".
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronDown, ChevronRight, FileText, Loader2, RefreshCw } from "lucide-react";
 import {
   api,
   type LateInterestDocument,
+  type LateInterestDocumentKind,
   type LateInterestDrafts,
   type LateInterestParty,
   type LateInterestPreview,
@@ -60,6 +63,10 @@ const STATUS_LABEL: Record<string, string> = {
 
 function statusLabel(s: string): string {
   return STATUS_LABEL[s] ?? s.replace(/_/g, " ");
+}
+
+function noteOrInvoice(d: LateInterestDrafts): string {
+  return d.drafts[0]?.document === "debit_note" ? "debit note" : "invoice";
 }
 
 function errorText(e: unknown): string {
@@ -106,6 +113,7 @@ export default function OverdueInterestPanel({
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [showTerms, setShowTerms] = useState(false);
   const [drafted, setDrafted] = useState<LateInterestDrafts | null>(null);
+  const [on, setOn] = useState<LateInterestDocumentKind>("invoice");
 
   const load = useCallback(async () => {
     // Counted before the blank test, as the ageing page does: an answer still out for the date the box held must not land under a box that now holds nothing.
@@ -188,7 +196,7 @@ export default function OverdueInterestPanel({
     setDrafted(null);
     try {
       const r = await api.lateInterest.prepareDrafts({
-        client_id: clientId, customer_id: party.customer_id, as_of_date: asOf,
+        client_id: clientId, customer_id: party.customer_id, as_of_date: asOf, document: on,
       });
       if (!r.success || !r.data) throw new Error(r.error || "No draft was made.");
       const data = r.data;
@@ -269,21 +277,23 @@ export default function OverdueInterestPanel({
       {drafted && (
         <div className="space-y-2 rounded-lg border border-ps-border p-3">
           <h3 className="text-xs font-semibold text-ps-ink">
-            {drafted.drafts.length === 1 ? "1 draft invoice prepared" : `${drafted.drafts.length} draft invoices prepared`}
+            {`${drafted.drafts.length} draft ${noteOrInvoice(drafted)}${drafted.drafts.length === 1 ? "" : "s"} prepared`}
           </h3>
           <ul className="space-y-1 text-xs">
             {drafted.drafts.map((d) => (
-              <li key={d.invoice_id} className="flex flex-wrap items-center gap-2">
+              <li key={d.id} className="flex flex-wrap items-center gap-2">
                 <FileText size={12} className="text-ps-label" aria-hidden />
-                <span className="font-mono">{d.invoice_no ?? "Draft"}</span>
+                <span className="font-mono">{d.number ?? "Draft"}</span>
                 <span>
                   {formatPaise(d.interest_paise)} interest
                   {d.invoice_nos.length > 0 && <> on {d.invoice_nos.join(", ")}</>}
                 </span>
-                {onOpenInvoice && (
+                {d.document === "debit_note" ? (
+                  <Link href={`/clients/${clientId}/sales/debit-notes/${d.id}/edit`} className="font-medium text-brand underline">Review draft</Link>
+                ) : onOpenInvoice && (
                   <button
                     type="button"
-                    onClick={() => onOpenInvoice(d.invoice_id)}
+                    onClick={() => onOpenInvoice(d.id)}
                     className="font-medium text-brand underline"
                   >
                     Review draft
@@ -294,7 +304,7 @@ export default function OverdueInterestPanel({
           </ul>
           <p className="text-xs text-ps-label">
             These are drafts. They post nothing until you issue them, and each needs its real
-            invoice number first.
+            {" "}{noteOrInvoice(drafted)} number first.
           </p>
           {drafted.not_drafted.length > 0 && (
             <Callout tone="attention" title="Not drafted — raise these by hand">
@@ -311,6 +321,18 @@ export default function OverdueInterestPanel({
             </Callout>
           )}
         </div>
+      )}
+
+      {parties.length > 0 && (
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ps-body">
+          <legend className="float-left mr-3 text-ps-label">Prepare the interest on</legend>
+          {([["invoice", "one draft invoice"], ["debit_note", "a draft debit note against each late invoice"]] as const).map(([kind, words]) => (
+            <label key={kind} className="flex items-center gap-1.5">
+              <input type="radio" name="interest-on" checked={on === kind} onChange={() => setOn(kind)} disabled={busy !== null} className="accent-brand-dark" />
+              {words}
+            </label>
+          ))}
+        </fieldset>
       )}
 
       {loading && !preview ? (
@@ -351,6 +373,7 @@ export default function OverdueInterestPanel({
                     anyBusy={busy !== null}
                     held={heldReason}
                     flight={flight}
+                    on={on}
                     onPrepare={() => prepare(p)}
                   />
                 );
@@ -481,7 +504,7 @@ export default function OverdueInterestPanel({
 }
 
 function PartyRows({
-  party, docs, isOpen, onToggle, busy, anyBusy, held, onPrepare, flight,
+  party, docs, isOpen, onToggle, busy, anyBusy, held, on, onPrepare, flight,
 }: {
   party: LateInterestParty;
   docs: LateInterestDocument[];
@@ -493,6 +516,7 @@ function PartyRows({
   held: string | null;
   /** Handed back to the Button, which holds the promise it returns: a second click
    *  while the draft is being made is ignored, not queued. */
+  on: LateInterestDocumentKind;
   onPrepare: () => unknown;
   /** The panel's shared guard, so Save terms and Prepare cannot run together. */
   flight: SingleFlight;
@@ -529,12 +553,12 @@ function PartyRows({
             onClick={() => onPrepare()}
             disabled={!hasInterest || anyBusy || held !== null}
             title={held ?? (hasInterest
-              ? "Make a draft sales invoice for this interest. Nothing is posted until it is issued."
+              ? `Make ${on === "invoice" ? "a draft sales invoice" : "draft debit notes"} for this interest. Nothing is posted until issued.`
               : "There is no interest to draft as at this date.")}
-            className="inline-flex items-center gap-1 rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
           >
             {busy ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-            Prepare draft invoice
+            {on === "invoice" ? "Prepare draft invoice" : "Prepare draft debit notes"}
           </Button>
         </td>
       </tr>

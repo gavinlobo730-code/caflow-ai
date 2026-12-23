@@ -198,6 +198,8 @@ _SECTIONS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("price_lists").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("price_list_items.csv", (
         lambda db, f, c, **kw: db.table("price_list_items").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("customer_groups.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("customer_groups").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("recurring_journal_templates.csv", (
         lambda db, f, c, **kw: db.table("recurring_journal_templates").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("recurring_invoice_templates.csv", (

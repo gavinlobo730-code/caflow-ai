@@ -270,6 +270,7 @@ def test_a_draft_line_names_the_invoice_the_days_and_the_rate_and_has_no_rupee_s
 # ═════════════════════════════════════════════════════════════════════════════
 
 import routers.sales_invoices as si                      # noqa: E402
+import routers.sales_debit_notes as sdn                      # noqa: E402
 from services import late_interest_service as svc        # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e            # noqa: E402
 
@@ -379,6 +380,56 @@ def test_a_draft_is_an_ordinary_draft_and_changes_no_ledger(monkeypatch):
     assert (charge["period_from"], charge["period_to"], charge["days"]) == (
         "2026-08-22", "2026-10-01", 40)
     assert charge["outstanding_paise"] == 8_000_000 and charge["day_count"] == "actual/365"
+
+
+def _on_debit_notes(db, monkeypatch):
+    wire_e2e(monkeypatch, db, [sdn])
+    return svc.prepare_drafts(db, FIRM, CLIENT, CUST, AS_OF, CALLER, on=svc.ON_A_DEBIT_NOTE)
+
+
+def test_the_interest_can_be_put_on_a_draft_debit_note_against_each_late_invoice(monkeypatch):
+    """CGST s.34(3) raises the value of an invoice found short, and s.15(2)(d) puts the interest in that value (POST-B-209)."""
+    db = _book(monkeypatch)
+    _overdue(db, 1), _overdue(db, 2)
+    out = _on_debit_notes(db, monkeypatch)
+    late = {r["id"]: r for r in db.rows("client_sales_invoices")}
+    notes = db.rows("sales_debit_notes")
+    assert len(late) == 2 and len(out["drafts"]) == len(notes) == 2, "one note names one invoice, and no invoice was made"
+    assert {n["sales_invoice_id"] for n in notes} == set(late) and {n["status"] for n in notes} == {"draft"}
+    assert db.rows("journal_entries") == []
+    note = notes[0]
+    line, = [ln for ln in db.rows("sales_debit_note_lines") if ln["debit_note_id"] == note["id"]]
+    assert (line["rate_paise"], line["gst_rate_bps"], line["hsn_sac"]) == (157_808, 1800, "998311") and "40 days" in line["description"]
+    assert note["total_paise"] == 157_808 + (157_808 * 18) // 100 and note["reason"] == "Interest for delayed payment"
+    assert all(c["interest_invoice_id"] is None and c["interest_debit_note_id"] in {n["id"] for n in notes} for c in db.rows("late_interest_charges"))
+    assert {d["document"] for d in out["drafts"]} == {"debit_note"} and all(d["number"].startswith("SDN-") for d in out["drafts"])
+
+
+def test_days_put_on_a_debit_note_are_not_charged_again_until_the_note_is_gone(monkeypatch):
+    db = _book(monkeypatch)
+    _overdue(db, 1)
+    made = _on_debit_notes(db, monkeypatch)["drafts"][0]
+    with pytest.raises(HTTPException) as e:
+        svc.prepare_drafts(db, FIRM, CLIENT, CUST, AS_OF, CALLER)
+    assert e.value.status_code == 409 and "already covers" in e.value.detail
+    db.table("sales_debit_notes").update({"deleted_at": "2026-10-01T00:00:00+00:00"}).eq("id", made["id"]).execute()
+    assert svc.prepare_drafts(db, FIRM, CLIENT, CUST, AS_OF, CALLER)["drafts"][0]["document"] == "invoice"
+
+
+def test_interest_a_debit_note_added_to_an_invoice_is_never_a_base_for_more(monkeypatch):
+    """With the invoice's history read, what a debit note adds is outside it; with none, the base is today's balance and the note comes off."""
+    db = _book(monkeypatch)
+    # Nothing paid or credited: 80,000 owed, and the history has only the interest note to account for.
+    inv = _overdue(db, 1, total_paise=8_000_000, debit_note_paise=0, paid_paise=0, credited_paise=0)
+    made = _on_debit_notes(db, monkeypatch)["drafts"][0]
+    db.table("sales_debit_notes").update({"status": "issued", "applied_paise": made["total_paise"]}).eq("id", made["id"]).execute()
+    db.table("client_sales_invoices").update({"debit_note_paise": made["total_paise"]}).eq("id", inv["id"]).execute()
+    for basis in ("history", "today"):
+        if basis == "today":
+            monkeypatch.setattr(svc, "_read_history", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
+        doc = svc.preview(db, FIRM, CLIENT, date(2026, 10, 11))["parties"][0]["documents"][0]
+        assert doc["balance_basis"] == basis and doc["outstanding_paise"] == 8_000_000 + made["total_paise"], "the balance shown is the balance"
+        assert doc["interest_paise"] == L.interest_paise(8_000_000, 1800, 10), basis
 
 
 def test_the_same_days_are_never_charged_twice(monkeypatch):
@@ -729,7 +780,7 @@ def test_a_figure_is_never_taken_from_the_request():
     computed from the books on every call."""
     from routers.late_interest import LateInterestDraftIn
     assert set(LateInterestDraftIn.model_fields) == {
-        "client_id", "customer_id", "as_of_date", "invoice_ids"}
+        "client_id", "customer_id", "as_of_date", "invoice_ids", "document"}
 
 
 def test_terms_are_written_by_one_door_and_validated_there(monkeypatch):

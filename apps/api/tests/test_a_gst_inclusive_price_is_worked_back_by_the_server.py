@@ -151,6 +151,7 @@ class _Body:
     def __init__(self, model):
         self._d = model.model_dump()
         self.client_id = self._d["client_id"]
+        self.attachments = self._d["attachments"]
 
     def model_dump(self):
         return dict(self._d)

@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
+from services import customer_group_service as groups
 from services import price_list_service as service
 from core import db_provider
 
@@ -60,6 +61,63 @@ class AssignIn(BaseModel):
     customer_id: str
     #: `null` clears the customer's default list.
     price_list_id: Optional[str] = None
+
+
+class CustomerGroupIn(BaseModel):
+    client_id: str
+    name: str
+    price_list_id: Optional[str] = None
+
+
+class CustomerGroupPatchIn(BaseModel):
+    """Only what is sent changes; a price list sent as null is taken away."""
+
+    client_id: str
+    name: Optional[str] = None
+    price_list_id: Optional[str] = None
+
+
+class GroupMemberIn(BaseModel):
+    client_id: str
+    customer_id: str
+    #: `null` takes the customer out of the group it is in.
+    customer_group_id: Optional[str] = None
+
+
+@router.get("/groups")
+def list_customer_groups(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The client's customer groups and the price list each uses (POST-B-205)."""
+    assert_client_access(current_user, client_id)
+    return api_response(True, {"groups": groups.list_groups(_db(), current_user["firm_id"], client_id)})
+
+
+@router.post("/groups")
+def create_customer_group(body: CustomerGroupIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    assert_client_access(current_user, body.client_id)
+    return api_response(True, groups.create(_db(), current_user["firm_id"], body.client_id, body.name, body.price_list_id, actor=current_user))
+
+
+@router.patch("/groups/{group_id}")
+def update_customer_group(group_id: str, body: CustomerGroupPatchIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Rename a group, or change the price list it uses."""
+    assert_client_access(current_user, body.client_id)
+    return api_response(True, groups.update(_db(), current_user["firm_id"], body.client_id, group_id,
+                                            body.model_dump(exclude_unset=True, exclude={"client_id"}), actor=current_user))
+
+
+@router.delete("/groups/{group_id}")
+def delete_customer_group(group_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
+    """Delete a group. Its customers stay, in no group."""
+    assert_client_access(current_user, client_id)
+    return api_response(True, groups.delete(_db(), current_user["firm_id"], client_id, group_id, actor=current_user))
+
+
+@router.put("/group-member")
+def put_customer_in_a_group(body: GroupMemberIn, current_user: dict = Depends(rbac("client", "write"))):
+    """Put a customer in a group or take it out: a change to the customer master, so it takes the permission editing a customer does."""
+    assert_client_access(current_user, body.client_id)
+    return api_response(True, groups.put_customer_in(
+        _db(), current_user["firm_id"], body.client_id, body.customer_id, body.customer_group_id, actor=current_user))
 
 
 @router.get("")

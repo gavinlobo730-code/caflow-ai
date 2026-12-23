@@ -287,6 +287,7 @@ function dateInputsOf(rel: string): string[] {
 
 /** What the date scenarios drive, per editor file: the fields by id or aria-label. */
 const DRIVEN: Record<string, string[]> = {
+  "components/settings/RecordedRates.tsx": ["#recorded-rate-from", "#recorded-rate-until"],
   "components/journal/JournalEditor.tsx": ["#je-date"],
   "components/invoices/InvoiceEditor.tsx": ["#inv-date", "#inv-due-date", "#inv-sb-date"],
   "components/purchases/PurchaseBillEditor.tsx": ["#bill-date", "#bill-due-date", "#bill-15ca-date"],

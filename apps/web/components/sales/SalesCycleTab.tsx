@@ -47,6 +47,7 @@ import { newInvoiceHref } from "@/lib/invoices/workspaceNav";
 import { invoiceDetailFromOrderSeed } from "@/lib/sales/orderInvoiceSeed";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import { serviceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
+import { priceListRate } from "@/lib/sales/priceListRate";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
@@ -161,6 +162,8 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
     notes: "",
   });
   const [lines, setLines] = useState<CycleLineDraft[]>(() => [blankLine()]);
+  // Where a rate came from, when the customer is on a price list (POST-B-205).
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
   // "Amounts are: Including GST" (POST-A-587 (2)): each line's price including GST is worked back by the server, by the
   // invoice editor's rule, and the rate box takes the answer, so what is saved is the ordinary line. A line whose GST rate
   // cannot be read keeps its plain rate box, because the answer turns on that rate.
@@ -790,6 +793,12 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                         service_catalogue_id: item.id, is_service: item.kind === "service", product: item,
                       };
                       setLines(next);
+                      setPriceNotice(null);
+                      if (!form.customer_id) return;
+                      void priceListRate(clientId, form.customer_id, item.id).then(({ rate, note }) => {
+                        if (rate !== null) setLines((prev) => prev.map((x) => (x._k === l._k && x.service_catalogue_id === item.id && x.rate === filled.rate ? { ...x, rate } : x)));
+                        setPriceNotice(note);
+                      });
                     }}
                     ariaLabel={`Line ${i + 1} product or service`}
                   />
@@ -875,6 +884,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
             >
               + Add line
             </button>
+            {priceNotice && <p className="mt-1 text-xs text-ps-label" role="status">{priceNotice}</p>}
           </div>
 
           {tab === "challans"

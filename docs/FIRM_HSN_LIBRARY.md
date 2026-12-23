@@ -124,10 +124,13 @@ that date." It is deliberately **not** a tax-determination engine:
 
 - Every row is CA-entered; Caflow ships no seed data and asserts no
   Caflow-authoritative rate for any code.
-- `GET /api/firm-hsn-rate-history/resolve` returns a **pre-fill hint only**.
-  Nothing calls it automatically; the CA must still confirm the value on
-  the product/invoice form, exactly as `gst_rate_pct`/`gst_rate_bps` always
-  have been.
+- It is kept on Settings, Firm HSN/SAC Library: the clock on a code's row
+  lists its rates with their dates and adds or removes one (POST-B-200).
+- `GET /api/firm-hsn-rate-history/resolve` answers for the codes on an
+  invoice on its date, and is a **hint only**. The sales invoice editor
+  shows it under the lines where it differs from the rate on the line, and
+  the rate changes only when the CA clicks it. Two rates recorded from the
+  same day are both shown and neither is picked. No calculation reads it.
 - No slab/cess/RCM branching logic. A code whose rate depends on value
   slabs or buyer type gets two rows with a note — Caflow never tries to
   compute which one applies to a given transaction.

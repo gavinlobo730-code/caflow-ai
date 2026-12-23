@@ -56,6 +56,8 @@ import {
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useSaveKey } from "@/lib/api/saveKey";
+import { chargeLabel } from "@/lib/invoices/charges";
+import { KeptDocuments } from "@/components/documents/KeptDocuments";
 
 const fmtDateTime = formatDateTime;
 
@@ -332,9 +334,12 @@ export function InvoiceViewDrawer({
                 <tbody className="divide-y divide-ps-border">
                   {inv.lines.map((l, i) => (
                     <tr key={l.id ?? i}>
-                      <td className="px-2 py-1.5 text-ps-body">{l.description}</td>
+                      <td className="px-2 py-1.5 text-ps-body">
+                        {l.description}
+                        {l.charge_kind && <span className="block text-3xs text-ps-hint">{chargeLabel(l.charge_kind)}, taxed as the line it goes with</span>}
+                      </td>
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
-                      <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
+                      <td className="px-2 py-1.5 text-right text-ps-body">{l.charge_kind ? "—" : l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
@@ -345,6 +350,10 @@ export function InvoiceViewDrawer({
               </table>
             </div>
           </section>
+
+          {(inv.attachments ?? []).length > 0 && (
+            <KeptDocuments clientId={clientId} value={inv.attachments ?? []} onChange={() => { /* read-only here: a draft's are changed in its editor */ }} readOnly onUnadded={() => {}} draft={inv.status === "draft"} />
+          )}
 
           {/* ── Accounting / View Journal drill-through ─────────────────── */}
           <section className="space-y-2">
@@ -599,6 +608,7 @@ function CreateCreditNoteModal({ invoice, clientId, onClose, onDone, onError }: 
         // credit note POST 422s. Also the link that lets the credit note
         // reverse the right product's stock.
         service_catalogue_id: l.service_catalogue_id ?? undefined,
+        charge_kind: l.charge_kind ?? undefined,
       }));
       const r = await apiCall("/api/credit-notes/", "POST", {
         client_id: clientId,
@@ -673,6 +683,7 @@ function CreateSalesDebitNoteModal({ invoice, clientId, onClose, onDone, onError
         rate_paise: l.rate_paise,
         gst_rate_percent: (l.gst_rate_bps ?? 0) / 100,
         service_catalogue_id: l.service_catalogue_id ?? undefined,
+        charge_kind: l.charge_kind ?? undefined,
       }));
       const r = await apiCall("/api/sales-debit-notes/", "POST", {
         client_id: clientId,

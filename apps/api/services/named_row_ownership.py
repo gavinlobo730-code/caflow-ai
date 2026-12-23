@@ -278,6 +278,12 @@ def client_document_is_the_clients(db, firm_id: str, client_id: str, document_id
         raise _not_found("document")
 
 
+def attachments_are_the_clients(db, firm_id: str, client_id: str, attachments) -> None:
+    """Each uploaded document in a validated attachment list (`domain/attachments`) is this client's. A pasted link names no row."""
+    for a in attachments or []:
+        client_document_is_the_clients(db, firm_id, client_id, a.get("document_id"))
+
+
 def rcm_document_is_the_clients(db, firm_id: str, client_id: str, rcm_document_id) -> None:
     """404 "That document was not found." unless the reverse-charge document (`rcm_documents`: a self-invoice or a payment voucher)
     is this client's and not deleted (POST-A-711: an e-invoice record names a self-invoice since migration 844)."""

@@ -165,6 +165,22 @@ def test_an_advance_that_cannot_be_declared_is_not_declared(db):
         "it must still be NAMED — silently dropping it is the older bug")
 
 
+# ── income tax the customer withheld is part of what was received (POST-A-775) ─
+
+def test_the_tax_a_customer_withheld_is_in_the_advance_declared_and_is_not_taken_back_twice(db):
+    """90,000 banked and 10,000 withheld is an advance of 1,00,000. Declared at the cash, June carried 90,000 and July's invoice took back
+    the whole 1,00,000 the receipt settles it for."""
+    _advances_on(db)
+    r = _receipt(db, "RCT-1", "2025-06-10", 1_08_000)
+    db.table("receipts").update({"tds_paise": 10_000}).eq("id", r["id"]).execute()
+    june = adv.table_11_sections(db, FIRM, CLIENT, JUNE)["paise"]
+    assert june["at"] == {"taxable_paise": 1_00_000, "igst_paise": 0, "cgst_paise": 9_000, "sgst_paise": 9_000}
+    _adjust(db, r, 1_18_000, "2025-07-05")
+    july = adv.table_11_sections(db, FIRM, CLIENT, JULY)["paise"]
+    assert july["txpd"] == june["at"], "what is taken back is what was declared"
+    assert adv.table_11_sections(db, FIRM, CLIENT, JULY)["paise"]["at"]["taxable_paise"] == 0
+
+
 # ── the two returns agree, which is the whole finding ────────────────────────
 
 def test_gstr1_and_gstr3b_declare_the_same_tax_on_one_advance(db):

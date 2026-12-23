@@ -19,6 +19,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { fetchActiveBankAccounts } from "@/lib/banking/activeBankAccounts";
 import { formatPaise, formatMoney } from "@/lib/services/formatting";
 import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { amountReader, currencyAmountHint } from "@/lib/money/currencyAmount";
 import { DataTable } from "@/components/ui/data-table";
 import type { Column, FilterDef } from "@/lib/table/types";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
@@ -548,8 +549,12 @@ function ReceiptForm({
   const isForeign = currency !== "" && currency !== "INR";
   const rateNum = parseFloat(exchangeRate);
 
+  // How many decimals the currency has, null until the master has said, and the reader of every box in the receipt's own currency.
+  const currencyUnit = isForeign ? currencies.find((c) => c.code === currency)?.minor_unit ?? null : 2;
+  const readAmount = amountReader(isForeign, currencyUnit);
+
   function fmtAmt(paise: number): string {
-    return isForeign ? formatMoney(paise, currency, currencies.find((c) => c.code === currency)?.minor_unit) : fmt(paise);
+    return isForeign ? formatMoney(paise, currency, currencyUnit) : fmt(paise);
   }
 
   // Load open invoices for selected customer, then keep only those in the
@@ -605,9 +610,9 @@ function ReceiptForm({
   // allocated one rupee against a 1.25 lakh invoice and left it looking unpaid.
   // null here means "not an amount", which the save path refuses below rather
   // than treating as zero.
-  const amountPaise = paiseFromRupeeInput(amount || "0");
+  const amountPaise = readAmount(amount);
   const tdsPaise = paiseFromRupeeInput(tds || "0");
-  const tdsForeignMinor = isForeign ? paiseFromRupeeInput(tdsForeign || "0") : 0;
+  const tdsForeignMinor = isForeign ? readAmount(tdsForeign) : 0;
   const writeoffPaise = paiseFromRupeeInput(writeoff || "0");
   // What can be applied against invoices. IT Act §198 deems the tax deducted
   // to be income received, and §199 gives the deductee credit for it — so the
@@ -619,9 +624,9 @@ function ReceiptForm({
     amountPaise === null || settlingTax === null || writeoffPaise === null ? null : amountPaise + settlingTax + (isForeign ? 0 : writeoffPaise);
   // What the customer converted the tax at, for the CA to check the two figures against each other. Shown, never sent or used.
   const customersRate = isForeign && tdsPaise && tdsForeignMinor
-    ? statedRate(tdsPaise, tdsForeignMinor, currencies.find((c) => c.code === currency)?.minor_unit ?? 2) : null;
+    ? statedRate(tdsPaise, tdsForeignMinor, currencyUnit ?? 2) : null;
   const allocationPaise = Object.fromEntries(
-    Object.entries(allocations).map(([id, v]) => [id, paiseFromRupeeInput(v || "0")]),
+    Object.entries(allocations).map(([id, v]) => [id, readAmount(v)]),
   ) as Record<string, number | null>;
   const badAllocation = Object.entries(allocationPaise).find(([, v]) => v === null)?.[0];
   const totalAllocated = Object.values(allocationPaise)
@@ -630,6 +635,11 @@ function ReceiptForm({
   async function handleSave() {
     if (dates.first) { dates.refuseWith(setError); return; }
     if (!customerId) { setError("Select a customer"); return; }
+    if (tdsForeignMinor === null || (isForeign && (amountPaise === null || badAllocation))) {
+      setError(currencyUnit === null ? `How ${currency} is counted could not be read, so its amounts cannot be. Reload the page and try again.`
+        : `${amountPaise === null ? "The amount" : badAllocation ? "An allocation" : "The tax withheld"} is not an amount. ${currencyAmountHint(currency, currencyUnit)}`);
+      return;
+    }
     if (amountPaise === null) {
       setError("Amount must be a number of rupees, e.g. 125000 or 125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
@@ -642,10 +652,6 @@ function ReceiptForm({
     if (amountPaise <= 0) { setError("Amount must be greater than zero"); return; }
     if (tdsPaise === null) {
       setError("TDS must be a number of rupees, e.g. 10000 or 10000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
-      return;
-    }
-    if (tdsForeignMinor === null) {
-      setError(`The tax withheld in ${currency} is not an amount. Enter it as 100 or 100.50.`);
       return;
     }
     // The server refuses it too. Said here as well so the CA sees which box is empty while it is still on the screen.

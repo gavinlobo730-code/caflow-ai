@@ -32,6 +32,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from domain.currency.policy import BASE_CURRENCY
+from domain.gst import other_charges
 
 COLUMN = "income_account_id"
 
@@ -75,16 +76,21 @@ def _items(db, firm_id: str, client_id: str, ids: set, cache: Optional[dict]) ->
     return held
 
 
+def _what(line: Mapping) -> Optional[str]:
+    """What a line sells, to match a note's line with its invoice's: the item, or the kind of charge (POST-B-199), which names no item."""
+    return f"charge:{line['charge_kind']}" if line.get("charge_kind") else _text(line.get("service_catalogue_id"))
+
+
 def _from_the_invoice(db, invoice_id: Optional[str]):
     """A function of an item id answering (found, ledger) from the invoice a note is raised against."""
     if not invoice_id:
         return lambda _item: (False, None)
-    rows = fetch_all(lambda: db.table("client_sales_invoice_lines").select("id, service_catalogue_id, income_account_id")
+    rows = fetch_all(lambda: db.table("client_sales_invoice_lines").select("id, service_catalogue_id, charge_kind, income_account_id")
                      .eq("sales_invoice_id", invoice_id), label="income_ledger.invoice_lines")
     whole = {_text(r.get(COLUMN)) for r in rows}
     by_item: dict = {}
     for r in rows:
-        item = _text(r.get("service_catalogue_id"))
+        item = _what(r)
         if item:
             by_item.setdefault(item.lower(), set()).add(_text(r.get(COLUMN)))
 
@@ -92,6 +98,18 @@ def _from_the_invoice(db, invoice_id: Optional[str]):
         used = by_item.get((item or "").lower()) or whole
         return (True, next(iter(used))) if len(used) == 1 else (False, None)
     return answer
+
+
+def _charges_follow_their_lines(lines: list) -> None:
+    """Give each charge (POST-B-199) what it takes from the line it goes with and the request cannot say: whether that is goods or a service, and
+    its sales ledger where the charge names none. In place, on lines already computed."""
+    for ln in lines:
+        principal = other_charges.line_it_goes_with(ln, lines) if other_charges.is_charge(ln) else None
+        if principal is None:
+            continue
+        if "is_service" in ln:          # a credit or debit note's line has no such column
+            ln["is_service"] = principal.get("is_service")
+        ln[COLUMN] = ln.get(COLUMN) or principal.get(COLUMN)
 
 
 def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, invoice_id: Optional[str] = None,
@@ -105,6 +123,7 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
     if db is None:
         for ln, account in zip(computed, named, strict=True):
             ln[COLUMN] = account
+        _charges_follow_their_lines(computed)
         return
     open_items = {str(i) for i, account in ((ln.get("service_catalogue_id"), account) for ln, account in zip(computed, named, strict=True))
                   if i and account is None}
@@ -114,7 +133,7 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
     for ln, account in zip(computed, named, strict=True):
         item = _text(ln.get("service_catalogue_id"))
         if account is None and invoice is not None:
-            found, account = invoice(item)
+            found, account = invoice(_what(ln))
             if found:
                 chosen.append((account, None))
                 continue
@@ -133,6 +152,8 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
                if item else "Choose one of the client's income ledgers, or clear it.")))
     for ln, (account, _item) in zip(computed, chosen, strict=True):
         ln[COLUMN] = account
+    # A charge for freight or packing goes where the value it is part of goes (POST-B-199).
+    _charges_follow_their_lines(computed)
 
 
 def _in_proportion(total: int, weights: list) -> list:

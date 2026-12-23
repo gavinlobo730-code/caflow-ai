@@ -40,7 +40,7 @@ import {
   applyBillDraft, billRestoreNote, draftLineOf, editorLineOf, linkCatalogue,
   validateBillDraft, withoutDocument, type BillDraftFields,
 } from "@/lib/purchases/billDraft";
-import { apiCall, apiGet, getAuthToken, fmt, gstRateOptions, gstRateToPercent, type CurrencyOption } from "@/lib/invoices/shared";
+import { apiCall, apiGet, getAuthToken, fmt, gstRateOptions, gstRateToPercent } from "@/lib/invoices/shared";
 import { jsonPlain, PlainFailure, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { fetchUpload, type UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { UploadProgress } from "@/components/ui/upload-progress";
@@ -75,6 +75,8 @@ import { editedText } from "@/lib/forms/editedValue";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { UntaxedLineReasons } from "@/components/purchases/UntaxedLineReasons";
 import { changedUntaxedKinds } from "@/lib/purchases/untaxedKinds";
+import { linesAsHundredths, linesAsTyped, withoutAmounts } from "@/lib/invoices/linesInCurrency";
+import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -420,32 +422,30 @@ export function PurchaseBillEditor({
   // (PurchaseBillUpdateIn has no currency/exchange_rate field), but still
   // seeded from `existing` so preview totals render in the bill's own
   // currency rather than silently reverting to INR.
-  const [currency, setCurrency] = useState(
-    isEdit && existing?.txn_currency && existing.txn_currency !== "INR" ? existing.txn_currency : "",
-  );
+  // A copy of a foreign bill is in that bill's currency; its rate of exchange is not copied.
+  const foreign = (bill?: PurchaseBillDetail | null) => (bill?.txn_currency && bill.txn_currency !== "INR" ? bill.txn_currency : null);
+  const storedCurrency = isEdit ? foreign(existing) : null;
+  const copiedCurrency = isEdit ? null : foreign(duplicateSeed);
+  const [currency, setCurrency] = useState(storedCurrency ?? copiedCurrency ?? "");
   const [exchangeRate, setExchangeRate] = useState(
     isEdit && existing?.exchange_rate ? String(existing.exchange_rate) : "",
   );
-  const [mcActive, setMcActive] = useState(false);
-  const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
-
-  useEffect(() => {
-    if (isEdit || !clientId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const token = await getAuthToken();
-        const pol = await apiGet(`/api/currencies/policy?client_id=${clientId}`, token);
-        if (cancelled) return;
-        const active = Boolean(pol.success && (pol.data as { active?: boolean } | null)?.active);
-        setMcActive(active);
-        if (!active) return;
-        const list = await apiGet(`/api/currencies?active_only=true`, token);
-        if (!cancelled && list.success) setCurrencies((list.data as CurrencyOption[]) ?? []);
-      } catch { /* best-effort: multi-currency is optional */ }
-    })();
-    return () => { cancelled = true; };
-  }, [clientId, isEdit]);
+  const { mcActive, currencies } = useDocumentCurrencies({
+    clientId, isEdit, storedCurrency, copiedCurrency, read: async (path) => apiGet(path, await getAuthToken()),
+    onStoredUnit: (unit) => openedAt((l) => linesAsTyped(l, unit)),
+    onCopiedUnit: (unit) => {
+      if (unit !== null) { openedAt((l) => linesAsTyped(l, unit)); return; }
+      setCurrency("");
+      openedAt(withoutAmounts);
+      setRestoreNote(`The bill copied was in ${copiedCurrency}, which this client cannot use on a new bill now. This copy is in rupees and its amounts are empty.`);
+    },
+  });
+  /** The amounts the form OPENED with, once their currency is known: nobody typed the change, so it is not an unsaved one. */
+  function openedAt(read: <L extends { rate: string; cessPerUnit?: string }>(lines: readonly L[]) => L[]) {
+    setLines((prev) => read(prev));
+    initialSnapshot.current = { ...initialSnapshot.current, lines: read(initialSnapshot.current.lines) };
+    setPristineDraft((p) => ({ ...p, lines: read(p.lines) }));
+  }
 
   // Rehydrate each existing line's Product/Service picker. detailLinesToEditorLines
   // deliberately keeps only service_catalogue_id from the server (not the full
@@ -490,8 +490,11 @@ export function PurchaseBillEditor({
   }, [isEdit, existing?.id, clientId]);
 
   const isForeign = currency !== "" && currency !== "INR";
+  // How many decimals the currency has; null until the master has said. Every sum and the save read `linesRead`, the boxes show `lines`.
+  const currencyUnit = isForeign ? currencies.find((c) => c.code === currency)?.minor_unit ?? null : 2;
+  const linesRead = useMemo(() => linesAsHundredths(lines, currencyUnit), [lines, currencyUnit]);
   function fmtAmt(paise: number): string {
-    return isForeign ? formatMoney(paise, currency, currencies.find((c) => c.code === currency)?.minor_unit) : fmt(paise);
+    return isForeign ? formatMoney(paise, currency, currencyUnit) : fmt(paise);
   }
 
   // ── Dirty detection ──────────────────────────────────────────────────────
@@ -529,7 +532,7 @@ export function PurchaseBillEditor({
     documentAttached: !!documentUrl,
     lines: lines.map(draftLineOf),
   };
-  const [pristineDraft] = useState<BillDraftFields>(draftFields);
+  const [pristineDraft, setPristineDraft] = useState<BillDraftFields>(draftFields);
   const draftDirty = !isLocked
     && hasChanges(withoutDocument(pristineDraft), withoutDocument(draftFields));
   const draft = useUnsentDraft<BillDraftFields>({
@@ -626,7 +629,7 @@ export function PurchaseBillEditor({
   const isInterstate = supplySplit.isInterstate;
 
   // ── Live preview totals + validation ────────────────────────────────────
-  const totals = previewBillTotals(lines, isInterstate);
+  const totals = previewBillTotals(linesRead, isInterstate);
   // RCM (CGST Act §9(3)/(4)): the vendor invoices WITHOUT tax — the GST shown
   // is self-assessed (paid via GSTR-3B, ITC claimable), so the amount owed to
   // the vendor is the taxable value alone. Mirrors the backend's
@@ -690,7 +693,7 @@ export function PurchaseBillEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyKey]);
 
-  const validation = validateBillEditor({ vendorId, billDate, lines, isForeign, exchangeRate });
+  const validation = validateBillEditor({ vendorId, billDate, lines: linesRead, isForeign, exchangeRate });
   // What the save stores as the bill's INR total: each head converted at the typed rate and added, and under reverse charge
   // the taxable value alone (routers/purchase_bills.py), through the save's own rule (lib/services/currencyPreview).
   const baseTotal = isForeign
@@ -718,7 +721,7 @@ export function PurchaseBillEditor({
   const rentSent = rentMonthsPayload({ drawn: rentVerdict.current, from: rentMonthFrom, count: rentMonthCount, billDate,
     hadMonths: hadRentMonths });
   const tds = useServerTdsPreview({
-    clientId, vendorId, billDate, lines: buildLinePayload(lines), isReverseCharge,
+    clientId, vendorId, billDate, lines: buildLinePayload(linesRead), isReverseCharge,
     currency: isForeign ? currency : undefined,
     exchangeRate: isForeign ? exchangeRate : undefined,
     excludeBillId: isEdit ? existing?.id : undefined,
@@ -802,7 +805,7 @@ export function PurchaseBillEditor({
   // validateBillEditor carries the §17(5) refusal itself, so the save and the
   // message under the table cannot disagree; only the preview total is derived
   // here.
-  const blockedGstPaise = ineligibleGstPaise(lines, isInterstate);
+  const blockedGstPaise = ineligibleGstPaise(linesRead, isInterstate);
 
   function onVendorChange(id: string) {
     // Vendor is locked once a draft exists — PurchaseBillUpdateIn has no
@@ -841,7 +844,7 @@ export function PurchaseBillEditor({
   });
   const inclusiveOn = inclusiveOffered && amountsAre === "including";
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
-    setLine(idx, { ...purchaseServiceToLine(item), product: item, service_catalogue_id: item.id });
+    setLine(idx, { ...purchaseServiceToLine(item), ...(isForeign ? { rate: lines[idx].rate } : {}), product: item, service_catalogue_id: item.id });   // the catalogue is in rupees
   }
   function addLine() {
     setLines((prev) => [...prev, { ...EMPTY_LINE, _k: nextKey() }]);
@@ -1062,7 +1065,7 @@ export function PurchaseBillEditor({
     setError(null);
     try {
       const token = await getAuthToken();
-      const linePayload = buildLinePayload(lines);
+      const linePayload = buildLinePayload(linesRead);
 
       if (isEdit && existing) {
         // Once received, the backend only accepts our_reference/notes/due_date/
@@ -1688,7 +1691,7 @@ export function PurchaseBillEditor({
               </thead>
               <tbody ref={gridRef} onKeyDown={onLineGridKeyDown} className="divide-y divide-ps-border">
                 {lines.map((line, idx) => {
-                  const g = previewBillTotals([line], isInterstate);
+                  const g = previewBillTotals([linesRead[idx]], isInterstate);
                   const invalid = !isLocked && attempted && !isValidBillLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>

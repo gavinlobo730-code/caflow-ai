@@ -23,7 +23,10 @@ def test_an_advance_is_what_did_not_settle_an_invoice_that_already_existed():
     allocations = [_alloc(18_000_00, "2026-11-05"), _alloc(50_000_00, "2026-12-01"), _alloc(10_000_00, None)]
     assert av.advance_paise(RECEIPT, allocations) == 90_000_00, "an invoice raised later is set against the advance; it does not unmake it"
     assert av.advance_left_paise(RECEIPT, allocations) == 40_000_00
-    assert av.advance_paise(RECEIPT, [_alloc(1_28_000_00, "2026-11-01")]) == 0, "tax the customer withheld can settle more than the cash"
+    assert av.advance_paise(RECEIPT, [_alloc(1_28_000_00, "2026-11-01")]) == 0, "nothing is left where the invoices took more than was received"
+    withheld = {**RECEIPT, "tds_paise": 10_000_00}
+    assert av.advance_paise(withheld, allocations) == 1_00_000_00, "the income tax withheld is part of what was received (POST-A-775)"
+    assert av.advance_left_paise(withheld, allocations) == 50_000_00
 
 
 def test_a_voucher_is_due_on_any_advance_and_on_nothing_else():
@@ -91,7 +94,7 @@ def test_what_the_rule_asks_and_nobody_stated_is_a_gap_and_the_money_withheld_or
     assert any("Rule 50(e)" in g for g in _said(description=" ")["gaps"])
     assert any("Rule 51(f)" in g for g in _said(av.KIND_REFUND, description="")["gaps"])
     said = _said(receipt={**RECEIPT, "tds_paise": 10_000_00, "txn_currency": "USD"})["caveats"]
-    assert any("₹10,000.00" in c for c in said) and any("USD" in c for c in said)
+    assert any("includes income tax of ₹10,000.00" in c and "2(31)" in c for c in said) and any("USD" in c for c in said)
     refund = _said(av.KIND_REFUND)["caveats"]
     assert any("posts nothing and changes no return" in c and "54(8)(c)" in c for c in refund)
 

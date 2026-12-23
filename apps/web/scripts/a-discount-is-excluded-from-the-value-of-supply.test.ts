@@ -49,8 +49,9 @@ test("the arithmetic is the mirrored module's, not the component's", () => {
 test("every typed number goes through the one parser", () => {
   assert.match(EDITOR, /bpsFromPercentInput\(raw\)/,
     "a typed percentage must go through bpsFromPercentInput");
-  assert.match(EDITOR, /paiseFromRupeeInput\(raw\)/,
-    "a typed amount must go through paiseFromRupeeInput");
+  // In the invoice's own currency since POST-A-776: `minorFromCurrencyInput` is the one parser with the currency's decimals, and refuses what it refuses.
+  assert.match(EDITOR, /minorFromCurrencyInput\(raw, currencyUnit\)/,
+    "a typed amount must go through minorFromCurrencyInput");
   assert.match(PAYLOAD, /bpsFromPercentInput\(typed\.trim\(\)\)/,
     "the payload builder must too");
   // The trap this replaced: parseFloat("2,5") is 2, parseFloat("") is NaN, and

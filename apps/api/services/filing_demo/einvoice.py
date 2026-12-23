@@ -50,7 +50,8 @@ def _checks(inv: dict, lines: list, buyer_gstin: str) -> list:
         # A stored date that is not a date is not a date the IRP accepts either: the row below says it would be rejected.
         doc_date = None
     short_hsn = [ln for ln in lines if len("".join(c for c in str(ln.get("hsn_sac") or "") if c.isdigit())) < 4]
-    goods_without_unit = [ln for ln in lines if not ln.get("is_service") and not str(ln.get("unit") or "").strip()]
+    # A charge for freight or packing (POST-B-199) is an item of its own to the IRP, one OTH: it has no unit to be missing.
+    goods_without_unit = [ln for ln in lines if not ln.get("is_service") and not ln.get("charge_kind") and not str(ln.get("unit") or "").strip()]
 
     def verdict(ok: bool, bad: str) -> str:
         return "Meets it" if ok else bad

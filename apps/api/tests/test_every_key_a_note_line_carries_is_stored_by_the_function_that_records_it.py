@@ -43,8 +43,19 @@ def _columns(raw: str) -> set[str]:
     return {c for c in re.split(r"[,\s']+", raw.replace("%2$I", "FK")) if c}
 
 
-def _function_columns() -> tuple[str, set[str]]:
-    """(the migration, the line columns) of the last migration whose text defines the function and holds its lines INSERT."""
+#: `IF p_lines_table IN ('a', 'b') THEN v_own_cols := ', x, y';`: the columns the function adds for some of the line tables only (migrations 685,
+#: 864 and 876).
+_OWN = re.compile(r"IF p_lines_table IN \(([^)]*)\) THEN\s*v_own_cols := '([^']*)';", re.S)
+
+
+def _own_columns(text: str, router: str) -> set[str]:
+    table = router.removesuffix("s") + "_lines"
+    return {c for tables, cols in _OWN.findall(text) if f"'{table}'" in tables for c in _columns(cols)}
+
+
+def _function_columns(router: str = "") -> tuple[str, set[str]]:
+    """(the migration, the line columns) of the last migration whose text defines the function and holds its lines INSERT, with the ones it adds
+    for the router's own line table when one is named."""
     last = None
     for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")):
         if path.name.endswith("_rollback.sql"):
@@ -53,7 +64,7 @@ def _function_columns() -> tuple[str, set[str]]:
         if _DEFINES.search(text) and _LINES_INSERT.search(text):
             last = (path.name, text)
     assert last, "no migration defines the note function's lines insert"
-    return last[0], _columns(_LINES_INSERT.search(last[1]).group(1))
+    return last[0], _columns(_LINES_INSERT.search(last[1]).group(1)) | (_own_columns(last[1], router) if router else set())
 
 
 def test_each_router_builds_a_line_dict_and_the_function_has_columns():
@@ -65,8 +76,8 @@ def test_each_router_builds_a_line_dict_and_the_function_has_columns():
 
 
 def test_every_key_a_note_router_puts_on_a_line_is_a_column_the_function_stores():
-    name, cols = _function_columns()
     for router in ROUTERS:
+        name, cols = _function_columns(router)
         dropped = sorted(k for k in _line_keys(router) if k not in cols and k not in NOT_STORED)
         assert not dropped, (
             f"routers/{router}.py puts {dropped} on every note line, and the last definition of the numbering function ({name}) does not store "
@@ -79,6 +90,12 @@ def test_a_key_named_as_not_stored_is_really_sent_and_really_not_stored():
     sent = set().union(*(_line_keys(r) for r in ROUTERS))
     for k, why in NOT_STORED.items():
         assert why.strip() and k in sent and k not in cols, f"{k} no longer needs an exemption"
+
+
+def test_a_column_added_for_two_tables_is_not_taken_for_the_other_two():
+    sales, purchase = _function_columns("credit_notes")[1], _function_columns("debit_notes")[1]
+    assert {"charge_kind", "income_account_id"} <= sales and "itc_eligible" in purchase
+    assert "charge_kind" not in purchase and "itc_eligible" not in sales
 
 
 def test_the_scan_sees_a_dropped_key_in_a_synthetic_case():

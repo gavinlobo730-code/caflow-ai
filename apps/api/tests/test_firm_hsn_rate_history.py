@@ -1,8 +1,8 @@
 """Firm HSN/SAC Rate History (Decision D) — CA-entered validity-dated rate
-versions, resolution-as-a-hint, and the guardrails that keep this a
+versions, the hint they give an invoice line, and the guardrails that keep this a
 mechanism rather than a tax-determination engine.
 
-Runs in mock mode (no SUPABASE_URL). `resolve_rate` (the pure resolution
+Runs in mock mode (no SUPABASE_URL). `rates_on` (the pure resolution
 helper) is asserted directly since it is the one piece of logic with real
 correctness stakes; the endpoints are exercised through the mock store.
 """
@@ -14,7 +14,7 @@ import pytest
 
 from routers.firm_hsn_rate_history import (
     router as rate_router,
-    resolve_rate,
+    rates_on,
     MOCK_RATE_HISTORY,
 )
 from routers.firm_hsn_library import router as lib_router, MOCK_LIBRARY
@@ -50,33 +50,28 @@ def _add_library_code(client, hsn_code="998221"):
 
 # ── Pure resolution (the only real logic here) ─────────────────────────────────
 
-def test_resolve_picks_the_row_covering_the_date():
-    rows = [
-        {"effective_from": "2020-07-01", "effective_to": "2025-09-21", "gst_rate_pct": 12.0},
-        {"effective_from": "2025-09-22", "effective_to": None, "gst_rate_pct": 18.0},
-    ]
-    assert resolve_rate(rows, date(2025, 6, 1))["gst_rate_pct"] == 12.0
-    assert resolve_rate(rows, date(2025, 9, 22))["gst_rate_pct"] == 18.0
-    assert resolve_rate(rows, date(2026, 1, 1))["gst_rate_pct"] == 18.0
+OLD = {"effective_from": "2020-07-01", "effective_to": "2025-09-21", "gst_rate_pct": 12.0}
+NEW = {"effective_from": "2025-09-22", "effective_to": None, "gst_rate_pct": 18.0}
 
 
-def test_resolve_returns_none_before_any_recorded_rate():
-    rows = [{"effective_from": "2025-01-01", "effective_to": None, "gst_rate_pct": 18.0}]
-    assert resolve_rate(rows, date(2024, 1, 1)) is None
+def _pct(rows, day):
+    return [r["gst_rate_pct"] for r in rates_on(rows, day)]
 
 
-def test_resolve_on_overlap_prefers_most_recently_effective():
-    # The router doesn't prevent overlapping CA-entered ranges (Decision D:
-    # no automatic slab/overlap logic) — resolution just picks the newest.
-    rows = [
-        {"effective_from": "2025-01-01", "effective_to": "2025-12-31", "gst_rate_pct": 12.0},
-        {"effective_from": "2025-06-01", "effective_to": None, "gst_rate_pct": 18.0},
-    ]
-    assert resolve_rate(rows, date(2025, 7, 1))["gst_rate_pct"] == 18.0
+def test_the_rate_is_the_one_covering_the_day():
+    assert _pct([OLD, NEW], date(2025, 9, 21)) == [12.0]
+    assert _pct([OLD, NEW], date(2025, 9, 22)) == [18.0]
+    assert _pct([OLD, NEW], date(2020, 6, 30)) == []
+    assert _pct([], date(2025, 1, 1)) == []
 
 
-def test_resolve_empty_history_returns_none():
-    assert resolve_rate([], date(2025, 1, 1)) is None
+def test_a_rate_left_open_gives_way_to_the_one_that_began_later():
+    assert _pct([{**OLD, "effective_to": None}, NEW], date(2026, 1, 1)) == [18.0]
+
+
+def test_two_rates_recorded_from_the_same_day_are_both_the_answer():
+    """A code taxed by its sale price: which of the two a supply takes is the CA's to say, so neither is picked."""
+    assert _pct([OLD, NEW, {**NEW, "gst_rate_pct": 5.0}], date(2026, 1, 1)) == [5.0, 18.0]
 
 
 # ── Endpoint: add + list + resolve ─────────────────────────────────────────────
@@ -102,28 +97,27 @@ def test_add_rejects_a_code_not_in_the_callers_library(client):
     assert client.get("/api/firm-hsn-rate-history/?firm_hsn_library_id=nonexistent").json()["data"] == []
 
 
-def test_resolve_endpoint_returns_pre_fill_hint(client):
-    lid = _add_library_code(client)
-    client.post("/api/firm-hsn-rate-history/", json={
-        "firm_hsn_library_id": lid, "gst_rate_pct": 12.0,
-        "effective_from": "2020-07-01", "effective_to": "2025-09-21",
-    })
-    client.post("/api/firm-hsn-rate-history/", json={
-        "firm_hsn_library_id": lid, "gst_rate_pct": 18.0,
-        "effective_from": "2025-09-22",
-    })
-    r = client.get(f"/api/firm-hsn-rate-history/resolve?firm_hsn_library_id={lid}&as_of=2026-01-01")
-    assert r.json()["data"]["gst_rate_pct"] == 18.0
+def test_the_hint_answers_for_every_code_on_the_invoice(client):
+    for code, rows in {"998221": [OLD, NEW], "7214": [NEW], "3401": []}.items():
+        lid = _add_library_code(client, code)
+        for r in rows:
+            client.post("/api/firm-hsn-rate-history/", json={"firm_hsn_library_id": lid, **r})
 
-    r_old = client.get(f"/api/firm-hsn-rate-history/resolve?firm_hsn_library_id={lid}&as_of=2021-01-01")
-    assert r_old.json()["data"]["gst_rate_pct"] == 12.0
+    def on(day):
+        got = client.get(f"/api/firm-hsn-rate-history/resolve?codes=998221, 7214,3401,9999,&as_of={day}").json()
+        assert got["success"] is True
+        return {c["hsn_code"]: [r["gst_rate_pct"] for r in c["rates"]] for c in got["data"]["codes"]}
+
+    assert on("2026-01-01") == {"7214": [18.0], "998221": [18.0]}
+    assert on("2021-01-01") == {"998221": [12.0]}, "a code with nothing recorded for the day is left out, never answered"
+    assert client.get("/api/firm-hsn-rate-history/resolve?codes=,&as_of=2026-01-01").json()["data"] == {"codes": []}
 
 
-def test_resolve_with_no_history_returns_null_hint_not_an_error(client):
-    lid = _add_library_code(client)
-    r = client.get(f"/api/firm-hsn-rate-history/resolve?firm_hsn_library_id={lid}&as_of=2026-01-01")
-    assert r.json()["success"] is True
-    assert r.json()["data"] is None
+def test_another_firms_rates_are_not_offered(client):
+    lid = _add_library_code(client, "7214")
+    client.post("/api/firm-hsn-rate-history/", json={"firm_hsn_library_id": lid, **NEW})
+    MOCK_LIBRARY[0]["firm_id"] = MOCK_RATE_HISTORY[0]["firm_id"] = "firm-other"
+    assert client.get("/api/firm-hsn-rate-history/resolve?codes=7214&as_of=2026-01-01").json()["data"] == {"codes": []}
 
 
 # ── Validation (CA-entered, never auto-computed) ───────────────────────────────

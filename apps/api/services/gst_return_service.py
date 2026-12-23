@@ -50,7 +50,7 @@ import domain.gst.return_period as return_period
 import domain.gst.iff as iff
 from domain.gst.classifier import classify_transaction, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
-from domain.gst import cess_in_force
+from domain.gst import cess_in_force, other_charges
 from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
@@ -377,10 +377,12 @@ def _document_lines(db, table: str, fk: str, doc_ids: list[str]) -> dict[str, li
     rows = gst_read_memo.rows_by_id(
         table, "", doc_ids, lambda doc_ids: fetch_all(lambda: db.table(table).select("*").in_(fk, list(doc_ids))), id_field=fk)
     by_doc: dict[str, list] = {}
+    held: dict[str, list] = {}
     for r in sorted(rows or [], key=lambda x: (x.get(fk) or "", x.get("sort_order") or 0)):
-        doc_id = r.get(fk)
-        if not doc_id:
-            continue
+        if r.get(fk):
+            held.setdefault(r[fk], []).append(r)
+    # A charge for freight or packing is value in its goods' row and not a quantity of anything (POST-B-199).
+    for doc_id, r in ((d, ln) for d, lns in held.items() for ln in other_charges.for_a_quantity_summary(lns)):
         by_doc.setdefault(doc_id, []).append(InvoiceLine(
             hsn_sac_code=(r.get("hsn_sac") or "").strip(),
             description=r.get("description") or "",

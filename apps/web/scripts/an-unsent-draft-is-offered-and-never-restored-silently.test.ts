@@ -25,7 +25,8 @@
 //  3. A successful save clears it, and only a save does.
 //  4. Sign-out clears every draft this module wrote.
 //  5. The list of editors that keep drafts is a frozen list (the journal and the
-//     purchase bill, the two the finding named): a third is a
+//     purchase bill, the two the finding named, and since POST-B-290 the sales
+//     invoice, the form a practice types most): a fourth is a
 //     decision about what may be stored in a browser, not a convenience.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -94,10 +95,11 @@ test("nothing outside lib/drafts touches the draft keys directly", () => {
 // 2. OFFERED, NEVER APPLIED
 // ═════════════════════════════════════════════════════════════════════════════
 
-/** Every file that keeps a draft. FROZEN: a third is a decision (rule 5). */
+/** Every file that keeps a draft. FROZEN: a fourth is a decision (rule 5). */
 const DRAFT_EDITORS = [
   "components/journal/JournalEditor.tsx",
   "components/purchases/PurchaseBillEditor.tsx",
+  "components/invoices/InvoiceEditor.tsx",
 ];
 
 test("the editors that keep drafts are exactly the frozen list", () => {

@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all, fetch_all_in
 from core import db_provider
 from domain.sales import price_list as D
+from services import customer_group_service
 
 _logger = logging.getLogger("caflow.price_lists")
 
@@ -236,11 +237,13 @@ def remove_item(db, firm_id: str, client_id: str, list_id: str, service_catalogu
 def customer_assignments(db, firm_id: str, client_id: str) -> list[dict]:
     """Each customer of the client and the list they are on, if any."""
     people = fetch_all(lambda: (
-        db.table("customers").select("id, name, price_list_id, is_active")
+        db.table("customers").select("id, name, price_list_id, customer_group_id, is_active")
         .eq("firm_id", firm_id).eq("client_id", client_id)), label="price_lists.customers")
     lists = {r["id"]: r for r in list_lists(db, firm_id, client_id, include_archived=True)}
+    groups = {g["id"]: g for g in customer_group_service.list_groups(db, firm_id, client_id)}
     out = []
     for c in people:
+        group = groups.get(c.get("customer_group_id")) or {}
         pl = lists.get(c.get("price_list_id")) if c.get("price_list_id") else None
         out.append({
             "customer_id": c["id"], "customer_name": c.get("name"),
@@ -248,6 +251,7 @@ def customer_assignments(db, firm_id: str, client_id: str) -> list[dict]:
             "price_list_id": c.get("price_list_id"),
             "price_list_name": pl.get("name") if pl else None,
             "price_list_archived": bool(pl) and not pl.get("is_active"),
+            "customer_group_id": group.get("id"), "customer_group_name": group.get("name"),
         })
     out.sort(key=lambda r: str(r["customer_name"] or "").lower())
     return out
@@ -283,7 +287,7 @@ def resolve_rate(db, firm_id: str, client_id: str, customer_id: str,
     """The rate to pre-fill when `service_catalogue_id` is picked for this
     customer, where it came from and why. Reads; writes nothing; and changes no
     invoice — the line keeps whatever rate it ends up with."""
-    customer = (db.table("customers").select("id, price_list_id")
+    customer = (db.table("customers").select("id, price_list_id, customer_group_id")
                 .eq("id", customer_id).eq("firm_id", firm_id).eq("client_id", client_id)
                 .limit(1).execute().data) or []
     if not customer:
@@ -293,7 +297,8 @@ def resolve_rate(db, firm_id: str, client_id: str, customer_id: str,
             .limit(1).execute().data) or []
     if not item:
         raise HTTPException(status_code=404, detail="Product or service not found.")
-    list_id = customer[0].get("price_list_id")
+    group = customer_group_service.group_of(db, firm_id, client_id, customer[0])
+    list_id, group_name = D.list_that_applies(customer[0].get("price_list_id"), group)
     name, active, list_rate = None, False, None
     if list_id:
         lists = (db.table("price_lists").select("id, name, is_active")
@@ -308,6 +313,6 @@ def resolve_rate(db, firm_id: str, client_id: str, customer_id: str,
             list_rate = rates[0].get("rate_paise") if rates else None
         else:
             list_id = None          # a dangling pointer is no list
-    return D.resolve(list_id=list_id, list_name=name, list_active=active,
+    return D.resolve(list_id=list_id, list_name=name, list_active=active, group_name=group_name,
                      list_rate_paise=list_rate,
                      catalogue_rate_paise=item[0].get("default_rate_paise"))
