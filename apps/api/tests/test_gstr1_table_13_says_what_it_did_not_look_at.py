@@ -36,7 +36,7 @@ JUNE = "062026"
 ALL = gstr1_builder._DOC_NATURES
 DECLARED = set(gstr1_builder._NATURE_OF.values()) | set(t13.NATURES)
 #: The form's natures the product issues no document of, in the form's order.
-NOT_ISSUED = ["Revised Invoice", "Receipt Voucher", "Refund Voucher"]
+NOT_ISSUED = ["Revised Invoice"]
 NONE_HELD = t13.OtherDocuments(challans=[], vouchers=[])
 UNREAD = t13.OtherDocuments(challans=None, vouchers=None)
 
@@ -60,7 +60,7 @@ def test_the_forms_own_list_is_the_one_the_builder_holds():
     text = " ".join(FORM.read_text(encoding="utf-8").split()).lower()
     table = text[text.index("13. documents issued during the tax period"):][:1500]
     for words in ("delivery challan for job work", "delivery challan for supply on", "delivery challan in case of liquid",
-                  "delivery challan in cases other than", "by way of supply (excluding at s no.", "payment voucher", "invoices for inward supply from"):
+                  "delivery challan in cases other than", "by way of supply (excluding at s no.", "payment voucher", "receipt voucher", "refund voucher", "invoices for inward supply from"):
         assert words in table, words
 
 
@@ -71,7 +71,8 @@ def test_every_challan_reason_is_in_the_row_that_names_it_or_in_none():
     # Rule 55(4) and (5): issued for a supply, which row 12 leaves out in its own words and rows 9 to 11 do not name.
     assert [r for r, n in rows.items() if n is None] == [dc.REASON_INVOICE_TO_FOLLOW, dc.REASON_SKD_CKD_OR_LOTS]
     assert all(r in dc.REASONS_THAT_ARE_A_SUPPLY for r, n in rows.items() if n is None)
-    assert {k: ALL.index(n) + 1 for k, n in t13.VOUCHER_NATURE.items()} == {"self_invoice": 2, "payment_voucher": 7}
+    assert {k: ALL.index(n) + 1 for k, n in t13.VOUCHER_NATURE.items()} == {
+        "self_invoice": 2, "receipt_voucher": 6, "payment_voucher": 7, "refund_voucher": 8}
 
 
 def test_the_natures_with_no_document_here_are_named_with_the_reason_there_is_no_number():
@@ -79,17 +80,16 @@ def test_the_natures_with_no_document_here_are_named_with_the_reason_there_is_no
     assert out["not_read_natures"] == NOT_ISSUED
     assert out["declared_natures"] == [n for n in ALL if n not in NOT_ISSUED]
     note = out["note"]
-    assert note.startswith("This build looks for 9 natures of document for Table 13: Invoices for outward supply; ")
-    head, _, tail = note.partition("It does not look for the other 3 natures the form lists: ")
-    assert tail.startswith("Revised Invoice; Receipt Voucher; Refund Voucher. The product issues none of them, so it holds no numbers for them.")
+    assert note.startswith("This build looks for 11 natures of document for Table 13: Invoices for outward supply; ")
+    head, _, tail = note.partition("It does not look for the other 1 nature the form lists: ")
+    assert tail.startswith("Revised Invoice. The product issues no such document, so it holds no numbers for it.")
     assert not any(n in head for n in NOT_ISSUED)
 
 
-def test_a_nature_given_a_home_leaves_the_sentence_with_nothing_else_to_edit(monkeypatch):
-    monkeypatch.setitem(gstr1_builder._NATURE_OF, "receipt_voucher", "Receipt Voucher")
-    out = gstr1_builder.table_13_coverage(NONE_HELD)
-    assert out["not_read_natures"] == ["Revised Invoice", "Refund Voucher"]
-    assert "the other 2 natures" in out["note"] and out["note"].startswith("This build looks for 10 natures")
+def test_a_nature_with_no_home_is_added_to_the_sentence_with_nothing_else_to_edit():
+    out = t13.natures_note(ALL, [n for n in DECLARED if n != "Refund Voucher"])
+    assert "the other 2 natures the form lists: Revised Invoice; Refund Voucher. The product issues none of them, so it holds no numbers for them." in out
+    assert out.startswith("This build looks for 10 natures")
 
 
 def test_one_nature_left_or_one_nature_read_is_singular():

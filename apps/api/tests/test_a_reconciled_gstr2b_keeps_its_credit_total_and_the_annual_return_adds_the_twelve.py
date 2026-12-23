@@ -171,10 +171,17 @@ def test_the_fee_stops_at_its_share_of_the_state_turnover_and_the_share_is_the_b
     assert bare.fee_paise > limit and f"{per_cent} per cent" in said and "Table 17 of the annual reconciliation" in said
 
 
-def test_the_service_hands_the_recorded_state_turnover_to_the_fee():
-    import inspect
+def test_the_service_hands_the_recorded_state_turnover_to_the_fee(monkeypatch):
+    from datetime import date
+    import services.client_gst_turnover_service as turnover
     import services.gstr9c_service as svc
-    assert 'state_turnover_paise=row.get("turnover_in_state_paise")' in inspect.getsource(svc.table17_for)
+    from domain.gst import late_filing
+    handed, charge = {}, late_filing.late_fee
+    monkeypatch.setattr(svc, "gstr9_furnished_on", lambda *_a: date(2026, 1, 15))
+    monkeypatch.setattr(turnover, "turnover_for_fy", lambda *_a: None)
+    monkeypatch.setattr(late_filing, "late_fee", lambda **kw: handed.update(kw) or charge(**kw))
+    svc.table17_for(object(), "F1", "C1", "27AAACA1234A1ZK", "2024-25", {"turnover_in_state_paise": 1_00_00_000_00})
+    assert handed["state_turnover_paise"] == 1_00_00_000_00
     from pydantic import ValidationError
     from routers.gstr9c import ReconciliationIn
     base = {"client_id": "c", "financial_year": "2024-25"}

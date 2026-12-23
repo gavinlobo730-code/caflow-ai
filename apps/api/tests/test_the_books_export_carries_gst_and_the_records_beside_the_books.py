@@ -34,7 +34,7 @@ _BESIDE = ("cost_centres", "party_credit_balances", "party_credit_ledger", "loan
            "purchase_order_lines", "delivery_challans", "delivery_challan_lines", "delivery_challan_returns", "goods_receipt_notes", "goods_receipt_lines",
            "bills_of_entry", "post_dated_cheques")
 _GST = ("client_gst_registrations", "gstr1_returns", "gstr3b_returns", "gst_challans", "gstr2a_records", "gstr2b_reconciliations", "itc_reversal_register",
-        "rcm_documents", "einvoice_records", "eway_bill_records")
+        "rcm_documents", "advance_vouchers", "einvoice_records", "eway_bill_records")
 _GST_FILES = {f"{t}.csv" for t in _GST}
 
 _CARD = Path(__file__).resolve().parents[3] / "apps/web/components/reports/BooksExportCard.tsx"

@@ -54,49 +54,55 @@ def gstr9_furnished_on(db, firm_id: str, client_id: str, gstin: str, financial_y
     return min(days) if days else None
 
 
+def annual_fee(db, firm_id: str, client_id: str, gstin: str, financial_year: str, furnished: date, *, turnover_in_state_paise: Optional[int],
+               gstr9c_required: Optional[bool] = None, gstr9c_furnished_on: Optional[date] = None) -> tuple[Any, list[str]]:
+    """(CGST Act s.47(2)'s fee for an annual return furnished on a day, what must be said beside it), from `late_filing.late_fee` alone.
+
+    The due date is `dates_in_force.gstr9`'s on the late fee's own clock, which an extension moves only where its notification says so
+    (POST-A-624), and an aggregate turnover is used only where the band cannot depend on which year's turnover sets it."""
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
+    from domain.gst import gstr9c as g9c
+    from domain.gst import late_filing
+    from services import client_gst_turnover_service as turnover
+
+    start = int(financial_year[:4])
+    said: list[str] = []
+    aggregate, band_gap = g9c.annual_fee_turnover(
+        turnover.turnover_for_fy(db, firm_id, client_id, financial_year),
+        turnover.turnover_for_fy(db, firm_id, client_id, f"{start - 1}-{str(start)[2:]}"))
+    if band_gap:
+        said.append(band_gap)
+    state_code = gstin[:2] if gstin and gstin[:2].isdigit() else None
+    fee_from = dates_in_force.gstr9(start + 1, state_code, clock=CLOCK_LATE_FEE)
+    clock_note = dates_in_force.charged_from_note("late fee", dates_in_force.gstr9(start + 1, state_code), fee_from)
+    if clock_note:
+        said.append(clock_note)
+    return late_filing.late_fee(
+        return_type="gstr9", financial_year=financial_year, due_date=fee_from, filed_on=furnished, aggregate_turnover_paise=aggregate,
+        state_turnover_paise=turnover_in_state_paise, gstr9c_required=gstr9c_required, gstr9c_filed_on=gstr9c_furnished_on), said
+
+
 def table17_for(db, firm_id: str, client_id: str, gstin: str, financial_year: str,
                 recon_row: Optional[dict]) -> tuple[Any, Optional[date]]:
     """GSTR-9C Table 17 for one registration and year (POST-A-600).
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 
-    The payable column is CGST Act s.47(2)'s annual-return fee, from `late_filing.late_fee` and nowhere else: the GSTR-9's due
-    date in force from `dates_in_force.gstr9` on the late fee's clock, the day it was furnished from the books, whether a 9C was due and when it was
-    furnished as the CA states them (migration 837), and an aggregate turnover only where the band cannot depend on which year's
-    turnover sets it. The State's own turnover, which caps the fee, is not held, so the fee is uncapped and says so.
+    The payable column is `annual_fee` for the day the GSTR-9 was furnished, from the books; whether a 9C was due, when it was
+    furnished and the turnover in the State are as the CA states them (migration 837). The paid column is the CA's.
     """
-    from domain.compliance import dates_in_force
-    from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
     from domain.gst import gstr9c as g9c
-    from domain.gst import late_filing
-    from services import client_gst_turnover_service as turnover
     from core.ist_clock import normalise_fy_label
 
     row = recon_row or {}
     fy = normalise_fy_label(financial_year)
-    start = int(fy[:4])
-    preceding = f"{start - 1}-{str(start)[2:]}"
     filed = gstr9_furnished_on(db, firm_id, client_id, gstin, fy)
     extra: list[str] = []
     fee: Any = None
     if filed is not None:
-        aggregate, band_gap = g9c.annual_fee_turnover(
-            turnover.turnover_for_fy(db, firm_id, client_id, fy),
-            turnover.turnover_for_fy(db, firm_id, client_id, preceding))
-        if band_gap:
-            extra.append(band_gap)
-        # The date in force, a recorded extension included (POST-A-624), on the late fee's own clock, which an extension moves
-        # only where its notification says so; the answer says when the fee is still counted from the rule's date.
-        state_code = gstin[:2] if gstin and gstin[:2].isdigit() else None
-        deadline = dates_in_force.gstr9(start + 1, state_code)
-        fee_from = dates_in_force.gstr9(start + 1, state_code, clock=CLOCK_LATE_FEE)
-        clock_note = dates_in_force.charged_from_note("late fee", deadline, fee_from)
-        if clock_note:
-            extra.append(clock_note)
-        fee = late_filing.late_fee(
-            return_type="gstr9", financial_year=fy, due_date=fee_from,
-            filed_on=filed, aggregate_turnover_paise=aggregate, state_turnover_paise=row.get("turnover_in_state_paise"),
-            gstr9c_required=row.get("gstr9c_required"), gstr9c_filed_on=_date_or_none(row.get("gstr9c_furnished_on")))
+        fee, extra = annual_fee(db, firm_id, client_id, gstin, fy, filed, turnover_in_state_paise=row.get("turnover_in_state_paise"),
+                                gstr9c_required=row.get("gstr9c_required"), gstr9c_furnished_on=_date_or_none(row.get("gstr9c_furnished_on")))
     return g9c.table17(fee=fee, paid_igst_paise=row.get("late_fee_paid_igst_paise"),
                        paid_cgst_paise=row.get("late_fee_paid_cgst_paise"),
                        paid_sgst_paise=row.get("late_fee_paid_sgst_paise"), extra_gaps=extra), filed

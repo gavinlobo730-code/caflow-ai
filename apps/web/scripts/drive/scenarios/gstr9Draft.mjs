@@ -90,7 +90,8 @@ export const scenarios = [
       const { page, stub } = env;
       const HEADS = (igst, cgst) => ({ igst_paise: igst, cgst_paise: cgst, sgst_paise: cgst, cess_paise: 0 });
       const ROWS = [{ key: "itc_inputs", code: "6B(1)", label: "Credit on inward supplies: inputs" },
-        { key: "itc_availed_next_fy", code: "8C", label: "Credit on this year's inward supplies availed in the next year" }];
+        { key: "itc_availed_next_fy", code: "8C", label: "Credit on this year's inward supplies availed in the next year" },
+        { key: "late_fee_paid", code: "19", label: "Late fee paid with this return", heads: ["cgst_paise", "sgst_paise"] }];
       const saved = { itc_inputs: HEADS(125000000, 0) };
       const worked = [];
       const saves = [];
@@ -114,6 +115,10 @@ export const scenarios = [
       await page.getByText("Not an amount: 8C CGST.", { exact: false }).waitFor();
       assert.equal(await work.isDisabled(), true, "the button works a box that is not an amount");
       await page.getByLabel("8C CGST").fill("1,25,000");
+      // Section 47(2) charges the fee under two Acts, so its row has two boxes and no others (POST-B-110).
+      assert.equal(await page.getByLabel("19 IGST").count() + await page.getByLabel("19 Cess").count(), 0, "a late fee was asked under integrated tax or cess");
+      await page.getByLabel("19 CGST").fill("2,300");
+      await page.getByLabel("19 SGST").fill("2,300");
       // Until the typed figures are worked, the save waits and says why (the review of 19-12-2026: a save beside unworked boxes kept
       // the draft's old figures while the boxes showed new ones).
       const save = page.getByRole("button", { name: "Save as the year's draft" });
@@ -123,7 +128,8 @@ export const scenarios = [
       await until(async () => worked.length === 1, "the typed figures to reach the server's working");
       assert.equal(worked[0].client_id, CLIENT_ID);
       assert.deepEqual(worked[0].figures, { itc_inputs: saved.itc_inputs,
-        itc_availed_next_fy: { igst_paise: 0, cgst_paise: 12500000, sgst_paise: 0, cess_paise: 0 } });
+        itc_availed_next_fy: { igst_paise: 0, cgst_paise: 12500000, sgst_paise: 0, cess_paise: 0 },
+        late_fee_paid: { igst_paise: 0, cgst_paise: 230000, sgst_paise: 230000, cess_paise: 0 } });
       await page.getByRole("button", { name: "Save as the year's draft" }).click();
       await until(async () => saves.length === 1, "the save to reach the server");
       assert.deepEqual(saves[0].figures, worked[0].figures, "the draft was not saved with the figures on screen");

@@ -74,6 +74,9 @@ class PurchaseTransaction:
     # so it is not a reverse-charge purchase bill at all. That is 4(A)(1), and
     # it needs a document type this product does not have.
     is_import_of_services: bool = False
+    #: Whether the supplier of a reverse-charge purchase is registered: "registered", "unregistered", or "unrecorded" where nobody has
+    #: said (`rcm_documents.registration_of`). GSTR-9 puts the two in rows of their own, 6C and 6D; nothing in the GSTR-3B turns on it.
+    supplier_registration: str = "unrecorded"
     # WHICH `purchase_bills` ROW THIS IS, so §16(2)(aa) can be asked per
     # document (GST-19). The 2B reconciliation stores its match as
     # `gstr2a_records.purchase_bill_id` (migration 340) and nothing read it
@@ -380,6 +383,10 @@ class GSTR3BResult:
     imps_cgst: int = 0
     imps_sgst: int = 0
     imps_cess: int = 0
+
+    # Table 4(A)(3)'s reverse charge by whether the supplier is registered, in paise: what GSTR-9's rows 6C and 6D ask for a year later.
+    # An import of services is not in it, because it is a row of its own on both forms.
+    rcm_by_supplier: dict = field(default_factory=dict)
 
     # Table 4(A)(1) — IGST and cess paid at customs on a Bill of Entry.
     # NOT a subset of anything above: this tax is on no purchase bill, creates
@@ -1186,6 +1193,10 @@ def _reverse_charge_inward(result: GSTR3BResult, purchases: Sequence[PurchaseTra
                 result.imps_cgst += p.cgst_paise
                 result.imps_sgst += p.sgst_paise
                 result.imps_cess += p.cess_paise
+            else:
+                held = result.rcm_by_supplier.setdefault(p.supplier_registration, {"igst": 0, "cgst": 0, "sgst": 0, "cess": 0})
+                for head, paise in (("igst", p.igst_paise), ("cgst", p.cgst_paise), ("sgst", p.sgst_paise), ("cess", p.cess_paise)):
+                    held[head] += paise
 
 
 def _credit_available(result: GSTR3BResult, purchases: Sequence[PurchaseTransaction],

@@ -266,12 +266,14 @@ def test_ISD_and_the_two_TRAN_rows_are_NAMED_never_declared_nil():
     assert any("ISD" in g and "TRAN" in g for g in out.gaps)
 
 
-def test_the_6C_6D_SPLIT_is_refused_with_the_reason():
-    """`vendors.gst_registration_status` records it (migration 388) but the
-    monthly GSTR-3B this consolidates accumulates one combined figure."""
-    r = _row(_build(), "6", "6C+6D")
-    assert r.note and "UNREGISTERED" in r.note
-    assert any("6C and 6D" in g for g in _build().gaps)
+def test_the_6C_6D_split_is_refused_where_the_months_return_does_not_carry_it():
+    """A GSTR-3B kept before its working said whose reverse charge it was holds one figure for both rows."""
+    out = _build()
+    assert _row(out, "6", "6C+6D").iamt == 100000
+    for code in ("6C", "6D"):
+        r = _row(out, "6", code)
+        assert r.note and not r.iamt, code
+    assert any("6C and 6D" in g and PERIODS[0] in g for g in out.gaps)
 
 
 # ── Table 7: the per-ground split GSTR-3B cannot give ───────────────────────
@@ -455,47 +457,43 @@ def test_a_FILED_month_whose_payload_this_product_never_held_is_NAMED():
 
 # ── What is deliberately not built ──────────────────────────────────────────
 
-@pytest.mark.parametrize("table", ["10-14", "15", "16", "18", "19"])
+@pytest.mark.parametrize("table", ["10-14", "15", "16", "18"])
 def test_each_unbuilt_table_says_WHY(table):
     assert g9.NOT_BUILT[table].strip()
 
 
-def test_table_19_declares_no_late_fee_even_now_that_one_is_computed():
-    """Table 19 must not fill itself in from the engine.
-
-    THIS TEST HAS NAMED A SPELLING TWICE AND IS NOW WRITTEN AS THE RULE. It
-    first asserted `LATE_FEE_RATES == {}`, which broke when the monthly ladders
-    were written in. It then asserted that a GSTR-9 late fee is REFUSED, which
-    broke on 18-09-2026 when Notification 7/2023-Central Tax was read and
-    §47(2) became computable. Neither assertion was ever what the rule is
-    about.
-
-    The rule is that **Table 19 has TWO boxes and the engine can only ever
-    answer one of them.** What is PAYABLE is now computed — banded by aggregate
-    turnover, capped at a percentage of turnover in the State, which nothing
-    here holds, so even that answer carries a named gap. What is PAID is a fact
-    about a challan this product does not record. A return declaring the fee as
-    paid when it has not been is a false declaration, not a rounding, so the
-    table stays unbuilt and says why."""
+def test_table_19s_paid_box_is_never_filled_from_the_fee_payable():
+    """Table 19 has TWO boxes and the engine answers one of them. What is PAYABLE is section 47(2)'s, worked out for a day. What was PAID
+    is a fact about a payment, so it is the CA's figure or it is not stated: a return declaring the fee paid when it has not been is a
+    false declaration, not a rounding."""
     from datetime import date as _d
-    from domain.gst.late_filing import late_fee, GAP_STATE_TURNOVER_NOT_HELD
+    from domain.gst.late_filing import late_fee
 
     payable = late_fee(return_type="gstr9", financial_year="2025-26",
-                       due_date=_d(2026, 12, 31), filed_on=_d(2027, 2, 15))
-    assert not isinstance(payable, dict), (
-        "7/2023 is held now — the engine answers what is payable"
-    )
-    assert payable.cap_gap == GAP_STATE_TURNOVER_NOT_HELD
+                       due_date=_d(2026, 12, 31), filed_on=_d(2027, 2, 15), state_turnover_paise=10_00_00_000_00)
+    day = g9.FeeOnADay(on=_d(2027, 2, 15), furnished=False, fee=payable)
+    out = _build(late_fee=day)
+    owed, paid = _row(out, "19", "19 (payable)"), _row(out, "19", "19 (paid)")
+    assert owed.camt + owed.samt == payable.fee_paise == 46 * 50_00
+    assert "46 day(s) late, if furnished today, 15 Feb 2027" in owed.note
+    assert (paid.camt, paid.samt) == (0, 0) and paid.note == "Not stated."
+    assert any("Table 19" in g and "state it" in g for g in out.gaps)
 
-    assert "19" in g9.NOT_BUILT, "the table itself stays unbuilt"
-    why = g9.NOT_BUILT["19"]
-    assert "late_filing" in why
-    assert "PAID" in why, "the half that cannot be answered must be named"
-    built = _build()
-    assert "19" not in built.tables, (
-        "no figure reaches Table 19 from the engine, however much of s.47(2) "
-        "the engine has learned to compute"
-    )
+    stated = _build(late_fee=day, inputs=g9.AnnualInputs(late_fee_paid={"igst_paise": 0, "cgst_paise": 700_00, "sgst_paise": 700_00, "cess_paise": 0}))
+    assert (_row(stated, "19", "19 (paid)").camt, _row(stated, "19", "19 (paid)").samt) == (700_00, 700_00)
+    assert not any("Table 19" in g for g in stated.gaps), "a payment that differs from the fee is the CA's to explain, not ours to hide"
+
+
+def test_table_19_in_time_owes_nothing_and_asks_for_no_payment():
+    from datetime import date as _d
+    from domain.gst.late_filing import late_fee
+    fee = late_fee(return_type="gstr9", financial_year="2025-26", due_date=_d(2026, 12, 31), filed_on=_d(2026, 12, 23))
+    out = _build(late_fee=g9.FeeOnADay(on=_d(2026, 12, 23), furnished=False, fee=fee))
+    owed = _row(out, "19", "19 (payable)")
+    assert (owed.camt, owed.samt) == (0, 0) and owed.note == "Nothing is payable if it is furnished today."
+    assert not any("Table 19" in g for g in out.gaps)
+    done = _build(late_fee=g9.FeeOnADay(on=_d(2026, 12, 23), furnished=True, fee=fee))
+    assert _row(done, "19", "19 (payable)").note == "Furnished on 23 Dec 2026, in time."
 
 
 # ── The inv_typ map is read off the builder that writes them ────────────────

@@ -37,11 +37,9 @@ WHAT IS REFUSED, AND NAMED
         supply was, and the distinction is a judgement about USE. It is the
         CA's input, and the table says so rather than putting the whole figure
         on one row.
-      * Table 6C against 6D — reverse charge from an UNREGISTERED supplier
-        against a registered one. `vendors.gst_registration_status` records it
-        (migration 388) but `gstr3b_returns` accumulates one combined
-        reverse-charge figure, so the split is not in the monthly return this
-        consolidates. Declared combined, and said.
+      * Table 6C against 6D where a month's kept GSTR-3B does not say whose
+        reverse charge it was: one kept before the working carried it, or a
+        supplier whose registration nobody recorded. The CA can state both.
       * Rule 39 (7B) — ISD credit is not modelled anywhere in this product.
       * TRAN-I and TRAN-II (6K, 6L, 7F, 7G) — transitional credit carried in
         from the pre-GST regime in 2017. Not modelled, and no client of this
@@ -79,10 +77,13 @@ check against the portal's own auto-population.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 import re
 from decimal import Decimal
 from typing import Any, Iterable, Optional
 from domain.gst.gstr1_builder import table_12_rows
+from domain.gst.late_filing import LateFee
+from domain.gst.money import paise_to_rupees_whole
 from domain.money_sentence import rupee_text
 
 #: What a GSTN money field looks like. Everything in a stored payload is
@@ -193,6 +194,15 @@ class AnnualInputs:
     itc_of_preceding_fy: Optional[dict[str, int]] = None
     #: Table 8H1 (FY 2024-25 onwards) — IGST on this year's imports of goods availed in the next financial year.
     igst_imports_availed_next_fy: Optional[dict[str, int]] = None
+    #: Tables 6C and 6D by use (POST-B-103), as 6B's three parts are.
+    rcm_unregistered_inputs: Optional[dict[str, int]] = None
+    rcm_unregistered_capital_goods: Optional[dict[str, int]] = None
+    rcm_unregistered_input_services: Optional[dict[str, int]] = None
+    rcm_registered_inputs: Optional[dict[str, int]] = None
+    rcm_registered_capital_goods: Optional[dict[str, int]] = None
+    rcm_registered_input_services: Optional[dict[str, int]] = None
+    #: Table 19 (POST-B-110) — the section 47(2) fee paid with this return, central and State tax, as the CA's payment says.
+    late_fee_paid: Optional[dict[str, int]] = None
 
 
 #: The first year Notification 13/2025-Central Tax's form applies to (its instructions say "for FY 2024-25 onwards").
@@ -542,6 +552,80 @@ def _new_form_6h_to_6m(rows: list[Row], reclaim: dict[str, int], own_year: Optio
         "declared nil.")))
 
 
+_RCM_ROWS = (("6C", "unregistered", "Reverse charge on supplies received from unregistered persons"),
+             ("6D", "registered", "Reverse charge on supplies received from registered persons"))
+_RCM_PARTS = (("inputs", "inputs"), ("capital_goods", "capital goods"), ("input_services", "input services"))
+_AMOUNTS = (("igst", "iamt"), ("cgst", "camt"), ("sgst", "samt"), ("cess", "csamt"))
+
+
+def _unregistered_part(m: MonthlyReturn, credit: dict[str, int]) -> Optional[dict[str, int]]:
+    """The part of a month's Table 4(A)(3) credit that was from unregistered suppliers, in the whole rupees the return declared; None where
+    the return was kept before it said so, a supplier's registration was not recorded, or its two parts are not the row's figure."""
+    kept = ((m.gstr3b_row or {}).get("summary_json") or {}).get("reverse_charge_by_supplier")
+    if not isinstance(kept, dict) or any((kept.get("unrecorded") or {}).values()):
+        return None
+    out = _blank()
+    for head, amt in _AMOUNTS:
+        own, whole = (int((kept.get("unregistered") or {}).get(head) or 0), sum(int((kept.get(k) or {}).get(head) or 0) for k in ("unregistered", "registered")))
+        if paise_to_rupees_whole(whole) * 100 != credit[amt]:
+            return None
+        out[amt] = paise_to_rupees_whole(own) * 100
+    return out
+
+
+def _reverse_charge_rows(months: list[MonthlyReturn], credit: dict[str, int], inputs: AnnualInputs, gaps: list[str]) -> list[Row]:
+    """6C (from unregistered suppliers) and 6D (from registered ones), each with its three parts by USE, which are the CA's (POST-B-103).
+
+    The filed GSTR-3B holds one figure for both. Each month's kept working says how much of it was from unregistered suppliers, so 6C is
+    those added up and 6D is the rest. Where a month's working does not say, the CA's own parts give both rows, or neither has a figure."""
+    rows = [_row_of("6C+6D", "Inward supplies on which tax is paid on reverse charge (total)", credit)]
+    if not any(credit.values()):
+        return rows
+    unregistered, silent = _blank(), []
+    for m in months:
+        cell = _itc_avl((m.gstr3b_row or {}).get("payload_json"), "ISRC")
+        if not any(cell.values()):
+            continue
+        part = _unregistered_part(m, cell)
+        if part is None:
+            silent.append(m.period)
+        else:
+            _add(unregistered, part)
+    given = {"6C": unregistered, "6D": {k: credit[k] - unregistered[k] for k in credit}} if not silent else {}
+    both, unstated = _blank(), False
+    for code, who, label in _RCM_ROWS:
+        parts = [(i, word, getattr(inputs, f"rcm_{who}_{key}")) for i, (key, word) in enumerate(_RCM_PARTS, start=1)]
+        stated = [p for _i, _w, p in parts if p is not None]
+        added = _blank()
+        for p in stated:
+            _add(added, _heads(p))
+        _add(both, added)
+        unstated = unstated or len(stated) < len(parts)
+        if code in given:
+            rows.append(_row_of(code, label, given[code]))
+            if len(stated) == len(parts) and any(added[k] != given[code][k] for k in added):
+                gaps.append(f"The three parts of Table {code} do not add up to the credit from {who} suppliers in the year's returns.")
+        elif stated:
+            rows.append(_row_of(code, label, added))
+        else:
+            rows.append(Row(code, label, note="Not split: see what this working does not answer. State its parts, or leave the row for the portal."))
+        for i, word, p in parts:
+            rows.append(Row(f"{code}({i})", f"— {word}", note="A judgement about use, which nothing here records.") if p is None
+                        else _row_of(f"{code}({i})", f"— {word}", _heads(p)))
+    if silent:
+        gaps.append(
+            f"Tables 6C and 6D split the reverse-charge credit between unregistered and registered suppliers. The GSTR-3B of {', '.join(silent)} "
+            "was kept without that split, or has a supplier whose registration is not recorded. Record it on the supplier and build an unfiled "
+            "return again, or state the parts of both rows.")
+        if not unstated and any(both[k] != credit[k] for k in credit):
+            gaps.append("The parts stated for Tables 6C and 6D do not add up to the year's reverse-charge credit.")
+    if unstated:
+        gaps.append(
+            "Tables 6C and 6D each ask for inputs, capital goods and input services apart. Which of the three a purchase was is a judgement "
+            "about use that nothing here records.")
+    return rows
+
+
 def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
              gaps: list[str], new_form: bool = False) -> list[Row]:
     """Table 6 — input tax credit availed, as declared in the year's GSTR-3Bs. `new_form` is a year on Notification 13/2025's form."""
@@ -627,18 +711,7 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
             "inward supplies other than imports and reverse charge. One of the "
             "four figures is wrong.")
 
-    rows.append(Row(
-        "6C+6D", "Inward supplies on which tax is paid on reverse charge",
-        **domestic_rcm,
-        note=("Combined. Table 6C is reverse charge from an UNREGISTERED "
-              "supplier and 6D from a registered one; the monthly GSTR-3B this "
-              "consolidates accumulates one figure for both, so the split is "
-              "not in the return being consolidated.")))
-    gaps.append(
-        "Table 6C and 6D are declared as one figure: the reverse-charge split "
-        "between unregistered and registered suppliers is recorded on the "
-        "vendor (vendors.gst_registration_status) but is not carried by the "
-        "monthly GSTR-3B this annual return consolidates.")
+    rows += _reverse_charge_rows(months, domestic_rcm, inputs, gaps)
 
     rows.append(Row("6E", "Import of goods (including supplies from SEZ)", **impg))
     rows.append(Row("6F", "Import of services (excluding inward supplies from SEZ)", **imps))
@@ -949,12 +1022,50 @@ def _by_amt(heads: Optional[dict]) -> dict[str, int]:
             "samt": int(h.get("sgst") or 0), "csamt": int(h.get("cess") or 0)}
 
 
+@dataclass(frozen=True)
+class FeeOnADay:
+    """Section 47(2)'s fee for this return if furnished on `on`, the day it WAS furnished where `furnished`, and what goes beside it."""
+    on: date
+    furnished: bool
+    fee: "LateFee | dict"
+    said: tuple[str, ...] = ()
+
+
+def _table_19(at: Optional[FeeOnADay], paid: Optional[dict[str, int]], gaps: list[str]) -> list[Row]:
+    """Table 19 (POST-B-110): the late fee payable, worked out for a day, and the fee paid, which is the CA's and never taken from the
+    payable: a fee shown as paid when it was not is a false declaration. Under each Act, so nothing sits under integrated tax or cess."""
+    rows: list[Row] = []
+    owed = 0
+    if at is None:
+        rows.append(Row("19 (payable)", "Late fee payable", note="Not worked out."))
+    elif isinstance(at.fee, dict):
+        rows.append(Row("19 (payable)", "Late fee payable", note=str(at.fee.get("reason") or "The fee for this year is not held.")))
+        gaps.append("Table 19's late fee payable is not worked out: " + str(at.fee.get("reason") or "the fee for this year is not held."))
+        owed = 1
+    else:
+        owed = int(at.fee.fee_paise)
+        day = f"{at.on.day} {at.on:%b %Y}"
+        said = [f"{at.fee.days} day(s) late, {'furnished on' if at.furnished else 'if furnished today,'} {day}." if owed
+                else (f"Furnished on {day}, in time." if at.furnished else "Nothing is payable if it is furnished today."),
+                *(at.fee.caveats if owed else ()), *at.said]
+        # Half under each Act; where the State-turnover cap leaves an odd paisa it sits with the central row, as GSTR-9C Table 17 has it.
+        rows.append(Row("19 (payable)", "Late fee payable", camt=owed - owed // 2, samt=owed // 2, note=" ".join(said)))
+    if paid is not None:
+        rows.append(_row_of("19 (paid)", "Late fee paid", _heads(paid)))
+        return rows
+    rows.append(Row("19 (paid)", "Late fee paid", note="Not stated."))
+    if owed:
+        gaps.append("Table 19 asks what late fee was paid as well as what is payable. The payment is not recorded here: state it above.")
+    return rows
+
+
 def build_gstr9(*, financial_year: str, gstin: str,
                 months: list[MonthlyReturn],
                 reversals: Optional[list[Reversal]] = None,
                 two_b: Optional[YearOf2B] = None,
-                inputs: Optional[AnnualInputs] = None) -> GSTR9:
-    """The annual return's Tables 4, 5, 6, 7, 8, 9 and 17.
+                inputs: Optional[AnnualInputs] = None,
+                late_fee: Optional[FeeOnADay] = None) -> GSTR9:
+    """The annual return's Tables 4, 5, 6, 7, 8, 9, 17 and 19.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
@@ -1009,7 +1120,7 @@ def build_gstr9(*, financial_year: str, gstin: str,
         financial_year=financial_year,
         gstin=gstin,
         tables={"4": table_4, "5": table_5, "6": table_6, "7": table_7,
-                "8": table_8, "9": table_9},
+                "8": table_8, "9": table_9, "19": _table_19(late_fee, inputs.late_fee_paid, gaps)},
         hsn=_table_17(months),
         months=[{"period": m.period, "gstr1_status": m.gstr1_status,
                  "gstr3b_status": m.gstr3b_status,
@@ -1035,12 +1146,4 @@ NOT_BUILT = {
            "code, but the table's own requirement has moved by notification "
            "more than once and has not been read against the notifications, "
            "so the table is not filled here."),
-    "19": ("Late fee payable and PAID. domain/gst/late_filing.py computes what "
-           "is PAYABLE under section 47(2) — Notification 7/2023-Central Tax "
-           "was read on 18-09-2026 — up to a percentage of the turnover in "
-           "the State, which is recorded on the annual reconciliation's "
-           "Table 17 and named as missing until it is. What is PAID is a fact about a challan this "
-           "product does not record, and the two boxes of this table are not "
-           "one figure: a return showing the fee as paid when it has not been "
-           "is a declaration, not a rounding."),
 }

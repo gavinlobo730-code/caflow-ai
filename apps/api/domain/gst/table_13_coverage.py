@@ -3,11 +3,13 @@
 THE FORM, READ
     Table 13 is headed "Documents issued during the tax period" and lists twelve natures (FORM GSTR-1 as CBIC serves it, stored in
     `docs/compliance/sources/gst-notifications/`). It carries no instruction of its own, and the portal's manual and the offline tool say only how
-    to type a range. So what decides is the form's own words, and they are plain for these six:
+    to type a range. So what decides is the form's own words, and they are plain for these eight:
 
       * 2, "Invoices for inward supply from unregistered person": the invoice s.31(3)(f) makes a reverse-charge recipient issue where "the
         supplier ... is not registered";
       * 7, "Payment Voucher": s.31(3)(g);
+      * 6 and 8, "Receipt Voucher" and "Refund Voucher": s.31(3)(d) and (e), the two documents an advance from a customer carries
+        (`advance_vouchers`, POST-A-770);
       * 9, 10 and 11, delivery challans "for job work", "for supply on approval" and "in case of liquid gas": Rule 55(1)(b), s.31(7) and
         Rule 55(1)(a), which are three of the reasons a challan here is issued for;
       * 12, a challan "in case other than by way of supply (excluding at S no. 9 to 11)": Rule 55(1)(c).
@@ -19,7 +21,7 @@ WHAT THE FORM LEAVES OPEN, AND WHO IT IS SHOWN TO
     one did, and an older one may have none.
 
 WHAT IS NOT HELD
-    The product issues no revised invoice, receipt voucher or refund voucher, so it has no numbers of them to declare. The sentence says that.
+    The product issues no revised invoice, so it has no numbers of them to declare. The sentence says that.
 
 IT IS NOT A GAP, AND THAT IS A DECISION
     `payload_gaps` is read by three things that mean something specific by it: the screen's "validated" status (a return with any gap is saved as
@@ -36,6 +38,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Optional, Sequence
 
+from . import advance_vouchers as av
 from . import delivery_challan as dc
 from . import rcm_documents as rd
 from .document_series import IssuedDocument
@@ -50,7 +53,9 @@ CHALLAN_NATURE: dict[str, str] = {
 
 VOUCHER_NATURE: dict[str, str] = {
     rd.KIND_SELF_INVOICE: "Invoices for inward supply from unregistered person",
+    av.KIND_RECEIPT: "Receipt Voucher",
     rd.KIND_PAYMENT_VOUCHER: "Payment Voucher",
+    av.KIND_REFUND: "Refund Voucher",
 }
 
 #: Every nature this module gives a home, whatever the period holds: "looked for" is a statement about the build and not about the books.
@@ -69,9 +74,11 @@ class Challan:
 
 @dataclass(frozen=True)
 class Voucher:
-    """One s.31(3)(f) self-invoice or s.31(3)(g) payment voucher of the window."""
+    """One self-invoice, payment voucher, receipt voucher or refund voucher of the window (s.31(3)(d) to (g))."""
     number: str
     kind: str
+    #: A receipt voucher or refund voucher whose receipt was reversed: the number was used and no payment stands behind it.
+    is_cancelled: bool = False
 
 
 @dataclass(frozen=True)
@@ -90,7 +97,7 @@ class OtherDocuments:
         for v in self.vouchers or ():
             nature = VOUCHER_NATURE.get(v.kind)
             if nature:
-                out.setdefault(nature, []).append(IssuedDocument(number=v.number))
+                out.setdefault(nature, []).append(IssuedDocument(number=v.number, is_cancelled=v.is_cancelled))
         return out
 
 
@@ -131,11 +138,11 @@ CHALLANS_NOT_READ = (
 NO_CHALLANS = "The books record no delivery challan issued in this period. Drafts are not counted."
 
 VOUCHERS_NOT_READ = (
-    "The self-invoices and payment vouchers issued in this period could not be read, so whether "
+    "The self-invoices and vouchers issued in this period could not be read, so whether "
     "any of them is missing from Table 13 is not known."
 )
 
-NO_VOUCHERS = "The books record no self-invoice or payment voucher issued in this period."
+NO_VOUCHERS = "The books record no self-invoice, payment voucher, receipt voucher or refund voucher issued in this period."
 
 
 def _label(reason: str) -> str:
@@ -201,14 +208,19 @@ def challans_block(challans: Optional[Sequence[Challan]]) -> dict:
 
 
 def vouchers_block(vouchers: Optional[Sequence[Voucher]]) -> dict:
-    """The same for the two documents a reverse-charge purchase owes."""
+    """The same for the two documents a reverse-charge purchase owes and the two an advance from a customer carries."""
     if vouchers is None:
         return {"read": False, "count": None, "needs_answer": True, "note": VOUCHERS_NOT_READ}
     counts = _count(v.kind for v in vouchers)
-    words = {rd.KIND_SELF_INVOICE: ("self-invoice", "self-invoices"), rd.KIND_PAYMENT_VOUCHER: ("payment voucher", "payment vouchers")}
+    words = {rd.KIND_SELF_INVOICE: ("self-invoice", "self-invoices"), rd.KIND_PAYMENT_VOUCHER: ("payment voucher", "payment vouchers"),
+             av.KIND_RECEIPT: ("receipt voucher", "receipt vouchers"), av.KIND_REFUND: ("refund voucher", "refund vouchers")}
     said = [f"{counts[k]} {words[k][0] if counts[k] == 1 else words[k][1]} under \"{VOUCHER_NATURE[k]}\"" for k in VOUCHER_NATURE if counts.get(k)]
     total = sum(counts.get(k, 0) for k in VOUCHER_NATURE)
-    note = f"Also in Table 13: {' and '.join(said)}." if said else NO_VOUCHERS
+    note = f"Also in Table 13: {', '.join(said[:-1]) + ' and ' + said[-1] if len(said) > 1 else said[0]}." if said else NO_VOUCHERS
+    gone = sum(1 for v in vouchers if v.is_cancelled)
+    if gone:
+        note += (f" {gone} {'voucher belongs to a receipt that was' if gone == 1 else 'vouchers belong to receipts that were'} reversed and "
+                 f"{'is' if gone == 1 else 'are'} in the table's cancelled count.")
     return {"read": True, "count": total, "needs_answer": False, "note": note}
 
 

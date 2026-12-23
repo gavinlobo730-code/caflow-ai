@@ -11,6 +11,8 @@ from typing import Optional
 
 from core.db_paging import fetch_all, fetch_all_in
 from core.observability import capture_soft_failure
+from core.db_provider import privileged_for
+from domain.gst import advance_vouchers as av
 from domain.gst import delivery_challan as dc
 from domain.gst import rcm_documents as rd
 from domain.gst.table_13_coverage import Challan, OtherDocuments, Voucher
@@ -40,9 +42,10 @@ def issued_challans(db, firm_id: str, client_id: str, start: str, end: str) -> O
 
 
 def issued_vouchers(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[list[Voucher]]:
-    """The reverse-charge self-invoices and payment vouchers of the window, or None where the read failed.
+    """The self-invoices and vouchers of the window, or None where a read failed.
 
-    A self-invoice belongs to the registration its bill was received under. A payment may settle bills of more than one, so a voucher names none.
+    A self-invoice belongs to the registration its bill was received under, and a receipt or refund voucher to the one its receipt was. A
+    payment may settle bills of more than one, so a payment voucher names none.
     """
     try:
         rows = fetch_all(
@@ -55,11 +58,20 @@ def issued_vouchers(db, firm_id: str, client_id: str, start: str, end: str) -> O
                 lambda: db.table("purchase_bills").select("id, registration_gstin").eq("firm_id", firm_id).eq("client_id", client_id),
                 "id", [r.get("purchase_bill_id") for r in rows], label="gstr1.table_13.voucher_bills")}
             rows = gst_registration_scope.keep([{**r, "registration_gstin": bills.get(str(r.get("purchase_bill_id")))} for r in rows])
+        advances = gst_registration_scope.keep(fetch_all(
+            lambda: privileged_for(db).table("advance_vouchers").select("id, kind, document_no, receipt_id, registration_gstin")
+                .eq("firm_id", firm_id).eq("client_id", client_id).gte("document_date", start).lte("document_date", end),
+            key="id", label="gstr1.table_13.advance_vouchers"))
+        reversed_receipts = {str(r["id"]) for r in fetch_all_in(
+            lambda: db.table("receipts").select("id, is_reversed").eq("firm_id", firm_id).eq("client_id", client_id),
+            "id", [r.get("receipt_id") for r in advances], label="gstr1.table_13.voucher_receipts") if r.get("is_reversed")} if advances else set()
     except Exception as exc:  # noqa: BLE001 — a missing count is said, never a nil
         capture_soft_failure(exc, operation="gstr1.table_13_vouchers", firm_id=firm_id, client_id=client_id)
         return None
     return [Voucher(number=str(r.get("document_no") or ""), kind=str(r.get("kind") or "")) for r in rows
-            if r.get("kind") in (rd.KIND_SELF_INVOICE, rd.KIND_PAYMENT_VOUCHER)]
+            if r.get("kind") in (rd.KIND_SELF_INVOICE, rd.KIND_PAYMENT_VOUCHER)] + [
+        Voucher(number=str(r.get("document_no") or ""), kind=str(r.get("kind") or ""), is_cancelled=str(r.get("receipt_id")) in reversed_receipts)
+        for r in advances if r.get("kind") in av.KINDS]
 
 
 def other_documents(db, firm_id: str, client_id: str, start: str, end: str) -> OtherDocuments:

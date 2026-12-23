@@ -24,6 +24,7 @@ import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportResult, ImportRow } from "@/components/CsvImportModal";
 import { importRowKeys, wasReplayed } from "@/lib/api/importRowKeys";
 import AllocateReceiptModal from "@/components/sales/AllocateReceiptModal";
+import { AdvanceVoucherPanel } from "@/components/sales/AdvanceVoucherPanel";
 import { unallocatedOf } from "@/lib/sales/receiptAllocation";
 import { buildReceipts, RECEIPT_IMPORT_COLUMNS } from "@/lib/imports/mappers";
 import { apiCall, apiGet, getAuthToken, fmt, STATUS_BADGE, type Customer, type SalesInvoice, type CurrencyOption, HELD_DIALOG_MS } from "@/lib/invoices/shared";
@@ -77,6 +78,7 @@ export default function Receipts({
   // "Unallocated" column and an "Unallocated only" filter every month, and
   // offered no way to apply the money to the invoice it was for.
   const [allocating, setAllocating] = useState<Receipt | null>(null);
+  const [vouchersFor, setVouchersFor] = useState<Receipt | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   // POST-A-752. A foreign-currency receipt relieves each invoice at the invoice's own booked rate and books the gap from the rate the
   // money came in at to the foreign exchange account, so its Allocated and Unallocated do not add up to its Amount. The difference is
@@ -365,13 +367,19 @@ export default function Receipts({
         toolbarExtra={<FinancialYearPicker value={financialYear} onChange={onFinancialYearChange} />}
         error={loadFailed ? "Couldn't load receipts — the request failed or timed out." : null}
         onRetry={load}
-        rowActions={(r) => !r.is_reversed && (
+        rowActions={(r) => (
           <div className="flex items-center gap-3">
-            <button onClick={() => setAllocating(r)}
-              className="text-2xs text-link hover:text-link-hover hover:underline">
-              Apply
+            {!r.is_reversed && (
+              <button onClick={() => setAllocating(r)}
+                className="text-2xs text-link hover:text-link-hover hover:underline">
+                Apply
+              </button>
+            )}
+            {/* Offered on a reversed receipt too: a voucher issued for it is still the document the customer holds. */}
+            <button onClick={() => setVouchersFor(r)} className="text-2xs text-link hover:text-link-hover hover:underline">
+              Vouchers
             </button>
-            {mayReverse && (
+            {mayReverse && !r.is_reversed && (
               <Button variant="plain" size="none" onClick={() => reverseReceipt(r)}
                 className="text-2xs text-state-problem hover:text-state-problem/80 hover:underline">
                 Reverse
@@ -381,6 +389,9 @@ export default function Receipts({
         )}
       />
 
+      {vouchersFor && (
+        <AdvanceVoucherPanel clientId={clientId} receiptId={vouchersFor.id} receiptNo={vouchersFor.receipt_no} onClose={() => setVouchersFor(null)} />
+      )}
       {allocating && (
         <AllocateReceiptModal
           receipt={allocating}

@@ -3352,7 +3352,11 @@ export type GSTR9Heads = { igst_paise: number; cgst_paise: number; sgst_paise: n
 /** The figures the year's monthly returns do not carry, by key; a key left out is not stated. */
 export type GSTR9Figures = Partial<Record<string, GSTR9Heads>>;
 /** A figure the year's form asks the CA for, and the row it fills, as the server lists them. */
-export type GSTR9FigureRow = { key: string; code: string; label: string };
+export type GSTR9FigureRow = {
+  key: string; code: string; label: string;
+  /** The heads the row takes an amount under; absent means all four. */
+  heads?: (keyof GSTR9Heads)[];
+};
 
 export type GSTR9Working = {
   financial_year: string;
@@ -10038,6 +10042,14 @@ export const api = {
    *  liability, registered or not. The browser does not know that difference
    *  and must not learn it — `domain/gst/rcm_documents.py` decides, and the
    *  preview carries the answer with its reasons. */
+  /** An advance's receipt voucher and refund voucher: CGST Act s.31(3)(d) and (e) (POST-A-770). */
+  advanceVouchers: {
+    preview: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherPreview>>("/api/advance-vouchers/preview", { method: "POST", body: JSON.stringify(body) }),
+    issue: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherRow>>("/api/advance-vouchers", { method: "POST", body: JSON.stringify(body) }),
+    downloadPdf: (clientId: string, voucherId: string, documentNo: string) =>
+      downloadFile(`/api/advance-vouchers/${voucherId}/pdf?client_id=${encodeURIComponent(clientId)}`, `${documentNo.replaceAll("/", "-")}.pdf`),
+  },
+
   rcmDocuments: {
     kinds: () => request<ApiResp<RcmDocumentKind[]>>("/api/rcm-documents/kinds"),
     /** The three answers to "is this supplier registered". Served rather than
@@ -11183,6 +11195,34 @@ export type RcmDocumentRow = {
   igst_paise: number;
   cess_paise: number;
   amount_paid_paise: number;
+};
+
+export type AdvanceVoucherKind = "receipt_voucher" | "refund_voucher";
+/** What the CA has typed about one voucher; everything left out is the server's to offer. */
+export type AdvanceVoucherAsk = {
+  client_id: string; receipt_id: string; kind: AdvanceVoucherKind;
+  amount_paise?: number; description: string; reverse_charge: boolean; document_no?: string; document_date?: string;
+};
+type AdvanceVoucherParty = { name: string; address: string; gstin: string | null; state_code: string | null };
+/** The document as the server wrote it: the same object the screen shows, the row stores and the PDF prints. */
+export type AdvanceVoucherParticulars = {
+  kind: AdvanceVoucherKind; title: string; section: string; rule: string; document_no: string; document_date: string;
+  supplier: AdvanceVoucherParty; recipient: AdvanceVoucherParty; description: string;
+  amount_paise: number; taxable_paise: number; rate_bps: number | null; taxes: { head: string; amount_paise: number }[]; total_tax_paise: number;
+  place_of_supply: { code: string; name: string } | null; tax_payable_on_reverse_charge: boolean;
+  receipt: { no: string; date: string }; receipt_voucher: { no: string; date: string } | null;
+  gaps: string[]; caveats: string[];
+};
+export type AdvanceVoucherRow = { id: string; kind: AdvanceVoucherKind; document_no: string; document_date: string; amount_paise: number; particulars_json: AdvanceVoucherParticulars };
+export type AdvanceVoucherPreview = {
+  kind: AdvanceVoucherKind; title: string; section: string; rule: string; due: boolean;
+  /** The Act asks for no such voucher. */
+  reasons: string[];
+  /** Something has to be recorded first. */
+  gaps: string[];
+  /** Why what is typed cannot be issued: a date or an amount. */
+  problems: string[];
+  existing: AdvanceVoucherRow | null; receipt_voucher: AdvanceVoucherRow | null; left_paise: number; particulars: AdvanceVoucherParticulars | null;
 };
 
 export type RcmDocumentPreview = {

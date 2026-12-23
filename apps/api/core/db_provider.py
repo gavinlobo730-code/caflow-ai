@@ -81,11 +81,20 @@ def service_db_or_none():
     return service_db() if _configured() else None
 
 
-def service_db_or_503(detail: str):
+def _configured_or_503(detail: str) -> None:
     if not _configured():
         from fastapi import HTTPException
         raise HTTPException(status_code=503, detail=detail)
+
+
+def service_db_or_503(detail: str):
+    _configured_or_503(detail)
     return service_db()
+
+
+def request_db_or_503(detail: str):
+    _configured_or_503(detail)
+    return request_db()
 
 
 def privileged_for(db):

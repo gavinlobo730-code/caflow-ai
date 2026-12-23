@@ -161,6 +161,15 @@ def test_the_503_form_says_why_and_never_hands_back_none(getters, monkeypatch):
     assert db_provider.service_db_or_503("unused") == "SERVICE"
 
 
+def test_the_callers_own_client_has_the_same_503_form(getters, monkeypatch):
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    with pytest.raises(HTTPException) as exc:
+        db_provider.request_db_or_503("Vouchers live in the database.")
+    assert exc.value.status_code == 503 and exc.value.detail == "Vouchers live in the database."
+    monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.test")
+    assert db_provider.request_db_or_503("unused") == "REQUEST"
+
+
 # ═══ The modules that had a shim keep their name, their client and their branch ══════════════════════════════════
 
 def _module(dotted: str):

@@ -1,6 +1,7 @@
 account_budgets
 account_period_balances
 activity_logs
+advance_vouchers
 ai_actions
 ai_context_windows
 ai_conversations

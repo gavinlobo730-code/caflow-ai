@@ -149,22 +149,22 @@
     "Invoices for inward supply from unregistered person",
     "Debit Note",
     "Credit Note",
+    "Receipt Voucher",
     "Payment Voucher",
+    "Refund Voucher",
     "Delivery Challan for job work",
     "Delivery Challan for supply on approval",
     "Delivery Challan in case of liquid gas",
     "Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11)"
    ],
    "not_read_natures": [
-    "Revised Invoice",
-    "Receipt Voucher",
-    "Refund Voucher"
+    "Revised Invoice"
    ],
-   "note": "This build looks for 9 natures of document for Table 13: Invoices for outward supply; Invoices for inward supply from unregistered person; Debit Note; Credit Note; Payment Voucher; Delivery Challan for job work; Delivery Challan for supply on approval; Delivery Challan in case of liquid gas; Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11). It does not look for the other 3 natures the form lists: Revised Invoice; Receipt Voucher; Refund Voucher. The product issues none of them, so it holds no numbers for them. Any this client issued in the period are not in this return and are for the CA to add on the portal.",
+   "note": "This build looks for 11 natures of document for Table 13: Invoices for outward supply; Invoices for inward supply from unregistered person; Debit Note; Credit Note; Receipt Voucher; Payment Voucher; Refund Voucher; Delivery Challan for job work; Delivery Challan for supply on approval; Delivery Challan in case of liquid gas; Delivery Challan in case other than by way of supply (excluding at S no. 9 to 11). It does not look for the other 1 nature the form lists: Revised Invoice. The product issues no such document, so it holds no numbers for it. Any this client issued in the period is not in this return and is for the CA to add on the portal.",
    "vouchers": {
     "count": 0,
     "needs_answer": false,
-    "note": "The books record no self-invoice or payment voucher issued in this period.",
+    "note": "The books record no self-invoice, payment voucher, receipt voucher or refund voucher issued in this period.",
     "read": true
    }
   },
@@ -613,6 +613,7 @@
     "igst_paise": 0,
     "sgst_paise": 0
    },
+   "reverse_charge_by_supplier": {},
    "rule_36_4": {
     "cap_applied": false,
     "compared": false,

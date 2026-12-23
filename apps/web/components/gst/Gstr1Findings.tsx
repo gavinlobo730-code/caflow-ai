@@ -142,7 +142,7 @@ export function Gstr1Findings({ errors, warnings, gaps, coverage, compact = fals
         </Callout>
       )}
       {vouchers?.needs_answer && (
-        <Callout className={block} tone="attention" title="Self-invoices, payment vouchers and Table 13">
+        <Callout className={block} tone="attention" title="Self-invoices, vouchers and Table 13">
           {vouchers.note}
         </Callout>
       )}

@@ -45,6 +45,9 @@ CUSTOMER_NOT_YET_GUARDED = {
                                      "(the owner's list), so it stays as it always was",
     "late_interest_charges": "a figure derived from invoices and receipts and recomputable; once an interest invoice is raised, that "
                              "invoice is guarded by its own table",
+    "advance_vouchers": "a voucher hangs from a receipt of the same customer (receipt_id is NOT NULL and migration 872's trigger refuses "
+                        "another customer's), so the receipt, which is guarded, always blocks first; the caller's own client cannot read "
+                        "this table, and a list that named it would refuse every delete as unreadable",
 }
 VENDOR_NOT_YET_GUARDED: dict[str, str] = {}
 

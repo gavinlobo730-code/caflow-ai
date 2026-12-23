@@ -16,8 +16,9 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from core.ist_clock import ist_today
 from domain.gst import gstr9_builder as g9
-from services import gst_2b_reconciliation_service, gst_registration_scope
+from services import gst_2b_reconciliation_service, gst_registration_scope, gstr9c_service
 from services.gst_return_service import gstr9_fy_periods
 
 _logger = logging.getLogger("caflow.gstr9")
@@ -107,6 +108,17 @@ def _year_of_2b(db, firm_id: str, client_id: str, *, gstin: str, financial_year:
         months_missing=tuple(p for p in live if p not in held))
 
 
+def _fee_on_the_day(db, firm_id: str, client_id: str, gstin: str, financial_year: str) -> g9.FeeOnADay:
+    """Table 19's payable fee for the day this return was furnished or, not yet furnished, for today. The turnover in the State, which
+    caps it, is the one stated on the annual reconciliation (POST-A-600). A GSTR-9C furnished later runs its own fee, on its Table 17."""
+    furnished = gstr9c_service.gstr9_furnished_on(db, firm_id, client_id, gstin, financial_year)
+    on = furnished or ist_today()
+    stated = gstr9c_service.get_reconciliation(db, firm_id, client_id, gstin, financial_year) or {}
+    fee, said = gstr9c_service.annual_fee(db, firm_id, client_id, gstin, financial_year, on,
+                                          turnover_in_state_paise=stated.get("turnover_in_state_paise"), gstr9c_required=False)
+    return g9.FeeOnADay(on=on, furnished=furnished is not None, fee=fee, said=tuple(said))
+
+
 def build(db, firm_id: str, client_id: str, *, financial_year: str,
           gstin: str, inputs: Optional[g9.AnnualInputs] = None) -> dict:
     """The annual return's working for one registration and one year.
@@ -139,7 +151,7 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
         financial_year=financial_year, gstin=gstin, months=months,
         reversals=_reversals(db, firm_id, client_id, periods),
         two_b=_year_of_2b(db, firm_id, client_id, gstin=gstin, financial_year=financial_year, periods=periods),
-        inputs=inputs).as_dict()
+        inputs=inputs, late_fee=_fee_on_the_day(db, firm_id, client_id, gstin, financial_year)).as_dict()
     out["not_built"] = dict(g9.NOT_BUILT)
     out["source"] = ("consolidated from this client's own filed GSTR-1 and "
                      "GSTR-3B for the year, and the ITC reversal register")
@@ -148,13 +160,15 @@ def build(db, firm_id: str, client_id: str, *, financial_year: str,
 
 # ── The CA's annual figures (POST-A-630) ─────────────────────────────────────────────────────────────────────────────
 #
-# Six figures the year's monthly returns do not carry and the builder names as gaps until they are stated: Table 6B's split
+# The figures the year's monthly returns do not carry and the builder names as gaps until they are stated: Table 6B's split
 # into inputs, capital goods and input services; 8C, this year's credit availed in the next year; and from FY 2024-25 (the form
 # of Notification 13/2025-Central Tax) 6A1, the preceding year's credit availed in this year, and 8H1, IGST on this year's
-# imports availed in the next year. They are the CA's, kept on the year's GSTR-9 draft (its summary, `ca_figures`), and the
+# imports availed in the next year; the parts of 6C and 6D by use, in a year with reverse-charge credit (POST-B-103); and Table 19's late
+# fee paid (POST-B-110). They are the CA's, kept on the year's GSTR-9 draft (its summary, `ca_figures`), and the
 # working reads them back from there when none are sent, so a figure typed once is not lost on the next visit.
 FIGURE_KEYS = ("itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy", "itc_of_preceding_fy",
-               "igst_imports_availed_next_fy")
+               "igst_imports_availed_next_fy", "rcm_unregistered_inputs", "rcm_unregistered_capital_goods", "rcm_unregistered_input_services",
+               "rcm_registered_inputs", "rcm_registered_capital_goods", "rcm_registered_input_services", "late_fee_paid")
 HEAD_KEYS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
 
 
@@ -186,19 +200,30 @@ def saved_figures(db, firm_id: str, client_id: str, financial_year: str, gstin: 
     return kept or None
 
 
-def figure_rows(financial_year: str) -> list[dict]:
-    """The annual figures the year's form asks the CA for, in the form's order, with the row each fills (POST-A-630)."""
+def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Optional[dict] = None) -> list[dict]:
+    """The annual figures the year's form asks the CA for, in the form's order, with the row each fills (POST-A-630).
+
+    The parts of 6C and 6D are asked only where the year has reverse-charge credit, or where one was stated before."""
+    new_form = g9._from_13_2025(financial_year)
     rows = []
-    if g9._from_13_2025(financial_year):
+    if new_form:
         rows.append({"key": "itc_of_preceding_fy", "code": "6A1",
                      "label": "Credit of the preceding year availed in this year's April to October returns"})
     rows += [
         {"key": "itc_inputs", "code": "6B(1)", "label": "Credit on inward supplies: inputs"},
         {"key": "itc_capital_goods", "code": "6B(2)", "label": "Credit on inward supplies: capital goods"},
         {"key": "itc_input_services", "code": "6B(3)", "label": "Credit on inward supplies: input services"},
-        {"key": "itc_availed_next_fy", "code": "8C", "label": "Credit on this year's inward supplies availed in the next year"},
     ]
-    if g9._from_13_2025(financial_year):
+    reverse = next((r for r in ((working or {}).get("tables") or {}).get("6", []) if r.get("code") == "6C+6D"), None) or {}
+    for code, who, _label in g9._RCM_ROWS:
+        parts = [{"key": f"rcm_{who}_{key}", "code": f"{code}({i})", "label": f"Reverse-charge credit from {who} suppliers: {word}"}
+                 for i, (key, word) in enumerate(g9._RCM_PARTS, start=1)]
+        if any(reverse.get(h) for h in HEAD_KEYS) or any((figures or {}).get(p["key"]) for p in parts):
+            rows += parts
+    rows.append({"key": "itc_availed_next_fy", "code": "8C", "label": "Credit on this year's inward supplies availed in the next year"})
+    if new_form:
         rows.append({"key": "igst_imports_availed_next_fy", "code": "8H1",
                      "label": "IGST on this year's imports of goods availed in the next year"})
+    # Section 47(2) charges the fee under the CGST Act and under the State's, so there is no integrated-tax or cess box to fill.
+    rows.append({"key": "late_fee_paid", "code": "19", "label": "Late fee paid with this return", "heads": ["cgst_paise", "sgst_paise"]})
     return rows

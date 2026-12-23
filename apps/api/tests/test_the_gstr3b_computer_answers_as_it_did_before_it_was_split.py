@@ -133,7 +133,8 @@ def _plain(value):
 #: which existed then answers as it did; each has a test of its own that ties it to figures that ARE pinned.
 #: `credit_applied` (POST-A-630): tests/test_the_year_adds_up_how_each_months_tax_was_paid.py.
 #: `inward_untaxed`, `itc_barred_*` (POST-A-059, 064): tests/test_a_purchase_that_bears_no_gst_says_why_and_reaches_table_5.py.
-ADDED_SINCE = ("credit_applied", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess")
+#: `rcm_by_supplier` (POST-B-103): tests/test_the_annual_return_splits_reverse_charge_by_supplier.py.
+ADDED_SINCE = ("credit_applied", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess")
 
 
 def answer(case: dict) -> dict:
