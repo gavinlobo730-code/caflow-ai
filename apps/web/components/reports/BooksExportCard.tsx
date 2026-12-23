@@ -75,7 +75,7 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
           recurring templates, quotations, orders, delivery and job-work challans, goods receipts, bills of entry and post-dated cheques), and GST (registrations, the returns
           as built here with their JSON, GST challans, GSTR-2B lines and reconciliations, the ITC reversal register, reverse-charge documents and the e-invoice and e-way bill
           records), and income tax (the returns of income with their saved versions, computations, advance-tax and self-assessment challans, capital gains,
-          carried-forward losses, AIS and Form 26AS, tax audits, notices and tax planning). A trial balance made from the ledger files and a stock position made from the stock ledger file are included so the books can be
+          carried-forward losses, AIS and Form 26AS, tax audits with the ledgers marked for them, notices and tax planning). A trial balance made from the ledger files and a stock position made from the stock ledger file are included so the books can be
           checked without us. A part you are blocked from on the Team screen (the books, TDS, the bank, GST or income tax) is left out and named in the manifest.
         </p>
         <p className="text-2xs text-ps-label">

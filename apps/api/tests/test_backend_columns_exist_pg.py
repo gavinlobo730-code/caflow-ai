@@ -453,7 +453,10 @@ UNFIXED: dict[str, str] = {}
 # 488 (23-12-2026, POST-A-113): two more, a disposal's claim and its rollback (routers/fixed_assets.dispose_asset), which spread the register's own
 # figures after depreciation to the sale, or as they were before it, and nothing where the sale moves none. `_register_after_the_sale` names the
 # five columns, which the posting of a month writes as literals in the same module.
-MAX_UNREADABLE = 488
+# 489 (23-12-2026, POST-A-750): one more, the ledgers clause 40 may mark (services/clause_40_service._accounts), whose chart read filters
+# `or_(f"client_id.eq.{client_id},client_id.is.null")`, as the others do, with the select list beside it naming the columns. That list is why
+# this test is run before a push: it named a column that does not exist, and only this said so.
+MAX_UNREADABLE = 489
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

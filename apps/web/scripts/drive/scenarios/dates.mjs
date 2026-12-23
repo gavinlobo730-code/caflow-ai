@@ -2621,7 +2621,7 @@ const EDITORS = [
     save: (p) => p.getByRole("button", { name: "Work out the true-up", exact: true }), write: /gst-workspace\/itc\/rule-42\/year$/,
   },
   {
-    id: "gstr9c-furnished-on", title: "GST > GSTR-9 > Prepare FORM GSTR-9C, Table 17: the day the GSTR-9C was furnished (optional)",
+    id: "gstr9c-furnished-on", shortForm: "15/01/2026", title: "GST > GSTR-9 > Prepare FORM GSTR-9C, Table 17: the day the GSTR-9C was furnished (optional)",
     open: openGstr9cTable17,
     fields: [{ box: (p) => p.locator("#gstr9c-furnished-on"), label: "Day the GSTR-9C was furnished", key: "gstr9c_furnished_on", full: "15/09/2026", iso: "2026-09-15" }],
     save: (p) => p.getByRole("button", { name: "Save reconciliation", exact: true }), write: /api\/gstr9c\/reconciliation$/,

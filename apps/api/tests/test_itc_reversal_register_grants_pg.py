@@ -269,6 +269,9 @@ NOT_FOR_THE_API = {
     # export with the service-role client only, after the route has asked whether the caller may see the client, and written by one
     # function only it may call; 866 grants `authenticated` and `anon` nothing.
     "fixed_asset_shift_days",
+    # Migration 869 (POST-A-750): which part of the cost of goods made a client's ledger is, for Form 3CD clause 40. Read and written by
+    # `services/clause_40_service` with the service-role client only; 869 grants `authenticated` and `anon` nothing.
+    "manufacturing_ledgers",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

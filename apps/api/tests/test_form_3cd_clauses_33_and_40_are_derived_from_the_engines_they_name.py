@@ -5,9 +5,9 @@
   (`tax_deduction_claims`), grouped by the section each names. A year with no claim recorded answers nothing (it is not "none
   claimed"), and the answer says so.
 * Clause 40 (turnover, gross-profit, net-profit and stock-in-trade ratios, this year and the preceding year) composes two Profit &
-  Loss calls (the real `builders.profit_loss`, so the figures tie to it to the paisa) and the stock ledger's closing value. Material
-  consumed and finished goods produced are named as a gap; no approximation is computed. A year with no ledger entry is named and
-  never shown as nil.
+  Loss calls (the real `builders.profit_loss`, so the figures tie to it to the paisa) and the stock ledger's closing value. A year with
+  no ledger entry is named and never shown as nil. The material ratio and the marks it is taken on are tested in
+  test_form_3cd_clause_40_is_taken_as_the_guidance_note_takes_it.
 """
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import pytest
 from domain.income_tax import form_3cd as f3cd
 from domain.reporting import builders
 from domain.reporting.model import Account, ProjectedLine
+from services import clause_40_service as c40svc
 from services import form_3cd_service as svc
 
 FIRM, CLIENT = "firm-1", "client-1"
@@ -95,19 +96,19 @@ def books(monkeypatch):
     }
     monkeypatch.setattr(acc, "_reporting_service", lambda user: _Reporting(state))
     monkeypatch.setattr(stock_position_service, "position",
-                        lambda db, f, c, as_of, item_id=None: {"items": [{"service_catalogue_id": "i1"}],
-                                                               "total_value_paise": 2_00_000_00 if as_of == "2026-03-31" else 1_00_000_00})
+                        lambda db, f, c, as_of, item_id=None: {"items": [{"service_catalogue_id": "i1",
+                                                                          "value_paise": 2_00_000_00 if as_of == "2026-03-31" else 1_00_000_00}]})
     return state
 
 
 def test_clause_40_ties_to_the_profit_and_loss_to_the_paisa_for_both_years(books):
-    value, note = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
+    value, note = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
     this, prior = value["this_year"], value["preceding_year"]
     assert this["financial_year"] == "2025-26" and prior["financial_year"] == "2024-25"
     # Turnover is 'Revenue from operations' only (the interest is other income); gross profit is turnover less cost of sales.
     assert this["turnover_paise"] == 10_00_000_00 and this["gross_profit_paise"] == 4_00_000_00
-    assert this["net_profit_paise"] == books["2025-04-01"]["net_profit_paise"] == 10_50_000_00 - 6_00_000_00 - 1_00_000_00
-    assert this["closing_stock_paise"] == 2_00_000_00
+    assert this["net_profit_before_tax_paise"] == books["2025-04-01"]["net_profit_paise"] == 10_50_000_00 - 6_00_000_00 - 1_00_000_00
+    assert this["stock_in_trade_paise"] == 2_00_000_00
     assert this["gross_profit_to_turnover_bps"] == 4000 and this["net_profit_to_turnover_bps"] == 3500
     assert this["stock_to_turnover_bps"] == 2000
     assert prior["turnover_paise"] == 8_00_000_00 and prior["gross_profit_to_turnover_bps"] == 3750
@@ -115,29 +116,29 @@ def test_clause_40_ties_to_the_profit_and_loss_to_the_paisa_for_both_years(books
     assert "Revenue from operations" in note
 
 
-def test_clause_40_names_material_consumed_and_goods_produced_as_a_gap_and_computes_no_figure(books):
-    value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
-    assert any("Material consumed / finished goods produced is not computed" in g for g in value["gaps"])
-    assert "material_consumed_paise" not in value["this_year"] and "finished_goods_produced_paise" not in value["this_year"]
+def test_clause_40_with_no_business_recorded_says_so_and_gives_no_material_ratio(books):
+    value, _ = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
+    assert any("What this client's business is has not been recorded" in g for g in value["gaps"])
+    assert "material_to_goods_produced_bps" not in value["this_year"]
 
 
 def test_clause_40_a_year_with_no_ledger_entry_is_named_and_not_shown_as_nil(books):
     del books["2024-04-01"]
     books["2024-04-01"] = builders.profit_loss([], ACCOUNTS, "2024-04-01", "2025-03-31", "accrual")
-    value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
+    value, _ = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
     assert value["preceding_year"] is None
     assert any("2024-25" in g and "no income or expense entry" in g for g in value["gaps"])
 
 
 def test_clause_40_for_a_year_with_no_entry_answers_nothing(books):
     books["2025-04-01"] = builders.profit_loss([], ACCOUNTS, "2025-04-01", "2026-03-31", "accrual")
-    value, note = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
+    value, note = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
     assert value is None and "no income or expense entry" in note
 
 
 def test_clause_40_with_no_turnover_has_no_ratio_not_a_zero_ratio(books):
     books["2025-04-01"] = _pl(0, 50_000_00, 0, 1_00_000_00, "2025-04-01", "2026-03-31")
-    value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
+    value, _ = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
     this = value["this_year"]
     assert this["turnover_paise"] == 0 and this["gross_profit_to_turnover_bps"] is None and this["stock_to_turnover_bps"] is None
     assert any("no ratio to turnover" in g for g in this["gaps"])
@@ -149,9 +150,9 @@ def test_clause_40_with_no_item_in_the_stock_ledger_names_the_stock_and_shows_no
     from services import stock_position_service
     monkeypatch.setattr(stock_position_service, "position",
                         lambda db, f, c, as_of, item_id=None: {"items": [], "total_value_paise": 0, "total_items": 0})
-    value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
+    value, _ = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
     for year in (value["this_year"], value["preceding_year"]):
-        assert year["closing_stock_paise"] is None and year["stock_to_turnover_bps"] is None
+        assert year["stock_in_trade_paise"] is None and year["stock_to_turnover_bps"] is None
         assert any("No item is kept in the stock ledger" in g for g in year["gaps"]), year["gaps"]
     assert value["this_year"]["gross_profit_to_turnover_bps"] == 4000, "the other ratios are unaffected"
 
@@ -161,8 +162,8 @@ def test_clause_40_an_item_that_nets_to_nil_is_a_closing_stock_of_nil(books, mon
     monkeypatch.setattr(stock_position_service, "position",
                         lambda db, f, c, as_of, item_id=None: {"items": [{"service_catalogue_id": "i1", "value_paise": 0}],
                                                                "total_value_paise": 0})
-    value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
-    assert value["this_year"]["closing_stock_paise"] == 0 and value["this_year"]["stock_to_turnover_bps"] == 0
+    value, _ = c40svc.answer(None, FIRM, CLIENT, "2025-26", USER)
+    assert value["this_year"]["stock_in_trade_paise"] == 0 and value["this_year"]["stock_to_turnover_bps"] == 0
 
 
 # ── a CA's own answer where nothing was derived ─────────────────────────────
@@ -196,7 +197,7 @@ def test_through_the_service_a_saved_answer_for_clause_33_is_read_back(monkeypat
 
 
 def test_clause_40_without_the_callers_scope_is_not_read():
-    value, note = svc._clause_40(None, FIRM, CLIENT, "2025-26", None)
+    value, note = c40svc.answer(None, FIRM, CLIENT, "2025-26", None)
     assert value is None and "scope" in note
 
 

@@ -31,6 +31,7 @@ import { api, type Form3cdClause, type Form3cdRegister } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { renderClauseValue as renderValue } from "@/lib/income-tax/form3cdRender";
 import { PageHeader } from "@/components/ui/page-header";
+import { Clause40Panel } from "@/components/tax/Clause40Panel";
 
 const FY_OPTIONS = financialYearChoicesAround(null);
 
@@ -228,6 +229,8 @@ export default function Form3cdRegister({ clientId: fixedClientId }: { clientId?
       </div>
 
       {error && <Callout tone="problem">{error}</Callout>}
+
+      {clientId && <Clause40Panel clientId={clientId} onChanged={() => void load()} />}
 
       <Card>
         <CardContent className="p-4">
