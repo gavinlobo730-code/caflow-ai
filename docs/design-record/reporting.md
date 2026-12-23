@@ -31,6 +31,23 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   both PDFs — because a movement shown without the sentence saying the ledger
   and the register disagree is exactly the disclosure a reader would rely on.
 
+The face of Division I is complete since 23-12-2026 (POST-A-595, migration 867). Three captions were added: "Money received against share
+warrants" inside Shareholders' funds, "Share application money pending allotment" as the Schedule's own heading (2) between Shareholders' funds
+and Non-current liabilities, and "Intangible assets under development". A subtype that names one reaches it, on an Equity or a Liability ledger;
+application money due for refund is an other current liability. ITR-6 has a printed row for each and the firm forms name them as not placed. The
+year-end statements draw the two share captions only where a year holds a balance. In the cash flow statement money taken for shares not yet
+issued is financing whichever side its ledger is typed on (AS 3 paragraph 17(a)); `builders.FINANCING_LIABILITY_WORDS` and the SQL hold one list
+and a test holds the two together.
+
+Trade payables carry the Schedule's two parts, (A) micro and small enterprises and (B) the rest. (A) is what those suppliers' bills were still
+owed at the end of the day, from `public.trade_payables_by_supplier_class`: a bill's balance today with every later dated movement taken out
+again, so last year's column is last year's. (B) is the rest of the LEDGER's caption, so the parts always add up to the figure above them, and a
+difference between the bills and the ledger is named and said to be in (B). While anything is owed to a supplier whose MSMED class nobody recorded
+neither part is shown and the sentence says how much and to how many. The class carries no date, so both years use today's, and the statement
+says so. The rule for what a bill was owed on an earlier day is in SQL ONLY: there is no Python twin, and with no service database the statement
+keeps its one figure and claims nothing (`services/trade_payables_split_service`). The all-clients view has no split. On the year-end statements
+(A) is rounded and (B) is the rounded caption less it, because two parts rounded apart need not add up to a caption rounded once.
+
 ## From CLAUDE.md section: Reporting performance — the rule, not a preference
 
 **PAGING IS NOT THE SAME AS BOUNDING, AND A RECONCILIATION NEEDED BOTH**

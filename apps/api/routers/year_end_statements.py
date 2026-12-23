@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from models.common import api_response
 from core.permissions import rbac
+from services import trade_payables_split_service
 from services.audit_service import log_event
 from domain.reporting.year_end_lines import (
     schedule_line_for_account, statutory_schedule_bucket,
@@ -88,7 +89,7 @@ def get_financial_statements(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    return api_response(True, statements)
+    return api_response(True, trade_payables_split_service.on_year_end(statements, eng["firm_id"], eng["client_id"]))
 
 
 @router.post("/{engagement_id}/financial-statements/snapshot")
@@ -124,6 +125,8 @@ def create_snapshot(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
+    # Kept with the snapshot as it stood when it was taken, like every other figure in it.
+    statements = trade_payables_split_service.on_year_end(statements, eng["firm_id"], eng["client_id"])
     now = datetime.now(timezone.utc).isoformat()
     version_id = str(uuid.uuid4())
 
@@ -392,7 +395,7 @@ def _fetch_schedule_from_db(db, eng: dict, schedule_type: str) -> dict:
         # provision or other long-term liability matched the "long term" keyword of Long-term borrowings.
         "receivables": ["trade_receivables", "short_term_loans_and_advances", "long_term_loans_and_advances"],
         "payables":    ["trade_payables", "other_current_liabilities", "short_term_provisions"],
-        "fixed_assets":["tangible_assets", "intangible_assets", "capital_wip"],
+        "fixed_assets":["tangible_assets", "intangible_assets", "capital_wip", "intangible_assets_under_development"],
         "loans":       ["long_term_borrowings", "short_term_borrowings", "long_term_provisions",
                         "other_long_term_liabilities"],
         "gst":         ["other_current_liabilities", "short_term_loans_and_advances",

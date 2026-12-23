@@ -78,7 +78,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("1503", "Computers & Software",         "Asset", "Fixed Asset"),   # %Computers & Software%
     ("1504", "Vehicles",                     "Asset", "Fixed Asset"),   # %Vehicles%
     ("1505", "Land & Building",              "Asset", "Fixed Asset"),   # %Land & Building%
-    ("1506", "Intangible Assets",            "Asset", "Intangible Asset"),  # %Intangible Assets% — subtype drives Schedule III "Fixed Assets — Intangible" (migration 208)
+    ("1506", "Intangible Assets",            "Asset", "Intangible Asset"),  # %Intangible Assets% — subtype drives Schedule III "Intangible assets" (migration 208)
     # %Capital Work-in-Progress% — the account every CWIP addition debits
     # (services/cwip_service). CODE 1507, NOT the 1504 migration 397 chose:
     # 1504 is Vehicles on this very list, so 397's `ON CONFLICT DO NOTHING`

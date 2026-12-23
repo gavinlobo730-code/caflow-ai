@@ -22,13 +22,16 @@ SCHEDULE_III = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "complian
                 / "companies-act-2013-schedule-iii.txt")
 
 ADDED_BS = {
-    "Other Long-term liabilities": "II. Non-Current Liabilities",
-    "Long-term provisions": "II. Non-Current Liabilities",
-    "Short-term provisions": "III. Current Liabilities",
+    "Other Long-term liabilities": "III. Non-Current Liabilities",
+    "Long-term provisions": "III. Non-Current Liabilities",
+    "Short-term provisions": "IV. Current Liabilities",
     "Deferred tax assets (net)": "I. Non-Current Assets",
     "Long-term loans and advances": "I. Non-Current Assets",
     "Other non-current assets": "I. Non-Current Assets",
     "Current investments": "II. Current Assets",
+    "Money received against share warrants": "I. Shareholders' Funds",
+    "Share application money pending allotment": "II. Share Application Money Pending Allotment",
+    "Intangible assets under development": "I. Non-Current Assets",
 }
 CHANGES = "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade"
 ADDED_PL = ("Purchases of Stock-in-Trade", CHANGES)
@@ -43,7 +46,8 @@ def _division_one() -> str:
 @pytest.mark.parametrize("words", ["(c) Other Long-term liabilities", "(d) Long-term provisions", "(d) Short-term provisions",
                                    "(c) Deferred tax assets (net)", "(d) Long-term loans and advances",
                                    "(e) Other non-current assets", "(a) Current investments", "Purchases of Stock-in-Trade",
-                                   "Changes in inventories of"])
+                                   "Changes in inventories of", "(c) Money received against share warrants",
+                                   "(2) Share application money pending allotment", "(iv) Intangible assets under development"])
 def test_each_added_caption_is_in_the_stored_text(words):
     assert words in _division_one()
 
@@ -67,6 +71,17 @@ def test_the_engine_presents_each_added_caption_on_its_own_statement():
     ("Expense", "Purchase of Stock-in-Trade", "Purchases of Stock-in-Trade"),
     ("Expense", "Change in Inventories", CHANGES),
     ("Expense", "Purchase", "Cost of materials consumed"),
+    ("Equity", "Share Warrants", "Money received against share warrants"),
+    ("Liability", "Share Warrant Money", "Money received against share warrants"),
+    ("Equity", "Share Application Money", "Share application money pending allotment"),
+    ("Liability", "Share Application Money Pending Allotment", "Share application money pending allotment"),
+    # Money to be given back is owed to the applicant and is not pending allotment.
+    ("Liability", "Share Application Money due for refund", "Other current liabilities"),
+    ("Equity", "Share Capital", "Share capital"),
+    ("Asset", "Intangible Assets under Development", "Intangible assets under development"),
+    ("Asset", "Software in progress", "Intangible assets under development"),
+    ("Asset", "Capital Work in Progress", "Capital work-in-progress"),
+    ("Asset", "Intangible Assets", "Intangible assets"),
 ])
 def test_a_subtype_that_names_the_caption_reaches_it_and_a_bare_purchase_does_not_move(atype, subtype, caption):
     assert s3.classify(atype, subtype)[0] == caption
@@ -230,7 +245,8 @@ def test_every_balance_sheet_caption_is_on_one_side():
     others = set(s3.BALANCE_SHEET_CAPTIONS) - s3.ASSET_CAPTIONS
     assert others == {"Share capital", "Reserves and surplus", "Deferred tax liabilities (Net)", "Trade payables",
                       "Short-term borrowings", "Long-term borrowings", "Other current liabilities", "Other Long-term liabilities",
-                      "Long-term provisions", "Short-term provisions"}
+                      "Long-term provisions", "Short-term provisions", "Money received against share warrants",
+                      "Share application money pending allotment"}
 
 
 def test_the_return_on_investment_counts_current_investments_too():
@@ -265,3 +281,13 @@ def test_the_year_end_tabs_keep_the_reclassified_lines():
                       ("loans", "long_term_provisions"), ("loans", "other_long_term_liabilities")):
         row = re.search(rf'"{tab}":\s*\[([^\]]*)\]', block)
         assert row and f'"{code}"' in row.group(1), (tab, code)
+
+
+def test_every_line_the_report_draws_is_named_by_its_caption():
+    """The report's own lines carry the vocabulary's words, not a second spelling of them ("Fixed Assets — Tangible" was one, the last)."""
+    doc = s3.build_schedule_iii({"revenue": {"lines": []}, "operating_expenses": {"lines": []}, "cost_of_sales": {"lines": []}},
+                                {"assets": [], "liabilities": [], "equity": []}, "2026-04-01", "2027-03-31")
+    drawn = [ln["label"] for part, sides in (("balance_sheet", ("equity_and_liabilities", "assets")), ("profit_and_loss", ("revenue", "expenses")))
+             for side in sides for sec in doc[part][side] for ln in sec["lines"]]
+    assert len(drawn) == len(set(drawn)), "a caption is drawn twice"
+    assert set(drawn) == set(s3.BALANCE_SHEET_CAPTIONS) | (set(s3.PROFIT_LOSS_CAPTIONS) - {"Tax expense"})     # tax is below the line

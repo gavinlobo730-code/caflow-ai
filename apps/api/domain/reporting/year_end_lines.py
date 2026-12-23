@@ -32,6 +32,8 @@ _logger = logging.getLogger("caflow.year_end_lines")
 BS_EQUITY_LIABILITY_LINES = [
     "share_capital",
     "reserves_and_surplus",
+    "share_warrants",
+    "share_application_money",
     "long_term_borrowings",
     "deferred_tax_liabilities",
     "other_long_term_liabilities",
@@ -46,6 +48,7 @@ BS_ASSET_LINES = [
     "tangible_assets",
     "intangible_assets",
     "capital_wip",
+    "intangible_assets_under_development",
     "long_term_investments",
     "deferred_tax_assets",
     "long_term_loans_and_advances",
@@ -136,6 +139,8 @@ DEFAULT_ACCOUNT_TYPE_MAP = {
 CAPTION_TO_SCHEDULE_LINE = {
     "Share capital":               "share_capital",
     "Reserves and surplus":          "reserves_and_surplus",
+    "Money received against share warrants": "share_warrants",
+    "Share application money pending allotment": "share_application_money",
     "Deferred tax liabilities (Net)":      "deferred_tax_liabilities",
     "Trade payables":              "trade_payables",
     "Short-term borrowings":       "short_term_borrowings",
@@ -159,6 +164,7 @@ CAPTION_TO_SCHEDULE_LINE = {
     # was structurally nil for every client. Migration 397 gives the caption
     # its account and this row connects the two.
     "Capital work-in-progress":    "capital_wip",
+    "Intangible assets under development": "intangible_assets_under_development",
     "Non-current investments":       "long_term_investments",
     "Inventories":                 "inventories",
     "Trade receivables":           "trade_receivables",
@@ -196,6 +202,7 @@ LINE_NORMAL_BALANCE = {
     "tangible_assets":               "debit",
     "intangible_assets":             "debit",
     "capital_wip":                   "debit",
+    "intangible_assets_under_development": "debit",
     "long_term_investments":         "debit",
     "deferred_tax_assets":           "debit",
     "long_term_loans_and_advances":  "debit",
@@ -221,6 +228,8 @@ LINE_NORMAL_BALANCE = {
     # Liabilities / Income / Equity → credit normal
     "share_capital":                 "credit",
     "reserves_and_surplus":          "credit",
+    "share_warrants":                "credit",
+    "share_application_money":       "credit",
     "long_term_borrowings":          "credit",
     "deferred_tax_liabilities":      "credit",
     "other_long_term_liabilities":   "credit",

@@ -734,6 +734,27 @@ def budget_document(data: dict) -> ReportDocument:
 
 # ── Schedule III (Division I) statements (POST-B-171) ─────────────────────────
 
+def _schedule_iii_section(sec: dict, prior: bool, line, notes: list[str]) -> list[Row]:
+    """One caption's rows: its heading, its lines, and its total. Trade payables' two parts (POST-A-595) go under the figure they add up
+    to, in no total of their own, and what is said about them goes on `notes`. A heading over one line needs no total under it."""
+    lines = sec.get("lines") or []
+    added = sum(int(ln.get("paise") or 0) for ln in lines)
+    if lines and added != int(sec.get("total_paise") or 0):
+        raise ExportRefused(f"The Schedule III caption {sec.get('heading') or ''} does not add up: its lines come to "
+                            f"{_rs(added)} and its total is {_rs(int(sec.get('total_paise') or 0))}. Nothing was printed; "
+                            "open the statements on the screen and tell us.")
+    rows = [Row(((sec.get("heading") or ""), None) + ((None,) if prior else ()), EMPHASIS)]
+    for ln in lines:
+        rows.append(line(f"  {ln.get('label') or ''}", ln.get("paise"), ln.get("prior_paise")))
+        for part in ln.get("parts") or []:
+            unknown = "" if part.get("paise") is not None else ": not known yet"
+            rows.append(line(f"      {part.get('label') or ''}{unknown}", part.get("paise"), part.get("prior_paise")))
+        notes += [str(n) for n in ln.get("parts_notes") or []]
+    if len(lines) != 1:
+        rows.append(line(sec.get("total_label") or "Total", sec.get("total_paise"), sec.get("prior_total_paise"), EMPHASIS))
+    return rows
+
+
 def schedule_iii_document(d: dict) -> ReportDocument:
     """The Schedule III balance sheet and statement of profit and loss the screen shows, with the corresponding amounts for the
     preceding period where the report carries them (General Instructions para 5). Each caption's lines must add up to its total, or
@@ -756,20 +777,12 @@ def schedule_iii_document(d: dict) -> ReportDocument:
         return Row((label, None) + ((None,) if prior else ()), SECTION)
 
     rows: list[Row] = []
+    part_notes: list[str] = []
     for title, sections in (("Equity and liabilities", bs.get("equity_and_liabilities") or []), ("Assets", bs.get("assets") or []),
                             ("Revenue", pl.get("revenue") or []), ("Expenses", pl.get("expenses") or [])):
         rows.append(heading(title))
         for sec in sections:
-            lines = sec.get("lines") or []
-            added = sum(int(ln.get("paise") or 0) for ln in lines)
-            if lines and added != int(sec.get("total_paise") or 0):
-                raise ExportRefused(f"The Schedule III caption {sec.get('heading') or ''} does not add up: its lines come to "
-                                    f"{_rs(added)} and its total is {_rs(int(sec.get('total_paise') or 0))}. Nothing was printed; "
-                                    "open the statements on the screen and tell us.")
-            rows.append(Row(((sec.get("heading") or ""), None) + ((None,) if prior else ()), EMPHASIS))
-            for ln in lines:
-                rows.append(line(f"  {ln.get('label') or ''}", ln.get("paise"), ln.get("prior_paise")))
-            rows.append(line(sec.get("total_label") or "Total", sec.get("total_paise"), sec.get("prior_total_paise"), EMPHASIS))
+            rows += _schedule_iii_section(sec, prior, line, part_notes)
         if title == "Equity and liabilities":
             rows.append(line("Total equity and liabilities", bs.get("total_equity_liabilities_paise"),
                              bs.get("total_equity_liabilities_prior_paise"), EMPHASIS))
@@ -793,6 +806,7 @@ def schedule_iii_document(d: dict) -> ReportDocument:
              "period; statutory statements are on the accrual basis (section 128)."]
     if not prior:
         notes.append(str(comp.get("reason") or "The corresponding amounts for the preceding period are not shown."))
+    notes += part_notes
     if bs.get("is_balanced") is False:
         diff = int(bs.get("total_assets_paise") or 0) - int(bs.get("total_equity_liabilities_paise") or 0)
         notes.append(f"THE BALANCE SHEET DOES NOT BALANCE. Assets exceed equity and liabilities by {_rs(diff)}." if diff > 0 else

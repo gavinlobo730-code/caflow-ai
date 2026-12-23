@@ -167,6 +167,19 @@ export interface FinancialStatementSnapshotData {
     current: RoundedPeriod;
     comparative: RoundedPeriod | null;
   };
+  // Trade payables in the two parts Schedule III prints on the face, micro and small enterprises and the rest (POST-A-595). A null
+  // amount is not known, and `notes` says why. `rounded` is in the unit of `rounding`, so its parts add up to the printed caption.
+  // Absent on a snapshot taken before the split existed.
+  trade_payables_split?: {
+    labels: [string, string];
+    current: { msme_paise: number | null; others_paise: number | null };
+    comparative: { msme_paise: number | null; others_paise: number | null } | null;
+    rounded: {
+      current: { msme: number | null; others: number | null } | null;
+      comparative: { msme: number | null; others: number | null } | null;
+    };
+    notes: string[];
+  };
   trial_balance_hash: string;
   fy_start: string;
   fy_end: string;

@@ -123,7 +123,7 @@ def test_every_balance_sheet_component_equals_the_statement_line(svc, attr, capt
     ("cost_of_materials",       "Cost of materials consumed"),
     ("employee_benefits",       "Employee benefits expense"),
     ("finance_costs",           "Finance costs"),
-    ("depreciation",            "Depreciation & Amortisation Expense"),
+    ("depreciation",            "Depreciation and amortisation expense"),
     ("other_expenses",          "Other expenses"),
 ])
 def test_every_pl_component_equals_the_statement_line(svc, attr, caption):

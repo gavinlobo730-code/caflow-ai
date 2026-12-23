@@ -289,8 +289,22 @@ def _presentation(statements: dict):
             f"General Instructions para 4.")
 
 
+def _payables_parts(statements: dict) -> tuple[list, list]:
+    """[(label, this year, the year before)] for the two parts of Trade payables, in the unit the statements are printed in, and the
+    sentences said about them (POST-A-595). Empty for a snapshot taken before the split existed. None is a part that is not known."""
+    split = statements.get("trade_payables_split")
+    if not split:
+        return [], []
+    if statements.get("rounding"):
+        cur, comp, keys = (split["rounded"] or {}).get("current"), (split["rounded"] or {}).get("comparative"), ("msme", "others")
+    else:
+        cur, comp, keys = split.get("current"), split.get("comparative"), ("msme_paise", "others_paise")
+    return ([(label, (cur or {}).get(k), (comp or {}).get(k)) for label, k in zip(split["labels"], keys, strict=True)],
+            list(split.get("notes") or []))
+
+
 def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
-                fmt=None, caption: str | None = None):
+                fmt=None, caption: str | None = None, payables: tuple[list, list] = ([], [])):
     fmt = fmt or _rs
     elements.append(Paragraph("BALANCE SHEET", st["section"]))
     elements.append(
@@ -308,6 +322,8 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
     _EQUITY_LABELS = {
         "share_capital":              "Share capital",
         "reserves_and_surplus":       "Reserves and surplus",
+        "share_warrants":             "Money received against share warrants",
+        "share_application_money":    "Share application money pending allotment",
         "long_term_borrowings":       "Long-term borrowings",
         "deferred_tax_liabilities":   "Deferred tax liabilities (Net)",
         "other_long_term_liabilities":"Other Long-term liabilities",
@@ -321,6 +337,7 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
         "tangible_assets":              "Property, Plant and Equipment",
         "intangible_assets":            "Intangible assets",
         "capital_wip":                  "Capital work-in-progress",
+        "intangible_assets_under_development": "Intangible assets under development",
         "long_term_investments":        "Non-current investments",
         "deferred_tax_assets":          "Deferred tax assets (net)",
         "long_term_loans_and_advances": "Long-term loans and advances",
@@ -346,10 +363,18 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
     # Equity & Liabilities table
     eq_rows = [["Equity & Liabilities", "Amount"] + ([prev_hdr] if comp else [])]
     for k, label in _EQUITY_LABELS.items():
+        # Money taken for shares not yet issued: drawn only where a year holds some, as the screen does.
+        if k in ("share_warrants", "share_application_money") and not (eq_lib.get(k) or comp_eq.get(k)):
+            continue
         row = [label, fmt(eq_lib.get(k, 0))]
         if comp:
             row.append(fmt(comp_eq.get(k, 0)))
         eq_rows.append(row)
+        if k == "trade_payables":
+            # Long labels, so each wraps in its own cell; the figures are part of the row above and in no total of their own.
+            for part, now, before in payables[0]:
+                eq_rows.append([Paragraph(part, st["note"]), "Not known" if now is None else fmt(now)]
+                               + ([("Not known" if before is None else fmt(before))] if comp else []))
     total_el = bs_data.get("total_equity_and_liabilities", sum(eq_lib.values()))
     total_row = ["TOTAL EQUITY AND LIABILITIES", fmt(total_el)]
     if comp:
@@ -378,6 +403,7 @@ def _bs_section(elements, st, bs_data: dict, comp: dict | None = None,
         t.setStyle(_table_style(has_total_row=True))
         elements.append(t)
         elements.append(Spacer(1, 4 * mm))
+    elements.extend(Paragraph(n, st["note"]) for n in payables[1])
 
 
 # ── P&L section ───────────────────────────────────────────────────────────────
@@ -477,7 +503,7 @@ def generate_financial_statements_pdf(engagement_data: dict, statements_data: di
     elements.append(PageBreak())
 
     bs, comp_bs, pl, comp_pl, fmt, caption = _presentation(statements_data)
-    _bs_section(elements, st, bs, comp_bs, fmt, caption)
+    _bs_section(elements, st, bs, comp_bs, fmt, caption, _payables_parts(statements_data))
     elements.append(PageBreak())
     _pl_section(elements, st, pl, comp_pl, fmt, caption)
 
@@ -649,7 +675,7 @@ def generate_complete_pack_pdf(
      _ap_fmt, _ap_caption) = _presentation(statements_data)
     if is_draft:
         elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
-    _bs_section(elements, st, _ap_bs, _ap_comp_bs, _ap_fmt, _ap_caption)
+    _bs_section(elements, st, _ap_bs, _ap_comp_bs, _ap_fmt, _ap_caption, _payables_parts(statements_data))
     elements.append(PageBreak())
 
     # ── P&L ─────────────────────────────────────────────────────────────────

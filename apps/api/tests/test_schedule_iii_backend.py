@@ -114,7 +114,7 @@ def test_build_schedule_iii_caption_amounts():
     for sec in out["balance_sheet"]["assets"] + out["balance_sheet"]["equity_and_liabilities"]:
         for ln in sec["lines"]:
             caps[ln["label"]] = ln["paise"]
-    assert caps["Fixed Assets — Tangible"] == 5_00_000_00
+    assert caps["Property, Plant and Equipment"] == 5_00_000_00
     assert caps["Trade receivables"] == 3_00_000_00
     assert caps["Cash and cash equivalents"] == 2_00_000_00
     assert caps["Trade payables"] == 2_50_000_00

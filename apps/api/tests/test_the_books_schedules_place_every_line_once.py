@@ -126,7 +126,8 @@ def test_the_company_form_has_a_place_for_every_line_and_the_firm_forms_name_wha
     assert B.plan_for("ITR-6")["unplaced"] == ()
     for form in ("ITR-3", "ITR-5"):
         assert {u.line for u in B.plan_for(form)["unplaced"]} == {
-            "other_long_term_liabilities", "other_non_current_assets"}
+            "other_long_term_liabilities", "other_non_current_assets", "intangible_assets_under_development",
+            "share_warrants", "share_application_money"}
 
 
 # ── the tie-out ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -263,7 +264,7 @@ def test_long_term_provisions_are_in_the_forms_one_provisions_group(form):
     out = _assemble(form)
     slot = _slot(out, "current_liabilities_and_provisions")
     assert "long_term_provisions" in [ln["line"] for ln in slot["lines"]] and slot["deduct"] is True
-    assert [u["line"] for u in out["balance_sheet"]["unplaced"]] == ["other_long_term_liabilities", "other_non_current_assets"]
+    assert "long_term_provisions" not in [u["line"] for u in out["balance_sheet"]["unplaced"]]
 
 
 # ── every placement is the printed form's (POST-A-657) ────────────────────────────────────────────────────────────────────────
@@ -283,6 +284,9 @@ PRINTED_ROWS = {
     "ITR-3": {**_FUNDS_ROWS, **_PL_ROWS, "owners_fund": "Total proprietor’s fund", "accumulated_loss": "Profit and loss account/ Accumulated balance"},
     "ITR-5": {**_FUNDS_ROWS, **_PL_ROWS, "owners_fund": "Partners’ / members’ fund", "accumulated_loss": "Debit balance in Profit and loss account/"},
     "ITR-6": {**_PL_ROWS, "share_capital": "Share capital", "reserves_and_surplus": "Reserves and Surplus",
+              "share_warrants": "Money received against share warrants",
+              "share_application_money": "2 Share application money pending allotment",
+              "intangible_assets_under_development": "iv Intangible assets under development",
               "long_term_borrowings": "Total Long-term borrowings", "deferred_tax_liabilities": "Deferred tax liabilities (net)",
               "other_long_term_liabilities": "Other long-term liabilities", "long_term_provisions": "Long-term provisions",
               "short_term_borrowings": "Short-term borrowings", "trade_payables": "Trade payables",
@@ -328,7 +332,12 @@ def test_the_texts_behind_the_settled_placements_say_what_the_module_says():
 @pytest.mark.parametrize("form", ["ITR-3", "ITR-5"])
 def test_what_the_form_leaves_open_names_the_rows_it_could_be(form):
     asked = {u.line: u.question for u in B.plan_for(form)["unplaced"]}
-    assert set(asked) == {"other_long_term_liabilities", "other_non_current_assets"}
+    assert set(asked) == {"other_long_term_liabilities", "other_non_current_assets", "intangible_assets_under_development",
+                          "share_warrants", "share_application_money"}
+    assert "Capital work-in-progress" in asked["intangible_assets_under_development"]
+    for line in ("share_warrants", "share_application_money"):
+        assert "ITR-6" in asked[line]
+        assert "share application money" not in _printed(form).casefold() and "share warrants" not in _printed(form).casefold()
     assert "Unsecured loan (including deposits)" in asked["other_long_term_liabilities"]
     assert ("Other payables" in asked["other_long_term_liabilities"]) is (form == "ITR-5")
     assert "Miscellaneous expenditure not written off or adjusted" in asked["other_non_current_assets"]

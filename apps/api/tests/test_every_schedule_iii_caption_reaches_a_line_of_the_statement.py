@@ -109,12 +109,12 @@ def test_a_balance_sheet_with_capital_work_in_progress_balances():
     lines = {ln["label"]: ln["paise"] for sec in out["assets"] for ln in sec["lines"]}
     assert lines["Capital work-in-progress"] == cwip
     # Never merged into the tangible line (Division I presents it on its own line).
-    assert lines["Fixed Assets — Tangible"] == 8_00_000_00
+    assert lines["Property, Plant and Equipment"] == 8_00_000_00
 
 
 def test_capital_work_in_progress_is_a_non_current_asset_line_after_the_fixed_assets():
     out = build_schedule_iii(_empty_pl(), _empty_bs(), "2025-04-01", "2026-03-31")["balance_sheet"]
     non_current = out["assets"][0]
     labels = [ln["label"] for ln in non_current["lines"]]
-    assert labels.index("Capital work-in-progress") > labels.index("Fixed Assets — Intangible")
+    assert labels.index("Capital work-in-progress") > labels.index("Intangible assets")
     assert labels.index("Capital work-in-progress") < labels.index("Non-current investments")

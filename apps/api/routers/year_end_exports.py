@@ -29,7 +29,7 @@ from services.audit_service import log_event
 from routers.year_end import _assert_engagement_scope
 from core.ist_clock import ist_now
 from core.storage_door import StoragePathRefused, storage_folder
-from services import personal_data_access
+from services import personal_data_access, trade_payables_split_service
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -113,13 +113,13 @@ def _create_export_record(
 
 def _get_statements_data(db, eng: dict) -> dict:
     from services.year_end_financial_service import generate_financial_statements
-    return generate_financial_statements(
+    return trade_payables_split_service.on_year_end(generate_financial_statements(
         db,
         client_id=eng["client_id"],
         firm_id=eng["firm_id"],
         fy_start=eng["fy_start"],
         fy_end=eng["fy_end"],
-    )
+    ), eng["firm_id"], eng["client_id"])
 
 
 def _get_notes_data(db, engagement_id: str, firm_id: str) -> list:
