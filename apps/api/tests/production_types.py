@@ -70,48 +70,10 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    # EMPTY: the schema fixture was refreshed to migration 842 on 17 December 2026 (12:45 IST, POST-B-308 and POST-A-379), a full
-    # capture of production proved by md5 f0a163ef6ca8f77ffd2597884c082b6a over 5,617 columns in 363 tables, both sides ordered by C
-    # collation. The twenty-five entries for migrations 824, 825, 826, 829, 832, 834, 837, 839 and 840 that were here are in the
-    # snapshot now. An entry belongs here only for a migration added after the snapshot.
-    ("payroll_employees", "eps_deferred_to_60"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
-    ("vendors", "pan_inoperative_from"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
-    ("payroll_employees", "esi_disability_relief_from"): "migration 847 (POST-A-746): the start of the ESI employer-share relief for an employee with a disability",
-    ("capital_gains", "is_zero_coupon_bond"): "migration 851 (POST-A-741): whether a transferred bond is a notified zero coupon bond (s.2(48))",
-    ("bank_transactions", "gst_credit_blocked_clause"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
-    ("bank_transactions", "gst_place_of_supply"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
-    ("bank_transactions", "gst_recipient_class"): "migration 857 (POST-A-615): a bank line's s.17(5) clause and its Table 3.2 place of supply and recipient",
-    ("purchase_bill_lines", "untaxed_kind"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("recurring_purchase_bill_template_lines", "untaxed_kind"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_igst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_cgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_sgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_cess_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_note_igst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_note_cgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_note_sgst_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_note_cess_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr2b_reconciliations", "credit_documents_left_out"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("gstr9c_reconciliations", "turnover_in_state_paise"): "migration 859 (POST-A-059, 061, 063): why a 0% purchase line bears no GST, a GSTR-2B's credit totals, and the State turnover",
-    ("einvoice_records", "sales_credit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
-    ("einvoice_records", "sales_debit_note_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
-    ("eway_bill_records", "delivery_challan_id"): "migration 860 (POST-A-067, POST-A-439): an IRN record names a credit or debit note, and an e-way bill record names a delivery challan",
-    ("bonus_declarations", "governing_law"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
-    ("client_payroll_settings", "employer_pf_in_half_test"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
-    ("payroll_slips", "pf_wages_employer_pf_counted"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
-    ("payroll_slips", "pf_wages_other_reading_paise"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
-    ("epfo_ecr_filings", "declared_kind"): "migration 861 (POST-A-666, POST-A-768, POST-B-165): what the employer decides under the Labour Codes, and a wage month run elsewhere",
-    ("payroll_employees", "payslip_email_enabled"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
-    ("payroll_employees", "payslip_email_chosen_at"): "migration 862 (POST-B-158): whether an employee is emailed that a payslip is ready, as they chose",
-    ("journal_entries", "voucher_no"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
-    ("journal_entries", "voucher_series"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
-    ("journal_entries", "voucher_seq"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
-    ("clients", "report_basis"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
-    ("client_sales_invoice_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
-    ("credit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
-    ("sales_debit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
-    ("service_catalogue", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
-    ("fixed_assets", "opening_year_accumulated_paise"): "migration 865 (POST-B-219): what an asset brought over inside a year had accumulated when that year opened",
+    # EMPTY: the schema fixture was refreshed to migration 865 on 23 December 2026 (10:23 IST), assembled from a build of every migration over the
+    # 17 December capture and proved by md5 ae7c9678370e3983dc4972cd203ce816 over 5,701 columns in 366 tables, production working out the same
+    # hash over its own rows (the fixtures' README has the steps). The entries for migrations 845 to 865 that were here are in the snapshot
+    # now. An entry belongs here only for a migration added after the snapshot.
 }
 
 

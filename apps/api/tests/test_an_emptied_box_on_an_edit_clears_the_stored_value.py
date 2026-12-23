@@ -432,10 +432,6 @@ _COLUMN_OF: dict[tuple[str, str], str] = {}
 #: A clearable column a migration added after the production snapshot was taken, with the migration and the test that proves it
 #: nullable on a database built from the migrations. The snapshot cannot hold it until it is refreshed (docs/schema-drift.md).
 _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    ("payroll_employees", "esi_disability_relief_from"):
-        "migration 847; test_847_..._pg.py proves an existing employee reads NULL",
-    ("service_catalogue", "income_account_id"):
-        "migration 864; test_864_..._pg.py proves an existing item reads NULL",
 }
 
 
