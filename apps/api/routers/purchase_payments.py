@@ -15,7 +15,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import PurchasePaymentIn, PurchasePaymentAllocationsUpdateIn
-from models.accounting import JournalReversalIn
+from models.accounting import ChequeReturnedIn, JournalReversalIn
 from core.exceptions import document_failure_detail, document_failure_status, log_door_failure
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
@@ -27,7 +27,7 @@ from services.audit_service import log_event
 from services.period_validation_service import period_validation_service
 from services.timeline_service import timeline_service
 from services import tds_register_service
-from services import reversal_service
+from services import cheque_return_service, reversal_service
 from services import named_row_ownership
 from services import purchase_payment_service
 from services.numbering import sequence_after
@@ -517,6 +517,34 @@ def _create_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
     never changed. The entry, the payment, the bill's two paid amounts and the record of the realised difference are one database
     transaction since migration 784 (`purchase_payment_service.create_foreign_bill_payment`, POST-A-575)."""
     return purchase_payment_service.create_foreign_bill_payment(firm_id, client_id, data, actor, db)
+
+
+@router.post("/{payment_id}/cheque-returned")
+def payment_cheque_returned(
+    payment_id: str,
+    data: ChequeReturnedIn,
+    current_user: dict = Depends(rbac("accounting", "approve")),
+):
+    """The bank returned the cheque this payment was made by (POST-B-234): the payment is undone on that day and says why, and its bills
+    are owed again. The same permission a reversal asks, because it is one."""
+    if _USE_MOCK:
+        return api_response(True, {"id": payment_id, "reversed": True, "cheque_returned_on": data.returned_on, "mock": True})
+    try:
+        _assert_payment_scope(current_user, payment_id)
+        result = cheque_return_service.return_document(
+            _get_db(), current_user["firm_id"], cheque_return_service.PAYMENT, payment_id, returned_on=data.returned_on,
+            reason=data.reason, charge_paise=data.charge_paise, actor=current_user)
+        log_event(
+            current_user.get("firm_id", ""), "purchase_payment", payment_id,
+            "cheque_returned", actor_id=current_user.get("auth_user_id"),
+            actor_email=current_user.get("email"), new_data=result,
+        )
+        return api_response(True, result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        log_door_failure(_logger, e, "payment_cheque_returned")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="record the returned cheque")) from e
 
 
 @router.post("/{payment_id}/reverse")

@@ -73,6 +73,10 @@ export interface Entry {
    *  it is opened. A pasted link has a url and no id. */
   attachments?: { name: string; url?: string | null; document_id?: string | null }[];
   splits?: { account_id: string; amount_paise: number; narration: string | null }[];
+  /** The CA's own words on the line, and whether the voucher takes them (POST-B-229). */
+  memo?: string | null; memo_is_narration?: boolean;
+  /** The day the bank returned the cheque this line was, its entry reversed that day (POST-B-234). */
+  cheque_returned_on?: string | null;
   /** Receipt / Payment / Contra — decided by the line, never chosen. */
   kind: "receipt" | "payment" | "contra";
   /** Maintained by the database. The browser never computes it. */
@@ -591,6 +595,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       key: "description", header: "Bank narration", sortable: true, searchable: true, hideable: false,
       accessor: (t) => t.parsed?.counterparty || t.description,
       render: (t) => (
+        <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="truncate text-ps-ink" title={[t.description, t.parsed?.utr ? `UTR ${t.parsed.utr}` : null, t.parsed?.cheque_no ? `Cheque ${t.parsed.cheque_no}` : null].filter(Boolean).join("\n")}>
             {t.parsed?.counterparty || t.description}
@@ -621,6 +626,9 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
               TDS?
             </span>
           )}
+        </div>
+          {t.memo && <p className="truncate text-3xs text-ps-label" title={t.memo}>{t.memo}</p>}
+          {t.cheque_returned_on && <p className="text-3xs text-state-attention">Cheque returned {formatDate(t.cheque_returned_on)}</p>}
         </div>
       ),
     },
@@ -863,7 +871,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
           </Link>
           <button onClick={() => (bankAccounts.length === 0 ? setShowAccounts(true) : setShowImport(true))}
             disabled={!!progress}
-            title={bankAccounts.length === 0 ? "Add a bank account first" : "Import a statement (.csv, .xlsx or .pdf) for one of the bank accounts"}
+            title={bankAccounts.length === 0 ? "Add a bank account first" : "Import a statement (.csv, .xlsx, .pdf, .ofx or .qfx) for one of the bank accounts"}
             className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg disabled:opacity-40 inline-flex items-center gap-1.5">
             <Upload size={12} /> Import statement
           </button>
@@ -1069,7 +1077,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       {showAccounts && (
         <Modal title="Bank accounts and statements" maxWidthClass="max-w-5xl" onClose={() => setShowAccounts(false)}
           note="Add an account once; import a statement when the bank sends one. New lines are proposed for the moment an import finishes.">
-          <BankAccounts clientId={clientId} onChanged={afterSetupChange} />
+          <BankAccounts clientId={clientId} ledgers={accounts} onChanged={afterSetupChange} />
         </Modal>
       )}
 

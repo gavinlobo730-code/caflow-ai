@@ -126,12 +126,16 @@ def _payment_ap_relief(db, firm_id: str, client_id: str, payment: dict) -> int:
 
 
 def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
-                    created_by: Optional[str] = None, *, actor: dict | None = None) -> dict:
+                    created_by: Optional[str] = None, *, actor: dict | None = None,
+                    cheque_returned: dict | None = None) -> dict:
     """Undo a customer receipt: decrement every allocated invoice's paid_paise
     back down (CAS), void the receipt_allocations rows, reverse the posted
     journal (append-only, through the kernel), and mark the receipt reversed.
     Firm-scoped lookup (mirrors phase2_journal_service.reverse_entry) —
     client_id is read from the receipt row itself, not supplied by the caller.
+    `cheque_returned` ({"narration", "reason"}) is given by `cheque_return_service`
+    alone: the bank returned the cheque on `reversal_date`, so the row says that
+    in the same write that marks it reversed.
     Raises HTTPException: 404 (not found in firm), 422 (already reversed / no
     journal to reverse), 409 (concurrent update / journal already reversed
     elsewhere)."""
@@ -171,21 +175,27 @@ def reverse_receipt(db, firm_id: str, receipt_id: str, reversal_date: str,
     journal_id = receipt.get("journal_entry_id")
     if not journal_id:
         raise HTTPException(status_code=422, detail="No posted journal found for this receipt to reverse.")
-    phase2_journal_service.reverse_entry(
+    reversal_id = phase2_journal_service.reverse_entry(
         db, firm_id, journal_id, reversal_date,
-        narration=f"Reversal of receipt {receipt.get('receipt_no') or receipt_id}",
+        narration=(cheque_returned or {}).get("narration") or f"Reversal of receipt {receipt.get('receipt_no') or receipt_id}",
         created_by=created_by,
     )
 
-    privileged_for(db).table("receipts").update({"is_reversed": True, "updated_at": _now()}).eq("id", receipt_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
+    privileged_for(db).table("receipts").update({
+        "is_reversed": True, "updated_at": _now(),
+        "cheque_returned_on": reversal_date if cheque_returned else None,
+        "cheque_return_reason": (cheque_returned or {}).get("reason"),
+    }).eq("id", receipt_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
 
     _logger.info("Reversed receipt %s (firm=%s client=%s), %d allocation(s) undone",
                 receipt_id, firm_id, client_id, len(allocations))
-    return {"id": receipt_id, "reversed": True, "invoices_adjusted": len(allocations), "journal_reversed": journal_id}
+    return {"id": receipt_id, "reversed": True, "invoices_adjusted": len(allocations), "journal_reversed": journal_id,
+            "reversal_journal_id": reversal_id}
 
 
 def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
-                    created_by: Optional[str] = None, *, actor: dict | None = None) -> dict:
+                    created_by: Optional[str] = None, *, actor: dict | None = None,
+                    cheque_returned: dict | None = None) -> dict:
     """Undo a vendor payment: decrement every settled bill's paid_paise back
     down (CAS), reverse the posted journal, and mark the payment reversed.
     Firm-scoped lookup, client_id read from the payment row itself. Raises
@@ -253,13 +263,17 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
     journal_id = payment.get("journal_entry_id")
     if not journal_id:
         raise HTTPException(status_code=422, detail="No posted journal found for this payment to reverse.")
-    phase2_journal_service.reverse_entry(
+    reversal_id = phase2_journal_service.reverse_entry(
         db, firm_id, journal_id, reversal_date,
-        narration=f"Reversal of payment {payment.get('payment_no') or payment_id}",
+        narration=(cheque_returned or {}).get("narration") or f"Reversal of payment {payment.get('payment_no') or payment_id}",
         created_by=created_by,
     )
 
-    privileged_for(db).table("purchase_payments").update({"is_reversed": True, "updated_at": _now()}).eq("id", payment_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
+    privileged_for(db).table("purchase_payments").update({
+        "is_reversed": True, "updated_at": _now(),
+        "cheque_returned_on": reversal_date if cheque_returned else None,
+        "cheque_return_reason": (cheque_returned or {}).get("reason"),
+    }).eq("id", payment_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
 
     # AND THE REGISTER, because the deduction is undone. An advance withholds
     # under §194/§195 at the moment it is paid (migration 358), so reversing it
@@ -273,4 +287,4 @@ def reverse_payment(db, firm_id: str, payment_id: str, reversal_date: str,
     _logger.info("Reversed payment %s (firm=%s client=%s), bills=%s adjusted",
                 payment_id, firm_id, client_id, bills_adjusted)
     return {"id": payment_id, "reversed": True, "bill_adjusted": bill_id, "bills_adjusted": bills_adjusted,
-            "journal_reversed": journal_id}
+            "journal_reversed": journal_id, "reversal_journal_id": reversal_id}

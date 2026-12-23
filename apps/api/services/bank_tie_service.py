@@ -53,6 +53,29 @@ def _tied_elsewhere(db, firm_id: str, client_id: str, journal_entry_id: str, txn
     return bool(rows)
 
 
+def of_a_returned_cheque(db, firm_id: str, client_id: str, entries: list[dict]) -> set[str]:
+    """The ids, among these entries, that are a returned cheque's: its document's own entry, or the one that undid it (POST-B-234). Asked
+    of the receipt, the payment or the bank line that says so (`cheque_returned_on`), and only for entries that are reversed or reversals,
+    so an ordinary list costs nothing."""
+    original = {str(e["id"]): str(e.get("reversal_of") or e["id"]) for e in entries
+                if remittance_match.entry_state(e) in (rule.ENTRY_REVERSED, rule.ENTRY_REVERSAL)}
+    if not original:
+        return set()
+    ids = sorted(set(original.values()))
+    returned = {str(r["journal_entry_id"]) for r in (privileged_for(db).table("receipts").select("journal_entry_id, cheque_returned_on")
+                .eq("firm_id", firm_id).eq("client_id", client_id).in_("journal_entry_id", ids).execute().data) or []
+                if r.get("cheque_returned_on")}
+    returned |= {str(r["journal_entry_id"]) for r in (privileged_for(db).table("purchase_payments")
+                 .select("journal_entry_id, cheque_returned_on")
+                 .eq("firm_id", firm_id).eq("client_id", client_id).in_("journal_entry_id", ids).execute().data) or []
+                 if r.get("cheque_returned_on")}
+    returned |= {str(r["posted_journal_id"]) for r in (privileged_for(db).table("bank_transactions")
+                 .select("posted_journal_id, cheque_returned_on")
+                 .eq("firm_id", firm_id).eq("client_id", client_id).in_("posted_journal_id", ids).execute().data) or []
+                 if r.get("cheque_returned_on")}
+    return {e for e, o in original.items() if o in returned}
+
+
 def _get_txn(db, firm_id: str, txn_id: str) -> dict:
     from services.bank_posting_service import bank_posting_service
     return bank_posting_service._get_txn(db, firm_id, txn_id)
@@ -78,8 +101,10 @@ def candidates(db, firm_id: str, txn_id: str) -> dict:
                .gte("entry_date", lo.isoformat()).lte("entry_date", hi.isoformat())
                .order("entry_date").order("id").limit(CANDIDATE_READ_MAX + 1).execute().data) or []
     has_more = len(entries) > CANDIDATE_READ_MAX
-    live = [e for e in entries[:CANDIDATE_READ_MAX]
-            if e.get("source_type") != "bank_transaction" and remittance_match.entry_state(e) == rule.ENTRY_LIVE]
+    window = entries[:CANDIDATE_READ_MAX]
+    returned = of_a_returned_cheque(db, firm_id, client_id, window)
+    live = [e for e in window if str(e["id"]) in returned
+            or (e.get("source_type") != "bank_transaction" and remittance_match.entry_state(e) == rule.ENTRY_LIVE)]
     ids = [str(e["id"]) for e in live]
     moved: dict[str, int] = {}
     taken: set[str] = set()
@@ -92,7 +117,7 @@ def candidates(db, firm_id: str, txn_id: str) -> dict:
                  .eq("firm_id", firm_id).eq("client_id", client_id).in_("posted_journal_id", ids)
                  .neq("id", txn_id).execute().data) or []}
     out = [{"journal_entry_id": e["id"], "entry_date": str(e["entry_date"])[:10], "reference_no": cited_as(e.get("voucher_no"), e.get("reference_no")) or None,
-            "narration": e.get("narration"), "source_type": e.get("source_type")}
+            "narration": e.get("narration"), "source_type": e.get("source_type"), "cheque_returned": str(e["id"]) in returned}
            for e in live if moved.get(str(e["id"])) == line_paise and str(e["id"]) not in taken]
     return {"transaction_id": txn_id, "amount_paise": abs(line_paise), "direction": "in" if line_paise > 0 else "out",
             "window_days": rule.WINDOW_DAYS, "entries": out, "has_more": has_more}
@@ -109,7 +134,8 @@ def tie(db, firm_id: str, txn_id: str, journal_entry_id: str, actor: Mapping[str
         line_status=txn.get("match_status"), entry_state=remittance_match.entry_state(entry),
         line_paise=rule.line_movement_paise(txn), entry_paise=_movement(db, journal_entry_id, ledger),
         line_day=_day(txn["transaction_date"]), entry_day=_day(entry["entry_date"]),
-        tied_elsewhere=_tied_elsewhere(db, firm_id, client_id, journal_entry_id, txn_id))
+        tied_elsewhere=_tied_elsewhere(db, firm_id, client_id, journal_entry_id, txn_id),
+        cheque_returned=str(entry["id"]) in of_a_returned_cheque(db, firm_id, client_id, [entry]))
     if why:
         raise HTTPException(status_code=409 if "already" in why else 422, detail=why)
     from services.audit_service import log_event

@@ -75,7 +75,7 @@ def test_the_guard_is_reading_something():
     # The refusal map is empty, so a regex that stopped matching would read the same as an empty map: the parse is asked of a
     # sample that has one entry, through the same function.
     assert "export const NO_ROUTE_REASON" in _source(), "the refusal map is gone"
-    assert len(_entry_is_the_record()) == 3, "ENTRY_IS_THE_RECORD is three values"
+    assert len(_entry_is_the_record()) == 4, "ENTRY_IS_THE_RECORD is four values"
 
 
 def test_every_source_the_backend_stamps_has_an_answer():

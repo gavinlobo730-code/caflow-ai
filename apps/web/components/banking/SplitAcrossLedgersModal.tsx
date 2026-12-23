@@ -36,17 +36,19 @@ import { Plus, Trash2 } from "lucide-react";
 import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
 import { formatPaise } from "@/lib/services/formatting";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-import { api } from "@/lib/api";
+import { api, type BankSplitPart } from "@/lib/api";
+import { BankLineGstFacts } from "@/components/banking/BankLineGstFacts";
+import { GST_RATE_OPTIONS } from "@/components/banking/shared";
 import { Modal } from "@/components/ui/modal";
 import {
-  rupeesToPaise, filledLegs, unallocatedPaise, splitBlock, takeTheRestPaise,
+  NO_PART_GST, partGstBody, partGstOf, rupeesToPaise, filledLegs, unallocatedPaise, splitBlock, takeTheRestPaise,
   type SplitLeg, type SplitBlock,
 } from "@/lib/banking/splitLegs";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface SplitsResponse {
-  splits?: { account_id: string; amount_paise: number; narration: string | null }[];
+  splits?: BankSplitPart[];
   editable?: boolean;
 }
 
@@ -64,6 +66,8 @@ function reasonText(b: SplitBlock): string {
     case "over":         return `${formatPaise(b.paise)} more than the bank moved.`;
   }
 }
+
+const carriesGst = (l: SplitLeg): boolean => (l.gst?.rateBps ?? "") !== "" && l.gst?.rateBps !== "0";
 
 const blankLeg = (n: number): SplitLeg => ({ key: `leg-${n}`, account_id: "", amount: "", narration: "" });
 
@@ -104,8 +108,9 @@ export function SplitAcrossLedgersModal({
           setLegs(existing.map((s, i) => ({
             key: `leg-${i + 1}`,
             account_id: s.account_id,
-            amount: (s.amount_paise / 100).toFixed(2),
+            amount: rupeeInputFromPaise(s.amount_paise),
             narration: s.narration ?? "",
+            gst: partGstOf(s),
           })));
           setSeq(existing.length + 1);
         }
@@ -146,6 +151,7 @@ export function SplitAcrossLedgersModal({
         // before this runs — so every amount here has already parsed.
         amount_paise: rupeesToPaise(l.amount) ?? 0,
         narration: l.narration.trim() || null,
+        ...partGstBody(l.gst),
       })));
       onDone();
     } catch (e) {
@@ -248,6 +254,27 @@ export function SplitAcrossLedgersModal({
                     aria-label={`Note for line ${i + 1}`}
                     className="mt-1 w-full border border-ps-border rounded px-2 py-1 text-2xs"
                   />
+                  {/* The GST inside this part (POST-B-230): the part's amount includes it, and each part answers for itself. */}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <select value={l.gst?.rateBps ?? ""} disabled={!editable || saving} aria-label={`GST inside line ${i + 1}`}
+                      onChange={(e) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), rateBps: e.target.value } })}
+                      className="rounded border border-ps-border bg-white px-1.5 py-1 text-2xs text-ps-body">
+                      <option value="">No GST split</option>
+                      {GST_RATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                    {carriesGst(l) && (
+                      <label className="flex items-center gap-1.5 text-2xs text-ps-label">
+                        <input type="checkbox" checked={l.gst?.interstate ?? false} disabled={!editable || saving}
+                          onChange={(e) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), interstate: e.target.checked } })}
+                          className="h-3.5 w-3.5 rounded border-ps-disabled" />
+                        IGST (inter-state)
+                      </label>
+                    )}
+                    {carriesGst(l) && l.gst && (
+                      <BankLineGstFacts isReceipt={isCredit} interstate={l.gst.interstate} disabled={!editable || saving} value={l.gst}
+                        onChange={(facts) => update(l.key, { gst: { ...(l.gst ?? NO_PART_GST), ...facts } })} />
+                    )}
+                  </div>
                 </div>
                 <div className="w-32 shrink-0">
                   <input
@@ -278,6 +305,11 @@ export function SplitAcrossLedgersModal({
               </div>
             ))}
 
+            {legs.some(carriesGst) && (
+              <p className="text-3xs text-ps-hint">
+                Each amount includes its GST: the ledger takes the part before tax and the GST goes to its own ledger{isCredit ? "" : ", unless the credit is blocked"}.
+              </p>
+            )}
             <button
               type="button"
               onClick={() => { setLegs((ls) => [...ls, blankLeg(seq)]); setSeq((n) => n + 1); }}

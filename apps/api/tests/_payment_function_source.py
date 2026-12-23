@@ -16,7 +16,8 @@ PURCHASE_PAYMENT_COLUMNS = frozenset({
     "is_reversed", "unallocated_paise", "bank_account_id",
     "tds_paise", "tds_base_paise", "tds_section", "tds_rate_bps", "tds_surcharge_paise", "tds_cess_paise", "tds_nature_of_income",
     "tds_basis", "tds_certificate_no",
-    "discount_paise",   # migration 826 (POST-B-172): a discount received at settlement
+    "discount_paise",   # migration 826 (POST-B-172): a discount received at settlement,
+    "cheque_returned_on", "cheque_return_reason",
 })
 
 #: the one key of the payment payload that is not the row's: the record of the realised exchange difference

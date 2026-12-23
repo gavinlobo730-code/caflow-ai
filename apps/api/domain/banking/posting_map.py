@@ -129,8 +129,8 @@ def gst_split_allowed(category: Optional[str], *, settles_document: bool,
         its own GST, so taxing the bank line counts the same tax twice;
       * a control-account category (Customer Payment → Trade Receivables, and
         the rest of AUTO_COUNTER) — tax has no business on a control account;
-      * a line already allocated across several ledgers, which would need a
-        rate per leg.
+      * a line already allocated across several ledgers: the rate is stated on
+        each part of the split instead (POST-B-230), never on the whole line.
       * a line with no ledger chosen yet: there is nowhere to book the ex-tax
         amount, and `category` is None until one is.
 

@@ -168,6 +168,9 @@ REVIEWED: dict[tuple[str, str, str], str] = {
     ("banking", "remove_transaction_attachment", "document"):
         "the id only selects an entry to take out of the attachment list of THIS bank line (a comparison in domain/banking/attachments), and "
         "no row is written that names the document; adding an attachment, which does name one, asks the document under the line's client.",
+    ("banking", "record_returned_cheque", "document"):
+        "not a stored file: it is the receipt, the payment or the bank line whose cheque came back. `cheque_return_service.return_from_line` reads "
+        "it under the firm, compares its client with the bank line's and answers a sibling client's row with a 404, before anything is written.",
     ("payroll", "put_leave_balance", "employee"):
         "the body names no client at all; the employee is resolved by the firm and the caller's assignment to the employee's OWN client is "
         "asked (_assert_employee_scope) before anything is read or written, a stranger answering in the words a missing employee gets.",

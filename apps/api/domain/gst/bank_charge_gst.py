@@ -252,6 +252,29 @@ def _rupees(paise: int) -> str:
     return rupee_text(paise, "Rs ")
 
 
+def rows_of_split_lines(lines: Iterable[dict], legs: Iterable[dict]) -> list[dict]:
+    """One row per part of each posted line split across ledgers, in the shape a whole line has, so `declared_gst` reads both the same way
+    (POST-B-230, migration 875). The part's amount stands on the line's own side: money out stays money out."""
+    by_line: dict[str, list[dict]] = {}
+    for leg in legs:
+        by_line.setdefault(str(leg.get("bank_transaction_id")), []).append(leg)
+    out: list[dict] = []
+    for line in lines:
+        received = int(line.get("credit_paise") or 0) > 0
+        for leg in by_line.get(str(line.get("id")), []):
+            amount = int(leg.get("amount_paise") or 0)
+            words = str(leg.get("narration") or "").strip()
+            out.append({
+                "id": line.get("id"), "transaction_date": line.get("transaction_date"), "category": line.get("category"),
+                "posted_journal_id": line.get("posted_journal_id"),
+                "description": f"{line.get('description') or ''} ({words})" if words else line.get("description"),
+                "debit_paise": 0 if received else amount, "credit_paise": amount if received else 0,
+                "gst_rate_bps": leg.get("gst_rate_bps"), "gst_is_interstate": leg.get("gst_is_interstate"),
+                "gst_credit_blocked_clause": leg.get("gst_credit_blocked_clause"),
+                "gst_place_of_supply": leg.get("gst_place_of_supply"), "gst_recipient_class": leg.get("gst_recipient_class")})
+    return out
+
+
 def declared_gst(rows: Iterable[dict]) -> BankGSTOnTheReturn:
     """Split every posted bank line that declares a non-zero GST rate.
 

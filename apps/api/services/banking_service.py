@@ -191,8 +191,8 @@ def assert_bank_account_is_inr(db, firm_id: str, bank_account_id: Optional[str],
         detail=(f"{row.get('bank_name') or 'This bank account'} is held in {currency}, and "
                 "bank statements can only be posted in INR today — every line would be "
                 "booked to the ledger as rupees at the figure printed on the statement. "
-                "Record these transactions through a manual journal, which takes a "
-                "currency and a rate."))
+                "Record its transactions one at a time under Accounts, on this account's "
+                "\"Record a transaction\", which takes the currency amount and the day's rate."))
 
 
 class BankingService:

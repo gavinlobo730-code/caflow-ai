@@ -15,6 +15,10 @@ WHAT MAKES AN ENTRY THE ONE THE LINE IS. All four, each refused in its own words
   * it is dated within WINDOW_DAYS of the line, the product tolerance the challan candidates already use between a payment's
     day and the day the bank shows it;
   * no other bank line is tied or posted to it: one entry is one movement of money.
+
+THE ONE EXCEPTION TO THE FIRST, a cheque the bank returned (POST-B-234). Its receipt's entry is reversed and the entry that reversed it is a
+reversal, and yet the bank moved for BOTH: in on one day, out on another. So for a returned cheque, and nothing else, a line may be tied to
+either entry; the other three limbs are asked as always. `cheque_returned` is the caller's answer, read off the document itself.
 Amounts are integer paise.
 """
 from __future__ import annotations
@@ -58,13 +62,13 @@ def _amount(paise: int) -> str:
 
 
 def refusal(*, line_status: Optional[str], entry_state: str, line_paise: int, entry_paise: int,
-            line_day: date, entry_day: date, tied_elsewhere: bool) -> Optional[str]:
+            line_day: date, entry_day: date, tied_elsewhere: bool, cheque_returned: bool = False) -> Optional[str]:
     """Why this line may not be tied to this entry, in words; None when it may."""
     if line_status == "posted":
         return "This bank line is already in the books. Undo it first if it was posted to the wrong place."
     if line_status == "ignored":
         return "This bank line is set aside. Bring it back before tying it."
-    if entry_state != ENTRY_LIVE:
+    if entry_state != ENTRY_LIVE and not (cheque_returned and entry_state in (ENTRY_REVERSED, ENTRY_REVERSAL)):
         return NOT_IN_THE_BOOKS[entry_state]
     if line_paise == 0:
         return "This bank line moves no money, so there is nothing to tie."

@@ -131,8 +131,8 @@ PROPAGATED = "<propagated>"
 def _stamped_source(node, consts: dict) -> str | None:
     """The source_type a call passes, as a VALUE.
 
-    Three legitimate forms: a literal, a `JS.NAME` attribute, or the calling
-    module's own constant. A fourth — reading `source_type` off another entry —
+    Four legitimate forms: a literal, a choice between two literals, a `JS.NAME`
+    attribute, or the calling module's own constant. A fifth — reading `source_type` off another entry —
     is propagation and answers PROPAGATED. Anything else answers None, which
     the guards treat as a failure rather than a pass, because a source this
     parser cannot read is a check it is not making."""
@@ -146,6 +146,11 @@ def _stamped_source(node, consts: dict) -> str | None:
             return getattr(JS, v.attr, None)
         if isinstance(v, ast.Name):
             return consts.get(v.id)
+        if isinstance(v, ast.IfExp):
+            # One of two documents, chosen where the entry is posted (a returned cheque's charge, against the receipt or the payment). Both
+            # must be names of the vocabulary, or it is a source this parser cannot read.
+            either = [b.value for b in (v.body, v.orelse) if isinstance(b, ast.Constant) and b.value in JS.ALL_SOURCES]
+            return either[0] if len(either) == 2 else None
         if any(isinstance(n, ast.Constant) and n.value == "source_type"
                for n in ast.walk(v)):
             return PROPAGATED
@@ -156,10 +161,10 @@ def test_every_posting_path_that_names_a_ROW_says_which_row():
     """A source_type with no source_id names a kind and not a row, which is a
     breadcrumb leading nowhere.
 
-    Three sources are exempt and the exemption is in the VOCABULARY, not here:
-    `ENTRY_IS_THE_RECORD` — a manual journal, an opening balance and a
-    trial-balance import have no separate document, so the entry itself is what
-    a CA would open. Writing that list into this test instead would have made
+    Four sources are exempt and the exemption is in the VOCABULARY, not here:
+    `ENTRY_IS_THE_RECORD` — a manual journal, an opening balance, a
+    trial-balance import and a transaction typed on a foreign-currency account
+    have no separate document, so the entry itself is what a CA would open. Writing that list into this test instead would have made
     it an exception the next reader has to take on trust."""
     missing = []
     for f, ln, kw, node, consts in _calls_to_create_journal():
@@ -174,7 +179,8 @@ def test_every_posting_path_that_names_a_ROW_says_which_row():
 def test_the_exempt_sources_really_are_the_ones_with_no_document():
     """Pins the exemption to its reason, so it cannot quietly grow to cover a
     path that simply forgot its id."""
-    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT}
+    # A transaction recorded by hand on a foreign-currency account (POST-A-617) is typed as an entry: no statement line or voucher stands behind it.
+    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT, JS.FOREIGN_BANK_ENTRY}
     for src in JS.ENTRY_IS_THE_RECORD:
         assert src in JS.ALL_SOURCES
 

@@ -34,6 +34,8 @@ import { BankLineGstFacts, NO_FACTS, gstFactsBody, type BankLineGstFactsValue } 
 import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { AccountLookup } from "@/components/lookups/AccountLookup";
+import { BankLineMemo } from "@/components/banking/BankLineMemo";
+import { ReturnedChequeFromLine } from "@/components/banking/ReturnedChequeFromLine";
 import { SplitAcrossLedgersModal } from "@/components/banking/SplitAcrossLedgersModal";
 import { MultiInvoiceMatchModal, type SettlePrefill } from "@/components/banking/SettleDocumentsModal";
 import { FindMatchModal, type CandidateResult } from "@/components/banking/FindMatchModal";
@@ -372,6 +374,9 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
         </p>
         <p className="text-sm font-medium text-ps-ink">{s.text}</p>
         {s.sub && <p className="text-2xs text-ps-label mt-0.5">{s.sub}</p>}
+        {t.cheque_returned_on && (
+          <p className="text-2xs text-state-attention mt-0.5">The bank returned this cheque on {formatDate(t.cheque_returned_on)}. Its entry is reversed that day.</p>
+        )}
         {t.draft_error && <p className="text-2xs text-money-out mt-1">Last pass refused: {t.draft_error}</p>}
       </section>
 
@@ -484,6 +489,15 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
         </section>
       )}
 
+      {/* ── a cheque the bank returned (POST-B-234): only on a line nobody has coded ── */}
+      {editable && !coded && (
+        <ReturnedChequeFromLine txnId={t.id} disabled={busy} onDone={(what) => {
+          toast({ title: what });
+          void Promise.resolve(onChanged()).catch(() => { /* the list re-reads on its own next */ });
+          onClose();
+        }} />
+      )}
+
       {/* ── transfer ── */}
       {editable && (t.transfer_pair_id || t.transfer_candidate) && (
         <section className="flex items-center gap-2 flex-wrap">
@@ -531,6 +545,13 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
             </div>
           )}
         </section>
+      )}
+
+      {/* ── the CA's own words (POST-B-229) ── keyed on what the server holds, so a re-read shows the stored memo */}
+      {!covered && (
+        <BankLineMemo key={`${t.id}:${t.memo ?? ""}:${String(t.memo_is_narration ?? false)}`} txnId={t.id} memo={t.memo ?? null}
+          isNarration={t.memo_is_narration ?? false} posted={passed}
+          onSaved={() => { void Promise.resolve(onChanged()).catch(() => { /* the list re-reads on its own next */ }); }} />
       )}
 
       {/* ── supporting documents ──

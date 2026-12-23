@@ -56,7 +56,8 @@ def _sync_opening_balances(db, firm_id: str, client_id: str, actor_id) -> bool:
 from models.banking import (
     BankAccountIn, BankAccountUpdateIn, StatementImportIn,
     TransactionAccountIn, PostBankTxnIn, MatchingRuleIn, MatchingRuleUpdateIn,
-    CategorizeIn, MatchIn, BankMatchMultiIn, BankSplitsIn, BankPayeeIn,
+    CategorizeIn, MatchIn, BankMatchMultiIn, BankMemoIn, BankSplitsIn, BankPayeeIn,
+    ForeignBankEntryIn, ReturnedChequeIn,
     BankTransferPairIn, BankBatchIn, BankAttachmentIn, BankAttachmentRemoveIn,
     ReconciliationCreateIn, ReconciliationUpdateIn, ReconciliationAdjustmentIn,
     ReconcileItemsIn,
@@ -70,15 +71,16 @@ from services.bank_reconciliation_service import bank_reconciliation_service
 from services.bank_register_service import bank_register_service
 from services.bank_split_service import bank_split_service
 from services.bank_payee_service import bank_payee_service
+from services import bank_memo_service, cheque_return_service, foreign_bank_entry_service
 from services.bank_transfer_service import bank_transfer_service
 from services.bank_batch_service import bank_batch_service
 from services.bank_candidate_search_service import bank_candidate_search_service
 from services.bank_entry_service import bank_entry_service, REDRAFT_CHUNK
 from services.trusted_rule_authority import WAITING_SENTENCE
 from domain.banking import file_hash, StatementParseError, PdfPasswordError
-from domain.banking.normalizer import parse_statement_detailed, unread_sentence
+from domain.banking.normalizer import OFX_EXTENSIONS, parse_statement_detailed, unread_sentence
 from domain.banking.tie_out import statement_check, totals_agreement
-from domain.banking import account_kind
+from domain.banking import account_kind, ofx
 from domain.banking.register import opening_balance_gap, OPENING_DATE_REQUIRED
 from domain.banking import vision
 from domain.banking import rules as bank_rules
@@ -161,6 +163,10 @@ def _assert_row_scope(db, current_user: dict, table: str, row_id: str, label: st
         raise HTTPException(status_code=404, detail=f"{label} not found.")
     assert_client_access(current_user, rows[0].get("client_id"), detail=f"{label} not found.")
     return rows[0].get("client_id")
+
+
+def _assert_bank_account_scope(db, current_user: dict, bank_account_id: str) -> str:
+    return _assert_row_scope(db, current_user, "bank_accounts", bank_account_id, "Bank account")
 
 
 def _assert_txn_scope(db, current_user: dict, txn_id: str) -> str:
@@ -938,7 +944,9 @@ def _read_statement_file(filename: str, content: bytes, mapping, *,
                          allow_vision: bool, has_balances: bool,
                          rate_key: Optional[tuple] = None,
                          pdf_password: Optional[str] = None):
-    """(transactions, source_format, used_vision, printed_totals, unread_rows) for an upload.
+    """(transactions, source_format, used_vision, printed_totals, unread_rows, names_account) for an upload.
+
+    `names_account` is an OFX file's own reading, which says whose statement it is (`_refuse_another_accounts_file`); None otherwise.
 
     `unread_rows` are the rows of a CSV, a workbook or a text PDF that look like transactions and could not be read (a date or
     an amount that is not one, POST-A-551); a statement read by a model has none to name, because nothing there is a cell.
@@ -981,8 +989,8 @@ def _read_statement_file(filename: str, content: bytes, mapping, *,
         try:
             parsed = parse_statement_detailed(filename or "", content, mapping,
                                               pdf_password=pdf_password)
-            fmt = "pdf" if name.endswith(".pdf") else "xlsx" if name.endswith(".xlsx") else "csv"
-            return parsed.transactions, fmt, False, parsed.printed_totals, parsed.unread_rows
+            fmt = ext[1:] if ext in (".pdf", ".xlsx", *OFX_EXTENSIONS) else "csv"
+            return parsed.transactions, fmt, False, parsed.printed_totals, parsed.unread_rows, parsed.names_account
         except StatementParseError as e:
             # Only a PDF with no readable text is a candidate for the model. A
             # malformed CSV is a malformed CSV and a picture will not help — and
@@ -1041,7 +1049,29 @@ def _read_statement_file(filename: str, content: bytes, mapping, *,
                 "proves every line was read.")
 
         txns = vision.read_statement(images, call_model=statement_vision.call, mime=mime)
-    return txns, ("image" if is_image else "pdf-scan"), True, printed, ()
+    return txns, ("image" if is_image else "pdf-scan"), True, printed, (), None
+
+
+def _refuse_another_accounts_file(db, firm_id: str, client_id: str, bank_account_id: str, says) -> None:
+    """An OFX file carries its account's number and currency (POST-B-242). One that belongs to another account is refused before a line
+    is stored: the lines would otherwise post to the wrong bank ledger, in words that look right."""
+    if says is None or not db:
+        return
+    row = (privileged_for(db).table("bank_accounts").select("id, account_no, currency")
+           .eq("id", bank_account_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
+    if not row:
+        return                      # the import refuses an account that is not this client's, in its own words
+    refusal = ofx.account_mismatch(says.account_no, row.get("account_no")) or ofx.currency_mismatch(says.currency, row.get("currency"))
+    if refusal:
+        raise HTTPException(status_code=422, detail=refusal)
+
+
+def _stated_balance(says) -> dict:
+    """The balance an OFX file states, with its day: shown beside the import to be compared, and proof of nothing by itself, because no
+    opening balance comes with it. None for any other file."""
+    if says is None or says.stated_balance_paise is None:
+        return {"stated_balance": None}
+    return {"stated_balance": {"balance_paise": says.stated_balance_paise, "on": says.stated_balance_on}}
 
 
 @router.post("/statements/import")
@@ -1061,6 +1091,31 @@ def import_statement(
         actor_id=current_user.get("auth_user_id"),
     )
     return api_response(True, result)
+
+
+def _layout_for(db, firm_id: str, bank_account_id: str, column_mapping: Optional[str], filename: str, content: bytes,
+                pdf_password: Optional[str]) -> tuple[Optional[dict], str]:
+    """(the column layout to read this file by, where it came from). A mapping the CA supplied for THIS upload wins; otherwise one saved
+    earlier for this account and this exact header layout; otherwise nothing, and detect_format decides as it always has."""
+    if column_mapping:
+        try:
+            return json.loads(column_mapping), "supplied"
+        except (TypeError, ValueError) as _cause:
+            raise HTTPException(
+                status_code=422,
+                detail="column_mapping must be a JSON object of column positions.") from _cause
+    if not (db and bank_account_id):
+        return None, "detected"
+    try:
+        headers = inspect_statement(filename, content, pdf_password=pdf_password)["headers"]
+        saved = column_mappings.find_mapping(db, firm_id, bank_account_id, header_fingerprint(headers))
+    except StatementParseError:
+        saved = None            # unreadable file — the parse will say so
+    if not saved:
+        return None, "detected"
+    # "saved_firm" when the layout was recorded against a DIFFERENT account of this firm — same header fingerprint, someone else's
+    # client. Reported distinctly rather than as this account's own settled mapping, because the two are different claims.
+    return saved.get("mapping"), "saved" if saved.get("match_scope") != "firm" else "saved_firm"
 
 
 @router.post("/statements/upload")
@@ -1089,7 +1144,7 @@ def upload_statement(
     pdf_password: Annotated[Optional[str], Form()] = None,
     current_user: dict = Depends(rbac("banking", "write")),
 ):
-    """Upload a CSV/XLSX/PDF bank statement, or a scan of one. Parsing + normalization + dedup happen
+    """Upload a CSV/XLSX/PDF/OFX bank statement, or a scan of one. Parsing + normalization + dedup happen
     SERVER-SIDE (Banking B.1) — the browser sends the raw file only. Returns the
     counts of imported and duplicate-skipped transactions.
 
@@ -1147,40 +1202,12 @@ def upload_statement(
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     db = _db()
 
-    # A mapping the CA supplied for THIS upload wins; otherwise a mapping saved
-    # earlier for this account and this exact header layout; otherwise nothing,
-    # and detect_format decides as it always has.
-    mapping: Optional[dict] = None
-    mapping_source = "detected"
-    if column_mapping:
-        try:
-            mapping = json.loads(column_mapping)
-        except (TypeError, ValueError) as _cause:
-            raise HTTPException(
-                status_code=422,
-                detail="column_mapping must be a JSON object of column positions.") from _cause
-        mapping_source = "supplied"
-    elif db and bank_account_id:
-        try:
-            headers = inspect_statement(file.filename or "", content,
-                                        pdf_password=pdf_password)["headers"]
-            saved = column_mappings.find_mapping(
-                db, current_user["firm_id"], bank_account_id, header_fingerprint(headers))
-        except StatementParseError:
-            saved = None            # unreadable file — the parse will say so
-        if saved:
-            mapping = saved.get("mapping")
-            # "saved_firm" when the layout was recorded against a DIFFERENT
-            # account of this firm — same header fingerprint, someone else's
-            # client. Reported distinctly rather than as this account's own
-            # settled mapping, because the two are different claims.
-            mapping_source = ("saved" if saved.get("match_scope") != "firm"
-                              else "saved_firm")
+    mapping, mapping_source = _layout_for(db, current_user["firm_id"], bank_account_id, column_mapping, file.filename or "", content, pdf_password)
 
     has_balances = (opening_balance_paise is not None
                     and closing_balance_paise is not None)
     try:
-        txns, fmt, used_vision, printed, unread = _read_statement_file(
+        txns, fmt, used_vision, printed, unread, says = _read_statement_file(
             file.filename or "", content, mapping,
             allow_vision=allow_vision, has_balances=has_balances,
             rate_key=(current_user.get("firm_id") or "", current_user.get("id")),
@@ -1193,6 +1220,7 @@ def upload_statement(
         # and the status that goes with it (504 for a timeout), as on every other
         # AI route — not a 422 that reads as "your file is wrong".
         raise HTTPException(status_code=e.http_status, detail=e.sentence) from e
+    _refuse_another_accounts_file(db, current_user["firm_id"], client_id, bank_account_id, says)
 
     # ── BANK-21: a card statement states its balances the other way up ──────
     # A card statement's "total amount due" is a positive figure where the
@@ -1282,7 +1310,7 @@ def upload_statement(
                                    "verified": check["verified"],
                                    "verification_gap": check["gap"],
                                    "totals_mismatch_acknowledged": check["acknowledged"],
-                                   **named,
+                                   **named, **_stated_balance(says),
                                    "read_with_ai": used_vision})
     file_meta = {
         "file_name": file.filename, "file_size_bytes": len(content),
@@ -1350,6 +1378,7 @@ def upload_statement(
     # What was NOT read, beside what was: a row with a figure in it that could not be read as a transaction is not in
     # `imported`, and an import that says "42 imported" over a file of 43 has to say which one is missing (POST-A-551).
     result.update(named)
+    result.update(_stated_balance(says))
     # Say when a model read the statement. A CA reviewing these lines later is
     # entitled to know they came off a picture rather than a file, and the
     # source_format on the statement row records the same thing durably.
@@ -2168,6 +2197,90 @@ def set_transaction_payee(
         payee_name=data.payee_name, payee_type=data.payee_type, payee_id=data.payee_id,
         actor_id=current_user.get("auth_user_id"),
     ))
+
+
+@router.post("/accounts/{bank_account_id}/foreign-entries/preview")
+def preview_foreign_entry(
+    bank_account_id: str,
+    data: ForeignBankEntryIn,
+    current_user: dict = Depends(rbac("banking", "read")),
+):
+    """What recording this transaction on a foreign-currency account would post (POST-A-617). Writes nothing."""
+    db = _db()
+    if not db:
+        raise HTTPException(status_code=503, detail="A foreign-currency entry needs the database, which holds the currency and its rates.")
+    _assert_bank_account_scope(db, current_user, bank_account_id)
+    return api_response(True, foreign_bank_entry_service.preview(db, current_user["firm_id"], bank_account_id, data.model_dump()))
+
+
+@router.post("/accounts/{bank_account_id}/foreign-entries")
+def record_foreign_entry(
+    bank_account_id: str,
+    data: ForeignBankEntryIn,
+    current_user: dict = Depends(rbac("banking", "write")),
+):
+    """Record one transaction on a foreign-currency account at the day's rate, with the exchange difference where rupees moved on the other
+    side (POST-A-617; AS 11, paragraphs 9 and 13)."""
+    db = _db()
+    if not db:
+        raise HTTPException(status_code=503, detail="A foreign-currency entry needs the database, which holds the currency and its rates.")
+    _assert_bank_account_scope(db, current_user, bank_account_id)
+    result = foreign_bank_entry_service.record(db, current_user["firm_id"], bank_account_id, data.model_dump(), actor=current_user)
+    log_event(current_user.get("firm_id", ""), "journal_entry", result["journal_entry_id"], "create",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), new_data=result,
+              metadata={"source": "foreign_bank_entry", "bank_account_id": bank_account_id})
+    return api_response(True, result)
+
+
+@router.get("/transactions/{txn_id}/returned-cheque-candidates", dependencies=[Depends(rbac("accounting", "read"))])
+def returned_cheque_candidates(
+    txn_id: str,
+    current_user: dict = Depends(rbac("banking", "read")),
+):
+    """The cheques this statement line could be the return of (POST-B-234). It names receipts, payments and their parties, so it asks
+    accounting beside banking."""
+    db = _db()
+    if not db:
+        return api_response(True, {"transaction_id": txn_id, "cheques": []})
+    _assert_txn_scope(db, current_user, txn_id)
+    return api_response(True, cheque_return_service.candidates(db, current_user["firm_id"], txn_id))
+
+
+@router.post("/transactions/{txn_id}/returned-cheque", dependencies=[Depends(rbac("accounting", "approve"))])
+def record_returned_cheque(
+    txn_id: str,
+    data: ReturnedChequeIn,
+    current_user: dict = Depends(rbac("banking", "write")),
+):
+    """This line is the bank returning a cheque (POST-B-234): undo the receipt or payment on the line's day and tie the line to the entry
+    that undid it. It reverses a settlement, so it asks what a reversal asks, and it codes a bank line, so it asks that too."""
+    db = _db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Recording a returned cheque needs the database: it reverses an entry.")
+    _assert_txn_scope(db, current_user, txn_id)
+    result = cheque_return_service.return_from_line(
+        db, current_user["firm_id"], txn_id, kind=data.kind, document_id=data.document_id, reason=data.reason, actor=current_user)
+    log_event(
+        current_user.get("firm_id", ""), {"receipt": "receipt", "payment": "purchase_payment"}.get(data.kind, "bank_transaction"),
+        data.document_id, "cheque_returned", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+        new_data=result)
+    return api_response(True, result)
+
+
+@router.put("/transactions/{txn_id}/memo")
+def set_transaction_memo(
+    txn_id: str,
+    data: BankMemoIn,
+    current_user: dict = Depends(rbac("banking", "write")),
+):
+    """Keep the CA's own words beside the bank's, and say whether the voucher takes them (POST-B-229). Allowed on a line already in the
+    books, where it changes the note and never the voucher."""
+    db = _db()
+    if not db:
+        return api_response(True, {"id": txn_id, "memo": data.memo, "memo_is_narration": data.use_as_narration, "note": None})
+    _assert_txn_scope(db, current_user, txn_id)
+    return api_response(True, bank_memo_service.set_memo(
+        db, current_user["firm_id"], txn_id, memo=data.memo, use_as_narration=data.use_as_narration, actor=current_user))
 
 
 @router.get("/transactions/{txn_id}/splits")

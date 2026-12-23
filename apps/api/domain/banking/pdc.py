@@ -45,6 +45,14 @@ THE ALLOCATIONS ARE INTENT, NOT A CLAIM. They name the invoices (or bills) the
 cheque is meant for, in the engine's own shape; nothing is reserved against the
 invoice, and the engine re-validates each against the LIVE outstanding when the
 cheque is converted. Only their SHAPE is checked here.
+
+THE TAX A CUSTOMER WITHHELD GOES WITH THE CHEQUE (POST-B-234, migration 875). An invoice of ₹1,00,000 paid by a cheque of ₹90,000 after
+₹10,000 of TDS is settled in full: IT Act s.198 deems the tax deducted to be income received and s.199 gives the credit for it. The register
+holds what the customer said it withheld, the allocations may add up to the cheque PLUS that, and the receipt it becomes carries it, exactly
+as one typed on the Receipts screen does. A cheque issued to a supplier carries none: the tax the client withholds is on the bill.
+
+A CHEQUE THAT CAME BACK is a fact about its receipt or payment (`cheque_returned_on`, `services/cheque_return_service.py`), and the register
+shows it from there. The register's own row stays `converted`, because that is what happened to it.
 """
 from __future__ import annotations
 
@@ -143,11 +151,21 @@ def party_problem(direction: str, customer_id, vendor_id) -> Optional[str]:
     return None
 
 
+def tds_problem(direction: str, tds_paise) -> Optional[str]:
+    """Tax withheld is a whole number of paise, never negative, and only on a cheque received."""
+    if isinstance(tds_paise, bool) or not isinstance(tds_paise, int) or tds_paise < 0:
+        return "The tax withheld is a whole number of paise, nil or more."
+    if tds_paise and direction != RECEIVED:
+        return ("Only a cheque received can carry tax withheld by the other side. The tax this client withholds from a supplier is "
+                "recorded on the bill.")
+    return None
+
+
 def allocations_problem(direction: str, allocations: Iterable[dict],
-                        amount_paise: int) -> Optional[str]:
+                        amount_paise: int, tds_paise: int = 0) -> Optional[str]:
     """The SHAPE of the intended allocations: the right document key for the
     direction, a positive whole-paise amount each, no document twice, and no more
-    than the cheque. Whether each document is open and how much it still owes is
+    than the cheque and the tax withheld from what it pays. Whether each document is open and how much it still owes is
     the engine's to say at conversion."""
     key = ALLOCATION_KEY.get(direction)
     seen: set[str] = set()
@@ -164,9 +182,11 @@ def allocations_problem(direction: str, allocations: Iterable[dict],
         if isinstance(amt, bool) or not isinstance(amt, int) or amt <= 0:
             return "Each allocation is a positive whole number of paise."
         total += amt
-    if total > int(amount_paise):
-        return (f"The allocations add up to more than the cheque ({rupee_text(total)} against "
-                f"{rupee_text(int(amount_paise))}).")
+    settles = int(amount_paise) + int(tds_paise or 0)
+    if total > settles:
+        against = "the cheque and the tax withheld" if tds_paise else "the cheque"
+        return (f"The allocations add up to more than {against} ({rupee_text(total)} against "
+                f"{rupee_text(settles)}).")
     return None
 
 
@@ -248,7 +268,7 @@ def engine_payload(*, row: dict, presented_on: date, client_id: str) -> tuple[st
         return direction, {
             "client_id": client_id, "customer_id": row["customer_id"],
             "receipt_date": presented_on.isoformat(), "amount_paise": int(row["amount_paise"]),
-            "tds_paise": 0, "payment_mode": PAYMENT_MODE, "reference_no": reference,
+            "tds_paise": int(row.get("tds_paise") or 0), "payment_mode": PAYMENT_MODE, "reference_no": reference,
             "notes": notes, "allocations": allocations,
             "bank_account_id": row.get("bank_account_id"),
         }

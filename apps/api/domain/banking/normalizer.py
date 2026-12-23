@@ -883,9 +883,10 @@ def inspect_statement(filename: str, content: bytes, *, sample_rows: int = 8,
         # come from a layout rather than a labelled export, so detect_format is
         # likelier to miss and the CA likelier to need to say where things are.
         rows = _pdf_rows(content, pdf_password)
+    elif name.endswith(OFX_EXTENSIONS):
+        raise StatementParseError("An OFX file names each of its own values, so it has no columns to map. Import it as it is.")
     else:
-        raise StatementParseError(
-            "Unsupported file type — upload a .csv, .xlsx or .pdf bank statement.")
+        raise StatementParseError(_UNSUPPORTED)
     if not rows:
         raise StatementParseError("File has no data rows.")
 
@@ -1323,6 +1324,30 @@ def parse_pdf(content: bytes, mapping: Optional[dict] = None, *,
                    empty=_PDF_EMPTY, no_txns=_PDF_NO_TXNS).transactions
 
 
+#: The two endings of a statement that names its own values (domain/banking/ofx).
+OFX_EXTENSIONS = (".ofx", ".qfx")
+_UNSUPPORTED = "Unsupported file type — upload a .csv, .xlsx, .pdf, .ofx or .qfx bank statement."
+
+
+def _read_ofx(content: bytes) -> ParsedStatement:
+    """An OFX or QFX statement in the one internal shape. It prints no running balance and no totals row, so there is nothing in it that
+    proves every line was read: the opening and closing balances the CA types do that, as for any statement without totals."""
+    from . import ofx
+
+    try:
+        read = ofx.read(content)
+    except ValueError as e:
+        raise StatementParseError(str(e)) from e
+    unread = tuple(_unread(u.column, u.cell, u.date, u.description) for u in read.unread)
+    if not read.rows:
+        said = unread_sentence(unread)
+        raise StatementParseError(f"{ofx.NO_TXNS} {said}" if said else ofx.NO_TXNS)
+    return ParsedStatement(
+        transactions=[NormalizedTxn(transaction_date=r.transaction_date, description=r.description, reference_no=r.reference_no,
+                                    debit_paise=r.debit_paise, credit_paise=r.credit_paise, balance_paise=0) for r in read.rows],
+        printed_totals=None, unread_rows=unread, names_account=read)
+
+
 @dataclass(frozen=True)
 class ParsedStatement:
     """What one uploaded file yielded: its transactions, and the totals the bank
@@ -1332,6 +1357,8 @@ class ParsedStatement:
     printed_totals: Optional[dict]
     #: Rows that look like transactions and could not be read (POST-A-551): named to the CA, never silently left out.
     unread_rows: tuple = ()
+    #: An OFX file's own reading (`ofx.OfxStatement`), which names its account, its currency and a balance; None for any other file.
+    names_account: Optional[object] = None
 
 
 def parse_statement_detailed(filename: str, content: bytes,
@@ -1356,8 +1383,9 @@ def parse_statement_detailed(filename: str, content: bytes,
     if name.endswith(".pdf"):
         return _finish(_pdf_rows(content, pdf_password), mapping,
                        empty=_PDF_EMPTY, no_txns=_PDF_NO_TXNS)
-    raise StatementParseError(
-        "Unsupported file type — upload a .csv, .xlsx or .pdf bank statement.")
+    if name.endswith(OFX_EXTENSIONS):
+        return _read_ofx(content)
+    raise StatementParseError(_UNSUPPORTED)
 
 
 def parse_statement(filename: str, content: bytes,

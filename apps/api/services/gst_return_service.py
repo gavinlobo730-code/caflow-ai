@@ -159,7 +159,7 @@ def _gl_gst_movements(db, firm_id: str, client_id: str, start: str, end: str) ->
 from domain.accounting import opening_documents as _opening
 from domain.gst import tax_control_accounts as _tax_control_accounts
 from core import db_provider
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 
 _service_db = db_provider.service_db_or_none
 
@@ -601,7 +601,7 @@ def _bank_lines_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> li
     party, are not in this read (it asks `posted_journal_id` not null).
     """
     db = _service_db() or db
-    return fetch_all(lambda: privileged_for(db).table("bank_transactions")
+    whole = fetch_all(lambda: privileged_for(db).table("bank_transactions")
             # Spelled out rather than pulled from a constant so
             # test_backend_columns_exist_pg can read every name and check it
             # against the real schema — a projection built in Python is
@@ -614,6 +614,20 @@ def _bank_lines_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> li
             .not_.is_("gst_rate_bps", "null")
             .not_.is_("posted_journal_id", "null")
             .gte("transaction_date", start).lte("transaction_date", end))
+    # A line split across ledgers states its GST on its parts (POST-B-230, migration 875), and `gst_by_leg` names such a line.
+    divided = fetch_all(lambda: privileged_for(db).table("bank_transactions")
+            .select("id, transaction_date, description, debit_paise, credit_paise, posted_journal_id, category")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("gst_by_leg", True)
+            .not_.is_("posted_journal_id", "null")
+            .gte("transaction_date", start).lte("transaction_date", end))
+    if not divided:
+        return whole
+    legs = fetch_all_in(lambda: privileged_for(db).table("bank_transaction_splits")
+            .select("id, bank_transaction_id, amount_paise, narration, sequence_no, gst_rate_bps, gst_is_interstate, "
+                    "gst_credit_blocked_clause, gst_place_of_supply, gst_recipient_class")
+            .eq("firm_id", firm_id).eq("client_id", client_id),
+        "bank_transaction_id", [str(r["id"]) for r in divided])
+    return whole + bank_charge_gst.rows_of_split_lines(divided, sorted(legs, key=lambda r: int(r.get("sequence_no") or 0)))
 
 
 def _disposals_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> list[dict]:

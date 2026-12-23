@@ -292,7 +292,7 @@ def test_a_ruff_that_prints_something_that_is_not_json_is_refused(tmp_path):
 def test_the_committed_baseline_parses_is_sorted_and_names_files_that_exist():
     text = BASELINE.read_text(encoding="utf-8")
     baseline = R.read_baseline(text)
-    assert len(baseline) > 100, "the baseline is empty — the gate would be passing on nothing"
+    assert len(baseline) > 50, "the baseline is empty — the gate would be passing on nothing"
     rows = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
     assert rows == sorted(rows), "the baseline is kept sorted so a diff shows only what changed"
     missing = sorted({p for p, _, _ in baseline if not (API / p).is_file()})

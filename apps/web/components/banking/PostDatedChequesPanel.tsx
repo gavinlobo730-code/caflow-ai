@@ -73,6 +73,8 @@ interface FormState {
   chequeNo: string;
   chequeDate: string;
   amount: string;
+  /** Tax the customer withheld from what the cheque pays; received cheques only (POST-B-234). */
+  tds: string;
   drawee: string;
   bankAccountId: string;
   notes: string;
@@ -81,7 +83,7 @@ interface FormState {
 }
 
 const BLANK: FormState = {
-  partyId: "", chequeNo: "", chequeDate: "", amount: "", drawee: "",
+  partyId: "", chequeNo: "", chequeDate: "", amount: "", tds: "", drawee: "",
   bankAccountId: "", notes: "", alloc: {},
 };
 
@@ -172,7 +174,7 @@ export default function PostDatedChequesPanel({
     setForm({
       partyId: (direction === "received" ? c.customer_id : c.vendor_id) ?? "",
       chequeNo: c.cheque_no, chequeDate: c.cheque_date,
-      amount: rupeeInputFromPaise(c.amount_paise), drawee: c.drawee_bank ?? "",
+      amount: rupeeInputFromPaise(c.amount_paise), tds: c.tds_paise ? rupeeInputFromPaise(c.tds_paise) : "", drawee: c.drawee_bank ?? "",
       bankAccountId: c.bank_account_id ?? "", notes: c.notes ?? "", alloc,
     });
     setFormOpen(true);
@@ -193,6 +195,7 @@ export default function PostDatedChequesPanel({
 
   const documents = options ? options.documents : [];
   const amountPaise = paiseFromRupeeInput(form.amount);
+  const tdsPaise = form.tds.trim() === "" ? 0 : paiseFromRupeeInput(form.tds);
   const allocatedPaise = useMemo(() => {
     let total = 0;
     for (const text of Object.values(form.alloc)) {
@@ -215,6 +218,10 @@ export default function PostDatedChequesPanel({
       setMsg({ type: "err", text: "The amount is not a valid rupee amount." });
       return;
     }
+    if (tdsPaise === null || tdsPaise < 0) {
+      setMsg({ type: "err", text: "The TDS withheld is not a valid rupee amount." });
+      return;
+    }
     const allocations: { sales_invoice_id?: string; purchase_bill_id?: string; allocated_paise: number }[] = [];
     for (const [docId, text] of Object.entries(form.alloc)) {
       if (text.trim() === "") continue;
@@ -231,7 +238,7 @@ export default function PostDatedChequesPanel({
       const common = {
         cheque_no: form.chequeNo, cheque_date: form.chequeDate, amount_paise: amountPaise,
         drawee_bank: form.drawee || null, bank_account_id: form.bankAccountId || null,
-        notes: form.notes || null, allocations,
+        notes: form.notes || null, allocations, ...(direction === "received" ? { tds_paise: tdsPaise } : {}),
       };
       const r = editing
         ? await api.postDatedCheques.update(editing.id, clientId, common)
@@ -435,6 +442,13 @@ export default function PostDatedChequesPanel({
               <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
                 className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs tabular-nums" />
             </label>
+            {direction === "received" && (
+              <label className="text-2xs text-ps-label">
+                TDS the customer withheld (₹, optional)
+                <input inputMode="decimal" value={form.tds} onChange={(e) => setForm({ ...form, tds: e.target.value })}
+                  className="mt-0.5 block w-full rounded-lg border border-ps-border px-2 py-1.5 text-xs tabular-nums" />
+              </label>
+            )}
             <label className="text-2xs text-ps-label">
               Drawee bank (as written on the cheque)
               <input value={form.drawee} onChange={(e) => setForm({ ...form, drawee: e.target.value })}
@@ -498,7 +512,7 @@ export default function PostDatedChequesPanel({
               )}
               <p className="mt-1 text-2xs text-ps-hint">
                 Allocated {formatPaise(allocatedPaise)}
-                {amountPaise !== null ? ` of ${formatPaise(amountPaise)}` : ""}. This is a note of
+                {amountPaise !== null ? ` of ${formatPaise(amountPaise + (tdsPaise ?? 0))}${tdsPaise ? " (the cheque and the TDS)" : ""}` : ""}. This is a note of
                 intent: nothing is held against the document, and it is checked against what is
                 owed on the day the cheque is converted.
               </p>
@@ -551,7 +565,10 @@ export default function PostDatedChequesPanel({
                   <td className="px-3 py-2">{c.party_name ?? "—"}</td>
                   <td className="px-3 py-2">{c.drawee_bank ?? "—"}</td>
                   <td className="px-3 py-2">{dayLabel(c.cheque_date)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatPaise(c.amount_paise)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {formatPaise(c.amount_paise)}
+                    {c.tds_paise > 0 && <span className="block text-2xs text-ps-hint">and {formatPaise(c.tds_paise)} TDS</span>}
+                  </td>
                   <td className="px-3 py-2 text-xs">
                     <span className={c.is_due ? "font-medium text-state-attention" : ""}>
                       {STATE_LABEL[c.state] ?? c.state}
@@ -562,6 +579,7 @@ export default function PostDatedChequesPanel({
                     {c.status === "held" && c.posting_account_notice && (
                       <span className="block max-w-xs text-ps-hint">{c.posting_account_notice}</span>
                     )}
+                    {c.cheque_returned_on && <span className="block text-state-problem">Returned by the bank {dayLabel(c.cheque_returned_on)}</span>}
                     {c.cancel_reason && <span className="block text-ps-hint">{c.cancel_reason}</span>}
                   </td>
                   <td className="px-3 py-2 text-right">

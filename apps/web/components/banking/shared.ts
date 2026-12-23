@@ -164,7 +164,7 @@ export function gstWhy(t: QueueTxn): string {
  *  its answers, never a second copy of the rule. */
 export const GST_WHY_LONG: Record<string, string> = {
   "on the invoice": "This line settles an invoice or bill, and that document already carries its own GST. Taxing the bank line too would count the same tax twice.",
-  "per split": "This line is allocated across several ledgers. A GST rate would need one rate per leg, which is not built yet.",
+  "per split": "This line is allocated across several ledgers. State the GST on each part, in the split.",
   "not a supply": "Moving money between your own accounts is not a supply, so no GST arises.",
   "pick a ledger": "Choose a ledger first — the split books the amount excluding tax there, so there is nowhere to put it yet.",
   "control account": "This posts to a control account like Trade Receivables or Trade Payables. Tax does not belong on one.",
@@ -172,10 +172,12 @@ export const GST_WHY_LONG: Record<string, string> = {
 
 export const GST_RATE_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: "0% — no GST" },
+  { value: 300, label: "3%" },
   { value: 500, label: "5%" },
   { value: 1200, label: "12%" },
   { value: 1800, label: "18%" },
   { value: 2800, label: "28%" },
+  { value: 4000, label: "40%" },
 ];
 
 export interface BankAccount {

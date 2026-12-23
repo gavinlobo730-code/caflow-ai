@@ -25,6 +25,8 @@ import type { Column, FilterDef } from "@/lib/table/types";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { PaymentAccountPicker } from "@/components/banking/PaymentAccountPicker";
+import { ReversedMark } from "@/components/banking/ReversedMark";
+import { ChequeReturnedModal, mayBeReturned } from "@/components/banking/ChequeReturnedModal";
 import { postingAccountNotice } from "@/lib/accounting/postingAccountNotice";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -48,6 +50,9 @@ interface PaymentRow {
   payment_mode: string;
   reference_no: string | null;
   is_reversed?: boolean;
+  /** The day the bank returned the cheque, and the bank's reason (POST-B-234). */
+  cheque_returned_on?: string | null;
+  cheque_return_reason?: string | null;
   /** D14 — which of the client's own accounts the money left, so the row can
    *  say when the posting fell back to the firm's general Bank ledger. Already
    *  arrives: this read is `select("*")`. */
@@ -89,6 +94,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
    *  they are already here — a second fetch for a row the table has is the
    *  Singapore-to-Mumbai round trip this codebase keeps removing. */
   const [allocateFor, setAllocateFor] = useState<PaymentRow | null>(null);
+  const [returnedFor, setReturnedFor] = useState<PaymentRow | null>(null);
   const [vendors, setVendors] = useState<{ id: string; name: string }[]>([]);
   // The suppliers this client billed against most recently go to the top of the picker (POST-A-155); nothing is pre-selected.
   const recentVendorIds = useRecentPartyIds(api.vendors.recent, clientId, true);
@@ -427,7 +433,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   // ── DataTable columns (amount returns integer paise, right-aligned) ──────────
   const paymentColumns: Column<PaymentRow>[] = useMemo(() => [
     { key: "payment_no", header: "Payment No", accessor: (p) => p.payment_no, searchable: true, sticky: true, hideable: false,
-      render: (p) => <span className="font-mono text-3xs text-ps-label">{p.payment_no}</span> },
+      render: (p) => <span className="font-mono text-3xs text-ps-label">{p.payment_no}<ReversedMark row={p} phoneOnly /></span> },
     { key: "payment_date", header: "Date", accessor: (p) => p.payment_date, sortable: true,
       render: (p) => <span className="text-ps-label">{formatDate(p.payment_date)}</span> },
     { key: "vendor", header: "Vendor", accessor: (p) => p.vendors?.name ?? "", searchable: true,
@@ -477,10 +483,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       ) },
     { key: "reference_no", header: "Reference", accessor: (p) => p.reference_no ?? "", searchable: true,
       render: (p) => <span className="text-3xs text-ps-hint">{p.reference_no ?? "—"}</span> },
-    { key: "is_reversed", header: "Status", accessor: (p) => (p.is_reversed ? "Reversed" : "Active"),
-      render: (p) => p.is_reversed ? (
-        <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-state-problem-surface text-state-problem">Reversed</span>
-      ) : null },
+    { key: "is_reversed", header: "Status", accessor: (p) => (p.cheque_returned_on ? "Cheque returned" : p.is_reversed ? "Reversed" : "Active"),
+      render: (p) => <ReversedMark row={p} /> },
   ], []);
 
   const paymentFilters: FilterDef<PaymentRow>[] = useMemo(() => [
@@ -781,6 +785,11 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                 Apply
               </button>
             )}
+            {mayReverse && mayBeReturned(p.payment_mode) && (
+              <button onClick={() => setReturnedFor(p)} className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
+                Cheque returned
+              </button>
+            )}
             {mayReverse && (
               <Button variant="plain" size="none" onClick={() => reversePayment(p)}
                 className="text-2xs text-state-problem hover:underline">
@@ -791,6 +800,11 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
         )}
       />
 
+      {returnedFor && (
+        <ChequeReturnedModal kind="payment" onClose={() => setReturnedFor(null)}
+          doc={{ id: returnedFor.id, no: returnedFor.payment_no, date: returnedFor.payment_date, amountPaise: returnedFor.amount_paise, tdsPaise: returnedFor.tds_paise ?? 0 }}
+          onDone={(m) => { setReturnedFor(null); setMsg({ type: "ok", text: m }); load(); }} />
+      )}
       {allocateFor && (
         <AllocatePaymentModal
           payment={{

@@ -12,6 +12,8 @@ import { Plus, X, Upload } from "lucide-react";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { PaymentAccountPicker } from "@/components/banking/PaymentAccountPicker";
+import { ReversedMark } from "@/components/banking/ReversedMark";
+import { ChequeReturnedModal, mayBeReturned } from "@/components/banking/ChequeReturnedModal";
 import { postingAccountNotice } from "@/lib/accounting/postingAccountNotice";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { fetchActiveBankAccounts } from "@/lib/banking/activeBankAccounts";
@@ -80,6 +82,7 @@ export default function Receipts({
   // offered no way to apply the money to the invoice it was for.
   const [allocating, setAllocating] = useState<Receipt | null>(null);
   const [vouchersFor, setVouchersFor] = useState<Receipt | null>(null);
+  const [returnedFor, setReturnedFor] = useState<Receipt | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   // POST-A-752. A foreign-currency receipt relieves each invoice at the invoice's own booked rate and books the gap from the rate the
   // money came in at to the foreign exchange account, so its Allocated and Unallocated do not add up to its Amount. The difference is
@@ -101,7 +104,8 @@ export default function Receipts({
           // customer-deducted TDS (a §194J receipt of ₹98,000 cash + ₹2,000 TDS
           // settles ₹1,00,000 of invoices), and unallocated_paise is what the
           // server actually recorded rather than a subtraction done here.
-          .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, payment_mode, bank_account_id, reference_no, allocated_paise, unallocated_paise, is_reversed, txn_currency, customers(name)")
+          // Every column, so a column the database gained with this release cannot make the whole list fail while the release is going out.
+          .select("*, customers(name)")
           .eq("client_id", clientId)
           .gte("receipt_date", start)
           .lte("receipt_date", end)
@@ -216,7 +220,7 @@ export default function Receipts({
   const anyForeign = useMemo(() => receipts.some(isForeignReceipt), [receipts]);
   const columns: Column<Receipt>[] = useMemo(() => [
     { key: "receipt_no", header: "Receipt No", accessor: (r) => r.receipt_no, searchable: true, sortable: true, sticky: true, hideable: false,
-      render: (r) => <span className="font-mono font-medium text-ps-ink">{r.receipt_no}</span> },
+      render: (r) => <span className="font-mono font-medium text-ps-ink">{r.receipt_no}<ReversedMark row={r} phoneOnly /></span> },
     { key: "receipt_date", header: "Date", accessor: (r) => r.receipt_date, sortable: true,
       render: (r) => <span className="text-ps-label whitespace-nowrap">{formatDate(r.receipt_date)}</span> },
     { key: "customer_name", header: "Customer", accessor: (r) => r.customer_name ?? "", searchable: true,
@@ -278,10 +282,8 @@ export default function Receipts({
           ? <span className="font-mono text-state-ready whitespace-nowrap">{fmt(delta)} gain</span>
           : <span className="font-mono text-state-problem whitespace-nowrap">{fmt(-delta)} loss</span>;
       } }] : []),
-    { key: "is_reversed", header: "Status", accessor: (r) => (r.is_reversed ? "Reversed" : "Active"),
-      render: (r) => r.is_reversed ? (
-        <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-state-problem-surface text-state-problem">Reversed</span>
-      ) : null },
+    { key: "is_reversed", header: "Status", accessor: (r) => (r.cheque_returned_on ? "Cheque returned" : r.is_reversed ? "Reversed" : "Active"),
+      render: (r) => <ReversedMark row={r} /> },
   ], [anyForeign, fx]);
 
   const filters: FilterDef<Receipt>[] = useMemo(() => [
@@ -380,6 +382,11 @@ export default function Receipts({
             <button onClick={() => setVouchersFor(r)} className="text-2xs text-link hover:text-link-hover hover:underline">
               Vouchers
             </button>
+            {mayReverse && !r.is_reversed && mayBeReturned(r.payment_mode) && (
+              <button onClick={() => setReturnedFor(r)} className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
+                Cheque returned
+              </button>
+            )}
             {mayReverse && !r.is_reversed && (
               <Button variant="plain" size="none" onClick={() => reverseReceipt(r)}
                 className="text-2xs text-state-problem hover:text-state-problem/80 hover:underline">
@@ -392,6 +399,11 @@ export default function Receipts({
 
       {vouchersFor && (
         <AdvanceVoucherPanel clientId={clientId} receiptId={vouchersFor.id} receiptNo={vouchersFor.receipt_no} onClose={() => setVouchersFor(null)} />
+      )}
+      {returnedFor && (
+        <ChequeReturnedModal kind="receipt" onClose={() => setReturnedFor(null)}
+          doc={{ id: returnedFor.id, no: returnedFor.receipt_no, date: returnedFor.receipt_date, amountPaise: returnedFor.amount_paise, tdsPaise: returnedFor.tds_paise ?? 0 }}
+          onDone={(m) => { setReturnedFor(null); load(); showToast(m, "success"); }} />
       )}
       {allocating && (
         <AllocateReceiptModal

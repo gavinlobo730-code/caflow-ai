@@ -2720,6 +2720,32 @@ export type StockCountPostResult = {
   not_posted_count: number;
 };
 
+/** A cheque a bank line could be the return of (POST-B-234). */
+export interface ReturnedChequeCandidate {
+  kind: "receipt" | "payment" | "bank_line"; id: string; no: string | null; date: string; party: string | null; reference_no: string | null;
+}
+export interface ReturnedChequeCandidates {
+  transaction_id: string; amount_paise: number; returned_on: string; window_days: number; direction: "received" | "issued";
+  cheques: ReturnedChequeCandidate[];
+}
+/** What recording a returned cheque answers; `charge_note` says why the bank's charge was not booked, where it was asked for and was not. */
+export interface ChequeReturnedAnswer { cheque_returned_on: string; reversal_journal_id: string | null; charge_note?: string | null }
+/** One transaction on a foreign-currency account, and the entry it is (POST-A-617). Amounts in the currency's minor unit; rupees in paise. */
+export interface ForeignBankEntryBody {
+  entry_date: string; direction: "in" | "out"; amount_minor: number; exchange_rate: string | null; counter_account_id: string;
+  rupees_paise: number | null; narration: string | null;
+}
+export interface ForeignBankEntry {
+  currency: string; minor_unit: number; amount_minor: number; rate: string; base_paise: number; rupees_paise: number | null;
+  difference_paise: number; entry_date: string; notes: string[]; journal_entry_id?: string;
+  lines: { account_id: string; account_name: string | null; debit_paise: number; credit_paise: number }[];
+}
+/** One part of a split bank line. The GST is the part's own and is inside its amount (POST-B-230). */
+export interface BankSplitPart {
+  account_id: string; amount_paise: number; narration?: string | null; gst_rate_bps?: number | null; gst_is_interstate?: boolean;
+  gst_credit_blocked_clause?: string | null; gst_place_of_supply?: string | null; gst_recipient_class?: string | null;
+}
+
 /** One entry of GET /api/banking/account-types. */
 export type WorthALookException = {
   code: string;
@@ -4972,6 +4998,10 @@ export interface PostDatedCheque {
   cheque_no: string;
   cheque_date: string;
   amount_paise: number;
+  /** Tax the customer withheld from what this cheque pays (received cheques only). */
+  tds_paise: number;
+  /** The day the bank returned it, where the receipt or payment it became was recorded as returned. */
+  cheque_returned_on: string | null;
   drawee_bank: string | null;
   bank_account_id: string | null;
   allocations: { sales_invoice_id?: string; purchase_bill_id?: string; allocated_paise: number }[];
@@ -5021,6 +5051,7 @@ export interface PostDatedChequeWrite {
   cheque_no?: string;
   cheque_date?: string;
   amount_paise?: number;
+  tds_paise?: number;
   drawee_bank?: string | null;
   bank_account_id?: string | null;
   notes?: string | null;
@@ -7108,6 +7139,26 @@ export const api = {
       currency?: string; exchange_rate?: string;
     }) => request(`/api/banking/transactions/${txnId}/match-multi`, { method: "POST", body: JSON.stringify(data) }),
     unmatch: (txnId: string) => request(`/api/banking/transactions/${txnId}/unmatch`, { method: "POST" }),
+    /** POST-B-229. The CA's own words on a line, and whether the voucher takes them. */
+    setMemo: (txnId: string, data: { memo: string | null; use_as_narration: boolean }) =>
+      request<ApiResp<{ memo: string | null; memo_is_narration: boolean; note: string | null }>>(
+        `/api/banking/transactions/${txnId}/memo`, { method: "PUT", body: JSON.stringify(data) }),
+    /** POST-B-234. The cheques this line could be the return of, and saying which one it was. */
+    returnedChequeCandidates: (txnId: string) =>
+      request<ApiResp<ReturnedChequeCandidates>>(`/api/banking/transactions/${txnId}/returned-cheque-candidates`),
+    recordReturnedCheque: (txnId: string, data: { kind: ReturnedChequeCandidate["kind"]; document_id: string; reason: string | null }) =>
+      request<ApiResp<ChequeReturnedAnswer>>(`/api/banking/transactions/${txnId}/returned-cheque`, { method: "POST", body: JSON.stringify(data) }),
+    /** The same from the receipt's or the payment's own row, on the day given. */
+    chequeReturned: (kind: "receipt" | "payment", id: string, data: { returned_on: string; reason: string | null; charge_paise: number }) =>
+      request<ApiResp<ChequeReturnedAnswer>>(kind === "receipt" ? `/api/receipts/${id}/cheque-returned` : `/api/purchase-payments/${id}/cheque-returned`,
+        { method: "POST", body: JSON.stringify(data) }),
+    /** POST-A-617. One transaction on an account held in a foreign currency: what it would post, and posting it. */
+    foreignEntries: {
+      preview: (accountId: string, data: ForeignBankEntryBody) =>
+        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries/preview`, { method: "POST", body: JSON.stringify(data) }),
+      record: (accountId: string, data: ForeignBankEntryBody) =>
+        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries`, { method: "POST", body: JSON.stringify(data) }),
+    },
     /** POST-A-660. The entries ALREADY in the books that this line could be (a salary payment, an asset paid for, a journal):
      *  each moved this bank by exactly the line's amount and direction within a week, and is no other line's. Read only. */
     tieCandidates: (txnId: string) => request(`/api/banking/transactions/${txnId}/entries-that-moved-it`),
@@ -7184,7 +7235,7 @@ export const api = {
      *  (there is no rounding plug). PUT with an empty list clears the split. */
     splits: {
       get: (txnId: string) => request(`/api/banking/transactions/${txnId}/splits`),
-      replace: (txnId: string, splits: { account_id: string; amount_paise: number; narration?: string | null }[]) =>
+      replace: (txnId: string, splits: BankSplitPart[]) =>
         request(`/api/banking/transactions/${txnId}/splits`, {
           method: "PUT", body: JSON.stringify({ splits }),
         }),

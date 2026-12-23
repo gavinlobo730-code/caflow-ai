@@ -7,7 +7,7 @@ Phase B.0: models use the canonical bank_transactions field names
 that never existed as columns.
 """
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from typing import ClassVar, FrozenSet, Optional
+from typing import ClassVar, FrozenSet, Literal, Optional
 
 from domain.banking import account_kind
 from domain.banking.register import OPENING_DATE_REQUIRED
@@ -286,12 +286,54 @@ class BankPayeeIn(BaseModel):
         return value
 
 
+class ForeignBankEntryIn(BaseModel):
+    """One transaction on a foreign-currency account (POST-A-617). `amount_minor` is in the currency's own minor unit; `rupees_paise` is what
+    moved on the other account, given only where that is a rupee bank or cash account. No rate means the one held for the day."""
+    entry_date: IsoDate
+    direction: Literal["in", "out"]
+    amount_minor: int = Field(gt=0)
+    exchange_rate: Optional[Decimal] = Field(default=None, gt=0)
+    counter_account_id: str = Field(min_length=1)
+    rupees_paise: Optional[int] = Field(default=None, gt=0)
+    narration: Optional[str] = Field(default=None, max_length=500)
+
+
+class ReturnedChequeIn(BaseModel):
+    """Which cheque a statement line is the return of (POST-B-234): a receipt, a supplier payment, or a posted statement line."""
+    kind: Literal["receipt", "payment", "bank_line"]
+    document_id: str = Field(min_length=1)
+    reason: Optional[str] = Field(default=None, max_length=400)
+
+
+class BankMemoIn(BaseModel):
+    """The CA's own words about a bank line, and whether the voucher it posts takes them (POST-B-229). An empty memo clears it."""
+    memo: Optional[str] = Field(default=None, max_length=2000)
+    use_as_narration: bool = False
+
+
 class BankSplitLineIn(BaseModel):
     """One leg of a split bank line (Tier 1.2). Always a POSITIVE amount —
     direction comes from the bank transaction, not the split."""
     account_id: str
     amount_paise: int
     narration: Optional[str] = None
+    # The GST inside THIS part, whose amount includes it (POST-B-230, migration 875). The rules are a whole line's: None = nobody said,
+    # 0 = it carries none; the clause and the Table 3.2 facts are refused in words where they do not fit (`bank_charge_gst.facts_refusal`).
+    gst_rate_bps: Optional[int] = None
+    gst_is_interstate: bool = False
+    gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
+    gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
+    gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
+
+    @field_validator("gst_rate_bps")
+    @classmethod
+    def a_gst_rate(cls, v: Optional[int]) -> Optional[int]:
+        return _validate_gst_rate_bps(v)
+
+    @field_validator("gst_credit_blocked_clause", "gst_place_of_supply", "gst_recipient_class")
+    @classmethod
+    def blank_is_not_said(cls, v: Optional[str]) -> Optional[str]:
+        return (v or "").strip() or None
 
     @field_validator("account_id")
     @classmethod
@@ -720,7 +762,7 @@ def _validate_txn_type(v: str) -> str:
 
 
 def _validate_gst_rate_bps(v: Optional[int]) -> Optional[int]:
-    """A closed vocabulary, matching migration 254's CHECK and charge_gst's
+    """A closed vocabulary, matching migration 875's CHECK and charge_gst's
     ALLOWED_RATES_BPS. None means "no GST split"; 0 means "this charge carries no
     GST", which is a different statement and stays distinguishable. A typo in a
     tax head becomes a wrong GSTR-3B, so an arbitrary integer is not accepted."""

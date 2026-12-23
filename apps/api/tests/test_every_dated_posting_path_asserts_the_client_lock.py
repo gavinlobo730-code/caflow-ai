@@ -91,6 +91,12 @@ NOT_YET: dict[str, str] = {
         "Receipt reversal, dated today; see the block comment above.",
     "services/reversal_service.py:reverse_payment":
         "Payment reversal, dated today; see the block comment above.",
+    "services/cheque_return_service.py:_return_posted_line":
+        "Dated the day the bank returned the cheque, on a statement line; a line that carries GST is refused before it, so no return is touched, "
+        "and the kernel asks whether the year is closed.",
+    "services/foreign_bank_entry_service.py:record":
+        "A bank entry with no GST in it, whose other side may not be a GST ledger, so it feeds no return; the kernel asks whether the year is "
+        "closed. June's bank charges are booked after June's returns are filed, as an ordinary bank line's are.",
     "services/bank_posting_service.py:undo":
         "Undo posts a dated-today reversal; see the block comment above.",
 

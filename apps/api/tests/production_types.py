@@ -87,6 +87,20 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("itc_reversal_register", "availed_in_fy"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
     ("vendors", "tds_payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
     ("tds_deductions", "payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
+    ("bank_transactions", "memo"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transactions", "memo_is_narration"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transactions", "gst_by_leg"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transactions", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transaction_splits", "gst_rate_bps"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transaction_splits", "gst_is_interstate"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transaction_splits", "gst_credit_blocked_clause"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transaction_splits", "gst_place_of_supply"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("bank_transaction_splits", "gst_recipient_class"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("post_dated_cheques", "tds_paise"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("receipts", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("receipts", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("purchase_payments", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
+    ("purchase_payments", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
 }
 
 

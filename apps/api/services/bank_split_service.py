@@ -20,11 +20,14 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from domain.banking.splits import (
-    parse_splits, validate_splits, SplitError,
-)
-from core.observability import capture_soft_failure
 from core.db_provider import privileged_for
+from core.observability import capture_soft_failure
+from domain.banking import posting_map
+from domain.banking.account_category import category_for_account
+from domain.banking.splits import (
+    Split, parse_splits, validate_splits, SplitError,
+)
+from domain.gst.bank_charge_gst import facts_refusal
 
 _logger = logging.getLogger("caflow.bank_splits")
 
@@ -45,14 +48,15 @@ class BankSplitService:
             raise HTTPException(status_code=404, detail="Bank transaction not found.")
         return rows[0]
 
-    def _validate_accounts(self, db, firm_id: str, client_id: str, account_ids: list[str]) -> None:
+    def _validate_accounts(self, db, firm_id: str, client_id: str, account_ids: list[str]) -> dict[str, dict]:
         """Every split account must belong to this firm and be usable by this
         client. Without this a split could post to another firm's GL account —
         the same unscoped-read-by-id class of bug task #227/#228 fixed in the
-        AR/AP and bank-posting paths."""
+        AR/AP and bank-posting paths. Returns the accounts, by id."""
         if not account_ids:
-            return
-        rows = (db.table("chart_of_accounts").select("id, client_id, is_active")
+            return {}
+        rows = (db.table("chart_of_accounts")
+                .select("id, client_id, is_active, account_name, account_type, account_subtype, system_account_key")
                 .eq("firm_id", firm_id).in_("id", list(set(account_ids)))
                 .execute().data) or []
         found = {r["id"]: r for r in rows}
@@ -67,6 +71,26 @@ class BankSplitService:
             if r.get("client_id") not in (None, client_id):
                 raise HTTPException(status_code=422,
                                     detail="A selected account belongs to a different client.")
+        return found
+
+    @staticmethod
+    def _refuse_gst_that_does_not_fit(parsed: list[Split], accounts: dict[str, dict], *, is_credit: bool) -> None:
+        """Each part's GST, by the rules a whole line's obeys (POST-B-230): the clause and the Table 3.2 facts fit the part, and tax goes
+        beside an ordinary ledger and never a control account or another bank (`posting_map.gst_split_allowed`)."""
+        for i, s in enumerate(parsed, start=1):
+            refusal = facts_refusal(rate_bps=s.gst_rate_bps, is_credit=is_credit, is_interstate=s.gst_is_interstate,
+                                    blocked_clause=s.gst_credit_blocked_clause, place_of_supply=s.gst_place_of_supply,
+                                    recipient_class=s.gst_recipient_class)
+            if refusal:
+                raise HTTPException(status_code=422, detail=f"Part {i}: {refusal}")
+            if s.gst_rate_bps is None:
+                continue
+            derived = category_for_account(accounts.get(s.account_id) or {}, is_credit=is_credit).category
+            if not posting_map.gst_split_allowed(derived, settles_document=False):
+                name = (accounts.get(s.account_id) or {}).get("account_name") or "This ledger"
+                raise HTTPException(status_code=422, detail=(
+                    f"Part {i}: {name} is a control, tax or bank ledger, so it cannot carry a GST rate. Take the rate off this part, or "
+                    "choose the expense or income ledger the GST belongs beside."))
 
     @staticmethod
     def _settles_a_document(txn: dict) -> bool:
@@ -115,7 +139,7 @@ class BankSplitService:
                 status_code=409,
                 detail=("This transaction already has a journal. Reverse it before "
                         "changing how the amount is split."))
-        amount, _ = _amount(txn)
+        amount, is_credit = _amount(txn)
         if splits and self._settles_a_document(txn):
             # Refuse at the point of splitting, not only at posting: the CA
             # should find out while they still have the editor open, and a saved
@@ -135,10 +159,14 @@ class BankSplitService:
                 # A business message, not a database error — the CA is being
                 # told which figure is wrong and by how much.
                 raise HTTPException(status_code=422, detail=str(e)) from e
-            self._validate_accounts(db, firm_id, txn["client_id"],
-                                    [s.account_id for s in parsed])
-            payload = [{"account_id": s.account_id, "amount_paise": s.amount_paise,
-                        "narration": s.narration} for s in parsed]
+            accounts = self._validate_accounts(db, firm_id, txn["client_id"],
+                                               [s.account_id for s in parsed])
+            self._refuse_gst_that_does_not_fit(parsed, accounts, is_credit=is_credit)
+            payload = [{"account_id": s.account_id, "amount_paise": s.amount_paise, "narration": s.narration,
+                        "gst_rate_bps": s.gst_rate_bps, "gst_is_interstate": s.gst_is_interstate,
+                        "gst_credit_blocked_clause": s.gst_credit_blocked_clause,
+                        "gst_place_of_supply": s.gst_place_of_supply, "gst_recipient_class": s.gst_recipient_class}
+                       for s in parsed]
 
         try:
             # The privileged client, and not the caller's own: the function is SECURITY DEFINER and executable by the service

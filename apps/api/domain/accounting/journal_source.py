@@ -99,6 +99,9 @@ PRODUCTION_VOUCHER = "production_voucher"
 #: Banking.
 BANK_TRANSACTION = "bank_transaction"
 BANK_OVERPAYMENT = "bank_overpayment"
+#: One transaction typed on a foreign-currency bank account with its rate (POST-A-617). There is no statement line and no document: the entry
+#: is the record. It is NOT `manual`, on purpose: the manual-journal edit rewrites lines in rupees and would drop the foreign amount.
+FOREIGN_BANK_ENTRY = "foreign_bank_entry"
 
 #: Events rather than documents — kept in their original spelling, see above.
 OPENING = "Opening"
@@ -116,7 +119,7 @@ ALL_SOURCES = frozenset({
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS,
     CWIP_ADDITION, CWIP_CAPITALISATION,
     PRODUCTION_VOUCHER,
-    BANK_TRANSACTION, BANK_OVERPAYMENT,
+    BANK_TRANSACTION, BANK_OVERPAYMENT, FOREIGN_BANK_ENTRY,
     OPENING, TRIAL_BALANCE_IMPORT, YEAR_END_ADJUSTMENT,
 })
 
@@ -133,7 +136,7 @@ ALL_SOURCES = frozenset({
 #: Every OTHER source names a row — an invoice, a bill, a note, a payroll run,
 #: an asset, a bank line — and a source_type without its source_id there is a
 #: breadcrumb leading nowhere, which is what the guard test refuses.
-ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT})
+ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT, FOREIGN_BANK_ENTRY})
 
 #: What to call each one when telling a CA where to go. Used by the refusal in
 #: manual_journal_service, so the sentence names the document rather than
@@ -161,6 +164,7 @@ SOURCE_LABEL = {
     PRODUCTION_VOUCHER: "production run",
     BANK_TRANSACTION: "bank entry",
     BANK_OVERPAYMENT: "bank entry",
+    FOREIGN_BANK_ENTRY: "foreign bank entry",
     OPENING: "opening balance",
     TRIAL_BALANCE_IMPORT: "trial balance import",
     YEAR_END_ADJUSTMENT: "year-end adjustment",
