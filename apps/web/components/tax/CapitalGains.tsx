@@ -1047,7 +1047,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   {(exemptError || claimRefusal.shown) && <Callout tone="problem">{exemptError || claimRefusal.shown}</Callout>}
 
                   {exemption && (
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                       <div className="bg-ps-bg rounded-lg px-3 py-2">
                         <p className="text-2xs text-ps-label">Gain (s. 48)</p>
                         <p className="text-sm font-semibold text-ps-ink">{fmtRs(exemption.gain_paise)}</p>

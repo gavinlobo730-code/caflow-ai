@@ -996,7 +996,7 @@ export default function GSTR3BPage() {
             {/* A total of zero says nothing about whether credit was exhausted
                 or barely touched. Apex, April 2026: nil payable over
                 Rs 36,54,961.65 of unused credit. */}
-            <div className="px-5 py-3 border-t border-ps-border bg-ps-bg grid grid-cols-3 gap-3 text-center">
+            <div className="px-5 py-3 border-t border-ps-border bg-ps-bg grid grid-cols-3 gap-3 text-center max-sm:grid-cols-1">
               {[
                 { label: "Credit available (opening + 4C)", value: w.itc_utilisation.available_paise },
                 { label: "Set off against tax", value: w.itc_utilisation.consumed_paise },
@@ -1261,7 +1261,7 @@ export default function GSTR3BPage() {
                       </p>
                       <p className="font-mono font-semibold text-state-attention">{r(r43.te_total_paise)}</p>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 mb-3">
+                    <div className="grid grid-cols-3 gap-2 mb-3 max-sm:grid-cols-1">
                       {(["igst", "cgst", "sgst"] as const).map(h => (
                         <div key={h} className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
                           <p className="text-3xs uppercase tracking-wide text-state-attention">{h}</p>

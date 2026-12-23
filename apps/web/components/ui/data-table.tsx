@@ -17,7 +17,9 @@ import {
 import { cn } from "@/lib/utils";
 import { AsyncBoundary, EmptyState } from "@/components/ui/states";
 import { TableSkeleton } from "@/components/ui/skeleton";
+import { SavedFilters } from "@/components/ui/saved-filters";
 import { useDataTable } from "@/lib/table/useDataTable";
+import { storageKey } from "@/lib/table/useTablePreferences";
 import { emptyKind, FILTERED_EMPTY } from "@/lib/table/emptyKind";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
@@ -119,6 +121,9 @@ export interface DataTableProps<T> {
   exportFilename?: string;
   stickyHeader?: boolean;
   persistKey?: string;
+  /** Offer named filters, kept in this browser beside the list's last ones (POST-A-142). Needs `persistKey`, and a list whose rows are all
+   *  here: a server-paged one searches elsewhere. The map names a filter the list has at other times and not now. */
+  savedFilters?: Readonly<Record<string, string>>;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: React.ReactNode;
@@ -245,6 +250,7 @@ export function DataTable<T>({
   exportFilename,
   stickyHeader = true,
   persistKey,
+  savedFilters,
   emptyTitle = "No records",
   emptyDescription,
   emptyAction,
@@ -411,6 +417,10 @@ export function DataTable<T>({
             window's edge (POST-A-131). */}
         <div className="flex flex-wrap items-center gap-2">
           {toolbarExtra}
+          {savedFilters && persistKey && !serverPaged && (
+            <SavedFilters storageKey={storageKey(`${persistKey}.saved`)} now={t.prefs} defs={filters} labels={savedFilters} buttonClass={btn}
+              onUse={(view) => { t.applyView(view); setQ(view.search); setClearedTimes((n) => n + 1); }} />
+          )}
           <ColumnVisibility columns={columns} hidden={t.prefs.hiddenColumns} onToggle={t.toggleColumn} />
           {exportFilename && (
             <button

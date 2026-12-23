@@ -556,7 +556,10 @@ def _create_journal_entry(data: JournalEntryIn, current_user: dict):
         if db is None:
             entry = accounting_service.create_journal_entry(payload)  # dev/demo in-memory
         else:
+            from services import named_row_ownership
             from services.manual_journal_service import manual_journal_service
+            # A stored document named on the entry has to be this client's (POST-A-163).
+            named_row_ownership.attachments_are_the_clients(db, current_user["firm_id"], data.client_id, data.attachments)
             # created_by FKs to public.users.id (internal id), not the Supabase auth id.
             entry = manual_journal_service.create(
                 db, current_user["firm_id"], payload, actor_id=current_user.get("id")
@@ -891,6 +894,9 @@ def update_journal_entry(
     # a member who may not approve cannot change the figures of one that was approved. A draft is corrected by anyone who may write.
     if before.get("is_posted"):
         journal_approval_rule.assert_may_change_posted(current_user)
+    else:
+        from services import named_row_ownership
+        named_row_ownership.attachments_are_the_clients(db, current_user["firm_id"], str(before.get("client_id") or ""), data.attachments)
     entry = manual_journal_service.update(
         db, current_user["firm_id"], entry_id,
         data.model_dump(exclude_none=True), actor_id=current_user.get("id"),

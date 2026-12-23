@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { Library, Search, Plus, RefreshCw } from "lucide-react";
 import { api, type ApiResp } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -9,21 +10,11 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { PageHeader } from "@/components/ui/page-header";
-
-interface Article {
-  id: string; title: string; current_version: number; tags?: string[]; updated_at?: string;
-  /** Where the searched words were found, when the list answers a search: the server reads the title and the current text. */
-  matched_in?: string[];
-}
-
-/** The server found the searched words in this article's current text and not in its title, so the title alone does not
- *  show why it is listed. */
-function foundInTextOnly(a: Article): boolean {
-  return Array.isArray(a.matched_in) && a.matched_in.includes("text") && !a.matched_in.includes("title");
-}
+import { ArticleList, type Article } from "@/components/knowledge/ArticleList";
 
 export default function ClientKnowledgePage() {
   const { clientId } = useClientNav();
+  const params = useSearchParams();
   // Same gate the firm-wide Knowledge Base uses for its own create control —
   // knowledge:write, Manager+ (core/permissions.py). Not a new gate.
   const { can } = usePermissions();
@@ -65,9 +56,11 @@ export default function ClientKnowledgePage() {
   // server, which reads each article's title and its CURRENT text (the text
   // lives in the version rows, which this screen does not read) and lists the
   // matches newest first, with no ranking.
-  const load = useCallback(async (q: string) => {
+  const load = useCallback(async (q: string, afterAChange = false) => {
     if (!clientId) return;
-    setLoading(true); setError(null);
+    // Read again after a change, the list stays on the page: taking it away would close the article just saved.
+    if (!afterAChange) setLoading(true);
+    setError(null);
     try {
       let result: Article[];
       if (q) {
@@ -80,7 +73,7 @@ export default function ClientKnowledgePage() {
             .select("id, title, current_version, tags, updated_at")
             .eq("client_id", clientId)
             .eq("is_archived", false)
-            .order("updated_at", { ascending: false }));
+            .order("updated_at", { ascending: false }).order("id"));
         // The pager hands a failure back as `error` and does not throw: a list that stopped partway is not the client's articles.
         if (error) throw new Error("The articles could not be read.");
         result = (data as Article[]) ?? [];
@@ -175,17 +168,7 @@ export default function ClientKnowledgePage() {
               No article of this client has every word of &ldquo;{answered}&rdquo; in its title or its current text.
             </p>
           )}
-          {articles.map((a) => (
-            <div key={a.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 shadow-sm">
-              <p className="text-sm font-medium text-brand">{a.title}</p>
-              <p className="text-2xs text-ps-hint mt-0.5">v{a.current_version}{a.tags && a.tags.length ? ` · ${a.tags.join(", ")}` : ""}</p>
-              {foundInTextOnly(a) && (
-                <p className="text-2xs text-ps-label mt-0.5" data-testid={`article-${a.id}-found-in-text`}>
-                  The words are in the article&rsquo;s text, not its title.
-                </p>
-              )}
-            </div>
-          ))}
+          <ArticleList articles={articles} canAuthor={canAuthor} openId={params.get("article")} onChanged={() => { void load(query, true); }} />
         </div>
       )}
     </div>

@@ -43,7 +43,7 @@ test("the Enter-key handler on the search input is gone", () => {
 
 test("load() takes the query text explicitly and only applies a response that still matches the current input (stale-response guard)", () => {
   const code = stripComments(read());
-  assert.match(code, /const load = useCallback\(async \(q: string\)/,
+  assert.match(code, /const load = useCallback\(async \(q: string[,)]/,
     "load() no longer takes the query it was asked to search for as an " +
     "explicit argument — without it there is nothing to compare a late " +
     "response's query against");
@@ -86,7 +86,7 @@ test("the firm Knowledge Base searches about 300ms after typing pauses and clear
 
 test("the firm Knowledge Base applies only the newest request's answer, error and loading state", () => {
   const code = firm();
-  assert.match(code, /const load = useCallback\(async \(words: string\)/, "load() no longer takes the words it searches for");
+  assert.match(code, /const load = useCallback\(async \(words: string[,)]/, "load() no longer takes the words it searches for");
   assert.match(code, /const run = \+\+latestRun\.current/, "a request no longer takes a number to be compared against");
   const guards = (code.match(/run (?:!==|===) latestRun\.current/g) ?? []).length;
   assert.ok(guards >= 3, `found ${guards} stale-answer guard(s); the list, the error and the loading flag should each be gated`);

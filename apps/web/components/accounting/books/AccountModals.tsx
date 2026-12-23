@@ -77,7 +77,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
           <Field label="Account Name" required>
             <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. HDFC Bank — Current A/c" />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Code" required hint="Unique for this chart; orders the table.">
               <Input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} placeholder="1001" />
             </Field>
@@ -90,7 +90,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
           <Field label="Subtype" hint="The account's own nature — 'Bank Account', 'Trade Receivables' — used to place it on the Balance Sheet / P&L.">
             <Input value={form.account_subtype} onChange={(e) => setForm((f) => ({ ...f, account_subtype: e.target.value }))} placeholder="e.g. Bank Account" />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Group" hint="e.g. Current Assets">
               <Input value={form.parent_group} onChange={(e) => setForm((f) => ({ ...f, parent_group: e.target.value }))} />
             </Field>
@@ -175,7 +175,7 @@ export function EditAccountModal({ account, onClose, onSaved }: {
           <Field label="Account Name" required>
             <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Code" required>
               <Input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} />
             </Field>

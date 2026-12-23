@@ -649,6 +649,7 @@ function DeadlinesContent() {
         initialSort={{ key: "due_date", dir: "asc" }}
         exportFilename="compliance-deadlines"
         persistKey="deadlines.list"
+        savedFilters={{ compliance_type: "Type" }}
         emptyTitle={emptyTitle}
         emptyDescription={emptyDescription}
         emptyAction={emptyAction}

@@ -30,6 +30,8 @@
  * in integer paise and refuse. The same goes for the period lock: this screen
  * only renders what the backend resolved.
  */
+import { KeptDocuments } from "@/components/documents/KeptDocuments";
+import { documentsToSend, type KeptDocument } from "@/lib/documents/keptDocuments";
 import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { AccountLookup } from "@/components/lookups/AccountLookup";
@@ -127,7 +129,7 @@ export interface JournalEditorProps {
   onSave: (mode: JournalSaveMode, payload: {
     entry_date: string; entry_type: string; reference_no: string;
     narration: string; lines: JournalLineIO[];
-    attachments: { name: string; url: string }[];
+    attachments: KeptDocument[];
   }) => void | boolean | Promise<boolean | void>;
   onCancel: () => void;
   /**
@@ -182,18 +184,10 @@ export function JournalEditor({
   // nothing on this screen ever sent one, so the reason for a coding lived in
   // somebody's email and was lost when they moved on.
   //
-  // A LINK only, deliberately. The other kind an attachment can be — a
-  // document in the firm's own store — is referenced by id, and offering an
-  // upload here without the store's picker would be a second, weaker way to
-  // do the same thing. The server refuses anything that is not http or https
-  // (`domain/attachments`), so the browser does not need its own copy of that
-  // rule; what it must do is not silently drop what the CA typed.
-  const [attachments, setAttachments] = useState<{ name: string; url: string }[]>(
-    () => (existing?.attachments ?? [])
-      .filter((a) => !!a.url)
-      .map((a) => ({ name: a.name, url: a.url as string })));
-  const [attachName, setAttachName] = useState("");
-  const [attachUrl, setAttachUrl] = useState("");
+  // A link, or a file in the client's documents named by its id (POST-A-163): `KeptDocuments` draws them, and the server is what refuses a link
+  // that is not http or https and a file that is not this client's.
+  const [attachments, setAttachments] = useState<KeptDocument[]>(() => documentsToSend(existing?.attachments ?? []));
+  const [linkNotAdded, setLinkNotAdded] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   // A date typed as text that is not a date reads as blank to the form, so the
   // save has to be told which it was (frontend_ux-19).
@@ -221,15 +215,12 @@ export function JournalEditor({
     lines: (existing ? toFormLines(existing.lines) : [newLine(), newLine()]).map((l) => ({
       account_id: l.account_id, debit: l.debit, credit: l.credit, narration: l.narration,
     })),
-    attachments: (existing?.attachments ?? [])
-      .filter((a) => !!a.url)
-      .map((a) => ({ name: a.name, url: a.url as string })),
+    attachments: documentsToSend(existing?.attachments ?? []),
   }));
   const dirty = !readOnly && hasChanges(pristine, draftFields);
-  // The two attachment boxes can hold a link the CA has typed and not yet
-  // added; that is unsent work too, though a draft does not keep it.
+  // A link the CA has typed and not yet added is unsent work too, though a draft does not keep it.
   const { confirmLeave } = useUnsavedChanges(
-    (dirty || attachName.trim() !== "" || attachUrl.trim() !== "") && !saving,
+    (dirty || linkNotAdded) && !saving,
     undefined, confirmDialog,
   );
   const draft = useUnsentDraft<JournalDraftFields>({
@@ -394,6 +385,7 @@ export function JournalEditor({
     if (dates.first) { dates.refuseWith(setLocalError); return; }
     if (hasUnparseable) { setLocalError("One of the amounts isn't a number. Check the highlighted cells."); return; }
     if (!narration.trim()) { setLocalError("Narration is required."); return; }
+    if (linkNotAdded) { setLocalError("A document link is typed and not added. Press Add link, or clear the two boxes."); return; }
     if (!isBalanced) { setLocalError("Debits must equal credits before saving."); return; }
     const payload = buildPayload();
     if (payload.lines.length < 2) { setLocalError("At least 2 lines with an account and an amount are required."); return; }
@@ -518,73 +510,12 @@ export function JournalEditor({
           )}
         </div>
 
-        {/* SUPPORTING DOCUMENTS (ACC-25). The receipt, the vendor invoice, the
-            board note — the thing that justifies the coding. Without it the
-            reason for an entry lives in somebody's email and is gone the day
-            they leave, which is exactly what a reader of the audit trail needs
-            it for. The column has existed since migration 138; nothing on this
-            screen ever sent one. */}
-        <div>
-          <p className="block text-xs font-medium text-ps-label mb-1">Supporting documents</p>
-          {attachmentsReadOnly && attachments.length === 0 && (
-            <p className="text-2xs text-ps-hint mb-1">
-              None were attached when this entry was posted.
-            </p>
-          )}
-          {attachments.length > 0 && (
-            <ul className="mb-2 space-y-1">
-              {attachments.map((a, i) => (
-                <li key={`${a.url}-${i}`}
-                    className="flex items-center gap-2 text-xs text-ps-body bg-ps-bg rounded-lg px-2.5 py-1.5">
-                  {/* rel="noreferrer" because the link is somebody else's host
-                      and window.opener would hand it this app's tab. */}
-                  <a href={a.url} target="_blank" rel="noreferrer"
-                     className="text-link hover:underline truncate">{a.name}</a>
-                  <span className="text-ps-hint truncate flex-1">{a.url}</span>
-                  {!attachmentsReadOnly && (
-                    <button type="button" aria-label={`Remove ${a.name}`}
-                            onClick={() => setAttachments(attachments.filter((_, j) => j !== i))}
-                            className="text-ps-hint hover:text-state-problem">×</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {!attachmentsReadOnly && (
-            <div className="flex gap-2 max-sm:flex-wrap">
-              <input value={attachName} aria-label="Document name"
-                     placeholder="Receipt from ABC Ltd"
-                     onChange={(e) => setAttachName(e.target.value)}
-                     className={`${field} flex-1 max-sm:basis-full`} />
-              <input value={attachUrl} aria-label="Document link"
-                     placeholder="https://…"
-                     onChange={(e) => setAttachUrl(e.target.value)}
-                     className={`${field} flex-1 max-sm:basis-full`} />
-              <button
-                type="button"
-                disabled={!attachName.trim() || !attachUrl.trim()}
-                onClick={() => {
-                  setAttachments([...attachments,
-                    { name: attachName.trim(), url: attachUrl.trim() }]);
-                  setAttachName(""); setAttachUrl("");
-                }}
-                className="px-3 py-1.5 text-xs border border-ps-border rounded-lg text-ps-label hover:bg-ps-muted disabled:opacity-40"
-              >
-                Attach
-              </button>
-            </div>
-          )}
-          <p className="text-3xs text-ps-hint mt-1">
-            {attachmentsReadOnly
-              ? "A posted entry's documents cannot be changed — the ledger lets a "
-                + "posted entry be corrected only through the edit path, which "
-                + "rewrites its lines. Attach the document to the reversal, or to "
-                + "the source document."
-              : "A link to the document — the server accepts http and https only, "
-                + "and refuses anything else because a stored link is one a "
-                + "colleague will click."}
-          </p>
-        </div>
+        {/* SUPPORTING DOCUMENTS (ACC-25, POST-A-163). The receipt, the bill, the board note: what justifies the coding, which otherwise lives in
+            somebody's email and is gone the day they leave. */}
+        {clientId && (
+          <KeptDocuments record="entry" clientId={clientId} value={attachments} onChange={setAttachments}
+            readOnly={attachmentsReadOnly} onUnadded={setLinkNotAdded} draft={!isPosted && attachmentsReadOnly} />
+        )}
 
         {/* Below 1024 pixels each line is a card, each box under its column's words (POST-B-280, the rule of the
             sales and purchase editors' lines in globals.css). */}

@@ -324,7 +324,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
             </div>
           )}
 
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-2">
             <Tally value={recon.matched_count} label="Matched" tone={recon.matched_count > 0 ? "green" : "neutral"} />
             <Tally value={recon.mismatch_count} label="Amount differs" tone={recon.mismatch_count > 0 ? "red" : "neutral"} />
             <Tally value={recon.missing_in_books_count} label="Not in books" tone={recon.missing_in_books_count > 0 ? "amber" : "neutral"} />
@@ -386,7 +386,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-3 gap-4 text-xs max-sm:grid-cols-1">
             <div>
               <p className="text-ps-hint">26AS TDS Total</p>
               <p className="font-semibold text-ps-ink">{paise(recon.total_tds_26as_paise)}</p>

@@ -305,7 +305,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
         {/* STEP 3 — Review */}
         {step === 3 && (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
               <Card>
                 <CardContent className="pt-4">
                   <p className="text-xs text-ps-label mb-1">Total Debit</p>

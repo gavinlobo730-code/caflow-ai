@@ -74,6 +74,14 @@ export function filterAndRank<T>(
   return scored.map((s) => s.item);
 }
 
+/** How many rows an open picker draws. A client may have thousands of customers, and a list of thousands is read by typing, not by scrolling. */
+export const DRAWN_MAX = 100;
+
+/** The rows to draw and how many more were found: every row is still SEARCHED, so typing reaches one that is not drawn (POST-B-291). */
+export function drawn<T>(found: T[], max: number = DRAWN_MAX): { rows: T[]; more: number } {
+  return found.length > max ? { rows: found.slice(0, max), more: found.length - max } : { rows: found, more: 0 };
+}
+
 /** Does any option's field EXACTLY equal the query? Drives the "+ Create" row. */
 export function hasExactMatch<T>(
   options: T[],

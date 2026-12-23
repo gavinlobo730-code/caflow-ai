@@ -28,6 +28,7 @@
  * being read, or when it could not be read, posting stays offered (hiding it would tell a writer they may not post when the firm may
  * not require approval at all) and the server decides.
  */
+import type { ImportCheck } from "@/lib/spreadsheet/importCheck";
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
@@ -38,7 +39,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatPaise } from "@/lib/money/format";
 import {
   buildVoucherLegs, chunkVouchers, mergeVoucherResults, voucherColumns,
-  voucherOutcomeFrom, voucherSummarySentence,
+  voucherCheckFrom, voucherOutcomeFrom, voucherSummarySentence,
   type VoucherLayout, type VoucherStatus,
 } from "@/lib/accounting/voucherImport";
 import { useJournalApprovalRule } from "@/lib/accounting/journalApprovalRule";
@@ -62,6 +63,18 @@ export function VoucherImportButton({ clientId, onImported, onSummary }: {
   const postingRule = useJournalApprovalRule(ruleKey);
   const mayPost = postingRule.mayPost !== false;
   useEffect(() => { if (!mayPost) setStatus((s) => (s === "posted" ? null : s)); }, [mayPost]);
+
+  async function check(rows: ImportRow[], meta?: ImportMeta): Promise<ImportCheck> {
+    if (!status) throw new Error("Say whether the vouchers are posted or saved as drafts.");
+    const parts: VoucherImportResult[] = [];
+    for (const legs of chunkVouchers(buildVoucherLegs(rows, layout, meta?.rowNumbers))) {
+      const res = await api.accounting.importVouchers({ client_id: clientId, status, legs, dry_run: true });
+      const part = res.success ? objectWithLists<VoucherImportResult>(res.data, "results") : null;
+      if (!part) throw new Error(res.error ?? "The server's answer could not be read.");
+      parts.push(part);
+    }
+    return voucherCheckFrom(mergeVoucherResults(parts));
+  }
 
   async function handleImport(rows: ImportRow[], meta?: ImportMeta): Promise<ImportResult> {
     if (!status) throw new Error("Say whether the vouchers are posted or saved as drafts.");
@@ -174,6 +187,7 @@ export function VoucherImportButton({ clientId, onImported, onSummary }: {
           title={layout === "lines" ? "Import journal lines" : "Import payments, receipts and contras"}
           columns={voucherColumns(layout)}
           templateFilename={layout === "lines" ? "voucher-lines-template.csv" : "vouchers-template.csv"}
+          onCheck={check}
           onImport={handleImport}
           onClose={() => setStep("closed")}
           skippedHeading="Already on the books — skipped, so uploading the same file again posts nothing twice:"

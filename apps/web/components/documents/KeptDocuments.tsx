@@ -1,26 +1,44 @@
 "use client";
 
 /**
- * The documents kept with a sales invoice (POST-B-202): the purchase order or work order it was billed under, as a link or as a file.
+ * The documents kept with a sales invoice (POST-B-202) or a journal entry (POST-A-163): the paper behind it, as a link, as a file uploaded now,
+ * or as one the client's documents already hold.
  *
- * A file goes into the practice's document store the moment it is chosen and is kept here BY ITS ID: the store's own link is signed and expires
- * within the hour, so it is asked for when somebody opens it. The list itself is saved with the invoice, and is frozen with its particulars when
- * the invoice is issued. A link typed and not yet added is reported to the editor (`onUnadded`), so a save never drops it without a word.
+ * A file is kept here BY ITS ID: the store's own link is signed and expires within the hour, so it is asked for when somebody opens it. The list
+ * itself is saved with the record, and is frozen when the invoice is issued or the entry posted. A link typed and not yet added is reported to
+ * the editor (`onUnadded`), so a save never drops it without a word.
  */
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ExternalLink, Paperclip } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, type ClientDocumentRow } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
+import { formatDate } from "@/lib/dates/format";
 import { failureSentence } from "@/lib/api/failureSentence";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 
 const box = "flex-1 max-sm:basis-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 /** `domain/attachments.MAX_ATTACHMENTS`, and the database's own limit. */
 export const MOST_DOCUMENTS = 20;
 
-export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, draft }: {
+const WORDS = {
+  invoice: {
+    heading: "Documents kept with this invoice", file: "File to keep with this invoice", example: "Purchase order 44",
+    frozen: "Kept as they were when the invoice was issued.", none: "None were kept when this invoice was issued.", full: "An invoice",
+    hint: "The purchase order or work order behind this invoice. Not printed on it and not sent to the customer. A file is also in the client's documents.",
+  },
+  entry: {
+    heading: "Supporting documents", file: "File to keep with this entry", example: "Receipt from ABC Ltd",
+    frozen: "A posted entry's documents cannot be changed. Keep the paper with the reversal, or with the invoice or bill behind this entry.",
+    none: "None were kept when this entry was posted, and a posted entry's documents cannot be changed.", full: "An entry",
+    hint: "The receipt, bill or note behind this entry. A file is also in the client's documents. They are fixed once the entry is posted.",
+  },
+} as const;
+
+export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, draft, record = "invoice" }: {
   clientId: string;
   value: KeptDocument[];
   onChange: (next: KeptDocument[]) => void;
@@ -28,7 +46,14 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
   onUnadded: (typed: boolean) => void;
   /** Shown read-only for a draft (the drawer): nothing has been issued, so nothing is said to be frozen. */
   draft?: boolean;
+  /** What the documents are kept with: it chooses the words. */
+  record?: keyof typeof WORDS;
 }) {
+  const say = WORDS[record];
+  const pickerId = useId();
+  /** The client's stored documents, read when somebody asks to choose one: null until then. */
+  const [stored, setStored] = useState<ClientDocumentRow[] | null>(null);
+  const [reading, setReading] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [sent, setSent] = useState<BytesSent | null>(null);
@@ -65,6 +90,19 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
     }
   }
 
+  async function readStored() {
+    setReading(true);
+    setError(null);
+    try {
+      const res = await api.clientDocuments.list(clientId);
+      setStored(arrayOrEmpty<ClientDocumentRow>(res.data?.documents));
+    } catch (e) {
+      setError(failureSentence(e, "The client's documents could not be read.", "read"));
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function open(d: KeptDocument) {
     setOpening(true);
     setError(null);
@@ -83,7 +121,7 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
 
   return (
     <div>
-      <p className="block text-xs font-medium text-ps-label mb-1">Documents kept with this invoice</p>
+      <p className="block text-xs font-medium text-ps-label mb-1">{say.heading}</p>
       {value.length > 0 && (
         <ul className="mb-2 space-y-1">
           {value.map((d, i) => (
@@ -103,17 +141,40 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
       )}
       {!readOnly && !full && (
         <div className="flex flex-wrap items-center gap-2">
-          <input value={name} aria-label="Document name" placeholder="Purchase order 44" onChange={(e) => typed(e.target.value, url)} className={box} />
+          <input value={name} aria-label="Document name" placeholder={say.example} onChange={(e) => typed(e.target.value, url)} className={box} />
           <input value={url} aria-label="Document link" placeholder="https://…" onChange={(e) => typed(name, e.target.value)} className={box} />
           <Button variant="outline" size="sm" className="text-xs" disabled={!name.trim() || !url.trim()}
             onClick={() => { onChange([...value, { name: name.trim(), url: url.trim() }]); typed("", ""); }}>
             Add link
           </Button>
-          <input ref={fileRef} type="file" className="hidden" aria-label="File to keep with this invoice"
+          <input ref={fileRef} type="file" className="hidden" aria-label={say.file}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void keepFile(f); }} />
           <Button variant="outline" size="sm" className="gap-1.5 text-xs" disabled={uploading} onClick={() => fileRef.current?.click()}>
             <Paperclip size={13} aria-hidden /> {uploading ? "Uploading…" : "Upload a file"}
           </Button>
+          {stored === null && (
+            <Button variant="outline" size="sm" className="text-xs" disabled={reading} onClick={readStored}>
+              {reading ? "Reading the documents…" : "Choose a stored document"}
+            </Button>
+          )}
+        </div>
+      )}
+      {!readOnly && !full && stored !== null && (
+        <div className="mt-2">
+          <label htmlFor={pickerId} className="mb-1 block text-xs text-ps-label">A document this client already has</label>
+          <Combobox<ClientDocumentRow>
+            id={pickerId}
+            value={null}
+            options={stored.filter((d) => !value.some((k) => k.document_id === d.id))}
+            onChange={(d) => { if (d && !Array.isArray(d)) onChange([...value, { name: d.file_name, document_id: d.id }]); }}
+            getOptionId={(d) => d.id}
+            getLabel={(d) => d.description || d.file_name}
+            getSecondary={(d) => [d.description ? d.file_name : null, d.doc_type, formatDate(d.created_at)].filter(Boolean).join(" · ")}
+            getSearchFields={(d) => [d.description, d.file_name, d.doc_type, d.folder, d.financial_year].filter((x): x is string => !!x)}
+            placeholder={stored.length === 0 ? "This client has no stored documents yet" : "Search by name, type or folder"}
+            emptyText="No stored document has that name"
+            disabled={stored.length === 0}
+          />
         </div>
       )}
       {sent && <UploadProgress progress={sent} what="the file" />}
@@ -121,11 +182,11 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
       {!draft && <p className="mt-1 text-3xs text-ps-hint">
         {readOnly
           ? value.length > 0
-            ? "Kept as they were when the invoice was issued."
-            : "None were kept when this invoice was issued."
+            ? say.frozen
+            : say.none
           : full
-            ? `An invoice can keep ${MOST_DOCUMENTS} documents.`
-            : "The purchase order or work order behind this invoice. Not printed on it and not sent to the customer. A file is also in the client's documents."}
+            ? `${say.full} can keep ${MOST_DOCUMENTS} documents.`
+            : say.hint}
       </p>}
     </div>
   );

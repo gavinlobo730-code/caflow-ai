@@ -218,7 +218,6 @@ BUDGET: dict[str, int] = {
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
     "/api/document-intelligence-v2": 1, "/api/documents": 1,
-    "/api/knowledge": 1,
     "/api/purchase-bills": 1,
     "/api/rcm-documents": 1,
     "/api/tds-workspace": 1,
@@ -373,7 +372,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
-TOTAL_BUDGET = 169
+TOTAL_BUDGET = 168
 
 
 # ---------------------------------------------------------------------------

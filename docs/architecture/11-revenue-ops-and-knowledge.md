@@ -575,6 +575,9 @@ Three tables from migration 073: `knowledge_articles`, `knowledge_article_versio
 - **Scope.** `firm` and `department` articles are visible to all staff (`department` is a
   free-text tag, not a boundary, POST-B-331); `client` articles carry a `client_id` and
   are gated by the visibility function below.
+- **An article is read, changed and archived where it is listed** (POST-A-779, 23 December 2026): the firm's page and a
+  client's Knowledge tab draw one list (`components/knowledge/ArticleList.tsx`), a change is a new version, and the search
+  box at the top finds articles in every scope the caller may read (POST-B-287).
 - **Search reads the title and the current text** (POST-A-216, 15 November 2026). An
   article is found when every word of the search is in its title or in its current text;
   one word may be in each ("TDS rent" finds an article titled "Rent" whose text says

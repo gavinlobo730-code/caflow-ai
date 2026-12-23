@@ -1,3 +1,4 @@
+import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
 import type { AccountingFramework } from "@/lib/accounting/divisionIi";
 import { supabase } from "@/lib/supabase/client";
@@ -2859,11 +2860,7 @@ export type JournalEntryDetail = {
   attachments?: JournalAttachment[];
 };
 
-export type JournalAttachment = {
-  name: string;
-  url?: string;
-  document_id?: string;
-};
+export type JournalAttachment = KeptDocument;
 
 /** PATCH body. Every field optional; `lines` replaces the whole set. */
 export type JournalEntryUpdate = {
@@ -2875,7 +2872,7 @@ export type JournalEntryUpdate = {
   /** ACC-25. Omit to leave the documents alone; an EMPTY array removes them.
    *  Accepted on a DRAFT only — a posted entry's header is immutable outside
    *  `edit_posted_journal`, and the server refuses it with a sentence. */
-  attachments?: { name: string; url: string }[];
+  attachments?: KeptDocument[];
 };
 
 // Phase 4.5.1 — a client_portal_users row (F22 fix: invite_token is single-use,

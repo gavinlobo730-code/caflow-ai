@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Search, Users, UserPlus, CheckSquare, FileText, Shield, ShieldCheck, Compass } from "lucide-react";
+import { Search, Users, UserPlus, CheckSquare, FileText, Shield, ShieldCheck, Compass, Library } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRouter, usePathname } from "next/navigation";
 import { matchScreens, screenHref, isScreensOnly, SCREENS_ONLY_PREFIX } from "@/lib/navigation/screens";
@@ -25,7 +25,8 @@ export type SearchResult = {
     | "leads"
     | "engagements"
     | "documents"
-    | "dsc";
+    | "dsc"
+    | "knowledge";
   title: string;
   subtitle: string;
   href: string;
@@ -42,6 +43,7 @@ export const CATEGORY_ICONS = {
   engagements: FileText,
   documents: FileText,
   dsc: ShieldCheck,
+  knowledge: Library,
 };
 
 export const CATEGORY_LABELS = {
@@ -55,6 +57,7 @@ export const CATEGORY_LABELS = {
   engagements: "Engagements",
   documents: "Documents",
   dsc: "DSC",
+  knowledge: "Knowledge base",
 };
 
 // M2: search now goes through the backend /api/search, which enforces client

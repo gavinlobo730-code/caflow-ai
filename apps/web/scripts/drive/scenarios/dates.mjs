@@ -517,10 +517,9 @@ function openNoteEditor({ path, party, write }) {
 /** The client list's Add Client form with a name, a PAN and a GSTIN typed, which is what shows the GST registration date box (POST-A-663). */
 async function openClientForm(env) {
   const { page, stub } = env;
-  // The insert is answered with the row it made, as PostgREST answers `.insert().select().single()`: the list puts the saved client at
-  // its top, and an empty answer drew a client with no name, which threw on the list's initial (found when the refusal step, POST-A-650,
-  // made this save the second of the scenario).
-  stub.answerInserts("clients", (row) => ({ id: "c-new", status: "active", created_at: "2026-10-01T00:00:00Z", ...row }));
+  // The save is answered with the client it made, as the server answers it (POST /api/clients since POST-A-619): the list puts the saved
+  // client at its top, and an empty answer drew a client with no name, which threw on the list's initial.
+  stub.route({ method: "POST", re: /api\/clients$/, reply: (req, body) => ok({ client: { id: "c-new", status: "active", created_at: "2026-10-01T00:00:00Z", ...JSON.parse(body) } }) });
   await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Client" }).first().click();
   await page.getByPlaceholder("e.g. Sharma Enterprises").fill("Demo Traders");
@@ -2457,7 +2456,7 @@ const EDITORS = [
     id: "client-gst-registration", title: "Add Client: the day the GST registration took effect", open: openClientForm,
     fields: [{ box: (p) => p.locator("#client-gst-registration-date"), label: "GST registration effective from",
                key: "gst_registration_date", full: "01/10/2025", iso: "2025-10-01" }],
-    save: (p) => p.getByRole("button", { name: "Add Client", exact: true }).last(), write: /rest\/v1\/clients/,
+    save: (p) => p.getByRole("button", { name: "Add Client", exact: true }).last(), write: /api\/clients$/,
   },
   {
     id: "loan", title: "loan form (Loans & Fixed Deposits)", open: openLoanOrDeposit("loan"),

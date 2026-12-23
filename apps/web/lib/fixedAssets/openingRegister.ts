@@ -26,6 +26,7 @@
  * INSIDE a year asks for one more column, what each asset had accumulated on the
  * 1 April before it, because the rest of that year is charged from there.
  */
+import { checkedRows, type ImportCheck } from "../spreadsheet/importCheck.ts";
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 import { formatDate } from "../dates/format.ts";
 import { financialYearChoices, financialYearOfMonth, fyRangeFor, monthEndsPassed } from "../dates/periods.ts";
@@ -220,6 +221,15 @@ export function openingRegisterOutcome(result: OpeningRegisterResult): ImportOut
     errors: rows
       .filter((r) => r.status === "rejected")
       .map((r) => `${who(r)}: ${(Array.isArray(r.problems) ? r.problems : []).join(" ")}`),
+  };
+}
+
+/** The dry run's verdicts, a new row carrying the server's warnings about it, and what the register would be missing. */
+export function openingRegisterCheckFrom(result: OpeningRegisterResult): ImportCheck {
+  return {
+    rows: (Array.isArray(result.rows) ? result.rows : []).flatMap((r) =>
+      checkedRows([r.row], r.status, r.status === "rejected" ? r.problems : r.warnings, "Already on the register")),
+    notes: Array.isArray(result.gaps) ? result.gaps : [],
   };
 }
 

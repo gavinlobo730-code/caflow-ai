@@ -31,6 +31,7 @@
  * voucher it already holds, a failed batch is recovered by uploading the file
  * again.
  */
+import { checkedRows, type ImportCheck } from "../spreadsheet/importCheck.ts";
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 import type { VoucherImportLeg, VoucherImportResult } from "../api/index.ts";
 
@@ -202,6 +203,12 @@ export function voucherOutcomeFrom(result: VoucherImportResult): ImportOutcome {
       .filter((r) => r.status === "rejected")
       .map((r) => `${who(r)}: ${(Array.isArray(r.problems) ? r.problems : []).join(" ")}`),
   };
+}
+
+/** The dry run's verdicts beside the rows they are about: a voucher of several lines says the same on each. */
+export function voucherCheckFrom(result: VoucherImportResult): ImportCheck {
+  return { rows: (Array.isArray(result.results) ? result.results : []).flatMap((r) =>
+    checkedRows(Array.isArray(r.rows) ? r.rows : [], r.status, r.problems, "Already on the books")) };
 }
 
 /** What the screen says once the dialog closes. */

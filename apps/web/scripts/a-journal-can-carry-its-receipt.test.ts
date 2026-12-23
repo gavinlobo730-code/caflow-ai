@@ -20,12 +20,16 @@ const EDITOR = path.join(__dirname, "..", "components", "journal", "JournalEdito
 const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "accounting",
                        "journal", "[entryId]", "edit", "_page.tsx");
 const editor = stripComments(fs.readFileSync(EDITOR, "utf8"));
+// The control is shared with the sales invoice since POST-A-163 (a stored document can be chosen as well as a link typed).
+const control = stripComments(fs.readFileSync(path.join(__dirname, "..", "components", "documents", "KeptDocuments.tsx"), "utf8"));
 const page = stripComments(fs.readFileSync(PAGE, "utf8"));
 
 test("the editor collects supporting documents", () => {
   assert.match(editor, /const \[attachments, setAttachments\] = useState/);
-  assert.match(editor, /aria-label="Document name"/);
-  assert.match(editor, /aria-label="Document link"/);
+  assert.match(editor, /<KeptDocuments record="entry"[\s\S]*?value=\{attachments\} onChange=\{setAttachments\}/);
+  assert.match(control, /aria-label="Document name"/);
+  assert.match(control, /aria-label="Document link"/);
+  assert.match(control, /api\.clientDocuments\.list\(clientId\)/, "a stored document can be chosen");
 });
 
 test("what is collected is what is sent", () => {
@@ -38,49 +42,42 @@ test("what is collected is what is sent", () => {
 test("an existing entry's attachments are loaded, not dropped", () => {
   // Without this, opening a posted entry and saving it would silently remove
   // every document already on it.
-  assert.match(editor, /existing\?\.attachments \?\? \[\]/);
+  // The WHOLE list: a document in the store has an id and no link, and filtering on the link dropped it on the next save.
+  assert.match(editor, /useState<KeptDocument\[\]>\(\(\) => documentsToSend\(existing\?\.attachments \?\? \[\]\)\)/);
 });
 
 test("the browser does not keep its own copy of the scheme rule", () => {
   // domain/attachments is the one place that decides what a safe link is, and
   // its vocabulary is closed rather than sanitised. A second, weaker check
   // here would diverge and teach a CA the wrong limit.
-  assert.doesNotMatch(editor, /javascript:|startsWith\(["'`]https/,
+  assert.doesNotMatch(editor + control, /javascript:|startsWith\(["'`]https/,
     "the editor is re-implementing the server's link rule");
 });
 
 test("a stored link cannot reach back into this tab", () => {
   // The link is somebody else's host by construction; window.opener would hand
   // it this app's tab.
-  assert.match(editor, /target="_blank" rel="noreferrer"/);
+  assert.match(control, /window\.open\(link, "_blank", "noopener,noreferrer"\)/);
 });
 
 test("an attachment can be taken off again", () => {
   // A CA who attached the wrong receipt must be able to remove it — a one-way
   // control on a document that justifies a ledger entry is the wrong
   // affordance.
-  assert.match(editor, /setAttachments\(attachments\.filter\(\(_, j\) => j !== i\)\)/);
+  assert.match(control, /onChange\(value\.filter\(\(_, j\) => j !== i\)\)/);
 });
 
 test("a locked OR POSTED entry shows its documents and offers no controls", () => {
-  // Bounded to the panel — the lines table below it has readOnly gates of its
-  // own, and an unbounded slice counted those too.
-  const from = editor.indexOf("Supporting documents");
-  const to = editor.indexOf('<div className="overflow-x-auto">', from);
-  assert.ok(from >= 0 && to > from, "the panel's bounds moved — re-anchor this test");
-  const panel = editor.slice(from, to);
-  // BOTH gates, counted. A first draft matched the phrase once and passed with
-  // the ADD row ungated, because the remove button's own gate satisfied it.
-  const gates = panel.match(/\{!attachmentsReadOnly && \(/g) ?? [];
-  assert.equal(gates.length, 2,
-    "both the remove button and the add row must be gated");
+  // Every control that adds or removes one is gated in the shared control, and the editor says when.
+  const gates = control.match(/\{!readOnly && /g) ?? [];
+  assert.equal(gates.length, 3, "the remove button, the add row and the picker must each be gated");
   // And the gate must be the STRICTER one. `readOnly` alone is a locked period
   // or a filed return; a POSTED entry is otherwise editable and still cannot
   // take a document, because prevent_posted_journal_modification lets its
   // header move only inside edit_posted_journal — which rewrites LINES and
   // carries no attachments. Gating on readOnly would render an add control
   // whose value the PATCH refuses.
-  assert.doesNotMatch(panel, /\{!readOnly && \(/,
+  assert.match(editor, /<KeptDocuments record="entry"[\s\S]*?readOnly=\{attachmentsReadOnly\}/,
     "the panel must gate on attachmentsReadOnly, which also covers a posted entry");
   assert.match(editor, /const attachmentsReadOnly = readOnly \|\| isPosted;/);
 });
@@ -96,4 +93,9 @@ test("a DRAFT correction sends them", () => {
   // being corrected and the PATCH sent everything except it, so the CA typed a
   // link and lost it with no error.
   assert.match(page, /attachments: payload\.attachments/);
+});
+
+test("a link typed and not added stops the save, so it is never lost without a word", () => {
+  assert.match(editor, /onUnadded=\{setLinkNotAdded\}/);
+  assert.match(editor, /if \(linkNotAdded\) \{ setLocalError\("A document link is typed and not added\./);
 });

@@ -231,7 +231,7 @@ export function OpeningPositionsTab({ clientId }: { clientId: string }) {
       {editing && mayWrite && (
         <div className="rounded-lg border p-4 space-y-3">
           <h3 className="text-xs font-semibold">{names.get(editing)} · {year}</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-sm:grid-cols-1">
             <Field label="First month run here (YYYY-MM)" htmlFor="op-first" size="sm">
               <Input value={first} onChange={(e) => setFirst(e.target.value)} placeholder="2026-10" size="sm" />
             </Field>

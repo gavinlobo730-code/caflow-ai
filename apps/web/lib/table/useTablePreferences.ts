@@ -19,7 +19,7 @@ export interface TablePrefs {
   columnWidths: Record<string, number>;
 }
 
-const storageKey = (k: string) => `practicesync.table.${k}`;
+export const storageKey = (k: string) => `practicesync.table.${k}`;
 
 export function useTablePreferences(
   persistKey: string | undefined,

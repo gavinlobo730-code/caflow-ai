@@ -902,7 +902,7 @@ export default function MCAPage() {
       render: (f) => <span className="font-medium text-ps-ink">{f.client_name}</span>,
     },
     {
-      key: "company_cin", header: "CIN", accessor: (f) => f.company_cin ?? "", searchable: true,
+      key: "company_cin", header: "CIN", accessor: (f) => f.company_cin ?? "", searchable: true, card: "more",
       render: (f) => <span className="font-mono text-xs text-ps-label">{f.company_cin}</span>,
     },
     {
@@ -918,7 +918,7 @@ export default function MCAPage() {
       render: (f) => <span className="text-xs text-ps-label">{f.period}</span>,
     },
     {
-      key: "due_date", header: "Due Date", accessor: (f) => f.due_date, sortable: true,
+      key: "due_date", header: "Due Date", accessor: (f) => f.due_date, sortable: true, card: "line",
       render: (f) => <span className="text-xs text-ps-label">{formatDate(f.due_date)}</span>,
     },
     {

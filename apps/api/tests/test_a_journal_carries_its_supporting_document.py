@@ -227,3 +227,55 @@ def test_a_draft_correction_writes_them_to_the_header():
     src = inspect.getsource(ManualJournalService.update)
     header = src[src.index("header = {k: v for k, v in {"):]
     assert '"attachments": data.get("attachments")' in header
+
+
+# ── a file from the client's documents (POST-A-163) ──────────────────────────
+
+FIRM, MINE = "F-163", "c-163"
+CALLER = {"id": "u1", "auth_user_id": "a1", "firm_id": FIRM, "email": "p@f.test", "role": "Partner"}
+OURS, THEIRS, GONE = (f"7f3a1c1e-0000-4000-8000-00000000000{n}" for n in (1, 2, 3))
+
+
+@pytest.fixture
+def store(monkeypatch):
+    import routers.accounting as acct
+    from services import manual_journal_service as mjs
+    from tests.e2e_harness import FakeDB, wire_e2e
+    db = FakeDB()
+    wire_e2e(monkeypatch, db, [acct])
+    monkeypatch.setattr(acct, "_prod_db", lambda: db)
+    monkeypatch.setattr(acct, "assert_client_access", lambda user, cid: None)
+    monkeypatch.setattr(acct, "_assert_journal_scope_db", lambda *_a, **_k: None)
+    db.seed("client_documents", {"id": OURS, "firm_id": FIRM, "client_id": MINE, "deleted_at": None})
+    db.seed("client_documents", {"id": THEIRS, "firm_id": FIRM, "client_id": "another", "deleted_at": None})
+    db.seed("client_documents", {"id": GONE, "firm_id": FIRM, "client_id": MINE, "deleted_at": "2026-10-01T00:00:00+00:00"})
+    kept: list = []
+    monkeypatch.setattr(mjs.manual_journal_service, "create", lambda _db, _firm, data, **_k: kept.append(data["attachments"]) or {"id": "j1"})
+    monkeypatch.setattr(mjs.manual_journal_service, "get", lambda *_a, **_k: {"id": "j1", "client_id": MINE, "is_posted": False})
+    monkeypatch.setattr(mjs.manual_journal_service, "update", lambda _db, _firm, _id, data, **_k: kept.append(data.get("attachments")) or {"id": "j1"})
+    return acct, kept
+
+
+def _with(doc_id):
+    return JournalEntryIn(client_id=MINE, entry_date="2026-06-01", narration="Being x", lines=LINES, attachments=[{"name": "Bill", "document_id": doc_id}])
+
+
+def test_a_stored_document_of_the_client_is_kept_by_its_id_at_both_doors(store):
+    from models.accounting import JournalEntryUpdateIn
+    acct, kept = store
+    acct._create_journal_entry(_with(OURS), CALLER)
+    acct.update_journal_entry("j1", JournalEntryUpdateIn(attachments=[{"name": "Bill", "document_id": OURS}]), CALLER)
+    assert kept == [[{"name": "Bill", "document_id": OURS}]] * 2
+
+
+@pytest.mark.parametrize("doc", [THEIRS, GONE], ids=["another client's", "deleted"])
+def test_a_document_that_is_not_the_clients_or_is_deleted_is_not_found_and_nothing_is_written(store, doc):
+    from fastapi import HTTPException
+    from models.accounting import JournalEntryUpdateIn
+    acct, kept = store
+    for call in (lambda: acct._create_journal_entry(_with(doc), CALLER),
+                 lambda: acct.update_journal_entry("j1", JournalEntryUpdateIn(attachments=[{"name": "Bill", "document_id": doc}]), CALLER)):
+        with pytest.raises(HTTPException) as e:
+            call()
+        assert e.value.status_code == 404
+    assert kept == []

@@ -342,9 +342,11 @@ def test_knowledge_base_search_reads_the_title_and_the_current_text_with_no_rank
     doc = _doc()
     assert "Search reads the title and the current text" in doc, "the record's claim moved; move this test with it"
     assert "There is no ranking" in doc, "the record's claim moved; move this test with it"
-    search = next(fn for fn in _function_nodes("services/knowledge_service.py") if fn.name == "search_articles")
-    assert _calls_ilike_on(search, "title"), "search_articles no longer filters on the title with ilike"
-    assert _calls_ilike_on(search, "content"), "search_articles no longer reads the versions' text with ilike"
+    named = {fn.name: fn for fn in _function_nodes("services/knowledge_service.py")}
+    assert "_holding_every_word(" in ast.unparse(named["search_articles"]), "search_articles no longer reads through _holding_every_word"
+    search = named["_holding_every_word"]
+    assert _calls_ilike_on(search, "title"), "the search no longer filters on the title with ilike"
+    assert _calls_ilike_on(search, "content"), "the search no longer reads the versions' text with ilike"
     body = ast.unparse(search)
     assert "knowledge_article_versions" in body and "current_version" in body, \
         "search_articles no longer keeps a version only when it is the article's current one"

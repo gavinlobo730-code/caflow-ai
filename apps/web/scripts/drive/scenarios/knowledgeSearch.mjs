@@ -181,4 +181,54 @@ export const scenarios = [
       await page.getByText("A search takes at most 8 words; this one has 9.").waitFor();
     },
   },
+  {
+    id: "the-search-box-opens-the-article-it-found",
+    title: "the global search lists an article and choosing it opens its text on the knowledge page",
+    async run(env) {
+      const { page, stub } = env;
+      stub.route({ method: "GET", re: /\/api\/search\?/, reply: () => ok({ results: [{ id: "a-title", category: "knowledge", title: "Form 15CA checklist", subtitle: "Firm article", href: "/knowledge?article=a-title" }] }) });
+      stub.route({ method: "GET", re: /\/api\/knowledge\/articles(\?|$)/, reply: () => ok(FOUND) });
+      stub.route({ method: "GET", re: /\/api\/knowledge\/articles\/a-title$/, reply: () => ok({ ...FOUND[1], content: "Part C needs a CA's certificate." }) });
+      stub.route({ method: "GET", re: /\/api\/knowledge\/articles\/a-title\/versions$/, reply: () => ok([{ version: 1 }]) });
+      await page.goto(`${env.base}/deadlines/`, { waitUntil: "networkidle" });
+      await page.keyboard.press("Control+k");
+      await page.getByRole("dialog").getByLabel("Search").fill("15CA");
+      await page.getByText("Knowledge base", { exact: true }).waitFor();
+      await page.getByRole("dialog").getByText("Form 15CA checklist").click();
+      await page.getByText("Part C needs a CA's certificate.").waitFor();
+    },
+  },
+  {
+    id: "a-clients-article-is-read-changed-and-archived",
+    title: "Client > Knowledge: an article opens, a change is saved as a new version, a refusal is said, and Archive asks first",
+    async run(env) {
+      const { page, stub } = env;
+      const article = { id: "k9", title: "Rent agreement", scope: "client", current_version: 1, tags: [] };
+      let text = "Ask in April.";
+      let changes = 0;
+      stub.setTable("knowledge_articles", [article]);
+      stub.route({ method: "GET", re: /\/api\/knowledge\/articles\/k9$/, reply: () => ok({ ...article, content: text }) });
+      stub.route({ method: "GET", re: /\/api\/knowledge\/articles\/k9\/versions$/, reply: () => ok([{ version: 1 }]) });
+      // The stand-in works out the answer and then its status, so the first change is counted and refused.
+      stub.route({ method: "POST", re: /articles\/k9\/versions$/, status: () => (changes === 1 ? 403 : 200), reply: (_r, body) => {
+        changes += 1;
+        if (changes === 1) return { detail: "You may not change this article." };
+        text = JSON.parse(body).content; return ok(article);
+      } });
+      stub.route({ method: "POST", re: /articles\/k9\/archive$/, reply: () => { stub.setTable("knowledge_articles", []); return ok(article); } });
+      await page.goto(env.at("/knowledge/"), { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: /Rent agreement/ }).click();
+      await page.getByText("Ask in April.").waitFor();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByLabel("Article text").fill("Ask in March.");
+      await page.getByRole("button", { name: "Save as a new version" }).click();
+      await page.getByText("You may not change this article.").waitFor();
+      assert.equal(await page.getByLabel("Article text").inputValue(), "Ask in March.", "a refused change lost what was typed");
+      await page.getByRole("button", { name: "Save as a new version" }).click();
+      await page.getByText("Ask in March.", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Archive", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Archive", exact: true }).click();
+      await page.getByText("No client-scoped articles.").waitFor();
+    },
+  },
 ];

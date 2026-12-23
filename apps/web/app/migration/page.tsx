@@ -652,7 +652,7 @@ export default function MigrationPage() {
                   the parser's raw per-category count (sweep-clients-admin-06):
                   a category the job did not select never reaches here. */}
               {Object.keys(previewByType).length > 0 && (
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
                   {Object.entries(previewByType).map(([k, v]) => (
                     <div key={k} className="bg-ps-bg rounded-lg p-3 text-center">
                       <p className="text-sm font-bold text-ps-ink">{v.count}</p>

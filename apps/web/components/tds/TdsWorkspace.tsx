@@ -865,7 +865,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
                   <div><p className="text-xs text-ps-label">Deductees</p><p className="font-medium">{computeResult.deductee_count as number}</p></div>
                   <div><p className="text-xs text-ps-label">TDS Deducted</p><p className="font-medium">{rupees(computeResult.total_tds_deducted_paise as number)}</p></div>
                   <div><p className="text-xs text-ps-label">TDS Deposited</p><p className="font-medium">{rupees(computeResult.total_tds_deposited_paise as number)}</p></div>
@@ -876,7 +876,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     4% cess the resident series does not. Shown only where they
                     exist — 26Q and 24Q have no such columns. */}
                 {computeForm.return_type === "27Q" && (
-                  <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
                     <div><p className="text-xs text-ps-label">Surcharge</p><p className="font-medium">{rupees((computeResult.total_surcharge_paise as number) ?? 0)}</p></div>
                     <div><p className="text-xs text-ps-label">Cess</p><p className="font-medium">{rupees((computeResult.total_cess_paise as number) ?? 0)}</p></div>
                     <div>

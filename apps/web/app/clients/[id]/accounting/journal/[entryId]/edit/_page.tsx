@@ -16,6 +16,7 @@
  * ClientNavContext.tsx). The client id comes from the shared useClientNav()
  * hook, and entryId is read the same way locally.
  */
+import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -147,7 +148,7 @@ export default function JournalEntryPageClient() {
   async function handleSave(mode: JournalSaveMode, payload: {
     entry_date: string; entry_type: string; reference_no: string;
     narration: string; lines: JournalLineIO[];
-    attachments: { name: string; url: string }[];
+    attachments: KeptDocument[];
   }): Promise<boolean> {
     setSaving(true); setSaveError(null);
     let saved = false;

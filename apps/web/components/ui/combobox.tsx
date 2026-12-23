@@ -3,6 +3,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown, Loader2, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCombobox } from "@/lib/combobox/useCombobox";
+import { drawn } from "@/lib/combobox/match";
 import type { ComboboxCore } from "@/lib/combobox/types";
 import { listPosition, listWidth, type ListPlace } from "@/lib/ui/rowMenuPosition";
 
@@ -205,7 +206,8 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
     debounceMs,
     minChars,
   });
-  const { query, setQuery, results, loading, error, highlighted, setHighlighted, showCreate, retry } = combo;
+  const { query, setQuery, results: found, loading, error, highlighted, setHighlighted, showCreate, retry } = combo;
+  const { rows: results, more } = React.useMemo(() => drawn(found), [found]);
 
   // Before the query reaches minChars, `results` is just `recent` (see
   // useCombobox) — so while the caller's own recent-fetch is still in
@@ -654,6 +656,11 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                     </div>
                   );
                 })}
+                {more > 0 && (
+                  <p className="border-t border-ps-border px-3 py-2 text-center text-2xs text-ps-label" data-more={more}>
+                    {more.toLocaleString("en-IN")} more. Type part of the name to find one.
+                  </p>
+                )}
 
                 {bottomCreateVisible && (
                   <div

@@ -553,7 +553,7 @@ export function RegisterTab({ clientId, openDoc }:
                   {expanded === a.id && (
                     <tr key={`${a.id}-exp`} className="bg-ps-bg">
                       <td colSpan={11} className="px-8 py-3"><div>
-                        <div className="grid grid-cols-4 gap-4 text-xs">
+                        <div className="grid grid-cols-4 gap-4 text-xs max-sm:grid-cols-1">
                           <div><span className="text-ps-hint">Location:</span> <span className="text-ps-ink">{a.location ?? "none recorded"}</span></div>
                           <div><span className="text-ps-hint">Kept by:</span> <span className="text-ps-ink">{a.custodian ?? "nobody named"}</span></div>
                           <div><span className="text-ps-hint">Salvage Value:</span> <span className="text-ps-ink font-mono">{fmt(a.salvage_value_paise)}</span></div>

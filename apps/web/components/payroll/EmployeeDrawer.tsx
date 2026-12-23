@@ -653,7 +653,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
             </table>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             {[["Gross", result.totals.gross_paise],
               ["Taxable under §17(1)", result.totals.taxable_paise],
               ["Net payable", result.totals.net_payable_paise]].map(([label, value]) => (
@@ -1459,7 +1459,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               {[["Tax with the arrears", result.tax_with_arrears_paise],
                 ["Tax spread over the years", result.tax_without_arrears_paise],
                 ["§89 relief", result.relief_paise]].map(([label, v]) => (

@@ -668,7 +668,7 @@ export default function CompliancePage() {
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
       {/* Workspace Navigation Cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
         {/* ── ONE SURFACE FOR ALL THREE, AND THE TINTS WERE A REAL DEFECT ──
             GST was green, TDS blue and MCA purple — decoration, but in a
             product whose colour vocabulary is STATE it said the GST workspace

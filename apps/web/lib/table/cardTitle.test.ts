@@ -37,6 +37,16 @@ test("no more than three details sit on the second line unless a column asks for
   assert.deepEqual(roles([...cols, { key: "f", card: "line" }]).f, "line");
 });
 
+test("a status always has a place on the card, whatever stands before it", () => {
+  // The GST tracker on a phone: an overdue return's status was behind Details, under the client, its GSTIN, the form and the period.
+  const tracker = ["client_name", "gstin", "return_type", "period", "due_date", "filed_date", "status"].map((key) => ({ key }));
+  const r = roles(tracker);
+  assert.deepEqual(Object.keys(r).filter((k) => r[k] === "line"), ["gstin", "return_type", "status"]);
+  assert.equal(r.due_date, "more");
+  assert.equal(roles([...tracker.slice(0, 6), { key: "status", card: "more" }]).status, "more", "a list may still put it behind Details");
+  assert.equal(roles([{ key: "status" }, { key: "a" }]).status, "title", "a status that titles the card stays the title");
+});
+
 test("a column with no heading is the row's buttons: always shown, never the main figure, never a detail", () => {
   assert.deepEqual(roles([
     { key: "name", header: "Product" }, { key: "qty", header: "On Hand", align: "right" },

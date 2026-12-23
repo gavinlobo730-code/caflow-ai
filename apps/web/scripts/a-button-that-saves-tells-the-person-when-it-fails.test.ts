@@ -211,11 +211,13 @@ test("the GSTR-8 and GSTR-4 panels remove a row through one helper that catches,
   }
 });
 
-test("restoring a knowledge-base version says a refusal and asks for the version once", () => {
-  const src = read("app/knowledge/page.tsx");
-  assert.match(src, /const res = \(await api\.knowledge\.restoreVersion\(id, version\)\) as \{ success\?: boolean; error\?: string \| null \} \| null;\s*if \(res && res\.success === false\) \{\s*setError\(res\.error \?\? "Couldn't restore that version\."\);/);
-  assert.doesNotMatch(src, /catch \{ \/\* backend enforces \*\/ \}/);
-  assert.equal((src.match(/restoreVersion\(/g) ?? []).length, 1);
+test("an article's change, restore and archive each say a refusal, and a text that could not be read is not an empty one", () => {
+  const src = read("components/knowledge/ArticleList.tsx");
+  assert.match(src, /if \(res && res\.success === false\) throw new Error\(res\.error \?\? failure\);[\s\S]*?setProblem\(failureSentence\(e, failure\)\);/);
+  for (const call of ["editArticle(", "restoreVersion(", "archiveArticle("]) assert.equal(src.split(call).length - 1, 1, `${call} is asked once`);
+  assert.match(src, /setProblem\(failureSentence\(e, "The article could not be read\.", "read"\)\);/);
+  assert.match(src, /text === null && !problem/, "nothing is said of the text until it is read");
+  for (const page of ["app/knowledge/page.tsx", "app/clients/[id]/knowledge/page.tsx"]) assert.match(read(page), /<ArticleList articles=\{articles\} canAuthor=\{canAuthor\} openId=/, page);
 });
 
 test("the recurring-journal history says when it could not be read, and an empty one is only the empty one", () => {

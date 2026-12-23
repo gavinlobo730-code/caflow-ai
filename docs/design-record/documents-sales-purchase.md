@@ -263,6 +263,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   state than `readOnly` (a locked year or a filed return), so a CA is never
   invited to type something the server will refuse.
 
+  **A JOURNAL'S DOCUMENT MAY BE ONE THE CLIENT ALREADY HAS** (POST-A-163, 23-12-2026). The editor draws the sales invoice's own control (`components/documents/KeptDocuments.tsx`): a link, a file uploaded now, or a stored document chosen by its name, type or folder, kept by its id and opened by a link asked for at that moment. Both journal doors ask whose the document is (`named_row_ownership.attachments_are_the_clients`), which reads `client_documents`; a file uploaded to the older `documents` store would be refused, so the control uploads to the first and a test names the two screens that still write the second until POST-B-303. The editor used to drop an attachment that had an id and no link on the next save.
+
 - **A LEDGER ROW NAMES THE DOCUMENT BEHIND IT, AND THREE FILES HAVE TO AGREE
   ABOUT WHAT THAT MEANS** (ACC-22, migration 400).
   `journal_entries.source_type` / `source_id` have existed since migration 104

@@ -99,7 +99,7 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
 
       {work && (
         <>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <FigureTile label="Unbilled value" value={formatPaise(work.total_value_paise)} note="time that has a rate, not yet invoiced" />
             <FigureTile label="Hours with a rate" value={formatDuration(work.priced_minutes)} note={`${formatDuration(work.total_minutes)} unbilled in all`} tone="brand" />
             <FigureTile label="Hours with no rate" value={formatDuration(noRate?.minutes ?? 0)} note={`${noRate?.count ?? 0} entries — not in the value`}

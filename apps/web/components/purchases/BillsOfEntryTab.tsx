@@ -285,7 +285,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
       )}
 
       {rows.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
           {[
             ["Input tax credit", totals.credit, "Table 4(A)(1)"],
             ["Duty in cost", totals.cost, "not input tax"],
