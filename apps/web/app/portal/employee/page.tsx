@@ -10,10 +10,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
-import type { EmployeePortalLeaveBalances, EmployeePortalPayslips } from "@/lib/api";
-import { objectWithLists } from "@/lib/api/shape";
+import type { EmployeePayslipEmail, EmployeePortalLeaveBalances, EmployeePortalPayslips } from "@/lib/api";
+import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2, UserLock } from "lucide-react";
 import { DataRightsTab } from "@/components/portal/DataRightsTab";
+import { PayslipEmailChoice } from "@/components/portal/PayslipEmailChoice";
 import { TaxDeclarationTab } from "@/components/portal/TaxDeclarationTab";
 import { TdsProjectionTab } from "@/components/portal/TdsProjectionTab";
 import { TaxCertificatesTab } from "@/components/portal/TaxCertificatesTab";
@@ -108,6 +109,7 @@ function Toast({ message, onClose }: { message: string; onClose: () => void }) {
 
 export default function EmployeePortalPage() {
   const [employee, setEmployee] = useState<EmployeeRecord | null>(null);
+  const [payslipEmail, setPayslipEmail] = useState<EmployeePayslipEmail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("payslips");
@@ -166,6 +168,7 @@ export default function EmployeePortalPage() {
         const data = res?.success ? res.data?.employee : null;
         if (!data) throw new Error(res?.error ?? "Failed to load employee record");
         setEmployee(data);
+        setPayslipEmail(objectOrNull<EmployeePayslipEmail>(res.data?.payslip_email));
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load employee record");
       } finally {
@@ -434,13 +437,14 @@ export default function EmployeePortalPage() {
         {/* POST-B-147: the certificates TRACES issued, as the employer shared them; nothing about who is asking is sent. */}
         {activeTab === "certificates" && <TaxCertificatesTab onToast={setToast} />}
 
-        {/* What the firm publishes about a person's data (POST-B-261). No form: this portal is read-only but for the declaration. */}
+        {/* What the firm publishes about a person's data (POST-B-261), and a request about the person's own (POST-A-760). */}
         {activeTab === "data" && (
-          <DataRightsTab load={api.portalSelf.employeeDataRights} />
+          <DataRightsTab load={api.portalSelf.employeeDataRights} send={api.portalSelf.sendEmployeeDataRequest} />
         )}
 
         {/* Profile Tab */}
         {activeTab === "profile" && (
+          <>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">Employee Profile</h2>
@@ -466,6 +470,8 @@ export default function EmployeePortalPage() {
               ))}
             </div>
           </div>
+          {payslipEmail && <PayslipEmailChoice choice={payslipEmail} onChange={setPayslipEmail} />}
+          </>
         )}
       </div>
     </PortalShell>

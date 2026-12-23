@@ -6,7 +6,7 @@ IT Act §192: TDS on salary (new regime slabs + 4% cess).
 All monetary amounts in integer paise.
 """
 from datetime import date as _date
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 from typing import ClassVar, FrozenSet, Optional
 import re
@@ -761,6 +761,11 @@ class EmployeeDeclarationIn(BaseModel):
             raise PydanticCustomError("declaration_text_length", "{label} must be at most {limit} characters.",
                                       {"label": label, "limit": limit})
         return v
+
+
+class EmployeePayslipEmailIn(BaseModel):
+    """An employee's own choice about the "your payslip is ready" email (POST-B-158). A yes or a no, never a word read as one."""
+    enabled: StrictBool
 
 
 class DeclarationVerifyIn(BaseModel):

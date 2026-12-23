@@ -8,7 +8,7 @@ ESI Act: Employee ESI = 0.75% of gross; Employer ESI = 3.25% of gross (applicabl
 PT: State-specific professional tax slab, keyed on the employee's pt_state; an
     unset/unrecognised state withholds nothing (no silent single-state default).
 """
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from typing import Annotated, Any, Literal, NamedTuple, Optional
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal as _Decimal, ROUND_HALF_UP as _ROUND_HALF_UP
@@ -37,7 +37,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import personal_data_access
+from services import payslip_email_service, personal_data_access
 
 
 def _the_firms_clients_only(current_user: dict, rows: list[dict]) -> list[dict]:
@@ -4164,6 +4164,7 @@ def finalize_run(
     # inside the scope guard. FastAPI does not care about the order; Python's
     # callers do.
     data: Optional[ReleaseIn] = None,
+    background: BackgroundTasks = None,  # type: ignore[assignment]  # FastAPI fills it; a direct caller sends no mail
 ):
     """
     Finalize payroll run — Partner only. Immutable after this point.
@@ -4315,10 +4316,44 @@ def finalize_run(
         + (f" with {len(gaps)} item(s) overridden" if gaps else ""),
         "warning" if gaps else "success")
 
+    # Each employee who uses the portal is told their payslip is ready (POST-B-158), once the answer has gone: the release does not
+    # wait for a mail, and `announce_release` never raises.
+    if background is not None:
+        background.add_task(payslip_email_service.announce_release, firm_id, run_id)
+
     return api_response(True, {"id": run_id, "status": "finalized",
                                "journal_entry_id": journal_id,
                                "overridden_gaps": gaps,
                                "loan_writedown_owed": writedown is None})
+
+
+@router.get("/runs/{run_id}/payslip-emails")
+def payslip_emails(run_id: str, current_user: dict = Depends(rbac("payroll", "read"))):
+    """How the emails that tell a released run's employees their payslips are ready stand, employee by employee (POST-B-158): emailed,
+    not sent, not on the portal, or chose not to be told. No figure and no address is in the answer."""
+    client_id = _assert_run_scope(_db(), current_user, run_id)
+    view = payslip_email_service.standing(current_user["firm_id"], run_id)
+    if view is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    personal_data_access.record(current_user, kind="payroll", what="who has been emailed about their payslip",
+                                route="/api/payroll/runs/{run_id}/payslip-emails", client_id=client_id,
+                                record_type="payroll_runs", record_id=run_id)
+    return api_response(True, view)
+
+
+@router.post("/runs/{run_id}/payslip-emails", dependencies=_NEEDS_PAYROLL_READ)
+@audited("payroll_run", "email_payslips")
+def send_payslip_emails(run_id: str, current_user: dict = Depends(rbac("payroll", "write"))):
+    """Email the employees of a released run who are to be told and have not been: the first send where the release could not make it,
+    and the retry of what failed. Nobody gets a second email for one release (POST-B-158)."""
+    client_id = _assert_run_scope(_db(), current_user, run_id)
+    view = payslip_email_service.send(current_user["firm_id"], run_id)
+    if view is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    personal_data_access.record(current_user, kind="payroll", what="who has been emailed about their payslip",
+                                route="/api/payroll/runs/{run_id}/payslip-emails", client_id=client_id,
+                                record_type="payroll_runs", record_id=run_id)
+    return api_response(True, view)
 
 
 @router.post("/runs/{run_id}/loan-writedown", dependencies=_NEEDS_PAYROLL_READ)

@@ -131,22 +131,27 @@ def test_no_employee_route_takes_an_identifying_parameter(route):
         f"principal.")
 
 
-#: The ONE write the employee API has: the employee's own Form 12BB declaration. It is not a new capability: migration 297 let the
+#: The writes the employee API has. The first is the employee's own Form 12BB declaration. It is not a new capability: migration 297 let the
 #: employee file it from the browser, with their own token, and POST-A-010 moved every browser write of a payroll table behind the
 #: API. What the route may and may not do (it carries no verified amount, resets what the CA had checked, refuses a verified
 #: declaration, and refuses what payroll cannot give effect to) is held by
 #: `test_an_employee_files_their_own_declaration_through_the_server.py`. A reimbursement claim, or any other write, is still a
 #: separate decision and still fails here.
-_THE_ONE_WRITE = {("PUT", "/api/portal/employee/tax-declaration")}
+#:
+#: Two more, each the owner's decision: a request about the employee's own data, into the firm's register (19-12-2026, POST-A-760;
+#: `test_a_person_asks_about_their_data_through_the_firms_notice.py`), and whether they are emailed when a payslip is ready (1-12-2026,
+#: POST-B-158; `test_an_employee_is_emailed_once_that_a_payslip_is_ready.py`). Neither touches their pay.
+_THE_WRITES = {("PUT", "/api/portal/employee/tax-declaration"), ("POST", "/api/portal/employee/data-rights/requests"),
+               ("PUT", "/api/portal/employee/payslip-email")}
 
 
 @pytest.mark.parametrize("route", [r for r in portal_mod.router.routes
                                    if hasattr(r, "methods")],
                          ids=lambda r: f"{sorted(r.methods)}{getattr(r, 'path', '?')}")
-def test_the_employee_api_is_read_only_but_for_the_one_declaration(route):
-    """Owner decision of 14-09-2026: read-only, self-scoped, narrow. The exception is named, singular and held elsewhere."""
+def test_the_employee_api_is_read_only_but_for_the_writes_the_owner_decided(route):
+    """Owner decision of 14-09-2026: read-only, self-scoped, narrow. Each exception is named and held elsewhere."""
     writes = {(m, route.path) for m in route.methods if m not in {"GET", "HEAD", "OPTIONS"}}
-    assert writes <= _THE_ONE_WRITE, (
+    assert writes <= _THE_WRITES, (
         f"{route.path} accepts {sorted(route.methods)}. An employee write path "
         f"is a separate decision — declarations and reimbursement claims have "
         f"their own consequences.")
@@ -233,7 +238,8 @@ def test_the_employee_api_is_exactly_these_doors(app_db):
     none taking a person (the signature test above): `/access` is the one question two pages ask to decide where to send somebody,
     and `/me` is the record. The payslip PDF names a DOCUMENT, never a person: `slip_id` is resolved only within the principal's
     own released slips (see test_an_employee_can_download_their_own_payslip). The salary TDS certificates (POST-B-147) are the
-    same shape: a list of the caller's own shown certificates and one by its id, resolved only within them."""
+    same shape: a list of the caller's own shown certificates and one by its id, resolved only within them. The two newest (23-12-2026) are the
+    owner's: a request about the employee's own data (POST-A-760) and whether they are emailed about a payslip (POST-B-158)."""
     assert sorted((sorted(m for m in r.methods if m != "HEAD")[0], r.path) for r in portal_mod.router.routes
                   if hasattr(r, "methods")) == [
         ("GET", "/api/portal/employee/access"),
@@ -246,6 +252,8 @@ def test_the_employee_api_is_exactly_these_doors(app_db):
         ("GET", "/api/portal/employee/tax-certificates/{certificate_id}/pdf"),
         ("GET", "/api/portal/employee/tax-declaration"),
         ("GET", "/api/portal/employee/tds-projection"),
+        ("POST", "/api/portal/employee/data-rights/requests"),
+        ("PUT", "/api/portal/employee/payslip-email"),
         ("PUT", "/api/portal/employee/tax-declaration"),
     ]
 

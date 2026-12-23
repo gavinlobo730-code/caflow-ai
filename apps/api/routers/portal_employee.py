@@ -55,7 +55,8 @@ NOTHING HERE COMPUTES
 from __future__ import annotations
 
 import re
-from typing import Annotated
+from datetime import datetime, timezone
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -66,11 +67,13 @@ from domain.dpdp import rights_notice
 from services import data_rights_service
 from core.portal_auth import get_current_portal_employee
 from domain.payroll import declarations as decl_domain
+from domain.payroll import payslip_email
 from domain.payroll.run_status import PAYROLL_RELEASED
 from models.common import api_response
+from models.data_rights import PortalDataRequestIn
 from models.fy import FYLabel
-from models.payroll import EmployeeDeclarationIn
-from services import it_declaration_service
+from models.payroll import EmployeeDeclarationIn, EmployeePayslipEmailIn
+from services import it_declaration_service, practice_mail_service
 from services.audit_service import log_event
 from core.db_provider import privileged_for
 
@@ -225,12 +228,39 @@ def employee_me(employee: dict = Depends(get_current_portal_employee)):
     from the principal."""
     db = _employee_db()
     rows = (privileged_for(db).table("payroll_employees")
-            .select("id, name, designation, department, pan, bank_account_no, bank_name, bank_ifsc")
+            .select("id, name, designation, department, pan, bank_account_no, bank_name, bank_ifsc, email, payslip_email_enabled")
             .eq("id", employee["employee_id"]).eq("firm_id", employee["firm_id"]).limit(1).execute().data) or []
     if not rows:
         # The ids came from the principal, so a miss means it no longer matches a live employee row.
         raise HTTPException(status_code=403, detail=_DENIED)
-    return api_response(True, {"employee": rows[0]})
+    record = dict(rows[0])
+    choice = _payslip_email_view(record.pop("payslip_email_enabled", None), record.pop("email", None))
+    return api_response(True, {"employee": record, "payslip_email": choice})
+
+
+def _payslip_email_view(enabled: Optional[bool], address: Optional[str]) -> dict:
+    """Whether the caller is emailed when a payslip is ready, where to, and whether that is their own choice or what happens until they
+    choose (POST-B-158). `mail_on` is whether any such email is being sent at all, so a switch that does nothing today says so."""
+    return {"enabled": payslip_email.wants(enabled), "chosen": enabled is not None, "address": address or None,
+            "mail_on": practice_mail_service.mail_enabled()}
+
+
+@router.put("/payslip-email")
+def choose_payslip_email(body: EmployeePayslipEmailIn, employee: dict = Depends(get_current_portal_employee)):
+    """The caller switches the "your payslip is ready" email on or off for themselves (POST-B-158, the owner's decision of 1-12-2026
+    that each employee can opt out). It changes one choice on their own record and nothing about their pay; who is asking comes from
+    the principal."""
+    db = _employee_db()
+    changed = (privileged_for(db).table("payroll_employees")
+               .update({"payslip_email_enabled": body.enabled, "payslip_email_chosen_at": datetime.now(timezone.utc).isoformat()})
+               .eq("id", employee["employee_id"]).eq("firm_id", employee["firm_id"]).eq("client_id", employee["client_id"])
+               .execute().data) or []
+    if not changed:
+        raise HTTPException(status_code=403, detail=_DENIED)
+    log_event(employee["firm_id"], "payroll_employee", employee["employee_id"], "payslip_email_choice",
+              actor_id=employee.get("auth_user_id"), actor_email=employee.get("email"), new_data={"enabled": body.enabled},
+              metadata={"principal": "PortalEmployee"})
+    return api_response(True, _payslip_email_view(body.enabled, changed[0].get("email")))
 
 
 @router.get("/payslips")
@@ -448,14 +478,23 @@ def employee_tax_certificate_pdf(certificate_id: str, employee: dict = Depends(g
 
 # ── the employee's rights over their data (DPDP Rules 2025, rules 9 and 14; POST-B-261) ────────────────────────────────
 #
-# A READ, and only a read: the owner's decision of 14-09-2026 keeps this API read-only but for the employee's own declaration, and a
-# second write is a decision of its own (owner list 0y). Rule 14(1) asks the firm to PUBLISH the means of making a request, so the
-# employee is shown the firm's notice, in the firm's words, which names that means; the client portal, which already takes a
-# client's files and messages, also takes the request itself. Whether the firm or the employer is the Data Fiduciary for an
-# employee's data is not settled by the text (`domain/dpdp/rights_notice.EMPLOYEE_FIDUCIARY_OPEN`).
+# The employee reads what the firm publishes (rule 14(1) asks the firm to PUBLISH the means of making a request) and, since the owner's
+# decision of 19-12-2026 (POST-A-760), sends a request from here with the client portal's own form. It is one of the few writes this
+# API takes, each named in `tests/test_an_employee_can_see_their_own_withholding.py`. It lands in the FIRM's register against the
+# employer, and the panel says so: whether the firm or the employer is the Data Fiduciary for an employee's data is not settled by
+# the text (`domain/dpdp/rights_notice.EMPLOYEE_FIDUCIARY_OPEN`), so the firm answers it or passes it on.
 
 
 @router.get("/data-rights")
 def employee_data_rights(employee: dict = Depends(get_current_portal_employee)):
     """What the firm publishes about a person's rights over their data, in the firm's own words, or that it has published nothing."""
-    return api_response(True, rights_notice.portal_view(data_rights_service.read_notice(employee["firm_id"]), ist_today()))
+    return api_response(True, rights_notice.portal_view(data_rights_service.read_notice(employee["firm_id"]), ist_today(),
+                                                        goes_to=rights_notice.EMPLOYEE_REQUEST_GOES_TO))
+
+
+@router.post("/data-rights/requests")
+def employee_data_request(body: PortalDataRequestIn, employee: dict = Depends(get_current_portal_employee)):
+    """Send the firm a request about the caller's own data (POST-A-760): it lands in the firm's register, received today, against the
+    caller's employer, answered at the address the caller signs in with. Who is asking comes from the principal alone, so there is no
+    id here to point at a colleague."""
+    return api_response(True, data_rights_service.record_portal_request(employee, door="employee_portal", kind=body.kind, about=body.about))

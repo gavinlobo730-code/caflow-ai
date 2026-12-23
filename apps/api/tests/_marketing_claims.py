@@ -210,10 +210,10 @@ CLAIMS: tuple[Claim, ...] = (
     Claim(
         id="portal-principals-separate",
         status=PROVEN,
-        fact="A client and an employee are separate principals from staff: the employee API is read-only apart from the employee's own tax declaration and takes no identifying parameter, and neither principal holds an RBAC role.",
+        fact="A client and an employee are separate principals from staff: the employee API is read-only apart from the employee's own tax declaration, their request about their own data and their own choice about the payslip email, and takes no identifying parameter, and neither principal holds an RBAC role.",
         proofs=(
             "tests/test_an_employee_can_see_their_own_withholding.py::test_no_employee_route_takes_an_identifying_parameter",
-            "tests/test_an_employee_can_see_their_own_withholding.py::test_the_employee_api_is_read_only_but_for_the_one_declaration",
+            "tests/test_an_employee_can_see_their_own_withholding.py::test_the_employee_api_is_read_only_but_for_the_writes_the_owner_decided",
             "tests/test_an_employee_can_see_their_own_withholding.py::test_every_employee_route_resolves_the_principal",
         ),
         says=(

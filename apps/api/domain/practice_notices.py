@@ -87,6 +87,10 @@ CLIENT_NOTICE_EVENTS: tuple[str, ...] = (
     "document_request_chase",
 )
 
+#: The one mail to a client's EMPLOYEE (POST-B-158): a payslip is ready, with a link and no figure. The employee's own choice lives on
+#: their record and is asked by `services/payslip_email_service`, not here: an employee is not a member of the firm.
+EMPLOYEE_NOTICE_EVENTS: tuple[str, ...] = ("payslip_ready",)
+
 #: An overdue reminder repeats at most this often. Seven, because the
 #: obligation escalator already waits seven days between overdue
 #: notifications (apex-overview-practice-06) and two cadences for one fact is

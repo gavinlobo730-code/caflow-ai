@@ -542,6 +542,21 @@ def send_document_request_chase(
     return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
 
 
+def send_payslip_ready(to: str, employee_name: Optional[str], employer_name: str, month_label: str, login_url: str, *,
+                       sender_name: Optional[str] = None, reply_to: Optional[str] = None) -> bool:
+    """Tell an employee their payslip is on the employee portal (POST-B-158).
+
+    THE EMPLOYER IS THE SENDER: the payslip is the employer's, so the From name is the client's and a reply reaches the client, the way
+    an invoice mail names the client it is for. NO FIGURE, no bank detail and no attachment: mail is not a secure channel, and the
+    payslip is one sign-in away. The way to stop these emails is in the email."""
+    subject = _oneline(f"Your payslip for {month_label} is ready")
+    html = (f"<p>Dear {_esc(employee_name or 'colleague')},</p>"
+            f"<p>Your payslip for {_esc(month_label)} from <strong>{_esc(employer_name)}</strong> is ready.</p>"
+            f'<p><a href="{_esc(login_url)}">Sign in to the employee portal</a> to see it and download it.</p>'
+            "<p>This email holds no figures on purpose. To stop these emails, sign in and switch them off under Profile.</p>")
+    return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_portal_message_notice(
     to: str,
     contact_name: str,

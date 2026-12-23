@@ -63,6 +63,9 @@ EXPECTED_WRITERS = {
     "client_portal_sessions": {PORTAL: {"_touch_portal_session"}},
 }
 FX_FILES = (REVAL,)
+# A table named in a list and queried nowhere in the file: the health page's list of tables, and the published retention position,
+# which states what is held and for how long (POST-A-769: the erasure itself is migration 862's database function).
+NAMED_AND_NOT_QUERIED = {("client_portal_sessions", "routers/health.py"), ("client_portal_sessions", "domain/dpdp/retention.py")}
 PRIVILEGED_NAMES = {"service_db", "service_db_or_none", "service_db_or_503", "get_service_supabase", "_service_client"}
 
 
@@ -76,7 +79,7 @@ def test_only_the_named_functions_write_each_table_and_no_spelling_hides_a_write
             for kind, fn, line, _receiver, _verbs in _uses(text, table):
                 if kind == "write":
                     found[table].setdefault(rel, set()).add(fn)
-                elif kind in {"unchained", "named", "raw_write"} and not (table == "client_portal_sessions" and rel == "routers/health.py"):
+                elif kind in {"unchained", "named", "raw_write"} and (table, rel) not in NAMED_AND_NOT_QUERIED:
                     hidden.append((rel, line, table, kind))
     assert not hidden, (f"these places name a table in a way the guard cannot read ({hidden}): a query kept in a variable, the "
                         "name held in a constant, or SQL text. Chain the verb off `.table(\"<table>\")` where it is used.")

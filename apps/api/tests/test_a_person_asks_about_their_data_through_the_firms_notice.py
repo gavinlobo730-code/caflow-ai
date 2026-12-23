@@ -9,8 +9,10 @@ THE RULES UNDER TEST (DPDP Rules 2025, G.S.R. 846(E) of 13-11-2025, read 18-12-2
       (access, correction, erasure, nomination carry no period in the Act or the Rules), the answer-by day is the firm's own or none.
     * Both portals show the firm's notice, or say it has published nothing. The client portal also takes a request, which lands in the
       firm's register, received today, against the person's company, at the address they sign in with, with the door it came through;
-      who is asking comes from the principal alone, and the audit log is told the kind and the door, never the person's words. The
-      employee portal takes no request (read-only but for the declaration, the owner's decision of 14-09-2026).
+      who is asking comes from the principal alone, and the audit log is told the kind and the door, never the person's words.
+    * The employee portal takes the same request with the same form (POST-A-760, the owner's decision of 19-12-2026): it lands in the
+      firm's register against the EMPLOYER, and the employee is told who receives it, because they may think they are writing to their
+      employer.
 """
 from __future__ import annotations
 
@@ -172,10 +174,25 @@ def test_a_request_made_on_the_client_portal_lands_in_the_register_as_the_princi
     assert told == [{"kind": "grievance", "door": "client_portal", "client_id": CLIENT}], "the person's words are never told"
 
 
-def test_the_employee_portal_shows_the_notice_and_takes_no_request():
-    writes = {(m, r.path) for r in PE.router.routes if hasattr(r, "methods") for m in r.methods if m not in {"GET", "HEAD", "OPTIONS"}}
-    assert not any("data-rights" in path for _m, path in writes), "an employee write path is the owner's decision (owner list 0y)"
-    assert any(getattr(r, "path", "") == "/api/portal/employee/data-rights" for r in PE.router.routes)
+def test_a_request_made_on_the_employee_portal_lands_against_the_employer_and_says_who_receives_it(monkeypatch, _fresh):
+    _today(monkeypatch, AFTER)
+    _publish(30)
+    view = PE.employee_data_rights(employee=EMPLOYEE)["data"]
+    assert "the firm that runs your employer's payroll" in view["goes_to"] and "your employer" in view["goes_to"]
+    assert PS.portal_data_rights(portal=PORTAL)["data"]["goes_to"] is None, "a client writes to its own firm: nothing to explain"
+    sent = PE.employee_data_request(PE.PortalDataRequestIn(kind="correction", about="my date of joining is wrong"), employee=EMPLOYEE)["data"]
+    assert (sent["received_on"], sent["respond_by"], sent["status"]) == (AFTER.isoformat(), None, "open")
+    rows = {r["id"]: r for r in D.list_requests(status=None, limit=50, offset=0, current_user=PARTNER)["data"]["rows"]}
+    row = rows[sent["id"]]
+    assert (row["raised_through"], row["client_id"], row["requester_contact"], row["requester_name"], row["created_by"]) == (
+        "employee_portal", CLIENT, "worker@co.in", "S. Worker", None)
+    told = [(k["new_data"], k["actor_id"]) for a_, k in _fresh if a_[3] == "portal_request"]
+    assert told == [({"kind": "correction", "door": "employee_portal", "client_id": CLIENT}, "auth-e")], "the person's words are never told"
+
+
+def test_both_portals_take_the_same_kinds_of_request():
+    assert PE.PortalDataRequestIn is PS.PortalDataRequestIn
+    assert "takes no request" not in RN.IN_FORCE_NOTE + RN.EMPLOYEE_FIDUCIARY_OPEN
 
 
 def test_a_staff_recorded_request_is_the_firms_door(monkeypatch):
@@ -186,7 +203,7 @@ def test_a_staff_recorded_request_is_the_firms_door(monkeypatch):
 
 
 def test_who_is_asking_is_never_a_parameter_and_a_request_speaks_the_registers_words():
-    for route in (PS.portal_data_rights, PS.portal_data_request, PE.employee_data_rights):
+    for route in (PS.portal_data_rights, PS.portal_data_request, PE.employee_data_rights, PE.employee_data_request):
         params = set(inspect.signature(route).parameters)
         assert not params & {"firm_id", "client_id", "employee_id", "contact_id"}, route.__name__
     with pytest.raises(ValidationError):

@@ -85,7 +85,7 @@ ORIGIN_PRACTICE_NOTICE = "practice_notice"
 ORIGINS = (ORIGIN_PRACTICE_NOTICE,)
 #: Who it may be addressed to. A client's CUSTOMER is not on this list and cannot be added by a
 #: caller: D27 says mail to a client's customers is never automatic.
-RECIPIENT_KINDS = ("staff", "client_contact")
+RECIPIENT_KINDS = ("staff", "client_contact", "employee")
 
 #: What a log row says about a mail that is accepted but not yet delivered.
 QUEUED_DETAIL = "queued for delivery"
@@ -234,6 +234,10 @@ class MemoryOutboxStore:
         with self._lock:
             return address in self.suppressions
 
+    def suppressed_among(self, addresses: list[str]) -> set[str]:
+        with self._lock:
+            return {a for a in addresses if a in self.suppressions}
+
     def suppress(self, address: str, reason: str, message_id: Optional[str]) -> None:
         now = self._clock()
         with self._lock:
@@ -350,6 +354,14 @@ class PostgrestOutboxStore:
                 .eq("address", address).limit(1).execute().data) or []
         return bool(rows)
 
+    def suppressed_among(self, addresses: list[str]) -> set[str]:
+        found: set[str] = set()
+        for start in range(0, len(addresses), 100):
+            rows = (self._db().table("email_suppressions").select("address")
+                    .in_("address", addresses[start:start + 100]).execute().data) or []
+            found |= {str(r["address"]) for r in rows}
+        return found
+
     def suppress(self, address: str, reason: str, message_id: Optional[str]) -> None:
         now = _now().isoformat()
         existing = (self._db().table("email_suppressions").select("reason")
@@ -443,6 +455,19 @@ def is_suppressed(address: str, *, store=None) -> bool:
                             "addresses are not being checked against it: %s: %s",
                             type(exc).__name__, exc)
         return False
+
+
+def suppressed_among(addresses: Iterable[str], *, store=None) -> frozenset[str]:
+    """Which of these addresses the provider has told us not to mail, lower-cased, in one read per hundred. For a screen that lists
+    people: `deliver` still asks about each one as it sends. Fails open for the reason `is_suppressed` does."""
+    wanted = sorted({normalise_address(a) for a in addresses if normalise_address(a)})
+    if not wanted:
+        return frozenset()
+    try:
+        return frozenset((store or current_store()).suppressed_among(wanted))
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.email_outbox: the suppression list could not be read for %d address(es)", len(wanted), exc_info=True)
+        return frozenset()
 
 
 # ── queueing ─────────────────────────────────────────────────────────────────────
@@ -565,6 +590,10 @@ def _gate(row: dict, store) -> Optional[tuple[str, str]]:
             return "cancelled", "inactive_recipient"
         if not rules.wants_email(str(row["event_type"]),
                                  pm.chosen_preferences(str(row["firm_id"]), str(user_id))):
+            return "cancelled", "preference_off"
+    if row.get("recipient_kind") == "employee":
+        from services import payslip_email_service
+        if not payslip_email_service.still_wanted(str(row["firm_id"]), str(row["to_address"])):
             return "cancelled", "preference_off"
     if is_suppressed(row["to_address"], store=store):
         return "suppressed", "suppressed"
