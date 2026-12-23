@@ -85,10 +85,10 @@ def world(monkeypatch):
 
     with patch("routers.clients.compliance_records_repo") as cr, \
          patch("routers.clients.task_repo") as tk, \
-         patch("routers.clients.document_repo") as doc:
+         patch("routers.clients._document_count") as doc:
         cr.find_all.return_value = []
         tk.find_all.return_value = []
-        doc.find_all.return_value = []
+        doc.return_value = 0
         yield state
 
 

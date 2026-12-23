@@ -147,10 +147,11 @@ class BankBatchService:
         The CLIENT as well (POST-A-339): the documents table used to be hidden from a caller who was not assigned to the document's
         client by its row policy; the API now reads it with the privileged client, so a document of an unassigned client of the same
         firm would be attached, or its existence told by the difference between a 404 and a 200. A document belongs to exactly one
-        client (`documents.client_id` is NOT NULL), and a bank line's attachment is that client's.
+        client, and a bank line's attachment is that client's. It is one of the client's documents (`client_documents`, POST-B-303), and
+        one that has been deleted is not there to be attached.
         """
-        q = (privileged_for(db).table("documents").select("id")
-             .eq("id", document_id).eq("firm_id", firm_id))
+        q = (privileged_for(db).table("client_documents").select("id")
+             .eq("id", document_id).eq("firm_id", firm_id).is_("deleted_at", "null"))
         if client_id:
             q = q.eq("client_id", client_id)
         rows = q.limit(1).execute().data or []

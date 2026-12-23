@@ -36,7 +36,6 @@ models/parties.py :: C901 :: CustomerUpdateIn.validate_identifiers :: 16
 models/parties.py :: C901 :: _normalise_residency :: 19
 repositories/assignment_rule_repository.py :: C901 :: AssignmentRuleRepository.evaluate_rules :: 18
 routers/accounting.py :: C901 :: update_account :: 17
-routers/clients.py :: C901 :: _check_delete_blockers :: 16
 routers/credit_notes.py :: C901 :: issue_credit_note :: 20
 routers/credit_notes.py :: C901 :: update_credit_note :: 17
 routers/credit_notes.py :: PLR0915 :: issue_credit_note :: 88
@@ -72,7 +71,7 @@ routers/sales_invoices.py :: C901 :: list_invoices :: 17
 routers/sales_invoices.py :: C901 :: update_invoice :: 26
 routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 145
 routers/sales_invoices.py :: PLR0915 :: update_invoice :: 138
-routers/search.py :: C901 :: global_search :: 27
+routers/search.py :: C901 :: global_search :: 26
 routers/service_catalogue.py :: C901 :: bulk_create_services :: 26
 routers/service_catalogue.py :: C901 :: update_service :: 18
 routers/service_catalogue.py :: PLR0915 :: bulk_create_services :: 105

@@ -1,18 +1,15 @@
 """
 Reusable Risk Engine.
-Aggregates risks from: documents, compliance records, tasks, deadlines.
+Derives risks from the compliance records. It read risks recorded against a document as well, until 24-12-2026: nothing recorded one (POST-B-303).
 Severity: critical | high | medium | low | info
 Risk score: 0–100 (critical=100, high=75, medium=50, low=25, info=10)
 """
+import os
 from datetime import timedelta
 from typing import Optional
 from core.ist_clock import ist_today
 from core.authz import within_client_scope
 from domain.practice.compliance_overdue import is_overdue
-from core.db_provider import privileged_for
-
-#: A firm id that no firm has: what a query on the privileged client names when its caller named no firm, so it reads nothing.
-_NO_FIRM = "00000000-0000-0000-0000-000000000000"
 
 # THE DAY THE FIXTURES BELOW WERE BUILT, AND NOTHING ELSE. `ist_today()` at
 # module level is evaluated ONCE, at import, so on the long-lived uvicorn
@@ -25,23 +22,11 @@ _FIXTURES_BUILT_ON = ist_today()
 _SEVERITY_SCORE = {"critical": 100, "high": 75, "medium": 50, "low": 25, "info": 10}
 
 # ---------------------------------------------------------------------------
-# Base risks — seeded from document risks + compliance-derived
+# Base risks — mock mode's own
 # ---------------------------------------------------------------------------
 
 MOCK_RISKS: list[dict] = [
-    # Critical — TDS mismatch (from doc)
-    {
-        "id": "eng-risk-001",
-        "source": "document",
-        "client_id": "c-005",
-        "client_name": "Joshi Textiles",
-        "severity": "critical",
-        "category": "TDS_MISMATCH",
-        "title": "Form 16 TDS vs 26AS Mismatch",
-        "description": "Form 16 shows TDS ₹1.8L but 26AS shows ₹1.4L. Reconciliation required before ITR filing.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=10)).isoformat(),
-    },
+    # Critical
     {
         "id": "eng-risk-002",
         "source": "compliance",
@@ -68,42 +53,6 @@ MOCK_RISKS: list[dict] = [
     },
     # High
     {
-        "id": "eng-risk-004",
-        "source": "document",
-        "client_id": "c-003",
-        "client_name": "Mehta Consulting",
-        "severity": "high",
-        "category": "AIS_MISMATCH",
-        "title": "AIS Income vs Book Income Mismatch",
-        "description": "AIS shows total income ₹8.5L but books show ₹7.3L. Difference ₹1.2L may attract IT scrutiny.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=7)).isoformat(),
-    },
-    {
-        "id": "eng-risk-005",
-        "source": "document",
-        "client_id": "c-002",
-        "client_name": "Patel & Sons",
-        "severity": "high",
-        "category": "CLASSIFICATION_ERROR",
-        "title": "Document Extraction Failed — Low Confidence",
-        "description": "Bank statement extraction confidence 41%. Document may be misclassified or corrupted.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=3)).isoformat(),
-    },
-    {
-        "id": "eng-risk-006",
-        "source": "document",
-        "client_id": "c-005",
-        "client_name": "Joshi Textiles",
-        "severity": "high",
-        "category": "HIGH_LIABILITY",
-        "title": "Unusually High TDS Liability",
-        "description": "TDS deducted ₹1.8L significantly higher than prior year ₹1.1L. Verify one-time payments.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=9)).isoformat(),
-    },
-    {
         "id": "eng-risk-007",
         "source": "compliance",
         "client_id": "c-004",
@@ -115,63 +64,12 @@ MOCK_RISKS: list[dict] = [
         "resolution_status": "open",
         "created_at": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
     },
-    # Medium
-    {
-        "id": "eng-risk-008",
-        "source": "document",
-        "client_id": "c-001",
-        "client_name": "Sharma Enterprises",
-        "severity": "medium",
-        "category": "MISSING_INVOICE",
-        "title": "Missing GST Input Invoices",
-        "description": "GSTR-2B shows 4 supplier invoices but only 2 in purchase register. Missing ITC ₹45,000.",
-        "resolution_status": "acknowledged",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=5)).isoformat(),
-    },
-    {
-        "id": "eng-risk-009",
-        "source": "document",
-        "client_id": "c-001",
-        "client_name": "Sharma Enterprises",
-        "severity": "medium",
-        "category": "BANK_RECONCILIATION",
-        "title": "Bank Statement — Unreconciled Entries",
-        "description": "5 debit entries totalling ₹2.3L not matched in books. Potential unreported income or expense.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
-    },
-    {
-        "id": "eng-risk-010",
-        "source": "document",
-        "client_id": "c-003",
-        "client_name": "Mehta Consulting",
-        "severity": "medium",
-        "category": "MISSING_FORM16",
-        "title": "Missing Form 16 from Second Employer",
-        "description": "AIS shows TDS from 2 deductors but only 1 Form 16 submitted. Obtain Form 16 from second employer.",
-        "resolution_status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=6)).isoformat(),
-    },
-    # Resolved
-    {
-        "id": "eng-risk-011",
-        "source": "document",
-        "client_id": "c-001",
-        "client_name": "Sharma Enterprises",
-        "severity": "low",
-        "category": "GST_MISMATCH",
-        "title": "GST Rate Classification — Resolved",
-        "description": "Invoice 18% GST rate confirmed correct after HSN verification.",
-        "resolution_status": "resolved",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=5)).isoformat(),
-    },
 ]
 
 
 def _derive_compliance_risks(firm_id: Optional[str], client_id: Optional[str]) -> list[dict]:
     """Derive risks from compliance_records — the canonical obligation entity
     (compliance_tasks/System B is being retired, R3.13d)."""
-    import os
     if os.environ.get("SUPABASE_URL"):
         from repositories.compliance_records_repository import compliance_records_repo
         records = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
@@ -216,38 +114,15 @@ def get_all_risks(
     severity: Optional[str] = None,
     status: str = "open",
 ) -> list[dict]:
-    """Aggregate from document risks + derived from compliance data."""
-    import os
+    """The open (or resolved) risks derived from the compliance records."""
     from repositories.client_repository import client_repo
     clients = client_repo.find_all(firm_id=firm_id)
     client_map = {c["id"]: c["client_name"] for c in clients}
 
-    # Start with static engine risks (mock or real document risks)
-    if os.environ.get("SUPABASE_URL"):
-        # In real mode: query document_risks table
-        # The privileged client carries no row security (POST-A-339), so the firm is not optional here: a call that names none
-        # reads no document risk at all, where the caller's own session used to be narrowed to its firm by the policy.
-        db = __import__("core.supabase_client", fromlist=["get_supabase"]).get_supabase()
-        q = privileged_for(db).table("document_risks").select("*").eq("firm_id", firm_id or _NO_FIRM)
-        if client_id:
-            q = q.eq("client_id", client_id)
-        result = q.execute()
-        doc_risks = result.data or []
-        for r in doc_risks:
-            r["source"] = "document"
-        compliance_risks = _derive_compliance_risks(firm_id, client_id)
-        combined: dict[str, dict] = {}
-        for r in doc_risks + compliance_risks:
-            combined[r["id"]] = r
-    else:
-        from domain.document_intelligence_service import MOCK_DOCUMENT_RISKS
-        combined: dict[str, dict] = {r["id"]: r for r in MOCK_RISKS}
-        for dr in MOCK_DOCUMENT_RISKS:
-            if dr["id"] not in combined:
-                combined[dr["id"]] = {**dr, "source": "document"}
-        for cr in _derive_compliance_risks(firm_id, client_id):
-            if cr["id"] not in combined:
-                combined[cr["id"]] = cr
+    # Nothing records a risk against a document any more (POST-B-303), so what is on record is what the compliance records derive.
+    combined: dict[str, dict] = {} if os.environ.get("SUPABASE_URL") else {r["id"]: r for r in MOCK_RISKS}
+    for cr in _derive_compliance_risks(firm_id, client_id):
+        combined.setdefault(cr["id"], cr)
 
     risks = list(combined.values())
 
@@ -270,7 +145,7 @@ def get_risk_dashboard_stats(firm_id: Optional[str] = None, allowed_client_ids: 
     all_risks = within_client_scope(get_all_risks(firm_id=firm_id, status="open"), allowed_client_ids)
     # R2.8/F19: this previously scanned the raw global MOCK_RISKS list with no
     # firm_id filter at all — in production (SUPABASE_URL set) it always
-    # returned demo-data counts instead of the real firm's document_risks.
+    # returned demo-data counts instead of the real firm's own.
     # get_all_risks() already supports status="resolved" with the same
     # firm-scoped real-DB path used for "open" above.
     resolved = len(within_client_scope(get_all_risks(firm_id=firm_id, status="resolved"), allowed_client_ids))
@@ -287,5 +162,5 @@ def get_risk_dashboard_stats(firm_id: Optional[str] = None, allowed_client_ids: 
 
 # FOUR FUNCTIONS WERE HERE AND WENT WITH THE ROUTES THAT WERE THEIR ONLY CALLERS (POST-A-548, 22-11-2026): one client's
 # summary, the firm's score, the lookup of one risk and the update that marked one resolved or dismissed. No screen reached
-# the routes, and nothing records a document risk for them to read. What is above stays because it still has readers: the
-# insight feed reads `get_all_risks` and the copilot's firm context reads `get_risk_dashboard_stats`.
+# the routes. What is above stays because the copilot's
+# firm context reads `get_risk_dashboard_stats`.

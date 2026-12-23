@@ -153,27 +153,3 @@ class _FakeUpload:
 
     async def read(self):
         return b"%PDF-1.4 fake bytes"
-
-
-class TestDocumentAuditCoverage:
-    """upload_document writes an audit_log record in mock mode."""
-
-    def test_upload_document_logs_upload(self):
-        from routers.documents import upload_document
-
-        fake_doc_repo = MagicMock()
-        fake_doc_repo.create.return_value = {"id": "doc-300"}
-
-        with patch("routers.documents.log_event") as mock_log, \
-             patch("routers.documents._USE_MOCK", True), \
-             patch("routers.documents.assert_partner_for_internal_id"), \
-             patch("routers.documents.assert_client_access"), \
-             patch("routers.documents.document_repo", fake_doc_repo):
-            upload_document(
-                file=_FakeUpload(),
-                document_type="OTHER",
-                client_id="client-1",
-                current_user=USER_MANAGER,
-            )
-
-        assert ("document", "upload") in _entity_action_pairs(mock_log)

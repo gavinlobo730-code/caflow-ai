@@ -389,27 +389,6 @@ class TestCreateTaskForNoticeSchema:
         assert captured["source"] == "AI"
 
 
-# ─── 3a. documents.py /parse: dead mock endpoint no longer fabricates ───────
-
-class TestDocumentsParseNoLongerFabricates:
-    def test_parse_returns_honest_not_implemented(self):
-        import routers.documents as mod
-        c = _client_for(mod.router, PARTNER_A)
-        files = {"file": ("form16.pdf", b"fake", "application/pdf")}
-        data = {"document_type": "form16"}
-        r = c.post("/api/documents/parse", files=files, data=data)
-        assert r.status_code == 501
-        body = r.json()
-        assert body["success"] is False
-        assert "Rajesh Kumar Sharma" not in str(body)
-        assert "TechCorp" not in str(body)
-
-    def test_mock_extraction_constants_removed(self):
-        import routers.documents as mod
-        assert not hasattr(mod, "MOCK_FORM16_EXTRACTION")
-        assert not hasattr(mod, "MOCK_GST_INVOICE_EXTRACTION")
-
-
 # ─── 3b. Cross-firm tenancy ──────────────────────────────────────────────────
 
 class TestDashboardSummaryOverdueTasksFirmScoped:

@@ -299,35 +299,6 @@ class TestInvoiceSoftDeleteFindById:
             db.table("fee_invoices").delete().eq("id", inv_id).execute()
 
 
-# ── 11. Document soft-delete — find_by_id hides deleted rows ─────────────────
-
-class TestDocumentSoftDeleteFindById:
-
-    def test_find_by_id_hides_deleted_document(self, db, firm_id):
-        result = db.table("clients").select("id").eq("firm_id", firm_id).limit(1).execute()
-        if not result.data:
-            pytest.skip("No client in test firm")
-        client_id = result.data[0]["id"]
-
-        from datetime import datetime, timezone
-        doc = db.table("documents").insert({
-            "firm_id": firm_id, "client_id": client_id,
-            "document_type": "other", "review_status": "pending_review",
-            "file_name": "test_deleted.pdf",
-            "deleted_at": datetime.now(timezone.utc).isoformat(),
-        }).execute()
-        if not doc.data:
-            pytest.skip("Could not insert test document")
-        doc_id = doc.data[0]["id"]
-
-        try:
-            from repositories.document_repository import document_repo
-            found = document_repo.find_by_id(doc_id)
-            assert found is None, "find_by_id must return None for soft-deleted documents"
-        finally:
-            db.table("documents").delete().eq("id", doc_id).execute()
-
-
 # ── 12. scheduler_runs write ─────────────────────────────────────────────────
 
 class TestSchedulerRunsWrite:

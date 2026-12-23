@@ -52,7 +52,8 @@ PARTNER_AUTH = "47600000-0000-0000-0000-00000000a001"
 EXEC_AUTH = "47600000-0000-0000-0000-00000000a002"
 OTHER_PARTNER_AUTH = "47600000-0000-0000-0000-00000000a003"
 
-EXPECTED_COLUMNS = {"firm_id", "monthly_token_limit", "monthly_page_limit", "set_by", "updated_at"}
+#: Migration 878 added the last two: the share of a limit at which the firm's Partners are told, and the month they were last told in.
+EXPECTED_COLUMNS = {"firm_id", "monthly_token_limit", "monthly_page_limit", "set_by", "updated_at", "alert_percent", "alerted_month"}
 API = Path(__file__).resolve().parents[1]
 
 

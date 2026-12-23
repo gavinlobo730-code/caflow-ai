@@ -11,7 +11,7 @@ core/db_paging.py | no-redef | 1
 core/exceptions.py | misc | 1
 core/observability.py | arg-type | 34
 core/permissions.py | arg-type | 1
-core/permissions.py | dict-item | 124
+core/permissions.py | dict-item | 122
 core/request_context.py | attr-defined | 2
 core/schema_guard.py | has-type | 8
 core/supabase_client.py | method-assign | 1
@@ -26,9 +26,7 @@ domain/accounting/voucher_import.py | operator | 3
 domain/accounting_service.py | arg-type | 1
 domain/ai/budget.py | arg-type | 3
 domain/ai/budget.py | assignment | 1
-domain/ai/budget.py | operator | 4
 domain/ai/groq_text.py | assignment | 1
-domain/ai_insight_service.py | operator | 1
 domain/attachments.py | arg-type | 2
 domain/banking/dedup.py | arg-type | 2
 domain/banking/entry.py | arg-type | 12
@@ -145,7 +143,6 @@ domain/reporting/report_schedule.py | union-attr | 1
 domain/reporting/service.py | assignment | 2
 domain/reporting/service.py | attr-defined | 3
 domain/risk/register.py | union-attr | 4
-domain/risk_engine.py | no-redef | 1
 domain/sales/late_interest.py | arg-type | 9
 domain/sales/late_interest.py | operator | 1
 domain/tally/migration_service.py | index | 2

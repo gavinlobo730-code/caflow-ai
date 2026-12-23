@@ -23,6 +23,8 @@ import type { Client } from "@/lib/types";
 
 import { daysBetweenLocalISO } from "@/lib/dateMath";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { sameFileNotice } from "@/lib/documents/sameFile";
+import { useToast } from "@/components/ui/use-toast";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -82,6 +84,7 @@ interface UploadModalProps {
 
 function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
   const [docName, setDocName] = useState("");
+  const { toast } = useToast();
   const [category, setCategory] = useState<DocCategory>("Identity");
   const [expiryDate, setExpiryDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -106,7 +109,8 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
       form.append("description", docName);
       form.append("doc_type", category);
       if (expiryDate) form.append("expiry_date", expiryDate);
-      await api.clientDocuments.upload(form, setSent);
+      const same = sameFileNotice((await api.clientDocuments.upload(form, setSent)).data?.same_file_as);
+      if (same) toast(same);
       onUploaded();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");

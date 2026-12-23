@@ -65,44 +65,6 @@ class TestClientWorkspaceTenantIsolation:
 
 # ── Document download URL tenant isolation ────────────────────────────────────
 
-class TestDocumentDownloadTenantIsolation:
-    """GET /api/documents/{doc_id}/download-url must reject cross-firm and null firm_id."""
-
-    def _call(self, doc_id: str, current_user: dict, mock_doc: dict):
-        from routers.documents import get_download_url
-        with patch("routers.documents.document_repo") as mock_repo, \
-             patch("routers.documents._USE_MOCK", True):
-            mock_repo.get_or_raise.return_value = mock_doc
-            return get_download_url(doc_id=doc_id, current_user=current_user)
-
-    def test_own_firm_document_returns_url(self):
-        doc = {"id": "d1", "firm_id": FIRM_A, "storage_path": "firm-aaa/c1/form16/file.pdf"}
-        result = self._call("d1", USER_FIRM_A, doc)
-        assert result["success"] is True
-
-    def test_cross_firm_document_returns_404(self):
-        """A document belonging to Firm B must not be accessible by Firm A."""
-        doc = {"id": "d2", "firm_id": FIRM_B, "storage_path": "firm-bbb/c2/form16/secret.pdf"}
-        with pytest.raises(HTTPException) as exc_info:
-            self._call("d2", USER_FIRM_A, doc)
-        assert exc_info.value.status_code == 404
-        assert exc_info.value.detail == "Document not found"
-
-    def test_null_firm_id_document_rejected(self):
-        """A document with firm_id=None must be rejected — no NULL bypass allowed."""
-        doc = {"id": "d3", "firm_id": None, "storage_path": "unknown/file.pdf"}
-        with pytest.raises(HTTPException) as exc_info:
-            self._call("d3", USER_FIRM_A, doc)
-        assert exc_info.value.status_code == 404
-
-    def test_missing_firm_id_field_rejected(self):
-        """A document dict with no firm_id key at all must also be rejected."""
-        doc = {"id": "d4", "storage_path": "unknown/file.pdf"}  # no firm_id key
-        with pytest.raises(HTTPException) as exc_info:
-            self._call("d4", USER_FIRM_A, doc)
-        assert exc_info.value.status_code == 404
-
-
 # ── Task tenant isolation ─────────────────────────────────────────────────────
 
 class TestTaskTenantIsolation:

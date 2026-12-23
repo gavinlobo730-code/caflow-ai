@@ -35,7 +35,6 @@ import ast
 import io
 import re
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException, UploadFile
@@ -252,68 +251,6 @@ def stored(monkeypatch):
     return sink
 
 
-def _documents(monkeypatch, *, mock):
-    import routers.documents as docs
-    monkeypatch.setattr(docs, "_USE_MOCK", mock)
-    monkeypatch.setattr(docs, "assert_partner_for_internal_id", lambda *a, **k: None)
-    monkeypatch.setattr(docs, "assert_client_access", lambda *a, **k: None)
-    repo = MagicMock()
-    repo.create.side_effect = lambda row: {"id": "doc-1", **row}
-    monkeypatch.setattr(docs, "document_repo", repo)
-    monkeypatch.setattr(docs, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(docs, "log_activity", lambda *a, **k: None)
-    return docs, repo
-
-
-def test_the_document_route_refuses_a_50_mb_file_after_reading_at_most_the_bound(monkeypatch):
-    docs, _ = _documents(monkeypatch, mock=True)
-    f = _file("big.pdf", PDF + b"x" * (50 * MB))
-    _refused(413, docs.upload_document, file=f, document_type="OTHER", client_id=CLIENT, current_user=USER)
-    assert f._spy.requested == [up.DEFAULT_MAX_BYTES + 1]
-
-
-def test_the_document_route_refuses_an_exe(monkeypatch):
-    docs, repo = _documents(monkeypatch, mock=True)
-    _refused(415, docs.upload_document, file=_file("setup.exe", EXE),
-             document_type="OTHER", client_id=CLIENT, current_user=USER)
-    repo.create.assert_not_called()
-
-
-@pytest.mark.parametrize("bad", ["../../other-firm", "a/b", "..", "PAN", "", "other", "OTHER/../x"])
-def test_the_document_route_refuses_a_document_type_the_database_would_not_take(monkeypatch, bad):
-    docs, repo = _documents(monkeypatch, mock=True)
-    detail = _refused(422, docs.upload_document, file=_file(), document_type=bad,
-                      client_id=CLIENT, current_user=USER)
-    assert "document_type must be one of" in detail
-    repo.create.assert_not_called()
-
-
-def test_the_document_route_builds_the_key_and_type_itself(monkeypatch, stored):
-    docs, repo = _documents(monkeypatch, mock=False)
-    out = docs.upload_document(
-        file=_file("../../secret/Invoice 7.pdf", PDF, content_type="text/html"),
-        document_type="GST_INVOICE", client_id=CLIENT, current_user=USER)
-    [put] = stored
-    assert re.fullmatch(rf"F1/{CLIENT}/GST_INVOICE/[0-9a-f-]{{36}}_Invoice_7\.pdf", put["path"]), put["path"]
-    assert put["options"] == {"content-type": "application/pdf"}
-    row = repo.create.call_args.args[0]
-    assert row["file_name"] == "Invoice 7.pdf" and row["storage_path"] == put["path"]
-    assert out["success"] is True
-
-
-def test_the_document_types_are_the_databases_own():
-    from routers.documents import DOCUMENT_TYPES
-    schema = (API_ROOT / "migrations" / "001_initial_schema.sql").read_text(encoding="utf-8")
-    block = re.search(r"document_type TEXT NOT NULL CHECK \(document_type IN \((.*?)\)\)", schema, re.S)
-    assert block, "migration 001's document_type CHECK was not found"
-    assert DOCUMENT_TYPES == set(re.findall(r"'([A-Z0-9_]+)'", block.group(1)))
-    for path in (API_ROOT / "migrations").glob("*.sql"):
-        if path.name.startswith("001_"):
-            continue
-        assert "documents_document_type_check" not in path.read_text(encoding="utf-8", errors="replace"), (
-            f"{path.name} changes the documents.document_type CHECK — update routers/documents.DOCUMENT_TYPES")
-
-
 def _note_routes(monkeypatch):
     import routers.debit_notes as dn
     import routers.purchase_credit_notes as pcn
@@ -402,7 +339,7 @@ def test_a_body_over_the_limit_is_refused_before_the_parser_runs(app_client):
     client, _ = app_client
     from middleware.body_limit import MAX_REQUEST_BODY_BYTES
     body = b"x" * (MAX_REQUEST_BODY_BYTES + 1)
-    res = client.post("/api/documents/upload", content=body,
+    res = client.post("/api/client-documents/upload", content=body,
                       headers={"content-type": "multipart/form-data; boundary=zzz",
                                "origin": "http://localhost:3000"})
     assert res.status_code == 413
@@ -431,7 +368,7 @@ def test_a_chunked_body_with_no_content_length_is_refused_through_the_real_app(a
         for _ in range(MAX_REQUEST_BODY_BYTES // MB + 2):
             yield b"x" * MB
 
-    res = client.post("/api/documents/upload", content=chunks(),
+    res = client.post("/api/client-documents/upload", content=chunks(),
                       headers={"content-type": f"multipart/form-data; boundary={boundary}"})
     assert res.status_code in (400, 413), (res.status_code, res.text[:200])
 

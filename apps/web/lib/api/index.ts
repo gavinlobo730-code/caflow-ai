@@ -1,3 +1,4 @@
+import type { SameFile } from "@/lib/documents/sameFile";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
 import type { AccountingFramework } from "@/lib/accounting/divisionIi";
@@ -782,15 +783,30 @@ export interface AiAllowancePart {
   remaining: number | null;
   reached: boolean;
 }
+/** One person's or one feature's month, and the limit it is held to, if any (POST-B-086). */
+export interface AiFinerLine {
+  key: string;
+  label: string;
+  limits: { monthly_tokens: number | null; monthly_pages: number | null };
+  tokens: AiAllowancePart;
+  pages: AiAllowancePart;
+  reached: boolean;
+}
 export interface AiAllowance {
   limits: { monthly_tokens: number | null; monthly_pages: number | null };
   updated_at: string | null;
+  /** The share of a limit at which the Partners are told; `null` is no notice. */
+  alert_percent?: number | null;
+  people?: AiFinerLine[];
+  features?: AiFinerLine[];
   standing: {
     tokens: AiAllowancePart;
     pages: AiAllowancePart;
     reached: boolean;
     /** The refusal a call would get, set only when an allowance has been reached. */
     sentence: string | null;
+    /** Set once the firm's use reaches the level it asked to be told at, and is not yet spent. */
+    near?: string | null;
   };
 }
 export interface AiUsage {
@@ -6047,42 +6063,6 @@ export const api = {
     readAgain: (itemId: string) => request<ApiResp<BillUploadItem>>(
       `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/read-again`, { method: "POST" }),
   },
-  documents: {
-    list: (client_id?: string) => request(`/api/documents${client_id ? `?client_id=${client_id}` : ""}`),
-    /** Put a file in the firm's store. Multipart, so the browser sets the
-     *  boundary and Content-Type is not ours to send. */
-    upload: async (form: FormData, onProgress?: (p: UploadProgress) => void) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const res = await uploadForm(`${BASE_URL}/api/documents/upload`, token, form, onProgress);
-      if (!res.ok) throw new Error(await errorMessage(res));
-      return jsonPlain<UntypedJson>(res, "write");
-    },
-    /** A signed link to a stored document, minted NOW.
-     *
-     *  The store's links expire within the hour, which is why nothing keeps
-     *  one: an attachment holds the document's id and asks for a link at the
-     *  moment somebody opens it. */
-    downloadUrl: (docId: string) => request(`/api/documents/${docId}/download-url`),
-    /** Remove a document from the lists (a soft delete: the row is kept). */
-    remove: (docId: string) => request(`/api/documents/${docId}`, { method: "DELETE" }),
-    /** Same shape as upload above, and for the same reason: multipart, so the
-     *  browser sets the boundary and Content-Type is not ours to send — which
-     *  is why this cannot go through `request`.
-     *
-     *  It sent NO Authorization header at all. routers/documents.py::
-     *  parse_document is Depends(rbac("document", "write")) and core/auth.py
-     *  answers 401 without a Bearer header, so document parsing never once
-     *  worked against a real deployment; the caller read `.json()` of the 401
-     *  body and got {detail: …} with no `success`. */
-    parse: async (formData: FormData, onProgress?: (p: UploadProgress) => void) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const res = await uploadForm(`${BASE_URL}/api/documents/parse`, token, formData, onProgress);
-      if (!res.ok) throw new Error(await errorMessage(res));
-      return jsonPlain<UntypedJson>(res, "write");
-    },
-  },
   /** A client's documents: the vault, the Documents tab and the files shared to the portal (`/api/client-documents`).
    *  The server stores the file, names it, bounds it and writes the record; the browser holds neither the bucket nor the table. */
   /** A client accepts a stored PDF from a link (POST-A-202): ask (the link is shown once), list, withdraw, the signed copy. */
@@ -6108,8 +6088,10 @@ export const api = {
       const token = session?.access_token;
       const res = await uploadForm(`${BASE_URL}/api/client-documents/upload`, token, form, onProgress);
       if (!res.ok) throw new Error(await errorMessage(res));
-      return jsonPlain<ApiResp<{ document: ClientDocumentRow }>>(res, "write");
+      return jsonPlain<ApiResp<{ document: ClientDocumentRow; same_file_as?: SameFile[] }>>(res, "write");
     },
+    /** Every document of every client the caller reaches, newest first (the practice's Documents page, POST-B-303). */
+    all: () => request<ApiResp<ClientDocumentList>>("/api/client-documents/all"),
     /** A signed link, minted now. */
     downloadUrl: (docId: string) =>
       request<ApiResp<{ download_url: string; expires_in_seconds: number }>>(`/api/client-documents/${docId}/download-url`),
@@ -6250,14 +6232,6 @@ export const api = {
     }) => request<ApiResp<{ appraisal: TeamAppraisal }>>(
       `/api/team/appraisals/${encodeURIComponent(memberId)}?${new URLSearchParams({ financial_year: financialYear })}`,
       { method: "PUT", body: JSON.stringify(body) }),
-  },
-  reminders: {
-    list: (params?: { client_id?: string; status?: string }) => {
-      const q = new URLSearchParams(params as Record<string, string>).toString();
-      return request(`/api/reminders${q ? `?${q}` : ""}`);
-    },
-    create: (body: unknown) => request("/api/reminders", { method: "POST", body: JSON.stringify(body) }),
-    markSent: (id: string) => request(`/api/reminders/${id}/sent`, { method: "PATCH" }),
   },
   mca: {
     // ADT-1 / AOC-4 / MGT-7 across the caller's clients, counted from each
@@ -9475,16 +9449,23 @@ export const api = {
         : "/api/ai-status/usage";
       return request<ApiResp<AiUsage>>(url);
     },
-    /** Replace the allowance. BOTH keys travel and `null` is no limit, so what is sent is
+    /** Replace the allowance. EVERY key travels and `null` is no limit (or no notice), so what is sent is
      *  what the allowance is afterwards. The server judges the figures and answers a
      *  refusal in words. */
-    setBudget: (monthlyTokenLimit: number | null, monthlyPageLimit: number | null) =>
+    setBudget: (monthlyTokenLimit: number | null, monthlyPageLimit: number | null, alertPercent: number | null) =>
       request<ApiResp<AiUsage>>("/api/ai-status/budget", {
         method: "PUT",
         body: JSON.stringify({
           monthly_token_limit: monthlyTokenLimit,
           monthly_page_limit: monthlyPageLimit,
+          alert_percent: alertPercent,
         }),
+      }),
+    /** Set, change or (both `null`) take away the monthly limit of one member or one feature. */
+    setLimit: (on: { member_id: string } | { feature: string }, monthlyTokenLimit: number | null, monthlyPageLimit: number | null) =>
+      request<ApiResp<AiUsage>>("/api/ai-status/limits", {
+        method: "PUT",
+        body: JSON.stringify({ ...on, monthly_token_limit: monthlyTokenLimit, monthly_page_limit: monthlyPageLimit }),
       }),
   },
 

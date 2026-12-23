@@ -208,7 +208,9 @@ BUDGET: dict[str, int] = {
     # Reports tab renders `GET /statement-analysis`, whose method
     # `lib/api.accounting.statementAnalysis` had carried with no caller
     # since the reporting engine was built.
-    "/api/reminders": 3, "/api/tds": 3, "/api/accounting": 1,
+    # /api/reminders 3 -> 0 and /api/documents 1 -> 0 on 24-12-2026 (POST-B-333, POST-B-303), their lines gone: the reminders stub nothing
+    # called and the second document store were deleted with their routes.
+    "/api/tds": 3, "/api/accounting": 1,
     "/api/assignments": 2, "/api/customers": 2, "/api/form-26as": 1,
     "/api/identity": 2, "/api/insights": 2, "/api/notifications": 1,
     # /api/public: the letter's sign and reject, the proposal's accept and decline (POST-A-201) and the document acceptance's accept
@@ -217,7 +219,7 @@ BUDGET: dict[str, int] = {
     "/api/public": 6, "/api/sales-cycle": 3,
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
-    "/api/document-intelligence-v2": 1, "/api/documents": 1,
+    "/api/document-intelligence-v2": 1,
     "/api/purchase-bills": 1,
     "/api/rcm-documents": 1,
     "/api/tds-workspace": 1,
@@ -372,7 +374,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
-TOTAL_BUDGET = 168
+TOTAL_BUDGET = 164
 
 
 # ---------------------------------------------------------------------------

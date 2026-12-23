@@ -7,6 +7,9 @@ applies everywhere else (the Documents permission a Partner sets on the Team scr
 the file is stored under) were not asked at all: the browser chose the storage key from the file's own name and sent
 whatever bytes it was given.
 
+The practice's own Documents page and a bank line's files joined them on 24-12-2026 (POST-B-303): they had kept a second store, `documents`, whose files
+no client's tab showed. `GET /all` is that page's list, across the clients the caller reaches.
+
 All four things those screens did are routes here: list, upload, a signed link, and delete; and two more since the delete was
 made soft: the deleted documents, and restoring one.
 
@@ -46,7 +49,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from pydantic import BaseModel
 
 from core import db_provider
-from core.authz import assert_client_access, can_access_client
+from core.authz import assert_client_access, can_access_client, effective_client_ids
 from core.db_paging import fetch_all
 from core.ist_clock import ist_now
 from core.observability import capture_soft_failure
@@ -56,10 +59,11 @@ from core.uploads import MB, accept_upload, safe_path_segment
 from models.common import api_response
 from models.fy import OptionalFYLabel
 from domain.documents import folders as doc_folders
+from services import client_document_store as store_reads
 from services import client_document_types as doc_types
 from services import workflow_events
 from services.audit_service import log_event
-from services.internal_client_service import assert_partner_for_internal_id
+from services.internal_client_service import assert_partner_for_internal_id, get_internal_client_id
 from core.db_provider import privileged_for
 from services import personal_data_access
 
@@ -98,7 +102,7 @@ def _references(db, firm_id: str, doc_id: str):
          .eq("firm_id", firm_id).eq("evidence_document_id", doc_id).limit(1)),
     )
 
-_MOCK_ROWS: list[dict] = []
+_MOCK_ROWS: list[dict] = store_reads.MOCK_ROWS
 
 
 def _db():
@@ -248,6 +252,16 @@ def list_client_documents(
                                "max_upload_bytes": MAX_BYTES})
 
 
+@router.get("/all")
+def list_firm_documents(current_user: dict = Depends(rbac("document", "read"))):
+    """Every document of every client the caller reaches, newest first: the practice's Documents page (POST-B-303). Narrowed in the statement to the
+    caller's own clients, and the practice's own documents are not in it. A link is asked for when somebody opens one."""
+    db, firm_id = _db(), current_user["firm_id"]
+    rows = store_reads.for_clients(db, firm_id, effective_client_ids(current_user), without=get_internal_client_id(firm_id), mock_rows=_MOCK_ROWS)
+    return api_response(True, {"documents": [_public(r) for r in rows], "returned": len(rows),
+                               "categories": doc_types.vocabulary(db, firm_id), "max_upload_bytes": MAX_BYTES})
+
+
 @router.post("/upload")
 def upload_client_document(
     file: UploadFile = File(...),
@@ -291,6 +305,7 @@ def upload_client_document(
     accepted = accept_upload(file, max_bytes=MAX_BYTES)
     storage_path = (f"{firm_id}/{safe_path_segment(client_id, field='client_id')}/"
                     f"{uuid.uuid4()}_{accepted.storage_name}")
+    digest = store_reads.fingerprint(accepted.content)
     db = _db()
     if db is None:
         # The mock branch's row, and the shape the live INSERT below writes. They are deliberately two literals, as in
@@ -305,11 +320,12 @@ def upload_client_document(
             "parent_document_id": parent_id, "uploaded_by": current_user.get("id"),
             "financial_year": financial_year or None,
             "folder": filed_in,
+            "content_sha256": digest,
         }
         _MOCK_ROWS.append(row)
         # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
         workflow_events.document_uploaded(firm_id, client_id, row, doc_type)
-        return api_response(True, {"document": _public(row)})
+        return api_response(True, {"document": _public(row), "same_file_as": _same_file(None, firm_id, client_id, digest, row["id"])})
 
     store = _storage(firm_id, client_id)
     stored = store.upload(
@@ -335,6 +351,7 @@ def upload_client_document(
             "uploaded_by": current_user.get("id"),
             "financial_year": financial_year or None,
             "folder": filed_in,
+            "content_sha256": digest,
         }).execute()
     except Exception:
         # The file is stored and the record is not: take the file out again, so nothing is left in the bucket that
@@ -346,7 +363,7 @@ def upload_client_document(
                                                          "doc_type": doc_type, "version": version})
     # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
     workflow_events.document_uploaded(firm_id, client_id, row, doc_type)
-    return api_response(True, {"document": _public(row)})
+    return api_response(True, {"document": _public(row), "same_file_as": _same_file(db, firm_id, client_id, digest, row.get("id"))})
 
 
 @router.get("/{doc_id}/download-url")
@@ -623,7 +640,17 @@ def _expiry(value: Optional[str]) -> Optional[str]:
 
 
 def _public(row: dict) -> dict:
-    return {k: v for k, v in row.items() if k != "firm_id"}
+    return {k: v for k, v in row.items() if k not in ("firm_id", "content_sha256")}
+
+
+def _same_file(db, firm_id: str, client_id: str, digest: str, doc_id) -> list[dict]:
+    """The client's other live documents holding this very file (POST-B-329). The upload has succeeded by now, so a read that fails is reported and
+    answers with none."""
+    try:
+        return store_reads.same_content(db, firm_id, client_id, digest, but_not=doc_id, mock_rows=_MOCK_ROWS)
+    except Exception as exc:  # noqa: BLE001 - a warning that could not be worked out must not look like a failed upload
+        capture_soft_failure(exc, operation="client_documents.same_file")
+        return []
 
 
 def _audit(current_user: dict, doc_id, action: str, *, new: dict | None = None, old: dict | None = None) -> None:

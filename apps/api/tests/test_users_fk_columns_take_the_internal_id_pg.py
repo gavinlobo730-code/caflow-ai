@@ -442,8 +442,8 @@ def test_a_router_parameter_written_through_a_repository_is_a_carrier(tmp_path):
     assert found == ["routers.docs.route: routers.docs.file_it(actor_id=...) is written into documents.reviewed_by"]
 
 
-def test_the_reader_follows_the_documents_router_into_its_repository():
+def test_the_reader_follows_the_tasks_router_into_its_repository():
     """An anchor on the real tree, with no database: the write that escaped is one the reader now sees."""
-    seen = {(w.module, w.column, w.via) for w in payload_reader(API).followed() if w.table == "documents"}
-    assert ("routers.documents", "uploaded_by", "repositories.document_repository:DocumentRepository.create") in seen, sorted(seen)
+    seen = {(w.module, w.column, w.via) for w in payload_reader(API).followed() if w.table == "tasks"}
+    assert ("routers.tasks", "assignee_id", "repositories.task_repository:TaskRepository.create") in seen, sorted(seen)
 

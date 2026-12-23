@@ -39,7 +39,7 @@ _GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 router = APIRouter(prefix="/api/document-intelligence-v1", tags=["document_intelligence_v1"])
 
-# Same private Storage bucket routers/documents.py uses — reusing its bucket/
+# Same private Storage bucket routers/client_documents.py uses — reusing its bucket/
 # path convention rather than inventing a second one.
 _BUCKET = "Documents"
 
@@ -157,7 +157,7 @@ def _upload_bill_document(
     content: bytes, content_type: str, filename: str, firm_id: Optional[str], client_id: str
 ) -> Optional[str]:
     """Best-effort: persist the original uploaded invoice to Supabase Storage
-    (bucket/path convention shared with routers/documents.py) so it stays
+    (bucket/path convention shared with routers/client_documents.py) so it stays
     retrievable after AI extraction discards the in-memory bytes. Returns the
     storage PATH (never a signed URL — those expire; GET
     /api/purchase-bills/{id}/document-url mints a fresh one on read), or None

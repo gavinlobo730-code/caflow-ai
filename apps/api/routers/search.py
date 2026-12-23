@@ -18,6 +18,8 @@ from core.permissions import can_user, rbac
 from core.authz import can_see_lead, effective_client_ids, scope_query_to_leads, visible_lead_ids
 from repositories.client_repository import client_repo
 from core import db_provider
+from services import client_document_store
+from services.internal_client_service import get_internal_client_id
 from core.observability import capture_soft_failure
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -277,21 +279,16 @@ def global_search(
 
     # ── Documents — firm-scoped via repo; assignment-scoped on client_id ───────
     try:
-        from repositories.document_repository import document_repo
         count = 0
-        # Three columns, not `*`: this read returns every document of the firm and runs on each search, and `*` carries the
-        # extracted text of every one of them.
-        for d in document_repo.find_all(firm_id=firm_id, columns="id, client_id, file_name, document_type"):
-            if not _in_scope(eff, d.get("client_id")):
-                continue
-            hay = " ".join(str(d.get(k, "")) for k in ("file_name", "document_type")).lower()
+        for d in client_document_store.for_clients(None if _USE_MOCK else _db(), firm_id, eff, without=get_internal_client_id(firm_id)):
+            hay = " ".join(str(d.get(k) or "") for k in ("description", "file_name", "doc_type")).lower()
             if ql in hay:
                 results.append({
                     "id": d.get("id"),
                     "category": "documents",
-                    "title": d.get("file_name") or "—",
-                    "subtitle": d.get("document_type") or "",
-                    "href": "/documents",
+                    "title": d.get("description") or d.get("file_name") or "—",
+                    "subtitle": d.get("doc_type") or "",
+                    "href": f"/clients/{d.get('client_id')}/documents",
                 })
                 count += 1
             if count >= 8:

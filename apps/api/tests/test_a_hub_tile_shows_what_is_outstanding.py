@@ -72,7 +72,8 @@ def test_every_tile_with_a_figure_asks_what_is_OUTSTANDING():
 
 
 def test_a_tile_with_no_signal_says_why_and_cannot_be_given_a_number():
-    """`insights` and `reports` are destinations, not queues.
+    """`insights` and `reports` are destinations, not queues; `documents` lost its figure when the second document store went
+    (POST-B-303): the kept store has no review state, so nothing on it can be outstanding.
 
     The second half is the load-bearing one: `describe` FORCES the signal to
     None for an unanswerable tile, so a service that computed something for one
@@ -80,7 +81,7 @@ def test_a_tile_with_no_signal_says_why_and_cannot_be_given_a_number():
     exact stub 2.2 forbids, and it would be indistinguishable from a real one.
     """
     unanswerable = [t for t in TILES if not t.answerable]
-    assert {t.id for t in unanswerable} == {"insights", "reports"}, (
+    assert {t.id for t in unanswerable} == {"insights", "reports", "documents"}, (
         f"the set of signal-less tiles changed: {[t.id for t in unanswerable]}. "
         f"Adding one is a claim that nobody can compute it — it belongs in a "
         f"review, not in a passing test.")
@@ -237,7 +238,7 @@ def test_a_unit_is_declared_and_not_guessed():
 def test_these_guards_are_not_vacuous():
     assert len(TILES) == 15
     assert len(D1_ORDER) == 15
-    assert sum(1 for t in TILES if t.answerable) == 13
+    assert sum(1 for t in TILES if t.answerable) == 12
     assert BY_ID["gst"].question == "Returns prepared and not yet filed"
 
 

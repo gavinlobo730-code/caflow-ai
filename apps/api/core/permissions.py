@@ -260,10 +260,6 @@ PERMISSIONS: dict[str, dict[str, set[str]]] = {
         "write": _PARTNER_ONLY,
     },
     # ── Reminders ────────────────────────────────────────────────────────────
-    "reminder": {
-        "read":  _ALL_STAFF,
-        "write": _AT_LEAST_EXECUTIVE,
-    },
     # ── MCA / ROC filings ────────────────────────────────────────────────────
     "mca": {
         "read":    _ALL_STAFF,

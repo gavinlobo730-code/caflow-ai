@@ -149,10 +149,6 @@
     "read",
     "write"
   ],
-  "reminder": [
-    "read",
-    "write"
-  ],
   "report": [
     "export",
     "read",

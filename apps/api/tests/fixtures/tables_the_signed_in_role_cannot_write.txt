@@ -38,6 +38,7 @@
 # 873 creates supplier_return_checks (POST-B-100) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 874 creates vendor_tds_carried_in (POST-B-139) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 876 creates customer_groups (POST-B-205) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+# 878 creates ai_usage_limits (POST-B-086) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -57,6 +58,7 @@ ai_signals
 ai_summaries
 ai_trigger_registry
 ai_usage_events
+ai_usage_limits
 approval_requests
 assignment_rules
 attendance

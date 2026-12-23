@@ -150,10 +150,6 @@
       "read",
       "write"
     ],
-    "reminder": [
-      "read",
-      "write"
-    ],
     "report": [
       "export",
       "read",
@@ -344,10 +340,6 @@
       "read",
       "write"
     ],
-    "reminder": [
-      "read",
-      "write"
-    ],
     "report": [
       "export",
       "read",
@@ -483,10 +475,6 @@
       "read",
       "write"
     ],
-    "reminder": [
-      "read",
-      "write"
-    ],
     "report": [
       "read"
     ],
@@ -568,9 +556,6 @@
       "write"
     ],
     "portal": [
-      "read"
-    ],
-    "reminder": [
       "read"
     ],
     "report": [

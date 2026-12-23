@@ -77,6 +77,7 @@ KNOWN_JOBS = [
     "health_scores",
     "scheduled_reports",
     "access_log_erasure",
+    "client_profile_retention",
     "memory_pipeline",
 ]
 
@@ -536,8 +537,10 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         _claimed_step(_begin("scheduled_reports", fid, force), "scheduled_reports", fid, firm_result,
                       _sweep_scheduled_reports)
 
-        # 10e. Access and traffic logs past their year (POST-A-769; rule 8(3), DPDP Rules 2025) — counted, then erased from 13-05-2027.
-        _claimed_step(_begin("access_log_erasure", fid, force), "access_log_erasure", fid, firm_result, _sweep_access_log_erasure)
+        # 10e. What is kept for a stated time and no longer: access and traffic logs past their year (POST-A-769; rule 8(3), DPDP Rules 2025),
+        #     counted, then erased from 13-05-2027; and superseded client profiles past ninety days (POST-B-313). The pipeline below stays last:
+        #     what it retires today is due in ninety days.
+        _sweep_what_is_kept_for_a_stated_time(fid, firm_result, force)
 
         # 10. Memory pipeline (Phase 13, task #158) — refresh every client's
         #     profile, detect pattern anomalies, raise memory triggers. This used
@@ -681,6 +684,12 @@ def _sweep_scheduled_reports(fid: str, firm_result: dict) -> None:
         _log_run("scheduled_reports", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
+def _sweep_what_is_kept_for_a_stated_time(fid: str, firm_result: dict, force: bool) -> None:
+    """Step 10e: two jobs of their own, each claimed and logged by its name."""
+    _claimed_step(_begin("access_log_erasure", fid, force), "access_log_erasure", fid, firm_result, _sweep_access_log_erasure)
+    _claimed_step(_begin("client_profile_retention", fid, force), "client_profile_retention", fid, firm_result, _sweep_client_profile_retention)
+
+
 def _sweep_access_log_erasure(fid: str, firm_result: dict) -> None:
     """Step 10e of the sweep, run once `_begin` has claimed it: log the run, with what was due and what went, and keep the answer."""
     t0 = _now_iso()
@@ -693,6 +702,20 @@ def _sweep_access_log_erasure(fid: str, firm_result: dict) -> None:
         logger.error(f"Access log erasure failed for firm {fid}: {e}", exc_info=True)
         firm_result["access_log_erasure"] = {"error": str(e)}
         _log_run("access_log_erasure", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_client_profile_retention(fid: str, firm_result: dict) -> None:
+    """Step 10e of the sweep, run once `_begin` has claimed it: log the run with how many versions went, and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from services.client_profile_retention_service import forget_old_versions
+        outcome = forget_old_versions(fid)
+        firm_result["client_profile_retention"] = outcome
+        _log_run("client_profile_retention", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Client profile clean-up failed for firm {fid}: {e}", exc_info=True)
+        firm_result["client_profile_retention"] = {"error": str(e)}
+        _log_run("client_profile_retention", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def start_scheduler() -> None:

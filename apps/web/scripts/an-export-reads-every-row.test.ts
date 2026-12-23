@@ -335,8 +335,8 @@ const PAGED_READS_THAT_ARE_THE_ONLY_WAY_TO_FIND_OR_CHECK_A_RECORD: Record<string
   "components/purchases/AllocatePaymentModal.tsx": ["purchase_bills"],
   "components/sales/AllocateReceiptModal.tsx": ["client_sales_invoices"],
   "lib/data/compliance.ts": ["compliance_records"],
-  // The document lists are not here any more (POST-A-010): the Documents page asks GET /api/documents, whose read pages every
-  // row (repositories/document_repository.find_all), and the vault, a client's Documents tab and the portal page ask
+  // The document lists are not here any more (POST-A-010): the Documents page asks GET /api/client-documents/all, whose read pages
+  // every row (services/client_document_store.for_clients), and the vault, a client's Documents tab and the portal page ask
   // GET /api/client-documents (routers/client_documents.py); both are held by tests that serve more rows than PostgREST
   // returns. A screen with no direct read of the table has no pager to hold.
 };

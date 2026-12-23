@@ -177,7 +177,7 @@ def test_every_api_upload_path_is_firm_then_client_then_the_rest():
     paths = _python_upload_paths()
     sites = {site.split(":")[0] for site, _ in paths}
     # Not vacuous: the known doors onto these two buckets are all seen.
-    assert {"documents.py", "debit_notes.py", "purchase_credit_notes.py", "purchase_bills.py", "document_intelligence_v1.py",
+    assert {"debit_notes.py", "purchase_credit_notes.py", "purchase_bills.py", "document_intelligence_v1.py",
             "year_end_exports.py", "client_documents.py", "it_notice_attachments.py", "portal_data.py"} <= sites, sorted(sites)
     for site, tmpl in paths:
         assert _the_second_folder_is_the_client(tmpl), (

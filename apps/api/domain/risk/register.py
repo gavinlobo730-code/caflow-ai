@@ -36,9 +36,7 @@ page, scope and bound the reads in one place.
 
 ── WHAT IS NOT MERGED INTO `domain/risk_engine` ────────────────────────────
 
-`domain/risk_engine.py` reads `document_risks` — risks a human or the document
-intelligence recorded against a document — and derives one more from an overdue
-compliance RECORD. This module derives from the compliance CALENDAR, the client
+`domain/risk_engine.py` derives a risk from an overdue compliance RECORD. This module derives from the compliance CALENDAR, the client
 master, the DSC register, loans and fixed deposits. They are different
 populations answering the same question, and folding one into the other would
 make a caller unable to say which it asked for. `GET /api/risks/register` is a

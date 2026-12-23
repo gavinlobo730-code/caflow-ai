@@ -133,8 +133,6 @@ def _seed(db: FakeDB) -> None:
     row("year_end_engagements", CLIENT_A, status="in_review")
     row("year_end_engagements", CLIENT_A, status="locked")
 
-    row("documents", CLIENT_A, review_status="pending_review")
-    row("documents", CLIENT_A, review_status="approved")
 
 
 @pytest.fixture()
@@ -251,7 +249,6 @@ def test_a_money_tile_is_in_paise_not_rupees(db):
     ("income_tax", 1),
     ("fixed_assets", 1),
     ("year_end", 1),
-    ("documents", 1),
 ])
 def test_a_count_tile_counts_only_what_is_outstanding(db, tile_id, expected):
     assert _by_id(hub_service.hub(PARTNER))[tile_id]["signal"] == expected

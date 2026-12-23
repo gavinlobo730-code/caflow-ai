@@ -6,7 +6,6 @@ WHAT WAS WRONG
     plain foreign key that any row in the database satisfies, and each verified in the code before it was fixed:
       * a director and an MCA filing named any company (`company_id`; the company view lists directors by company and firm alone, so a
         director of one client showed under a sibling's company);
-      * a reminder named any task (`task_id`);
       * a proposal named any firm's lead (`lead_id`, a firm-level row, so the question is the firm's);
       * an XBRL package named any year-end engagement (`year_end_engagement_id`);
       * an ESI or professional-tax remittance named any payroll run (`run_id`);
@@ -39,7 +38,6 @@ import routers.itr_workspace as itr_router
 import routers.lifecycle as lifecycle_router
 import routers.mca_workspace as mca_router
 import routers.payroll as payroll_router
-import routers.reminders as reminders_router
 import routers.task_extras as task_extras_router
 import routers.time_tracking as time_router
 import routers.xbrl_engine as xbrl_router
@@ -191,14 +189,6 @@ def test_an_mca_filing_names_a_company_of_its_own_client_only(world):
     _refused(client.post("/api/mca-workspace/filings", json={**body, "company_id": "company-b"}), "That company was not found.")
     assert world.rows("mca_filings") == []
     _not_stopped(client.post("/api/mca-workspace/filings", json={**body, "company_id": "company-a"}), "That company was not found.")
-
-
-def test_a_reminder_names_a_task_of_its_own_client_only(world):
-    body = {"client_id": A, "reminder_type": "task_due", "scheduled_for": "2026-05-01T09:00:00"}
-    client = _client(reminders_router)
-    _refused(client.post("/api/reminders", json={**body, "task_id": "task-b"}), "That task was not found.")
-    assert world.rows("reminders") == []
-    _not_stopped(client.post("/api/reminders", json={**body, "task_id": "task-a"}), "That task was not found.")
 
 
 def test_a_proposal_names_a_lead_of_its_own_firm_only(world):

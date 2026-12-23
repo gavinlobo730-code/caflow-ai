@@ -732,3 +732,9 @@ The proof, both sides ordered by C collation, production computing each hash ove
 The same assembly less migration 865's one column also hashed equal to production while it was still at 864, before 865 had applied. Because
 only what the migrations changed was added, the drift recorded in `docs/schema-drift.md` on 17 December stands as it was.
 `ADDED_AFTER_THE_SNAPSHOT` is empty again, and so is the list of clearable columns the snapshot could not vouch for.
+
+# production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
+
+Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the
+three API roles, each side proved equal by production's own md5. `test_the_grants_match_production_pg.py` reads it; `docs/schema-drift.md` says how to
+refresh it.

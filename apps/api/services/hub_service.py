@@ -79,8 +79,7 @@ def _caveat_for(tile_id: str, signals: dict) -> Optional[str]:
 # DIFFERENT word in each of these and a shared set would silently adopt a
 # fifth value added to one CHECK. Every list below was read off the live
 # constraint on 24-09-2026, and four of the first nine written from memory
-# were wrong — `documents` filters `review_status` and not `status`, and
-# `year_end_engagements` allows draft/in_review/approved/locked rather than
+# were wrong — `year_end_engagements` allows draft/in_review/approved/locked rather than
 # the not_started/in_progress/review that sounded right.
 #
 # A tile asks for what is NOT DONE, so each list is the complement of the
@@ -377,12 +376,6 @@ def _signals(firm_id: str, scope: Optional[list[str]],
             in_=("status", _outstanding("itr_filings", _ITR_DONE))),
         "fixed_assets": worklist_tiles["fixed_assets"],
         "year_end": worklist_tiles["year_end"],
-        # `documents.review_status`, NOT `status` — the column this guessed
-        # wrong first, and PostgREST answers 42703 on a column that is not
-        # there rather than nothing, so it would have been a failed tile
-        # rather than a wrong number. Still worth naming.
-        "documents": lambda: _count(
-            "documents", firm_id, scope, eq={"review_status": "pending_review"}),
     }
     # ── The one tile with a figure at one scope and not the other ──────────
     #

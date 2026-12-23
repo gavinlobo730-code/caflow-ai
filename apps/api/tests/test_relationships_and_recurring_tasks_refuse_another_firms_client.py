@@ -448,31 +448,3 @@ def test_instantiate_template_rejects_another_firms_private_template(monkeypatch
         tpl_router.instantiate_template("tpl-b", body, current_user=USER_A)
     assert ei.value.status_code == 404
     assert db.table("tasks").select("*").execute().data == []  # no task created from the stolen template
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Low-severity hardening — routers/reminders.py:mark_reminder_sent used
-# `if reminder.get("firm_id") and reminder["firm_id"] != firm_id`, which
-# silently passes (never raises) whenever firm_id happens to be falsy/None,
-# instead of the strict `!=` pattern used elsewhere in the codebase.
-# ─────────────────────────────────────────────────────────────────────────────
-
-import routers.reminders as reminders_router
-
-
-def test_mark_reminder_sent_404s_when_reminder_has_no_firm_id(monkeypatch):
-    """A reminder row with firm_id=None must never be treated as sendable by
-    an arbitrary caller — the old `and` guard let this exact case through."""
-    monkeypatch.setattr(reminders_router.reminders_repo, "find_by_id", lambda _id: {"id": "r1", "firm_id": None})
-
-    with pytest.raises(HTTPException) as ei:
-        reminders_router.mark_reminder_sent("r1", current_user=USER_A)
-    assert ei.value.status_code == 404
-
-
-def test_mark_reminder_sent_404s_on_another_firms_reminder(monkeypatch):
-    monkeypatch.setattr(reminders_router.reminders_repo, "find_by_id", lambda _id: {"id": "r1", "firm_id": FIRM_B})
-
-    with pytest.raises(HTTPException) as ei:
-        reminders_router.mark_reminder_sent("r1", current_user=USER_A)
-    assert ei.value.status_code == 404

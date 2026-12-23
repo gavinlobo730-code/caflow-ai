@@ -356,12 +356,12 @@ test("a line can carry its receipt, and a stored document is never held by an ex
   // when someone audits the coding, so what is stored is the document's id
   // and the link is minted at the moment it is opened.
   const m = modal();
-  assert.match(m, /api\.documents\.upload\(form(, setSent)?\)/, "the modal must upload into the firm's document store");
+  assert.match(m, /api\.clientDocuments\.upload\(form(, setSent)?\)/, "the modal must upload into the client's documents, the one store (POST-B-086)");
   assert.match(m, /attachments\.add\(txnId, \{ name: file\.name, document_id: documentId \}\)/,
     "and attach it BY ID — never by the signed url the upload returned");
   assert.doesNotMatch(m, /attachments\.add\([^)]*download_url/,
     "a signed, expiring url must never be what gets stored");
-  assert.match(m, /api\.documents\.downloadUrl\(a\.document_id\)/,
+  assert.match(m, /api\.clientDocuments\.downloadUrl\(a\.document_id\)/,
     "opening a stored document must mint a fresh link");
   assert.match(m, /Supporting documents/, "the section must be on the line");
 

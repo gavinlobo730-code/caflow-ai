@@ -55,7 +55,6 @@ repositories/branding_repository.py | BrandingRepository.update_invoice_template
 repositories/client_repository.py | ClientRepository.create | clients | insert | 1 | repository-contract | chain=fca2da6d6a
 repositories/compliance_records_repository.py | ComplianceRecordsRepository.create | compliance_records | insert | 1 | repository-contract | chain=94d6c6255c
 repositories/compliance_records_repository.py | ComplianceRecordsRepository.find_by_id | compliance_records | read | 1 | repository-contract | chain=867d86c7aa
-repositories/document_repository.py | DocumentRepository.create | documents | insert | 1 | repository-contract | chain=23ebafa487
 repositories/dsc_repository.py | DSCRepository.create | dsc_records | insert | 1 | repository-contract | chain=99b8a526df
 repositories/engagement_repository.py | EngagementRepository.create | fee_engagements | insert | 1 | repository-contract | chain=6f6ed572fa
 repositories/engagement_repository.py | EngagementRepository.find_by_id | fee_engagements | read | 1 | repository-contract | chain=944a02eaa8
@@ -64,9 +63,6 @@ repositories/engagement_repository.py | EngagementRepository.update | fee_engage
 repositories/escalation_rule_repository.py | EscalationRuleRepository.find_by_id | escalation_rules | read | 1 | repository-contract | chain=8a11cf83a8
 repositories/invoice_repository.py | InvoiceRepository.find_by_id | fee_invoices | read | 1 | repository-contract | chain=83cd691f70
 repositories/notifications_repository.py | NotificationsRepository.create | notifications | insert | 1 | repository-contract | chain=7b0a27f0ad
-repositories/reminders_repository.py | RemindersRepository.create | reminders | insert | 1 | repository-contract | chain=a024215d31
-repositories/reminders_repository.py | RemindersRepository.find_by_id | reminders | read | 1 | repository-contract | chain=647c2b3cdd
-repositories/reminders_repository.py | RemindersRepository.update | reminders | update | 1 | repository-contract | chain=ff0a9c9a50
 repositories/task_extras_repository.py | TaskExtrasRepository.find_events_by_type | task_timeline_events | read | 1 | repository-contract | chain=56ab62a62c
 repositories/task_extras_repository.py | TaskExtrasRepository.get_dependencies | tasks | read | 1 | repository-contract | chain=18d51140ee
 repositories/task_extras_repository.py | TaskExtrasRepository.get_tags | task_tags | read | 1 | repository-contract | chain=3770b81f32

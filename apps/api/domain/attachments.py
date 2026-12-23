@@ -20,13 +20,13 @@ TWO KINDS OF ATTACHMENT, AND WHY A STORED SIGNED URL WOULD ROT
     A LINK attachment is a name and an http(s) URL somebody pasted — a file in
     the client's own Drive, a portal page. It is stored as given.
 
-    An UPLOADED attachment is a file that went into the firm's document store
-    (routers/documents.py -> Supabase Storage). That store hands back a SIGNED
+    An UPLOADED attachment is a file that went into the client's documents
+    (routers/client_documents.py -> Supabase Storage). That store hands back a SIGNED
     url which expires in an hour, so writing it here would produce an
     attachment that is a dead link by the time anyone audits the coding — the
     exact moment it is needed. So an uploaded attachment stores the DOCUMENT's
     id and no url at all, and a fresh signed url is minted when someone asks
-    to open it (GET /api/documents/{id}/download-url). One durable reference,
+    to open it (GET /api/client-documents/{id}/download-url). One durable reference,
     resolved late.
 
     A document-backed attachment carrying a url is REFUSED rather than having

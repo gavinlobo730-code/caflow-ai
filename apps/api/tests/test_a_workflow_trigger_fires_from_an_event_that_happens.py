@@ -134,8 +134,7 @@ def test_a_workflow_that_cannot_start_never_undoes_the_upload(monkeypatch):
     assert reported == ["workflow_events.document_uploaded"]
 
 
-@pytest.mark.parametrize("module,function", [("routers/documents.py", "upload_document"),
-                                             ("routers/client_documents.py", "upload_client_document")])
+@pytest.mark.parametrize("module,function", [("routers/client_documents.py", "upload_client_document")])
 def test_both_upload_doors_start_the_document_workflows_before_every_successful_answer(module, function):
     """The firm's Documents screen and a client's Documents tab store a file through two different routes; each must fire the
     trigger on every path that answers success (the mock path and the database path), or a workflow starts for one upload and not

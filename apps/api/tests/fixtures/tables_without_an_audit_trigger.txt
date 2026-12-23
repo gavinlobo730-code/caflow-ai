@@ -15,6 +15,7 @@ ai_signals
 ai_summaries
 ai_trigger_registry
 ai_usage_events
+ai_usage_limits
 ais_computation_decisions
 ais_reconciliations
 ais_records

@@ -16,6 +16,7 @@ import { formatDate } from "@/lib/dates/format";
 import { failureSentence } from "@/lib/api/failureSentence";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
+import { sameFileNotice } from "@/lib/documents/sameFile";
 import { UploadProgress } from "@/components/ui/upload-progress";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -60,6 +61,8 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
   const [uploading, setUploading] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Said once, after a file the client already has was stored again. */
+  const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const full = value.length >= MOST_DOCUMENTS;
 
@@ -72,15 +75,19 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
   async function keepFile(file: File) {
     setUploading(true);
     setError(null);
+    setNotice(null);
     try {
       const form = new FormData();
       form.append("file", file);
       form.append("client_id", clientId);
       form.append("doc_type", "Other");
-      // The client's documents, the store the save looks in (`named_row_ownership.attachments_are_the_clients`); /api/documents is another one.
-      const id = (await api.clientDocuments.upload(form, setSent)).data?.document?.id;
+      // The client's documents: the store the save looks in (`named_row_ownership.attachments_are_the_clients`).
+      const kept = (await api.clientDocuments.upload(form, setSent)).data;
+      const id = kept?.document?.id;
       if (!id) throw new Error("The file was uploaded, but the server did not say where it is. Look for it in the client's documents.");
       onChange([...value, { name: file.name, document_id: id }]);
+      const same = sameFileNotice(kept?.same_file_as);
+      setNotice(same ? `${same.title}. ${same.description}` : null);
     } catch (e) {
       setError(failureSentence(e, "The file could not be kept."));
     } finally {
@@ -178,6 +185,7 @@ export function KeptDocuments({ clientId, value, onChange, readOnly, onUnadded, 
         </div>
       )}
       {sent && <UploadProgress progress={sent} what="the file" />}
+      {notice && <p role="status" className="mt-1 text-xs text-ps-label">{notice}</p>}
       {error && <p role="alert" className="mt-1 text-xs text-state-problem">{error}</p>}
       {!draft && <p className="mt-1 text-3xs text-ps-hint">
         {readOnly

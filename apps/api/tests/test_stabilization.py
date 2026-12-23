@@ -4,7 +4,6 @@ Stabilization tests — verifies every router fixed in the post-PR-46 sweep:
 1. tasks router  — uses task_repo, persists across calls, firm-scoped
 2. team router   — uses user_repo + task_repo, never returns mock members
 3. insights router (legacy /api/insights) — delegates to ai_insights_repo
-4. reminders router — uses reminders_repo, firm-scoped
 5. client workspace — compliance/docs/tasks/insights from real repos
 6. task domain service dashboard summary — uses real repos, firm-scoped
 """
@@ -133,40 +132,6 @@ class TestLegacyInsightsRouter:
         assert result["success"] is False
 
 
-# ─── 4. Reminders router ─────────────────────────────────────────────────────
-
-class TestRemindersRouter:
-    def test_list_reminders_uses_repo(self):
-        from routers.reminders import list_reminders
-        with patch("routers.reminders.reminders_repo") as mock_repo:
-            mock_repo.find_all.return_value = []
-            result = list_reminders(current_user=USER_A)
-        assert result["success"] is True
-        mock_repo.find_all.assert_called_once_with(firm_id=FIRM_A, client_id=None, status=None)
-
-    def test_create_reminder_persists_firm_id(self):
-        from routers.reminders import create_reminder_endpoint, ReminderCreate
-        with patch("routers.reminders.reminders_repo") as mock_repo, \
-             patch("routers.reminders.create_reminder") as mock_svc:
-            mock_svc.return_value = {"id": "r-new", "status": "pending"}
-            mock_repo.create.return_value = {"id": "r-new", "firm_id": FIRM_A, "status": "pending"}
-            body = ReminderCreate(client_id="c-001", reminder_type="email", scheduled_for="2026-07-01T10:00:00Z")
-            result = create_reminder_endpoint(body=body, current_user=USER_A)
-        assert result["success"] is True
-        call_kwargs = mock_repo.create.call_args[0][0]
-        assert call_kwargs["firm_id"] == FIRM_A
-
-    def test_mark_sent_cross_firm_returns_404(self):
-        from routers.reminders import mark_reminder_sent
-        from fastapi import HTTPException
-        firm_b_reminder = {"id": "r-b", "firm_id": FIRM_B, "status": "pending"}
-        with patch("routers.reminders.reminders_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = firm_b_reminder
-            with pytest.raises(HTTPException) as exc:
-                mark_reminder_sent(reminder_id="r-b", current_user=USER_A)
-        assert exc.value.status_code == 404
-
-
 # ─── 5. Client workspace ─────────────────────────────────────────────────────
 
 class TestClientWorkspace:
@@ -176,14 +141,14 @@ class TestClientWorkspace:
         from routers.clients import get_client_workspace
         with patch("routers.clients.client_repo") as mock_client, \
              patch("routers.clients.compliance_records_repo") as mock_crecords, \
-             patch("routers.clients.document_repo") as mock_docs, \
+             patch("routers.clients._document_count") as mock_docs, \
              patch("routers.clients.task_repo") as mock_tasks, \
              patch("routers.clients.ai_insights_repo") as mock_insights:
             mock_client.find_by_id.return_value = self.CLIENT
             mock_crecords.find_all.return_value = [
                 {"id": "cr-1", "status": "Not Started", "due_date": "2026-07-11", "compliance_type": "GST"}
             ]
-            mock_docs.find_all.return_value = []
+            mock_docs.return_value = 0
             mock_tasks.find_all.return_value = []
             mock_insights.find_all.return_value = []
             result = get_client_workspace(client_id="c-001", current_user=USER_A)
@@ -204,17 +169,17 @@ class TestClientWorkspace:
         from routers.clients import get_client_workspace
         with patch("routers.clients.client_repo") as mock_client, \
              patch("routers.clients.compliance_records_repo") as mock_crecords, \
-             patch("routers.clients.document_repo") as mock_docs, \
+             patch("routers.clients._document_count") as mock_docs, \
              patch("routers.clients.task_repo") as mock_tasks, \
              patch("routers.clients.ai_insights_repo") as mock_insights:
             mock_client.find_by_id.return_value = self.CLIENT
             mock_crecords.find_all.return_value = []
-            mock_docs.find_all.return_value = [{"id": "doc-1", "file_name": "invoice.pdf"}]
+            mock_docs.return_value = 1
             mock_tasks.find_all.return_value = []
             mock_insights.find_all.return_value = []
             result = get_client_workspace(client_id="c-001", current_user=USER_A)
         assert result["data"]["summary"]["document_count"] == 1
-        mock_docs.find_all.assert_called_once_with(firm_id=FIRM_A, client_id="c-001")
+        mock_docs.assert_called_once_with(FIRM_A, "c-001")
 
 
 # ─── 6. Dashboard summary ────────────────────────────────────────────────────
