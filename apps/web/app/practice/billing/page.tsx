@@ -4,7 +4,9 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Receipt, RefreshCw, Plus, CheckCircle2, FileText } from "lucide-react";
-import { api, type ApiResp, type BillingGenerateResult } from "@/lib/api";
+import { api, type ApiResp, type BillingGenerateResult, type FeeLetter, type SignedLetter } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
+import { SignedLetterCell } from "@/components/billing/SignedLetterCell";
 import { practiceSalesHref } from "@/lib/invoices/workspaceNav";
 import { formatPaise } from "@/lib/services/formatting";
 import { getClients } from "@/lib/data/clients";
@@ -28,7 +30,12 @@ interface Schedule {
   amount_paise: number; gst_rate: number; next_run_date: string | null; is_active: boolean;
   /** The service code (SAC) a Partner chose for the fees; null on a schedule made before codes were carried (POST-A-606). */
   sac_code?: string | null;
+  /** The signed engagement letter that agreed the fee, with the server's sentence when the two figures differ (POST-B-332). */
+  letter?: FeeLetter | null;
 }
+
+/** The empty option of a letter picker: a fee may have been agreed another way. */
+const NO_LETTER = "No signed letter";
 
 function Billing() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -43,7 +50,10 @@ function Billing() {
   // (which may have been issued since, so it is not called a draft).
   const [msgInvoice, setMsgInvoice] = useState<{ id: string; created: boolean } | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "18", sac_code: "" });
+  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "18", sac_code: "", letter_id: "" });
+  // Every signed letter, for the schedule to name the one that agreed its fee. A read that fails leaves the choice out and says so.
+  const [letters, setLetters] = useState<SignedLetter[] | null>(null);
+  const lettersOf = (clientId: string) => (letters ?? []).filter((l) => l.client_id === clientId);
   // The codes a Partner chooses from, and the sentence a schedule with none shows: both the server's (POST-A-606). Null until read;
   // `sacProblem` says when they could not be, so the choice is never shown as an empty list.
   const [sac, setSac] = useState<SacOptions | null>(null);
@@ -74,12 +84,14 @@ function Billing() {
         setSac(read);
         setSacProblem(read ? null : (o.error ?? "The service codes could not be read."));
       } catch (e) { setSac(null); setSacProblem(failureSentence(e, "The service codes could not be read.", "read")); }
+      try { setLetters(arrayOrEmpty<SignedLetter>((await api.billing.signedLetters()).data?.engagements)); }
+      catch { setLetters(null); /* the letter picker says it could not be read; a schedule can still be made without one */ }
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to load billing"); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  // A client just converted from a lead arrives with `?client=<id>&fee_paise=<n>` (POST-B-193: the conversion OFFERS a schedule, the
+  // A client just converted from a lead arrives with `?client=<id>&fee_paise=<n>&letter=<id>` (POST-B-193: the conversion OFFERS a schedule, the
   // Partner chooses the cadence and the service and saves it). Read off `window.location`, as the other pages of this static export
   // do, so the page needs no Suspense boundary. A fee that is not a whole number of paise is not prefilled.
   useEffect(() => {
@@ -87,7 +99,7 @@ function Billing() {
     const clientId = q.get("client");
     if (!clientId) return;
     const fee = Number(q.get("fee_paise"));
-    setForm((f) => ({ ...f, client_id: clientId,
+    setForm((f) => ({ ...f, client_id: clientId, letter_id: q.get("letter") ?? "",
       amount_rupees: Number.isInteger(fee) && fee > 0 ? rupeeInputFromPaise(fee) : f.amount_rupees }));
     setShowForm(true);
   }, []);
@@ -117,8 +129,9 @@ function Billing() {
         gst_rate: parseFloat(form.gst_rate || "18"),
         service_id: product.id,
         sac_code: form.sac_code,
+        ...(form.letter_id ? { engagement_letter_id: form.letter_id } : {}),
       });
-      setShowForm(false); setForm({ ...form, client_id: "", amount_rupees: "", sac_code: "" }); setProduct(null); await load();
+      setShowForm(false); setForm({ ...form, client_id: "", amount_rupees: "", sac_code: "", letter_id: "" }); setProduct(null); await load();
     } catch (e) { say(e instanceof Error ? e.message : "Create failed"); }
   }
 
@@ -135,6 +148,19 @@ function Billing() {
       setCodeFor((m) => { const next = { ...m }; delete next[scheduleId]; return next; });
       await load();
     } catch (e) { say(failureSentence(e, "The service code could not be saved.")); }
+    finally { setRowBusy(false); }
+  }
+
+  // Which signed letter a schedule's fee came from. Naming one changes no fee; the list then says when the two figures differ.
+  async function saveLetter(scheduleId: string, letterId: string) {
+    setRowBusy(true);
+    say(null);
+    try {
+      const r = await api.billing.updateSchedule(scheduleId, { engagement_letter_id: letterId || null });
+      if (!r.success) throw new Error(r.error ?? "The signed letter could not be saved.");
+      await load();
+      say(letterId ? "The schedule names its signed letter. No fee was changed." : "The schedule names no letter now. No fee was changed.");
+    } catch (e) { say(failureSentence(e, "The signed letter could not be saved.")); }
     finally { setRowBusy(false); }
   }
 
@@ -211,7 +237,7 @@ function Billing() {
           <ClientLookup
             clients={clients}
             value={form.client_id}
-            onChange={(id) => setForm({ ...form, client_id: id })}
+            onChange={(id) => setForm({ ...form, client_id: id, letter_id: "" })}
             ariaLabel="Client"
             placeholder="Select client…"
           />
@@ -244,6 +270,11 @@ function Billing() {
               {sacProblem ?? "The service codes could not be read."} A schedule cannot be saved without one.
             </p>
           )}
+          <select aria-label="Signed engagement letter" value={form.letter_id} disabled={!form.client_id || letters === null}
+            onChange={(e) => setForm({ ...form, letter_id: e.target.value })} className="border rounded-lg px-2 py-1.5 bg-white">
+            <option value="">{letters === null ? "The signed letters could not be read" : NO_LETTER}</option>
+            {lettersOf(form.client_id).map((l) => <option key={l.id} value={l.id}>{letterLabel(l)}</option>)}
+          </select>
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark">Create</button>
           <p className="text-2xs text-ps-hint sm:col-span-2">
             The service code goes on every invoice this schedule makes and into the practice&apos;s GSTR-1. Choose the one for the kind of
@@ -266,6 +297,7 @@ function Billing() {
               <th className="px-4 py-2.5 font-medium">Client</th>
               <th className="px-4 py-2.5 font-medium">Cadence</th>
               <th className="px-4 py-2.5 font-medium text-right">Fee</th>
+              <th className="px-4 py-2.5 font-medium">Signed letter</th>
               <th className="px-4 py-2.5 font-medium">Service code</th>
               <th className="px-4 py-2.5 font-medium">Next run</th>
               <th className="px-4 py-2.5 font-medium text-right">Action</th>
@@ -273,7 +305,7 @@ function Billing() {
           </thead>
           <tbody>
             {schedules.length === 0 && (
-              <tr><td colSpan={6}>
+              <tr><td colSpan={7}>
                 <EmptyState
                   className="py-10"
                   title="No billing schedules yet"
@@ -292,6 +324,18 @@ function Billing() {
                 <td className="px-4 py-2.5 text-brand">{clientName(s.client_id)}</td>
                 <td className="px-4 py-2.5 text-ps-label capitalize">{s.cadence}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(s.amount_paise)}</td>
+                <td className="px-4 py-2.5 text-xs text-ps-label">
+                  {lettersOf(s.client_id).length === 0 ? <SignedLetterCell letter={s.letter} /> : (
+                    <select aria-label={`Signed letter for ${clientName(s.client_id)}`} value={s.letter?.id ?? ""} disabled={rowBusy}
+                      onChange={(e) => saveLetter(s.id, e.target.value)} className="block max-w-[16rem] rounded-lg border bg-white px-2 py-1 text-xs">
+                      <option value="">{NO_LETTER}</option>
+                      {lettersOf(s.client_id).map((l) => <option key={l.id} value={l.id}>{letterLabel(l)}</option>)}
+                    </select>
+                  )}
+                  {lettersOf(s.client_id).length > 0 && s.letter?.difference && (
+                    <span className="mt-1 block max-w-xs whitespace-normal text-state-attention">{s.letter.difference}</span>
+                  )}
+                </td>
                 <td className="px-4 py-2.5 text-ps-label">
                   {s.sac_code ? (
                     <span className="text-xs">{sacLabel(sac?.options ?? null, s.sac_code)}</span>
@@ -330,6 +374,10 @@ function Billing() {
       </p>
     </div>
   );
+}
+
+function letterLabel(l: SignedLetter): string {
+  return `${l.engagement_number}, ${l.title}${l.fee_amount_paise > 0 ? ` (${formatPaise(l.fee_amount_paise)})` : ""}`;
 }
 
 export default function BillingPage() {

@@ -99,8 +99,6 @@ services/receipt_service.py :: C901 :: create_receipt_core :: 21
 services/receipt_service.py :: PLR0915 :: create_receipt_core :: 88
 services/recurring_invoice_service.py :: C901 :: update_template :: 16
 services/recurring_purchase_bill_service.py :: C901 :: update_template :: 16
-services/recurring_task_service.py :: C901 :: generate_due_recurring_tasks :: 20
-services/recurring_task_service.py :: PLR0915 :: generate_due_recurring_tasks :: 78
 services/report_xlsx_service.py :: C901 :: build_report_xlsx :: 22
 services/tds_register_service.py :: C901 :: sync_for_bill :: 16
 services/year_end_financial_service.py :: C901 :: generate_financial_statements :: 23

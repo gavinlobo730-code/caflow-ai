@@ -170,6 +170,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["signup"],
   ["signup","continue"],
   ["tasks"],
+  ["tasks","recurring"],
   ["tasks","templates"],
   ["tds"],
   ["tds","returns"],

@@ -8,7 +8,7 @@ from repositories.engagement_repository import engagement_repo
 from repositories.client_repository import client_repo
 from models.fy import OptionalFYLabel
 from core import db_provider
-from services import named_row_ownership
+from services import engagement_letter_link_service, named_row_ownership
 from services.audit_service import audited
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
 
@@ -112,6 +112,8 @@ def list_engagements(
         status=status,
     )
     engagements = filter_by_client(current_user, engagements)  # M2/M5: assignment scope
+    # Each with the signed letter it was made from and, in words, whether its fee has come to differ from the signed one (POST-B-332).
+    engagements = engagement_letter_link_service.with_letters(firm_id, engagements, "fee_paise", "billing_cycle")
     return api_response(True, {"engagements": engagements, "total": len(engagements)})
 
 
@@ -197,6 +199,9 @@ def update_engagement(
         client = client_repo.find_by_id(updates["client_id"])
         if not client or client.get("firm_id") != firm_id:
             raise HTTPException(status_code=404, detail="Client not found")
+        if updates["client_id"] != (engagement or {}).get("client_id"):
+            # The letter it came from is the other client's: the link goes with the move, or the database refuses the edit (migration 880).
+            updates["engagement_letter_id"] = None
 
     _db = db_provider.request_db_or_none()
     # POST-A-451: each person the engagement will name can open the client it will be for. A person carried over to a client moved in

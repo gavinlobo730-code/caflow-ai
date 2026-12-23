@@ -556,6 +556,23 @@ def test_escalate_confines_via_allowed_client_ids():
     assert compliance_records_repo.find_by_id(rec_b["id"]).get("last_escalated_tier") is None
 
 
+def test_the_dashboard_counts_this_year_and_whatever_is_still_open_from_before_it():
+    """POST-B-330, the owner's decision of 1-12-2026. "Total" was every obligation the firm had ever had. The year starts on 1 April, and the
+    two reads the database bounds do not meet, so a row on either side of it is counted once."""
+    today = date(2026, 12, 24)
+    for due, status in (("2025-06-20", "Filed"),              # settled in an earlier year: not counted any more
+                        ("2026-03-31", "Completed"),          # the day before the year, settled: not counted
+                        ("2025-07-20", "Not Started"),        # still open from an earlier year: counted
+                        ("2026-03-31", "In Progress"),        # the day before the year, open: counted once
+                        ("2026-04-01", "Filed"),              # the first day of the year, settled: counted
+                        ("2027-01-20", "Not Started")):       # later in the year: counted
+        _seed_obl("CL-A", due=due, status=status)
+    dash = ob.dashboard(FIRM, today=today)
+    assert (dash["summary"]["total_obligations"], dash["summary"]["open_obligations"], dash["summary"]["overdue"]) == (4, 3, 2)
+    assert dash["since"] == "2026-04-01"
+    assert sorted(r["due_date"] for r in dash["queue"]) == ["2025-07-20", "2026-03-31", "2026-04-01", "2027-01-20"]
+
+
 def test_dashboard_confines_via_allowed_client_ids():
     _seed_obl("CL-A")
     _seed_obl("CL-B")

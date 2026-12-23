@@ -148,6 +148,7 @@ _TENANT_GUARDS = (
     # (what the message says, what the person is told was not found)
     (re.compile(r"^That ledger account belongs to another client or firm\b"), "ledger account"),
     (re.compile(r"^That ledger entry belongs to another client or firm\b"), "ledger entry"),
+    (re.compile(r"^That engagement letter belongs to another client or firm\b"), "engagement letter"),
     (re.compile(r"^journal line account\(s\) .* do not belong to this entry's firm and client"), "ledger account"),
     (re.compile(r"^journal line cost centre\(s\) .* do not belong to this entry's firm and client"), "cost centre"),
     (re.compile(r"^a row of \S+ names client(?:\(s\))? .* belongs? to another firm$"), "client"),

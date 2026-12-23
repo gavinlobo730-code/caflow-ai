@@ -103,7 +103,7 @@ def test_the_scan_sees_the_patch_handlers_and_every_way_of_reading_them():
     assert found["routers/accounting.py::update_account"][0], "the exclude_none spelling is no longer seen"
     assert found["routers/cost_centres.py::update_cost_centre"][0], "the dict-comprehension spelling is no longer seen"
     # and a PUT door, so a scan that went back to PATCH only cannot pass
-    assert found["routers/task_recurring.py::update_recurring"][0], "a @router.put door is no longer scanned"
+    assert found["routers/task_recurring.py::update_recurring"][1], "a @router.put door is no longer scanned"
     assert found["routers/task_templates.py::update_template"][1], "the task template's PUT edit no longer reads through patch_dict"
 
 

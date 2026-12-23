@@ -165,6 +165,10 @@ and nothing was moved).
   engine's record of what the practice is engaged for and the time-rate override's, and it
   now OFFERS a billing schedule: its answer carries the client and the signed letter's fee,
   and the convert dialog sends a Partner to My practice > Billing with the form prefilled.
+  Since migration 880 (POST-B-332) both rows also NAME that letter (`engagement_letter_id`, a
+  letter of the same firm and client that is signed, asked by `named_row_ownership` and again by
+  a trigger). Billing and the earlier engagements list say in words when the fee or how often it
+  is charged is not the signed one (`domain/practice/letter_fee.py`); nothing is changed or blocked.
   The two database functions only the earlier engine called (`record_fee_receipt_atomic`,
   `next_invoice_number`) are dropped by a migration of their own (POST-A-607). Which screen
   reads which engine is §9's table.

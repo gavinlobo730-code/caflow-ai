@@ -815,7 +815,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
   const [done, setDone] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   // What the server offers for billing the new client (POST-B-193): the client and the signed letter's fee, for My practice > Billing.
-  const [billingOffer, setBillingOffer] = useState<{ fee_paise: number | null; sentence: string } | null>(null);
+  const [billingOffer, setBillingOffer] = useState<{ fee_paise: number | null; engagement_letter_id?: string | null; sentence: string } | null>(null);
   const { userRole } = useAuth();
 
   if (!lead) return null;
@@ -878,7 +878,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
                 <p>{billingOffer.sentence}</p>
                 {isPartnerOnlyAllowed(userRole) ? (
                   <Link
-                    href={`/practice/billing/?client=${encodeURIComponent(done)}${billingOffer.fee_paise !== null ? `&fee_paise=${billingOffer.fee_paise}` : ""}`}
+                    href={`/practice/billing/?client=${encodeURIComponent(done)}${billingOffer.fee_paise !== null ? `&fee_paise=${billingOffer.fee_paise}` : ""}${billingOffer.engagement_letter_id ? `&letter=${encodeURIComponent(billingOffer.engagement_letter_id)}` : ""}`}
                     onClick={onClose}
                     className="inline-block rounded-lg border border-brand px-3 py-1.5 text-xs font-semibold text-brand hover:bg-white"
                   >

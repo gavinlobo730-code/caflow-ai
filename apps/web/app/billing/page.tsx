@@ -13,7 +13,8 @@ import { RefreshCw, MessageCircle, Download } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { api } from "@/lib/api";
-import type { FeeEngagementStatus } from "@/lib/api";
+import type { FeeEngagementStatus, FeeLetter } from "@/lib/api";
+import { SignedLetterCell } from "@/components/billing/SignedLetterCell";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { getClients } from "@/lib/data/clients";
@@ -55,6 +56,8 @@ interface Engagement {
   start_date: string;
   status: FeeEngagementStatus;
   client_name?: string;
+  /** The signed letter it was made from, with the server's sentence when the fee is not the signed one (POST-B-332). */
+  letter?: FeeLetter | null;
 }
 
 interface Invoice {
@@ -282,7 +285,7 @@ export default function BillingPage() {
 
   const TABS: { id: Tab; label: string }[] = [
     { id: "dashboard", label: "Dashboard" },
-    { id: "engagements", label: "Engagements" },
+    { id: "engagements", label: "Billing engagements" },
     { id: "invoices", label: "Invoices" },
     { id: "outstanding", label: "Outstanding" },
     { id: "receipts", label: "Receipts" },
@@ -397,15 +400,16 @@ export default function BillingPage() {
       {tab === "engagements" && (
         <div className="space-y-4">
           {loading ? (
-            <TableSkeleton cols={6} rows={3} />
+            <TableSkeleton cols={7} rows={3} />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-              <table className="w-full text-sm min-w-[700px]">
+              <table className="w-full text-sm min-w-[850px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Client</th>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Service</th>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Fee</th>
+                    <th className="text-left px-4 py-3 font-medium text-ps-label">Signed letter</th>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Cycle</th>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Start Date</th>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Status</th>
@@ -413,11 +417,11 @@ export default function BillingPage() {
                 </thead>
                 <tbody className="divide-y divide-ps-border">
                   {engagements.length === 0 && (
-                    <tr><td colSpan={6}>
+                    <tr><td colSpan={7}>
                       <EmptyState
                         className="py-10"
-                        title="No engagements were recorded here"
-                        description="An engagement was the work done for a client and the fee agreed for it. New ones are set up as billing schedules in My practice."
+                        title="No billing engagements were recorded here"
+                        description="A billing engagement was the work done for a client and the fee charged for it. New ones are set up as billing schedules in My practice."
                       />
                     </td></tr>
                   )}
@@ -426,6 +430,7 @@ export default function BillingPage() {
                       <td className="px-4 py-3 font-medium text-ps-ink">{e.client_name ?? "—"}</td>
                       <td className="px-4 py-3 text-ps-label">{e.service_type}</td>
                       <td className="px-4 py-3 text-ps-ink font-mono">{fmtPaise(e.fee_paise)}</td>
+                      <td className="px-4 py-3 text-ps-label"><SignedLetterCell letter={e.letter} /></td>
                       <td className="px-4 py-3 text-ps-label">{e.billing_cycle}</td>
                       <td className="px-4 py-3 text-ps-label">{formatDate(e.start_date)}</td>
                       <td className="px-4 py-3">

@@ -110,6 +110,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("ai_firm_budgets", "alert_percent"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
     ("ai_firm_budgets", "alerted_month"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
     ("client_documents", "content_sha256"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
+    ("fee_engagements", "engagement_letter_id"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
+    ("billing_schedules", "engagement_letter_id"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
+    ("task_recurring_configs", "anchor_date"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
 }
 
 

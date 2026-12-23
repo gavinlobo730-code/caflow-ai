@@ -1350,6 +1350,15 @@ def _records_for(firm_id: str, client_id: Optional[str] = None) -> list[dict]:
     return compliance_record_service.list_records(firm_id=firm_id, client_id=client_id)
 
 
+def _this_year_and_still_open(firm_id: str, since: str) -> list[dict]:
+    """The firm's obligations due on or after `since`, whatever became of them, and those due before it that are not settled. Two reads the
+    database bounds, which cannot return a row twice: `due_date` is NOT NULL and the two ranges do not meet."""
+    from domain.compliance_record_service import compliance_record_service
+    day_before = (date.fromisoformat(since) - timedelta(days=1)).isoformat()
+    return (compliance_record_service.list_records(firm_id=firm_id, exclude_statuses=list(SETTLED), due_to=day_before)
+            + compliance_record_service.list_records(firm_id=firm_id, due_from=since))
+
+
 def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict], source: str = "compliance_generation") -> None:
     actor = actor or {}
     try:
@@ -2073,11 +2082,16 @@ def dashboard(firm_id: str, today: Optional[date] = None, allowed_client_ids: Op
     caller's assigned clients. Without this, an Executive assigned to two
     clients saw every client's obligations and named `by_client` figures,
     unlike the aggregate-only dashboards (tasks/lifecycle) this pattern was
-    deliberately left unscoped for."""
-    records = _records_for(firm_id)
+    deliberately left unscoped for.
+
+    WHAT IT COUNTS (POST-B-330, the owner's decision of 1-12-2026): every obligation due since 1 April of the current financial year, settled
+    or not, and every one still open from before it. "Total" was every obligation the firm had ever had, so it only ever grew, and the read
+    grew with it. `since` tells the screen the day it counts from."""
+    today = today or ist_today()
+    since = fy_bounds(ist_fy_label(today))[0]
+    records = _this_year_and_still_open(firm_id, since)
     if allowed_client_ids is not None:
         records = [r for r in records if str(r.get("client_id")) in allowed_client_ids]
-    today = today or ist_today()
     agg = aggregate_dashboard(records, today)
 
     # NAMES, RESOLVED ONCE, AND ADDITIVE (practice-hub-05). The buckets are keyed
@@ -2102,7 +2116,7 @@ def dashboard(firm_id: str, today: Optional[date] = None, allowed_client_ids: Op
     # lateness from the stored status (which lists only the rows somebody moved to "Overdue" by hand).
     queue = [{**r, "client_name": client_names.get(str(r.get("client_id") or "")), "overdue": is_overdue(r, today)}
              for r in records]
-    return {**agg, "by_client": by_client, "by_staff": by_staff, "queue": queue}
+    return {**agg, "by_client": by_client, "by_staff": by_staff, "queue": queue, "since": since}
 
 
 #: The person columns of an obligation, in the order a person's part in it is named. `assigned_to` is set to the preparer by `assign`,

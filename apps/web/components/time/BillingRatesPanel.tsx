@@ -152,10 +152,10 @@ export function BillingRatesPanel({ clients, canEdit }: { clients: Client[]; can
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold">Engagements — override, rupees per hour</CardTitle>
+          <CardTitle className="text-sm font-semibold">Billing engagements — override, rupees per hour</CardTitle>
         </CardHeader>
         <CardContent className="p-0 divide-y">
-          {engagements.length === 0 && <p className="px-5 py-4 text-sm text-ps-hint">No engagements.</p>}
+          {engagements.length === 0 && <p className="px-5 py-4 text-sm text-ps-hint">No billing engagements.</p>}
           {engagements.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="flex-1 min-w-[10rem]">

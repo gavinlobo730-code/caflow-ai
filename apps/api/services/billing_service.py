@@ -351,6 +351,8 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         "cadence": data["cadence"],
         "next_run_date": data.get("next_run_date") or _today_iso(),
         "is_active": data.get("is_active", True),
+        # The signed letter that agreed this fee, when the Partner named one (migration 880). A link: no fee is ever taken from it.
+        "engagement_letter_id": data.get("engagement_letter_id") or None,
         "created_by": created_by,
     }
     # The cadence is measured from the day the schedule starts on (migration 511).
@@ -359,6 +361,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         # `billing_schedules.service_id` is a global foreign key: a service of another firm pinned that firm's service as in use (POST-A-353).
         from services import named_row_ownership
         named_row_ownership.service_is_the_practices(_db(), firm_id, payload["service_id"])
+        named_row_ownership.signed_letter_is_the_clients(_db(), firm_id, payload["client_id"], payload["engagement_letter_id"])
     if _USE_MOCK:
         payload["id"] = str(uuid.uuid4())
         payload["created_at"] = datetime.now(timezone.utc).isoformat()
@@ -383,6 +386,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         "next_run_date": payload["next_run_date"],
         "anchor_date": payload["anchor_date"],
         "is_active": payload["is_active"],
+        "engagement_letter_id": payload["engagement_letter_id"],
         "created_by": payload["created_by"],
     }).execute().data[0]
 
@@ -415,8 +419,11 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
     # silently. `test_every_updatable_field_is_a_column_the_create_path_writes`
     # holds this list to the columns create_schedule actually writes.
     editable = ("arrangement", "cadence", "amount_paise", "gst_rate",
-                "service_id", "sac_code", "next_run_date", "is_active")
+                "service_id", "sac_code", "next_run_date", "is_active", "engagement_letter_id")
     fields = {k: data[k] for k in editable if k in data and data[k] is not None}
+    # The one field an edit may take away: sent as null (or ""), the schedule names no letter.
+    if "engagement_letter_id" in data:
+        fields["engagement_letter_id"] = data["engagement_letter_id"] or None
     if "amount_paise" in fields:
         fields["amount_paise"] = int(fields["amount_paise"])
     if "gst_rate" in fields:
@@ -454,6 +461,11 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
         stored = (handle.table("billing_schedules").select("service_id").eq("id", schedule_id).eq("firm_id", firm_id).limit(1).execute().data or [{}])[0]
         if str(stored.get("service_id") or "") != str(fields["service_id"]):
             named_row_ownership.service_is_the_practices(handle, firm_id, fields["service_id"])
+    if fields.get("engagement_letter_id"):
+        from services import named_row_ownership
+        handle = db or _db()
+        whose = (handle.table("billing_schedules").select("client_id").eq("id", schedule_id).eq("firm_id", firm_id).limit(1).execute().data or [{}])[0]
+        named_row_ownership.signed_letter_is_the_clients(handle, firm_id, whose.get("client_id"), fields["engagement_letter_id"])
     fields["updated_at"] = datetime.now(timezone.utc).isoformat()
     # ONE mechanism, not two. The `.eq("firm_id", …)` on the UPDATE is what
     # scopes this — a schedule belonging to another firm matches no row, so

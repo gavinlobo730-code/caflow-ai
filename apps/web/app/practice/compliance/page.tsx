@@ -77,6 +77,8 @@ interface Dashboard {
   by_staff: WorkloadRow[];
   by_client: WorkloadRow[];
   queue: Obligation[];
+  /** The first day of the financial year the figures count from; absent from a server older than POST-B-330, which counted every year. */
+  since?: string;
 }
 
 /** Whether a queue row is late: the server's flag, with the old reading only for the window where this page is deployed ahead of the
@@ -204,6 +206,11 @@ function ComplianceDashboard() {
           </div>
         ))}
       </div>
+      {dash?.since && (
+        <p className="text-xs text-ps-hint -mt-4 mb-6">
+          Counts everything due since {formatDate(dash.since)}, and everything still open from before it. Work settled in an earlier year is not counted.
+        </p>
+      )}
 
       {/* Workload */}
       <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4 mb-6">

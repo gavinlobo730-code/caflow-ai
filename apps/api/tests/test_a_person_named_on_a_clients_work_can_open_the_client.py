@@ -202,7 +202,7 @@ def test_a_task_is_not_reassigned_to_someone_who_cannot_open_it_nor_moved_away_f
 def test_a_recurring_task_is_given_only_to_someone_who_can_open_its_client(staff, monkeypatch):
     monkeypatch.setattr(task_recurring_router, "_get_db", lambda: staff)
     client = _client(task_recurring_router)
-    body = {"title": "Monthly close", "frequency": "monthly", "next_due_date": "2026-12-01"}
+    body = {"title": "Monthly close", "frequency": "monthly", "next_due_date": "2099-12-01"}
     _refused(client.post("/api/task-recurring", json={**body, "client_id": B, "assignee_id": "exec-a"}))
     assert staff.rows("task_recurring_configs") == []
     assert client.post("/api/task-recurring", json={**body, "client_id": A, "assignee_id": "exec-a"}).status_code == 200

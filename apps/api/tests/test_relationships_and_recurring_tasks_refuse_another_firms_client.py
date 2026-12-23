@@ -294,7 +294,7 @@ def test_create_recurring_accepts_own_client_and_system_template(monkeypatch, en
     db = FakeDB()
     db.seed("task_templates", {"id": "tpl-sys", "firm_id": None, "name": "Shared System Template"})
     monkeypatch.setattr(rec_router, "_get_db", lambda: db)
-    body = RecurringCreate(client_id="c1", template_id="tpl-sys", frequency="monthly", next_due_date="2026-08-01")
+    body = RecurringCreate(client_id="c1", template_id="tpl-sys", frequency="monthly", next_due_date="2099-08-01")
 
     result = rec_router.create_recurring(body, current_user=USER_A)
     assert result["success"] is True

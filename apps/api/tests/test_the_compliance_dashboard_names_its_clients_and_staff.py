@@ -103,7 +103,7 @@ def live(monkeypatch):
     monkeypatch.setattr(ur, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: callers)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: service)
-    monkeypatch.setattr(svc, "_records_for", lambda firm_id, client_id=None: [dict(r) for r in RECORDS])
+    monkeypatch.setattr(svc, "_this_year_and_still_open", lambda firm_id, since: [dict(r) for r in RECORDS])
     return service, callers
 
 

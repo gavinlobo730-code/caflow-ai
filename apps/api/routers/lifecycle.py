@@ -630,7 +630,7 @@ class LeadUpdateIn(BaseModel):
     notes: Optional[str] = None
 
 
-def _billing_offer(client_id: str, fee_paise: int, service_type: str) -> dict:
+def _billing_offer(client_id: str, fee_paise: int, service_type: str, letter_id: Optional[str]) -> dict:
     """What a converted lead is offered for billing (POST-B-193). The practice bills on the sales engine: the fee engagement the
     conversion writes is the compliance engine's record of what the practice is engaged for, and billing the client is a billing
     schedule in My practice, which the CA sets up (the cadence and the service are theirs to choose, and nothing is billed until
@@ -640,6 +640,8 @@ def _billing_offer(client_id: str, fee_paise: int, service_type: str) -> dict:
         "client_id": client_id,
         "fee_paise": fee_paise if fee_paise > 0 else None,
         "service_type": service_type,
+        # The signed letter, for the schedule to name (migration 880).
+        "engagement_letter_id": letter_id,
         "sentence": ("Set up how this client is billed: My practice > Billing makes a schedule from the signed letter's fee, "
                      "and you choose how often and for which service before anything is billed."),
     }
@@ -1205,6 +1207,9 @@ def convert_lead(
             "status":       "Active",
             "start_date":   fe_start,
             "notes":        fe_notes,
+            # The letter it came from (POST-B-332). Left out where the letter could not be linked to the client above: it is then not this
+            # client's, and the database would refuse the whole row.
+            "engagement_letter_id": None if link_warning else signed_engagement_id,
             "created_at":   now,
             "updated_at":   now,
         }).execute()
@@ -1291,7 +1296,7 @@ def convert_lead(
         "converted_client_id": client_id,
         "lead_id": lead_id,
         "warnings": warnings,
-        "billing_offer": _billing_offer(client_id, fee_paise, service_type),
+        "billing_offer": _billing_offer(client_id, fee_paise, service_type, None if link_warning else signed_engagement_id),
     })
 
 

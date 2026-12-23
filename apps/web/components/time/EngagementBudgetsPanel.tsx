@@ -81,7 +81,7 @@ export function EngagementBudgetsPanel({ clients, canEdit }: { clients: Client[]
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-semibold">Engagement budgets: hours and fee, and the level that alerts</CardTitle>
+        <CardTitle className="text-sm font-semibold">Billing engagement budgets: hours and fee, and the level that alerts</CardTitle>
       </CardHeader>
       <CardContent className="divide-y p-0">
         {error && <p role="alert" className="px-5 py-4 text-sm text-state-problem">{error}</p>}
