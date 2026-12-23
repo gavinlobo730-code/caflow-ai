@@ -16,6 +16,7 @@
  * difference between the balance and its documents means, and the sentence that
  * describes it are all `domain/accounting/opening_documents.py`'s answers.
  */
+import type { ImportCheck } from "@/lib/spreadsheet/importCheck";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { EmptyState } from "@/components/ui/states";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -34,7 +35,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportMeta, ImportResult, ImportRow } from "@/components/CsvImportModal";
 import {
-  buildOpeningDocumentRows, importOutcomeFrom, importSummarySentence,
+  buildOpeningDocumentRows, openingDocumentCheckFrom, importOutcomeFrom, importSummarySentence,
   openingDocumentColumns,
 } from "@/lib/accounting/openingDocumentImport";
 import { Button } from "@/components/ui/button";
@@ -193,6 +194,13 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function checkBulkImport(rows: ImportRow[], meta?: ImportMeta): Promise<ImportCheck> {
+    const res = await api.openingDocuments.bulkImport({ client_id: clientId, kind, rows: buildOpeningDocumentRows(rows, meta?.rowNumbers), dry_run: true });
+    const data = res.success ? objectWithLists<OpeningDocumentBulkResult>(res.data, "rows", "reconciliation") : null;
+    if (!data) throw new Error(res.error ?? "The server's answer could not be read.");
+    return openingDocumentCheckFrom(data);
   }
 
   /**
@@ -413,6 +421,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
           title={`Import opening ${kind === "receivable" ? "invoices" : "bills"}`}
           columns={openingDocumentColumns(kind)}
           templateFilename={`opening-${kind === "receivable" ? "invoices" : "bills"}-template.csv`}
+          onCheck={checkBulkImport}
           onImport={handleBulkImport}
           onClose={() => setShowImport(false)}
           skippedHeading="Already recorded — skipped, so uploading the same file again adds nothing:"

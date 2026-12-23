@@ -1365,7 +1365,7 @@ export function PurchaseBillEditor({
             {aiExtracted && (
               <div className="mt-1 rounded border border-state-attention-border bg-white px-2 py-1.5 space-y-1">
                 <p className="text-3xs font-medium text-ps-label">Read from the document</p>
-                <div className="grid grid-cols-5 gap-1 text-3xs text-ps-label">
+                <div className="grid grid-cols-5 gap-1 text-3xs text-ps-label max-sm:grid-cols-2">
                   {([
                     ["Taxable", "taxable_amount_paise"],
                     ["CGST", "cgst_paise"],

@@ -18,6 +18,7 @@
  * it out of the report: the person would be told nothing about a row they typed.
  * The server refuses it by NUMBER with the rest of the file's problems.
  */
+import { checkedRows, type ImportCheck } from "../spreadsheet/importCheck.ts";
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 import type {
   OpeningDocumentBulkResult, OpeningDocumentImportRow,
@@ -119,6 +120,14 @@ export function importOutcomeFrom(result: OpeningDocumentBulkResult): ImportOutc
     errors: rows
       .filter((r) => r.status === "rejected")
       .map((r) => `${label(r)}: ${(Array.isArray(r.problems) ? r.problems : []).join(" ")}`),
+  };
+}
+
+/** The dry run's verdicts, and the parties whose documents would still not add up to their opening balance, in the server's sentences. */
+export function openingDocumentCheckFrom(result: OpeningDocumentBulkResult): ImportCheck {
+  return {
+    rows: (Array.isArray(result.rows) ? result.rows : []).flatMap((r) => checkedRows([r.row], r.status, r.problems, "Already recorded")),
+    notes: (Array.isArray(result.reconciliation) ? result.reconciliation : []).flatMap((r) => (r.agrees || !r.sentence ? [] : [r.sentence])),
   };
 }
 

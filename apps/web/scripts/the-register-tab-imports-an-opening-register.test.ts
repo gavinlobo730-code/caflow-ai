@@ -86,14 +86,17 @@ test("the choices come from the clock and are never a listed year", () => {
 });
 
 test("the import posts the client, the position and the rows to the register door", () => {
-  const handler = screen.slice(screen.indexOf("async function handleImport"),
+  const handler = screen.slice(screen.indexOf("async function send("),
                                screen.indexOf("const warnings"));
   assert.match(handler, /\/api\/fixed-assets\/opening-register/);
   assert.match(handler, /method: "POST"/);
   assert.match(handler, /client_id: clientId,/);
   assert.match(handler, /as_at: asAt,/);
   assert.match(handler, /buildOpeningRegisterRows\(rows, meta\?\.rowNumbers\)/);
-  assert.doesNotMatch(handler, /dry_run/, "the screen imports; it does not silently preview");
+  // The same request, asked first without writing and then for real (POST-B-300): only the check says so.
+  assert.match(handler, /dry_run: dryRun,/);
+  assert.match(handler, /const data = await send\(rows, meta, false\);/);
+  assert.match(screen, /onCheck=\{async \(rows, meta\) => openingRegisterCheckFrom\(await send\(rows, meta, true\)\)\}/);
   // The register reloads, because the figures on the tab just changed.
   assert.match(handler, /onImported\(\)/);
 });

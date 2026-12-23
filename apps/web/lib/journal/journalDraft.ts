@@ -4,7 +4,7 @@
  * plain `node --test`; `lib/drafts/unsentDraft.ts` stores it and
  * `components/journal/JournalEditor.tsx` offers it.
  *
- * RAW FIELDS ONLY. The draft is the five header fields, the supporting links
+ * RAW FIELDS ONLY. The draft is the five header fields, the supporting documents
  * and, per line, the account picked and the two amounts AS TYPED (a string —
  * `"12."` is on its way to being an amount and `"0.00"` is not text that fails
  * to parse). Not kept: the totals, the balanced verdict, the account's name or
@@ -12,6 +12,7 @@
  * fields, and what the server trusts on save is what the request carries — so a
  * draft edited by hand can only put text in a box the CA is about to read.
  */
+import { keptDocumentOf, type KeptDocument } from "../documents/keptDocuments.ts";
 import { readField } from "../drafts/unsentDraft.ts";
 
 export interface JournalDraftLine {
@@ -27,7 +28,7 @@ export interface JournalDraftFields {
   referenceNo: string;
   narration: string;
   lines: JournalDraftLine[];
-  attachments: { name: string; url: string }[];
+  attachments: KeptDocument[];
 }
 
 /** A voucher with more lines than this is not one being typed by hand. */
@@ -70,13 +71,11 @@ export function validateJournalDraft(raw: unknown): JournalDraftFields | null {
     if (!line) return null;
     lines.push(line);
   }
-  const attachments: { name: string; url: string }[] = [];
+  const attachments: KeptDocument[] = [];
   for (const a of rawAttachments) {
-    const rec = readField.record(a);
-    const name = rec ? readField.string(rec.name, 300) : undefined;
-    const url = rec ? readField.string(rec.url, 2_000) : undefined;
-    if (name === undefined || url === undefined) return null;
-    attachments.push({ name, url });
+    const kept = keptDocumentOf(a);
+    if (!kept) return null;
+    attachments.push(kept);
   }
   return { entryDate, entryType, referenceNo, narration, lines, attachments };
 }

@@ -850,7 +850,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 §140A(1) appropriates a short payment in its own order — fee, then
                 interest, then tax. It is not split proportionally.
               </p>
-              <div className="grid grid-cols-3 gap-2 text-2xs text-ps-body">
+              <div className="grid grid-cols-3 gap-2 text-2xs text-ps-body max-sm:grid-cols-1">
                 <span>Towards fee <span className="font-medium tabular-nums">
                   {formatPaise(saPosition.appropriation.towards_fee_paise)}</span></span>
                 <span>Towards interest <span className="font-medium tabular-nums">

@@ -1166,7 +1166,7 @@ export default function TaxComputationPage() {
       {latestSnap && (
         <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
           <p className="text-xs font-semibold text-ps-body mb-3">Latest Computation (v{latestSnap.version})</p>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <div>
               <p className="text-3xs text-ps-hint">Taxable Income</p>
               <p className="text-sm font-semibold text-ps-ink">{paise(latestSnap.taxable_income_paise)}</p>
@@ -1926,22 +1926,22 @@ export default function TaxComputationPage() {
                       <input aria-label={`Donee, donation ${i + 1}`} type="text" value={d.description} placeholder="Donee"
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, description: e.target.value } : r))}
-                        className="col-span-4 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+                        className="col-span-4 max-sm:col-span-12 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
                       <input aria-label={`Donation amount (₹), donation ${i + 1}`} type="text" inputMode="decimal" value={d.amount} placeholder="Amount (₹)"
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, amount: e.target.value } : r))}
-                        className="col-span-2 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+                        className="col-span-2 max-sm:col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
                       <select aria-label={`Share of the donation that qualifies, donation ${i + 1}`} value={d.pct}
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, pct: Number(e.target.value) } : r))}
-                        className="col-span-2 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
+                        className="col-span-2 max-sm:col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
                         <option value={50}>50%</option>
                         <option value={100}>100%</option>
                       </select>
                       <select aria-label={`How the donation was paid, donation ${i + 1}`} value={d.paidInCash}
                         onChange={e => setDonations(rows => rows.map((r, j) =>
                           j === i ? { ...r, paidInCash: e.target.value as DonationRow["paidInCash"] } : r))}
-                        className="col-span-3 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
+                        className="col-span-3 max-sm:col-span-11 text-xs px-2 py-1.5 border border-ps-border rounded-lg">
                         <option value="">Mode not stated</option>
                         <option value="no">Cheque, draft or bank</option>
                         <option value="yes">Cash</option>

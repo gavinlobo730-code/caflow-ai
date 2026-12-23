@@ -63,6 +63,9 @@ test("a voucher beyond any plausible hand-typed size is refused", () => {
 
 test("an attachment without a name or link is not half-restored", () => {
   assert.equal(validateJournalDraft({ ...GOOD, attachments: [{ name: "x" }] }), null);
+  assert.equal(validateJournalDraft({ ...GOOD, attachments: [{ name: "x", url: "javascript:alert(1)" }] }), null, "a restored link is opened on a click");
+  // A document in the client's store comes back by its id (POST-A-163).
+  assert.deepEqual(validateJournalDraft({ ...GOOD, attachments: [{ name: "Rent bill", document_id: "d-1" }] })?.attachments, [{ name: "Rent bill", document_id: "d-1" }]);
 });
 
 test("a restore clears an account the chart no longer holds, and counts it", () => {

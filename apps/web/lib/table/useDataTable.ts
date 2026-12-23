@@ -87,6 +87,12 @@ export function useDataTable<T>({
     setPageRaw(1);
   }, [setPrefs]);
 
+  /** Put a saved set of filters on the list: the search, the filters and the sort together, in place of what is there. */
+  const applyView = useCallback((view: { search: string; filters: Record<string, FilterValue>; sort: SortState | null }) => {
+    setPrefs((p) => ({ ...p, search: view.search, filters: view.filters, sort: view.sort ?? p.sort }));
+    setPageRaw(1);
+  }, [setPrefs]);
+
   const setPageSize = useCallback((pageSize: number) => {
     setPrefs((p) => ({ ...p, pageSize }));
     setPageRaw(1);
@@ -212,6 +218,7 @@ export function useDataTable<T>({
     toggleSort,
     setFilter,
     clearFilters,
+    applyView,
     setPage,
     setPageSize,
     toggleColumn,

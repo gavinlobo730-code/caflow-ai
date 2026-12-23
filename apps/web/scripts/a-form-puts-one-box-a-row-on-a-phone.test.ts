@@ -19,6 +19,8 @@
  * second column of its own. The one exception is the manual journal's header, which keeps the date and the type side by
  * side on a phone and puts the reference under them (both fit, as photographed when it was laid out).
  *
+ * A ROW OF FIGURES IS THE SAME RULE (POST-A-771): three rupee amounts side by side at 390 pixels run into each other.
+ *
  * What it cannot see: a grid whose class is built in a template string, and a grid that is not a <div>. The sweep found
  * none that cut a box; a new one is the reader's to judge.
  */
@@ -39,7 +41,7 @@ function tsxFiles(dir: string): string[] {
   return out;
 }
 
-const BOX = /<(input|select|textarea|DateInput|Combobox|StateLookup)\b/;
+const BOX = /<(input|select|textarea|DateInput|Combobox|StateLookup|Field)\b/;
 const GRID = /<div\b[^>]*className="([^"]*(?:^|\s)grid-cols-[2-9](?:\s|$)[^"]*)"/;
 const ONE_A_ROW = /(^|\s)max-sm:grid-cols-1(\s|$)/;
 /** The journal's header: date and type side by side on a phone, the reference under them. */
@@ -105,6 +107,39 @@ test("a child that spans columns in a one-box-a-row grid spans one on a phone", 
   }
   assert.ok(spans >= 50, `the scan found ${spans} spans; it is not reading the grids`);
   assert.deepEqual(bad, [], "a col-span in a grid that is one column on a phone must carry max-sm:col-span-1");
+});
+
+/**
+ * Rows of three or more that keep their columns on a phone, and why each fits (POST-A-771). At 390 pixels a third of a card is
+ * about 100 pixels and a quarter about 75: room for a count under a short word, and not for a rupee figure in lakhs, which ran
+ * into its neighbour. Anything else carries a phone layout of its own.
+ */
+const FITS_AS_IT_IS: Record<string, [number, string]> = {
+  "app/team/workload/page.tsx": [1, "four counts under one word each"],
+  "app/workflows/approvals/page.tsx": [1, "three counts under one word each"],
+  "app/clients/[id]/overview/page.tsx": [2, "three counts, and the shape drawn while they load"],
+  "app/tds/page.tsx": [1, "three counts under one word each"],
+  "app/calendar/page.tsx": [3, "the seven days of a week"],
+  "app/clients/[id]/tax/computation/page.tsx": [2, "a goods carriage's two short boxes, and a donation whose boxes take rows of their own on a phone"],
+  "components/CsvImportModal.tsx": [1, "three counts of rows"],
+  "components/shell/SideMenu.tsx": [1, "five areas drawn as icons"],
+};
+
+test("a row of three or more figures has a phone layout, or is on the list that says why it fits", () => {
+  const WIDE = /(^|["'`\s])grid-cols-([3-9]|1[0-2])\b/;
+  const PHONE = /max-(sm|md|lg):(hidden|grid-cols-[124]\b)/;
+  let rows = 0;
+  const left: Record<string, number> = {};
+  for (const file of [...tsxFiles("app"), ...tsxFiles("components")]) {
+    for (const l of fs.readFileSync(path.join(WEB, file), "utf8").split("\n")) {
+      if (!WIDE.test(l)) continue;
+      rows++;
+      if (!PHONE.test(l)) left[file] = (left[file] ?? 0) + 1;
+    }
+  }
+  assert.ok(rows >= 60, `the scan found ${rows} rows of three or more; it is not reading the files`);
+  assert.deepEqual(left, Object.fromEntries(Object.entries(FITS_AS_IT_IS).map(([f, [n]]) => [f, n])),
+    "give the row `max-sm:grid-cols-1` (or 2 for short figures), or say on the list why it fits");
 });
 
 test("the forms the sweep found cut short are among them", () => {

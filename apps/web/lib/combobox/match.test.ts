@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test lib/combobox/match.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RANK, matchScore, filterAndRank, hasExactMatch, normalize } from "./match.ts";
+import { DRAWN_MAX, RANK, drawn, matchScore, filterAndRank, hasExactMatch, normalize } from "./match.ts";
 
 interface Cust {
   id: string;
@@ -81,4 +81,12 @@ test("hasExactMatch drives the create row", () => {
   assert.equal(hasExactMatch(ROWS, "acme corp", fields), true); // case-insensitive
   assert.equal(hasExactMatch(ROWS, "Acme", fields), false); // prefix only, not exact
   assert.equal(hasExactMatch(ROWS, "", fields), false);
+});
+
+test("an open picker draws a hundred rows, says how many more there are, and still searches them all", () => {
+  const five = Array.from({ length: 5000 }, (_, i) => ({ name: `Party ${String(i).padStart(4, "0")}` }));
+  const first = drawn(five);
+  assert.deepEqual([first.rows.length, first.more], [DRAWN_MAX, 4900]);
+  assert.deepEqual(drawn(filterAndRank(five, "4321", (o) => [o.name])).rows.map((o) => o.name), ["Party 4321"], "a row that is not drawn is found by typing");
+  assert.deepEqual(drawn(five.slice(0, DRAWN_MAX)), { rows: five.slice(0, DRAWN_MAX), more: 0 });
 });

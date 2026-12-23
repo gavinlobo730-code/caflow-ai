@@ -1,10 +1,12 @@
 "use client";
 
+import { arrayOrEmpty } from "@/lib/api/shape";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ChevronLeft, Download, ShieldCheck, RefreshCw } from "lucide-react";
 import { api, type AuditEntry } from "@/lib/api";
-import { formatDate } from "@/lib/services/formatting";
+import { formatDate, formatTime } from "@/lib/dates/format";
+import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { todayIstISO } from "@/lib/dates/format";
 import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
@@ -181,8 +183,8 @@ function toDisplay(row: AuditEntry): DisplayRow {
 
 function toCSV(rows: DisplayRow[]): string {
   return toCsvRows([
-    ["Timestamp", "Actor", "Action", "Entity Type", "Entity", "Entity ID", "Detail"],
-    ...rows.map((r) => [r.created_at, r.actor, formatAction(r.action),
+    ["When (IST)", "Actor", "Action", "Entity Type", "Entity", "Entity ID", "Detail"],
+    ...rows.map((r) => [formatIstLabelled(r.created_at), r.actor, formatAction(r.action),
                         formatEntityType(r.entity_type), r.entity_name, r.entity_id, r.detail]),
   ]);
 }
@@ -241,7 +243,7 @@ function AuditLogContent() {
       // (RBAC: accounting:approve, a Partner's by default; the one access table opens this page on the same pair).
       const res = await api.audit.list(query());
       if (!res.success) throw new Error(res.error || "Failed to load audit log");
-      setRows((res.data?.entries ?? []).map(toDisplay));
+      setRows(arrayOrEmpty<AuditEntry>(res.data?.entries).map(toDisplay));
       setCursor(res.data?.next_cursor ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load audit log");
@@ -256,7 +258,7 @@ function AuditLogContent() {
     try {
       const res = await api.audit.list({ ...query(), cursor });
       if (!res.success) throw new Error(res.error || "Failed to load audit log");
-      setRows((prev) => [...prev, ...(res.data?.entries ?? []).map(toDisplay)]);
+      setRows((prev) => [...prev, ...arrayOrEmpty<AuditEntry>(res.data?.entries).map(toDisplay)]);
       setCursor(res.data?.next_cursor ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load audit log");
@@ -375,7 +377,7 @@ function AuditLogContent() {
       {/* Table */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         {/* Column headers */}
-        <div className="grid grid-cols-12 gap-2 px-5 py-2 text-xs font-semibold text-ps-hint border-b border-ps-border bg-ps-bg">
+        <div className="grid grid-cols-12 gap-2 px-5 py-2 text-xs font-semibold text-ps-hint border-b border-ps-border bg-ps-bg max-sm:hidden">
           <span className="col-span-2">Timestamp</span>
           <span className="col-span-2">User</span>
           <span className="col-span-2">Action</span>
@@ -388,7 +390,7 @@ function AuditLogContent() {
           <LoadingRegion label="Loading the audit log" noticeClassName="px-5">
             <div className="divide-y divide-ps-border">
               {Array.from({ length: 6 }).map((_, r) => (
-                <div key={r} className="grid grid-cols-12 gap-2 px-5 py-3 items-center">
+                <div key={r} className="grid grid-cols-12 gap-2 px-5 py-3 items-center max-sm:grid-cols-4">
                   {Array.from({ length: 6 }).map((_, c) => (
                     <Skeleton key={c} className="col-span-2 h-3 w-3/4" />
                   ))}
@@ -419,25 +421,25 @@ function AuditLogContent() {
 
         <div className="divide-y divide-ps-border">
           {filtered.map((row) => (
-            <div key={row.id} className="grid grid-cols-12 gap-2 px-5 py-3 hover:bg-ps-bg transition-colors items-start text-xs">
-              <span className="col-span-2 text-ps-label tabular-nums">
+            <div key={row.id} className="grid grid-cols-12 gap-2 px-5 py-3 hover:bg-ps-bg transition-colors items-start text-xs max-sm:grid-cols-2">
+              <span className="col-span-2 max-sm:col-span-1 text-ps-label tabular-nums">
                 {formatDate(row.created_at)}
-                <span className="block text-ps-hint font-mono">{row.created_at.slice(11, 19)}</span>
+                <span className="block text-ps-hint font-mono">{formatTime(row.created_at)}</span>
               </span>
-              <span className="col-span-2 text-ps-body truncate" title={row.actor}>{row.actor}</span>
-              <span className="col-span-2">
+              <span className="col-span-2 max-sm:col-span-1 text-ps-body truncate" title={row.actor}>{row.actor}</span>
+              <span className="col-span-2 max-sm:col-span-1">
                 <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${actionBadgeClass(row.action)}`}>
                   {formatAction(row.action)}
                 </span>
               </span>
-              <span className="col-span-2 text-ps-label">{formatEntityType(row.entity_type)}</span>
-              <span className="col-span-2 text-ps-ink truncate font-medium" title={row.entity_name}>
+              <span className="col-span-2 max-sm:col-span-1 text-ps-label">{formatEntityType(row.entity_type)}</span>
+              <span className="col-span-2 max-sm:col-span-1 text-ps-ink truncate font-medium" title={row.entity_name}>
                 {row.entity_name}
                 {row.entity_id && row.entity_id !== row.entity_name && (
                   <span className="block font-mono text-ps-hint text-3xs truncate">{row.entity_id}</span>
                 )}
               </span>
-              <span className="col-span-2 text-ps-label truncate" title={row.detail}>{row.detail || "—"}</span>
+              <span className="col-span-2 text-ps-label truncate max-sm:whitespace-normal" title={row.detail}>{row.detail || "—"}</span>
             </div>
           ))}
         </div>

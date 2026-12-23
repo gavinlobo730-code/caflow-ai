@@ -830,7 +830,7 @@ export default function GSTPage() {
       render: (f) => <span className="font-medium text-ps-ink">{f.client_name}</span>,
     },
     {
-      key: "gstin", header: "GSTIN", accessor: (f) => f.gstin ?? "", searchable: true,
+      key: "gstin", header: "GSTIN", accessor: (f) => f.gstin ?? "", searchable: true, card: "more",
       render: (f) => <span className="font-mono text-xs text-ps-label">{f.gstin ?? "—"}</span>,
     },
     {
@@ -846,7 +846,7 @@ export default function GSTPage() {
       render: (f) => <span className="text-ps-body">{f.period}</span>,
     },
     {
-      key: "due_date", header: "Due Date", accessor: (f) => f.due_date, sortable: true,
+      key: "due_date", header: "Due Date", accessor: (f) => f.due_date, sortable: true, card: "line",
       render: (f) => (
         <div className="flex items-center gap-1.5">
           <Clock className="w-3 h-3 text-ps-disabled" />

@@ -10,7 +10,7 @@
  * A charge names the line it goes with by its PLACE here, because the row keys of a restored form are new ones.
  */
 import { readField } from "../drafts/unsentDraft.ts";
-import type { KeptDocument } from "../documents/keptDocuments.ts";
+import { keptDocumentOf, type KeptDocument } from "../documents/keptDocuments.ts";
 import { CHARGE_KINDS, type ChargeKind } from "./charges.ts";
 import { INVOICE_TYPES, SUPPLY_TYPES, type InvoiceType, type SupplyType } from "./classification.ts";
 import type { InvoiceLine } from "./gst.ts";
@@ -139,17 +139,6 @@ function lineOf(raw: unknown, count: number): InvoiceDraftLine | null {
   return line;
 }
 
-function keptOf(raw: unknown): KeptDocument | null {
-  const r = readField.record(raw);
-  const name = readField.string(r?.name, 255);
-  const id = readField.string(r?.document_id, 100);
-  const url = readField.string(r?.url, 2_048);
-  if (!name) return null;
-  if (id) return { name, document_id: id };
-  // Only a web address a person could have typed: anything else is not one this form accepts, and a restored one would be opened on a click.
-  return url && /^https?:\/\//i.test(url) ? { name, url } : null;
-}
-
 /** Rebuild a draft from whatever JSON came back, or `null`. One bad line discards the whole draft: an invoice restored with a line missing is one
  *  the CA might issue without noticing. */
 export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
@@ -175,7 +164,7 @@ export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
   const rawLines = readField.list(r.lines, MAX_DRAFT_INVOICE_LINES);
   if (Object.values(text).includes(undefined) || Object.values(ticks).includes(undefined) || !supplyType || !invoiceType ||
       !docDiscountMode || !rawKept || !rawLines) return null;
-  const kept = rawKept.map(keptOf);
+  const kept = rawKept.map(keptDocumentOf);
   const lines = rawLines.map((l) => lineOf(l, rawLines.length));
   if (kept.includes(null) || lines.includes(null)) return null;
   return {

@@ -113,7 +113,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
         <Field label="Ledger name" required>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Code" required hint="Unique among this client's accounts and the firm-level accounts every client shares.">
             <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="5100" />
           </Field>

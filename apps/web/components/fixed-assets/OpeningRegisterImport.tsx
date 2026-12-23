@@ -40,7 +40,7 @@ import { fetchIncomeTaxBlocks } from "@/lib/fixedAssets/fetchIncomeTaxBlocks";
 import { offeredNames } from "@/lib/fixedAssets/incomeTaxBlocks";
 import {
   buildOpeningRegisterRows, openingRegisterColumns, openingRegisterHeadline,
-  openingRegisterOutcome, openingRegisterWarnings, positionChoices,
+  openingRegisterCheckFrom, openingRegisterOutcome, openingRegisterWarnings, positionChoices,
   type OpeningRegisterResult, type PositionChoice,
 } from "@/lib/fixedAssets/openingRegister";
 
@@ -80,7 +80,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
 
   const yearOpened = choices.find((c) => c.value === asAt)?.yearOpened ?? null;
 
-  async function handleImport(rows: ImportRow[], meta?: ImportMeta): Promise<ImportResult> {
+  async function send(rows: ImportRow[], meta: ImportMeta | undefined, dryRun: boolean): Promise<OpeningRegisterResult> {
     if (!asAt) throw new Error("Choose the date the accumulated depreciation is stated as at.");
     const res = await request<ApiResp<unknown>>("/api/fixed-assets/opening-register", {
       method: "POST",
@@ -88,12 +88,18 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
         client_id: clientId,
         as_at: asAt,
         rows: buildOpeningRegisterRows(rows, meta?.rowNumbers),
+        dry_run: dryRun,
       }),
     });
     if (!res.success) throw new Error(res.error ?? "The import did not complete.");
     // `{}` passes a shape check and `.map` on it throws, so the lists are named.
     const data = objectWithLists<OpeningRegisterResult>(res.data, "rows", "by_category", "gaps");
     if (!data) throw new Error("The server's answer to the import could not be read.");
+    return data;
+  }
+
+  async function handleImport(rows: ImportRow[], meta?: ImportMeta): Promise<ImportResult> {
+    const data = await send(rows, meta, false);
     setResult(data);
     onImported();
     return openingRegisterOutcome(data);
@@ -158,6 +164,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
           title="Import an opening asset register"
           columns={openingRegisterColumns(categories, blocks, yearOpened)}
           templateFilename="opening-asset-register-template.csv"
+          onCheck={async (rows, meta) => openingRegisterCheckFrom(await send(rows, meta, true))}
           onImport={handleImport}
           onClose={() => setStep(result ? "summary" : "closed")}
           skippedHeading="Already on the register — skipped, so uploading the same file again adds nothing twice:"

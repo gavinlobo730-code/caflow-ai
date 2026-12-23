@@ -6,12 +6,15 @@ disclosed any client's name/PAN/GSTIN to any staff member). Every result is
 filtered through core.authz so a user can only discover entities for clients they
 are authorized to access — an unassigned client never appears in results or
 autocomplete.
+
+And what a KIND of result needs is what its own screen needs (`KIND_NEEDS`, POST-B-287). The route asks for the client list alone, so
+until 24-12-2026 a member a Partner had blocked from accounting still read the narrations of the journals by searching for them.
 """
 import os
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from models.common import api_response
-from core.permissions import rbac
+from core.permissions import can_user, rbac
 from core.authz import effective_client_ids
 from repositories.client_repository import client_repo
 from core import db_provider
@@ -23,6 +26,47 @@ _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 _db = db_provider.request_db
+
+#: Each kind of result and the permission its own screen asks. A kind that is not here cannot be returned.
+KIND_NEEDS = {
+    "clients": ("client", "read"),
+    "accounts": ("accounting", "read"),
+    "journals": ("accounting", "read"),
+    "leads": ("client", "read"),
+    "engagements": ("engagement", "read"),
+    "tasks": ("task", "read"),
+    "documents": ("document", "read"),
+    "dsc": ("dsc", "read"),
+    "knowledge": ("knowledge", "read"),
+}
+
+#: How many of one kind a search answers with.
+MOST_OF_A_KIND = 8
+
+
+def _articles_found(current_user: dict, query: str) -> list[dict]:
+    """The knowledge-base articles that hold every word, in the title or the current text, as the knowledge service lets this person read
+    them: the firm's and a department's, and a client's where the client is theirs (the internal practice's are a Partner's)."""
+    from services import knowledge_service
+    if not can_user(current_user, *KIND_NEEDS["knowledge"]):
+        return []
+    try:
+        found = knowledge_service.search_articles(current_user, query, every_scope=True)[:MOST_OF_A_KIND]
+    except HTTPException:
+        return []        # more words than an article search takes (its own refusal): the other kinds answer
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="search.knowledge", firm_id=current_user.get("firm_id"))
+        return []
+    out = []
+    for a in found:
+        client_id = a.get("client_id")
+        where = "Client article" if client_id else (a.get("department") or "Firm article")
+        out.append({
+            "id": a.get("id"), "category": "knowledge", "title": a.get("title") or "—",
+            "subtitle": where if "title" in (a.get("matched_in") or ["title"]) else f"{where} · in its text",
+            "href": f"/clients/{client_id}/knowledge?article={a.get('id')}" if client_id else f"/knowledge?article={a.get('id')}",
+        })
+    return out
 
 
 def _in_scope(eff, client_id) -> bool:
@@ -36,13 +80,102 @@ def _in_scope(eff, client_id) -> bool:
     return str(client_id) in eff
 
 
+# ── Leads (pipeline) — firm-scoped; assignment-scoped via converted client ──
+def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
+    """The pipeline's leads that hold the words."""
+    firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
+    try:
+        leads: list[dict] = []
+        if _USE_MOCK or not firm_id:
+            from routers.lifecycle import _MOCK_LEADS
+            leads = [l for l in _MOCK_LEADS if l.get("firm_id") == firm_id]
+        else:
+            like = f"%{query}%"
+            lr = (_db().table("leads")
+                  .select("id, company_name, contact_name, email, phone, stage, converted_client_id")
+                  .eq("firm_id", firm_id)
+                  .or_(f"company_name.ilike.{like},contact_name.ilike.{like},"
+                       f"email.ilike.{like},phone.ilike.{like}")
+                  .limit(8).execute())
+            leads = lr.data or []
+        count = 0
+        for l in leads:
+            if not _in_scope(eff, l.get("converted_client_id")):
+                continue
+            hay = " ".join(str(l.get(k, "")) for k in
+                           ("company_name", "contact_name", "email", "phone")).lower()
+            if ql in hay:
+                results.append({
+                    "id": l.get("id"),
+                    "category": "leads",
+                    "title": l.get("company_name") or l.get("contact_name") or "—",
+                    "subtitle": l.get("stage") or l.get("email") or "",
+                    "href": "/pipeline",
+                })
+                count += 1
+            if count >= 8:
+                break
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="search.leads", firm_id=firm_id)
+    return results
+
+
+# ── Engagement letters — firm-scoped (no per-client assignment column) ──────
+def _letters_found(current_user: dict, query: str, eff) -> list[dict]:
+    """The engagement letters that hold the words."""
+    firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
+    try:
+        engagements: list[dict] = []
+        if _USE_MOCK or not firm_id:
+            from routers.engagement_letters import _MOCK_ENGAGEMENTS
+            engagements = [e for e in _MOCK_ENGAGEMENTS if e.get("firm_id") == firm_id]
+        else:
+            like = f"%{query}%"
+            er = (_db().table("engagements")
+                  .select("id, title, engagement_number, recipient_name, status, client_id")
+                  .eq("firm_id", firm_id)
+                  .or_(f"title.ilike.{like},engagement_number.ilike.{like},"
+                       f"recipient_name.ilike.{like}")
+                  .limit(8).execute())
+            engagements = er.data or []
+        count = 0
+        for e in engagements:
+            if not _in_scope(eff, e.get("client_id")):
+                continue
+            hay = " ".join(str(e.get(k, "")) for k in
+                           ("title", "engagement_number", "recipient_name")).lower()
+            if ql in hay:
+                num = e.get("engagement_number") or ""
+                status = e.get("status") or ""
+                subtitle = f"{status} · {num}".strip(" ·") if (status or num) else ""
+                results.append({
+                    "id": e.get("id"),
+                    "category": "engagements",
+                    "title": e.get("title") or num or "—",
+                    "subtitle": subtitle,
+                    "href": "/engagements",
+                })
+                count += 1
+            if count >= 8:
+                break
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="search.engagements", firm_id=firm_id)
+    return results
+
+
+def _what_this_person_may_open(current_user: dict, results: list[dict]) -> list[dict]:
+    """The results whose kind's own screen is this person's to open (`KIND_NEEDS`)."""
+    mine = {kind for kind, pair in KIND_NEEDS.items() if can_user(current_user, *pair)}
+    return [r for r in results if r["category"] in mine]
+
+
 @router.get("")
 def global_search(
     q: str = Query("", description="Search query (min 2 chars)"),
     current_user: dict = Depends(rbac("client", "read")),
 ):
     """Authorization-scoped search across clients, accounts, journals, leads,
-    engagements, tasks, documents and DSC records."""
+    engagements, tasks, documents, DSC records and knowledge-base articles, each only where its own screen is this person's to open."""
     query = (q or "").strip()
     if len(query) < 2:
         return api_response(True, {"results": []})
@@ -113,78 +246,8 @@ def global_search(
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="search.journals", firm_id=firm_id)
 
-    # ── Leads (pipeline) — firm-scoped; assignment-scoped via converted client ──
-    try:
-        leads: list[dict] = []
-        if _USE_MOCK or not firm_id:
-            from routers.lifecycle import _MOCK_LEADS
-            leads = [l for l in _MOCK_LEADS if l.get("firm_id") == firm_id]
-        else:
-            like = f"%{query}%"
-            lr = (_db().table("leads")
-                  .select("id, company_name, contact_name, email, phone, stage, converted_client_id")
-                  .eq("firm_id", firm_id)
-                  .or_(f"company_name.ilike.{like},contact_name.ilike.{like},"
-                       f"email.ilike.{like},phone.ilike.{like}")
-                  .limit(8).execute())
-            leads = lr.data or []
-        count = 0
-        for l in leads:
-            if not _in_scope(eff, l.get("converted_client_id")):
-                continue
-            hay = " ".join(str(l.get(k, "")) for k in
-                           ("company_name", "contact_name", "email", "phone")).lower()
-            if ql in hay:
-                results.append({
-                    "id": l.get("id"),
-                    "category": "leads",
-                    "title": l.get("company_name") or l.get("contact_name") or "—",
-                    "subtitle": l.get("stage") or l.get("email") or "",
-                    "href": "/pipeline",
-                })
-                count += 1
-            if count >= 8:
-                break
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="search.leads", firm_id=firm_id)
-
-    # ── Engagement letters — firm-scoped (no per-client assignment column) ──────
-    try:
-        engagements: list[dict] = []
-        if _USE_MOCK or not firm_id:
-            from routers.engagement_letters import _MOCK_ENGAGEMENTS
-            engagements = [e for e in _MOCK_ENGAGEMENTS if e.get("firm_id") == firm_id]
-        else:
-            like = f"%{query}%"
-            er = (_db().table("engagements")
-                  .select("id, title, engagement_number, recipient_name, status, client_id")
-                  .eq("firm_id", firm_id)
-                  .or_(f"title.ilike.{like},engagement_number.ilike.{like},"
-                       f"recipient_name.ilike.{like}")
-                  .limit(8).execute())
-            engagements = er.data or []
-        count = 0
-        for e in engagements:
-            if not _in_scope(eff, e.get("client_id")):
-                continue
-            hay = " ".join(str(e.get(k, "")) for k in
-                           ("title", "engagement_number", "recipient_name")).lower()
-            if ql in hay:
-                num = e.get("engagement_number") or ""
-                status = e.get("status") or ""
-                subtitle = f"{status} · {num}".strip(" ·") if (status or num) else ""
-                results.append({
-                    "id": e.get("id"),
-                    "category": "engagements",
-                    "title": e.get("title") or num or "—",
-                    "subtitle": subtitle,
-                    "href": "/engagements",
-                })
-                count += 1
-            if count >= 8:
-                break
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="search.engagements", firm_id=firm_id)
+    results.extend(_leads_found(current_user, query, eff))
+    results.extend(_letters_found(current_user, query, eff))
 
     # ── Tasks — firm-scoped via repo; assignment-scoped on client_id ───────────
     try:
@@ -254,4 +317,5 @@ def global_search(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="search.dsc", firm_id=firm_id)
 
-    return api_response(True, {"results": results})
+    results.extend(_articles_found(current_user, query))
+    return api_response(True, {"results": _what_this_person_may_open(current_user, results)})

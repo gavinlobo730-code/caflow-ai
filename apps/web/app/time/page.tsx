@@ -446,7 +446,7 @@ export default function TimeTrackingPage() {
           </p>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
         <Card>
           <CardContent className="py-4">
             <p className="text-xs text-ps-label">Total Hours</p>

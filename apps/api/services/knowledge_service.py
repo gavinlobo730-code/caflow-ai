@@ -283,12 +283,49 @@ def _newest_first(rows: list[dict]) -> list[dict]:
     return sorted(by_id, key=updated, reverse=True)          # a stable sort keeps the id order among equal instants
 
 
+def _holding_every_word(db, firm_id: str, articles, words: list[str]) -> list[dict]:
+    """The articles of `articles()` that hold every word, each in its title or in its CURRENT text, with `matched_in` (see `search_articles`)."""
+    found_rows: dict[str, dict] = {}
+    in_title: list[set[str]] = []                      # per word: the articles whose title holds it
+    in_text: list[dict[str, set[int]]] = []            # per word: article -> the versions whose text holds it
+    for word in words:
+        pattern = _like_pattern(word)
+        titled = fetch_all(lambda pattern=pattern: articles().ilike("title", pattern),
+                           label="knowledge.articles.title", strict=True)
+        found_rows.update({str(r.get("id")): r for r in titled})
+        in_title.append({str(r.get("id")) for r in titled})
+        versions: dict[str, set[int]] = {}
+        for v in fetch_all(lambda pattern=pattern: (db.table("knowledge_article_versions").select("id, article_id, version")
+                                                    .eq("firm_id", firm_id).ilike("content", pattern)),
+                           label="knowledge.versions.text", strict=True):
+            versions.setdefault(str(v.get("article_id")), set()).add(int(v.get("version") or 0))
+        in_text.append(versions)
+    # An article can match only if every word is in its title or in SOME version of its text; whether that version is the
+    # current one is asked below, on the article's own row.
+    candidates = set.intersection(*[titled | set(versions) for titled, versions in zip(in_title, in_text, strict=True)])
+    found_rows.update({str(r.get("id")): r for r in fetch_all_in(
+        articles, "id", [a for a in candidates if a not in found_rows], label="knowledge.articles.text")})
+    rows = []
+    for aid in candidates:
+        r = found_rows.get(aid)
+        if r is None:
+            continue                                   # outside this list: another scope, archived, or not the firm's
+        current = int(r.get("current_version") or 1)
+        title_hits = [aid in titled for titled in in_title]
+        text_hits = [current in versions.get(aid, set()) for versions in in_text]
+        if not all(t or x for t, x in zip(title_hits, text_hits, strict=True)):
+            continue                                   # a word is only in a version that is no longer current
+        rows.append({**r, "matched_in": [where for where, hit in (("title", any(title_hits)), ("text", any(text_hits)))
+                                         if hit]})
+    return rows
+
+
 def search_articles(current_user: dict, query: Optional[str] = None, scope: Optional[str] = None,
-                    client_id: Optional[str] = None, include_archived: bool = False) -> list[dict]:
+                    client_id: Optional[str] = None, include_archived: bool = False, every_scope: bool = False) -> list[dict]:
     """The articles the caller may read, last updated first; with `query`, those whose title or CURRENT text holds the words.
 
     Firm and department articles by default; a scope or one client's articles when asked (a named client is refused outright
-    when the caller may not read it). Client-scoped and internal-client content is then filtered per row below.
+    when the caller may not read it), and with `every_scope` those of every client the caller may read as well (the global search). Client-scoped and internal-client content is then filtered per row below.
 
     WHAT A SEARCH READS (POST-A-216). It searched the title only, with `ilike`, although an article's words are its TEXT,
     which lives in `knowledge_article_versions.content`, one row per version. Now an article is found when EVERY word of the
@@ -317,7 +354,7 @@ def search_articles(current_user: dict, query: Optional[str] = None, scope: Opti
             q = q.eq("client_id", client_id)
         elif scope:
             q = q.eq("scope", scope)
-        else:
+        elif not every_scope:
             q = q.in_("scope", ["firm", "department"])   # firm KB list excludes client-scoped
         return q
 
@@ -325,38 +362,7 @@ def search_articles(current_user: dict, query: Optional[str] = None, scope: Opti
     if not words:
         rows = fetch_all(articles, label="knowledge.articles", strict=True)
     else:
-        found_rows: dict[str, dict] = {}
-        in_title: list[set[str]] = []                      # per word: the articles whose title holds it
-        in_text: list[dict[str, set[int]]] = []            # per word: article -> the versions whose text holds it
-        for word in words:
-            pattern = _like_pattern(word)
-            titled = fetch_all(lambda pattern=pattern: articles().ilike("title", pattern),
-                               label="knowledge.articles.title", strict=True)
-            found_rows.update({str(r.get("id")): r for r in titled})
-            in_title.append({str(r.get("id")) for r in titled})
-            versions: dict[str, set[int]] = {}
-            for v in fetch_all(lambda pattern=pattern: (db.table("knowledge_article_versions").select("id, article_id, version")
-                                                        .eq("firm_id", firm_id).ilike("content", pattern)),
-                               label="knowledge.versions.text", strict=True):
-                versions.setdefault(str(v.get("article_id")), set()).add(int(v.get("version") or 0))
-            in_text.append(versions)
-        # An article can match only if every word is in its title or in SOME version of its text; whether that version is the
-        # current one is asked below, on the article's own row.
-        candidates = set.intersection(*[titled | set(versions) for titled, versions in zip(in_title, in_text, strict=True)])
-        found_rows.update({str(r.get("id")): r for r in fetch_all_in(
-            articles, "id", [a for a in candidates if a not in found_rows], label="knowledge.articles.text")})
-        rows = []
-        for aid in candidates:
-            r = found_rows.get(aid)
-            if r is None:
-                continue                                   # outside this list: another scope, archived, or not the firm's
-            current = int(r.get("current_version") or 1)
-            title_hits = [aid in titled for titled in in_title]
-            text_hits = [current in versions.get(aid, set()) for versions in in_text]
-            if not all(t or x for t, x in zip(title_hits, text_hits, strict=True)):
-                continue                                   # a word is only in a version that is no longer current
-            rows.append({**r, "matched_in": [where for where, hit in (("title", any(title_hits)), ("text", any(text_hits)))
-                                             if hit]})
+        rows = _holding_every_word(db, firm_id, articles, words)
     out = []
     for r in _newest_first(rows):
         row_client = r.get("client_id")

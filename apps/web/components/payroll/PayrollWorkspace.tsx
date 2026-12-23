@@ -333,7 +333,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
       {latest && (
         <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-2xs font-semibold uppercase tracking-widest text-ps-hint mb-3">Latest Run — {formatMonthYear(latest.month)}</p>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <SummaryRow label="Gross Payroll" value={fmt(latest.total_gross_paise)} />
             <SummaryRow label="PF (both sides)" value={fmt(latest.total_pf_paise)} />
             <SummaryRow label="TDS (24Q)" value={fmt(latest.total_tds_paise)} />
@@ -2039,7 +2039,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           </table></div>
         )}
 
-        <div className="grid grid-cols-4 gap-2 items-end">
+        <div className="grid grid-cols-4 gap-2 items-end max-sm:grid-cols-1">
           <Field label="State code" value={ptForm.state} placeholder="MH"
             onChange={v => setPtForm({ ...ptForm, state: v.toUpperCase().slice(0, 2) })} />
           <Field label="PTRC number" value={ptForm.ptrc_number} placeholder="27123456789P"
@@ -2504,7 +2504,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
       </div>
       {showAdd && (
         <div className="bg-ps-bg rounded-xl border border-ps-border p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Structure Name *" value={form.name} onChange={v => setForm(f => ({...f, name: v}))} placeholder="e.g. Standard Grade A" />
             <Field label="Basic %" value={form.basic_percent} onChange={v => setForm(f => ({...f, basic_percent: v}))} type="number" />
             <Field label="HRA %" value={form.hra_percent} onChange={v => setForm(f => ({...f, hra_percent: v}))} type="number" />

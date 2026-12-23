@@ -149,7 +149,7 @@ export function StockCountSheetPanel({
           )}
 
           {sheet && (
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-2">
               {[["Counted", sheet.counted_count], ["Variances", sheet.variance_count],
                 ["Will post", sheet.postable_count], ["Needs you", sheet.blocked_count]]
                 .map(([label, n]) => (

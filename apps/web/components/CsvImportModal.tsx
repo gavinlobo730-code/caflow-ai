@@ -10,7 +10,7 @@ import { FigureTile } from "@/components/ui/figure-tile";
  * - Bulk insert via callback
  */
 
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { Download, Upload, AlertCircle, CheckCircle, Plus } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,10 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { sheetToCsvWithIsoDates } from "@/lib/spreadsheet/xlsxCsv";
 import { parseCsv } from "@/lib/spreadsheet/parseCsv";
+import { checkCounts, verdictsByRow, type CheckedRow, type ImportCheck } from "@/lib/spreadsheet/importCheck";
+import { Callout } from "@/components/ui/callout";
+import { LoadingRegion } from "@/components/ui/skeleton";
+import { failureSentence } from "@/lib/api/failureSentence";
 import {
   heldBackHeading, heldBackRows, templateInstructions, templateNote, templateSheetRows,
 } from "@/lib/spreadsheet/importTemplate";
@@ -114,6 +118,8 @@ interface Props {
   columns: CsvColumn[];
   templateFilename: string;
   onImport: (rows: ImportRow[], meta?: ImportMeta) => Promise<ImportResult>;
+  /** Ask the server about the rows without writing anything, when the preview opens (POST-B-300; `lib/spreadsheet/importCheck`). */
+  onCheck?: (rows: ImportRow[], meta?: ImportMeta) => Promise<ImportCheck>;
   onClose: () => void;
   /** Optional extra validation per row, returns error strings */
   validateRow?: (row: ImportRow) => string[];
@@ -149,7 +155,16 @@ function computeMissing(
     .filter((g) => g.missing.length > 0);
 }
 
-export default function CsvImportModal({ title, columns, templateFilename, onImport, onClose, validateRow, resolvers, skippedHeading, uploadOptions }: Props) {
+/** What is said beside a row that passed the dialog's own checks: the server's word where it was asked, and "OK" only where it was not. */
+function RowSays({ verdict, asking }: { verdict: CheckedRow | undefined; asking: boolean }) {
+  if (asking) return <span className="text-ps-hint" aria-hidden="true">…</span>;      // said once, above the table
+  if (!verdict) return <span className="text-state-ready">✓ OK</span>;
+  if (verdict.verdict === "refused") return <span className="block min-w-[14rem] text-state-problem">⚠ {verdict.says}</span>;
+  if (verdict.verdict === "there") return <span className="text-ps-label">{verdict.says}</span>;
+  return <span className="text-state-ready">✓ Will be added{verdict.says && <span className="block min-w-[14rem] text-ps-label">{verdict.says}</span>}</span>;
+}
+
+export default function CsvImportModal({ title, columns, templateFilename, onImport, onCheck, onClose, validateRow, resolvers, skippedHeading, uploadOptions }: Props) {
   const [step, setStep] = useState<"upload" | "resolve" | "preview" | "importing" | "done">("upload");
   const { flight } = useSingleFlight();
   const [rows, setRows] = useState<ParsedRow[]>([]);
@@ -157,6 +172,28 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
   const [fileError, setFileError] = useState<string | null>(null);
   const [resolveTarget, setResolveTarget] = useState<{ resolver: ReferenceResolver; name: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [asked, setAsked] = useState<{ check: ImportCheck | null; problem: string | null; asking: boolean }>({ check: null, problem: null, asking: false });
+  const latestCheck = useRef(0);
+  const onCheckRef = useRef(onCheck);
+  onCheckRef.current = onCheck;
+
+  const askTheServer = useCallback(async (parsed: ParsedRow[]) => {
+    const good = parsed.filter((r) => r.errors.length === 0);
+    if (!onCheckRef.current || good.length === 0) return;
+    const run = ++latestCheck.current;
+    setAsked({ check: null, problem: null, asking: true });
+    try {
+      const check = await onCheckRef.current(good.map((r) => r.data), { rowNumbers: good.map((r) => r.index) });
+      if (run === latestCheck.current) setAsked({ check, problem: null, asking: false });
+    } catch (e) {
+      if (run === latestCheck.current) setAsked({ check: null, problem: failureSentence(e, "The server could not be asked about these rows.", "read"), asking: false });
+    }
+  }, []);
+  // Asked each time the preview opens: after a different file, and after the missing customers of this one were added.
+  useEffect(() => {
+    if (step === "preview") void askTheServer(rows);
+    else latestCheck.current++;
+  }, [step, rows, askTheServer]);
 
   // Escape closes the dialog, matching every other modal shell
   // (components/ui/modal.tsx, drawer.tsx, confirm-dialog.tsx) — except while
@@ -322,6 +359,10 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
 
   const validCount = rows.filter(r => r.errors.length === 0).length;
   const errorCount = rows.filter(r => r.errors.length > 0).length;
+  const verdicts = asked.check ? verdictsByRow(asked.check) : null;
+  const counts = verdicts ? checkCounts(rows.filter(r => r.errors.length === 0).map(r => r.index), verdicts) : null;
+  // What the button will add: every row that passed the dialog's own checks until the server has answered, then those it would take.
+  const willAdd = counts ? counts.new + counts.unanswered : validCount;
 
   return (
     <>
@@ -343,7 +384,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             Continue to preview
           </button>
         )}
-        {step === "preview" && validCount > 0 && (
+        {step === "preview" && willAdd > 0 && (
           // A second click in the same moment as the first is ignored: `handleImport` moves to "importing" only after the call has started, so
           // without the flight two clicks in one tick started two imports of the same file (POST-A-390). The flight is held until the import settles.
           <Button
@@ -351,9 +392,10 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             size="none"
             flight={flight}
             onClick={handleImport}
-            className="px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover"
+            disabled={asked.asking}
+            className="px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
-            Import {validCount} row{validCount !== 1 ? "s" : ""}
+            {asked.asking ? "Checking with the server…" : `Import ${willAdd} row${willAdd !== 1 ? "s" : ""}`}
           </Button>
         )}
       </>}>
@@ -480,11 +522,16 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
           {step === "preview" && (
             <div className="space-y-4">
               {/* Summary bar */}
-              <div className="flex items-center gap-4 bg-ps-bg rounded-xl px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-ps-bg rounded-xl px-4 py-3">
                 <div className="flex items-center gap-1.5 text-sm text-state-ready">
                   <CheckCircle className="w-4 h-4" />
-                  <span><strong>{validCount}</strong> valid rows</span>
+                  {counts ? <span><strong>{counts.new}</strong> to be added</span> : <span><strong>{validCount}</strong> valid rows</span>}
                 </div>
+                {counts && counts.there > 0 && <span className="text-sm text-ps-label"><strong>{counts.there}</strong> already there</span>}
+                {counts && counts.refused > 0 && (
+                  <div className="flex items-center gap-1.5 text-sm text-state-problem"><AlertCircle className="w-4 h-4" />
+                    <span><strong>{counts.refused}</strong> the server would refuse</span></div>
+                )}
                 {errorCount > 0 && (
                   <div className="flex items-center gap-1.5 text-sm text-state-problem">
                     <AlertCircle className="w-4 h-4" />
@@ -492,6 +539,22 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                   </div>
                 )}
               </div>
+
+              {asked.asking && (
+                <LoadingRegion label="Checking these rows with the server"><p className="text-xs text-ps-label">Checking these rows with the server. Nothing is written.</p></LoadingRegion>
+              )}
+              {asked.problem && (
+                <Callout tone="attention" title="These rows have not been checked with the server">
+                  {asked.problem} You can still import: the server judges every row again, adds the good ones and names the rest.{" "}
+                  <button type="button" onClick={() => { void askTheServer(rows); }} className="underline">Check again</button>
+                </Callout>
+              )}
+              {counts && counts.new + counts.unanswered === 0 && <p className="text-sm text-ps-body">Nothing in this file would be added.</p>}
+              {asked.check?.notes && asked.check.notes.length > 0 && (
+                <Callout tone="note" title="What it would leave to look at">
+                  <ul className="max-h-32 space-y-1 overflow-y-auto">{asked.check.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+                </Callout>
+              )}
 
               {/* Preview table */}
               <div className="overflow-x-auto rounded-xl border border-ps-border">
@@ -517,7 +580,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                         <td className="px-3 py-2">
                           {row.errors.length > 0
                             ? <span className="text-state-problem" title={row.errors.join("; ")}>⚠ {row.errors[0]}</span>
-                            : <span className="text-state-ready">✓ OK</span>
+                            : <RowSays verdict={verdicts?.get(row.index)} asking={asked.asking} />
                           }
                         </td>
                       </tr>

@@ -476,7 +476,7 @@ function AnomaliesTab() {
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-3">
+            <div className="mt-3 grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div className="bg-ps-bg rounded-lg p-3 text-center">
                 <p className="text-3xs font-semibold text-ps-hint uppercase tracking-wider">Baseline</p>
                 <p className="text-lg font-bold text-ps-body mt-0.5">{a.baseline_value.toFixed(1)}</p>

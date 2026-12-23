@@ -151,6 +151,12 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
     // asks `Range: 1000-1999`) or a keyset step (`id=gt.<last>`) comes back empty, so a pager stops.
     const range = String(req.headers.range || "");
     if ((range && !range.startsWith("0-")) || String(url.searchParams.get("id") ?? "").startsWith("gt.")) rows = [];
+    // The client library asks for a page by `offset` and `limit`. Without this a table longer than a page answered every page whole, so a
+    // pager never came to the end of it.
+    if (url.searchParams.has("offset")) {
+      const from = Number(url.searchParams.get("offset")) || 0;
+      rows = rows.slice(from, from + (Number(url.searchParams.get("limit")) || rows.length));
+    }
     return wantsObject ? (rows[0] ?? null) : rows;
   }
 
