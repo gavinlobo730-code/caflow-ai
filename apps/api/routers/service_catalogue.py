@@ -39,6 +39,7 @@ from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateI
 from models.clearable import patch_dict
 from core import db_provider
 from core.permissions import rbac
+from services import income_ledger
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -456,6 +457,7 @@ def create_service(
         existing = next((s for s in existing_rows if _norm_name(s.get("name")) == key), None)
         if existing:
             return api_response(True, {**existing, "duplicate": True})
+        income_ledger.assert_usable(db, firm_id or "", client_id, payload.get("income_account_id"))
 
         # Resolve the opening-balance "as of" date BEFORE insert, so it's
         # persisted with the row — the CA's explicit choice, else the
@@ -520,6 +522,19 @@ class ServiceBulkIn(BaseModel):
     # flow). Falls back to each row's client's FY start if omitted — never
     # to "today"/upload time. See _resolve_opening_balance_date.
     opening_balance_date: OptionalIsoDate = None
+
+
+def _take_out_unusable_income_ledgers(db, firm_id: str, rows: list, errors: list) -> None:
+    """Take out of an import's `rows` those that name a sales ledger their client may not post to, each reported as its own error as this
+    endpoint reports every bad row, and not created without the ledger it asked for. Reads only for a row that names one; `db` is None in
+    mock mode, where there is no chart to ask."""
+    for row in list(rows):
+        idx, payload = row
+        try:
+            income_ledger.assert_usable(db, firm_id, payload.get("client_id"), payload.get("income_account_id"))
+        except HTTPException as refusal:
+            errors.append({"index": idx, "name": payload.get("name"), "error": refusal.detail})
+            rows.remove(row)
 
 
 @router.post("/bulk")
@@ -636,8 +651,7 @@ def bulk_create_services(
         for idx, payload in checked:
             cid = payload.get("client_id")
             key = _norm_name(payload.get("name"))
-            candidates = existing_by_client.get(cid, []) + accepted_in_batch.get(cid, [])
-            match = next((s for s in candidates if _norm_name(s.get("name")) == key), None)
+            match = next((s for s in existing_by_client.get(cid, []) + accepted_in_batch.get(cid, []) if _norm_name(s.get("name")) == key), None)
             if match:
                 duplicates.append({"index": idx, "name": payload.get("name"), "existing_id": match.get("id")})
                 continue
@@ -646,6 +660,8 @@ def bulk_create_services(
 
         if not to_insert:
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
+
+        _take_out_unusable_income_ledgers(None if _USE_MOCK else db, firm_id or "", to_insert, errors)
 
         # ── Step 4.5: resolve the opening-balance "as of" date for every
         # seedable row surviving the duplicate guard — the CA's explicit
@@ -803,6 +819,13 @@ def _refuse_stock_on_a_capital_good(row: dict, patch: dict) -> None:
             f"A capital good is bought to keep and is never stocked, so it has no {', '.join(stock)}. "
             "Record the asset in the fixed asset register from its bill."))
 
+def _refuse_an_unusable_income_ledger(db, firm_id: str, row: dict, patch: dict) -> None:
+    """Refuse an edit that names a sales ledger the item's client may not post to. The one already on file is not asked about again: it may have
+    been archived since, an edit of something else must still save, and the next sales line that would use it is refused in words."""
+    if str(patch.get("income_account_id") or "") != str(row.get("income_account_id") or ""):
+        income_ledger.assert_usable(db, firm_id, row["client_id"], patch.get("income_account_id"))
+
+
 @router.patch("/{service_id}")
 @audited("service_catalogue_item", "update")
 def update_service(
@@ -869,6 +892,7 @@ def update_service(
 
         owned_row = owned[0]
         _refuse_stock_on_a_capital_good(owned_row, patch)
+        _refuse_an_unusable_income_ledger(db, firm_id or "", owned_row, patch)
         extra, problem = _alternate_unit_problem(data, owned_row)
         if problem:
             raise HTTPException(status_code=422, detail=problem)

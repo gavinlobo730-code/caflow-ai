@@ -20,6 +20,7 @@ from domain.gst import uqc as _uqc
 from domain.gst.goods_or_services import catalogue_kind
 from domain.inventory.capital_goods import CAPITAL_GOOD, is_capital_good
 from typing import ClassVar, FrozenSet, Optional
+from models.invoices import ledger_id_or_none
 from models.iso_date import OptionalIsoDate
 
 
@@ -45,6 +46,10 @@ class ServiceCatalogueIn(BaseModel):
     reorder_level_units: Optional[float] = None
     category: Optional[str] = None
     notes: Optional[str] = None
+    # The sales ledger a new sales line naming this item starts from (POST-B-177, migration 864). None is the client's Sales ledger. An
+    # active income ledger of the client, checked by the router (`services/income_ledger.assert_usable`); a line keeps the one it was
+    # saved with when this changes.
+    income_account_id: Optional[str] = None
     # Opening stock balance — goods only, meaningless for services. Seeds the
     # moving-average costing ledger (domain/inventory_service.seed_opening_balance).
     opening_qty_units: Optional[float] = None
@@ -55,6 +60,11 @@ class ServiceCatalogueIn(BaseModel):
     # platform's own opening_balance_service.py convention for AR/AP/bank
     # opening balances) rather than silently using today's date.
     opening_balance_date: OptionalIsoDate = None
+
+    @field_validator("income_account_id")
+    @classmethod
+    def income_ledger_is_an_id(cls, v: Optional[str]) -> Optional[str]:
+        return ledger_id_or_none(v, "The sales ledger")
 
     @field_validator("name")
     @classmethod
@@ -231,10 +241,11 @@ class ServiceCatalogueUpdateIn(BaseModel):
     #: the unit is still judged with the alternate unit against the MERGED row, so it cannot be removed from under a conversion.
     #: The two figures are ones whose NULL is its own answer: no purchase price recorded (a bill line then starts blank), and no
     #: reorder level chosen (the reorder list then says no level is recorded, where a level of 0 means "tell me when it runs out").
+    #: The sales ledger's absence is its own answer too: the next line posts to the client's Sales ledger.
     #: NOT the name (required), the selling price and GST rate (the form always sends a figure), the opening stock (a posting, with
     #: a door of its own) and the alternate-unit pair (cleared together by `_alternate_unit_problem`, as before).
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({
-        "description", "category", "notes", "hsn_sac", "unit", "purchase_price_paise", "reorder_level_units"})
+        "description", "category", "notes", "hsn_sac", "unit", "purchase_price_paise", "reorder_level_units", "income_account_id"})
 
     name: Optional[str] = None
     description: Optional[str] = None
@@ -253,12 +264,18 @@ class ServiceCatalogueUpdateIn(BaseModel):
     reorder_level_units: Optional[float] = None
     category: Optional[str] = None
     notes: Optional[str] = None
+    income_account_id: Optional[str] = None
     is_active: Optional[bool] = None
     opening_qty_units: Optional[float] = None
     opening_cost_paise: Optional[int] = None
     #: judged by `routers/service_catalogue._resolve_opening_balance_date`, where a blank sent asks for the client's financial-year start and is not
     #: "keep the stored date" (POST-A-380: bare on purpose)
     opening_balance_date: Optional[str] = None
+
+    @field_validator("income_account_id")
+    @classmethod
+    def income_ledger_is_an_id(cls, v: Optional[str]) -> Optional[str]:
+        return ledger_id_or_none(v, "The sales ledger")
 
     @field_validator("name")
     @classmethod

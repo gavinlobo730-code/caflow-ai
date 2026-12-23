@@ -231,7 +231,35 @@ class InvoiceLineIn(BaseModel):
         return self
 
 
-class SalesInvoiceLineIn(InvoiceLineIn):
+def ledger_id_or_none(v: Optional[str], what: str) -> Optional[str]:
+    """An id of a ledger account as the database spells it, None for a blank, and a sentence for anything else."""
+    if v is None or not str(v).strip():
+        return None
+    try:
+        return str(uuid.UUID(str(v).strip()))
+    except ValueError:
+        raise ValueError(f"{what} must be one of the client's ledgers.") from None
+
+
+class _MovesASalesLedger(BaseModel):
+    """A sales line that may name the revenue ledger its value moves (POST-B-177, migration 864). On the SALES documents only, and not on the
+    parent the purchase notes share: a field a purchase note took and then dropped would let a person believe it had been recorded.
+    None means the item's own ledger, else Sales; `services/income_ledger` settles it at save and refuses one the client may not use."""
+    income_account_id: Optional[str] = None
+
+    @field_validator("income_account_id")
+    @classmethod
+    def income_ledger_is_an_id(cls, v: Optional[str]) -> Optional[str]:
+        return ledger_id_or_none(v, "The sales ledger")
+
+
+class SalesNoteLineIn(_MovesASalesLedger, InvoiceLineIn):
+    """A line of a sales credit note or a sales debit note: an invoice line, and the ledger it takes from or adds to."""
+    # A plain `InvoiceLineIn` built in Python is read by its attributes, so a caller that builds one still works.
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SalesInvoiceLineIn(_MovesASalesLedger, InvoiceLineIn):
     """A sales-invoice line, which may carry a §15(3)(a) discount.
 
     WHY THIS IS A SUBCLASS AND NOT TWO MORE FIELDS ON InvoiceLineIn

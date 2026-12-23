@@ -29,13 +29,14 @@ import {
   type ServiceCatalogueItem, type CatalogueKind, type ServiceFormInput,
 } from "@/lib/catalogue/service";
 import { Callout } from "@/components/ui/callout";
+import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 
 const EMPTY_FORM: ServiceFormInput = {
   name: "", description: "", kind: "service", hsn_sac: "", gstRate: 18,
-  rate: "", purchasePrice: "", category: "", notes: "",
+  rate: "", purchasePrice: "", category: "", notes: "", incomeAccountId: "",
   unit: "", openingQty: "", openingCost: "", openingBalanceDate: "",
   alternateUnit: "", unitsPerAlternate: "", reorderLevel: "",
 };
@@ -81,6 +82,7 @@ export function ProductServiceFormModal({
       .catch(() => { /* suggestions only: the box stays a plain text input, as the note above says */ });
     return () => { live = false; };
   }, [clientId]);
+  const incomeLedgers = useIncomeLedgers(clientId, true);
   const v = validateServiceForm(form);
   // Opening balance is a one-time seed (idempotent server-side, but re-
   // showing the original opening fields once real stock movements exist
@@ -173,6 +175,17 @@ export function ProductServiceFormModal({
           <Field label="Purchase price (₹, optional)" error={attempted ? v.errors.purchasePrice : undefined}>
             <input type="number" min="0" step="0.01" value={form.purchasePrice} onChange={(e) => set("purchasePrice", e.target.value)} placeholder="0.00" className={inputCls} />
           </Field>
+        </div>
+
+        {/* POST-B-177: which ledger its sales are credited to. Not inside Field, whose label would send a click on the hint to the picker. */}
+        <div className="space-y-1">
+          <span className="block text-xs font-medium text-ps-label">Sales ledger (optional)</span>
+          <IncomeLedgerPicker from={incomeLedgers} value={form.incomeAccountId} onChange={(id) => set("incomeAccountId", id)}
+            ariaLabel="Sales ledger" placeholder="Sales (the usual ledger)" />
+          <span className="block text-2xs text-ps-hint">
+            New invoice lines for this item post here. A line can name another, and a credit or debit note follows its invoice.
+          </span>
+          <IncomeLedgersUnread of={incomeLedgers} />
         </div>
 
         {/* Unit + opening stock — goods only. A service has no GST Unit

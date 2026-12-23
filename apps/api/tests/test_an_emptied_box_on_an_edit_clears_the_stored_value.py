@@ -434,6 +434,8 @@ _COLUMN_OF: dict[tuple[str, str], str] = {}
 _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_employees", "esi_disability_relief_from"):
         "migration 847; test_847_..._pg.py proves an existing employee reads NULL",
+    ("service_catalogue", "income_account_id"):
+        "migration 864; test_864_..._pg.py proves an existing item reads NULL",
 }
 
 

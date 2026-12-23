@@ -37,7 +37,10 @@ const EDITORS = [
 ];
 
 /** The cells that run across the card: the line's own name and its words, which are what a narrow box cuts off first. */
-const WIDE: Record<string, string[]> = { "components/journal/JournalEditor.tsx": ["Account", "Narration"] };
+const WIDE: Record<string, string[]> = {
+  "components/journal/JournalEditor.tsx": ["Account", "Narration"],
+  "components/invoices/InvoiceEditor.tsx": ["Product/Service *", "Description", "Sales ledger"],   // a ledger's name, as on a journal
+};
 const WIDE_DEFAULT = ["Product/Service *", "Description"];
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -118,7 +121,7 @@ test("a cell's label says what its column heading says, in the same order", () =
   }
 });
 
-test("the product and the description (a journal's account and narration) run across the card, and nothing else does", () => {
+test("the product and the description (a journal's account and narration), and a ledger's name, run across the card, and nothing else does", () => {
   for (const { rel, t } of tables) {
     const wide = [...t.matchAll(/<td\b[^>]*data-stack="wide"[^>]*>/g)].map((m) => m[0].match(/data-label="([^"]*)"/)?.[1]);
     assert.deepEqual(wide, WIDE[rel] ?? WIDE_DEFAULT, `${rel}: the cells across the card are ${JSON.stringify(wide)}`);

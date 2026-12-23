@@ -168,6 +168,9 @@ export interface InvoiceLine {
   /** The sales-order line this line bills (POST-A-104). Carried, never shown as a box: set when the invoice was raised from an
    *  order, and sent back on every save so a draft edit does not silently stop billing it. */
   salesOrderLineId?: string | null;
+  /** The sales ledger this line posts to (POST-B-177). Empty is its item's own ledger, else Sales: the server settles it at save. Set by the
+   *  sales invoice editor alone; a note's line follows the invoice it corrects. */
+  incomeAccountId?: string | null;
   /**
    * A discount recorded in the invoice — CGST §15(3)(a) — as a PERCENTAGE, as
    * typed. Excluded from the value of supply, so the GST is charged on the net.
@@ -255,6 +258,8 @@ export interface ServerInvoiceLine {
   cess_paise?: number | null;
   /** The sales-order line this line bills, where the invoice was raised from an order (POST-A-104, migration 589). */
   sales_order_line_id?: string | null;
+  /** The sales ledger this line posts to, or null for the client's Sales ledger (POST-B-177, migration 864). */
+  income_account_id?: string | null;
 }
 
 /** Full invoice detail (header + lines + accounting + customer embed). */

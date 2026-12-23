@@ -30,6 +30,8 @@ export interface InvoiceLineInput {
   /** The sales-order line this line bills (POST-A-104, migration 589). Sales invoices only: the server checks it against the
    *  client's orders and what is left unbilled. */
   salesOrderLineId?: string | null;
+  /** The sales ledger this line posts to (POST-B-177); empty leaves it to the server: the item's own ledger, else Sales. */
+  incomeAccountId?: string | null;
   /**
    * A §15(3)(a) discount as a PERCENTAGE, as typed. Sales invoices only —
    * `SalesInvoiceLineIn` is the model that has it, and the credit/debit note
@@ -75,6 +77,8 @@ export interface InvoiceLinePayload {
   cess_specific_paise_per_unit?: number;
   /** The sales-order line this line bills; omitted on a line that bills none (POST-A-104). */
   sales_order_line_id?: string;
+  /** The sales ledger this line posts to; omitted when none was chosen (POST-B-177). */
+  income_account_id?: string;
 }
 
 export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload {
@@ -89,6 +93,7 @@ export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload
     unit: line.unit?.trim() || undefined,
     service_catalogue_id: line.serviceCatalogueId ?? undefined,
     ...(line.salesOrderLineId ? { sales_order_line_id: line.salesOrderLineId } : {}),
+    ...(line.incomeAccountId ? { income_account_id: line.incomeAccountId } : {}),
     // bpsFromPercentInput is the one parser (lib/money/rupeeInput.ts). It
     // REFUSES anything that is not a number rather than coercing it to 0 —
     // a discount silently read as zero is an invoice charging tax the customer

@@ -43,7 +43,7 @@ Callers reference accounts by intent, not id. `_find_account(db, firm_id, client
 
 | Workflow | Builder → kernel |
 |---|---|
-| Sales invoice (on issue) | `journal_for_sales_invoice` → `_create_journal` |
+| Sales invoice (on issue) | `journal_for_sales_invoice` → `_create_journal`; the revenue leg is one per ledger its lines name (`services/income_ledger.py`), as it is for the two sales notes |
 | Purchase bill (on receive) | `journal_for_purchase_bill` |
 | Customer receipt | `journal_for_receipt` (via `receipt_service`) |
 | Vendor payment | `journal_for_purchase_payment` |

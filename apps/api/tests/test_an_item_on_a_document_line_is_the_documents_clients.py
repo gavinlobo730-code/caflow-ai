@@ -359,7 +359,8 @@ def test_editing_a_draft_to_name_another_clients_item_is_refused_and_the_lines_a
 
 
 def test_a_bulk_import_asks_once_per_distinct_item_and_not_once_per_invoice(world, monkeypatch):
-    """The shared set a bulk import keeps: ten invoices naming two items cost two items' worth of reads, not ten."""
+    """What a bulk import keeps between invoices: ten that name one item read it twice, once for whose it is and once for the sales ledger it
+    carries (POST-B-177), and not twice each."""
     reads = []
     real = world.table
 
@@ -368,14 +369,14 @@ def test_a_bulk_import_asks_once_per_distinct_item_and_not_once_per_invoice(worl
             reads.append(name)
         return real(name)
     monkeypatch.setattr(world, "table", counting)
-    owned = {}
+    owned, ledgers = {}, {}
     for n in range(10):
         data = SalesInvoiceIn(client_id="CLI", customer_id="CUST1", invoice_no=f"INV-{n}", invoice_date="2025-06-01",
                               lines=[_inv_line(OWN, SalesInvoiceLineIn)]).model_dump()
         si._create_invoice_core(data, CALLER, bulk_cache={
             "customer": world.rows("customers")[0], "client_rec": world.rows("clients")[0],
-            "existing_invoice_nos": set(), "owned_items": owned})
-    assert len(reads) == 1, f"the catalogue was read {len(reads)} times for ten invoices naming one item"
+            "existing_invoice_nos": set(), "owned_items": owned, "income_ledgers": ledgers})
+    assert len(reads) == 2, f"the catalogue was read {len(reads)} times for ten invoices naming one item"
     assert owned == {"CLI": {OWN.lower()}}
 
 

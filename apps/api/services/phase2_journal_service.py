@@ -18,6 +18,7 @@ from fastapi import HTTPException
 # Light imports only (policy + rate-type vocabulary); the ExchangeRateService and
 # providers are imported lazily in exchange_rate_service() to keep the hot path light.
 from core.ist_clock import month_end_date, ist_today
+from services import income_ledger
 from services.ledger_door import ledger_rpc
 from core.observability import capture_posting_failure
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
@@ -159,12 +160,9 @@ class Phase2JournalService:
                 "credit_paise": 0,
                 "narration": "Trade receivable on sale",
             },
-            {
-                "account_id": sales_id,
-                "debit_paise": 0,
-                "credit_paise": invoice["taxable_amount_paise"],
-                "narration": "Sales revenue",
-            },
+            # Each ledger its lines name, its share (POST-B-177); a line that names none is the Sales ledger's.
+            *({"account_id": account, "debit_paise": 0, "credit_paise": value, "narration": "Sales revenue"}
+              for account, value in income_ledger.legs_of(invoice, sales_id, lambda: db.table("client_sales_invoice_lines").select("id, income_account_id, taxable_amount_paise").eq("sales_invoice_id", invoice["id"])).items()),
         ]
 
         # CGST Act §8: separate posting per GST head so each head hits its own ledger.
@@ -451,13 +449,10 @@ class Phase2JournalService:
                 db, firm_id, client_id, "%Trade Receivable%", system_key="ar"
             )
 
+            # Taken back from the ledgers the lines name, which are the invoice's own unless a line says otherwise (POST-B-177).
             lines = [
-                {
-                    "account_id": sales_id,
-                    "debit_paise": cn["taxable_amount_paise"],
-                    "credit_paise": 0,
-                    "narration": "Sales returns — credit note",
-                },
+                {"account_id": account, "debit_paise": value, "credit_paise": 0, "narration": "Sales returns — credit note"}
+                for account, value in income_ledger.legs_of(cn, sales_id, lambda: db.table("credit_note_lines").select("id, income_account_id, taxable_amount_paise").eq("credit_note_id", cn["id"])).items()
             ]
 
             # CGST Act §34: per-head GST reversal matches the original posting heads.
@@ -645,12 +640,8 @@ class Phase2JournalService:
                 "debit_paise": dn["total_paise"],
                 "credit_paise": 0,
                 "narration": "Trade receivable increased by debit note",
-            }, {
-                "account_id": sales_id,
-                "debit_paise": 0,
-                "credit_paise": dn["taxable_amount_paise"],
-                "narration": "Additional sales — debit note",
-            }]
+            }, *({"account_id": account, "debit_paise": 0, "credit_paise": value, "narration": "Additional sales — debit note"}
+                 for account, value in income_ledger.legs_of(dn, sales_id, lambda: db.table("sales_debit_note_lines").select("id, income_account_id, taxable_amount_paise").eq("debit_note_id", dn["id"])).items())]
 
             if dn.get("cgst_paise", 0) > 0:
                 cgst_id = self._find_account(

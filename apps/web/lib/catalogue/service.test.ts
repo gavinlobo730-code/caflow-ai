@@ -20,7 +20,7 @@ const item = (over: Partial<ServiceCatalogueItem> = {}): ServiceCatalogueItem =>
 
 const form = (over: Partial<ServiceFormInput> = {}): ServiceFormInput => ({
   name: "Statutory Audit", description: "", kind: "service", hsn_sac: "998221",
-  gstRate: 18, rate: "50000", purchasePrice: "", category: "", notes: "",
+  gstRate: 18, rate: "50000", purchasePrice: "", category: "", notes: "", incomeAccountId: "",
   unit: "", openingQty: "", openingCost: "", openingBalanceDate: "",
   alternateUnit: "", unitsPerAlternate: "", reorderLevel: "", ...over,
 });
@@ -336,4 +336,14 @@ test("a capital good reads as one, sends its unit and none of a product's stock 
                      "alternate_unit", "units_per_alternate"] as const) {
     assert.equal(p[key], undefined, `${key} was sent for a capital good`);
   }
+});
+
+// POST-B-177 — the sales ledger an item's sales post to.
+test("an item's sales ledger is sent when chosen, taken away when emptied over one on file, and left alone when there was none", () => {
+  assert.equal(serviceFormToPayload(form({ incomeAccountId: "a4" }), CLIENT_ID).income_account_id, "a4");
+  assert.equal(serviceFormToPayload(form(), CLIENT_ID).income_account_id, undefined);
+  assert.equal(serviceFormToPayload(form(), CLIENT_ID, item({ income_account_id: "a4" })).income_account_id, null);
+  assert.equal(serviceFormToPayload(form(), CLIENT_ID, item()).income_account_id, undefined);
+  assert.equal(serviceToForm(item({ income_account_id: "a4" })).incomeAccountId, "a4");
+  assert.equal(serviceToForm(item()).incomeAccountId, "");
 });

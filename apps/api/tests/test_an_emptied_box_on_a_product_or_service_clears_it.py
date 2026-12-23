@@ -39,7 +39,8 @@ from tests._route_answer import from_response
 FIRM = "firm-clear-ps"
 USER = {"id": "u-1", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a-1", "email": "p@firm.test"}
 CLIENT = "client-ps-1"
-CLEARED = ("description", "category", "notes", "hsn_sac", "unit", "purchase_price_paise", "reorder_level_units")
+CLEARED = ("description", "category", "notes", "hsn_sac", "unit", "purchase_price_paise", "reorder_level_units",
+           "income_account_id")
 
 
 def test_what_the_product_or_service_edit_may_clear():
@@ -174,8 +175,9 @@ def _database(monkeypatch):
 
 def test_the_database_path_writes_null_for_what_was_emptied_and_leaves_the_rest(monkeypatch):
     db = _database(monkeypatch)
+    db.rows("service_catalogue")[0]["income_account_id"] = "acct-export"
     body = ServiceCatalogueUpdateIn(description="", category=None, notes="  ", hsn_sac=None, unit=None, purchase_price_paise=None,
-                                    reorder_level_units=None)
+                                    reorder_level_units=None, income_account_id=None)
     out = answer(sc.update_service, "svc-1", body, USER)
     assert out["success"] is True, out
     row = db.rows("service_catalogue")[0]
