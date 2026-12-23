@@ -33,7 +33,7 @@ from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.chapter_vi_a import ChapterVIAClaims
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
-from services import personal_data_access
+from services import income_tax_block_names, personal_data_access
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import reinvestment_exemption as rex
 from services import capital_gain_exemption_service as cgx
@@ -2495,8 +2495,10 @@ def set_section_32_block_row(
 def section_32_appendix_i(current_user: dict = Depends(rbac("income_tax", "read"))):
     """Appendix I's common blocks with their item and rate (POST-A-634), offered to the block register as a choice that
     fills a new block's name and rate, which the CA confirms. Nothing is applied from it, and no client is read."""
-    from domain.income_tax import appendix_i
-    return api_response(True, {"source": appendix_i.APPENDIX_I_SOURCE, "blocks": list(appendix_i.APPENDIX_I_BLOCKS)})
+    from domain.income_tax import appendix_i, block_names
+    by_row = {b.itr_schedule_row: b.key for b in block_names.blocks()}
+    return api_response(True, {"source": appendix_i.APPENDIX_I_SOURCE,
+                               "blocks": [{**b, "block_key": by_row[b["itr_schedule_row"]]} for b in appendix_i.APPENDIX_I_BLOCKS]})
 
 
 @router.get("/section-32/itr-rows")
@@ -2763,7 +2765,9 @@ def upsert_section_32_block(
     db = _db()
     row = {
         "firm_id": current_user["firm_id"], "client_id": req.client_id,
-        "financial_year": req.financial_year, "block_key": req.block_key.strip(),
+        "financial_year": req.financial_year,
+        "block_key": income_tax_block_names.for_a_block(
+            db, current_user["firm_id"], req.client_id, req.financial_year, req.block_key.strip(), req.rate_percent),
         "rate_percent": req.rate_percent,
         "opening_wdv_paise": req.opening_wdv_paise,
         "assets_remain": req.assets_remain, "notes": req.notes,

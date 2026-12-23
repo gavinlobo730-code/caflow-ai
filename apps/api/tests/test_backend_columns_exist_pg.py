@@ -447,7 +447,10 @@ UNFIXED: dict[str, str] = {}
 # 485 (13-12-2026, POST-B-082): one more, the client AI's overdue-obligation lookup (services/ai_book_lookups), which filters
 # `or_(overdue_filter(today))`: the shared predicate every reader uses to say overdue (an obligation is overdue by its date, and
 # one function says so), so no literal or_ string exists to read; its select list beside it names the columns.
-MAX_UNREADABLE = 485
+# 486 (23-12-2026, POST-B-227): one more, the register's comparison with the ledger (services/register_tie_out_service._ledgers), whose chart
+# read filters `or_(f"client_id.eq.{client_id},client_id.is.null")`, the interpolated client_id the other chart reads already use, with
+# the select list beside it naming the columns.
+MAX_UNREADABLE = 486
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

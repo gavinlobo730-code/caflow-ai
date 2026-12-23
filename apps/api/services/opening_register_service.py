@@ -28,6 +28,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
 from domain.fixed_assets import opening_register as reg
+from services import income_tax_block_names
 
 _logger = logging.getLogger("caflow.opening_register")
 
@@ -50,7 +51,8 @@ def _existing(db, firm_id: str, client_id: str, codes: list[str]) -> dict[str, d
         for row in fetch_all(
                 lambda chunk=chunk: db.table("fixed_assets")
                 .select("id, asset_code, asset_name, asset_category, purchase_date, "
-                        "purchase_cost_paise, opening_position_date, deleted_at")
+                        "purchase_cost_paise, opening_position_date, deleted_at, "
+                        "igst_paise, cgst_paise, sgst_paise, itc_eligible")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .in_("asset_code", chunk),
                 key="id", label="opening_register_existing"):
@@ -94,6 +96,13 @@ def _write(db, firm_id: str, client_id: str, planned: list) -> list[dict]:
             "it_block_key": p.it_block_key,
             "location": p.location,
             "notes": p.notes,
+            "depreciation_fy": p.depreciation_fy,
+            "depreciation_fy_start_accum_paise": p.depreciation_fy_start_accum_paise,
+            "opening_year_accumulated_paise": p.depreciation_fy_start_accum_paise,
+            "igst_paise": p.igst_paise,
+            "cgst_paise": p.cgst_paise,
+            "sgst_paise": p.sgst_paise,
+            "itc_eligible": p.itc_eligible,
         } for p in planned]).execute().data) or []
 
 
@@ -118,7 +127,9 @@ def import_register(db, firm_id: str, client_id: str, *, as_at: Optional[str],
 
     codes = sorted({(r.asset_code or "").strip() for r in rows if (r.asset_code or "").strip()})
     existing = _existing(db, firm_id, client_id, codes)
-    verdicts = reg.plan(rows, existing, as_at=position)
+    held_blocks = (income_tax_block_names.held(db, firm_id, client_id)
+                   if any((r.it_block_key or "").strip() for r in rows) else [])
+    verdicts = reg.plan(rows, existing, as_at=position, held_blocks=held_blocks)
 
     new = [v for v in verdicts if v.status == reg.NEW]
     written: dict[int, str] = {}

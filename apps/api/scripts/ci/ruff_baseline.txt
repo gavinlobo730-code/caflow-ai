@@ -12,8 +12,8 @@ domain/accounting/voucher_import.py :: C901 :: plan :: 30
 domain/accounting/voucher_import.py :: PLR0915 :: plan :: 84
 domain/ai/gemini_vision.py :: C901 :: generate :: 19
 domain/ai/gemini_vision.py :: PLR0915 :: generate :: 83
-domain/fixed_assets/opening_register.py :: C901 :: plan :: 39
-domain/fixed_assets/opening_register.py :: PLR0915 :: plan :: 111
+domain/fixed_assets/opening_register.py :: C901 :: plan :: 34
+domain/fixed_assets/opening_register.py :: PLR0915 :: plan :: 103
 domain/gst/gstr1_builder.py :: C901 :: build_gstr1 :: 17
 domain/gst/gstr2b.py :: C901 :: parse_gstr2b :: 22
 domain/gst/gstr9_builder.py :: C901 :: _table_4_and_5 :: 22

@@ -24,6 +24,9 @@ import { VerificationTab } from "@/components/fixed-assets/VerificationTab";
 import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRegisterImport";
 import { AmortisationReclassification } from "@/components/fixed-assets/AmortisationReclassification";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
+import { IncomeTaxBlockField } from "@/components/fixed-assets/IncomeTaxBlockField";
+import { OpeningCreditFields } from "@/components/fixed-assets/OpeningCreditFields";
+import { RegisterLedgerTieOut } from "@/components/fixed-assets/RegisterLedgerTieOut";
 import { ComponentOfField, withComponentsUnderTheirAsset } from "@/components/fixed-assets/AssetComponents";
 import type { LifeState, RemainingLife, RemainingLifeYear, UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
 import { openedAt } from "@/lib/accounting/sourceDocument";
@@ -103,6 +106,12 @@ interface Asset {
   put_to_use_date?: string | null;
   /** The asset this row is a significant part of (Schedule II para 4(a), POST-B-214, migration 825); null for a whole asset. */
   component_of?: string | null;
+  /** An asset brought over, and the input credit on its purchase (POST-B-226): read here so the correction drawer shows what is recorded. */
+  opening_position_date?: string | null;
+  igst_paise?: number | null;
+  cgst_paise?: number | null;
+  sgst_paise?: number | null;
+  itc_eligible?: boolean | null;
 }
 
 // fixed_assets has no status column (migration 025/054) — routers/
@@ -340,26 +349,17 @@ export function RegisterTab({ clientId, openDoc }:
     if (!clientId || clientId === "_placeholder") { setLoading(false); return; }
     setLoading(true);
     try {
-      // Direct Supabase, not api.fixed-assets.list() — that endpoint is a
-      // plain client_id-scoped select (RLS enforces firm_id) filtered to
-      // non-disposed assets, plus one derived field (current_wdv_paise =
-      // purchase_cost_paise - accumulated_depreciation_paise, recomputed on
-      // every read, never persisted — see routers/fixed_assets.py:list_assets).
-      // No business logic here worth an extra backend hop for.
+      // Direct Supabase, not api.fixed-assets.list(): that endpoint is a client-scoped select (RLS enforces firm_id) of the
+      // assets not disposed, plus one derived field (current_wdv_paise = cost less accumulated depreciation, worked out on
+      // every read, see routers/fixed_assets.py:list_assets). No business logic here worth an extra backend hop for.
       const supabase = getSupabaseClient();
       const { data, error } = await selectAll(() => supabase
         .from("fixed_assets")
-        .select("id, asset_code, asset_name, asset_category, location, custodian, purchase_date, purchase_cost_paise, salvage_value_paise, depreciation_method, wdv_rate_percent, useful_life_years, accumulated_depreciation_paise, is_disposed, notes, it_block_key, put_to_use_date, component_of")
+        .select("id, asset_code, asset_name, asset_category, location, custodian, purchase_date, purchase_cost_paise, salvage_value_paise, depreciation_method, wdv_rate_percent, useful_life_years, accumulated_depreciation_paise, is_disposed, notes, it_block_key, put_to_use_date, component_of, opening_position_date, igst_paise, cgst_paise, sgst_paise, itc_eligible")
         .eq("client_id", clientId)
         .eq("is_disposed", false)
-        // SOFT-DELETED ASSETS ARE NOT ON THE REGISTER, and this read was the one
-        // place that thought otherwise. `routers/fixed_assets.py` excludes them
-        // everywhere — list_assets, _live_asset, the depreciation runner, the
-        // schedule, the year-end note — but this tab reads PostgREST directly
-        // and had no such filter, so a deleted asset stayed in the grid and its
-        // cost stayed in the Gross Block. The Delete dialog tells the CA "the
-        // asset leaves the register"; on this screen it did not, and the tab
-        // then disagreed with every other view by exactly that asset's cost.
+        // SOFT-DELETED ASSETS ARE NOT ON THE REGISTER. The API excludes them everywhere; without this filter a deleted
+        // asset stayed in the grid and its cost in the Gross Block, though the Delete dialog says it leaves the register.
         .is("deleted_at", null)
         .order("purchase_date", { ascending: false })
         .order("id"));
@@ -398,7 +398,7 @@ export function RegisterTab({ clientId, openDoc }:
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {/* Summary cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1 max-sm:gap-2">
         {[
           // `loading` is checked FIRST and separately from `loadFailed`: on
           // every navigation to this tab, `assets` starts at `[]` before the
@@ -573,7 +573,7 @@ export function RegisterTab({ clientId, openDoc }:
       {showAdd && <AddAssetDrawer clientId={clientId} wholeAssets={assets.filter((x) => !x.component_of)}
         onClose={() => setShowAdd(false)} onSaved={load} />}
       {correcting && (
-        <CorrectAssetDrawer asset={correcting} onClose={() => setCorrecting(null)} onSaved={load}
+        <CorrectAssetDrawer clientId={clientId} asset={correcting} onClose={() => setCorrecting(null)} onSaved={load}
           hasComponents={assets.some((c) => c.component_of === correcting.id)}
           wholeAssets={assets.filter((x) => !x.component_of && x.id !== correcting.id)} />
       )}
@@ -601,8 +601,8 @@ export function RegisterTab({ clientId, openDoc }:
 // out ("reverse it a month at a time", "the year already carries…"). Nothing
 // here recomputes a rate: the Schedule II table is served, never mirrored.
 
-function CorrectAssetDrawer({ asset, onClose, onSaved, wholeAssets, hasComponents }:
-    { asset: Asset; onClose: () => void; onSaved: () => void; wholeAssets: Asset[]; hasComponents: boolean }) {
+function CorrectAssetDrawer({ clientId, asset, onClose, onSaved, wholeAssets, hasComponents }:
+    { clientId: string; asset: Asset; onClose: () => void; onSaved: () => void; wholeAssets: Asset[]; hasComponents: boolean }) {
   const [form, setForm] = useState<CorrectionForm>(() => formFor(asset));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -661,9 +661,10 @@ function CorrectAssetDrawer({ asset, onClose, onSaved, wholeAssets, hasComponent
         <div>
           <h3 className="text-sm font-semibold text-ps-ink">Correct {asset.asset_code ?? asset.asset_name}</h3>
           <p className="text-2xs text-ps-hint mt-1">
-            A change to the cost reverses the acquisition journal and re-posts it. A
-            revised rate or life applies from the next financial year, never to a
-            month already posted.
+            {asset.opening_position_date
+              ? "Its cost and its accumulated depreciation are the opening balances', so they are not corrected here."
+              : "A change to the cost reverses the acquisition journal and re-posts it."} A
+            revised rate or life applies from the next financial year, never to a month already posted.
           </p>
         </div>
 
@@ -676,11 +677,7 @@ function CorrectAssetDrawer({ asset, onClose, onSaved, wholeAssets, hasComponent
           { k: "wdv_rate_percent" as const,  label: "WDV rate (%)" },
           { k: "useful_life_years" as const, label: "Useful life (years)" },
           { k: "notes" as const,             label: "Notes" },
-          // IT Act §32, not Schedule II. Neither changes the Companies Act
-          // charge above — §32 is a different system entirely, per BLOCK, and
-          // reads these itself (domain/income_tax/section_32.py). Both are
-          // Tier A: a classification and a fact, with no GL consequence.
-          { k: "it_block_key" as const,      label: "§32 block (income tax)" },
+          // IT Act §32, not Schedule II: a fact with no GL consequence (the block below is the other).
           { k: "put_to_use_date" as const,   label: "Put to use on (§32, not the purchase date)" },
           { k: "reason" as const,            label: "Why (recorded on the audit trail)" },
         ].map(f => (
@@ -694,6 +691,8 @@ function CorrectAssetDrawer({ asset, onClose, onSaved, wholeAssets, hasComponent
           </div>
         ))}
 
+        <IncomeTaxBlockField clientId={clientId} value={form.it_block_key} onFile={asset.it_block_key ?? ""} onChange={(v) => set("it_block_key", v)} />
+        {asset.opening_position_date && <OpeningCreditFields form={form} set={set} />}
         <ComponentOfField value={form.component_of} onChange={(v) => set("component_of", v)} choices={wholeAssets}
           hasComponents={hasComponents} />
 
@@ -2325,16 +2324,16 @@ export function AssetMovementTab({ clientId, financialYear }: { clientId: string
   return (
     <div className="space-y-5 max-w-ps-data mx-auto">
       {/* Summary — as at the CLOSE of the year being reported, not "now". */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-2">
         {[
-          { label: "Assets Held",    value: String(heldAtClose.length), sub: `at ${fyEnd}` },
-          { label: "Gross Block",    value: fmt(totals?.closing_gross_paise ?? 0), sub: `at ${fyEnd}` },
-          { label: "Accumulated Depn", value: fmt(totals?.closing_accum_paise ?? 0), sub: `at ${fyEnd}` },
+          { label: "Assets Held",    value: String(heldAtClose.length), sub: `at ${formatDate(fyEnd)}` },
+          { label: "Gross Block",    value: fmt(totals?.closing_gross_paise ?? 0), sub: `at ${formatDate(fyEnd)}` },
+          { label: "Accumulated Depn", value: fmt(totals?.closing_accum_paise ?? 0), sub: `at ${formatDate(fyEnd)}` },
           { label: "Net Block",      value: fmt(totals?.closing_net_paise ?? 0), sub: `FY ${financialYear}` },
         ].map(c => (
           <div key={c.label} className="bg-white rounded-xl border border-ps-border px-4 py-4 shadow-sm">
             <p className="text-2xs text-ps-hint">{c.label}</p>
-            <p className="text-base font-bold text-ps-ink mt-1 font-mono">{loading ? "…" : c.value}</p>
+            <p className="text-base max-sm:text-sm font-bold text-ps-ink mt-1 font-mono">{loading ? "…" : c.value}</p>
             {c.sub && <p className="text-3xs text-ps-hint mt-0.5">{c.sub}</p>}
           </div>
         ))}
@@ -2428,6 +2427,7 @@ export function AssetMovementTab({ clientId, financialYear }: { clientId: string
         </div>
       </div>
 
+      <RegisterLedgerTieOut clientId={clientId} />
       <RegisterIntegrity clientId={clientId} />
     </div>
   );

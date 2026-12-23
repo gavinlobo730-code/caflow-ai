@@ -32,10 +32,11 @@ from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accumulated_account_pointer
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
-from services import fixed_asset_components, named_row_ownership
+from services import fixed_asset_components, income_tax_block_names, named_row_ownership, register_tie_out_service
 from services.fixed_asset_ledger_links import fetch_ledger_links
-from domain.fixed_assets import schedule_ii
+from domain.fixed_assets import opening_register, schedule_ii
 from domain.gst import section_18_6 as s186
+from domain.income_tax import appendix_i, block_names
 from domain.reporting import fixed_asset_movement as fa_movement
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
@@ -614,6 +615,7 @@ def create_asset(
     period_validation_service.validate_posting_date(current_user["firm_id"], data.purchase_date)
 
     client_id = data.client_id
+    it_block = income_tax_block_names.settled(db, current_user["firm_id"], client_id, data.it_block_key)
 
     # AND THE CLIENT'S OWN LOCK, WHICH THIS PATH ALONE WAS NOT ASKING
     # (12 September probe pass §2.3, no finding).
@@ -754,7 +756,7 @@ def create_asset(
         # above; both are read by domain/income_tax/section_32.py, and each is
         # reported as a named gap when absent rather than defaulted — a
         # put-to-use date in particular is never taken from the purchase date.
-        "it_block_key":                data.it_block_key,
+        "it_block_key":                it_block,
         "put_to_use_date":             data.put_to_use_date,
         # CGST Rule 43(1) (migration 372). Third system, same shape as §32
         # above: it changes no Companies Act figure, posts nothing, and
@@ -810,6 +812,13 @@ class OpeningAssetRowIn(BaseModel):
     it_block_key: Optional[str] = None
     location: Optional[str] = None
     notes: Optional[str] = None
+    #: What had accumulated when the position's year opened: needed where the position is inside a year (POST-B-219).
+    year_opening_accumulated_paise: Optional[int] = None
+    #: The tax on the purchase and whether input credit was taken on it, "Yes" or "No" as typed (POST-B-226).
+    igst_paise: Optional[int] = 0
+    cgst_paise: Optional[int] = 0
+    sgst_paise: Optional[int] = 0
+    credit_taken: Optional[str] = None
 
 
 class OpeningRegisterIn(BaseModel):
@@ -1992,6 +2001,38 @@ def _write_correction(db, firm_id: str, asset: dict, asset_id: str, update: dict
             "Reverse that month first, then send the correction again."))
 
 
+def _settle_the_block_name(db, asset: dict, changes: dict) -> None:
+    """Give a CHANGED Income-tax block its one spelling, or refuse it (POST-B-220). The name on file is not asked about again."""
+    typed = changes.get("it_block_key")
+    if typed and typed != asset.get("it_block_key"):
+        changes["it_block_key"] = income_tax_block_names.settled(db, asset["firm_id"], asset["client_id"], typed)
+
+
+#: What an asset brought over may have recorded about the input credit on its purchase (POST-B-226).
+_CREDIT_FACTS = frozenset({"igst_paise", "cgst_paise", "sgst_paise", "itc_eligible", "itc_blocked_reason"})
+
+
+def _credit_of_an_opening_asset(asset: dict, changes: dict, tier_a: set, tier_b: set) -> tuple[set, set]:
+    """(tier A, tier B) for a correction of an asset brought over: the credit facts are a RECORD there and not part of an acquisition.
+
+    On an asset bought here they are Tier B, because the acquisition journal carried the tax. One brought over has no such journal and its cost
+    is the one the opening balances carry whatever the answer, so recording them moves nothing in the books. Section 18(6) at a disposal and
+    Rule 43 read them, and a disposal already made has been worked out from what was there, so it is refused."""
+    given = tier_b & _CREDIT_FACTS
+    if not given or not asset.get("opening_position_date"):
+        return tier_a, tier_b
+    if asset.get("is_disposed"):
+        raise HTTPException(status_code=422, detail=(
+            "This asset has been disposed of, and the tax on its sale was worked out from the input credit on file, so it stays as it is."))
+    for head in given & {"igst_paise", "cgst_paise", "sgst_paise"}:
+        changes[head] = int(changes[head] or 0)
+    after = {**asset, **{k: changes[k] for k in given}}
+    problem = opening_register.credit_problem(sum(int(after.get(h) or 0) for h in ("igst_paise", "cgst_paise", "sgst_paise")), after.get("itc_eligible"))
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    return tier_a | given, tier_b - given
+
+
 @router.patch("/{asset_id}")
 def correct_asset(
     asset_id: str,
@@ -2035,6 +2076,9 @@ def correct_asset(
     named_row_ownership.purchase_bill_is_the_clients(db, firm_id, client_id, changes.get("purchase_bill_id"))
     named_row_ownership.bank_account_is_the_clients(db, firm_id, client_id, changes.get("bank_account_id"))
 
+    _settle_the_block_name(db, asset, changes)
+    tier_a, tier_b = _credit_of_an_opening_asset(asset, changes, tier_a, tier_b)
+
     # AN ASSET BROUGHT OVER WITH ITS OWN HISTORY HAS NO ACQUISITION JOURNAL TO
     # REVERSE AND REPOST (accounting-18, migration 456), which is the whole of what a
     # Tier B correction IS. Reaching the code below would post a fresh acquisition
@@ -2051,7 +2095,7 @@ def correct_asset(
                     f"acquisition journal to reverse and repost. To restate it, delete it — "
                     f"allowed while nothing has been depreciated since that date — and "
                     f"upload the register again with the right figures. Its name, "
-                    f"location, notes, §32 block and put-to-use date, and its life, rate, "
+                    f"location, notes, §32 block, put-to-use date and input credit, and its life, rate, "
                     f"method and salvage value under the usual rules, can still be corrected."))
 
     # The period the asset SITS in has to be open before anything moves, and
@@ -2106,7 +2150,7 @@ def correct_asset(
                         f"next year, or reverse {posted_month} back to the start of "
                         f"{asset.get('depreciation_fy')} first."))
 
-    update: dict = {k: v for k, v in changes.items() if k in _TIER_A_FIELDS | _TIER_C_FIELDS}
+    update: dict = {k: v for k, v in changes.items() if k in tier_a | tier_c}
     if "depreciation_method" in update and update["depreciation_method"] is not None:
         update["depreciation_method"] = getattr(
             update["depreciation_method"], "value", update["depreciation_method"])
@@ -2649,15 +2693,48 @@ def _posted_through_before(db, asset: dict, period: str) -> Optional[str]:
     return None
 
 
+def _the_year_it_rolls_back_into(db, asset: dict, posted_through: Optional[str], accumulated: int) -> dict:
+    """The financial year (`depreciation_fy`) and its opening accumulated depreciation the register stands on after a reversal, as the update of
+    the row; empty where the year does not change.
+
+    A year's charge is one figure off its opening. Both columns used to be cleared whenever the reversal left the year it was made in, so taking
+    back April and then March and posting March again charged March off what had accumulated by February, and the year's note showed one month as
+    its charge. The opening of the year rolled back into is what has accumulated less what was charged in it: this register's own entries for that
+    year, or, where the position the asset was brought over at falls inside it, the figure stated with the position (migration 865), because the
+    old books' months of it have no entry here. None of the year charged here and no such figure: both clear, and the next posting re-bases."""
+    if posted_through is None:
+        return {"depreciation_fy": None, "depreciation_fy_start_accum_paise": None}
+    fy = get_fy_for_date(posted_through)
+    if fy == asset.get("depreciation_fy"):
+        return {}
+    position = str(asset.get("opening_position_date") or "")[:10]
+    if position and get_fy_for_date(position) == fy:
+        stated = asset.get("opening_year_accumulated_paise")
+        return {"depreciation_fy": None if stated is None else fy, "depreciation_fy_start_accum_paise": stated}
+    charged = _charged_in(db, asset, f"{fy[:4]}-04", _month_label(posted_through))
+    return {"depreciation_fy": fy if charged else None, "depreciation_fy_start_accum_paise": accumulated - charged if charged else None}
+
+
+def _charged_in(db, asset: dict, first_month: str, last_month: str) -> int:
+    """What this asset's live depreciation entries charged from one month to another."""
+    prefix = f"FA-DEPN-{asset.get('asset_code') or asset['id'][:8]}-"
+    entries = (db.table("journal_entries").select("id, reference_no")
+               .eq("firm_id", asset["firm_id"]).eq("client_id", asset["client_id"]).eq("is_reversed", False)
+               .in_("reference_no", [prefix + m for m in _months_in_range(first_month, last_month)]).execute().data) or []
+    if not entries:
+        return 0
+    lines = (db.table("journal_lines").select("journal_entry_id, debit_paise")
+             .in_("journal_entry_id", [e["id"] for e in entries]).execute().data) or []
+    return sum(int(line.get("debit_paise") or 0) for line in lines)
+
+
 def _reverse_a_passed_month(db, asset: dict, period: str, current_user: dict):
     """Take a passed month off the register (POST-A-437): there is no journal, so posted-through goes back to where it stood before
     the month, by compare-and-set on what the request read, and the figure does not move."""
     firm_id = asset["firm_id"]
     new_posted_through = _posted_through_before(db, asset, period)
     update = {"depreciation_posted_through": new_posted_through, "updated_at": datetime.now(timezone.utc).isoformat()}
-    if new_posted_through is None or get_fy_for_date(new_posted_through) != asset.get("depreciation_fy"):
-        update["depreciation_fy"] = None
-        update["depreciation_fy_start_accum_paise"] = None
+    update.update(_the_year_it_rolls_back_into(db, asset, new_posted_through, int(asset.get("accumulated_depreciation_paise") or 0)))
     q = (db.table("fixed_assets").update(update).eq("id", asset["id"]).eq("firm_id", firm_id)
          .eq("accumulated_depreciation_paise", int(asset.get("accumulated_depreciation_paise") or 0))
          .eq("depreciation_posted_through", str(asset.get("depreciation_posted_through"))[:10]))
@@ -2791,12 +2868,9 @@ def reverse_depreciation(
         "depreciation_posted_through": new_posted_through,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    # The FY's fixed annual charge is cached on the row. Once the year holds no
-    # posted month, the cache is a claim about a year that has none — clear it
-    # so the next posting re-bases from the year's real opening WDV.
-    if new_posted_through is None or get_fy_for_date(new_posted_through) != asset.get("depreciation_fy"):
-        update["depreciation_fy"] = None
-        update["depreciation_fy_start_accum_paise"] = None
+    # The FY's fixed annual charge is worked out from an opening kept on the row,
+    # and that opening is the year the register now stands in.
+    update.update(_the_year_it_rolls_back_into(db, asset, new_posted_through, new_accum))
 
     # The edit log is written AFTER the claim and the reversal, because the claim can refuse (a reclassification or another month landed
     # first): a row saying the register was reduced and the month reversed must not exist for a request that was answered 409.
@@ -3028,6 +3102,27 @@ def asset_categories(
         }
         for category, classes in SCHEDULE_II_CATEGORIES.items()
     ])
+
+
+@router.get("/income-tax-blocks")
+def income_tax_blocks(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The names an asset's Income-tax block may be recorded under (POST-B-220): the ten there are, with what Appendix I puts in each, and the
+    names this client already uses. Nothing here places an asset in a block: that is the CA's decision (section 2(11))."""
+    assert_client_access(current_user, client_id)
+    in_each: dict[str, list[str]] = {}
+    for item in appendix_i.APPENDIX_I_BLOCKS:
+        in_each.setdefault(item["itr_schedule_row"], []).append(item["block"])
+    return api_response(True, {
+        "blocks": [{"key": b.key, "rate_percent": b.rate_percent, "includes": in_each.get(b.itr_schedule_row, [])} for b in block_names.blocks()],
+        "in_use": income_tax_block_names.held(_db(), current_user["firm_id"], client_id)})
+
+
+@router.get("/ledger-tie-out")
+def ledger_tie_out(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """The register's cost and accumulated depreciation beside the ledger's (POST-B-227). It reports and posts nothing."""
+    assert_client_access(current_user, client_id)
+    db = _db()
+    return api_response(True, register_tie_out_service.tie_out(db, current_user["firm_id"], client_id) if db else None)
 
 
 _INTEGRITY_COLUMNS = fa_integrity.COLUMNS

@@ -114,27 +114,52 @@ test("a malformed answer cannot crash the report", () => {
 test("the headline says where the register stands", () => {
   const shown = (p: number) => `₹${(p / 100).toFixed(2)}`;
   assert.equal(openingRegisterHeadline(result(), shown),
-    "2 assets brought over as at 2026-03-31 — cost ₹30000.00, accumulated depreciation "
+    "2 assets brought over as at 31 Mar 2026 — cost ₹30000.00, accumulated depreciation "
     + "₹10000.00, net block ₹20000.00; 1 already on the register; 1 refused.");
   assert.equal(openingRegisterHeadline(result({ created: 0, already_recorded: 0, rejected: 0 }), shown),
-    "0 assets brought over as at 2026-03-31.");
+    "0 assets brought over as at 31 Mar 2026.");
 });
 
 test("warnings are those of assets that landed, each with its asset", () => {
   assert.deepEqual(openingRegisterWarnings(result()), ["Asset A1 (row 1): A rate that departs."]);
 });
 
-test("the positions offered are the 31 Marches that have passed, derived from the clock", () => {
+test("the dates offered are the last twelve month ends and the 31 Marches before them, derived from the clock", () => {
   const oct2026 = positionChoices(4, new Date(2026, 9, 1));
-  assert.deepEqual(oct2026.map((c) => c.value),
-    ["2026-03-31", "2025-03-31", "2024-03-31", "2023-03-31"]);
-  assert.match(oct2026[0].label, /31 March 2026/);
-  assert.match(oct2026[0].label, /FY 2025-26/);
-  // A year that has not ended is not offered — nothing can be stated as at it.
-  assert.ok(!oct2026.some((c) => c.value === "2027-03-31"));
+  assert.deepEqual(oct2026.map((c) => c.value), [
+    "2026-09-30", "2026-08-31", "2026-07-31", "2026-06-30", "2026-05-31", "2026-04-30", "2026-03-31", "2026-02-28", "2026-01-31",
+    "2025-12-31", "2025-11-30", "2025-10-31", "2025-03-31", "2024-03-31", "2023-03-31"]);
+  assert.equal(oct2026[0].label, "30 Sep 2026, inside FY 2026-27");
+  assert.equal(oct2026[6].label, "31 Mar 2026, the end of FY 2025-26");
+  // Only a date inside a year asks for what had accumulated when it opened, and the year is the date's own.
+  assert.deepEqual([oct2026[0].yearOpened, oct2026[6].yearOpened, oct2026[7].yearOpened], ["2026-04-01", null, "2025-04-01"]);
 });
 
-test("the year ends on its own last day and not a day before", () => {
-  assert.ok(!positionChoices(4, new Date(2027, 2, 30)).some((c) => c.value === "2027-03-31"));
+test("a month is offered on its own last day and not a day before", () => {
+  assert.equal(positionChoices(4, new Date(2027, 2, 30))[0].value, "2027-02-28");
   assert.equal(positionChoices(4, new Date(2027, 2, 31))[0].value, "2027-03-31");
+  assert.equal(positionChoices(4, new Date(2028, 2, 1))[0].value, "2028-02-29");
+});
+
+test("the 1 April column is asked for only where the date is inside a year, and a blank in it stays unknown", () => {
+  const keys = (y: string | null) => openingRegisterColumns([], [], y).map((c) => c.key);
+  assert.ok(!keys(null).includes("accumulated_at_year_open"));
+  const column = openingRegisterColumns([], [], "2026-04-01").find((c) => c.key === "accumulated_at_year_open");
+  assert.equal(column?.label, "Accumulated depreciation on 01 Apr 2026 (₹)");
+  assert.equal(column?.required, false, "an asset bought since has none to state, so the server judges a blank");
+  assert.equal(buildOpeningRegisterRows([sheetRow()])[0].year_opening_accumulated_paise, null);
+  assert.equal(buildOpeningRegisterRows([sheetRow({ accumulated_at_year_open: "3,50,000" })])[0].year_opening_accumulated_paise, 35_000_000);
+});
+
+test("the tax on the purchase is paise, a blank is none, and what cannot be read is sent as unknown", () => {
+  const [r] = buildOpeningRegisterRows([sheetRow({ cgst: "1,12,500", sgst: "1,12,500", credit_taken: "Yes" })]);
+  assert.deepEqual([r.igst_paise, r.cgst_paise, r.sgst_paise, r.credit_taken], [0, 11_250_000, 11_250_000, "Yes"]);
+  const [bad] = buildOpeningRegisterRows([sheetRow({ igst: "12abc" })]);
+  assert.deepEqual([bad.igst_paise, bad.credit_taken], [null, null]);
+});
+
+test("the block column names what the SERVER offers", () => {
+  const hint = (blocks: string[]) => openingRegisterColumns([], blocks).find((c) => c.key === "it_block_key")?.hint;
+  assert.equal(hint(["Building 10%", "Land"]), "One of: Building 10%, Land");
+  assert.match(hint([]) ?? "", /class and its rate/);
 });

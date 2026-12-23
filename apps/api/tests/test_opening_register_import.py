@@ -22,8 +22,8 @@ WHAT THESE PIN
     * `GET /register-integrity` reports nothing new for such a register — an
       opening asset has no acquisition journal BY DESIGN — while an ordinary asset
       without one is still reported;
-    * the position is a financial-year end and a mid-year one is refused with the
-      way round; a date that has not happened is refused;
+    * the position is a month end, and one inside a year needs the year's opening
+      too (POST-B-219); a date that has not happened is refused;
     * the row is judged by the SAME rules the single form applies (category,
       basis, the asset-code shape), and a bad row lists EVERY problem;
     * uploading the same file again records nothing twice, even after a
@@ -91,11 +91,16 @@ def test_a_position_is_a_financial_year_end():
     assert reg.position_problem("2026-03-31", TODAY)[0] == AS_AT
 
 
-@pytest.mark.parametrize("text", ["30-09-2026", "30-04-2026", "01-04-2026", "28-02-2026"])
-def test_a_mid_year_position_is_refused_with_the_way_round(text):
+def test_a_position_inside_a_year_is_a_month_end():
+    assert reg.position_problem("30-09-2026", TODAY) == (date(2026, 9, 30), None)
+    assert reg.position_problem("28-02-2026", TODAY) == (date(2026, 2, 28), None)
+    assert reg.position_problem("29-02-2024", TODAY) == (date(2024, 2, 29), None)
+
+
+@pytest.mark.parametrize("text", ["01-04-2026", "15-09-2026", "28-02-2024", "30-03-2026"])
+def test_a_position_that_is_not_a_month_end_is_refused(text):
     d, why = reg.position_problem(text, TODAY)
-    assert d is None
-    assert "31 March" in why and "runner" in why and "opening written-down value" in why
+    assert d is None and "last day of a month" in why
 
 
 @pytest.mark.parametrize("text,fragment", [
@@ -122,7 +127,7 @@ def test_the_next_run_starts_the_month_after_the_position():
 # ── a good row ───────────────────────────────────────────────────────────────
 
 def test_a_good_row_is_new_and_stored_exactly_as_stated():
-    v = one(R(accumulated_depreciation_paise=41_234_56, it_block_key=" PM15 ", location="Bay 2"))
+    v = one(R(accumulated_depreciation_paise=41_234_56, it_block_key=" plant & machinery  15 % ", location="Bay 2"))
     assert v.status == reg.NEW and not v.problems
     p = v.planned
     assert (p.asset_code, p.purchase_date, p.purchase_cost_paise) == ("TAG-001", "2021-06-12", 1_00_000_00)
@@ -131,7 +136,7 @@ def test_a_good_row_is_new_and_stored_exactly_as_stated():
     row = p.as_row()
     # "posted through" the position is what makes the next run start after it.
     assert row["depreciation_posted_through"] == row["opening_position_date"] == "2026-03-31"
-    assert row["it_block_key"] == "PM15" and row["location"] == "Bay 2"
+    assert row["it_block_key"] == "Plant and machinery 15%" and row["location"] == "Bay 2"
     # NOT a column of an opening asset: there is no acquisition, and the asset
     # says so by what is absent.
     assert "journal_entry_id" not in row and "acquisition_mode" not in row
@@ -390,7 +395,7 @@ def test_the_summary_adds_up_what_would_land_and_names_what_it_cannot_see():
 
 
 def test_the_gaps_are_named_not_defaulted():
-    vs = plan([R(1), R(2, it_block_key="PM15", put_to_use_date="01-07-2021")])
+    vs = plan([R(1), R(2, it_block_key="Plant & Machinery 15%", put_to_use_date="01-07-2021")])
     gaps = reg.summarise(vs).gaps
     assert any("1 depreciable asset has no put-to-use date" in g for g in gaps)
     assert any("1 asset is in no Income-tax Act s.32 block" in g for g in gaps)
@@ -605,19 +610,19 @@ def test_a_chunk_the_database_refuses_is_retried_one_asset_at_a_time(monkeypatch
     assert out["cost_paise"] == sum(a["purchase_cost_paise"] for a in db.rows("fixed_assets"))
 
 
-def test_a_mid_year_position_is_refused_before_anything_is_judged(monkeypatch):
+def test_a_position_that_is_not_a_month_end_is_refused_before_anything_is_judged(monkeypatch):
     db = _setup(monkeypatch)
     with pytest.raises(HTTPException) as exc:
-        fa.import_opening_register(_body(_file(3), as_at="30-09-2026"), CALLER)
-    assert exc.value.status_code == 422 and "31 March" in exc.value.detail
+        fa.import_opening_register(_body(_file(3), as_at="29-09-2026"), CALLER)
+    assert exc.value.status_code == 422 and "last day of a month" in exc.value.detail
     assert db.rows("fixed_assets") == []
 
 
 def test_the_insert_writes_exactly_the_columns_the_plan_defines(monkeypatch):
     db = _setup(monkeypatch)
-    out = _import([R(1, it_block_key="PM15", location="Bay 2", notes="n", put_to_use_date="01-07-2021")])
+    out = _import([R(1, it_block_key="Plant & Machinery 15%", location="Bay 2", notes="n", put_to_use_date="01-07-2021")])
     stored = next(a for a in db.rows("fixed_assets") if a["id"] == out["rows"][0]["id"])
-    planned = one(R(1, it_block_key="PM15", location="Bay 2", notes="n",
+    planned = one(R(1, it_block_key="Plant & Machinery 15%", location="Bay 2", notes="n",
                     put_to_use_date="01-07-2021")).planned.as_row()
     written = set(stored) - {"id", "is_disposed", "corrections_count"}
     assert written == set(planned) | {"firm_id", "client_id"}, (

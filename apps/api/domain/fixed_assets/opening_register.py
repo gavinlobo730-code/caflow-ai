@@ -31,18 +31,28 @@ WHAT THIS MODULE DECIDES, AND WHAT IT DOES NOT
     saving" is that call, literally, so what a CA is told here is what
     `GET /register-integrity` would say after.
 
-THE POSITION IS A FINANCIAL-YEAR END, AND THAT IS A DECISION
+THE POSITION IS A MONTH END, AND INSIDE A YEAR IT NEEDS THE YEAR'S OPENING TOO (POST-B-219)
     Depreciation is charged one financial year at a time: a reducing balance is
     ONE annual figure computed from the year's OPENING written-down value, each
     month taking its share of it (`_annual_depreciation_for_period`). An asset stated as at
     30 September carries six months of that year's charge inside its accumulated
-    figure, and nothing in the file says what the year opened at — so the next
-    month's charge would be computed off the wrong base for the rest of the year.
-    A 31 March position needs no such figure, because the next financial year's
-    opening IS the stated one. Mid-year is REFUSED, with the way round it: load
-    the register as at the 31 March before, and the range runner charges the
-    months since. Same shape as the FY-versioned registries refusing a year they
-    do not hold.
+    figure, so the file also states what had accumulated when the year opened, and
+    the rest of the year is charged off that. Without it the next month's charge
+    would be computed off the wrong base for the rest of the year, so a row that
+    does not give it is refused. A 31 March position needs no such figure, because
+    the next financial year's opening IS the stated one. An asset bought inside the
+    position's year had nothing accumulated when it opened, which is a fact and not
+    a figure to ask for. A date that is not a month end is refused: the register
+    charges whole months.
+
+THE INPUT CREDIT ON THE PURCHASE IS CARRIED, NOT ASSUMED (POST-B-226)
+    CGST Act s.18(6) charges a sale of capital goods the credit taken less a
+    percentage a quarter, where that is more than the tax on the price, and Rule 43
+    spreads the credit on a common capital good over sixty months. Both read the
+    tax on the purchase and whether credit was taken, which an asset brought over
+    did not carry, so both named the gap. The file may now give them. No return
+    takes the credit again: GSTR-3B Table 4(A) reads the ledger and this register
+    posts nothing.
 
 IT POSTS NO JOURNAL, AND NAMES THAT
     migration 391's decision for assets. The ledger's Fixed Assets and
@@ -65,15 +75,18 @@ WHAT IS REFUSED RATHER THAN GUESSED
 """
 from __future__ import annotations
 
+import calendar
 import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Iterable, Optional
 
+from core.ist_clock import ist_fy_label
 from domain.fixed_assets import asset_code as asset_code_rule
 from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets import schedule_ii
+from domain.income_tax import block_names
 from domain.money_sentence import rupee_text
 from domain.spreadsheet_cells import fold_name, parse_cell_date, why_not_a_date
 
@@ -127,18 +140,25 @@ def position_problem(text: Optional[str], today: date) -> tuple[Optional[date], 
         if not raw:
             return None, "The position date is blank — the date the accumulated depreciation is stated as at."
         return None, (f"The position date \"{raw}\" is not a date — {why_not_a_date(raw)}.")
-    if (d.month, d.day) != (3, 31):
+    if d.day != calendar.monthrange(d.year, d.month)[1]:
         return None, (
-            f"The position date must be a financial-year end, 31 March — {d.isoformat()} "
-            "is not. Depreciation is charged one financial year at a time from that "
-            "year's opening written-down value, so a position taken part-way through a "
-            "year would need the year's opening figure as well. Load the register as at "
-            "the 31 March before the date you are migrating from; the depreciation "
-            "runner then charges the months since.")
+            f"The position date must be the last day of a month: {d.isoformat()} is not. "
+            "Depreciation is charged a month at a time, so the register is stated as at a "
+            "month end and the runner charges the months after it.")
     if d > today:
         return None, (f"The position date {d.isoformat()} is in the future — an accumulated "
                       "depreciation can only be stated as at a date that has passed.")
     return d, None
+
+
+def year_of(as_at: date) -> tuple[str, date]:
+    """(the financial year the position falls in, the day it opened). April to March."""
+    return ist_fy_label(as_at), date(as_at.year if as_at.month >= 4 else as_at.year - 1, 4, 1)
+
+
+def inside_a_year(as_at: date) -> bool:
+    """Whether the position leaves part of its own year to charge: any month end but 31 March."""
+    return as_at.month != 3
 
 
 def next_depreciation_month(as_at: date) -> str:
@@ -176,6 +196,13 @@ class ImportRow:
     it_block_key: str = ""
     location: str = ""
     notes: str = ""
+    #: What had accumulated when the position's year opened; asked for only where the position is inside a year.
+    year_opening_accumulated_paise: Optional[int] = None
+    #: The tax on the purchase, and whether input credit was taken on it, as typed ("Yes" / "No"). Nothing given is "not recorded".
+    igst_paise: Optional[int] = 0
+    cgst_paise: Optional[int] = 0
+    sgst_paise: Optional[int] = 0
+    credit_taken: str = ""
 
 
 @dataclass(frozen=True)
@@ -201,6 +228,13 @@ class PlannedAsset:
     it_block_key: Optional[str] = None
     location: Optional[str] = None
     notes: Optional[str] = None
+    #: The position's year and what had accumulated when it opened (migration 239's columns), both None for a 31 March position.
+    depreciation_fy: Optional[str] = None
+    depreciation_fy_start_accum_paise: Optional[int] = None
+    igst_paise: int = 0
+    cgst_paise: int = 0
+    sgst_paise: int = 0
+    itc_eligible: Optional[bool] = None
 
     @property
     def current_wdv_paise(self) -> int:
@@ -228,6 +262,14 @@ class PlannedAsset:
             "it_block_key": self.it_block_key,
             "location": self.location,
             "notes": self.notes,
+            "depreciation_fy": self.depreciation_fy,
+            "depreciation_fy_start_accum_paise": self.depreciation_fy_start_accum_paise,
+            # The same figure, kept as stated: the one above moves on when the next year is posted (migration 865).
+            "opening_year_accumulated_paise": self.depreciation_fy_start_accum_paise,
+            "igst_paise": self.igst_paise,
+            "cgst_paise": self.cgst_paise,
+            "sgst_paise": self.sgst_paise,
+            "itc_eligible": self.itc_eligible,
         }
 
     def register_row(self) -> dict:
@@ -307,9 +349,107 @@ def _read_money(label: str, v: Optional[int]) -> tuple[Optional[int], Optional[s
     return v, None
 
 
+_YES_NO = {"yes": True, "y": True, "true": True, "no": False, "n": False, "false": False}
+
+
+def credit_problem(tax_paise: int, credit_taken: Optional[bool]) -> Optional[str]:
+    """Why a recorded tax and the answer about its credit do not go together, or None. Asked by this import and by the correction of an
+    asset already brought over, so both doors say the same thing."""
+    if tax_paise and credit_taken is None:
+        return ("Tax on the purchase is given without saying whether input credit was taken on it. Section 18(6) and Rule 43 turn on "
+                "that, so it is stated: Yes, or No where section 17(5) blocked it and the tax is in the cost.")
+    if credit_taken and not tax_paise:
+        return "Input credit is said to have been taken, but no CGST, SGST or IGST on the purchase is given."
+    return None
+
+
+def _read_credit(r: ImportRow) -> tuple[tuple[int, int, int], Optional[bool], list[str]]:
+    """((IGST, CGST, SGST), was credit taken, problems) of one row."""
+    problems: list[str] = []
+    tax: list[int] = []
+    for label, given in (("IGST", r.igst_paise), ("CGST", r.cgst_paise), ("SGST", r.sgst_paise)):
+        amount, why = _read_money(f"{label} on the purchase", given)
+        tax.append(amount or 0)
+        if why:
+            problems.append(why)
+    typed = _text(r.credit_taken)
+    taken = _YES_NO.get(fold_name(typed)) if typed else None
+    if typed and taken is None:
+        problems.append(f"\"{typed}\" does not say whether input credit was taken: Yes or No.")
+    elif not problems:
+        why = credit_problem(sum(tax), taken)
+        if why:
+            problems.append(why)
+    return (tax[0], tax[1], tax[2]), taken, problems
+
+
+def _read_year_opening(r: ImportRow, as_at: date, bought: Optional[date], accum: Optional[int],
+                       category: Optional[str]) -> tuple[Optional[int], Optional[str]]:
+    """What the asset had accumulated when the position's year opened, for a position inside a year; None for a 31 March one."""
+    if not inside_a_year(as_at):
+        return None, None
+    fy, opened = year_of(as_at)
+    given = r.year_opening_accumulated_paise
+    if category in schedule_ii.NOT_DEPRECIABLE or (bought is not None and bought >= opened):
+        if given:
+            return None, (f"The accumulated depreciation at {opened.isoformat()} is {_r(given)}, but "
+                          + (f"{category} is never depreciated." if category in schedule_ii.NOT_DEPRECIABLE else "the asset was bought after that day."))
+        return 0, None
+    if given is None:
+        return None, (f"The accumulated depreciation at {opened.isoformat()} is blank or not an amount. The position is inside FY {fy}, and the "
+                      "rest of that year is charged from what the asset stood at when the year opened. Write 0 if nothing had accumulated.")
+    if given < 0:
+        return None, f"The accumulated depreciation at {opened.isoformat()} cannot be negative."
+    if accum is not None and given > accum:
+        return None, (f"The accumulated depreciation at {opened.isoformat()} ({_r(given)}) is more than at {as_at.isoformat()} ({_r(accum)}). It "
+                      "only grows, so one of the two is wrong.")
+    return given, None
+
+
+def _read_dates(r: ImportRow, as_at: date) -> tuple[Optional[date], Optional[date], list[str]]:
+    """(bought, put to use, problems) of one row."""
+    problems: list[str] = []
+    bought = parse_cell_date(_text(r.purchase_date))
+    if bought is None:
+        given = _text(r.purchase_date)
+        problems.append(f"The purchase date \"{given}\" is not a date — {why_not_a_date(given)}." if given else "The purchase date is blank.")
+    elif bought > as_at:
+        problems.append(
+            f"Bought on {bought.isoformat()}, after the position date {as_at.isoformat()}. "
+            "An asset acquired after the position is an addition, not an opening "
+            "balance — add it with Add Asset so its acquisition is posted.")
+    put_to_use = None
+    if _text(r.put_to_use_date):
+        put_to_use = parse_cell_date(_text(r.put_to_use_date))
+        if put_to_use is None:
+            problems.append(f"The put-to-use date \"{_text(r.put_to_use_date)}\" is not a date — {why_not_a_date(_text(r.put_to_use_date))}.")
+        elif bought is not None and put_to_use < bought:
+            problems.append(f"Put to use on {put_to_use.isoformat()}, before it was bought on {bought.isoformat()}.")
+    return bought, put_to_use, problems
+
+
+@dataclass(frozen=True)
+class _Extras:
+    """What a row says beyond the asset's own figures, already judged."""
+    year_opening: Optional[int]
+    tax: tuple[int, int, int]           # IGST, CGST, SGST
+    credit_taken: Optional[bool]
+    block: Optional[str]
+    problems: list[str]
+
+
+def _read_extras(r: ImportRow, as_at: date, bought: Optional[date], accum: Optional[int], category: Optional[str],
+                 held_blocks: tuple[str, ...]) -> _Extras:
+    """The year's opening for a position inside a year, the input credit on the purchase, and the Income-tax block."""
+    year_opening, no_opening = _read_year_opening(r, as_at, bought, accum, category)
+    tax, credit_taken, credit_problems = _read_credit(r)
+    block, no_block = block_names.settle(r.it_block_key, held_blocks)
+    return _Extras(year_opening, tax, credit_taken, block, [w for w in (no_opening, *credit_problems, no_block) if w])
+
+
 def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
-         *, as_at: date) -> list[AssetVerdict]:
-    """What each asset is, in file order.
+         *, as_at: date, held_blocks: Iterable[str] = ()) -> list[AssetVerdict]:
+    """What each asset is, in file order. `held_blocks` are the Income-tax block names the client's blocks and assets already carry.
 
     `existing_by_code` — casefolded asset code → the register row holding it,
     INCLUDING a soft-deleted one (migration 351's unique index covers it, so a
@@ -317,6 +457,7 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
     `purchase_date`, `purchase_cost_paise`, `opening_position_date`, `deleted_at`.
     """
     position = as_at.isoformat()
+    held_blocks = tuple(held_blocks)
     out: list[AssetVerdict] = []
     first_row_of: dict[str, int] = {}
 
@@ -356,28 +497,8 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
                 + "Use one of: " + ", ".join(schedule_ii.CATEGORIES) + ".")
 
         # ── dates ─────────────────────────────────────────────────────────
-        bought = parse_cell_date(_text(r.purchase_date))
-        if bought is None:
-            given = _text(r.purchase_date)
-            problems.append(
-                f"The purchase date \"{given}\" is not a date — {why_not_a_date(given)}."
-                if given else "The purchase date is blank.")
-        elif bought > as_at:
-            problems.append(
-                f"Bought on {bought.isoformat()}, after the position date {position}. "
-                "An asset acquired after the position is an addition, not an opening "
-                "balance — add it with Add Asset so its acquisition is posted.")
-        put_to_use = None
-        if _text(r.put_to_use_date):
-            put_to_use = parse_cell_date(_text(r.put_to_use_date))
-            if put_to_use is None:
-                problems.append(
-                    f"The put-to-use date \"{_text(r.put_to_use_date)}\" is not a date — "
-                    f"{why_not_a_date(_text(r.put_to_use_date))}.")
-            elif bought is not None and put_to_use < bought:
-                problems.append(
-                    f"Put to use on {put_to_use.isoformat()}, before it was bought on "
-                    f"{bought.isoformat()}.")
+        bought, put_to_use, wrong_dates = _read_dates(r, as_at)
+        problems.extend(wrong_dates)
 
         # ── money ─────────────────────────────────────────────────────────
         cost, why = _read_money("cost", r.cost_paise)
@@ -411,6 +532,9 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
         if category in schedule_ii.NOT_DEPRECIABLE and accum:
             problems.append(f"{category} is never depreciated (Schedule II) — its "
                             "accumulated depreciation is nil.")
+
+        extras = _read_extras(r, as_at, bought, accum, category, held_blocks)
+        problems.extend(extras.problems)
 
         # ── method, life and rate: the same basis create_asset resolves ───
         if category in schedule_ii.NOT_DEPRECIABLE and not _text(r.depreciation_method):
@@ -457,8 +581,11 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
                 wdv_rate_percent=None if rate_stored is None else float(rate_stored),
                 opening_position_date=position,
                 put_to_use_date=put_to_use.isoformat() if put_to_use else None,
-                it_block_key=_nothing(r.it_block_key),
-                location=_nothing(r.location), notes=_nothing(r.notes))
+                it_block_key=extras.block,
+                location=_nothing(r.location), notes=_nothing(r.notes),
+                depreciation_fy=year_of(as_at)[0] if inside_a_year(as_at) else None,
+                depreciation_fy_start_accum_paise=extras.year_opening,
+                igst_paise=extras.tax[0], cgst_paise=extras.tax[1], sgst_paise=extras.tax[2], itc_eligible=extras.credit_taken)
             for f in fa_integrity.register_findings([planned.register_row()], set()):
                 if f.get("kind") == "wdv_asset_has_no_stopping_point":
                     problems.append(f["what_it_means"])
@@ -502,7 +629,7 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
                 else:
                     out.append(AssetVerdict(
                         row=r.row, asset_code=code, status=ALREADY_RECORDED,
-                        existing_id=existing_id))
+                        warnings=_credit_the_register_does_not_have(held, planned), existing_id=existing_id))
                     continue
 
         if problems:
@@ -538,6 +665,16 @@ def _how_it_differs(held: dict, planned: PlannedAsset) -> Optional[str]:
     if not parts:
         return None
     return "this row says otherwise — " + ", ".join(parts) + " there"
+
+
+def _credit_the_register_does_not_have(held: dict, planned: PlannedAsset) -> tuple[str, ...]:
+    """A re-uploaded file that now states the input credit adds nothing to an asset already in, so it is said and not dropped."""
+    stated = (planned.igst_paise, planned.cgst_paise, planned.sgst_paise, planned.itc_eligible)
+    on_file = (int(held.get("igst_paise") or 0), int(held.get("cgst_paise") or 0), int(held.get("sgst_paise") or 0), held.get("itc_eligible"))
+    if planned.itc_eligible is None or stated == on_file:
+        return ()
+    return ("The input credit in this file is not what the register holds for this asset, and an upload never changes an asset already in. "
+            "Record it with Correct on the asset.",)
 
 
 # ── what the file amounts to ─────────────────────────────────────────────────
@@ -580,12 +717,17 @@ def summarise(verdicts: Iterable[AssetVerdict]) -> Summary:
             "date. The Income-tax Act s.32 working names each as a gap instead of taking the "
             "purchase date for it — the second proviso to s.32(1) turns on the date an asset "
             "was put to use, which is not the date it was bought.")
-    no_block = sum(1 for p in new if p.it_block_key is None)
+    no_block = sum(1 for p in new if p.it_block_key is None and p.asset_category not in schedule_ii.NOT_DEPRECIABLE)
     if no_block:
         gaps.append(
             f"{no_block} asset{'s are' if no_block != 1 else ' is'} in no Income-tax Act "
             "s.32 block. The block is a determination the CA makes (s.2(11) groups by nature "
             "and rate, which a Schedule II category does not decide), so none is assumed.")
+    no_credit = sum(1 for p in new if p.itc_eligible is None and p.asset_category not in schedule_ii.NOT_DEPRECIABLE)
+    if no_credit:
+        gaps.append(
+            f"{no_credit} asset{'s do' if no_credit != 1 else ' does'} not say whether GST input credit was taken on the purchase. If one is sold, "
+            "the section 18(6) working names that instead of computing the credit limb; Correct on the asset records it.")
 
     return Summary(
         received=len(vs),

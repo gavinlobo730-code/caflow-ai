@@ -157,3 +157,30 @@ test("recording an asset as a part of another sends the link, making it whole ag
   if (whole.ok) assert.deepEqual(whole.body, { component_of: null });
   assert.equal(changedFields(part, formFor(part)).ok, false, "unchanged means unchanged");
 });
+
+// ── the input credit of an asset brought over (POST-B-226) ───────────────────
+
+const BROUGHT_OVER: CorrectableAsset = { ...ASSET, opening_position_date: "2026-03-31", igst_paise: 0, cgst_paise: 0, sgst_paise: 0, itc_eligible: null };
+
+test("the credit on an asset brought over is sent as paise and an answer, and only what changed", () => {
+  const res = changedFields(BROUGHT_OVER, { ...formFor(BROUGHT_OVER), cgst_rs: "1,35,000", sgst_rs: "135000", credit_taken: "yes" });
+  assert.deepEqual(res, { ok: true, body: { cgst_paise: 13_500_000, sgst_paise: 13_500_000, itc_eligible: true } });
+  assert.equal(changedFields(BROUGHT_OVER, formFor(BROUGHT_OVER)).ok, false, "an untouched form is still not a correction");
+});
+
+test("clearing the credit clears it: no tax is nil and no answer is not recorded", () => {
+  const held: CorrectableAsset = { ...BROUGHT_OVER, igst_paise: 27_000_000, itc_eligible: false };
+  assert.deepEqual([formFor(held).igst_rs, formFor(held).credit_taken], ["270000", "no"]);
+  assert.deepEqual(changedFields(held, { ...formFor(held), igst_rs: "", credit_taken: "" }),
+    { ok: true, body: { igst_paise: 0, itc_eligible: null } });
+});
+
+test("a tax that is not an amount is refused by its name", () => {
+  const res = changedFields(BROUGHT_OVER, { ...formFor(BROUGHT_OVER), sgst_rs: "1,5,000" });
+  assert.deepEqual(res, { ok: false, error: "Enter the SGST on the purchase as an amount." });
+});
+
+test("an asset bought here never carries its credit through a correction, because that would re-post its acquisition", () => {
+  const res = changedFields(ASSET, { ...formFor(ASSET), asset_name: "Lathe 2", igst_rs: "18000", credit_taken: "yes" });
+  assert.deepEqual(res, { ok: true, body: { asset_name: "Lathe 2" } });
+});

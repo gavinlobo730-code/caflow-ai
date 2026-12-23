@@ -21,9 +21,9 @@
  *
  * AND THE RESULT SAYS WHAT WAS NOT DONE. The server posts nothing to the ledger —
  * the register is the asset-by-asset breakup of balances the opening balances
- * carry — and says so in a sentence it serves, which is shown beside the totals
- * to compare with the ledger. A quiet success would read as "the balance sheet
- * now carries these", which is exactly what it does not mean.
+ * carry — and says so in a sentence it serves. The two are then compared by the
+ * server and the difference shown (POST-B-227). A quiet success would read as "the
+ * balance sheet now carries these", which is exactly what it does not mean.
  */
 import { useState } from "react";
 import { Upload } from "lucide-react";
@@ -34,6 +34,10 @@ import type { ImportMeta, ImportResult, ImportRow } from "@/components/CsvImport
 import { request, type ApiResp } from "@/lib/api";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { formatPaise } from "@/lib/money/format";
+import { formatDate, formatMonthYear } from "@/lib/dates/format";
+import { RegisterLedgerFigures } from "@/components/fixed-assets/RegisterLedgerTieOut";
+import { fetchIncomeTaxBlocks } from "@/lib/fixedAssets/fetchIncomeTaxBlocks";
+import { offeredNames } from "@/lib/fixedAssets/incomeTaxBlocks";
 import {
   buildOpeningRegisterRows, openingRegisterColumns, openingRegisterHeadline,
   openingRegisterOutcome, openingRegisterWarnings, positionChoices,
@@ -49,6 +53,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
   const [choices, setChoices] = useState<PositionChoice[]>([]);
   const [asAt, setAsAt] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
+  const [blocks, setBlocks] = useState<string[]>([]);
   const [result, setResult] = useState<OpeningRegisterResult | null>(null);
 
   async function open() {
@@ -70,7 +75,10 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
     } catch {
       setCategories([]);
     }
+    setBlocks(offeredNames(await fetchIncomeTaxBlocks(clientId)));
   }
+
+  const yearOpened = choices.find((c) => c.value === asAt)?.yearOpened ?? null;
 
   async function handleImport(rows: ImportRow[], meta?: ImportMeta): Promise<ImportResult> {
     if (!asAt) throw new Error("Choose the date the accumulated depreciation is stated as at.");
@@ -121,8 +129,9 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
                 {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
               <span className="block text-3xs text-ps-hint">
-                A financial-year end, because depreciation is charged one year at a time.
-                The depreciation runner starts at the month after it.
+                The end of a month. The depreciation runner starts at the month after it.
+                {yearOpened && <> This date is inside a financial year, so the file also gives what each asset had
+                  accumulated on {formatDate(yearOpened)}: the rest of the year is charged from there.</>}
               </span>
             </label>
             <p className="text-3xs text-ps-hint">
@@ -147,7 +156,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
       {step === "import" && asAt && (
         <CsvImportModal
           title="Import an opening asset register"
-          columns={openingRegisterColumns(categories)}
+          columns={openingRegisterColumns(categories, blocks, yearOpened)}
           templateFilename="opening-asset-register-template.csv"
           onImport={handleImport}
           onClose={() => setStep(result ? "summary" : "closed")}
@@ -189,14 +198,19 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
             )}
 
             {result.created > 0 && result.ledger_note && (
-              <Callout tone="attention" title="Compare these totals with the ledger">
+              <Callout tone="note" title="Nothing was posted">
                 {result.ledger_note}
               </Callout>
             )}
 
+            <div className="space-y-2">
+              <p className="font-semibold text-ps-body">The register and the ledger now</p>
+              <RegisterLedgerFigures clientId={clientId} />
+            </div>
+
             {result.created > 0 && result.next_depreciation_month && (
               <p className="text-ps-body">
-                The next depreciation run starts at {result.next_depreciation_month}, from each
+                The next depreciation run starts at {formatMonthYear(`${result.next_depreciation_month}-01`)}, from each
                 asset&apos;s stated position.
               </p>
             )}

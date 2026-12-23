@@ -111,6 +111,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("credit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
     ("sales_debit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
     ("service_catalogue", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
+    ("fixed_assets", "opening_year_accumulated_paise"): "migration 865 (POST-B-219): what an asset brought over inside a year had accumulated when that year opened",
 }
 
 
