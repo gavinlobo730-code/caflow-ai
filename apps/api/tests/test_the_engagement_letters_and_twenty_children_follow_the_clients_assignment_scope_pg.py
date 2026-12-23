@@ -44,6 +44,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_document_access import give_the_signed_in_document_access_back
+from tests._tables_before_879 import put_the_dropped_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -91,7 +92,6 @@ CHILDREN: dict[str, list[tuple[str, str]]] = {
     "purchase_credit_note_allocations": [("purchase_credit_notes", "credit_note_id"), ("purchase_bills", "purchase_bill_id")],
     "sales_debit_note_allocations": [("sales_debit_notes", "debit_note_id"), ("client_sales_invoices", "sales_invoice_id")],
     "customer_payment_events": [("customer_payments", "payment_id")],
-    "document_extractions": [("documents", "document_id")],
     "itr_filing_versions": [("itr_filings", "itr_filing_id")],
     "onboarding_tasks": [("onboarding_workflows", "workflow_id")],
     "recurring_journal_runs": [("recurring_journal_templates", "template_id")],
@@ -126,7 +126,7 @@ POLICIES.update({t: [f"{t}_parent_visible"] for t in CHILDREN})
 # parents that carry the internal practice's Partner-only guard: a child of one of these only follows a parent that hides the
 # practice's rows from a member assigned to it. Since migration 537 (POST-A-306) every parent of a child here does, so every
 # table of this file is checked for it.
-GUARDED_PARENTS = {"engagements", "credit_notes", "client_sales_invoices", "purchase_bills", "customer_payments", "documents",
+GUARDED_PARENTS = {"engagements", "credit_notes", "client_sales_invoices", "purchase_bills", "customer_payments",
                    "year_end_engagements", "debit_notes", "purchase_credit_notes", "sales_debit_notes", "onboarding_workflows",
                    "tasks", "recurring_journal_templates", "recurring_purchase_bill_templates", "workflow_instances", "itr_filings"}
 PRACTICE_TABLES = ["engagements"] + [t for t, ps in CHILDREN.items() if all(p in GUARDED_PARENTS for p, _c in ps)]
@@ -134,7 +134,7 @@ PRACTICE_TABLES = ["engagements"] + [t for t, ps in CHILDREN.items() if all(p in
 # the rows of the parents, as SQL literals. `n` is 1 for the seeded row and 2 for the row a person under test inserts, so a
 # unique key never refuses an insert for the wrong reason; `r` holds the ids already made for the same tag.
 PARENT_ORDER = ["client_sales_invoices", "purchase_bills", "credit_notes", "debit_notes", "purchase_credit_notes",
-                "sales_debit_notes", "customer_payments", "documents", "itr_filings", "year_end_engagements",
+                "sales_debit_notes", "customer_payments", "itr_filings", "year_end_engagements",
                 "onboarding_workflows", "recurring_journal_templates", "recurring_purchase_bill_templates",
                 "workflow_instances", "tasks", "engagements", "journal_entries", "financial_statement_versions"]
 
@@ -150,7 +150,6 @@ def _parent_cols(table: str, n: int, tag: str, r: dict) -> dict:
         "sales_debit_notes": {"customer_id": _q(cust), "debit_note_no": _q(f"SDN-{n}-{tag}"), "debit_note_date": "'2026-04-01'"},
         "customer_payments": {"customer_id": _q(cust), "invoice_id": _q(r.get("client_sales_invoices")), "amount_paise": "100",
                               "provider": "'razorpay'"},
-        "documents": {"document_type": "'FORM16'", "file_name": _q(f"d-{tag}.pdf"), "file_path": _q(f"/d-{tag}.pdf")},
         "itr_filings": {"financial_year": "'2025-26'", "assessment_year": "'2026-27'", "itr_form": "'ITR-1'",
                         "created_by": _q(PARTNER_ID)},
         "year_end_engagements": {"financial_year": "'2025-26'", "fy_start": "'2025-04-01'", "fy_end": "'2026-03-31'",
@@ -179,7 +178,6 @@ def _child_cols(table: str, n: int) -> dict:
         "purchase_credit_note_allocations": {"allocated_paise": "100"},
         "sales_debit_note_allocations": {"allocated_paise": "100"},
         "customer_payment_events": {"provider": "'razorpay'"},
-        "document_extractions": {},
         "itr_filing_versions": {"version": str(n), "created_by": _q(PARTNER_ID)},
         "notes_to_accounts": {"note_type": "'custom'", "note_number": str(n), "title": "'t'", "content_data": "'{}'",
                               "created_by": _q(PARTNER_ID)},
@@ -226,6 +224,7 @@ def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
 
 
 def _psql_file(dsn: str, path: Path) -> subprocess.CompletedProcess:
+    put_the_dropped_tables_back(dsn)      # the migration and its rollback both name a table migration 879 dropped
     return subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-1", "-f", str(path)], capture_output=True, text=True)
 
 

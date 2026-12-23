@@ -36,7 +36,6 @@ capital_work_in_progress	write
 client_gst_registrations	read
 client_gst_turnover	read
 client_health_overrides	write
-client_health_scores	write
 client_lifecycle_events	write
 client_period_metrics	write
 client_portal_sessions	read
@@ -116,7 +115,6 @@ journal_narration_templates	read
 knowledge_article_versions	write
 late_interest_charges	read
 leads	read
-ledger_balances	write
 login_events	read
 nightly_exception_results	read
 notifications	write
@@ -151,11 +149,9 @@ recurring_purchase_bill_template_lines	write
 recurring_purchase_bill_templates	read
 related_party_loans	write
 reminder_settings	read
-reminders	write
 retainer_clients	write
 sales_debit_note_allocations	read
 sales_debit_note_lines	read
-sales_invoices	read
 sales_order_lines	read
 sales_orders	read
 sales_quotation_lines	read

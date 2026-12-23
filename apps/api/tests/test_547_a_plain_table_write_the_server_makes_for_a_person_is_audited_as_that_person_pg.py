@@ -36,7 +36,7 @@ WHAT THIS HOLDS (real Postgres, as each role)
       migration 545's plus exactly the added lines; the closing check fails when what it checks is spoiled.
     * THE ROLLBACK restores 545's definition exactly and the header is ignored again; a re-apply brings it back; applying twice changes
       nothing.
-    * EVERY SENSITIVE TABLE THAT WAS AUDITED BY THE TRIGGER IS STILL AUDITED BY IT: the seventeen tables the trigger covers are listed, so
+    * EVERY SENSITIVE TABLE THAT WAS AUDITED BY THE TRIGGER IS STILL AUDITED BY IT: the tables the trigger covers are listed (seventeen, fourteen since migration 879 dropped three), so
       a table whose trigger goes missing is seen before the grant on it is taken away.
 
 Runs only when HARNESS_PG is set + psql on PATH; skips in the mock-mode job.
@@ -399,12 +399,12 @@ def test_a_ledger_posting_made_on_the_servers_request_names_the_header_person_on
 # ── the trigger still covers every table the signed-in role is losing ────────────────────────────────────────────────
 AUDITED = {
     "attendance", "bank_accounts", "bank_matching_rules", "bank_reconciliation_matches", "bank_reconciliations", "bank_statements",
-    "bank_transactions", "client_documents", "document_extractions", "document_requests", "document_risks", "documents",
+    "bank_transactions", "client_documents", "document_requests",
     "entity_documents", "leave_balances", "payroll_employees", "payroll_runs", "salary_structures",
 }
 
 
-def test_the_audit_trigger_covers_the_seventeen_sensitive_tables_it_covered_before(dsn):
+def test_the_audit_trigger_covers_the_sensitive_tables_it_covered_before(dsn):
     have = {r[0] for r in _rows(dsn, "SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid "
                                      "WHERE NOT t.tgisinternal AND t.tgname = 'trg_audit_capture'")}
     assert AUDITED <= have, f"a table the audit trigger covered has lost it: {sorted(AUDITED - have)}"

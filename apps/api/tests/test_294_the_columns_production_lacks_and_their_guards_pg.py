@@ -87,10 +87,9 @@ ADDED_COLUMNS = [
     ("year_end_exports", "version_id"),
 ]
 
-# The eight RESTRICTIVE policies production is missing, on tables it has.
+# The RESTRICTIVE policies production is missing, on tables it has.
 RESTRICTIVE_POLICIES = [
     ("client_health_overrides", "client_health_overrides_assignment_scope"),
-    ("client_health_scores", "client_health_scores_assignment_scope"),
     ("government_notices", "government_notices_assignment_scope"),
     ("government_notices", "government_notices_internal_partner_only"),
     ("gstr2b_uploads", "gstr2b_uploads_assignment_scope"),

@@ -34,6 +34,7 @@ import pytest
 
 from tests._sensitive_tables import DOCUMENT_TABLES
 from tests._signed_in_postgrest import SignedInDb, SignedInError
+from tests._tables_before_879 import put_the_dropped_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -66,8 +67,12 @@ def _array_in(path: Path) -> set[str]:
     return set(re.findall(r"'([a-z_]+)'", body))
 
 
+#: Named by this migration and dropped since, empty, by migration 879 (POST-B-304): put back in the throwaway database for the replay.
+DROPPED_BY_879 = {"documents", "document_extractions", "document_risks"}
+
+
 def _group() -> set[str]:
-    return set(DOCUMENT_TABLES) - ALREADY_CLOSED
+    return (set(DOCUMENT_TABLES) - ALREADY_CLOSED) | DROPPED_BY_879
 
 
 # ── no database ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -159,6 +164,7 @@ def dsn(pg_template):
                         (gen_random_uuid(), 'year-end-exports', '{FIRM}/{CLIENT}/2025-26/pack.pdf');
         """)
         assert seeded.returncode == 0, seeded.stderr
+        put_the_dropped_tables_back(d)
         yield d
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
@@ -229,7 +235,7 @@ def test_apply_and_rollback_leave_every_row_policy_of_the_tables_as_it_was(dsn):
     assert _policies_of_the_tables(dsn) == before
     assert _apply_file(dsn, MIGRATION).returncode == 0
     assert _policies_of_the_tables(dsn) == before
-    assert {r.split("|")[0] for r in before} == _group(), "every table keeps at least one policy"
+    assert {r.split("|")[0] for r in before} == _group() - DROPPED_BY_879, "every table that is left keeps at least one policy"
 
 
 @_NEEDS_PG

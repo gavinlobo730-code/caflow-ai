@@ -108,11 +108,7 @@ debit_notes
 delivery_challan_lines
 delivery_challan_returns
 delivery_challans
-demo_filings
-document_extractions
 document_requests
-document_risks
-documents
 dsc_records
 ecommerce_operator_supplies
 ecommerce_operator_supply_amendments
@@ -232,7 +228,6 @@ salary_structures
 sales_debit_note_allocations
 sales_debit_note_lines
 sales_debit_notes
-sales_invoices
 sales_order_lines
 sales_orders
 sales_quotation_lines

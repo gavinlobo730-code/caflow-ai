@@ -48,6 +48,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._tables_before_879 import put_the_dropped_tables_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -205,6 +207,7 @@ def dsn(pg_template):
             for client in (CLIENT_A, CLIENT_B, INTERNAL):
                 done = _psql(d, spec["seed"](client))
                 assert done.returncode == 0, f"seeding {table} for {client}: {done.stderr}"
+        put_the_dropped_tables_back(d)      # 536 names `demo_filings`, which migration 879 dropped
         done = _psql(d, f"INSERT INTO demo_filings (firm_id, client_id, compliance_type, demo_reference) "
                         f"VALUES ({_F}, {_cl(CLIENT_A)}, 'GSTR-3B', 'SIM-GST-1')")
         assert done.returncode == 0, done.stderr

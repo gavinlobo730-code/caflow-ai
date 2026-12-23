@@ -451,8 +451,9 @@ def delete_task(task_id: str, current_user: dict = Depends(rbac("task", "delete"
     """Delete a task, and say so in the audit log with the whole row.
 
     The browser used to delete straight from the table: no assignment check beyond row security, no record of what was
-    removed, and a task still linked to a reminder or a compliance record was refused by the database with an error the
-    screen never read, so it looked deleted until the next load. Here a refusal for that reason is a 409 that says so.
+    removed, and a task another row still pointed at was refused by the database with an error the screen never read, so it
+    looked deleted until the next load. Nothing points at a task that way since migration 879 dropped `reminders` (an
+    escalation goes with its task); a key added later that does is a 409 that says so.
 
     A hard delete, as it always was: `tasks` has a `deleted_at` column, but half a dozen readers (workload, analytics,
     capacity, health) do not filter on it, so hiding a task by stamping it would leave it counted. Its tags, dependencies
@@ -470,7 +471,7 @@ def delete_task(task_id: str, current_user: dict = Depends(rbac("task", "delete"
         if _is_a_foreign_key_refusal(exc):
             raise HTTPException(
                 status_code=409,
-                detail=("This task is linked to a reminder or a compliance record, so it cannot be deleted. "
+                detail=("Another record still refers to this task, so it cannot be deleted. "
                         "Complete it instead, or remove what refers to it first.")) from exc
         raise
 

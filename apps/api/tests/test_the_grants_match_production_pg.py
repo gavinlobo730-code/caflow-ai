@@ -54,7 +54,6 @@ BEYOND: dict[str, str] = {
     "authenticated r workflow_conditions": _NOT_BUILT.format("068", _NO_POLICY),
     "authenticated r workflow_triggers": _NOT_BUILT.format("068", _NO_POLICY),
     "authenticated r year_end_reports": _NOT_BUILT.format("070", _FIRM_AND_CLIENT),
-    "authenticated w client_health_scores": "a table nothing reads, holding no row; it is dropped with the other retired tables (POST-B-304)",
 }
 
 _IN_FLIGHT = re.compile(

@@ -267,18 +267,6 @@
       "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
-    "documents": {
-      "partner": ["x", "x", "x", "x"],
-      "manager": ["x", "x", "x", "x"],
-      "exec_assigned": ["x", "x", "x", "x"],
-      "exec_unassigned": ["x", "x", "x", "x"],
-      "reviewer": ["x", "x", "x", "x"],
-      "portal_client": ["x", "x", "x", "x"],
-      "employee": ["x", "x", "x", "x"],
-      "other_firm_partner": ["x", "x", "x", "x"],
-      "suspended_partner": ["x", "x", "x", "x"],
-      "anon": ["x", "x", "x", "x"]
-    },
     "epfo_ecr_filings": {
       "partner": ["x", "x", "x", "x"],
       "manager": ["x", "x", "x", "x"],

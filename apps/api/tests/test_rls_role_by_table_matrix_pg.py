@@ -128,6 +128,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _frontend_select_parser import browser_tables  # noqa: E402
+from _tables_before_879 import put_the_dropped_tables_back_sql  # noqa: E402
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB = API_ROOT.parents[1] / "apps" / "web"
@@ -152,8 +153,8 @@ _M549_ROLLBACK = _M549.replace(".sql", "_rollback.sql")
 _M550 = "550_a_signed_in_session_reads_and_writes_none_of_the_bank_tables_and_runs_neither_bank_report.sql"
 _M550_ROLLBACK = _M550.replace(".sql", "_rollback.sql")
 #: Migration 551 (POST-A-339) did the same to the document tables, and DROPPED the object policies of 005, 426 and 469 on
-#: `storage.objects`, which were the only lock on the two stored-file buckets. `documents`, `client_documents` and `document_requests`
-#: are the three of its five tables the matrix observes (`document_extractions` and `document_risks` are held by their own test files);
+#: `storage.objects`, which were the only lock on the two stored-file buckets. `client_documents` and `document_requests`
+#: are the two of its five tables that are left (migration 879 dropped the retired store's three, and puts them back for this replay);
 #: they read "no privilege" in every cell of the main file, and the two storage rows read "nothing" for every signed-in actor. The
 #: policies they had are measured, as the payroll and bank ones are, with its rollback applied (the second-lock file).
 _M551 = "551_a_signed_in_session_reads_and_writes_none_of_the_document_tables_and_opens_no_stored_file.sql"
@@ -265,7 +266,6 @@ ALSO_COVERED = {
     # the bank group's and 551 the document group's (every cell reads "no privilege" now, the policies are measured as the second
     # lock), and the tables stay in this list so that a regrant turns their cells red.
     "bank_accounts": "a client's bank accounts: the four pickers ask GET /api/banking/accounts since POST-A-010",
-    "documents": "the firm's document register: the Documents page asks GET /api/documents since POST-A-010",
     "client_documents": "a client's stored files: the vault, the Documents tab and the portal page ask /api/client-documents since POST-A-010",
     "document_requests": "what the firm has asked a client for: the Client Portal page asks /api/portal/document-requests since POST-A-010",
     "payroll_runs": "a client's payroll runs: the staff screens ask GET /api/payroll/runs and the employee portal's payslip list is the server's since POST-A-010",
@@ -1135,7 +1135,8 @@ _MIGRATIONS = API_ROOT / "migrations"
 
 
 def _migration_sql(name: str) -> str:
-    return (_MIGRATIONS / name).read_text()
+    text = (_MIGRATIONS / name).read_text()
+    return put_the_dropped_tables_back_sql() + "\n" + text if name == _M551_ROLLBACK else text
 
 
 #: The controls that apply migration 499's (and 515's) rollback before the rollback they are about; see the use below.
@@ -1573,13 +1574,13 @@ def test_the_second_lock_file_covers_exactly_the_tables_migrations_499_515_549_5
     observed_550 = revoked_550 & set(matrix_tables())
     assert observed_550 == {"bank_accounts", "bank_transactions"}, sorted(observed_550)
     revoked |= observed_550
-    # and the document tables migration 551 took EVERY privilege from; two of its five are not tables the matrix observes (their
-    # own test file holds them), and the three it does observe are the ones that must be in the second-lock file, with the two
+    # and the document tables migration 551 took EVERY privilege from; three of its five are gone since migration 879, and the two
+    # that are left are the ones that must be in the second-lock file, with the two
     # storage rows whose object policies it dropped (their only lock)
     sql_551 = (_MIGRATIONS / _M551).read_text()
     revoked_551 = set(re.findall(r"'([a-z_]+)'", sql_551.split("tables text[] := ARRAY[", 1)[1].split("]", 1)[0]))
     observed_551 = revoked_551 & set(matrix_tables())
-    assert observed_551 == {"documents", "client_documents", "document_requests"}, sorted(observed_551)
+    assert observed_551 == {"client_documents", "document_requests"}, sorted(observed_551)
     revoked |= observed_551 | set(STORAGE)
     # and the five tables migration 806 took EVERY privilege from, all of which the matrix observes: measured like 549's.
     sql_806 = (_MIGRATIONS / _M806).read_text()

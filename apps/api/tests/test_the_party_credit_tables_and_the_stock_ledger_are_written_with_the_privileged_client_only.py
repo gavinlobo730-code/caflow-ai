@@ -25,7 +25,7 @@ WHAT IS HELD (no database)
       refused ledger insert, and the opening-stock batch's upsert (`_write_opening_cache`, fed by `seed_opening_balances_batch`). The privileged client carries no row security, so the first two name the firm and the
       client, and the batch hands the upsert only the rows whose id the caller's own client reads as that firm's and that
       client's. A catalogue edit of anything else (the name, the rate) stays on the request's client;
-    * `demo_filings` is read and written by nothing, in the API or in the browser, and the browser does not `.from()` the others;
+    * the browser does not `.from()` any of them;
     * the helpers hand out the privileged client where there is one, the request's own where there is none (mock mode), and
       `None` stays `None`;
     * driven end to end through a request client that REFUSES the tables' writes the way `authenticated` will, every credit
@@ -295,20 +295,13 @@ def test_the_credit_and_stock_helpers_are_the_only_functions_that_name_a_privile
 def test_nothing_in_the_browser_reads_or_writes_the_tables_directly():
     """Stricter than the rule on purpose: SELECT stays granted (the API reads under the caller's sign-in), but nothing in the
     browser has a reason to read these tables, and a first read there would be a second reader that bypasses the routes' checks."""
-    pattern = re.compile(r"""\.from\(\s*["'`](%s)["'`]""" % "|".join([*EXPECTED_WRITERS, "demo_filings"]))
+    pattern = re.compile(r"""\.from\(\s*["'`](%s)["'`]""" % "|".join(EXPECTED_WRITERS))
     hits = []
     for path in WEB_ROOT.rglob("*"):
         if path.suffix not in {".ts", ".tsx"} or "node_modules" in path.parts or ".next" in path.parts:
             continue
         if pattern.search(path.read_text(encoding="utf-8", errors="ignore")):
             hits.append(path.relative_to(WEB_ROOT).as_posix())
-    assert not hits, hits
-
-
-def test_demo_filings_is_read_and_written_by_nothing_in_the_api():
-    """A sandbox table (migration 087) whose only writer, a browser-side demo, was deleted; the shared filing-demo framework
-    writes nothing. Naming it anywhere in the API means somebody has started to use it again."""
-    hits = [rel for rel, text in _sources() if "demo_filings" in text]
     assert not hits, hits
 
 

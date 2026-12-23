@@ -444,9 +444,10 @@ def test_some_but_not_all_tables_are_written_through_the_grid(dsn):
 _READ_PROBES = [
     pytest.param(
         "document", "Reviewer",
-        "INSERT INTO documents (firm_id, client_id, document_type, file_name, file_path) "
-        "VALUES ('{firm}', '{client}', 'OTHER', 'a.pdf', 'p/a.pdf');",
-        "SELECT count(*) FROM documents;", id="documents"),
+        # `client_documents` since migration 879 dropped the second document store this probe read.
+        "INSERT INTO client_documents (firm_id, client_id, file_name, file_path) "
+        "VALUES ('{firm}', '{client}', 'a.pdf', 'p/a.pdf');",
+        "SELECT count(*) FROM client_documents;", id="client_documents"),
     pytest.param(
         "banking", "Executive",
         "INSERT INTO bank_accounts (firm_id, client_id, bank_name, account_no) "

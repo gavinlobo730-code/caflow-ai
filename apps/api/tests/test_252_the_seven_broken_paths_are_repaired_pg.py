@@ -151,17 +151,6 @@ def test_firm_hsn_rate_history_insert_and_constraints(migrated_db):
     assert backwards.returncode != 0
 
 
-def test_reminders_accepts_firm_id(migrated_db):
-    """routers/reminders.py:28 filters on it and :45 inserts it — GET and POST
-    /api/reminders both failed outright without this column."""
-    r = _psql(migrated_db, f"""
-        INSERT INTO reminders (firm_id, client_id, reminder_type, scheduled_for, status)
-        VALUES ('{FIRM}', '{CLIENT}', 'email', now(), 'pending');
-    """)
-    assert r.returncode == 0, r.stderr
-    assert _scalar(migrated_db, f"SELECT count(*) FROM reminders WHERE firm_id = '{FIRM}';") == "1"
-
-
 def test_clients_is_test_defaults_false(migrated_db):
     """client_repository.find_all adds .eq('is_test', False) when include_test=False."""
     assert _scalar(migrated_db, f"SELECT is_test FROM clients WHERE id = '{CLIENT}';") == "f"

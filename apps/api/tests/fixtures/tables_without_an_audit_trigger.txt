@@ -33,7 +33,6 @@ capital_work_in_progress
 client_gst_registrations
 client_gst_turnover
 client_health_overrides
-client_health_scores
 client_lifecycle_events
 client_payroll_settings
 client_period_metrics
@@ -65,7 +64,6 @@ debit_notes
 delivery_challan_lines
 delivery_challan_returns
 delivery_challans
-demo_filings
 dtaa_treaty_rates
 due_date_extensions
 ecommerce_operator_supplies
@@ -134,7 +132,6 @@ itr_filings
 journal_lines
 journal_narration_templates
 late_interest_charges
-ledger_balances
 login_events
 login_sessions
 manufacturing_ledgers

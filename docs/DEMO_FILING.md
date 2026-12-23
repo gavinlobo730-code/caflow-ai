@@ -153,12 +153,8 @@ file. See CLAUDE.md, "Filing to the government portals through the software".
 
 ## Leftovers
 
-`demo_filings` (migration 087) has **no reader and no writer** since the browser
-path was deleted, and **zero rows in production**. The table is left in place
-rather than dropped: dropping it is a destructive production migration for no
-functional gain, and nothing reads it, so it cannot mislead. If a deadline-level
-demo is ever wanted, the storage is already there — but it would go through the
-server like everything else.
+None. `demo_filings` (migration 087), which the deleted browser path wrote, held no row in
+production and was dropped by migration 879 on 24-12-2026 (POST-B-304).
 
 ## Tests
 

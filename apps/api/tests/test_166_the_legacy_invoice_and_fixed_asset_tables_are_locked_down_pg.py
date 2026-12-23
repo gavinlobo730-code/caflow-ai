@@ -1,29 +1,14 @@
 """
-R3.3 — proves migration 166's RLS/grant hardening on sales_invoices and
-fixed_assets on real PostgreSQL.
+R3.3 — proves migration 166's grant hardening of fixed_assets on real PostgreSQL.
 
-apps/web/app/accounting/invoices/page.tsx and apps/web/app/accounting/
-fixed-assets/page.tsx were both reachable only by typing the URL (never
-linked from navigation) and wrote directly to these tables from the
-browser. sales_invoices duplicates the real, linked invoicing flow's
-client_sales_invoices table with zero cross-visibility (the orphan page's
-companion line-item insert into "invoice_lines" already fails outright
-today -- migration 139 dropped that table years ago as dead/empty schema,
-unrelated to this discovery); fixed_assets is the SAME table the real,
-linked fixed-assets page uses, but the orphan page bypassed the backend's
-depreciation/journal-linkage logic entirely. This file proves, against a
-real Postgres 16 instance with every migration applied: an authenticated
-firm-staff session can still SELECT its own firm's rows in both tables,
-but INSERT/UPDATE/DELETE are all rejected with "permission denied" — and
-the service_role-backed backend path (the only remaining real mutation
-path for fixed_assets) is unaffected.
+apps/web/app/accounting/fixed-assets/page.tsx was reachable only by typing the URL and wrote directly to `fixed_assets` from the
+browser, past the backend's depreciation and journal logic. Against a real Postgres with every migration applied: a signed-in
+member can still SELECT their own firm's assets, INSERT, UPDATE and DELETE are refused with "permission denied", and the
+service-role path the API uses is unaffected. (166 did the same to `sales_invoices`, an orphan copy of `client_sales_invoices`;
+migration 879 dropped that table, empty, so nothing of it is left to hold here.)
 
-Simulates an authenticated PostgREST session the same way
-test_164_capital_gains_is_locked_down_pg.py does: `SET request.jwt.claims` + `SET
-ROLE authenticated` in one psql session.
-
-Runs only when HARNESS_PG is set + psql on PATH; skips in the mock-mode CI
-job.
+Simulates a signed-in PostgREST session the way test_164_capital_gains_is_locked_down_pg.py does: `SET request.jwt.claims` and
+`SET ROLE authenticated` in one psql session. Runs only when HARNESS_PG is set and psql is on PATH.
 """
 from __future__ import annotations
 
@@ -41,7 +26,7 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(
     not _ADMIN or shutil.which("psql") is None or not RUNNER.exists(),
-    reason="legacy invoice/fixed-asset RLS proof requires HARNESS_PG + psql",
+    reason="the fixed-asset lock-down proof requires HARNESS_PG + psql",
 )
 
 
@@ -65,7 +50,6 @@ def migrated_db(pg_template):
         # Schema comes from the session-scoped template (conftest.pg_template),
         # applied once instead of once per test. `failed` is that run's report.
         failed = pg_template.failed
-        assert "014_complete_missing_tables.sql" not in failed
         assert "025_fixed_assets.sql" not in failed
         assert "166_harden_legacy_invoice_and_fixed_asset_rls.sql" not in failed
         yield dsn
@@ -75,10 +59,9 @@ def migrated_db(pg_template):
 
 @pytest.fixture()
 def seeded(migrated_db):
-    # sales_invoices (migration 014) and fixed_assets (migration 025) both
-    # predate migration 084 (assignment-scoped RLS, Module 9.0/M5) and both
-    # have a client_id column, so they ALSO carry an "AS RESTRICTIVE"
-    # can_access_client() policy requiring Partner (firm-wide) or an
+    # fixed_assets (migration 025) predates migration 084 (assignment-scoped
+    # RLS, Module 9.0/M5) and has a client_id column, so it ALSO carries an
+    # "AS RESTRICTIVE" can_access_client() policy requiring Partner (firm-wide) or an
     # explicit user_client_assignments row -- same subtlety documented in
     # test_164_capital_gains_is_locked_down_pg.py. Using role='Partner' keeps this
     # test focused on R3.3's actual fix (SELECT allowed, writes denied).
@@ -86,7 +69,6 @@ def seeded(migrated_db):
     firm1 = str(uuid.uuid4())
     client1 = str(uuid.uuid4())
     staff_auth_id = str(uuid.uuid4())
-    invoice = str(uuid.uuid4())
     asset = str(uuid.uuid4())
     seed = _psql(dsn, f"""
         INSERT INTO auth.users (id, email) VALUES ('{staff_auth_id}', 'staff1@test.in');
@@ -95,8 +77,6 @@ def seeded(migrated_db):
           ('{client1}','{firm1}','R3.3 Client','Private Limited');
         INSERT INTO users (id, firm_id, auth_user_id, full_name, email, role) VALUES
           (gen_random_uuid(), '{firm1}', '{staff_auth_id}', 'Staff One', 'staff1@test.in', 'Partner');
-        INSERT INTO sales_invoices (id, firm_id, client_id, invoice_no, subtotal_paise, total_paise)
-          VALUES ('{invoice}','{firm1}','{client1}','LEGACY-001',10000,11800);
         INSERT INTO fixed_assets (id, firm_id, client_id, asset_name, asset_category,
           purchase_date, purchase_cost_paise, depreciation_method, useful_life_years)
           VALUES ('{asset}','{firm1}','{client1}','Legacy laptop','Computers',
@@ -104,7 +84,7 @@ def seeded(migrated_db):
     """)
     assert seed.returncode == 0, seed.stderr
     return {"dsn": dsn, "firm1": firm1, "client1": client1,
-            "staff_auth_id": staff_auth_id, "invoice": invoice, "asset": asset}
+            "staff_auth_id": staff_auth_id, "asset": asset}
 
 
 def _as_authenticated(auth_user_id: str) -> str:
@@ -114,28 +94,16 @@ def _as_authenticated(auth_user_id: str) -> str:
     )
 
 
-def test_own_firm_staff_can_still_select_both_tables(seeded):
+def test_own_firm_staff_can_still_select_the_register(seeded):
     dsn = seeded["dsn"]
-    r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
-              f"SELECT invoice_no FROM sales_invoices WHERE id = '{seeded['invoice']}';", tuples=True)
-    assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "LEGACY-001"
-
     r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
               f"SELECT asset_name FROM fixed_assets WHERE id = '{seeded['asset']}';", tuples=True)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "Legacy laptop"
 
 
-def test_authenticated_insert_is_denied_on_both_tables(seeded):
+def test_authenticated_insert_is_denied(seeded):
     dsn = seeded["dsn"]
-    new_id = str(uuid.uuid4())
-    r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
-              f"INSERT INTO sales_invoices (id, firm_id, client_id, invoice_no, subtotal_paise, total_paise) "
-              f"VALUES ('{new_id}','{seeded['firm1']}','{seeded['client1']}','HACK-001',1,999999999);")
-    assert r.returncode != 0
-    assert "permission denied" in r.stderr.lower()
-
     new_asset = str(uuid.uuid4())
     r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
               f"INSERT INTO fixed_assets (id, firm_id, client_id, asset_name, asset_category, "
@@ -146,25 +114,17 @@ def test_authenticated_insert_is_denied_on_both_tables(seeded):
     assert "permission denied" in r.stderr.lower()
 
 
-def test_authenticated_update_is_denied_on_both_tables(seeded):
+def test_authenticated_update_is_denied(seeded):
     dsn = seeded["dsn"]
-    r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
-              f"UPDATE sales_invoices SET total_paise = 1 WHERE id = '{seeded['invoice']}';")
-    assert r.returncode != 0 and "permission denied" in r.stderr.lower()
-
     r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
               f"UPDATE fixed_assets SET purchase_cost_paise = 1 WHERE id = '{seeded['asset']}';")
     assert r.returncode != 0 and "permission denied" in r.stderr.lower()
 
 
-def test_authenticated_delete_is_denied_on_both_tables(seeded):
+def test_authenticated_delete_is_denied(seeded):
     dsn = seeded["dsn"]
     r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
               f"DELETE FROM fixed_assets WHERE id = '{seeded['asset']}';")
-    assert r.returncode != 0 and "permission denied" in r.stderr.lower()
-
-    r = _psql(dsn, _as_authenticated(seeded["staff_auth_id"]) +
-              f"DELETE FROM sales_invoices WHERE id = '{seeded['invoice']}';")
     assert r.returncode != 0 and "permission denied" in r.stderr.lower()
 
 
