@@ -37,6 +37,13 @@ export interface CorrectableAsset {
   put_to_use_date?: string | null;
   /** The asset this one is a significant part of (Schedule II para 4(a), POST-B-214); null for a whole asset. */
   component_of?: string | null;
+  /** The date an asset brought over was stated as at; null for one bought here. Its input credit below can be recorded only where it has one:
+   *  an asset bought here carried its tax through its acquisition entry (POST-B-226). */
+  opening_position_date?: string | null;
+  igst_paise?: number | null;
+  cgst_paise?: number | null;
+  sgst_paise?: number | null;
+  itc_eligible?: boolean | null;
 }
 
 export interface CorrectionForm {
@@ -51,8 +58,14 @@ export interface CorrectionForm {
   it_block_key: string;
   put_to_use_date: string;
   component_of: string;
+  igst_rs: string;
+  cgst_rs: string;
+  sgst_rs: string;
+  credit_taken: "" | "yes" | "no";
   reason: string;
 }
+
+const typedTax = (paise: number | null | undefined): string => (paise ? (paise / 100).toString() : "");
 
 /** The form as it should be initialised from an asset — the same shape
  *  `changedFields` compares against, so "unchanged" means literally unchanged. */
@@ -69,6 +82,10 @@ export function formFor(asset: CorrectableAsset): CorrectionForm {
     it_block_key:      asset.it_block_key ?? "",
     put_to_use_date:   asset.put_to_use_date ?? "",
     component_of:      asset.component_of ?? "",
+    igst_rs:           typedTax(asset.igst_paise),
+    cgst_rs:           typedTax(asset.cgst_paise),
+    sgst_rs:           typedTax(asset.sgst_paise),
+    credit_taken:      asset.itc_eligible == null ? "" : asset.itc_eligible ? "yes" : "no",
     reason:            "",
   };
 }
@@ -123,6 +140,17 @@ export function changedFields(asset: CorrectableAsset, form: CorrectionForm): Co
   // Recorded as a part of another asset, or a whole asset again (null): a classification that posts nothing.
   if (form.component_of !== base.component_of) {
     body.component_of = form.component_of || null;
+  }
+
+  // The input credit of an asset brought over. The server judges whether the tax and the answer go together.
+  if (asset.opening_position_date) {
+    for (const [typed, column, name] of [["igst_rs", "igst_paise", "IGST"], ["cgst_rs", "cgst_paise", "CGST"], ["sgst_rs", "sgst_paise", "SGST"]] as const) {
+      if (form[typed] === base[typed]) continue;
+      const paise = form[typed].trim() ? paiseFromRupeeInput(form[typed]) : 0;
+      if (paise === null) return { ok: false, error: `Enter the ${name} on the purchase as an amount.` };
+      body[column] = paise;
+    }
+    if (form.credit_taken !== base.credit_taken) body.itc_eligible = form.credit_taken === "" ? null : form.credit_taken === "yes";
   }
 
   if (Object.keys(body).length === 0) return { ok: false, error: "Nothing has been changed." };

@@ -105,7 +105,9 @@ test("a payload from the server is not trusted to carry its lists", () => {
 
 test("what was NOT done is the server's sentence, shown beside the totals, and held nowhere here", () => {
   assert.match(screen, /result\.ledger_note/);
-  assert.match(screen, /<Callout tone="attention" title="Compare these totals with the ledger">/);
+  assert.match(screen, /<Callout tone="note" title="Nothing was posted">/);
+  // The CA used to be told to compare the totals with the ledger; the server compares them and the answer is on the same screen (POST-B-227).
+  assert.match(screen, /<RegisterLedgerFigures clientId=\{clientId\} \/>/);
   assert.doesNotMatch(lib + screen, /Nothing was posted to the ledger/,
     "the sentence is served — a browser copy is a second authority on what the import did");
   // Gaps and per-asset warnings are rendered, not dropped.
@@ -115,6 +117,22 @@ test("what was NOT done is the server's sentence, shown beside the totals, and h
 
 test("a re-upload reads as skipped, not as an error, in the done step", () => {
   assert.match(screen, /skippedHeading="Already on the register/);
+});
+
+test("the blocks named in the template are the server's, and the browser holds no rate or class of its own", () => {
+  assert.match(screen, /setBlocks\(offeredNames\(await fetchIncomeTaxBlocks\(clientId\)\)\)/);
+  const picker = read("components", "fixed-assets", "IncomeTaxBlockField.tsx") + read("lib", "fixedAssets", "incomeTaxBlocks.ts")
+    + read("lib", "fixedAssets", "fetchIncomeTaxBlocks.ts");
+  assert.match(picker, /\/api\/fixed-assets\/income-tax-blocks\?client_id=/);
+  assert.doesNotMatch(picker + lib + screen, /Plant and machinery|\d+\s*%/, "a block's class and rate are served");
+});
+
+test("the comparison with the ledger is the server's, and one that failed never reads as agreement", () => {
+  const card = read("components", "fixed-assets", "RegisterLedgerTieOut.tsx");
+  assert.match(card, /\/api\/fixed-assets\/ledger-tie-out\?client_id=/);
+  assert.doesNotMatch(card, /_paise\s*[-+]\s*\w/, "no difference is worked out in the browser");
+  assert.match(card, /The register has not been compared with it/);
+  assert.match(page, /<RegisterLedgerTieOut clientId=\{clientId\} \/>/);
 });
 
 test("the button is on the register tab beside Add Asset", () => {

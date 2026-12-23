@@ -511,6 +511,10 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
   );
 }
 
+/** An item of Appendix I, the name its block is recorded under and the row of the return it is declared on. Several items are one block:
+ *  computers and books are both plant and machinery at 40 per cent (§2(11)). */
+interface AppendixItem { item: string; block: string; rate_percent: number; block_key: string; itr_schedule_row: string }
+
 /** The facts only a CA holds. Everything else about a block — its additions and
  *  its deletions — is derived from the fixed-asset register. */
 function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
@@ -519,7 +523,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
   const [blockKey, setBlockKey] = useState("");
   // No rate is assumed (POST-A-634): the CA types it, or picks an Appendix I block below, which fills it to be confirmed.
   const [rate, setRate] = useState("");
-  const [appendix, setAppendix] = useState<{ item: string; block: string; rate_percent: number }[] | null>(null);
+  const [appendix, setAppendix] = useState<AppendixItem[] | null>(null);
   const [appendixFailed, setAppendixFailed] = useState(false);
   useEffect(() => {
     let live = true;
@@ -527,7 +531,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
       .then((j) => {
         const blocks = (j?.success ? (j.data as { blocks?: unknown })?.blocks : null);
         if (live) {
-          if (Array.isArray(blocks)) setAppendix(blocks as { item: string; block: string; rate_percent: number }[]);
+          if (Array.isArray(blocks)) setAppendix(blocks as AppendixItem[]);
           else setAppendixFailed(true);
         }
       })
@@ -545,7 +549,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
 
   async function save() {
     const opening = paiseFromRupeeInput(openingRs || "0");
-    if (!blockKey.trim()) { setError("Give the block a name, e.g. Plant & Machinery 15%."); return; }
+    if (!blockKey.trim()) { setError("Give the block its class and rate, e.g. Plant and machinery 15%."); return; }
     if (opening === null) {
       setError("Enter the opening written-down value in rupees, e.g. 1250000 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
@@ -596,21 +600,21 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
           <select className={input} value="" disabled={!appendix}
                   onChange={e => {
                     const b = appendix?.[Number(e.target.value)];
-                    if (b) { setBlockKey(`${b.block} ${b.rate_percent}%`); setRate(String(b.rate_percent)); }
+                    if (b) { setBlockKey(b.block_key); setRate(String(b.rate_percent)); setItrRow(itrRows.some(r => r.key === b.itr_schedule_row) ? b.itr_schedule_row : ""); }
                   }}>
-            <option value="">{appendix ? "Choose a block to fill the name and rate" : appendixFailed ? "The list could not be read; type the block" : "Loading the list…"}</option>
+            <option value="">{appendix ? "Choose an item to fill its block" : appendixFailed ? "The list could not be read; type the block" : "Loading the list…"}</option>
             {(appendix ?? []).map((b, i) => <option key={b.item} value={i}>{b.item}: {b.block} ({b.rate_percent}%)</option>)}
           </select>
           <span className="block text-3xs text-ps-hint mt-1">
-            Fills the two boxes below for you to confirm. Which block an asset belongs to is your decision; a block the list
-            does not show is typed.
+            Fills the block&apos;s name, its rate and its row on the return for you to confirm. Which block an asset belongs to is your
+            decision; one the list does not show is typed as its class and rate, like Plant and machinery 45%.
           </span>
         </label>
 
         <label className="block text-xs font-medium text-ps-label">
           Block
           <input className={input} value={blockKey} onChange={e => setBlockKey(e.target.value)}
-                 placeholder="Plant &amp; Machinery 15%" />
+                 placeholder="Plant and machinery 15%" />
         </label>
 
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

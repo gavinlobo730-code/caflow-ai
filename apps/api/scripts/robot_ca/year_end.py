@@ -37,10 +37,10 @@ CURRENT_TAX = "Current Tax"
 PROVISION = "Provision for Income Tax"
 
 #: Appendix I to the Income-tax Rules 1962 (Part A, III), read in docs/compliance/sources/income-tax/: the block each of the
-#: product's categories is in, and its rate.
+#: product's categories is in, under the name the product records it by (`block_names`), and its rate.
 BLOCKS = {
-    "Plant & Machinery": ("Machinery and plant (general), 15%", 15),
-    "Computer & IT Equipment": ("Computers including computer software, 40%", 40),
+    "Plant & Machinery": ("Plant and machinery 15%", 15),
+    "Computer & IT Equipment": ("Plant and machinery 40%", 40),
 }
 
 

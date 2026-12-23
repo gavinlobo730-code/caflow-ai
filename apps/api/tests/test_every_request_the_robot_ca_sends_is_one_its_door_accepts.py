@@ -537,9 +537,9 @@ def test_the_year_end_steps_are_requests_the_product_takes(year):
 def test_the_blocks_are_appendix_is_and_each_asset_is_put_in_its_own(year):
     product, _ = year
     blocks = {b["block_key"]: b["rate_percent"] for m, p, b in product.writes if p == "/api/income-tax/section-32/blocks"}
-    assert blocks == {"Machinery and plant (general), 15%": 15, "Computers including computer software, 40%": 40}
+    assert blocks == {"Plant and machinery 15%": 15, "Plant and machinery 40%": 40}
     keyed = {p.rsplit("/", 1)[1]: b["it_block_key"] for m, p, b in product.writes if p.startswith("/api/fixed-assets/fa-")}
-    assert keyed == {"fa-cutter": "Machinery and plant (general), 15%", "fa-laptop": "Computers including computer software, 40%"}
+    assert keyed == {"fa-cutter": "Plant and machinery 15%", "fa-laptop": "Plant and machinery 40%"}
 
 
 def test_the_provision_is_the_engines_tax_dated_on_the_year_end_and_the_year_is_locked_after_it(year):

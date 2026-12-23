@@ -226,13 +226,14 @@ def test_the_section_32_endpoint_answers(db):
 
 
 def test_a_block_is_upserted_not_duplicated(db):
-    it.upsert_section_32_block(
+    recorded = it.upsert_section_32_block(
         it.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key="P&M 15%",
                             rate_percent=15, opening_wdv_paise=10 * L,
                             assets_remain=True),
-        CALLER)
+        CALLER)["data"]
+    # The name the first answer gave (POST-B-220): that block, edited.
     it.upsert_section_32_block(
-        it.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key="P&M 15%",
+        it.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key=recorded["block_key"],
                             rate_percent=15, opening_wdv_paise=12 * L,
                             assets_remain=True),
         CALLER)

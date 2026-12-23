@@ -90,7 +90,7 @@ def test_an_opening_asset_the_database_did_not_answer_for_is_rejected_in_words_a
     monkeypatch.setattr(reg, "summarise", lambda final: SimpleNamespace(
         received=len(final), new=sum(1 for v in final if v.status == reg.NEW), already_recorded=0,
         rejected=sum(1 for v in final if v.status == reg.REJECTED), cost_paise=0, accumulated_paise=0, net_paise=0, by_category={}, gaps=[]))
-    rows = [SimpleNamespace(asset_code=f"A{n}") for n in (1, 2, 3)]
+    rows = [SimpleNamespace(asset_code=f"A{n}", it_block_key=None) for n in (1, 2, 3)]
     out = svc.import_register(None, "F", "C", as_at="2026-03-31", rows=rows)
     assert calls == [3], f"the assets the database did not answer for were sent again: {calls}"
     by_row = {r["row"]: r for r in out["rows"]}

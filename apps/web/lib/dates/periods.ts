@@ -110,6 +110,14 @@ export function financialYearChoices(
   return Array.from({ length: count }, (_, i) => shiftFY(current, -i));
 }
 
+/** The last days of the most recent months that have ended, newest first, as ISO dates. A month still running is not among them. */
+export function monthEndsPassed(count: number, today: Date = istToday()): string[] {
+  const now = toLocalISO(today);
+  return Array.from({ length: count + 1 }, (_, back) => toLocalISO(new Date(today.getFullYear(), today.getMonth() + 1 - back, 0)))
+    .filter((end) => end <= now)
+    .slice(0, count);
+}
+
 /**
  * The financial year a `YYYY-MM` payroll month belongs to.
  *

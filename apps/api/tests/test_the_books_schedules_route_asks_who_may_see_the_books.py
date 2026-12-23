@@ -254,6 +254,18 @@ def test_a_financial_year_the_books_cannot_be_read_for_is_refused():
 
 
 # ── recording which row a block is declared on ────────────────────────────────────────────────────────────────────────────────────
+class _Reads:
+    """The names this client's blocks already carry (POST-B-220): none, whatever is filtered on."""
+    def __getattr__(self, _name):
+        return self
+
+    def __call__(self, *_a, **_k):
+        return self
+
+    def execute(self):
+        return type("R", (), {"data": []})()
+
+
 class _Upsert:
     def __init__(self, sink):
         self.sink = sink
@@ -261,6 +273,9 @@ class _Upsert:
     def table(self, name):
         self.sink["table"] = name
         return self
+
+    def select(self, *_a, **_k):
+        return _Reads()
 
     def upsert(self, row, on_conflict=None):
         self.sink["row"], self.sink["on_conflict"] = row, on_conflict
@@ -320,7 +335,7 @@ def test_a_row_that_is_not_the_blocks_is_refused_in_a_sentence(sink, row, says):
 
 @pytest.mark.usefixtures("dev_header_auth")
 def test_land_takes_a_block_at_nil(sink):
-    r = client.put("/api/income-tax/section-32/blocks", json=_block(rate_percent=0, itr_schedule_row="Land"), headers=_h())
+    r = client.put("/api/income-tax/section-32/blocks", json=_block(block_key="Land", rate_percent=0, itr_schedule_row="Land"), headers=_h())
     assert r.status_code == 200, r.text
 
 

@@ -22,10 +22,13 @@
  * THE POSITION DATE IS CHOSEN, NEVER DEFAULTED. It decides which month the next
  * depreciation run starts at. The choices are derived from the clock — a year
  * picker is never listed (`a-financial-year-choice-comes-from-the-clock`) — and
- * the server refuses anything that is not a 31 March that has passed.
+ * the server refuses anything that is not a month end that has passed. A date
+ * INSIDE a year asks for one more column, what each asset had accumulated on the
+ * 1 April before it, because the rest of that year is charged from there.
  */
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
-import { financialYearChoices, fyRangeFor } from "../dates/periods.ts";
+import { formatDate } from "../dates/format.ts";
+import { financialYearChoices, financialYearOfMonth, fyRangeFor, monthEndsPassed } from "../dates/periods.ts";
 import { toLocalISO, istToday } from "../dateMath.ts";
 export interface OpeningRegisterColumn {
   key: string;
@@ -87,14 +90,20 @@ export interface OpeningRegisterRowOut {
   it_block_key: string | null;
   location: string | null;
   notes: string | null;
+  year_opening_accumulated_paise: number | null;
+  igst_paise: number | null;
+  cgst_paise: number | null;
+  sgst_paise: number | null;
+  credit_taken: string | null;
 }
 
 /**
- * The template's columns. `categories` is what the SERVER holds
- * (`GET /api/fixed-assets/categories`), used only to word the hint — the browser
- * keeps no list of them, the Schedule III caption lesson.
+ * The template's columns. `categories` and `blocks` are what the SERVER holds
+ * (`GET /api/fixed-assets/categories` and `/income-tax-blocks`), used only to word
+ * the hints — the browser keeps no list of them, the Schedule III caption lesson.
+ * `yearOpened` is the 1 April the chosen date falls after, and only then is its column asked for.
  */
-export function openingRegisterColumns(categories: string[] = []): OpeningRegisterColumn[] {
+export function openingRegisterColumns(categories: string[] = [], blocks: string[] = [], yearOpened: string | null = null): OpeningRegisterColumn[] {
   return [
     { key: "asset_code", label: "Asset code", required: true,
       hint: "Your own tag — what a re-upload is recognised by. Not in the form FA-0001." },
@@ -109,6 +118,8 @@ export function openingRegisterColumns(categories: string[] = []): OpeningRegist
       hint: "What the asset stands at in the books, e.g. 12,50,000.00" },
     { key: "accumulated_depreciation", label: "Accumulated depreciation (₹)", required: true,
       hint: "As at the date you choose — write 0 if none, never leave it blank" },
+    ...(yearOpened ? [{ key: "accumulated_at_year_open", label: `Accumulated depreciation on ${formatDate(yearOpened)} (₹)`, required: false,
+      hint: "What the rest of this year is charged from. Blank only for an asset bought since, or land" }] : []),
     { key: "depreciation_method", label: "Method", required: false,
       hint: "WDV or SL — required except for Land" },
     { key: "put_to_use_date", label: "Put to use on", required: false,
@@ -119,7 +130,12 @@ export function openingRegisterColumns(categories: string[] = []): OpeningRegist
     { key: "wdv_rate_percent", label: "WDV rate (%)", required: false,
       hint: "Blank takes the rate derived from the category's life" },
     { key: "it_block_key", label: "Income-tax block", required: false,
-      hint: "Your own label for the s.32 block" },
+      hint: blocks.length ? `One of: ${blocks.join(", ")}` : "A class and its rate, e.g. as on the return's depreciation schedule" },
+    { key: "igst", label: "IGST on the purchase (₹)", required: false },
+    { key: "cgst", label: "CGST on the purchase (₹)", required: false },
+    { key: "sgst", label: "SGST on the purchase (₹)", required: false },
+    { key: "credit_taken", label: "Input credit taken", required: false,
+      hint: "Yes or No, wherever tax on the purchase is given" },
     { key: "location", label: "Location", required: false },
     { key: "notes", label: "Notes", required: false },
   ];
@@ -171,6 +187,12 @@ export function buildOpeningRegisterRows(
     it_block_key: orNull(r.it_block_key),
     location: orNull(r.location),
     notes: orNull(r.notes),
+    // Blank stays unknown: the server knows which assets had to state it.
+    year_opening_accumulated_paise: requiredAmount(r.accumulated_at_year_open),
+    igst_paise: optionalAmount(r.igst),
+    cgst_paise: optionalAmount(r.cgst),
+    sgst_paise: optionalAmount(r.sgst),
+    credit_taken: orNull(r.credit_taken),
   }));
 }
 
@@ -207,7 +229,7 @@ export function openingRegisterHeadline(
 ): string {
   const n = result.created;
   const parts = [
-    `${n} asset${n === 1 ? "" : "s"} brought over as at ${result.as_at}`
+    `${n} asset${n === 1 ? "" : "s"} brought over as at ${formatDate(result.as_at)}`
     + (n ? ` — cost ${rupees(result.cost_paise)}, accumulated depreciation `
       + `${rupees(result.accumulated_paise)}, net block ${rupees(result.net_paise)}` : ""),
   ];
@@ -228,25 +250,26 @@ export interface PositionChoice {
   /** ISO date, which the server reads. */
   value: string;
   label: string;
+  /** For a date inside a financial year, the 1 April that year opened on; null for a 31 March. */
+  yearOpened: string | null;
 }
 
-const MONTHS_END = "31 March";
-
 /**
- * The 31 Marches a position can be stated as at, newest first, derived from the
- * clock. A year that has not ended is not offered: an accumulated depreciation
- * cannot be stated as at a date that has not happened (the server refuses it too).
+ * The dates a position can be stated as at, newest first, derived from the clock: the month ends of the last twelve months, and the 31 Marches
+ * before those. A date that has not come is not offered: an accumulated depreciation cannot be stated as at it (the server refuses it too).
  */
-export function positionChoices(count: number = 4, today: Date = istToday()): PositionChoice[] {
+export function positionChoices(years: number = 4, today: Date = istToday()): PositionChoice[] {
   // The ONE local-calendar formatter, not a copy: a copy is correct on the day it is
   // written and is what a UTC read-back (toISOString) turns into at 00:20 IST.
   const todayIso = toLocalISO(today);
-  return financialYearChoices(count + 1, today)
-    .map((fy) => ({ fy, end: fyRangeFor(fy).end }))
-    .filter(({ end }) => end <= todayIso)
-    .slice(0, count)
-    .map(({ fy, end }) => ({
-      value: end,
-      label: `${MONTHS_END} ${end.slice(0, 4)} — the end of FY ${fy}`,
-    }));
+  const yearEnds = financialYearChoices(years + 1, today).map((fy) => fyRangeFor(fy).end).filter((end) => end <= todayIso).slice(0, years);
+  return [...new Set([...monthEndsPassed(12, today), ...yearEnds])].sort().reverse().map((value) => {
+    const fy = financialYearOfMonth(value.slice(0, 7), today);
+    const closes = fyRangeFor(fy).end === value;
+    return {
+      value,
+      label: closes ? `${formatDate(value)}, the end of FY ${fy}` : `${formatDate(value)}, inside FY ${fy}`,
+      yearOpened: closes ? null : fyRangeFor(fy).start,
+    };
+  });
 }

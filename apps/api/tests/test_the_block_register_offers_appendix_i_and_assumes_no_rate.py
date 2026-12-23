@@ -48,7 +48,8 @@ def test_the_ships_books_and_containers_rates_are_the_tables():
 def test_the_list_is_served_and_nothing_applies_it():
     from routers import income_tax as it
     got = it.section_32_appendix_i({"firm_id": "F1", "role": "Partner"})
-    assert got["success"] and got["data"]["blocks"] == list(s32.APPENDIX_I_BLOCKS)
+    served = [{k: v for k, v in b.items() if k != "block_key"} for b in got["data"]["blocks"]]
+    assert got["success"] and served == list(s32.APPENDIX_I_BLOCKS)
     engine = (ROOT / "apps" / "api" / "domain" / "income_tax" / "section_32.py").read_text(encoding="utf-8")
     assert "appendix_i" not in engine and "APPENDIX_I" not in engine, "the engine never reads the offered list"
 
