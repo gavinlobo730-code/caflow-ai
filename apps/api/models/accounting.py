@@ -210,6 +210,20 @@ class AccountUpdateIn(BaseModel):
     # and changes nothing — the exact complaint ACC-10 is.
     schedule_iii_mapping: Optional[str] = None
 
+    # The same decision for a client that follows Ind AS: which Schedule III Division II line the account is shown on (POST-B-342). A code of
+    # `domain/reporting/ind_as.LINES`; "" goes back to the rule.
+    ind_as_line: Optional[str] = None
+
+    @field_validator("ind_as_line")
+    @classmethod
+    def known_division_ii_line(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v.strip() == "":
+            return None if v is None else ""
+        from domain.reporting.ind_as import CODES
+        if v.strip() not in CODES:
+            raise ValueError("That is not a line of Schedule III Division II. Choose one from the list on the statements.")
+        return v.strip()
+
     @field_validator("schedule_iii_mapping")
     @classmethod
     def known_caption(cls, v: Optional[str]) -> Optional[str]:

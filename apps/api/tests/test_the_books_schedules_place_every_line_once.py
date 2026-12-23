@@ -407,7 +407,8 @@ def test_the_mapping_is_confirmed_only_for_the_year_whose_forms_were_read(form):
     assert read["assessment_year"] == "2026-27" and read["mapping_confirmed"] is True
     assert "assessment year 2026-27" in read["mapping_basis"] and "no separate instructions" in read["mapping_basis"]
     assert not any("Where each figure goes was read from the forms" in g for g in read["gaps"])
-    assert any("Ind AS" in g for g in read["gaps"]) and read["framework"] == "AS (Schedule III, Division I)"
+    # Only ITR-6 has Ind AS parts, so only its answer speaks of them.
+    assert any("Ind AS" in g for g in read["gaps"]) is (form == "ITR-6") and read["framework"] == "AS (Schedule III, Division I)"
     later = B.assemble(form=form, assessment_year="2027-28", financial_year="2026-27", statements=_statements())
     assert later["mapping_confirmed"] is False and later["mapping_basis"] in later["gaps"]
     assert any("assessment year 2026-27, not from this year's" in g for g in later["gaps"])

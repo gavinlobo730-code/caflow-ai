@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from models.common import api_response
 from core.permissions import rbac
-from services import trade_payables_split_service
+from services import ind_as_service, trade_payables_split_service
 from services.audit_service import log_event
 from domain.reporting.year_end_lines import (
     schedule_line_for_account, statutory_schedule_bucket,
@@ -89,7 +89,8 @@ def get_financial_statements(
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
-    return api_response(True, trade_payables_split_service.on_year_end(statements, eng["firm_id"], eng["client_id"]))
+    statements = trade_payables_split_service.on_year_end(statements, eng["firm_id"], eng["client_id"])
+    return api_response(True, ind_as_service.on_year_end(statements, eng["firm_id"], eng["client_id"]))
 
 
 @router.post("/{engagement_id}/financial-statements/snapshot")
@@ -127,6 +128,7 @@ def create_snapshot(
 
     # Kept with the snapshot as it stood when it was taken, like every other figure in it.
     statements = trade_payables_split_service.on_year_end(statements, eng["firm_id"], eng["client_id"])
+    statements = ind_as_service.on_year_end(statements, eng["firm_id"], eng["client_id"])
     now = datetime.now(timezone.utc).isoformat()
     version_id = str(uuid.uuid4())
 

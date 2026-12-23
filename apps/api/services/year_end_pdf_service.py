@@ -9,6 +9,7 @@ Indian number format: 1,23,456 (lakh/crore grouping).
 """
 from io import BytesIO
 from typing import Optional
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -482,6 +483,89 @@ def _pl_section(elements, st, pl_data: dict, comp: dict | None = None,
     elements.append(t)
 
 
+def _division_ii_sections(elements, st, doc: dict):
+    """The balance sheet and the statement of profit and loss in the form of Schedule III Division II, for a company that follows Ind AS
+    (POST-B-342). The document is `domain/reporting/ind_as.build`'s, the one the screen draws, in the unit it was rounded to; its order is
+    the Schedule's own, the assets first."""
+    rounding = doc.get("rounding")
+    now_key, was_key = ("rounded", "prior_rounded") if rounding else ("paise", "prior_paise")
+    total_now, total_was = ("total_rounded", "prior_total_rounded") if rounding else ("total_paise", "prior_total_paise")
+    fmt = _format_indian if rounding else _rs
+    prior = bool((doc.get("comparatives") or {}).get("present"))
+    avail = PAGE_W - 60 * mm
+    widths = [avail * 0.52, avail * 0.24, avail * 0.24] if prior else [avail * 0.70, avail * 0.30]
+    caption = ("As per Schedule III, Division II (Ind AS), Companies Act 2013. "
+               + (f"All figures {rounding['label']}, rounded under Division II General Instructions note 5." if rounding
+                  else "All figures in Indian Rupees (Rs.)."))
+    label_style = st["body"].clone("division_ii_label", fontSize=8, leading=10, spaceAfter=0)
+
+    def cells(label: str, now, was, indent: str = "") -> list:
+        # A long caption wraps in its cell; a drawn string would run into the figure beside it.
+        return [Paragraph(indent + escape(label), label_style), "not known yet" if now is None else fmt(now)] + (
+            ["not known yet" if was is None else fmt(was)] if prior else [])
+
+    def table(rows: list) -> None:
+        t = Table(rows, colWidths=widths, repeatRows=1)
+        t.setStyle(_table_style(has_total_row=False))
+        elements.append(t)
+
+    def section_rows(sections: list) -> list:
+        rows: list = []
+        for sec in sections:
+            rows.append([sec["heading"].upper(), ""] + ([""] if prior else []))
+            for ln in sec["lines"]:
+                rows.append(cells(ln["label"], ln[now_key], ln.get(was_key), "&nbsp;&nbsp;&nbsp;"))
+                for part in ln.get("parts") or []:
+                    rows.append(cells(part["label"], part.get(now_key), part.get(was_key), "&nbsp;" * 8))
+            rows.append(cells(sec["total_label"], sec[total_now], sec.get(total_was)))
+        return rows
+
+    head = ["Particulars", "Amount"] + (["Previous year"] if prior else [])
+    bs, pl = doc["balance_sheet"], doc["profit_and_loss"]
+    suffix = "_rounded" if rounding else "_paise"
+    elements.append(Paragraph("BALANCE SHEET", st["section"]))
+    elements.append(Paragraph(caption, st["note"]))
+    elements.append(Spacer(1, 3 * mm))
+    table([head] + section_rows(bs["assets"])
+          + [cells("Total Assets", bs[f"total_assets{suffix}"], bs.get(f"total_assets_prior{suffix}"))]
+          + section_rows(bs["equity_and_liabilities"])
+          + [cells("Total Equity and Liabilities", bs[f"total_equity_liabilities{suffix}"], bs.get(f"total_equity_liabilities_prior{suffix}"))])
+    elements.append(PageBreak())
+    elements.append(Paragraph("STATEMENT OF PROFIT AND LOSS", st["section"]))
+    elements.append(Paragraph(caption, st["note"]))
+    elements.append(Spacer(1, 3 * mm))
+    table([head] + section_rows(pl["revenue"]) + section_rows(pl["expenses"])
+          + [cells(r["label"], r[now_key], r.get(was_key)) for r in pl["after_expenses"]])
+    elements.append(Spacer(1, 3 * mm))
+    waiting = doc["placement"]["open"]
+    notes = list(doc["notes"])
+    if waiting:
+        notes.insert(0, f"{len(waiting)} account{'s are' if len(waiting) != 1 else ' is'} not placed on a line of Division II yet: "
+                        + ", ".join(r["account_name"] for r in waiting) + ".")
+    notes += [n for sec in bs["equity_and_liabilities"] for ln in sec["lines"] for n in ln.get("parts_notes") or []]
+    for n in notes:
+        elements.append(Paragraph(escape(n), st["note"]))
+
+
+def _statement_sections(elements, st, statements_data: dict, is_draft: bool = False):
+    """The balance sheet, a page break and the statement of profit and loss, in the form the client's standards call for."""
+    if statements_data.get("division_ii"):
+        if is_draft:
+            elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
+        _division_ii_sections(elements, st, statements_data["division_ii"])
+        return
+    # One presentation for both: para 4's proviso requires the unit to be used uniformly, and a pack whose Balance Sheet is in lakhs and
+    # whose P&L is in rupees is not one set of financial statements.
+    bs, comp_bs, pl, comp_pl, fmt, caption = _presentation(statements_data)
+    if is_draft:
+        elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
+    _bs_section(elements, st, bs, comp_bs, fmt, caption, _payables_parts(statements_data))
+    elements.append(PageBreak())
+    if is_draft:
+        elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
+    _pl_section(elements, st, pl, comp_pl, fmt, caption)
+
+
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def generate_financial_statements_pdf(engagement_data: dict, statements_data: dict) -> bytes:
@@ -502,10 +586,7 @@ def generate_financial_statements_pdf(engagement_data: dict, statements_data: di
     _cover_page(elements, st, engagement_data, "Financial Statements", is_draft)
     elements.append(PageBreak())
 
-    bs, comp_bs, pl, comp_pl, fmt, caption = _presentation(statements_data)
-    _bs_section(elements, st, bs, comp_bs, fmt, caption, _payables_parts(statements_data))
-    elements.append(PageBreak())
-    _pl_section(elements, st, pl, comp_pl, fmt, caption)
+    _statement_sections(elements, st, statements_data)
 
     numbered(doc, elements)
     return buf.getvalue()
@@ -667,21 +748,8 @@ def generate_complete_pack_pdf(
     _cover_page(elements, st, engagement_data, "Year-End Audit Pack", is_draft)
     elements.append(PageBreak())
 
-    # ── Balance Sheet ────────────────────────────────────────────────────────
-    # One presentation for the whole pack: para 4's proviso requires the unit
-    # to be used uniformly, and a pack whose Balance Sheet is in lakhs and
-    # whose P&L is in rupees is not one set of financial statements.
-    (_ap_bs, _ap_comp_bs, _ap_pl, _ap_comp_pl,
-     _ap_fmt, _ap_caption) = _presentation(statements_data)
-    if is_draft:
-        elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
-    _bs_section(elements, st, _ap_bs, _ap_comp_bs, _ap_fmt, _ap_caption, _payables_parts(statements_data))
-    elements.append(PageBreak())
-
-    # ── P&L ─────────────────────────────────────────────────────────────────
-    if is_draft:
-        elements.append(Paragraph("DRAFT — NOT FOR DISTRIBUTION", st["watermark"]))
-    _pl_section(elements, st, _ap_pl, _ap_comp_pl, _ap_fmt, _ap_caption)
+    # ── Balance Sheet and P&L ────────────────────────────────────────────────
+    _statement_sections(elements, st, statements_data, is_draft)
     elements.append(PageBreak())
 
     # ── Notes to Accounts ────────────────────────────────────────────────────

@@ -778,23 +778,25 @@ def schedule_iii_document(d: dict) -> ReportDocument:
 
     rows: list[Row] = []
     part_notes: list[str] = []
-    for title, sections in (("Equity and liabilities", bs.get("equity_and_liabilities") or []), ("Assets", bs.get("assets") or []),
-                            ("Revenue", pl.get("revenue") or []), ("Expenses", pl.get("expenses") or [])):
+    division_ii = d.get("division") == "II"
+    # Division II prints the assets first and calls income Total Income; every other row is the same rule (POST-B-342).
+    funds = ("Equity and liabilities", bs.get("equity_and_liabilities") or [], "Total equity and liabilities", bs, "total_equity_liabilities")
+    assets = ("Assets", bs.get("assets") or [], "Total assets", bs, "total_assets")
+    for title, sections, total_label, side, key in (
+            *((assets, funds) if division_ii else (funds, assets)),
+            ("Income" if division_ii else "Revenue", pl.get("revenue") or [], "Total income" if division_ii else "Total revenue", pl, "total_revenue"),
+            ("Expenses", pl.get("expenses") or [], "Total expenses", pl, "total_expenses")):
         rows.append(heading(title))
         for sec in sections:
             rows += _schedule_iii_section(sec, prior, line, part_notes)
-        if title == "Equity and liabilities":
-            rows.append(line("Total equity and liabilities", bs.get("total_equity_liabilities_paise"),
-                             bs.get("total_equity_liabilities_prior_paise"), EMPHASIS))
-        elif title == "Assets":
-            rows.append(line("Total assets", bs.get("total_assets_paise"), bs.get("total_assets_prior_paise"), EMPHASIS))
-        elif title == "Revenue":
-            rows.append(line("Total revenue", pl.get("total_revenue_paise"), pl.get("total_revenue_prior_paise"), EMPHASIS))
-        else:
-            rows.append(line("Total expenses", pl.get("total_expenses_paise"), pl.get("total_expenses_prior_paise"), EMPHASIS))
-    rows.append(line("Profit before tax", pl.get("profit_before_tax_paise"), pl.get("profit_before_tax_prior_paise"), EMPHASIS))
-    rows.append(line("Tax expense", pl.get("tax_expense_paise"), pl.get("tax_expense_prior_paise")))
-    rows.append(line("Profit after tax", pl.get("profit_after_tax_paise"), pl.get("profit_after_tax_prior_paise"), EMPHASIS))
+        rows.append(line(total_label, side.get(f"{key}_paise"), side.get(f"{key}_prior_paise"), EMPHASIS))
+    if division_ii:
+        rows += [line(r.get("label") or "", r.get("paise"), r.get("prior_paise"), EMPHASIS if r.get("is_total") else None)
+                 for r in pl.get("after_expenses") or []]
+    else:
+        rows.append(line("Profit before tax", pl.get("profit_before_tax_paise"), pl.get("profit_before_tax_prior_paise"), EMPHASIS))
+        rows.append(line("Tax expense", pl.get("tax_expense_paise"), pl.get("tax_expense_prior_paise")))
+        rows.append(line("Profit after tax", pl.get("profit_after_tax_paise"), pl.get("profit_after_tax_prior_paise"), EMPHASIS))
     own = d.get("period") or {}
     fy_start, fy_end = str(own.get("fy_start") or ""), str(own.get("fy_end") or "")
     # Each figure column is headed by the day its period ends, as a statement's comparative column is.
@@ -802,8 +804,15 @@ def schedule_iii_document(d: dict) -> ReportDocument:
                                    Column("current", f"Year to {fy_end}" if fy_end else "Current period", MONEY, 1.6))
     if prior:
         columns += (Column("prior", f"Year to {period.get('fy_end') or ''}", MONEY, 1.6),)
-    notes = ["Companies Act 2013, Schedule III (Division I). Every figure is the statements the screen shows for the same client and "
-             "period; statutory statements are on the accrual basis (section 128)."]
+    notes = [f"Companies Act 2013, Schedule III (Division {'II, Ind AS' if division_ii else 'I'}). Every figure is the statements the screen "
+             "shows for the same client and period; statutory statements are on the accrual basis (section 128)."]
+    waiting = (d.get("placement") or {}).get("open") or []
+    if waiting:
+        notes.append(f"{len(waiting)} account{'s are' if len(waiting) != 1 else ' is'} not placed on a line of Division II yet: "
+                     + ", ".join(str(r.get("account_name") or "") for r in waiting) + ".")
+    notes += [str(n) for n in d.get("notes") or []]
+    if not division_ii and (d.get("framework") or {}).get("note"):
+        notes.append(str(d["framework"]["note"]))
     if not prior:
         notes.append(str(comp.get("reason") or "The corresponding amounts for the preceding period are not shown."))
     notes += part_notes

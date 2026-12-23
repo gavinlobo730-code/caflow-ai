@@ -4,6 +4,7 @@
  */
 
 import { request } from "./index";
+import type { DivisionIiDocument } from "@/lib/accounting/divisionIi";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -180,6 +181,9 @@ export interface FinancialStatementSnapshotData {
     };
     notes: string[];
   };
+  // The same year in the form of Division II, for a company recorded as following Ind AS (POST-B-342): what the page and the PDF then draw.
+  // Absent for every other client and on a snapshot taken before it existed.
+  division_ii?: DivisionIiDocument;
   trial_balance_hash: string;
   fy_start: string;
   fy_end: string;

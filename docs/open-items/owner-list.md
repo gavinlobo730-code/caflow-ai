@@ -715,7 +715,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Needed:** Nothing more: on 19-12-2026 (IST) your search found that the Department publishes no instruction booklet for AY 2026-27, and the forms with their printed Schedules DPM, DOA and DEP, the validation rules and the schemas are stored. DONE 22-12-2026 (IST): the table is settled from those, and every point they leave open is shown to the CA. What follows is the need as it stood: the instructions to ITR-3, ITR-5 and ITR-6 for AY 2026-27, and the printed Schedules DPM, DOA and DEP.
 - **Who can supply it:** Claude once the government sites are reachable (section 1) for the instructions, which would let the table be read against the primary text and not only a CA's memory of it; a practising CA for the reading either way. Confirmed on 27-10-2026: the environment's network policy refuses the connection to incometax.gov.in (a 403 on the tunnel), so nothing of this can be read from here until the setting in section 1 is changed.
 - **Stays unbuilt meanwhile:** The flag that says the table is confirmed (every answer says it is not); any use of Part A by the ITR JSON writer; the heads of the profit and loss account and the trading account (POST-A-343). Part A is offered as a keying aid, with the split of every group the books keep whole left to the CA, and the figures for the three renamed columns shown on the row and written into no box.
-- **Ledger:** POST-A-343, POST-B-342
+- **Ledger:** POST-A-343
 
 ### S15. Cash paid for an intangible asset: operating or investing in the cash-flow statement?
 

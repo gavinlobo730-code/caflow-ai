@@ -11,7 +11,7 @@
  * all-clients view for the firm.
  */
 
-import { Fragment, useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Printer, AlertTriangle } from "lucide-react";
 // xlsx is fetched by the export click below and is NOT imported here: a static
 // `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
@@ -21,7 +21,10 @@ import { Printer, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatementSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
-import { formatPaise } from "@/lib/services/formatting";
+import { DivisionIiBalanceSheet, DivisionIiNotes, DivisionIiProfitAndLoss } from "@/components/accounting/DivisionIiStatement";
+import { FrameworkPanel, PlacementPanel } from "@/components/accounting/IndAsPanels";
+import { ColumnHeads, GrandTotal, ProfitSteps, SectionTable } from "@/components/accounting/statementSections";
+import type { AccountingFramework, DivisionIiDocument, StatementLine, StatementSection } from "@/lib/accounting/divisionIi";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { CLIENT_LIST_UNREAD } from "@/lib/clients/clientListUnread";
@@ -60,29 +63,6 @@ interface Client {
   gstin?: string | null;
 }
 
-interface LineItem {
-  label: string;
-  paise: number;
-  indent?: boolean;
-  /** The corresponding amount for the immediately preceding reporting period.
-   *  Schedule III General Instructions para 5 makes this mandatory for ALL
-   *  items including notes; it is null only where there is no preceding period,
-   *  which is para 5's own exception for a company's first statements. */
-  prior_paise?: number | null;
-  /** Trade payables' two parts, micro and small enterprises and the rest (POST-A-595), as the server worked them out. A null amount is
-   *  not known yet, and parts_notes says why. Absent for "All clients". */
-  parts?: { label: string; paise: number | null; prior_paise: number | null }[];
-  parts_notes?: string[];
-}
-
-interface ScheduleSection {
-  heading: string;
-  lines: LineItem[];
-  total_paise: number;
-  totalLabel?: string;
-  prior_total_paise?: number | null;
-}
-
 /** Whether this document has a comparative column at all, and why not. */
 interface Comparatives {
   present: boolean;
@@ -94,9 +74,13 @@ interface Comparatives {
 
 
 interface ScheduleData {
+  /** Division II's document for a company that follows Ind AS, drawn from as it is; null for every other client (POST-B-342). */
+  divisionIi: DivisionIiDocument | null;
+  /** Which standards this client's statements follow. Absent for "All clients". */
+  framework: AccountingFramework | null;
   balanceSheet: {
-    equityAndLiabilities: ScheduleSection[];
-    assets: ScheduleSection[];
+    equityAndLiabilities: StatementSection[];
+    assets: StatementSection[];
     totalEquityLiab: number;
     totalAssets: number;
     isBalanced: boolean;
@@ -104,8 +88,8 @@ interface ScheduleData {
     totalAssetsPrior: number | null;
   };
   profitAndLoss: {
-    revenue: ScheduleSection[];
-    expenses: ScheduleSection[];
+    revenue: StatementSection[];
+    expenses: StatementSection[];
     totalRevenue: number;
     totalExpenses: number;
     profitBeforeTax: number;
@@ -124,10 +108,12 @@ interface ScheduleData {
 // authoritative, accrual, and already grouped into the statutory captions
 // server-side (Companies Act 2013, Schedule III). The UI only renders.
 interface ApiSection {
-  heading: string; lines: LineItem[]; total_paise: number; total_label?: string;
+  heading: string; lines: StatementLine[]; total_paise: number; total_label?: string;
   prior_total_paise?: number | null;
 }
 interface ScheduleApiData {
+  division?: "II";
+  framework?: AccountingFramework;
   balance_sheet: {
     equity_and_liabilities: ApiSection[];
     assets: ApiSection[];
@@ -154,7 +140,7 @@ interface ScheduleApiData {
   comparatives: Comparatives;
 }
 
-const toSection = (s: ApiSection): ScheduleSection => ({
+const toSection = (s: ApiSection): StatementSection => ({
   heading: s.heading,
   lines: s.lines,
   total_paise: s.total_paise,
@@ -184,6 +170,8 @@ async function fetchScheduleData(
     throw new Error("The server's answer did not carry the Balance Sheet and the Statement of Profit and Loss, so nothing is shown. Try again.");
   }
   return {
+    divisionIi: d.division === "II" ? d as unknown as DivisionIiDocument : null,
+    framework: d.framework ?? null,
     balanceSheet: {
       equityAndLiabilities: d.balance_sheet.equity_and_liabilities.map(toSection),
       assets: d.balance_sheet.assets.map(toSection),
@@ -212,117 +200,6 @@ async function fetchScheduleData(
 }
 
 // ─── UI components ────────────────────────────────────────────────────────────
-
-/** Schedule III presents amounts in brackets when negative, and an em dash for
- *  nil. A missing COMPARATIVE is different from a nil one and renders blank —
- *  see the comparatives banner for why. */
-function amount(paise: number | null | undefined): string {
-  if (paise === null || paise === undefined) return "";
-  if (paise === 0) return "—";
-  return paise < 0 ? `(${formatPaise(Math.abs(paise))})` : formatPaise(paise);
-}
-
-/**
- * One statutory section, with the preceding period's corresponding amounts
- * beside it.
- *
- * Schedule III General Instructions para 5: "the corresponding amounts
- * (comparatives) for the immediately preceding reporting period for ALL items
- * shown in the Financial Statements including notes shall also be given." A
- * one-column balance sheet is not a Schedule III balance sheet, so the second
- * column is not optional styling — it is the disclosure.
- *
- * `showPrior` comes from the document, not from whether a number happens to be
- * present: with no preceding period there is no column at all, rather than a
- * column of blanks a reader would take for nil.
- */
-/** The parts a line adds up from, under it and smaller. An amount nobody can work out yet is said in words, never left blank. */
-function LineParts({ line, showPrior }: { line: LineItem; showPrior: boolean }) {
-  const cell = (paise: number | null) => (paise === null ? "Not known yet" : amount(paise));
-  return (
-    <>
-      {(line.parts ?? []).map((part) => (
-        <div key={part.label} className="flex flex-wrap items-baseline justify-end px-4 py-1.5 border-b border-ps-border">
-          {/* The statute's own label is a sentence long, so it has the line to itself and the amounts sit under it. */}
-          <span className="text-xs text-ps-label basis-full pl-4">{part.label}</span>
-          <span className="text-xs tabular-nums text-ps-body w-28 sm:w-36 text-right">{cell(part.paise)}</span>
-          {showPrior && (
-            <span className="text-xs tabular-nums text-ps-label w-28 sm:w-36 text-right">{cell(part.prior_paise)}</span>
-          )}
-        </div>
-      ))}
-      {(line.parts_notes ?? []).map((note) => (
-        <p key={note} className="px-4 py-1.5 pl-8 text-2xs text-ps-label border-b border-ps-border">{note}</p>
-      ))}
-    </>
-  );
-}
-
-function SectionTable({ section, showPrior }: { section: ScheduleSection; showPrior: boolean }) {
-  return (
-    <div className="mb-4">
-      <div className="bg-ps-bg px-4 py-2 border-b border-ps-border">
-        <p className="text-xs font-semibold text-ps-body uppercase tracking-wide">{section.heading}</p>
-      </div>
-      {section.lines.map((line) => (
-        <Fragment key={line.label}>
-        <div className="flex items-baseline px-4 py-2 border-b border-ps-border last:border-b-0">
-          <span className={`text-sm text-ps-body flex-1 ${line.indent ? "pl-4" : ""}`}>{line.label}</span>
-          <span className="text-sm tabular-nums text-ps-ink font-medium w-36 text-right">
-            {amount(line.paise)}
-          </span>
-          {showPrior && (
-            <span className="text-sm tabular-nums text-ps-label w-36 text-right">
-              {amount(line.prior_paise)}
-            </span>
-          )}
-        </div>
-        <LineParts line={line} showPrior={showPrior} />
-        </Fragment>
-      ))}
-      {/* A heading over one line, as share application money is, needs no total of the same amount under it. */}
-      {section.lines.length !== 1 && <div className="flex items-baseline px-4 py-2.5 bg-brand-surface font-semibold">
-        <span className="text-sm text-brand-dark flex-1">{section.totalLabel ?? `Total`}</span>
-        <span className="text-sm tabular-nums text-brand w-36 text-right">
-          {formatPaise(section.total_paise)}
-        </span>
-        {showPrior && (
-          <span className="text-sm tabular-nums text-ps-label w-36 text-right">
-            {amount(section.prior_total_paise)}
-          </span>
-        )}
-      </div>}
-    </div>
-  );
-}
-
-/** The column heads. Without them the second column is an unlabelled number. */
-function ColumnHeads({ current, prior }: { current: string; prior: string | null }) {
-  return (
-    <div className="flex items-baseline px-4 py-1.5 border-b border-ps-border bg-white">
-      <span className="flex-1" />
-      <span className="text-3xs uppercase tracking-wide text-ps-label w-36 text-right">{current}</span>
-      {prior && (
-        <span className="text-3xs uppercase tracking-wide text-ps-hint w-36 text-right">{prior}</span>
-      )}
-    </div>
-  );
-}
-
-/** A grand total row, in the same two-column grid as everything above it. */
-function GrandTotal({ label, paise, prior, showPrior }: {
-  label: string; paise: number; prior: number | null; showPrior: boolean;
-}) {
-  return (
-    <div className="flex items-baseline px-4 py-3 bg-brand text-white font-bold">
-      <span className="text-sm flex-1">{label}</span>
-      <span className="text-sm tabular-nums w-36 text-right">{formatPaise(paise)}</span>
-      {showPrior && (
-        <span className="text-sm tabular-nums text-brand-light w-36 text-right">{amount(prior)}</span>
-      )}
-    </div>
-  );
-}
 
 /**
  * `allClients` names the slow case rather than leaving the skeleton to speak
@@ -414,9 +291,20 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
     loadData();
   }, [loadData]);
 
+  // After the CA records the standards or places an account, the statements are read again in place, so the list being worked down stays open.
+  const refresh = useCallback(() => {
+    fetchScheduleData(clientId === "all" ? null : clientId, fy.start, fy.end)
+      .then((d) => { setData(d); setError(null); })
+      .catch((e: Error) => setError(e.message ?? "Failed to load data"));
+  }, [clientId, fy.start, fy.end]);
+
   const pl = data?.profitAndLoss;
   const bs = data?.balanceSheet;
   const isBalanced = bs?.isBalanced ?? false;
+  const divisionIi = data?.divisionIi ?? null;
+  const act = divisionIi ? "Companies Act 2013, Schedule III, Division II (Ind AS)" : "Companies Act 2013, Schedule III";
+  const thisYearEnd = `As at 31 Mar ${Number(fy.start.split("-")[0]) + 1}`;
+  const thisYear = `Year ended 31 Mar ${Number(fy.start.split("-")[0]) + 1}`;
   // Whether there IS a preceding period, decided by the document rather than by
   // whether a number happens to be present. Schedule III General Instructions
   // para 5 requires comparatives for all items and excepts only a company's
@@ -426,6 +314,10 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
   const showPrior = data?.comparatives?.present ?? false;
   const priorLabel = showPrior && data?.comparatives?.period?.fy_end
     ? `As at 31 Mar ${data.comparatives.period.fy_end.slice(0, 4)}`
+    : null;
+
+  const priorYear = showPrior && data?.comparatives?.period?.fy_end
+    ? `Year ended 31 Mar ${data.comparatives.period.fy_end.slice(0, 4)}`
     : null;
 
   if (loading) return <LoadingSpinner allClients={clientId === "all"} inClient={inClient} />;
@@ -519,6 +411,9 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
         </Callout>
       )}
 
+      {data?.framework && <FrameworkPanel key={`${data.framework.framework}|${data.framework.ind_as_from_fy}`} held={data.framework} onSaved={refresh} />}
+      {divisionIi && <PlacementPanel placement={divisionIi.placement} onMoved={refresh} />}
+
       {data && (
         <>
           {/* ── BALANCE SHEET ── */}
@@ -527,42 +422,47 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
               <CardTitle className="text-base">
                 Balance Sheet as at 31 March {Number(fy.start.split("-")[0]) + 1}
               </CardTitle>
-              <p className="text-xs text-ps-label">(Companies Act 2013, Schedule III, Part I)</p>
+              <p className="text-xs text-ps-label">({act}, Part I)</p>
             </CardHeader>
             <CardContent className="pb-4 p-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-ps-border">
-                {/* Equity & Liabilities */}
-                <div>
-                  <div className="px-4 py-3 border-b border-ps-border bg-ps-muted">
-                    <p className="text-xs font-bold text-ps-ink uppercase tracking-wider">EQUITY AND LIABILITIES</p>
+              {/* One side under the other, as the Schedule prints it: side by side, two columns of amounts leave a caption no room. */}
+              {divisionIi ? (
+                <DivisionIiBalanceSheet doc={divisionIi} current={thisYearEnd} prior={priorLabel} />
+              ) : (
+                <div className="divide-y divide-ps-border">
+                  {/* Equity & Liabilities */}
+                  <div>
+                    <div className="px-4 py-3 border-b border-ps-border bg-ps-muted">
+                      <p className="text-xs font-bold text-ps-ink uppercase tracking-wider">EQUITY AND LIABILITIES</p>
+                    </div>
+                    <ColumnHeads current={thisYearEnd}
+                                 prior={priorLabel} />
+                    {bs?.equityAndLiabilities?.map((sec) => (
+                      <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
+                    ))}
+                    <GrandTotal label="TOTAL EQUITY AND LIABILITIES"
+                                paise={bs?.totalEquityLiab ?? 0}
+                                prior={bs?.totalEquityLiabPrior ?? null}
+                                showPrior={showPrior} />
                   </div>
-                  <ColumnHeads current={`As at 31 Mar ${Number(fy.start.split("-")[0]) + 1}`}
-                               prior={priorLabel} />
-                  {bs?.equityAndLiabilities?.map((sec) => (
-                    <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
-                  ))}
-                  <GrandTotal label="TOTAL EQUITY AND LIABILITIES"
-                              paise={bs?.totalEquityLiab ?? 0}
-                              prior={bs?.totalEquityLiabPrior ?? null}
-                              showPrior={showPrior} />
-                </div>
 
-                {/* Assets */}
-                <div>
-                  <div className="px-4 py-3 border-b border-ps-border bg-ps-muted">
-                    <p className="text-xs font-bold text-ps-ink uppercase tracking-wider">ASSETS</p>
+                  {/* Assets */}
+                  <div>
+                    <div className="px-4 py-3 border-b border-ps-border bg-ps-muted">
+                      <p className="text-xs font-bold text-ps-ink uppercase tracking-wider">ASSETS</p>
+                    </div>
+                    <ColumnHeads current={thisYearEnd}
+                                 prior={priorLabel} />
+                    {bs?.assets?.map((sec) => (
+                      <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
+                    ))}
+                    <GrandTotal label="TOTAL ASSETS"
+                                paise={bs?.totalAssets ?? 0}
+                                prior={bs?.totalAssetsPrior ?? null}
+                                showPrior={showPrior} />
                   </div>
-                  <ColumnHeads current={`As at 31 Mar ${Number(fy.start.split("-")[0]) + 1}`}
-                               prior={priorLabel} />
-                  {bs?.assets?.map((sec) => (
-                    <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
-                  ))}
-                  <GrandTotal label="TOTAL ASSETS"
-                              paise={bs?.totalAssets ?? 0}
-                              prior={bs?.totalAssetsPrior ?? null}
-                              showPrior={showPrior} />
                 </div>
-              </div>
+              )}
 
               {/* Para 5's own exception, stated rather than left as an empty
                   column a reader would take for nil. */}
@@ -593,53 +493,28 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
               <CardTitle className="text-base">
                 Statement of Profit & Loss for the year ended 31 March {Number(fy.start.split("-")[0]) + 1}
               </CardTitle>
-              <p className="text-xs text-ps-label">(Companies Act 2013, Schedule III, Part II)</p>
+              <p className="text-xs text-ps-label">({act}, Part II)</p>
             </CardHeader>
             <CardContent className="pb-4 p-0">
-              <ColumnHeads
-                current={`Year ended 31 Mar ${Number(fy.start.split("-")[0]) + 1}`}
-                prior={showPrior && data?.comparatives?.period?.fy_end
-                  ? `Year ended 31 Mar ${data.comparatives.period.fy_end.slice(0, 4)}`
-                  : null} />
-              {/* Revenue */}
-              {pl?.revenue?.map((sec) => (
-                <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
-              ))}
-
-              {/* Expenses */}
-              {pl?.expenses?.map((sec) => (
-                <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
-              ))}
-
-              {/* Profit summary */}
-              <div className="mx-4 mb-4 mt-2 border border-ps-border rounded-lg overflow-hidden">
-                <div className="flex items-baseline px-4 py-2.5 bg-ps-bg border-b border-ps-border">
-                  <span className="text-sm font-semibold text-ps-ink flex-1">Profit Before Tax (I - II)</span>
-                  <span className={`text-sm tabular-nums font-bold w-36 text-right ${(pl?.profitBeforeTax ?? 0) >= 0 ? "text-money-in" : "text-money-negative"}`}>
-                    {amount(pl?.profitBeforeTax ?? 0)}
-                  </span>
-                  {showPrior && (
-                    <span className="text-sm tabular-nums text-ps-label w-36 text-right">
-                      {amount(pl?.profitBeforeTaxPrior)}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-baseline px-4 py-2.5 border-b border-ps-border">
-                  <span className="text-sm text-ps-body pl-4 flex-1">Tax Expense (Current + Deferred)</span>
-                  <span className="text-sm tabular-nums text-ps-ink w-36 text-right">{amount(pl?.taxExpense ?? 0)}</span>
-                  {showPrior && (
-                    <span className="text-sm tabular-nums text-ps-label w-36 text-right">
-                      {amount(pl?.taxExpensePrior)}
-                    </span>
-                  )}
-                </div>
-                <GrandTotal label="Profit After Tax (PAT)"
-                            paise={pl?.profitAfterTax ?? 0}
-                            prior={pl?.profitAfterTaxPrior ?? null}
-                            showPrior={showPrior} />
-              </div>
+              {divisionIi ? (
+                <DivisionIiProfitAndLoss doc={divisionIi} current={thisYear} prior={priorYear} />
+              ) : (
+                <>
+                  <ColumnHeads current={thisYear} prior={priorYear} />
+                  {[...(pl?.revenue ?? []), ...(pl?.expenses ?? [])].map((sec) => (
+                    <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
+                  ))}
+                  <ProfitSteps showPrior={showPrior} rows={[
+                    { label: "Profit Before Tax (I - II)", paise: pl?.profitBeforeTax ?? 0, prior_paise: pl?.profitBeforeTaxPrior, is_total: true },
+                    { label: "Tax Expense (Current + Deferred)", paise: pl?.taxExpense ?? 0, prior_paise: pl?.taxExpensePrior },
+                    { label: "Profit After Tax (PAT)", paise: pl?.profitAfterTax ?? 0, prior_paise: pl?.profitAfterTaxPrior, is_total: true },
+                  ]} />
+                </>
+              )}
             </CardContent>
           </Card>
+
+          {divisionIi && <DivisionIiNotes doc={divisionIi} />}
 
           {/* Statutory note */}
           <p className="text-xs text-ps-hint text-center print:mt-6">

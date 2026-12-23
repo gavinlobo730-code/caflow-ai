@@ -173,7 +173,7 @@ test("a part of trade payables that is not known is said in words on both screen
   const page = stripped();
   assert.match(page, /part\.amount === null \? "Not known"/);
   assert.match(page, /part\.previous === null \? "Not known"/);
-  const report = stripComments(fs.readFileSync(path.join(WEB, "components/accounting/ScheduleIIIStatements.tsx"), "utf8"));
+  const report = stripComments(fs.readFileSync(path.join(WEB, "components/accounting/statementSections.tsx"), "utf8"));
   assert.match(report, /paise === null \? "Not known yet"/);
   for (const src of [page, report]) {
     assert.doesNotMatch(src, /micro enterprises/, "the labels are the server's, which reads them from the Schedule");

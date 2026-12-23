@@ -245,6 +245,13 @@ def _not_applicable(section: str, reason: str, base: int) -> MinimumTaxResult:
     )
 
 
+#: s.115JB(2A) and (2C), read in full in docs/compliance/sources/income-tax/ita-1961-s115JB.txt. The figure is the CA's, so what it must
+#: already hold is said beside it (POST-B-342).
+IND_AS_ADJUSTMENTS = ("Where the company follows Ind AS, the book profit entered must also hold the adjustments of sub-sections (2A) and (2C): the "
+                      "items of other comprehensive income that will not be reclassified, other than revaluation surplus and equity "
+                      "instruments at fair value, and one-fifth of the transition amount in the year of convergence and in each of the four after it.")
+
+
 @_says_when_the_year_is_not_held
 def compute_mat(
     *,
@@ -290,7 +297,7 @@ def compute_mat(
         cess_paise=cess, minimum_tax_paise=tax + surcharge + cess,
         reasons=(f"{rates.mat_cite} charges {rates.mat_rate_percent}% of book "
                  f"profit, which is the profit under the Companies Act as "
-                 f"adjusted for the purpose — not taxable income.",),
+                 f"adjusted for the purpose — not taxable income.", IND_AS_ADJUSTMENTS),
     )
 
 
