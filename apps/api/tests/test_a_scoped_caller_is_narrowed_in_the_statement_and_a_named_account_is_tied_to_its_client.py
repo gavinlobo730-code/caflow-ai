@@ -166,15 +166,14 @@ def test_column_mappings_are_narrowed_before_the_window_is_cut():
 
 
 def test_documents_are_narrowed_in_the_statement(monkeypatch):
-    """Mock mode answers from a module list, so the statement is observed through a fake client."""
-    from repositories import document_repository as dr
-    store = {"documents": [{"id": "d1", "firm_id": FIRM, "client_id": MINE}, {"id": "d2", "firm_id": FIRM, "client_id": THEIRS}]}
-    db = FakeDB(store)
-    monkeypatch.setattr(dr, "_USE_MOCK", False)
-    monkeypatch.setattr(dr, "_get_db", lambda: db)
-    monkeypatch.setattr(dr, "fetch_all", lambda build, *a, **kw: build().execute().data)
-    out = dr.DocumentRepository().find_all(firm_id=FIRM, allowed_client_ids={MINE})
-    assert [d["id"] for d in out] == ["d1"] and db.log[0]["in"] == {"client_id": [MINE]}
+    """The practice's Documents page and the search both read through this one function."""
+    from services import client_document_store as store_reads
+    db = FakeDB({"client_documents": [{"id": "d1", "firm_id": FIRM, "client_id": MINE}, {"id": "d2", "firm_id": FIRM, "client_id": THEIRS}]})
+    monkeypatch.setattr(store_reads, "privileged_for", lambda d: d)
+    monkeypatch.setattr(store_reads, "fetch_all", lambda build, *a, **kw: build().execute().data)
+    assert [d["id"] for d in store_reads.for_clients(db, FIRM, {MINE})] == ["d1"] and db.log[0]["in"] == {"client_id": [MINE]}
+    db.log.clear()
+    assert store_reads.for_clients(db, FIRM, set()) == [] and db.log == [], "nobody's clients is nothing, never everything"
 
 
 def test_the_routes_hand_the_callers_clients_to_the_lists(monkeypatch):
@@ -184,8 +183,8 @@ def test_the_routes_hand_the_callers_clients_to_the_lists(monkeypatch):
                        (rb.list_reconciliations, "list_sessions"), (rb.list_column_mappings, "list_mappings")):
         src = _i.getsource(fn)
         assert "allowed_client_ids=effective_client_ids(current_user)" in src, f"{fn.__name__} does not hand its caller's clients to {needle}"
-    import routers.documents as docs
-    assert "allowed_client_ids=" in inspect.getsource(docs.list_documents)
+    import routers.client_documents as docs
+    assert "effective_client_ids(current_user)" in inspect.getsource(docs.list_firm_documents)
 
 
 # ── a route that names an account ties the account to the caller's client ───────────────────────────────────────────────
@@ -279,7 +278,7 @@ def test_the_register_still_serves_the_callers_own_account(monkeypatch):
 # ── an attachment names a document of the bank line's own client ────────────────────────────────────────────────────────
 def test_a_document_of_another_client_cannot_be_attached_to_a_bank_line():
     from services.bank_batch_service import bank_batch_service
-    db = FakeDB({"documents": [{"id": "doc-b", "firm_id": FIRM, "client_id": THEIRS}, {"id": "doc-a", "firm_id": FIRM, "client_id": MINE}]})
+    db = FakeDB({"client_documents": [{"id": "doc-b", "firm_id": FIRM, "client_id": THEIRS}, {"id": "doc-a", "firm_id": FIRM, "client_id": MINE}]})
     with pytest.raises(HTTPException) as e:
         bank_batch_service._assert_document_in_firm(db, FIRM, "doc-b", client_id=MINE)
     assert e.value.status_code == 404
@@ -289,7 +288,7 @@ def test_a_document_of_another_client_cannot_be_attached_to_a_bank_line():
 def test_add_attachment_hands_the_lines_client_to_the_document_check(monkeypatch):
     from services.bank_batch_service import bank_batch_service
     db = FakeDB({"bank_transactions": [{"id": "t1", "firm_id": FIRM, "client_id": MINE, "attachments": []}],
-                 "documents": [{"id": "doc-b", "firm_id": FIRM, "client_id": THEIRS}]})
+                 "client_documents": [{"id": "doc-b", "firm_id": FIRM, "client_id": THEIRS}]})
     with pytest.raises(HTTPException) as e:
         bank_batch_service.add_attachment(db, FIRM, "t1", "x.pdf", document_id="doc-b")
     assert e.value.status_code == 404

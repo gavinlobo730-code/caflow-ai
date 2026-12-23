@@ -76,7 +76,7 @@ test("no screen deletes a client_documents row or a stored file itself: they all
     if (src.includes(CALL)) users += 1;
   }
   assert.deepEqual(offenders, [], "delete through api.clientDocuments.remove so a denied delete is not shown as done");
-  assert.equal(users, 3, "the three delete handlers (portal documents, vault, client documents) call the server");
+  assert.equal(users, 4, "the four screens that delete (portal documents, vault, client documents, the practice's Documents page) call the server");
 });
 
 test("each handler drops the line, and writes the timeline event, only after the server has said the record is gone", () => {
@@ -84,6 +84,7 @@ test("each handler drops the line, and writes the timeline event, only after the
     ["app/client-portal/page.tsx", "async function handleDeleteSharedDoc("],
     ["app/clients/documents/page.tsx", "async function handleDelete("],
     ["app/clients/[id]/documents/page.tsx", "async function handleDeleteDocument("],
+    ["app/documents/page.tsx", "async function handleDelete("],
   ];
   for (const [rel, start] of handlers) {
     const src = readFileSync(join(WEB, rel), "utf8");

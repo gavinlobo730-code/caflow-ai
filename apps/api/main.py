@@ -41,7 +41,7 @@ from core.urls import allowed_origins
 _ALLOWED_ORIGINS = allowed_origins()
 _logger.info("CORS allowed origins: %s", _ALLOWED_ORIGINS)
 
-from routers import clients, compliance, documents, assistant, insights, tasks, reminders, team
+from routers import clients, compliance, assistant, insights, tasks, team
 from routers import due_date_extensions  # POST-B-324: the central list of due-date extensions
 from routers import bill_uploads  # POST-B-083: the batch bill upload and its review queue
 from routers import accounting, compliance_records
@@ -362,8 +362,7 @@ app.include_router(clients.router, dependencies=_STAFF)
 app.include_router(compliance.router, dependencies=_STAFF)
 # POST-B-324: the central list of due-date extensions, read by every firm (no client in it; written on the platform pages).
 app.include_router(due_date_extensions.router, dependencies=_MFA_GUARD)
-app.include_router(documents.router, dependencies=_STAFF)
-from routers import client_documents  # POST-A-010 — the vault, a client's Documents tab and the files shared to its portal
+from routers import client_documents  # POST-A-010, POST-B-303 — every document the practice keeps for a client, on each screen that shows one
 app.include_router(client_documents.router, dependencies=_STAFF)
 from routers import it_notice_attachments  # POST-A-010 — a tax notice's own document and the reply to it
 app.include_router(it_notice_attachments.router, dependencies=_STAFF)
@@ -387,7 +386,6 @@ app.include_router(tasks.router, dependencies=_STAFF)
 # /analytics, /failures, /executions all 404'd), and all three of its
 # endpoints returned hardcoded, never-persisted data with zero frontend
 # callers. The real engine is workflow_builder_router (registered below).
-app.include_router(reminders.router, dependencies=_STAFF)
 # POST-B-322: a firm's automatic reminders to clients about documents it asked for, off until the firm switches them on.
 from routers import client_reminders  # noqa: E402
 app.include_router(client_reminders.router, dependencies=_STAFF)
@@ -406,16 +404,6 @@ app.include_router(firms.router, dependencies=_MFA_GUARD)
 app.include_router(fx_reports.router, dependencies=_STAFF)
 app.include_router(fx_revaluation.router, dependencies=_STAFF)
 app.include_router(compliance_records.router, dependencies=_STAFF)
-# routers/document_intelligence.py (unversioned /api/document-intelligence) is
-# RETIRED as of the R2.8 fix phase (audit F19): it's a 4th, undisclosed
-# extraction generation serving hardcoded fabricated data (fake confidence
-# scores, fake GSTINs/TDS figures) verbatim via GET /{doc_id}/extraction —
-# exactly the class of fabrication R2.8 eliminated in v1/v2. It had zero
-# frontend callers and its demo doc-NNN IDs never collide with real
-# (UUID-keyed) documents, so unmounting it is a no-op for real traffic.
-# document-intelligence-v1 / document-intelligence-v2 are the real,
-# audited replacements — see routers/document_intelligence_v1.py and
-# routers/document_intelligence_v2.py.
 app.include_router(risks.router, dependencies=_STAFF)
 app.include_router(ai_insights.router, dependencies=_STAFF)
 app.include_router(automation.router, dependencies=_MFA_GUARD)

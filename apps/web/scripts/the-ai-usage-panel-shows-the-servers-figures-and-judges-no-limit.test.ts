@@ -35,7 +35,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const read = (...p: string[]) => fs.readFileSync(path.join(WEB, ...p), "utf8");
 
-const PANEL = read("components", "settings", "AiUsagePanel.tsx");
+// The panel, the limits on one person or one feature beside it, and the one reader of a typed limit they share.
+const PANEL = ["AiUsagePanel.tsx", "AiFinerLimits.tsx", "aiLimitText.ts"].map((f) => read("components", "settings", f)).join("\n");
 const CODE = PANEL.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const API = read("lib", "api", "index.ts");
 
@@ -61,13 +62,19 @@ test("the panel holds no maximum, no minimum and no refusal sentence of its own"
                         /cannot be zero/i, /greater than zero/i, /too large/i]) {
     assert.ok(!spoken.test(CODE), `the panel judges a limit itself: ${spoken}`);
   }
-  assert.match(CODE, /api\.aiStatus\.setBudget\(tokens\.value, pages\.value\)/);
+  assert.match(CODE, /api\.aiStatus\.setBudget\(tokens\.value, pages\.value, level\.value\)/);
+  assert.match(CODE, /api\.aiStatus\.setLimit\(kind === "member" \? \{ member_id: line\.key \} : \{ feature: line\.key \}, tokens\.value, pages\.value\)/);
   assert.match(CODE, /res\.error \|\| "The allowance could not be saved\."/);
 });
 
 test("the reached-allowance sentence is the server's", () => {
   assert.match(CODE, /standing\?\.sentence && <Callout tone="problem">\{standing\.sentence\}<\/Callout>/);
   assert.ok(!/used up|allowance for .* has been/i.test(CODE), "the panel composes its own refusal");
+});
+
+test("the notice that the firm is near its allowance is the server's sentence, and an empty level is no notice", () => {
+  assert.match(CODE, /standing\?\.near && <Callout tone="attention">\{standing\.near\}<\/Callout>/);
+  assert.match(CODE, /if \(t === ""\) return \{ ok: true, value: null \};\s*return \/\^\[0-9\]\{1,3\}\$\//);
 });
 
 test("not read is a sentence and nothing held is a dash, never a zero", () => {
@@ -112,4 +119,6 @@ test("the api helper reads the usage with GET and writes the allowance with PUT,
   assert.match(block, /method: "PUT"/);
   assert.match(block, /monthly_token_limit: monthlyTokenLimit/);
   assert.match(block, /monthly_page_limit: monthlyPageLimit/);
+  assert.match(block, /alert_percent: alertPercent/);
+  assert.match(block, /\/api\/ai-status\/limits/);
 });

@@ -37,6 +37,7 @@ from core.db_paging import fetch_all
 from core.ist_clock import ist_now
 from core.storage_door import storage_folder
 from core.uploads import MB
+from services.client_document_store import fingerprint
 
 _logger = logging.getLogger("caflow.portal_upload")
 
@@ -147,6 +148,7 @@ def receive(portal: dict, req: dict, accepted) -> dict:
             # A portal contact is not a member of staff, so no `users` row names them; the audit row below does.
             "uploaded_by": None,
             "tags": ["portal", _tag(request_id)],
+            "content_sha256": fingerprint(accepted.content),
         }).execute().data or []
     except Exception:
         _unstore(firm_id, client_id, path)

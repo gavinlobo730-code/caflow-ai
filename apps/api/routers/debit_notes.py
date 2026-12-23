@@ -55,7 +55,7 @@ from domain.money_sentence import rupee_text, rupee_whole_text
 from core.observability import capture_posting_failure
 from services import personal_data_access
 
-# Same private Storage bucket routers/documents.py and document_intelligence_v1.py
+# Same private Storage bucket routers/client_documents.py and document_intelligence_v1.py
 # use — plain attachment (a scanned goods-return note, vendor acknowledgment),
 # no AI extraction: a debit note is CA-authored against an existing bill, not
 # scanned from an incoming document the way a vendor's purchase invoice is.

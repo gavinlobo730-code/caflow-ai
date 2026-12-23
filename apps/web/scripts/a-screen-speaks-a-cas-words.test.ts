@@ -32,6 +32,7 @@ const ALLOWED: Record<string, string> = {
   "components/settings/AiUsagePanel.tsx :: What this firm": "the AI usage allowance is counted in tokens, and the sentence says what one is",
   "components/settings/AiUsagePanel.tsx :: Tokens": "the column of that count, under the sentence that explains it",
   "components/settings/AiUsagePanel.tsx :: Monthly token limit": "the limit is set in the same unit",
+  "components/settings/AiFinerLimits.tsx :: Monthly token limit": "one person's or one feature's limit, in the same unit",
 };
 
 function screens(dir: string, out: string[] = []): string[] {

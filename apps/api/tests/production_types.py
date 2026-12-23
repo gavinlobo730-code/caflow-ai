@@ -107,6 +107,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("client_sales_invoices", "attachments"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
     ("customers", "customer_group_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
     ("late_interest_charges", "interest_debit_note_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
+    ("ai_firm_budgets", "alert_percent"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
+    ("ai_firm_budgets", "alerted_month"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
+    ("client_documents", "content_sha256"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
 }
 
 

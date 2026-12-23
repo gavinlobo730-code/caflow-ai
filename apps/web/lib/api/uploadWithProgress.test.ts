@@ -92,7 +92,7 @@ test("XMLHttpRequest is used in one place only, and the upload methods that take
   for (const d of ["app", "components", "lib"]) walk(d);
   assert.deepEqual(users, ["lib/api/uploadWithProgress.ts"]);
   const api = fs.readFileSync(path.join(WEB, "lib/api/index.ts"), "utf8");
-  for (const m of ["/api/documents/upload", "/api/client-documents/upload", "/api/banking/statements/upload"]) {
+  for (const m of ["/api/client-documents/upload", "/api/banking/statements/upload"]) {
     assert.match(api, new RegExp(`uploadForm\\(\`\\$\\{BASE_URL\\}${m.replace(/\//g, "\\/")}\`, token, form, onProgress\\)`), `${m} must take a progress callback`);
   }
 });
@@ -185,7 +185,7 @@ test("every uploadForm call hands on a progress callback, and every screen calli
   assert.ok(calls.length >= 9, "the scan found the upload methods");
   for (const a of calls.slice(1)) assert.match(a, /,\s*onProgress\s*$/, `uploadForm(${a}) drops the callback`);
   const methods = uploadMethods(api);
-  for (const [m, at] of [["documents.upload", 1], ["clientDocuments.upload", 1], ["banking.uploadStatement", 1],
+  for (const [m, at] of [["clientDocuments.upload", 1], ["banking.uploadStatement", 1],
     ["banking.inspectStatement", 1], ["banking.previewStatement", 1], ["accounting.shareReport", 1],
     ["incomeTax.attachToNotice", 3], ["branding.uploadLogo", 1]] as const) {
     assert.equal(methods.get(m), at, `${m} takes a progress callback as argument ${at + 1}`);

@@ -612,7 +612,7 @@ def provider_status(provider: str, configured: bool) -> str:
 
 def enforce_budget(*, provider: str, model: str, firm_id: Optional[str],
                    user_id: Optional[str], feature: str, pages_wanted: int = 0) -> None:
-    """Refuse the call, before anything is sent, if the firm has spent its month.
+    """Refuse the call, before anything is sent, if the firm has spent its month, or the person or the feature its own limit.
 
     Called by each provider's door once, before its first attempt. A refusal is a
     `ProviderFailed` (kind `budget_exhausted`, 429) and so reaches every caller as the
@@ -622,7 +622,7 @@ def enforce_budget(*, provider: str, model: str, firm_id: Optional[str],
     for the same reason)."""
     from domain.ai import budget_gate
     try:
-        budget_gate.enforce(firm_id, feature, pages_wanted)
+        budget_gate.enforce(firm_id, feature, pages_wanted, user_id=user_id)
     except ProviderFailed as exc:
         if exc.kind == BUDGET:
             record(UsageEvent(

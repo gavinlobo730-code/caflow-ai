@@ -504,6 +504,16 @@ _CATEGORIES: tuple[Category, ...] = (
         rules=(),
     ),
     Category(
+        key="client_profiles",
+        label="the daily profile the product computes of each client",
+        holds=("how a client behaves, worked out from records kept under their own "
+               "rules: how late their returns run, how soon they pay, which issues "
+               "come back. Each day's version replaces the last, and a replaced one "
+               "is kept for ninety days (the owner's decision of 30 November 2026)"),
+        tables=("client_profiles", "client_profile_history"),
+        rules=(),
+    ),
+    Category(
         key="product_telemetry",
         label="product telemetry",
         holds="which screens an account opened, and when",

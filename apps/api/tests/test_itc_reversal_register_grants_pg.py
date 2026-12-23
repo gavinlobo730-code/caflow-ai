@@ -290,6 +290,9 @@ NOT_FOR_THE_API = {
     # Migration 874 (POST-B-139): what a supplier was credited earlier in the year than the client's books came here. Read and written by
     # `services/vendor_tds_carried_in_service` (and read by `vendor_tds`) with the service-role client only; 874 grants nobody else anything.
     "vendor_tds_carried_in",
+    # Migration 878 (POST-B-086): a monthly AI limit for one person or one feature. Read by the budget gate and written by
+    # `services/ai_usage_service` with the service-role client only; 878 grants nobody else anything.
+    "ai_usage_limits",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

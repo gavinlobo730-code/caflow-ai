@@ -76,11 +76,6 @@ def test_reports_read_all_export_manager_plus():
     assert can(MANAGER, "report", "export") and not can(EXEC, "report", "export")
 
 
-def test_reminder_write_executive_plus():
-    assert can(EXEC, "reminder", "write") and not can(REVIEWER, "reminder", "write")
-    assert all(can(r, "reminder", "read") for r in STAFF)
-
-
 # --------------------------------------------------------------------------- #
 #  Portal (CA-side) — never the Client role
 # --------------------------------------------------------------------------- #

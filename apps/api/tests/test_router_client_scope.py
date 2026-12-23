@@ -163,12 +163,9 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/reconciliation": ("assert_client_access",),
     # The small tail of the "guards the body, not the record" list, taken as
     # one batch. compliance_records was already fully guarded (task #238);
-    # reminders and engagements each had row-addressed endpoints that checked
+    # engagements had row-addressed endpoints that checked
     # only the firm; task_templates is the firm-template pattern — its five
     # template routes are EXEMPT and only /instantiate names a client.
-    "/api/reminders": (
-        "assert_client_access", "filter_by_client", "can_access_client",
-    ),
     "/api/engagements": (
         "assert_client_access", "filter_by_client", "_assert_engagement_scope",
     ),
@@ -796,21 +793,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # list shows, narrowed by effective_client_ids, so it is audited and no
     # longer exempt.
     "/api/notifications": ("assert_client_access", "filter_by_client", "effective_client_ids"),
-    # documents.py — documents.client_id is NOT NULL (migration 001).
-    # upload_document/parse_document were already guarded via _scope_client
-    # (multipart form fields are invisible to the mount-level guard, so those
-    # were always explicit). list_documents returned EVERY document in the
-    # firm when client_id was omitted — the default. get_download_url and
-    # delete_document are row-addressed by doc_id and checked firm_id alone;
-    # get_download_url is the sharpest of the pair, since it mints a live
-    # signed Storage URL to the file itself, the same shape as the
-    # year_end_exports.py finding earlier in this sweep.
-    # _assert_document_scope is the resolver (can_access_client, ONE fixed
-    # "Document not found" message — already the pre-existing text).
-    "/api/documents": (
-        "assert_client_access", "filter_by_client", "_scope_client",
-        "_assert_document_scope",
-    ),
     # workload.py — team capacity/utilisation. No mount-level client guard.
     # tasks.client_id is NOT NULL (migration 002). get_team_workload computed
     # every named colleague's active/overdue/due-this-week/utilisation figures
@@ -1885,7 +1867,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/gst": 7, "/api/mca-workspace": 13,
               "/api/relationships": 19,
               "/api/reconciliation": 4,
-              "/api/reminders": 3, "/api/engagements": 7,
+              "/api/engagements": 7,
               "/api/compliance-records": 5, "/api/task-templates": 6, "/api/customers": 10,
               "/api/vendors": 10, "/api/billing": 18, "/api/invoices": 2,
               "/api/copilot": 13, "/api/health": 13,
@@ -1914,7 +1896,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/receipts": 5, "/api/purchase-payments": 5,
               "/api/document-intelligence-v2": 5, "/api/payments": 6,
               "/api/insights": 2, "/api/assignments": 5, "/api/risks": 1,
-              "/api/notifications": 9, "/api/documents": 5, "/api/workload": 4,
+              "/api/notifications": 9, "/api/workload": 4,
               "/api/team": 1, "/api/ai-copilot": 3,
               "/api/einvoice": 4, "/api/form-26as": 5, "/api/fixed-assets": 5,
               "/api/analytics": 4, "/api/intelligence": 6, "/api/hsn": 1,
@@ -2138,7 +2120,7 @@ def test_every_audited_router_actually_imports_the_authz_engine():
                    "routers.gst_workspace", "routers.gst_portal",
                    "routers.gst", "routers.mca_workspace",
                    "routers.relationships", "routers.reconciliation",
-                   "routers.reminders", "routers.engagements",
+                   "routers.engagements",
                    "routers.compliance_records", "routers.task_templates",
                    "routers.customers", "routers.vendors", "routers.billing",
                    "routers.invoices", "routers.ai_copilot_v2", "routers.health",
@@ -2154,7 +2136,7 @@ def test_every_audited_router_actually_imports_the_authz_engine():
                    "routers.inventory", "routers.receipts",
                    "routers.purchase_payments", "routers.document_intelligence_v2",
                    "routers.insights", "routers.assignments", "routers.risks",
-                   "routers.notifications", "routers.documents",
+                   "routers.notifications",
                    "routers.workload", "routers.team", "routers.ai_copilot"):
         src = inspect.getsource(importlib.import_module(module))
         assert re.search(r"^from core\.authz import", src, re.M), \

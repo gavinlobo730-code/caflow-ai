@@ -129,30 +129,7 @@ def _tasks() -> list[dict]:
     return tasks
 
 
-def _documents() -> list[dict]:
-    doc_types = ["FORM16", "GST_INVOICE", "BANK_STATEMENT", "AIS", "FORM26AS", "TDS_CERTIFICATE"]
-    review_statuses = ["pending_review", "approved", "approved", "rejected"]
-    docs = []
-    for i in range(50):
-        client = SEED_CLIENTS[i % 20]
-        dt = doc_types[i % len(doc_types)]
-        docs.append({
-            "id": seed_id(f"sd-{i:03d}"),
-            "client_id": client["id"],
-            "document_type": dt,
-            "file_name": f"{dt.lower()}_{client['id']}_{i}.pdf",
-            "file_path": f"/uploads/{client['id']}/{dt.lower()}_{i}.pdf",
-            "financial_year": "2024-25",
-            "review_status": review_statuses[i % len(review_statuses)],
-            "confidence_score": round(0.75 + (i % 25) * 0.01, 2),
-            "upload_date": (_SEEDED_ON - timedelta(days=i % 60)).isoformat(),
-            "extracted_json": {"seed": True, "doc_type": dt},
-        })
-    return docs
-
-
 SEED_TASKS = _tasks()
-SEED_DOCUMENTS = _documents()
 
 
 def get_seed_summary() -> dict:
@@ -161,5 +138,4 @@ def get_seed_summary() -> dict:
         "users": len(DEMO_USERS),
         "clients": len(SEED_CLIENTS),
         "tasks": len(SEED_TASKS),
-        "documents": len(SEED_DOCUMENTS),
     }

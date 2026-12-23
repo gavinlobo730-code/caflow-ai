@@ -50,7 +50,7 @@ CLEARED_FILES = (
     "routers/tasks.py",
     "domain/ai_copilot_service.py",
     "domain/memory_pipeline.py",
-    "routers/branding.py", "routers/document_intelligence_v1.py", "routers/documents.py", "routers/dsc.py",
+    "routers/branding.py", "routers/document_intelligence_v1.py", "routers/dsc.py",
     "routers/engagement_sign_public.py", "routers/engagements.py", "routers/practice.py", "routers/relationships.py",
     "routers/scheduler_status.py", "routers/task_extras.py", "routers/task_templates.py", "routers/year_end_reviews.py",
     "domain/ai_insight_service.py", "services/employee_portal_service.py", "services/knowledge_service.py",
@@ -82,7 +82,8 @@ def test_every_report_names_its_operation_literally_and_none_is_shared_with_anot
     cleared = [v for v in seen.values() if v.split(":")[0] in CLEARED_FILES]
     # 90 -> 89 on 5-12-2026 (POST-A-607): the branding route's report of a failed seed of `invoice_sequences` went with the seed,
     # which wrote a counter nothing reads (migration 805 dropped the function that did).
-    assert len(cleared) >= 89, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
+    # 89 -> 86 on 24-12-2026 (POST-B-086): three reports went with `routers/documents.py`, the second document store, deleted whole.
+    assert len(cleared) >= 86, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
 
 
 # ── driven for real ─────────────────────────────────────────────────────────────────────────────────
@@ -225,10 +226,10 @@ def test_a_search_facet_that_fails_is_reported_so_a_missing_result_is_not_silent
     monkeypatch.setattr(mod, "_db", lambda: _BrokenDb())
     monkeypatch.setattr(mod.client_repo, "find_all", lambda *_a, **_k: [], raising=False)
     import repositories.task_repository as tr
-    import repositories.document_repository as dr
     import repositories.dsc_repository as dsc
-    for module, name in ((tr, "task_repo"), (dr, "document_repo"), (dsc, "dsc_repo")):
+    for module, name in ((tr, "task_repo"), (dsc, "dsc_repo")):
         monkeypatch.setattr(getattr(module, name), "find_all", _boom)
+    monkeypatch.setattr(mod.client_document_store, "for_clients", _boom)
     mod.global_search(q="acme", current_user={"firm_id": "firm-1", "id": "u1", "role": "Partner"})
     operations = {op for op, _ in seen}
     assert {"search.accounts", "search.journals", "search.leads", "search.engagements",
@@ -304,13 +305,6 @@ def test_the_deadline_trigger_parse_that_once_hid_a_type_error_now_reports_it(sp
 
 
 # ── third batch: documents, engagements, portals, knowledge, small routers ──────────────────────
-
-def test_the_document_delete_audit_handler_reports():
-    source = ast.parse(_read("routers/documents.py"))
-    assert any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "capture_soft_failure"
-               and any(k.arg == "operation" and getattr(k.value, "value", "") == "documents.delete_audit" for k in n.keywords)
-               for n in ast.walk(source)), "the delete audit handler must report"
-
 
 def test_the_portal_invitation_reports_without_the_invitees_address(monkeypatch, spy):
     """A failed invite mail is reported with the firm and the client, and never with the address it was sent to."""

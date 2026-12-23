@@ -241,7 +241,7 @@ def test_every_literal_a_write_puts_in_a_vocabulary_column_is_admitted_wherever_
         "function (a repository's caller) or a value held in a name. Postgres rejects the statement.\n  " + "\n  ".join(offenders))
     # Anchors: the two shapes this exists for are both in the tree, so a reader that stopped seeing them cannot pass.
     seen = {(w.table, w.column, w.via) for w in reader.writes if (w.table, w.column) in vocabularies}
-    assert ("documents", "review_status", "repositories.document_repository:DocumentRepository.create") in seen
+    assert ("tasks", "status", "repositories.task_repository:TaskRepository.create") in seen
     held = {v for w in reader.writes if (w.table, w.column) == ("gst_sync_jobs", "status")
             and not isinstance(w.value, ast.Constant) for v in literal_strings(w.value, w.scope)}
     assert "partial_failure" in held, (

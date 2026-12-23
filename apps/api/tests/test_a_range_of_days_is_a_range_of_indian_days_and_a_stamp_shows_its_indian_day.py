@@ -63,7 +63,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core import ist_clock
 from core.ist_clock import in_ist_window, ist_day_iso, ist_day_window
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -177,17 +176,6 @@ def test_the_export_dates_an_entry_by_its_indian_day():
                                "user_id": "U1", "client_id": "C1"}], {"U1": {"full_name": "A"}}, {"C1": {"client_name": "B"}})
     assert rows[0]["date"] == "2026-04-01"
     assert rows[0]["started_at"] == APRIL_FIRST_IST, "the stored instant itself is exported as it is"
-
-
-def test_an_open_risk_is_old_after_seven_indian_days_not_seven_utc_days(monkeypatch):
-    """Created at 01:40 IST on 1 April (31 March 20:10 UTC): on 8 April IST it is seven days old, on 9 April eight."""
-    import domain.ai_insight_service as mod
-    src = (API_ROOT / "domain" / "ai_insight_service.py").read_text(encoding="utf-8")
-    assert 'str(r["created_at"])[:10]' not in src and 'ist_date_of(r["created_at"])' in src
-    created = ist_clock.ist_date_of(APRIL_FIRST_IST)
-    assert created == date(2026, 4, 1)
-    assert (date(2026, 4, 8) - created).days == 7 and (date(2026, 4, 9) - created).days == 8
-    assert mod.ist_date_of is ist_clock.ist_date_of
 
 
 # ── the rule ─────────────────────────────────────────────────────────────────────────────────────────────────────────

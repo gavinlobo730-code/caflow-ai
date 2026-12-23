@@ -55,7 +55,7 @@ def test_every_router_behind_the_guard_is_named_and_nothing_else_is():
     named = {module for _label, module, _r, _a in MFA_LOCKED_AREAS}
     assert named <= guarded, f"named but not guarded: {named - guarded}"
     client_data = guarded - named
-    assert {"accounting", "banking", "gst", "tds", "income_tax", "documents", "clients"} <= client_data, client_data
+    assert {"accounting", "banking", "gst", "tds", "income_tax", "client_documents", "clients"} <= client_data, client_data
     assert "security_policy" not in guarded and "firm_hsn_library" not in guarded
 
 

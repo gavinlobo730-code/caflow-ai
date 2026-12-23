@@ -17,6 +17,8 @@ import { writeTimelineEvent } from "@/lib/services/timeline";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { formatDate } from "@/lib/dates/format";
+import { sameFileNotice } from "@/lib/documents/sameFile";
+import { useToast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -84,6 +86,7 @@ export default function DocumentsPage() {
   // each (POST-A-203) and has nothing to do with the header's year, so neither
   // moves the year a timeline event is stamped with.
   const { clientId } = useClientNav();
+  const { toast } = useToast();
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [loading, setLoading] = useState(true);
   // Distinguishes "fetch failed" from "client genuinely has no documents" —
@@ -194,7 +197,8 @@ export default function DocumentsPage() {
         if (uploadFolder.trim()) form.append("folder", uploadFolder.trim());
         if (uploadYear) form.append("financial_year", uploadYear);
       }
-      await api.clientDocuments.upload(form, setSent);
+      const same = sameFileNotice((await api.clientDocuments.upload(form, setSent)).data?.same_file_as);
+      if (same) toast(same);
 
       setShowUploadModal(false);
       setUploadFile(null);

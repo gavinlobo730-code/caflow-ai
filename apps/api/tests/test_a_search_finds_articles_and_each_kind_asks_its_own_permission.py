@@ -31,8 +31,9 @@ def db(monkeypatch):
     monkeypatch.setattr(search, "_db", lambda: fake)
     monkeypatch.setattr(search, "effective_client_ids", lambda u: None)
     monkeypatch.setattr(search.client_repo, "find_all", lambda **k: [{"id": MINE, "client_name": "Rent Collectors", "gstin": None}])
-    for repo in ("repositories.task_repository.task_repo", "repositories.document_repository.document_repo", "repositories.dsc_repository.dsc_repo"):
+    for repo in ("repositories.task_repository.task_repo", "repositories.dsc_repository.dsc_repo"):
         monkeypatch.setattr(f"{repo}.find_all", _rows_of(repo), raising=True)
+    fake.seed("client_documents", {"id": "d1", "firm_id": FIRM, "client_id": MINE, "file_name": "rent.pdf", "created_at": "2026-11-01T10:00:00+00:00"})
     fake.seed("chart_of_accounts", {"id": "a1", "firm_id": FIRM, "account_code": "5100", "account_name": "Rent", "client_id": MINE})
     fake.seed("journal_entries", {"id": "j1", "firm_id": FIRM, "narration": "Rent for June", "entry_date": "2026-06-30", "client_id": MINE})
     fake.seed("leads", {"id": "l1", "firm_id": FIRM, "company_name": "Rent Leads", "stage": "Lead"})
@@ -41,8 +42,7 @@ def db(monkeypatch):
 
 
 def _rows_of(repo):
-    rows = {"task": [{"id": "t1", "title": "Rent task", "client_id": MINE}], "document": [{"id": "d1", "file_name": "rent.pdf", "client_id": MINE}],
-            "dsc": [{"id": "s1", "holder_name": "Rent Holder"}]}
+    rows = {"task": [{"id": "t1", "title": "Rent task", "client_id": MINE}], "dsc": [{"id": "s1", "holder_name": "Rent Holder"}]}
     kind = repo.split(".")[1].split("_")[0]
     return lambda *a, **k: rows[kind]
 

@@ -142,7 +142,6 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
  *  the client gains is counted as a write until somebody says otherwise: the direction that
  *  gets a repeat click held, not the one that lets a duplicate through. */
 export const READS_BY_POST: Readonly<Record<string, string>> = {
-  "api.documents.parse": "reads an uploaded document and returns what it found; the bill is created by a later call",
   "api.assistant.ask": "puts a question to the model and returns the answer",
   "api.copilotV2.quickChat": "one stateless question to the model, nothing stored",
   "api.accounting.fxRevaluation.preview": "the dry run of the revaluation; `run` is the posting",

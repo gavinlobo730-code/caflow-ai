@@ -585,7 +585,8 @@ class _Reader:
     """The reads the usage section makes."""
 
     def __init__(self, by_day=None, by_feature=None, totals=None, budget_row=None,
-                 first="2026-10-01T05:00:00+00:00", fail=False):
+                 first="2026-10-01T05:00:00+00:00", fail=False, finer_limits=None, members=None, by_person=None):
+        self.finer_limits, self.members, self.by_person = finer_limits or [], members or [], by_person or []
         self.by_day, self.by_feature, self.totals = by_day or [], by_feature or [], totals or []
         self.budget_row, self.first, self.fail, self.rpcs, self.upserts = budget_row, first, fail, [], []
 
@@ -597,6 +598,7 @@ class _Reader:
         def eq(self, *_a): return self
         def order(self, *_a, **_k): return self
         def limit(self, *_a): return self
+        def is_(self, *_a): return self
 
         def upsert(self, payload, **kw):
             self.db.upserts.append((self.name, payload, kw))
@@ -610,6 +612,10 @@ class _Reader:
                 return type("R", (), {"data": [self.db.budget_row] if self.db.budget_row else []})()
             if self.name == "ai_usage_events":
                 return type("R", (), {"data": [{"created_at": self.db.first}] if self.db.first else []})()
+            if self.name == "ai_usage_limits":
+                return type("R", (), {"data": self.db.finer_limits})()
+            if self.name == "users":
+                return type("R", (), {"data": self.db.members})()
             return type("R", (), {"data": []})()
 
     def table(self, name):
@@ -618,7 +624,7 @@ class _Reader:
     def rpc(self, fn, params):
         self.rpcs.append((fn, params))
         data = {"ai_usage_by_day": self.by_day, "ai_usage_by_feature": self.by_feature,
-                "ai_usage_totals": self.totals}[fn]
+                "ai_usage_totals": self.totals, "ai_usage_by_person_and_feature": self.by_person}[fn]
         if self.fail:
             raise RuntimeError("down")
         return type("X", (), {"execute": lambda s: type("R", (), {"data": data})()})()
@@ -634,8 +640,8 @@ def test_the_usage_is_folded_from_the_two_grouped_answers_and_measured_against_t
     assert out["allowance"]["limits"] == {"monthly_tokens": 1000, "monthly_pages": None}
     assert out["allowance"]["standing"]["tokens"]["remaining"] == 100
     assert out["unread"] is None and out["first_recorded_at"] == "2026-10-01T05:00:00+00:00"
-    assert [fn for fn, _ in db.rpcs] == ["ai_usage_by_day", "ai_usage_by_feature"], (
-        "reading the current month needs no third read")
+    assert [fn for fn, _ in db.rpcs if fn != "ai_usage_by_person_and_feature"] == ["ai_usage_by_day", "ai_usage_by_feature"], (
+        "reading the current month needs no separate total")
     for _, params in db.rpcs:
         assert params == {"p_firm": FIRM, "p_from": OCT.start_utc, "p_to": OCT.end_utc}
 
@@ -674,7 +680,7 @@ def test_setting_the_allowance_writes_both_limits_for_this_firm_and_drops_its_ca
     budget_gate.enforce(FIRM, "assistant")
     assert len(reads) == 1
     db = _Reader(budget_row={"monthly_token_limit": 7, "monthly_page_limit": 3, "updated_at": None})
-    previous = ai_usage_service.set_limits(db, FIRM, "user-1", budget.Limits(500, None))
+    previous, _ = ai_usage_service.set_limits(db, FIRM, "user-1", budget.Limits(500, None), None)
     name, payload, kw = db.upserts[0]
     assert name == "ai_firm_budgets" and kw == {"on_conflict": "firm_id"}
     assert (payload["firm_id"], payload["monthly_token_limit"], payload["monthly_page_limit"],
@@ -761,8 +767,8 @@ def test_a_partner_sets_the_allowance_and_it_is_audited(db_present):
     (args, kwargs), = db_present.audit
     assert args[:4] == (FIRM, "ai_firm_budget", FIRM, "update")
     assert kwargs["actor_id"] == "auth-p1", "the audit log takes the AUTH id"
-    assert kwargs["new_data"] == {"monthly_tokens": 12_00_000, "monthly_pages": 400}
-    assert kwargs["old_data"] == {"monthly_tokens": None, "monthly_pages": None}
+    assert kwargs["new_data"] == {"monthly_tokens": 12_00_000, "monthly_pages": 400, "alert_percent": None}
+    assert kwargs["old_data"] == {"monthly_tokens": None, "monthly_pages": None, "alert_percent": None}
     assert res.json()["data"]["month"]["key"] == "2026-10"
 
 
@@ -793,7 +799,7 @@ def test_a_limit_that_is_not_a_positive_whole_number_is_refused_and_nothing_is_w
 
 def test_both_new_routes_sit_behind_the_mfa_guard():
     import routers.ai_status as mod
-    wanted = {"/api/ai-status/usage", "/api/ai-status/budget"}
+    wanted = {"/api/ai-status/usage", "/api/ai-status/budget", "/api/ai-status/limits"}
     found = set()
     for route in mod.router.routes:
         if route.path in wanted:
@@ -808,7 +814,7 @@ def test_the_budget_route_is_not_one_the_model_route_scan_wants_limited():
     import inspect
     import routers.ai_status as mod
     from tests.test_every_route_that_reaches_a_model_is_rate_limited import MODEL_MARKERS
-    for fn in (mod.ai_usage, mod.set_ai_budget):
+    for fn in (mod.ai_usage, mod.set_ai_budget, mod.set_ai_finer_limit):
         code = inspect.getsource(fn)
         assert not any(m in code for m in MODEL_MARKERS)
 

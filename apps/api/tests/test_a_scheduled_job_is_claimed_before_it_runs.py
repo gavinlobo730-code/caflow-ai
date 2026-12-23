@@ -528,14 +528,16 @@ def test_an_occurrence_is_keyed_on_the_day_it_is_due_not_the_day_it_is_read():
 # ── one list of jobs ─────────────────────────────────────────────────────────────
 
 def _begin_calls() -> list[str]:
+    """Every job name claimed by the sweep itself or by a step of this module it calls (the retention step claims two)."""
     tree = ast.parse((API / "jobs" / "scheduler.py").read_text(encoding="utf-8"))
-    run = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "run_daily_jobs")
-    out = []
-    for node in ast.walk(run):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_begin"
-                and node.args and isinstance(node.args[0], ast.Constant)):
-            out.append(node.args[0].value)
-    return out
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    run = functions["run_daily_jobs"]
+    called = {n.func.id for n in ast.walk(run) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)} & set(functions)
+    return [node.args[0].value
+            for source in [run, *(functions[name] for name in sorted(called - {"_begin", "run_daily_jobs"}))]
+            for node in ast.walk(source)
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_begin"
+                and node.args and isinstance(node.args[0], ast.Constant))]
 
 
 def test_every_job_block_is_gated_by_the_claim_and_none_by_the_bare_select():

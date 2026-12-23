@@ -123,7 +123,6 @@ DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     ("compliance_records", "approver_id"): ("users", "checked to be a member of the firm by users.id before it is written"),
     ("delivery_challan_returns", "created_by"): ("users", "the goods-back route passes users.id to the lot function (migration 585)"),
     ("delivery_challan_returns", "retracted_by"): ("users", "the retraction route passes users.id to the retraction function (migration 651)"),
-    ("documents", "deleted_by"): ("users", "beside uploaded_by and reviewed_by, keys to users; the delete route is changed here (no rows held)"),
     ("fee_engagements", "assigned_to"): ("users", "checked to be a member of the firm by users.id before it is written"),
     ("fee_engagements", "reviewer_id"): ("users", "checked to be a member of the firm by users.id before it is written"),
     ("fee_engagements", "partner_id"): ("users", "checked to be a member of the firm by users.id before it is written"),
@@ -244,6 +243,7 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("ai_actions", "executed_by"), ("ai_recommendations", "acted_by"), ("client_firm_customer_links", "created_by"),
     ("client_health_overrides", "created_by"), ("client_lifecycle_events", "created_by"), ("client_timeline_events", "deleted_by"),
     ("cross_client_matches", "reviewed_by"), ("debit_notes", "created_by"), ("demo_filings", "simulated_by"),
+    ("documents", "deleted_by"),
     ("engagement_letters", "created_by"), ("entities", "created_by"), ("entity_relationships", "created_by"),
     ("fee_invoices", "deleted_by"), ("firm_hsn_library", "created_by"), ("firm_hsn_library", "updated_by"),
     ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"),
@@ -861,7 +861,7 @@ def test_the_map_names_the_twenty_columns_that_were_read():
 
 
 def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_is_in_two_lists():
-    assert len(DECIDED_FROM_CODE) == 65, len(DECIDED_FROM_CODE)
+    assert len(DECIDED_FROM_CODE) == 64, len(DECIDED_FROM_CODE)
     for key, (kind, why) in DECIDED_FROM_CODE.items():
         assert kind in ("auth", "users") and len(why) > 20, key
     lists = [set(READ_FROM_ROWS), set(DECIDED_FROM_CODE), set(OTHER_PRINCIPALS), NO_PERSON_WRITTEN_YET]
@@ -869,7 +869,8 @@ def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_i
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
     # 33 -> 28: migration 818 dropped three tables (POST-B-315). 28 -> 27: a lead's `created_by` has a writer since migration 877 (POST-B-035).
-    assert len(NO_PERSON_WRITTEN_YET) == 27 and len(OTHER_PRINCIPALS) == 4
+    # 27 -> 28: nothing writes the retired document store any more (POST-B-303).
+    assert len(NO_PERSON_WRITTEN_YET) == 28 and len(OTHER_PRINCIPALS) == 4
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:

@@ -29,6 +29,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, Paperclip, Search, Split } from "lucide-react";
+import { sameFileNotice } from "@/lib/documents/sameFile";
 import { api } from "@/lib/api";
 import { BankLineGstFacts, NO_FACTS, gstFactsBody, type BankLineGstFactsValue } from "@/components/banking/BankLineGstFacts";
 import { UploadProgress } from "@/components/ui/upload-progress";
@@ -117,7 +118,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
 
   const attachments = t?.attachments ?? [];
 
-  /** Put the file in the firm's document store, then attach it to this line
+  /** Put the file in the client's documents, then attach it to this line
    *  BY ITS ID. The store's own link is signed and expires within the hour,
    *  so it is never what gets stored — see domain/banking/attachments.py. */
   async function attachFile(file: File) {
@@ -126,17 +127,15 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
       const form = new FormData();
       form.append("file", file);
       form.append("client_id", clientId);
-      // The vocabulary the documents table allows; a receipt or a vendor bill
-      // kept against a bank line is not one of the statutory kinds.
-      form.append("document_type", "OTHER");
-      const up = (await api.documents.upload(form, setSent)) as
-        { success: boolean; data: { document: { id: string } } };
-      const documentId = up?.data?.document?.id;
+      form.append("doc_type", "Other");
+      const kept = (await api.clientDocuments.upload(form, setSent)).data;
+      const documentId = kept?.document?.id;
       if (!documentId) throw new Error("The file uploaded but came back without an id.");
       await api.banking.attachments.add(txnId, { name: file.name, document_id: documentId });
       await load();
       void Promise.resolve(onChanged()).catch(() => { /* the list re-reads on its own next */ });
-      toast({ title: `${file.name} attached` });
+      const same = sameFileNotice(kept?.same_file_as);
+      toast({ title: `${file.name} attached`, description: same ? `${same.title}. ${same.description}` : undefined });
     } catch (e) {
       toast({ title: "Couldn't attach that file",
               description: e instanceof Error ? e.message : String(e), variant: "destructive" });
@@ -152,9 +151,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
     if (a.url) { window.open(a.url, "_blank", "noopener,noreferrer"); return; }
     if (!a.document_id) return;
     try {
-      const res = (await api.documents.downloadUrl(a.document_id)) as
-        { success: boolean; data: { download_url: string | null } };
-      const url = res?.data?.download_url;
+      const url = (await api.clientDocuments.downloadUrl(a.document_id)).data?.download_url;
       if (!url) throw new Error("That document has no stored file to open.");
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (e) {
@@ -599,7 +596,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
                 This line settles {t.matched_document_no ?? "a document"}, which is already on file with its own copy.
               </span>
             ) : attachments.length === 0 ? (
-              <span className="text-3xs text-ps-hint">The receipt or bill behind this line, if there is no document for it in the books.</span>
+              <span className="text-3xs text-ps-hint">The receipt or bill behind this line, if there is no document for it in the books. It is also kept in the client&apos;s documents.</span>
             ) : null}
           </div>
         )}

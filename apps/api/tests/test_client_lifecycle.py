@@ -416,7 +416,7 @@ def _all_empty_repos():
     return (
         patch("routers.clients.compliance_records_repo"),
         patch("routers.clients.task_repo"),
-        patch("routers.clients.document_repo"),
+        patch("routers.clients._document_count"),
     )
 
 
@@ -426,10 +426,10 @@ class TestDeleteBlockerLogic:
         from routers.clients import _check_delete_blockers
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-clean", FIRM_A)
         assert blockers == []
 
@@ -438,10 +438,10 @@ class TestDeleteBlockerLogic:
         active_record = {"id": "cr-1", "firm_id": FIRM_A, "client_id": "c-001", "status": "In Progress"}
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = [active_record]
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert len(blockers) == 1
         assert "compliance record" in blockers[0]
@@ -451,10 +451,10 @@ class TestDeleteBlockerLogic:
         filed_record = {"id": "cr-1", "firm_id": FIRM_A, "client_id": "c-001", "status": "Filed"}
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = [filed_record]
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert blockers == []
 
@@ -463,10 +463,10 @@ class TestDeleteBlockerLogic:
         work_task = {"id": "t-1", "firm_id": FIRM_A, "client_id": "c-001", "status": "in_progress", "title": "Tax Filing"}
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = []
             tk.find_all.return_value = [work_task]
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert len(blockers) == 1
         assert "work item" in blockers[0]
@@ -476,22 +476,21 @@ class TestDeleteBlockerLogic:
         done_task = {"id": "t-1", "firm_id": FIRM_A, "client_id": "c-001", "status": "completed", "title": "Tax Filing"}
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = []
             tk.find_all.return_value = [done_task]
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert blockers == []
 
     def test_attached_document_blocks_delete(self):
         from routers.clients import _check_delete_blockers
-        doc_record = {"id": "d-1", "firm_id": FIRM_A, "client_id": "c-001", "file_name": "form16.pdf"}
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = [doc_record]
+            doc.return_value = 1
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert len(blockers) == 1
         assert "document" in blockers[0]
@@ -500,10 +499,10 @@ class TestDeleteBlockerLogic:
         from routers.clients import _check_delete_blockers
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = [{"status": "In Progress"}]
             tk.find_all.return_value = [{"status": "in_progress"}]
-            doc.find_all.return_value = [{"file_name": "doc.pdf"}]
+            doc.return_value = 1
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert len(blockers) == 3
 
@@ -512,10 +511,10 @@ class TestDeleteBlockerLogic:
         # compliance_records_repo.find_all already filters by firm_id — returns empty for cross-firm
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc:
+             patch("routers.clients._document_count") as doc:
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert blockers == []
 
@@ -528,11 +527,11 @@ class TestDeleteBlockerLogic:
         }
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc, \
+             patch("routers.clients._document_count") as doc, \
              patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [active_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert len(blockers) == 1
         assert "engagement letter" in blockers[0]
@@ -546,11 +545,11 @@ class TestDeleteBlockerLogic:
         }
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc, \
+             patch("routers.clients._document_count") as doc, \
              patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [rejected_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert blockers == []
 
@@ -563,11 +562,11 @@ class TestDeleteBlockerLogic:
         }
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
-             patch("routers.clients.document_repo") as doc, \
+             patch("routers.clients._document_count") as doc, \
              patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [other_firm_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
-            doc.find_all.return_value = []
+            doc.return_value = 0
             blockers = _check_delete_blockers("c-001", FIRM_A)
         assert blockers == []
 

@@ -1,0 +1,9 @@
+{
+ "captured_at_ist": "2026-12-24T00:46",
+ "applied_through_migration": 875,
+ "tables_md5": "37b9d325a6840070840fedb531de1f43",
+ "functions_md5": "1b1d4d071374a0771e9733aa89cd29e0",
+ "table_privileges": 2025,
+ "function_privileges": 294,
+ "note": "Read from production through a SQL console and assembled over a build of migrations 1 to 876, then proved equal: production's own md5 over its 2,025 single table privileges (96ee8418ab8bea28183b1dce9366ab60) and its 294 function privileges matched the same strings built from this file. The two md5 figures above are scripts/db/privilege_snapshot.md5_of's, which MD5_SQL answers for a database. Objects a migration above applied_through_migration creates, grants, revokes or drops are in flight and excused by test_the_grants_match_production_pg.py. Refresh the two files together."
+}

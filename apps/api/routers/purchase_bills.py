@@ -1493,7 +1493,7 @@ def get_purchase_bill_document_url(
     """Mint a fresh signed URL for the bill's attached original invoice.
     document_url on the bill is a private-bucket storage PATH, not a
     browser-openable URL — signed URLs expire, so one is generated on
-    demand here rather than stored (mirrors routers/documents.py's
+    demand here rather than stored (mirrors routers/client_documents.py's
     get_download_url). 404 when no document is attached."""
     _assert_bill_scope(current_user, bill_id)
     try:

@@ -59,12 +59,12 @@ def deny(monkeypatch):
 def test_viewing_an_unassigned_clients_workspace_is_refused(deny):
     with patch("routers.clients.client_repo") as mock_repo, \
          patch("routers.clients.compliance_records_repo") as mock_cr, \
-         patch("routers.clients.document_repo") as mock_doc, \
+         patch("routers.clients._document_count") as mock_doc, \
          patch("routers.clients.ai_insights_repo") as mock_ai, \
          patch("routers.clients.task_repo") as mock_task:
         mock_repo.find_by_id.return_value = THEIRS_CLIENT
         mock_cr.find_all.return_value = []
-        mock_doc.find_all.return_value = []
+        mock_doc.return_value = 0
         mock_ai.find_all.return_value = []
         mock_task.find_all.return_value = []
         with pytest.raises(HTTPException) as exc:
@@ -76,12 +76,12 @@ def test_viewing_an_unassigned_clients_workspace_is_refused(deny):
 def test_viewing_an_assigned_clients_workspace_is_allowed(deny):
     with patch("routers.clients.client_repo") as mock_repo, \
          patch("routers.clients.compliance_records_repo") as mock_cr, \
-         patch("routers.clients.document_repo") as mock_doc, \
+         patch("routers.clients._document_count") as mock_doc, \
          patch("routers.clients.ai_insights_repo") as mock_ai, \
          patch("routers.clients.task_repo") as mock_task:
         mock_repo.find_by_id.return_value = MINE_CLIENT
         mock_cr.find_all.return_value = []
-        mock_doc.find_all.return_value = []
+        mock_doc.return_value = 0
         mock_ai.find_all.return_value = []
         mock_task.find_all.return_value = []
         resp = clients_router.get_client_workspace(client_id=MINE, current_user=EXEC_USER)
@@ -183,12 +183,12 @@ def test_deleting_an_assigned_client_with_no_blockers_is_allowed(deny):
          patch("routers.clients.log_event"), \
          patch("routers.clients.compliance_records_repo") as mock_cr, \
          patch("routers.clients.task_repo") as mock_task, \
-         patch("routers.clients.document_repo") as mock_doc:
+         patch("routers.clients._document_count") as mock_doc:
         mock_repo.find_by_id.return_value = MINE_CLIENT
         mock_repo.soft_delete.return_value = True
         mock_cr.find_all.return_value = []
         mock_task.find_all.return_value = []
-        mock_doc.find_all.return_value = []
+        mock_doc.return_value = 0
         resp = clients_router.delete_client(client_id=MINE, current_user=PARTNER_USER)
     assert resp["success"] is True
 

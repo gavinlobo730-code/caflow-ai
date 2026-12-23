@@ -479,6 +479,7 @@ when the last duty lapses.
 | **access_logs** | who opened which person's record, who signed in and from where, which address was mailed | DPDP r. 6(1)(e) and r. 8(3) — one year, then **erased** from 13-05-2027 | **platform** |
 | **edit_log** | who changed what, with the row before and after | Companies (Accounts) Rules 2014 r. 3(1), kept with the books — Companies Act s. 128(5), 8 FYs | client |
 | **support_correspondence** | whatever a person wrote to the firm | none identified | — |
+| **client_profiles** | the profile the product works out of each client every day | none identified; a replaced version goes after 90 days and the current one is kept (the owner, 30-11-2026) | — |
 | **product_telemetry** | which screens an account opened | none identified | — |
 
 `bank_data` was **added by #105** — see §5e. It was missing from the original

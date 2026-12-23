@@ -81,8 +81,6 @@ def test_the_outstanding_set_is_the_complement_of_the_finished_set():
 
 def test_the_four_that_were_wrong_stay_right():
     """Regression pins, one per defect named in the docstring."""
-    assert 'eq={"review_status": "pending_review"}' in SERVICE.read_text(encoding="utf-8"), (
-        "the documents tile is back on `status`; the column is `review_status`")
     assert "ready_for_filing" in svc._outstanding("itr_filings", svc._ITR_DONE)
     assert set(svc._outstanding("gst_returns", svc._GST_RETURN_DONE)) == {
         "draft", "validated", "ca_approved"}
@@ -129,7 +127,7 @@ def test_the_money_tiles_sum_a_column_the_schema_generates():
 
 
 def test_these_guards_are_not_vacuous():
-    assert len(_signal_keys()) == 12, f"_signals builds {len(_signal_keys())} figures"
+    assert len(_signal_keys()) == 11, f"_signals builds {len(_signal_keys())} figures"
     assert BY_ID["inventory"].no_firm_signal_because
     # Six outstanding vocabularies, plus the two document CHECKs that
     # `_DEAD_DOCUMENT` is held against (migration 432).

@@ -69,7 +69,7 @@ from domain.money_sentence import rupee_whole_text
 from core.observability import capture_posting_failure
 from services import personal_data_access
 
-# Same private Storage bucket routers/documents.py and debit_notes.py use —
+# Same private Storage bucket routers/client_documents.py and debit_notes.py use —
 # plain attachment, no AI extraction (a credit note is CA-authored, not
 # scanned from an incoming document).
 _BUCKET = "Documents"

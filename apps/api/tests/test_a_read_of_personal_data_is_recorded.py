@@ -36,8 +36,6 @@ FILE_READS = {"create_signed_url", "create_signed_urls", "download"}
 
 #: Routes that sign or download a stored file and are NOT a read of a client's records by a member of the firm, with why.
 NOT_A_MEMBERS_READ = {
-    ("routers/documents.py", "upload_document"):
-        "the link to the file the person has just uploaded themselves, handed back with the upload",
     ("routers/portal_data.py", "portal_document_download"):
         "a client portal contact downloading their own client's document: the data principal's own side, not a member's read",
 }
@@ -222,7 +220,7 @@ def test_a_read_that_cannot_be_recorded_is_refused_in_words(monkeypatch):
             raise RuntimeError("connection reset")
     monkeypatch.setattr(P.db_provider, "service_db_or_none", lambda: Broken())
     with pytest.raises(HTTPException) as e:
-        P.record(EXEC, kind="document", what="a document", route="/api/documents/{doc_id}/download-url", client_id=CLIENT)
+        P.record(EXEC, kind="document", what="a document", route="/api/client-documents/{doc_id}/download-url", client_id=CLIENT)
     assert e.value.status_code == 503 and e.value.detail == P.NOT_RECORDED
 
 
@@ -241,8 +239,8 @@ def test_a_read_across_clients_writes_one_row_per_client_and_nothing_for_an_empt
 
 def test_the_log_is_served_one_client_at_a_time_newest_first_with_its_total():
     for i in range(3):
-        P.record(EXEC, kind="document", what=f"doc {i}", route="/api/documents/{doc_id}/download-url", client_id=CLIENT)
-    P.record(EXEC, kind="document", what="elsewhere", route="/api/documents/{doc_id}/download-url", client_id=OTHER)
+        P.record(EXEC, kind="document", what=f"doc {i}", route="/api/client-documents/{doc_id}/download-url", client_id=CLIENT)
+    P.record(EXEC, kind="document", what="elsewhere", route="/api/client-documents/{doc_id}/download-url", client_id=OTHER)
     rows, total = P.window(FIRM, client_id=CLIENT, limit=2, offset=0)
     assert total == 3 and [r["what"] for r in rows] == ["doc 2", "doc 1"]
     rows, total = P.window(FIRM, client_id=CLIENT, limit=2, offset=2)

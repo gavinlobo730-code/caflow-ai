@@ -11,10 +11,8 @@ routers/audit.py | 2
 routers/banking.py | 3
 routers/client_gst_registrations.py | 1
 routers/demo_request.py | 4
-routers/document_intelligence.py | 3
 routers/document_intelligence_v1.py | 1
 routers/document_intelligence_v2.py | 15
-routers/documents.py | 1
 routers/einvoice.py | 1
 routers/engagement_letters.py | 3
 routers/engagement_sign_public.py | 7

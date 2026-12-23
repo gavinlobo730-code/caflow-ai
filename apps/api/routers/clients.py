@@ -6,12 +6,13 @@ from models.common import api_response
 from core.permissions import rbac
 from repositories.client_repository import client_repo
 from repositories.compliance_records_repository import compliance_records_repo
-from repositories.document_repository import document_repo
 from repositories.task_repository import task_repo
 from repositories.ai_insights_repository import ai_insights_repo
 from repositories.engagement_repository import engagement_repo
 from repositories.invoice_repository import invoice_repo
 from mock_data import MOCK_ACTIVITY_LOGS
+from core import db_provider
+from services import client_document_store
 from services.audit_service import log_event
 from services.internal_client_service import assert_can_view_client
 from core.authz import effective_client_ids, can_access_client
@@ -57,6 +58,19 @@ def _could_not_check(what: str) -> HTTPException:
     )
 
 
+def _document_count(firm_id: str, client_id: str) -> int:
+    """How many live documents the client has in the one store."""
+    return client_document_store.live_count(db_provider.request_db() if _supabase_enabled() else None, firm_id, client_id)
+
+
+def _document_blocker(firm_id: str, client_id: str) -> list[str]:
+    try:
+        n = _document_count(firm_id, client_id)
+    except Exception as exc:
+        raise _could_not_check("documents kept for the client") from exc
+    return [f"{n} document(s) attached"] if n else []
+
+
 def _check_delete_blockers(client_id: str, firm_id: str, client_pan: str | None = None) -> list[str]:
     """
     Return human-readable blockers that prevent permanent deletion.
@@ -87,9 +101,7 @@ def _check_delete_blockers(client_id: str, firm_id: str, client_pan: str | None 
     if active_work:
         blockers.append(f"{len(active_work)} active work item(s)")
 
-    docs = document_repo.find_all(firm_id=firm_id, client_id=client_id)
-    if docs:
-        blockers.append(f"{len(docs)} document(s) attached")
+    blockers += _document_blocker(firm_id, client_id)
 
     # ── Active fee engagements (fee_engagements table; DB-only, skip in mock) ──
     # Ongoing billing relationships must be closed before the client is removed. A COUNT, read with the privileged
@@ -205,7 +217,6 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
     # lowercase pending/in_progress/filed/overdue/not_applicable).
     tasks = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     open_compliance = [t for t in tasks if not is_settled(t.get("status"))]
-    docs = document_repo.find_all(firm_id=firm_id, client_id=client_id)
     insights = ai_insights_repo.find_all(firm_id=firm_id, client_id=client_id)
     client_tasks = task_repo.find_all(firm_id=firm_id, client_id=client_id)
 
@@ -222,7 +233,6 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
         "profile": client,
         "compliance_tasks": tasks,
         "upcoming_deadlines": upcoming,
-        "documents": docs,
         "recent_activity": sorted(activity, key=lambda a: a.get("created_at", ""), reverse=True)[:10],
         "ai_insights": [i for i in insights if i.get("status") in ("open", "acknowledged")],
         "open_tasks": open_tasks,
@@ -239,7 +249,7 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
             "overdue_count": len(overdue_records(tasks, ist_today())),
             "pending_count": sum(1 for t in tasks if t.get("status") == "Not Started"),
             "filed_count": sum(1 for t in tasks if is_filed(t.get("status"))),
-            "document_count": len(docs),
+            "document_count": _document_count(firm_id, client_id),
             "open_insights": sum(1 for i in insights if i.get("status") == "open"),
         }
     })

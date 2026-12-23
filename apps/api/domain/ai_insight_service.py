@@ -15,7 +15,7 @@ Serves from /api/ai-insights (new router) — does not conflict with /api/insigh
 """
 from datetime import timedelta, datetime
 from typing import Optional
-from core.ist_clock import ist_date_of, ist_today
+from core.ist_clock import ist_today
 from domain.practice.compliance_overdue import is_overdue, is_settled
 from core.observability import capture_soft_failure
 
@@ -161,7 +161,6 @@ def generate_insights_for_client(client_id: str, firm_id: Optional[str] = None) 
     """Analyze client records and generate insights, persisting via repo."""
     from repositories.ai_insights_repository import ai_insights_repo
     from domain.compliance_record_service import compliance_record_service
-    from domain.risk_engine import get_all_risks
     from repositories.client_repository import client_repo
 
     clients = client_repo.find_all(firm_id=firm_id)
@@ -241,37 +240,6 @@ def generate_insights_for_client(client_id: str, firm_id: Optional[str] = None) 
             "title": "Low Health Score — Compliance Intervention Needed",
             "description": f"Health score {health['health_score']}/100. Multiple overdue items reducing score.",
             "recommendation": "Review and resolve overdue compliance records and pending tasks.",
-            "status": "open",
-        })
-
-    # The client's OWN open document risks, read the way the Risks screen reads
-    # them (`risk_engine.get_all_risks`: the `document_risks` table in
-    # production). This used to iterate `MOCK_DOCUMENT_RISKS` — the in-memory
-    # fixture list — directly, so on a real database it compared a real client's
-    # UUID against fixture ids like "c-003" and could never fire, in a generator
-    # whose insights are presented as read off the client's records (ai-10).
-    # `source == "document"` keeps this to risks a document raised: the engine
-    # also DERIVES risks from the compliance records, which the loop above
-    # already turns into their own insights.
-    old_risks = [
-        r for r in get_all_risks(firm_id=firm_id, client_id=client_id, status="open")
-        if r.get("source") == "document"
-        and r.get("created_at")
-        # `today` (call time), for the reason on `days_left` above: an open risk stops
-        # ageing the moment the process stops restarting, so nothing ever
-        # crosses seven days on a deployment that has been up a week.
-        and ist_date_of(r["created_at"]) is not None
-        and (today - ist_date_of(r["created_at"])).days > 7
-    ]
-    if old_risks:
-        raise_once({
-            "client_id": client_id,
-            "client_name": client_name,
-            "category": "risk",
-            "severity": "medium",
-            "title": f"{len(old_risks)} Unresolved Document Risk(s) Over 7 Days",
-            "description": f"{len(old_risks)} document risk(s) have been open for more than 7 days without resolution.",
-            "recommendation": "Review and resolve or acknowledge outstanding document risks.",
             "status": "open",
         })
 

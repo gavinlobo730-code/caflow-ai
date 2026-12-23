@@ -308,8 +308,12 @@ TILES: tuple[Tile, ...] = (
         label="Documents",
         firm_href="/documents",
         client_section="documents",
-        question="Documents awaiting review",
+        question="Files kept for each client",
         unit=Unit.COUNT,
+        no_signal_because=(
+            "A stored document has no review step, so none is waiting for "
+            "anything, and how many files are kept is not something to act on."
+        ),
     ),
 )
 

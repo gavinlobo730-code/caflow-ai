@@ -36,7 +36,7 @@ import pytest
 
 from seed.seed_data import (
     DEMO_FIRM, DEMO_USERS, SEED_CLIENTS,
-    SEED_DOCUMENTS, SEED_TASKS, seed_id,
+    SEED_TASKS, seed_id,
 )
 
 GROUPS = {
@@ -44,7 +44,6 @@ GROUPS = {
     "users": DEMO_USERS,
     "clients": SEED_CLIENTS,
     "tasks": SEED_TASKS,
-    "documents": SEED_DOCUMENTS,
 }
 ALL_ROWS = [r for rows in GROUPS.values() for r in rows]
 
@@ -99,13 +98,14 @@ def test_every_row_points_at_the_demo_firm_or_one_of_its_clients():
     client_ids = {c["id"] for c in SEED_CLIENTS}
     for row in DEMO_USERS + SEED_CLIENTS:
         assert row.get("firm_id") == DEMO_FIRM["id"], row
-    for row in SEED_TASKS + SEED_DOCUMENTS:
+    for row in SEED_TASKS:
         assert row.get("client_id") in client_ids, row
 
 
 def test_the_fixture_is_not_empty():
     """A vacuity floor: every assertion above passes over an empty list."""
-    assert len(ALL_ROWS) >= 150, f"only {len(ALL_ROWS)} seed rows — the fixture shrank"   # was 250 until the 100 System B compliance_tasks rows left (POST-A-322); 176 remain
+    # 250 until the 100 System B compliance_tasks rows left (POST-A-322), 150 until the 50 rows of the second document store did (POST-B-303).
+    assert len(ALL_ROWS) >= 120, f"only {len(ALL_ROWS)} seed rows — the fixture shrank"
 
 
 def test_the_seed_reads_the_indian_day():

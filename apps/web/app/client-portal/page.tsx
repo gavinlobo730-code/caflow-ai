@@ -8,6 +8,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
+import { sameFileNotice } from "@/lib/documents/sameFile";
 import { getClients } from "@/lib/data/clients";
 import { getComplianceCalendar } from "@/lib/data/compliance";
 import { getFirmId } from "@/lib/data/getFirmId";
@@ -506,7 +507,8 @@ export default function ClientPortalPage() {
       form.append("file", file);
       form.append("client_id", selectedClientId);
       form.append("description", label);
-      await api.clientDocuments.upload(form, setSent);
+      const same = sameFileNotice((await api.clientDocuments.upload(form, setSent)).data?.same_file_as);
+      if (same) toast(same);
 
       setUploadLabel("");
       await loadSharedDocs(selectedClientId);

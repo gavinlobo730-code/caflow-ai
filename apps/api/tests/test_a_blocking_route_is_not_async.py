@@ -148,7 +148,7 @@ def test_an_upload_route_reads_its_file_synchronously():
     """`await file.read()` in a sync route is a coroutine nobody awaits — it
     would reach the parser as a coroutine object and fail at runtime, not at
     import. Pin the spelling that goes with a sync route."""
-    for name in ("banking", "branding", "debit_notes", "documents",
+    for name in ("banking", "branding", "debit_notes", "client_documents",
                  "purchase_credit_notes", "document_intelligence_v1"):
         src = (API / "routers" / f"{name}.py").read_text(encoding="utf-8")
         assert "await file.read()" not in src, (

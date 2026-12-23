@@ -108,7 +108,7 @@ def test_every_column_the_hub_filters_on_exists(dsn):
         ("purchase_bills", "status"), ("purchase_bills", "deleted_at"),
         ("payroll_runs", "status"),
         ("itr_filings", "status"), ("fixed_assets", "depreciation_posted_through"),
-        ("year_end_engagements", "status"), ("documents", "review_status"),
+        ("year_end_engagements", "status"),
     ]
     missing = []
     for table, column in wanted:

@@ -1,11 +1,10 @@
 """
-Client-assignment scope on the small-router batch: reminders, engagements,
+Client-assignment scope on the small-router batch: engagements,
 compliance_records, task_templates.
 
 The tail of the "guards the body, not the record" list, taken together because
 each is small enough that a phase apiece would be ceremony. What each needed:
 
-  reminders (3)           one gap — PATCH /{id}/sent checked only the firm.
   engagements (7)         five gaps — every row-addressed endpoint was firm-only,
                           and update's destination-client check was firm-only.
   compliance_records (5)  already fully guarded (task #238); the list/get/create/
@@ -20,7 +19,6 @@ each is small enough that a phase apiece would be ceremony. What each needed:
 import pytest
 from fastapi import HTTPException
 
-import routers.reminders as rm
 import routers.engagements as eng
 import routers.compliance_records as cr
 import routers.task_templates as tt
@@ -33,7 +31,7 @@ USER = {"id": "u1", "firm_id": FIRM, "role": "Executive"}
 @pytest.fixture
 def deny(monkeypatch):
     """Refuse one client, allow the rest. Patches BOTH core.authz and each
-    router's module-level name: reminders and engagements.create import the
+    router's module-level name: engagements.create imports the
     guard inside the function body, which re-resolves from core.authz at call
     time, while the module-level guards bind at import."""
     seen = []
@@ -53,62 +51,6 @@ def deny(monkeypatch):
     for mod in (eng, cr, tt):
         monkeypatch.setattr(mod, "assert_client_access", _assert)
     return seen
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# reminders — the one gap
-# ══════════════════════════════════════════════════════════════════════════════
-
-REMINDERS = {
-    "REM-MINE": {"id": "REM-MINE", "firm_id": FIRM, "client_id": MINE,
-                 "status": "pending"},
-    "REM-THEIRS": {"id": "REM-THEIRS", "firm_id": FIRM, "client_id": THEIRS,
-                   "status": "pending"},
-}
-
-
-@pytest.fixture
-def reminders(monkeypatch):
-    monkeypatch.setattr(rm.reminders_repo, "find_by_id",
-                        lambda rid: REMINDERS.get(rid))
-    written = []
-    monkeypatch.setattr(rm.reminders_repo, "update",
-                        lambda rid, u: written.append(rid) or {**REMINDERS[rid], **u})
-    return written
-
-
-def test_marking_another_clients_reminder_sent_is_refused(deny, reminders):
-    with pytest.raises(HTTPException) as e:
-        rm.mark_reminder_sent("REM-THEIRS", current_user=USER)
-    assert e.value.status_code == 404
-    assert reminders == [], "the reminder was updated despite the refusal"
-
-
-def test_marking_your_own_reminder_sent_still_works(deny, reminders):
-    out = rm.mark_reminder_sent("REM-MINE", current_user=USER)
-    assert out["success"] is True
-    assert reminders == ["REM-MINE"]
-
-
-def test_an_unknown_reminder_and_a_hidden_one_are_the_same_404(deny, reminders):
-    with pytest.raises(HTTPException) as missing:
-        rm.mark_reminder_sent("REM-NOPE", current_user=USER)
-    with pytest.raises(HTTPException) as hidden:
-        rm.mark_reminder_sent("REM-THEIRS", current_user=USER)
-    assert missing.value.status_code == hidden.value.status_code == 404
-    assert missing.value.detail == hidden.value.detail
-
-
-def test_creating_a_reminder_for_another_client_is_refused(deny, monkeypatch):
-    created = []
-    monkeypatch.setattr(rm.reminders_repo, "create",
-                        lambda d: created.append(d) or d)
-    with pytest.raises(HTTPException):
-        rm.create_reminder_endpoint(
-            rm.ReminderCreate(client_id=THEIRS, reminder_type="gst_due",
-                              scheduled_for="2026-09-01"),
-            current_user=USER)
-    assert created == []
 
 
 # ══════════════════════════════════════════════════════════════════════════════

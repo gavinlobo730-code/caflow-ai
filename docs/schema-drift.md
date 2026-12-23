@@ -131,7 +131,7 @@ answer (the fixtures' README has the proof). The 31 August run's 156 differences
 
 | Columns | Count | Can it reject an insert? |
 |---|---:|---|
-| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | no: no code writes them from the migrations' side |
+| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | not in production; a NEW environment would lack them, and the server reads and writes four of them (corrected 24 December 2026: this said no code did). Their migrations stop part-way on a database built from scratch: POST-B-307 |
 | columns only production has, on tables both have | 43 | no: every one that is NOT NULL carries a default |
 | nullability: production stricter than the migrations | 19 | no: each carries a default in production |
 | nullability: production looser (`client_timeline_events.actor_type`, `event_type`, `financial_year`, `financial_statement_versions.trial_balance_hash`, `form_26as_uploads.status`) | 5 | no: the safe direction |
@@ -197,3 +197,23 @@ constraints production provably lacked (zero orphans, zero violators, checked
 first), and `docs/audits/2026-09-03-guard-drift-first-run.md` carries the
 rest — including the one UNIQUE that is NOT added, because the data is right
 and the declaration is wrong.
+
+## The third half: who may do what (24 December 2026, POST-B-302)
+
+A GRANT is neither a column nor a guard, and a missing one is what failed on 1 September: the server's own role could not write five money tables in
+production while every test passed. `scripts/db/privilege_snapshot.py` captures the row privileges and the function calls of `anon`, `authenticated` and
+`service_role`, and `tests/test_the_grants_match_production_pg.py` holds them against `tests/fixtures/production_privileges.json`:
+
+| Category | Held |
+|---|---|
+| a grant the migrations give the server or a signed-in member and production lacks | none (nothing was missing on 24 December 2026) |
+| a grant production gives the public key or a signed-in member beyond the migrations | a reviewed list with a reason for each, which only shrinks |
+
+```bash
+cd apps/api
+python3 scripts/db/privilege_snapshot.py --dsn "$PRODUCTION_DSN" > tests/fixtures/production_privileges.json
+```
+
+Without a DSN, run `MD5_SQL` from that script through the SQL console and compare it with `md5_of` over the file: they answer the same two figures, so a
+snapshot assembled from a build of the migrations and the differences between them can be proved equal to a real capture. Refresh the `.meta.json` with it:
+objects a migration above its `applied_through_migration` touches are in flight and excused.

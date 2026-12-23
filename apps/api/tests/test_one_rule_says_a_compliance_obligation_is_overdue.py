@@ -508,7 +508,7 @@ def test_the_client_workspace_summary_counts_the_late_obligations_by_date(monkey
     monkeypatch.setattr(rc, "assert_can_view_client", lambda client, user: None)
     monkeypatch.setattr(rc, "compliance_records_repo", _Records(RECORDS))
     empty = type("E", (), {"find_all": lambda self, **kw: []})()
-    monkeypatch.setattr(rc, "document_repo", empty)
+    monkeypatch.setattr(rc, "_document_count", lambda *_a: 0)
     monkeypatch.setattr(rc, "ai_insights_repo", empty)
     monkeypatch.setattr(rc, "task_repo", empty)
     monkeypatch.setattr(rc, "engagement_repo", empty, raising=False)

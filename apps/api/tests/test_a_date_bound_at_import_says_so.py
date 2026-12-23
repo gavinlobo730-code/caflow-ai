@@ -28,8 +28,7 @@ deployment up for a week nothing ever crossed. `automation_engine`'s
 
 **THE RULE THIS GUARD STATES IS ABOUT THE NAME, NOT ABOUT THE BINDING.** A
 fixture list built at import legitimately wants the day it was built on —
-`mock_data`, `notification_fixtures`, `document_intelligence_service` and the
-seed script all do, and every one of their readers is called at module level
+`mock_data`, `notification_fixtures` and the seed script all do, and every one of their readers is called at module level
 directly beneath the definition, which a test below proves. Banning the
 binding would break them for no gain. What cannot survive is calling it
 `today`, because the next author reads that as the current day and writes
@@ -220,8 +219,6 @@ def test_the_two_live_writers_ask_the_clock_at_call_time():
     gen = src[src.index("def generate_insights_for_client"):src.index("\ndef get_all_insights")]
     assert "    today = ist_today()\n" in gen
     assert "days_left = (due - today).days" in gen
-    # The risk's age: the stamp is converted to its Indian day (POST-A-251).
-    assert '(today - ist_date_of(r["created_at"])).days' in gen
 
     auto = (API / "domain" / "automation_engine.py").read_text(encoding="utf-8")
     # The statistic asks the clock INSIDE the function (its day is then compared with each execution's Indian day).

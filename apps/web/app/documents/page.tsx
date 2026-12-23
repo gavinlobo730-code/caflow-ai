@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
+import type { ClientDocumentList, ClientDocumentRow } from "@/lib/api";
 import { getClients } from "@/lib/data/clients";
+import { sameFileNotice } from "@/lib/documents/sameFile";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/services/formatting";
 import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
@@ -28,54 +31,6 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface Document {
-  id: string;
-  firm_id: string;
-  client_id: string | null;
-  document_type: string;
-  file_name: string;
-  storage_path: string;
-  storage_bucket: string;
-  file_size: number | null;
-  created_at: string;
-  financial_year?: string | null;
-}
-
-// Must match the DB CHECK constraint exactly (migration 001,
-// documents_document_type_check) — these are the only nine values the
-// documents table will accept. Offering a value the constraint does not
-// allow lets the upload modal store the file in Supabase Storage and THEN
-// fail the documents-table insert with a raw 23514 check-violation, leaving
-// an orphaned, untracked blob with no DB row (sweep-reports-documents-02).
-const DOCUMENT_TYPES = [
-  { value: "FORM16", label: "Form 16" },
-  { value: "GST_INVOICE", label: "GST Invoice" },
-  { value: "BANK_STATEMENT", label: "Bank Statement" },
-  { value: "AIS", label: "AIS" },
-  { value: "FORM26AS", label: "Form 26AS" },
-  { value: "TDS_CERTIFICATE", label: "TDS Certificate" },
-  { value: "RENTAL_AGREEMENT", label: "Rental Agreement" },
-  { value: "CAPITAL_GAINS_STATEMENT", label: "Capital Gains Statement" },
-  { value: "OTHER", label: "Other" },
-] as const;
-
-type DocTypeValue = (typeof DOCUMENT_TYPES)[number]["value"];
-
-const FILTER_TYPES = [
-  { value: "ALL", label: "All" },
-  { value: "FORM16", label: "Form 16" },
-  { value: "GST_INVOICE", label: "GST Invoice" },
-  { value: "BANK_STATEMENT", label: "Bank Statement" },
-  { value: "AIS", label: "AIS" },
-  { value: "FORM26AS", label: "Form 26AS" },
-  { value: "TDS_CERTIFICATE", label: "TDS Certificate" },
-  { value: "RENTAL_AGREEMENT", label: "Rental Agreement" },
-  { value: "CAPITAL_GAINS_STATEMENT", label: "Capital Gains Statement" },
-  { value: "OTHER", label: "Other" },
-] as const;
-
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
 // 1 April with nothing saying so. `financialYearChoicesAround` is the one
@@ -83,6 +38,10 @@ const FILTER_TYPES = [
 // scripts/a-financial-year-choice-comes-from-the-clock.test.ts.
 const FINANCIAL_YEARS = financialYearChoicesAround(null);
 type FinancialYear = (typeof FINANCIAL_YEARS)[number];
+
+/** What a delete does here, in the words the client's own Documents tab uses. */
+const WHERE_IT_GOES = "It moves to Deleted documents on the client's Documents tab, where a Partner can restore it.";
+const THEY_GO = "They move to Deleted documents on each client's Documents tab, where a Partner can restore them.";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -93,22 +52,24 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function docTypeLabel(value: string): string {
-  return DOCUMENT_TYPES.find((t) => t.value === value)?.label ?? value;
+/** What the person called it, or the file's own name where nobody gave it one. */
+function docName(d: ClientDocumentRow): string {
+  return d.description || d.file_name;
 }
-
 
 // ─── Upload Modal ─────────────────────────────────────────────────────────────
 
 interface UploadModalProps {
   clients: Client[];
+  /** The types a document may be filed under, as the server serves them: the six built in, then the firm's own. */
+  categories: string[];
   onClose: () => void;
   onUploaded: () => void;
 }
 
-function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
+function UploadModal({ clients, categories, onClose, onUploaded }: UploadModalProps) {
   const [clientId, setClientId] = useState("");
-  const [docType, setDocType] = useState<DocTypeValue>("OTHER");
+  const [docType, setDocType] = useState("Other");
   // FROM THE CLOCK, NOT A LITERAL — FINANCIAL_YEARS[0] is the current FY
   // (financialYearChoicesAround sorts newest first); a hardcoded year goes
   // stale every 1 April with nothing saying so.
@@ -117,6 +78,7 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState<BytesSent | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -133,13 +95,14 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
     try {
       // The server stores the file under the firm and client, names it itself, bounds its size, checks its type
       // against its bytes, and writes the record; if the record cannot be written it removes the file again
-      // (routers/documents.py). The browser neither holds the bucket nor writes the table.
+      // (routers/client_documents.py). The browser neither holds the bucket nor writes the table.
       const form = new FormData();
       form.append("file", file);
       form.append("client_id", clientId);
-      form.append("document_type", docType);
+      form.append("doc_type", docType);
       form.append("financial_year", financialYear);
-      await api.documents.upload(form, setSent);
+      const same = sameFileNotice((await api.clientDocuments.upload(form, setSent)).data?.same_file_as);
+      if (same) toast(same);
 
       onUploaded();
       onClose();
@@ -208,15 +171,11 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
         </label>
         <select aria-label="Document type"
           value={docType}
-          onChange={(e) => setDocType(e.target.value as DocTypeValue)}
+          onChange={(e) => setDocType(e.target.value)}
           className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
           disabled={uploading}
         >
-          {DOCUMENT_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
+          {(categories.length ? categories : ["Other"]).map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
 
@@ -276,7 +235,8 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function DocumentsPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documents, setDocuments] = useState<ClientDocumentRow[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -287,6 +247,10 @@ export default function DocumentsPage() {
   const [downloading, setDownloading] = useState<string | null>(null);
 
   const { toast } = useToast();
+  // Adding asks `document` `write` and deleting `delete` (a Partner's unless the grid says otherwise): nobody else is offered either.
+  const { can } = usePermissions();
+  const mayAdd = can("document", "write");
+  const mayDelete = can("document", "delete");
 
   async function loadData() {
     setLoading(true);
@@ -294,7 +258,7 @@ export default function DocumentsPage() {
     try {
       const [clientList, listed] = await Promise.all([
         getClients(),
-        api.documents.list() as Promise<{ success?: boolean; data?: unknown; error?: string | null }>,
+        api.clientDocuments.all(),
       ]);
       setClients(clientList);
 
@@ -302,9 +266,10 @@ export default function DocumentsPage() {
       // at about a thousand rows without a word) and narrows them to the clients the caller is assigned to. A refusal
       // or an unreadable body is an error on this screen, never an empty list of documents.
       if (!listed?.success) throw new Error(listed?.error ?? "Failed to load documents");
-      const body = objectWithLists<{ documents: Document[] }>(listed.data, "documents");
+      const body = objectWithLists<ClientDocumentList>(listed.data, "documents");
       if (!body) throw new Error("The list of documents came back in a shape this screen cannot read.");
       setDocuments(body.documents);
+      setCategories(Array.isArray(body.categories) ? body.categories : []);
     } catch (err) {
       setPageError(err instanceof Error ? err.message : "Failed to load documents");
     } finally {
@@ -316,11 +281,11 @@ export default function DocumentsPage() {
     loadData();
   }, []);
 
-  async function handleDelete(doc: Document) {
-    if (!(await confirmDialog({ message: `Delete "${doc.file_name}"?`, danger: true, confirmLabel: "Delete" }))) return;
+  async function handleDelete(doc: ClientDocumentRow) {
+    if (!(await confirmDialog({ message: `Delete "${docName(doc)}"? ${WHERE_IT_GOES}`, danger: true, confirmLabel: "Delete" }))) return;
     setDeleting(doc.id);
     try {
-      await api.documents.remove(doc.id);
+      await api.clientDocuments.remove(doc.id);
       setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
     } catch (err) {
       toast({ title: err instanceof Error ? err.message : "Delete failed", variant: "destructive" });
@@ -330,12 +295,12 @@ export default function DocumentsPage() {
   }
 
   // Bulk delete over the DataTable's selected rows (reuses the same
-  // DELETE /api/documents/{id} soft-delete call as the single-row action;
+  // DELETE /api/client-documents/{id} call as the single-row action;
   // confirm dialog is handled by DataTable via the bulk action's `confirm`).
-  const handleBulkDelete = useCallback(async (rows: Document[]) => {
+  const handleBulkDelete = useCallback(async (rows: ClientDocumentRow[]) => {
     const results = await Promise.all(
       rows.map((doc) =>
-        api.documents.remove(doc.id)
+        api.clientDocuments.remove(doc.id)
           .then(() => true)
           .catch(() => false)
       )
@@ -359,11 +324,11 @@ export default function DocumentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
 
-  async function handleDownload(doc: Document) {
+  async function handleDownload(doc: ClientDocumentRow) {
     setDownloading(doc.id);
     try {
       // A link minted now by the server, after it has checked the document is in the caller's firm and clients.
-      const res = (await api.documents.downloadUrl(doc.id)) as { success?: boolean; data?: { download_url?: string | null }; error?: string | null };
+      const res = await api.clientDocuments.downloadUrl(doc.id);
       const url = res?.data?.download_url;
       if (!res?.success || !url) throw new Error(res?.error ?? "This document has no file to open.");
       window.open(url, "_blank");
@@ -380,18 +345,21 @@ export default function DocumentsPage() {
     [clients],
   );
 
-  const clientName = (doc: Document) =>
+  const clientName = (doc: ClientDocumentRow) =>
     doc.client_id ? clientMap[doc.client_id] ?? "Unknown" : "";
 
-  const columns: Column<Document>[] = useMemo(() => [
+  const columns: Column<ClientDocumentRow>[] = useMemo(() => [
     {
-      key: "file_name", header: "File Name", accessor: (d) => d.file_name,
+      key: "file_name", header: "Document", accessor: (d) => (d.description ? `${d.description} ${d.file_name}` : d.file_name),
       searchable: true, sortable: true, sticky: true, hideable: false,
       render: (d) => (
         <div className="flex items-center gap-2">
           <FileText size={15} className="shrink-0 text-ps-hint" />
-          <span className="max-w-[220px] truncate font-medium text-ps-ink" title={d.file_name}>
-            {d.file_name}
+          <span className="min-w-0 max-w-[260px]">
+            <span className="block truncate font-medium text-ps-ink" title={docName(d)}>{docName(d)}</span>
+            {d.description && d.description !== d.file_name && (
+              <span className="block truncate text-xs text-ps-label" title={d.file_name}>{d.file_name}</span>
+            )}
           </span>
         </div>
       ),
@@ -402,13 +370,13 @@ export default function DocumentsPage() {
       render: (d) => <span className="text-ps-label">{d.client_id ? (clientMap[d.client_id] ?? "Unknown") : "—"}</span>,
     },
     {
-      key: "document_type", header: "Type", accessor: (d) => docTypeLabel(d.document_type),
+      key: "doc_type", header: "Type", accessor: (d) => d.doc_type,
       sortable: true,
       // A document's type is a category, not a state: one quiet chip for every type. The eight colours this used to carry made a
       // capital-gains statement red and a rental agreement amber, as if each were a fault.
       render: (d) => (
         <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-ps-muted text-ps-body">
-          {docTypeLabel(d.document_type)}
+          {d.doc_type}
         </span>
       ),
     },
@@ -429,14 +397,14 @@ export default function DocumentsPage() {
     },
   ], [clientMap]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filters: FilterDef<Document>[] = useMemo(() => [
+  const filters: FilterDef<ClientDocumentRow>[] = useMemo(() => [
     {
       key: "client", label: "Client", type: "select", accessor: (d) => d.client_id ?? "",
       options: clients.map((c) => ({ value: c.id, label: c.client_name })),
     },
     {
-      key: "document_type", label: "Type", type: "select", accessor: (d) => d.document_type,
-      options: FILTER_TYPES.filter((t) => t.value !== "ALL").map((t) => ({ value: t.value, label: t.label })),
+      key: "doc_type", label: "Type", type: "select", accessor: (d) => d.doc_type,
+      options: categories.map((c) => ({ value: c, label: c })),
     },
     {
       key: "financial_year", label: "Financial Year", type: "select", accessor: (d) => d.financial_year ?? "",
@@ -445,25 +413,25 @@ export default function DocumentsPage() {
     {
       key: "created_at", label: "Uploaded", type: "dateRange", accessor: (d) => d.created_at,
     },
-  ], [clients]);
+  ], [clients, categories]);
 
   // ── DataTable bulk actions ───────────────────────────────────────────────────
-  const bulkActions: BulkAction<Document>[] = useMemo(() => [
-    {
-      id: "delete", label: "Delete", icon: <Trash2 size={13} />, variant: "danger",
-      confirm: "Delete the selected documents? This cannot be undone.",
+  const bulkActions: BulkAction<ClientDocumentRow>[] = useMemo(() => [
+    ...(mayDelete ? [{
+      id: "delete", label: "Delete", icon: <Trash2 size={13} />, variant: "danger" as const,
+      confirm: `Delete the selected documents? ${THEY_GO}`,
       run: handleBulkDelete,
-    },
-    exportSelectedAction<Document>("documents-selected.csv", columns),
-  ], [handleBulkDelete, columns]);
+    }] : []),
+    exportSelectedAction<ClientDocumentRow>("documents-selected.csv", columns),
+  ], [handleBulkDelete, columns, mayDelete]);
 
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto">
       {/* ── Header ── */}
       <PageHeader
         title="Documents"
-        subtitle="Manage client documents and files"
-        actions={
+        subtitle="Every document of your clients, newest first. The same documents are on each client's Documents tab."
+        actions={mayAdd ? (
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowUploadModal(true)}
@@ -473,7 +441,7 @@ export default function DocumentsPage() {
               Upload Document
             </button>
           </div>
-        }
+        ) : undefined}
         className="mb-6"
       />
 
@@ -487,7 +455,7 @@ export default function DocumentsPage() {
         error={pageError}
         onRetry={loadData}
         onRefresh={loadData}
-        searchPlaceholder="Search by file name or client…"
+        searchPlaceholder="Search by name, file or client…"
         initialSort={{ key: "created_at", dir: "desc" }}
         bulkActions={bulkActions}
         exportFilename="documents"
@@ -512,7 +480,7 @@ export default function DocumentsPage() {
             >
               <Download size={15} />
             </button>
-            <Button variant="plain" size="none" spinner={false}
+            {mayDelete && <Button variant="plain" size="none" spinner={false}
               onClick={() => handleDelete(doc)}
               disabled={deleting === doc.id}
               title="Delete"
@@ -523,7 +491,7 @@ export default function DocumentsPage() {
               ) : (
                 <Trash2 size={15} />
               )}
-            </Button>
+            </Button>}
           </div>
         )}
       />
@@ -532,6 +500,7 @@ export default function DocumentsPage() {
       {showUploadModal && (
         <UploadModal
           clients={clients}
+          categories={categories}
           onClose={() => setShowUploadModal(false)}
           onUploaded={loadData}
         />

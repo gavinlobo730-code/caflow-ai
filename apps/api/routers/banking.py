@@ -466,7 +466,6 @@ def _ledger_is_disposable(db, firm_id: str, coa_account_id: str,
                        ("bank_transactions", "account_id"),
                        ("bank_transaction_splits", "account_id"),
                        ("bank_matching_rules", "suggested_account_id"),
-                       ("ledger_balances", "account_id"),
                        ("chart_of_accounts", "parent_id")):
         try:
             if (privileged_for(db).table(table).select(col).eq(col, coa_account_id)

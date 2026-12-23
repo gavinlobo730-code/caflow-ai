@@ -179,39 +179,6 @@ def _make_tasks() -> list[dict]:
 
 MOCK_COMPLIANCE_TASKS = _make_tasks()
 
-MOCK_DOCUMENTS = [
-    {
-        "id": "doc-001",
-        "client_id": "c-001",
-        "document_type": "GST_INVOICE",
-        "file_name": "invoice_march_2024.pdf",
-        "file_path": "/uploads/c-001/invoice_march_2024.pdf",
-        "financial_year": "2024-25",
-        "review_status": "approved",
-        "confidence_score": 0.97,
-        "upload_date": (_FIXTURES_BUILT_ON - timedelta(days=5)).isoformat(),
-        "extracted_json": {
-            "supplier_name": "Hindustan Goods Suppliers Pvt Ltd",
-            "gstin": "27AABCH1234B1ZA",
-            "invoice_number": "HGS/2024-25/001234",
-            "taxable_value_paise": 10000000,
-            "total_amount_paise": 11800000,
-        },
-    },
-    {
-        "id": "doc-002",
-        "client_id": "c-001",
-        "document_type": "FORM16",
-        "file_name": "form16_2024_25.pdf",
-        "file_path": "/uploads/c-001/form16_2024_25.pdf",
-        "financial_year": "2024-25",
-        "review_status": "pending_review",
-        "confidence_score": 0.91,
-        "upload_date": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
-        "extracted_json": None,
-    },
-]
-
 MOCK_ACTIVITY_LOGS = [
     {
         "id": "al-001", "client_id": "c-001", "actor_id": "tm-001",
@@ -368,33 +335,6 @@ MOCK_TASKS = [
         "assigned_to": "tm-001",
         "due_date": (_FIXTURES_BUILT_ON + timedelta(days=2)).isoformat(),
         "completed_at": None,
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=1)).isoformat(),
-        "updated_at": _FIXTURES_BUILT_ON.isoformat(),
-    },
-]
-
-MOCK_REMINDERS = [
-    {
-        "id": "rem-001",
-        "task_id": "task-003",
-        "client_id": "c-003",
-        "reminder_type": "whatsapp",
-        "scheduled_for": (_FIXTURES_BUILT_ON - timedelta(days=1)).isoformat() + "T10:00:00+05:30",
-        "sent_at": None,
-        "status": "pending",
-        "message": "Reminder: GSTR-3B for Mehta Consulting is overdue. Please provide bank statement.",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
-        "updated_at": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
-    },
-    {
-        "id": "rem-002",
-        "task_id": "task-001",
-        "client_id": "c-001",
-        "reminder_type": "system",
-        "scheduled_for": _FIXTURES_BUILT_ON.isoformat() + "T09:00:00+05:30",
-        "sent_at": _FIXTURES_BUILT_ON.isoformat() + "T09:00:01+05:30",
-        "status": "sent",
-        "message": "GSTR-1 collection task due in 2 days for Sharma Enterprises",
         "created_at": (_FIXTURES_BUILT_ON - timedelta(days=1)).isoformat(),
         "updated_at": _FIXTURES_BUILT_ON.isoformat(),
     },

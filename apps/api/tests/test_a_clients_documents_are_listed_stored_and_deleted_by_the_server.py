@@ -73,6 +73,7 @@ class _Query:
         self.filters.append((col, _OneOf(values)))
         return self
     def gt(self, col, v): self.after = (col, v); return self
+    def neq(self, col, v): self.filters.append((col, _Not(v))); return self
     def order(self, col, desc=False): self.ordered = True; return self
     def limit(self, n): self.limit_n = n; return self
     def insert(self, row): self.mode, self.payload = "insert", row; return self
@@ -121,7 +122,13 @@ class _OneOf(tuple):
         return super().__new__(cls, tuple(values))
 
 
+class _Not:
+    def __init__(self, value): self.value = value
+
+
 def _matches(value, wanted) -> bool:
+    if isinstance(wanted, _Not):
+        return value != wanted.value
     if isinstance(wanted, _OneOf):
         return value in wanted
     if wanted is _NULL:

@@ -31,8 +31,8 @@ from core.brand import AI_NAME
 
 import datetime as _dt
 import re
-from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Mapping, Optional, TypeGuard
 
 from core.ist_clock import IST, ist_date_of
 from domain.ai import gateway
@@ -135,7 +135,7 @@ class Used:
     pages: int = 0
 
 
-def _is_set(limit: Any) -> bool:
+def _is_set(limit: Any) -> TypeGuard[int]:
     return isinstance(limit, int) and not isinstance(limit, bool) and limit > 0
 
 
@@ -190,9 +190,112 @@ def check(limits: Limits, used: Used, *, month: Month, feature: str,
     return ALLOWED
 
 
-def standing(limits: Limits, used: Used, *, month: Month) -> dict:
+# ── one person, one feature, and being told before it is spent (POST-B-086) ──
+
+@dataclass(frozen=True)
+class Finer:
+    """The limits below the firm's own, what each has used this month, and the level at which the firm asked to be told. A person or a feature with no
+    entry has no limit of its own; nothing here is a default."""
+    people: Mapping[str, Limits] = field(default_factory=dict)
+    features: Mapping[str, Limits] = field(default_factory=dict)
+    people_used: Mapping[str, Used] = field(default_factory=dict)
+    features_used: Mapping[str, Used] = field(default_factory=dict)
+    alert_percent: Optional[int] = None
+    #: The notice for this month has already been raised.
+    told: bool = False
+
+
+def feature_name(feature: str) -> str:
+    """What a feature is called in a sentence: its name on the screen, or its key where it has none."""
+    return FEATURE_LABELS.get(feature, feature)
+
+
+def validate_percent(value: Any) -> Optional[int]:
+    """The level at which the firm is told: a whole number from 1 to 99, or `None` for no notice. No level is assumed."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 99:
+        raise BudgetError("The notice level must be a whole number from 1 to 99, or left empty for no notice.")
+    return value
+
+
+def _check_one(limits: Limits, used: Used, *, month: Month, pages_wanted: int, past: str, reached: str) -> Verdict:
+    if _is_set(limits.monthly_pages) and pages_wanted > 0 and used.pages + pages_wanted > limits.monthly_pages:
+        return Verdict(False, "pages", (
+            f"This {pages_wanted}-page document would take {past} for {month.label} ({group_indian(str(used.pages))} of "
+            f"{group_indian(str(limits.monthly_pages))} pages used). {_WHERE} {_NOTHING_SENT}"))
+    if _is_set(limits.monthly_tokens) and used.tokens >= limits.monthly_tokens:
+        return Verdict(False, "tokens", (
+            f"{reached} for {month.label} ({group_indian(str(used.tokens))} of {group_indian(str(limits.monthly_tokens))} tokens, counted "
+            f"from 1 {_MONTH_NAMES[month.start.month - 1]} IST). {_WHERE} {_NOTHING_SENT}"))
+    return ALLOWED
+
+
+def check_finer(finer: Finer, *, month: Month, user_id: Optional[str], feature: str, pages_wanted: int = 0) -> Verdict:
+    """May this person use this feature now? Asked after the firm's own limit: each limit is asked and the first one spent refuses, so a person's or a
+    feature's limit can only ever be the tighter one. A call no person made (a nightly job) is held to no person's limit."""
+    if feature in EXEMPT_FEATURES:
+        return ALLOWED
+    mine = finer.people.get(user_id) if user_id else None
+    if user_id and mine is not None:
+        verdict = _check_one(mine, finer.people_used.get(user_id, Used()), month=month, pages_wanted=pages_wanted,
+                             past="you past the AI page allowance a Partner set for you",
+                             reached="You have reached the AI allowance a Partner set for you")
+        if not verdict.allowed:
+            return verdict
+    of_feature = finer.features.get(feature)
+    if of_feature is None:
+        return ALLOWED
+    return _check_one(of_feature, finer.features_used.get(feature, Used()), month=month, pages_wanted=pages_wanted,
+                      past=f"{feature_name(feature)} past the page allowance your firm set for it",
+                      reached=f"{feature_name(feature)} has reached the allowance your firm set for it")
+
+
+def used_by(rows: Iterable[Mapping[str, Any]]) -> tuple[dict[str, Used], dict[str, Used]]:
+    """`ai_usage_by_person_and_feature`'s rows as each person's month and each feature's. A row no person made counts for its feature alone."""
+    people: dict[str, Used] = {}
+    features: dict[str, Used] = {}
+    for r in rows:
+        spent = Used(_int(r.get("tokens")), _int(r.get("pages")))
+        if r.get("user_id"):
+            add_used(people, str(r["user_id"]), spent)
+        add_used(features, str(r.get("feature")), spent)
+    return people, features
+
+
+def add_used(totals: dict[str, Used], key: str, spent: Used) -> None:
+    was = totals.get(key, Used())
+    totals[key] = Used(was.tokens + spent.tokens, was.pages + spent.pages)
+
+
+#: What reaching each allowance stops. A spent page allowance stops only the reading of pictures and scans.
+_WHEN_REACHED = {"token": "When it is reached the AI stops for the firm until the month turns or a Partner raises it.",
+                 "page": "When it is reached no more pictures or scans are read until the month turns or a Partner raises it."}
+_REACHED = {"token": "The AI has stopped for the firm until the month turns or a Partner raises it.",
+            "page": "No more pictures or scans are read until the month turns or a Partner raises it."}
+
+
+def near(limits: Limits, used: Used, *, month: Month, alert_percent: Optional[int]) -> Optional[str]:
+    """The sentence the Partners are told once the firm's use of either limit reaches the level it asked to be told at, and a single call that takes it
+    from below that level past the whole limit is told as that. `None` below the level and with no level set."""
+    if not _is_set(alert_percent):
+        return None
+    parts = [(unit, spent, limit) for unit, spent, limit in (("token", used.tokens, limits.monthly_tokens), ("page", used.pages, limits.monthly_pages))
+             if _is_set(limit)]
+    for unit, spent, limit in parts:
+        if spent >= limit:
+            return (f"Your firm has used all of its AI {unit} allowance for {month.label} ({group_indian(str(spent))} of {group_indian(str(limit))}). "
+                    f"{_REACHED[unit]}")
+    for unit, spent, limit in parts:
+        if spent * 100 >= limit * alert_percent:
+            return (f"Your firm has used {spent * 100 // limit}% of its AI {unit} allowance for {month.label} ({group_indian(str(spent))} of "
+                    f"{group_indian(str(limit))}). You asked to be told at {alert_percent}%. {_WHEN_REACHED[unit]}")
+    return None
+
+
+def standing(limits: Limits, used: Used, *, month: Month, alert_percent: Optional[int] = None) -> dict:
     """What the Partner's screen says about the allowance, whatever any call is doing.
-    `sentence` is only ever set when an allowance has been reached."""
+    `sentence` is only ever set when an allowance has been reached; `near` when the level the firm asked to be told at has been."""
     def part(limit: Optional[int], spent: int) -> dict:
         if not _is_set(limit):
             return {"limit": None, "used": spent, "remaining": None, "reached": False}
@@ -209,7 +312,8 @@ def standing(limits: Limits, used: Used, *, month: Month) -> dict:
                     f"({group_indian(str(used.pages))} of {group_indian(str(limits.monthly_pages))} "
                     f"pages). {_WHERE}")
     return {"tokens": tokens, "pages": pages,
-            "reached": bool(tokens["reached"] or pages["reached"]), "sentence": sentence}
+            "reached": bool(tokens["reached"] or pages["reached"]), "sentence": sentence,
+            "near": None if sentence else near(limits, used, month=month, alert_percent=alert_percent)}
 
 
 # ── what the month's rows add up to ──────────────────────────────────────────

@@ -29,32 +29,12 @@ import { Loader2, Save } from "lucide-react";
 import { Callout } from "@/components/ui/callout";
 import { Input, Select } from "@/components/ui/field";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { api, type AiAllowancePart, type AiUsage, type AiUsageByDay, type AiUsageByFeature } from "@/lib/api/index";
+import { api, type AiAllowancePart, type AiFinerLine, type AiUsage, type AiUsageByDay, type AiUsageByFeature } from "@/lib/api/index";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
-import { plainDecimalText } from "@/lib/money/rupeeInput";
 import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { TechnicalDetails } from "@/components/ai/TechnicalDetails";
-
-const COUNT = new Intl.NumberFormat("en-IN");
-
-/** A count as the Indian grouping writes it; a figure nobody holds is a dash, never 0. */
-function count(n: number | null | undefined): string {
-  return typeof n === "number" && Number.isFinite(n) ? COUNT.format(n) : "—";
-}
-
-type Parsed = { ok: true; value: number | null } | { ok: false };
-
-/** Text to "no limit" (blank), a whole number, or refused. It judges nothing about the
- *  size: the server owns what a limit may be, including that zero is not one. */
-function parseLimit(text: string): Parsed {
-  // Grouping is read by the one reader (1,00,000 or 1,000,000), so a comma in a place nobody writes one is refused and not removed (POST-A-570).
-  const t = plainDecimalText(text.replace(/\s/g, ""));
-  if (t === null) return { ok: false };
-  if (t === "") return { ok: true, value: null };
-  if (!/^[0-9]+$/.test(t)) return { ok: false };
-  const n = Number(t);
-  return Number.isSafeInteger(n) ? { ok: true, value: n } : { ok: false };
-}
+import { AiFinerLimits } from "./AiFinerLimits";
+import { NOT_A_LIMIT, count, parseLevel, parseLimit } from "./aiLimitText";
 
 function asUsage(data: unknown): AiUsage | null {
   return objectWithLists<AiUsage>(data, "choices", "not_covered");
@@ -95,6 +75,7 @@ export function AiUsagePanel() {
   const [error, setError] = useState<string | null>(null);
   const [tokenText, setTokenText] = useState("");
   const [pageText, setPageText] = useState("");
+  const [levelText, setLevelText] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -104,6 +85,7 @@ export function AiUsagePanel() {
     const limits = u?.allowance?.limits;
     setTokenText(limits?.monthly_tokens != null ? String(limits.monthly_tokens) : "");
     setPageText(limits?.monthly_pages != null ? String(limits.monthly_pages) : "");
+    setLevelText(u?.allowance?.alert_percent != null ? String(u.allowance.alert_percent) : "");
   }, []);
 
   const load = useCallback(async (which: string | undefined, refillBoxes: boolean) => {
@@ -122,6 +104,14 @@ export function AiUsagePanel() {
 
   useEffect(() => { void load(undefined, true); }, [load]);
 
+  /** A person's or a feature's limit was saved: the answer is the current month's, so another month on screen is read again. */
+  function finerSaved(answer: unknown) {
+    const next = asUsage(answer);
+    if (month) void load(month, false);
+    else if (next) setData(next);
+    else setError("The limit was saved, but the server's answer could not be read. Reload the page to see it.");
+  }
+
   function chooseMonth(key: string) {
     const which = key === data?.current_month?.key ? undefined : key;
     setMonth(which);
@@ -135,14 +125,19 @@ export function AiUsagePanel() {
     setSaved(false);
     const tokens = parseLimit(tokenText);
     const pages = parseLimit(pageText);
+    const level = parseLevel(levelText);
     if (!tokens.ok || !pages.ok) {
-      setSaveError("A limit is a whole number, like 5,000,000. Leave a box empty for no limit.");
+      setSaveError(NOT_A_LIMIT);
+      return;
+    }
+    if (!level.ok) {
+      setSaveError("The notice level is a whole number, like 80. Leave it empty for no notice.");
       return;
     }
     setSaving(true);
     setSaveError(null);
     try {
-      const res = await api.aiStatus.setBudget(tokens.value, pages.value);
+      const res = await api.aiStatus.setBudget(tokens.value, pages.value, level.value);
       if (!res.success) { setSaveError(res.error || "The allowance could not be saved."); return; }
       const next = asUsage(res.data);
       if (!next) { setSaveError("The server answered with something unreadable."); return; }
@@ -190,6 +185,7 @@ export function AiUsagePanel() {
       {data.unread && <Callout tone="attention">{data.unread}</Callout>}
 
       {standing?.sentence && <Callout tone="problem">{standing.sentence}</Callout>}
+      {standing?.near && <Callout tone="attention">{standing.near}</Callout>}
 
       {standing && (
         <div>
@@ -220,11 +216,18 @@ export function AiUsagePanel() {
                      onChange={(e) => { setPageText(e.target.value); setSaved(false); }}
                      placeholder="No limit" className="mt-1" />
             </label>
+            <label className="block text-xs font-medium text-ps-label">
+              Tell the Partners at (% of a limit)
+              <Input inputMode="numeric" autoComplete="off" value={levelText}
+                     onChange={(e) => { setLevelText(e.target.value); setSaved(false); }}
+                     placeholder="No notice" className="mt-1" />
+            </label>
           </div>
           <p className="mt-2 text-xs text-ps-label">
             Leave a box empty for no limit. When a limit is reached the assistant and the readers
             say so in words and send nothing to the provider until the month turns or a Partner
-            raises it. The &quot;Check now&quot; buttons above are never refused.
+            raises it. With a notice level, every Partner gets one notification in the month the
+            firm&apos;s use reaches it. The &quot;Check now&quot; buttons above are never refused.
             {data.allowance.updated_at ? <> Last changed {formatIstLabelled(data.allowance.updated_at, "—")}.</> : null}
           </p>
           {saveError && <div className="mt-3"><Callout tone="problem">{saveError}</Callout></div>}
@@ -237,6 +240,17 @@ export function AiUsagePanel() {
             </button>
           </div>
         </form>
+      )}
+
+      {data.allowance && (
+        <div className="space-y-3">
+          <p className="max-w-2xl text-xs text-ps-label">
+            One person or one feature can have a limit of its own, for {data.current_month?.label ?? "this month"} and every month after. It is
+            checked beside the firm&apos;s, and whichever is reached first stops the call.
+          </p>
+          <AiFinerLimits kind="member" title="Limits by person" lines={arrayOrEmpty<AiFinerLine>(data.allowance.people)} onSaved={finerSaved} />
+          <AiFinerLimits kind="feature" title="Limits by feature" lines={arrayOrEmpty<AiFinerLine>(data.allowance.features)} onSaved={finerSaved} />
+        </div>
       )}
 
       {usage && (

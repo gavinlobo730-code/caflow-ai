@@ -69,11 +69,11 @@ def test_tile_fetches_overlap_in_time_rather_than_running_one_after_another(prob
     signals = hub_service._signals(FIRM, None, None)
     elapsed = time.monotonic() - started
 
-    assert probe.calls >= 12, f"expected at least 12 underlying fetches, saw {probe.calls}"
+    assert probe.calls >= 11, f"expected at least 11 underlying fetches, saw {probe.calls}"
     assert probe.peak > 1, (
         f"peak concurrent fetches was {probe.peak} — every tile ran alone, "
         f"one after another, which is the bug this fix removes")
-    # Sequential: >= 12 calls * 50ms >= 600ms (gst alone makes two, so it's
+    # Sequential: >= 11 calls * 50ms >= 550ms (gst alone makes two, so it's
     # actually more). Concurrent: bounded by the slowest tile (~100ms for
     # gst's two sequential counts) plus scheduling overhead.
     assert elapsed < 0.35, (
@@ -88,7 +88,7 @@ def test_tile_fetches_overlap_in_time_rather_than_running_one_after_another(prob
 def test_client_scope_still_includes_the_inventory_tile_and_it_too_runs_concurrently(monkeypatch, probe):
     monkeypatch.setattr(hub_service, "_reorder_count", probe)
     hub_service._signals(FIRM, None, CLIENT)
-    assert probe.calls >= 13, "the inventory tile's own fetch was not made at client scope"
+    assert probe.calls >= 12, "the inventory tile's own fetch was not made at client scope"
 
 
 def test_negative_control_the_probe_itself_would_show_peak_one_if_called_sequentially(probe):
