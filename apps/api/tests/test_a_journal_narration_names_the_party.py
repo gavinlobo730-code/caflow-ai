@@ -228,7 +228,7 @@ class TestPurchaseBillNarration(unittest.TestCase):
         }
 
         with patch("core.supabase_client.get_supabase", return_value=db):
-            with patch.object(svc, "_find_account", return_value="acct-001"):
+            with patch.object(svc, "_find_account", return_value="acct-001"), patch.object(svc, "gst_input_ledger", return_value="acct-001"):
                 with patch.object(svc, "_create_journal", return_value="jnl-2") as mock_cj:
                     svc.journal_for_purchase_bill(bill, "firm-1", "client-1")
 

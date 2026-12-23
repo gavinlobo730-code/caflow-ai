@@ -18,6 +18,7 @@ from typing import Any, Mapping, Optional
 from fastapi import HTTPException
 
 from core.db_provider import privileged_for
+from domain.accounting.voucher_numbers import cited_as
 from domain.banking import tie as rule
 from domain.payroll import remittance_match
 
@@ -72,7 +73,7 @@ def candidates(db, firm_id: str, txn_id: str) -> dict:
     ledger = _bank_ledger(db, firm_id, txn)
     lo, hi = line_day - timedelta(days=rule.WINDOW_DAYS), line_day + timedelta(days=rule.WINDOW_DAYS)
     entries = (db.table("journal_entries")
-               .select("id, entry_date, reference_no, narration, source_type, deleted_at, is_posted, is_reversed, reversal_of")
+               .select("id, entry_date, reference_no, voucher_no, narration, source_type, deleted_at, is_posted, is_reversed, reversal_of")
                .eq("firm_id", firm_id).eq("client_id", client_id)
                .gte("entry_date", lo.isoformat()).lte("entry_date", hi.isoformat())
                .order("entry_date").order("id").limit(CANDIDATE_READ_MAX + 1).execute().data) or []
@@ -90,7 +91,7 @@ def candidates(db, firm_id: str, txn_id: str) -> dict:
         taken = {str(r["posted_journal_id"]) for r in (privileged_for(db).table("bank_transactions").select("posted_journal_id")
                  .eq("firm_id", firm_id).eq("client_id", client_id).in_("posted_journal_id", ids)
                  .neq("id", txn_id).execute().data) or []}
-    out = [{"journal_entry_id": e["id"], "entry_date": str(e["entry_date"])[:10], "reference_no": e.get("reference_no"),
+    out = [{"journal_entry_id": e["id"], "entry_date": str(e["entry_date"])[:10], "reference_no": cited_as(e.get("voucher_no"), e.get("reference_no")) or None,
             "narration": e.get("narration"), "source_type": e.get("source_type")}
            for e in live if moved.get(str(e["id"])) == line_paise and str(e["id"]) not in taken]
     return {"transaction_id": txn_id, "amount_paise": abs(line_paise), "direction": "in" if line_paise > 0 else "out",

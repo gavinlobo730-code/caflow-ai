@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { DraftOffer } from "@/components/ui/draft-offer";
+import { citedAs } from "@/lib/accounting/entryNumber";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -408,7 +409,7 @@ export function JournalEditor({
   }
 
   const title = isNew ? "New Journal Entry"
-    : isPosted ? `Journal Entry ${existing?.reference_no ?? ""}`.trim()
+    : isPosted ? `Journal Entry ${citedAs(existing?.voucher_no, existing?.reference_no)}`.trim()
     : `Draft Journal Entry ${existing?.reference_no ?? ""}`.trim();
 
   const field = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-label";
@@ -502,7 +503,8 @@ export function JournalEditor({
                 the real invoice's reference in the kernel's dedup key
                 (client + reference_no + entry_date). */}
             <input id="je-ref" value={referenceNo} disabled={readOnly} placeholder="JNL-001"
-                   onChange={(e) => setReferenceNo(e.target.value)} className={field} />
+                   onChange={(e) => setReferenceNo(e.target.value)} aria-describedby={isPosted ? undefined : "je-ref-note"} className={field} />
+            {!isPosted && <p id="je-ref-note" className="mt-1 text-3xs text-ps-hint">Posting gives the entry its voucher number.</p>}
           </div>
         </div>
         <div>

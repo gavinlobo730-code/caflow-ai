@@ -61,6 +61,7 @@ import re
 from typing import Any, Mapping, Optional
 
 from core.db_provider import privileged_for
+from domain.accounting.voucher_numbers import cited_as
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.payroll import remittance_match
 from domain.tds import deposit_due
@@ -221,7 +222,7 @@ def payment_candidates(db, *, firm_id: str, client_id: str, challan: dict,
 
 def _entry(db, *, firm_id: str, client_id: str, journal_entry_id: str) -> Optional[dict]:
     """The entry for this firm and client, deleted or not, with the columns `entry_state` reads; None when it is not this client's."""
-    rows = (db.table("journal_entries").select("id, entry_date, reference_no, deleted_at, " + ", ".join(remittance_match.ENTRY_STATE_COLUMNS))
+    rows = (db.table("journal_entries").select("id, entry_date, reference_no, voucher_no, deleted_at, " + ", ".join(remittance_match.ENTRY_STATE_COLUMNS))
             .eq("id", journal_entry_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
     return rows[0] if rows else None
 
@@ -353,7 +354,7 @@ def link_payment(db, *, firm_id: str, client_id: str, challan: dict, journal_ent
         _say_not_applied(firm_id=firm_id, client_id=client_id, challan=challan, action="link_payment", actor=actor)
         raise LinkRefused("This challan was tied to an entry just now by somebody else, or is no longer in the register.", 409)
     return {"challan_id": challan["id"], "journal_entry_id": journal_entry_id,
-            "entry_date": entry.get("entry_date"), "reference_no": entry.get("reference_no")}
+            "entry_date": entry.get("entry_date"), "reference_no": cited_as(entry.get("voucher_no"), entry.get("reference_no")) or None}
 
 
 def unlink_payment(db, *, firm_id: str, client_id: str, challan: dict, actor: Mapping[str, Any]) -> dict:

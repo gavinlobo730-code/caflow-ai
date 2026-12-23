@@ -35,6 +35,7 @@ from __future__ import annotations
 import re
 from typing import Iterable, Optional
 
+from domain.accounting.voucher_numbers import cited_as
 from domain.money_sentence import rupee_text
 from domain.reporting.export_document import (
     BALANCE, EMPHASIS, INT, MONEY, SECTION, TEXT,
@@ -127,7 +128,7 @@ def ledger_document(led: dict) -> ReportDocument:
         rows.append(Row((
             str(ln.get("entry_date") or "")[:10],
             ln.get("narration") or "",
-            ln.get("reference_no") or "",
+            cited_as(ln.get("voucher_no"), ln.get("reference_no")),
             _nz(ln.get("debit_paise")),
             _nz(ln.get("credit_paise")),
             int(ln.get("running_balance_paise") or 0),
@@ -142,7 +143,7 @@ def ledger_document(led: dict) -> ReportDocument:
             # An invoice number is up to sixteen characters (CGST Rule 46(b)),
             # and a bank-posted entry's reference is longer still; this is wide
             # enough that an ordinary document number sits on one line.
-            Column("ref", "Ref", TEXT, 1.7),
+            Column("ref", "Voucher / ref", TEXT, 1.7),
             Column("debit", "Debit", MONEY, 1.15),
             Column("credit", "Credit", MONEY, 1.15),
             Column("balance", "Balance", BALANCE, 1.35),
@@ -212,7 +213,7 @@ def day_book_document(book: dict) -> ReportDocument:
         raise ExportRefused(
             f"This Day Book was not printed because {len(unbalanced):,} entr"
             f"{'y is' if len(unbalanced) == 1 else 'ies are'} out of balance, the first being "
-            f"{first.get('reference_no') or first.get('entry_id') or 'an entry'} dated "
+            f"{cited_as(first.get('voucher_no'), first.get('reference_no')) or first.get('entry_id') or 'an entry'} dated "
             f"{str(first.get('entry_date') or '')[:10]}.")
 
     from domain.accounting.journal_source import label_for
@@ -229,7 +230,7 @@ def day_book_document(book: dict) -> ReportDocument:
     for e in entries:
         rows.append(Row((
             str(e.get("entry_date") or "")[:10],
-            e.get("reference_no") or "",
+            cited_as(e.get("voucher_no"), e.get("reference_no")),
             e.get("narration") or "",
             e.get("entry_type") or "",
             _origin(e.get("source_type")),
@@ -242,7 +243,7 @@ def day_book_document(book: dict) -> ReportDocument:
     table = Table(
         columns=(
             Column("date", "Date", TEXT, 1.0),
-            Column("ref", "Ref", TEXT, 1.7),
+            Column("ref", "Voucher / ref", TEXT, 1.7),
             Column("particulars", "Narration", TEXT, 3.2),
             Column("type", "Type", TEXT, 1.0),
             Column("source", "Source", TEXT, 1.5),

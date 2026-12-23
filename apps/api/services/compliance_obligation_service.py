@@ -1085,20 +1085,23 @@ def itr_profile_for(client_id: str,
 
     has_audit = False
     try:
-        # The engagement's SCOPE, not its fees: asked as the caller, a rule on who reads fees would answer this
-        # question for a Partner and "no audit engagement" for everybody else (find_scope's docstring).
-        engagements = engagement_repo.find_scope(firm_id, client_id)
-        has_audit = any(
-            e.get("status") in _ACTIVE_ENGAGEMENT_STATUSES
-            and "audit" in (e.get("service_type") or "").lower()
-            for e in engagements
-        )
+        has_audit = has_active_audit_engagement(client_id, firm_id)
     except Exception:  # noqa: BLE001 - same reason; a read must not stop generation
         _logger.warning(
             "itr_profile_for: could not read engagements for client %s — the ITR "
             "due date will be reported as assumed", client_id)
 
     return entity_type, has_audit
+
+
+def has_active_audit_engagement(client_id: str, firm_id: Optional[str]) -> bool:
+    """Whether an ACTIVE engagement of this client is an audit. It raises when the engagements cannot be read, for a caller that must not
+    say "no audit" on an outage; `itr_profile_for` above is the one that carries on.
+
+    The engagement's SCOPE, not its fees: asked as the caller, a rule on who reads fees would answer this question for a Partner and "no
+    audit engagement" for everybody else (find_scope's docstring)."""
+    return any(e.get("status") in _ACTIVE_ENGAGEMENT_STATUSES and "audit" in (e.get("service_type") or "").lower()
+               for e in engagement_repo.find_scope(firm_id, client_id))
 
 
 def has_active_engagement(client_id: str, firm_id: str) -> bool:

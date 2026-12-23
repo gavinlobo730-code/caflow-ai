@@ -70,6 +70,9 @@ HELPERS = {
     # Migration 819's rollback, put on a throwaway database by the real-Postgres tests that replay migrations 397, 482 and 553,
     # which ran against the firm-wide chart keys 819 dropped (POST-B-337).
     "_chart_keys_before_819.py",
+    # The voucher number migration 863's trigger gives each entry of a seeded list, put on the Python side by the two real-Postgres parity
+    # tests of the ledger page and the Day Book (POST-B-178). Shared by both, so neither counts its own way.
+    "_voucher_numbers.py",
     "_backend_query_parser.py",
     "_frontend_select_parser.py",
     "_schema_checked_db.py",

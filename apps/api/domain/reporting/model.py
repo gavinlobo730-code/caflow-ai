@@ -89,6 +89,8 @@ class JournalEntry:
     # journal_source.ENTRY_IS_THE_RECORD deliberately carry no source_id.
     source_type: Optional[str] = None
     source_id: Optional[str] = None
+    # The running number it took when posted (migration 863), None for one that takes none or was posted before. Display only.
+    voucher_no: Optional[str] = None
 
 
 # ── Sales / purchase cycle documents (only the fields the projector needs) ──

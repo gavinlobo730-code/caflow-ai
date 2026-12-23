@@ -21,7 +21,7 @@ firm (CA practice / tenant)
 
 The live GL is **`journal_entries` + `journal_lines` only** (migration `003_phase3a_foundation.sql`).
 
-- `journal_entries`: `firm_id, client_id, entry_date, reference_no, narration, entry_type, is_posted, status, posted_at, posted_by, created_by, source_type, source_id, reversal_of, attachments, deleted_at, …`
+- `journal_entries`: `firm_id, client_id, entry_date, reference_no, voucher_no, narration, entry_type, is_posted, status, posted_at, posted_by, created_by, source_type, source_id, reversal_of, attachments, deleted_at, …`
   - `entry_type` CHECK ∈ `Sales | Purchase | Payment | Receipt | Journal | Contra | Opening`.
   - `is_posted` is the authoritative on-books flag (reports read posted only). `status` mirrors it (`posted`/`draft`).
 - `journal_lines`: `journal_entry_id, account_id, debit_paise, credit_paise, narration` with CHECK `NOT (debit>0 AND credit>0)`.

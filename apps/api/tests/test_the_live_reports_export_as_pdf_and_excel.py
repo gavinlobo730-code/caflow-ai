@@ -283,7 +283,7 @@ def test_a_ledger_sheets_money_is_a_number_exact_to_the_paisa():
     out = export("ledger", "xlsx", svc=svc, account_id="ar", start_date=START, end_date=END)
     ws = workbook(out.content)["Trade Receivables"]
     header = [c.value for c in ws[1]]
-    assert header[:5] == ["Date", "Particulars", "Ref", "Debit", "Credit"]
+    assert header[:5] == ["Date", "Particulars", "Voucher / ref", "Debit", "Credit"]
     assert header[5] == "Balance (Dr +, Cr -)"
     assert ws.freeze_panes == "A2"
 

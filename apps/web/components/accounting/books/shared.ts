@@ -19,6 +19,8 @@ export interface JournalEntry {
   id: string;
   entry_date: string;
   reference_no: string | null;
+  /** The running number it took when posted; null for a draft, a document with its own number, or an entry posted before the numbers began. */
+  voucher_no?: string | null;
   narration: string;
   entry_type: string;
   is_posted: boolean;
@@ -43,7 +45,7 @@ export function entryAmountPaise(e: JournalEntry): number {
  *  server and the Status column is not shown there. */
 export function dayBookRow(e: DayBookEntry): JournalEntry {
   return {
-    id: e.entry_id, entry_date: e.entry_date, reference_no: e.reference_no,
+    id: e.entry_id, entry_date: e.entry_date, reference_no: e.reference_no, voucher_no: e.voucher_no ?? null,
     narration: e.narration ?? "", entry_type: e.entry_type ?? "", is_posted: true,
     source_type: e.source_type, lines: [], debit_paise: e.debit_paise,
   };
@@ -55,6 +57,7 @@ export interface LedgerLine {
   entry_date: string;
   narration: string | null;
   reference_no: string | null;
+  voucher_no?: string | null;
   debit_paise: number;
   credit_paise: number;
   running_balance_paise: number;

@@ -98,7 +98,7 @@ services/opening_balance_service.py :: C901 :: _plan_opening :: 18
 services/payslip_pdf_service.py :: C901 :: build_payslip_pdf :: 22
 services/payslip_pdf_service.py :: PLR0915 :: build_payslip_pdf :: 97
 services/phase2_journal_service.py :: C901 :: Phase2JournalService._create_journal :: 18
-services/phase2_journal_service.py :: C901 :: Phase2JournalService.journal_for_purchase_bill :: 23
+services/phase2_journal_service.py :: C901 :: Phase2JournalService.journal_for_purchase_bill :: 22
 services/receipt_service.py :: C901 :: create_receipt_core :: 21
 services/receipt_service.py :: PLR0915 :: create_receipt_core :: 88
 services/recurring_invoice_service.py :: C901 :: update_template :: 16

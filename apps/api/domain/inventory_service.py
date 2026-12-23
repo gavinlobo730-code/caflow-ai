@@ -2450,7 +2450,7 @@ def post_stock_writeoff_journal_entry(
         if reverse_itc and gst_rate_bps:
             itc_reversed = _round_paise(Decimal(value_paise) * gst_rate_bps / Decimal(10000))
             if itc_reversed > 0:
-                gst_input_id = phase2_journal_service._find_account(db, firm_id, client_id, "%GST Input%", system_key="gst_input")
+                gst_input_id = phase2_journal_service.gst_input_ledger(db, firm_id, client_id, None)  # no head is recorded for the goods lost
                 lines.append({"account_id": writeoff_id, "debit_paise": itc_reversed, "credit_paise": 0, "narration": f"ITC reversed (CGST Act §17(5)(h)) — {item_name}"})
                 lines.append({"account_id": gst_input_id, "debit_paise": 0, "credit_paise": itc_reversed, "narration": f"GST input credit reversed — {item_name}"})
 

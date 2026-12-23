@@ -20,6 +20,7 @@ import { unreadColumnsSentence } from "@/lib/export/unread";
 import { type PLApiLine, type PLApiData } from "@/lib/accounting/statementShapes";
 import { NO_FILTER, filterStatementRows, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { StatementFilterBar } from "@/components/accounting/StatementFilterBar";
+import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import { type AccountBalance, fmt, groupBy } from "@/components/accounting/books/shared";
 
 /** The client's Statement of Profit and Loss. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -43,7 +44,8 @@ interface PLColumnResult {
 export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrillDown, ledgerSpan }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; onDrillDown: (accountId: string) => void; ledgerSpan: LedgerSpan }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const basis = (searchParams.get("basis") as "accrual" | "cash") ?? "accrual";
+  const reportBasis = useReportBasis(clientId);
+  const { basis, ready: basisReady } = reportBasis;
 
   // Period + "Display columns by" (QuickBooks-style multi-period comparison):
   // pick a window (PeriodPicker), then optionally split it into Monthly/
@@ -92,14 +94,8 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  const updateBasis = (b: "accrual" | "cash") => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("basis", b);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
   const load = useCallback(async (force?: boolean) => {
-    if (!clientId || clientId === "_placeholder") return;
+    if (!clientId || clientId === "_placeholder" || !basisReady) return;
     setLoading(true);
     try {
       const results = await Promise.all(columnDefs.map(async (col): Promise<PLColumnResult> => {
@@ -154,7 +150,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
       // skeleton with no way out but a page reload.
       setLoading(false);
     }
-  }, [clientId, basis, columnDefs]);
+  }, [clientId, basis, columnDefs, basisReady]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -202,13 +198,6 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   // The most recent column's sign drives the Profit/Loss label: the last of a split, the first when the year before is beside it.
   const netPL = (comparing ? netByCol[0] : netByCol[netByCol.length - 1]) ?? 0;
 
-  const BasisToggle = () => (
-    <div className="flex rounded border border-ps-border overflow-hidden text-xs">
-      <button onClick={() => updateBasis("accrual")} className={`px-3 py-1 font-medium transition-colors ${basis === "accrual" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Accrual</button>
-      <button onClick={() => updateBasis("cash")} className={`px-3 py-1 font-medium border-l border-ps-border transition-colors ${basis === "cash" ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>Cash</button>
-    </div>
-  );
-
   // CSV export — plain rupee numbers (no ₹ prefix / comma grouping), one
   // column per displayed period.
   const buildPlExportRows = (): Record<string, string>[] => {
@@ -250,7 +239,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="Period"
           />
-          <BasisToggle />
+          <ReportBasisSwitch value={reportBasis} />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Profit and Loss for the whole period, from the same function the columns call (POST-B-171). */}
           <ReportExportButtons report="profit-loss" clientId={clientId} formats={["pdf", "xlsx"]}
@@ -280,14 +269,9 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
         </div>
       )}
 
-      {/* Cash basis disclaimer — IT Act §44AA */}
-      {basis === "cash" && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
-          Cash basis — management reporting only (IT Act §44AA). Revenue shown only when collected; expenses when paid. GST returns are not affected.
-        </div>
-      )}
+      <ReportBasisNote value={reportBasis} />
 
-      {loading && <StatementSkeleton sections={2} rowsPerSection={3} />}
+      {(loading || !basisReady) && <StatementSkeleton sections={2} rowsPerSection={3} />}
 
       {!loading && loaded && unionAccounts.length > 0 && (
         <StatementFilterBar idPrefix="pl" accounts={unionAccounts} filter={filter} onChange={setFilter} />

@@ -900,7 +900,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the limb that applies), the four §34 NOTE tables (they had no cess column
   until migration 615, the next entry), and no upper bound on the rate,
   because Schedule column (4) carries entries above 100%.
-
+  **CGST, SGST and IGST credit have their own ledgers too, in a chart made since
+  23-12-2026** (POST-B-176). Every purchase-side posting put the three on one "GST
+  Input Tax Credit", so the books could not show the balances the set-off uses
+  (s.49(5)). `phase2_journal_service.gst_input_ledger` is the one finder, over
+  `domain/gst/tax_control_accounts.InputLedgers`: the head's own ledger, else the one
+  that takes every head, and NEVER another head's. The second half is what an older
+  chart rests on, and it is where the old lookup was wrong: migration 011's chart has
+  three ledgers that all carry the one key `gst_input`, so asking the key alone
+  returned whichever came first. `STANDARD_COA` seeds 1303 to 1305 beside 1301, which
+  stays for a posting that records no head (stock written off). No existing chart is
+  changed and nothing is re-posted; the GST tie-out, the reversal register and the
+  schedules count every input ledger. The output side is not split for a new chart: the
+  decision named input.
 - **A §34 NOTE CARRIES THE COMPENSATION CESS OF THE DOCUMENT IT ADJUSTS, BY THE
   SAME TWO LIMBS AND THE SAME DERIVATION, TO THE SAME TWO LEDGERS** (POST-A-058,
   migration 615). What was wrong: 374 gave the invoice and the bill the cess and

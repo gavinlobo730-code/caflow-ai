@@ -16,6 +16,7 @@ by "nothing writes gstr2a_records" (the 2B reconciliation does now), PUR-04 by
 from __future__ import annotations
 
 
+from domain.gst.tax_control_accounts import InputLedgers
 from domain.gst.gstr3b_computer import (
     compute_gstr3b, PurchaseTransaction, GSTR2ARecord, SalesTransaction,
 )
@@ -181,13 +182,14 @@ def _post_bill(bill: dict, line_rows: list[dict]) -> list[dict]:
         svc._find_account, svc._create_journal, mod._USE_MOCK)
     mod._USE_MOCK = False
     svc._find_account = lambda db, f, c, pattern, system_key=None: {
-        "%GST Input%": "gst-input", "%Trade Payable%": "ap",
+        "%Trade Payable%": "ap",
         "%TDS Payable%": "tds", "%Purchase%": "purchases",
         "%Expense%": "purchases",
     }[pattern]
     svc._create_journal = lambda **kw: (captured.update(kw), "J1")[1]
     try:
-        with m.patch("core.supabase_client.get_supabase", return_value=_DB()):
+        with m.patch("core.supabase_client.get_supabase", return_value=_DB()), \
+             m.patch.object(svc, "gst_input_ledgers", lambda *a: InputLedgers([{"id": "gst-input", "client_id": None}], None)):
             svc.journal_for_purchase_bill(bill, "f1", "c1")
     finally:
         svc._find_account, svc._create_journal = orig_find, orig_create

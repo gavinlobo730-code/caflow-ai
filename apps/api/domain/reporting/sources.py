@@ -154,7 +154,7 @@ class SupabaseLedgerSource(LedgerSource):
     # deployment where the column is missing, which is indistinguishable from an
     # entry that has no document. A genuinely absent column fails loudly instead.
     _ENTRY_SCALAR_COLS = ("id, entry_date, client_id, firm_id, entry_type, "
-                          "reference_no, narration, created_at, "
+                          "reference_no, voucher_no, narration, created_at, "
                           "source_type, source_id")
     _BASE_LINE_COLS = "account_id, debit_paise, credit_paise"
     # Multi-Currency Phase 5: optional per-line FX memo (migration 147). Probed for
@@ -479,7 +479,7 @@ class SupabaseLedgerSource(LedgerSource):
                 firm_id=r.get("firm_id", ""), entry_type=r.get("entry_type", ""),
                 # .get() yields None when the column is absent → entry treated as non-reversal.
                 lines=lines, reversal_of=r.get("reversal_of"),
-                reference_no=r.get("reference_no"), narration=r.get("narration"),
+                reference_no=r.get("reference_no"), voucher_no=r.get("voucher_no"), narration=r.get("narration"),
                 created_at=r.get("created_at"),
                 # The document behind the entry — read by builders.ledger only.
                 source_type=r.get("source_type"),

@@ -164,14 +164,9 @@ def post(db, firm_id: str, be_id: str, *, client_id: str, actor_id: Optional[str
     lines: list[dict] = []
     if assessment.creditable_igst_paise:
         lines.append({
-            # The SAME resolution every other input-tax leg uses —
-            # `%GST Input%` with system key `gst_input` — so an import's
-            # credit lands in the ledger `_gl_gst_movements` already reads and
-            # the books-vs-ledger reconciliation can see it. There is no
-            # per-head input key in this chart; the head is in the narration.
-            "account_id": pjs._find_account(db, firm_id, client_id,
-                                            "%GST Input%",
-                                            system_key="gst_input"),
+            # The SAME resolution every other input-tax leg uses, so an import's credit lands in a ledger `_gl_gst_movements` reads:
+            # the chart's own IGST input ledger, or the one that takes all three heads (POST-B-176).
+            "account_id": pjs.gst_input_ledger(db, firm_id, client_id, "IGST"),
             "debit_paise": assessment.creditable_igst_paise,
             "credit_paise": 0,
             # CGST Act s.2(62)(a) with Rule 36(1)(d).

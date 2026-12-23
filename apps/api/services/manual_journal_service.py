@@ -213,7 +213,7 @@ class ManualJournalService:
         the ledger cannot disagree about what is editable.
         """
         rows = (db.table("journal_entries")
-                .select("id, client_id, entry_date, reference_no, narration, entry_type, "
+                .select("id, client_id, entry_date, reference_no, voucher_no, narration, entry_type, "
                         "is_posted, is_reversed, source_type, created_at, "
                         "lines:journal_lines(id, account_id, debit_paise, credit_paise, "
                         "narration, line_order, created_at, "
