@@ -74,14 +74,17 @@ EXCEPTIONS = {
     "ledger_balances": "written only by the database's own triggers, from lines 360 has checked",
 }
 #: Tables judged through their template.
-THROUGH_A_PARENT = {"recurring_journal_template_lines": "account_id", "recurring_purchase_bill_template_lines": "expense_account_id"}
+THROUGH_A_PARENT = {"recurring_journal_template_lines": "account_id", "recurring_purchase_bill_template_lines": "expense_account_id",
+                    "client_sales_invoice_lines": "income_account_id", "credit_note_lines": "income_account_id",
+                    "sales_debit_note_lines": "income_account_id"}
 #: Uuid columns named for a ledger account that are a key to NOTHING (so the catalog of foreign keys cannot see them), each guarded by name in the
 #: migration. A new one must be added to the migration and to this list, or the test below names it.
 UNKEYED = {("year_end_adjustments", "debit_account_id"), ("year_end_adjustments", "credit_account_id"),
            ("purchase_bill_lines", "expense_account_id"), ("account_group_mappings", "account_id")}
 #: Unkeyed account columns reviewed and deliberately left unguarded, with the reason. None.
 UNKEYED_UNGUARDED: dict[tuple[str, str], str] = {}
-TOTAL_GUARDED = 19      # 13 columns of tables with their own client (813 added a production run's cost line) + 2 template lines + the 4 unkeyed links
+TOTAL_GUARDED = 23      # 14 columns of tables with their own client (813 added a production run's cost line, 864 a catalogue item's sales ledger)
+#                         + 2 template lines + 3 sales document lines (864) + the 4 unkeyed links
 WORDS = "another client or firm"
 
 

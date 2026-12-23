@@ -56,6 +56,7 @@ import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
 import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
 import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
+import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
 import { HELD_SENTENCE, holdsTheIssue, type ReadinessState } from "@/lib/invoices/issueReadiness";
@@ -118,6 +119,8 @@ function detailLinesToEditorLines(lines: InvoiceDetail["lines"]): EditorLine[] {
     // The order line this line bills (POST-A-104), rehydrated for the same reason: update_invoice deletes and reinserts every line
     // from whatever is sent back, so a link the editor did not carry would silently stop the line billing its order.
     salesOrderLineId: l.sales_order_line_id ?? null,
+    // The sales ledger it posts to (POST-B-177), rehydrated for the same reason: dropped, the next save would put the line back on its item's.
+    incomeAccountId: l.income_account_id ?? null,
     // §15(3)(a) — rehydrated for the same reason serviceCatalogueId is:
     // update_invoice deletes and reinserts every line from whatever is sent
     // back, so a discount the editor did not carry would be silently dropped
@@ -328,8 +331,15 @@ export function InvoiceEditor({
   // would cost every other client to serve those. ON from the start whenever
   // the invoice being edited already carries cess, so the fields can never be
   // hidden from the document that has them.
+  const [showLedger, setShowLedger] = useState(false);
   const [showCess, setShowCess] = useState<boolean>(
     () => initialLines.some((l) => l.cessPercent || l.cessPerUnit));
+  // The sales-ledger column (POST-B-177) is revealed the same way: asked for, or on whenever a line posts to a ledger of its own.
+  const linesNameALedger = lines.some((l) => l.incomeAccountId);
+  const ledgerColumn = showLedger || linesNameALedger;
+  const incomeLedgers = useIncomeLedgers(clientId, ledgerColumn);
+  // Each revealed column adds its own room and the table scrolls: held at one width they squeezed the description, the unit and the GST rate until they could not be read.
+  const lineTableWidth = showCess ? (ledgerColumn ? "min-w-[1260px]" : "min-w-[1092px]") : ledgerColumn ? "min-w-[1084px]" : "min-w-[916px]";
   const keyRef = useRef(initialLines.length); // next stable row key
   const nextKey = () => keyRef.current++;
   const [saving, setSaving] = useState<SaveAction | null>(null);
@@ -711,7 +721,7 @@ export function InvoiceEditor({
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
     const prefill = serviceToLine(item);
     const key = lines[idx]?._k;
-    setLine(idx, { ...prefill, product: item, serviceCatalogueId: item.id });
+    setLine(idx, { ...prefill, product: item, serviceCatalogueId: item.id, incomeAccountId: item.income_account_id ?? null });
     setPriceNotice(null);
     if (!customerId || isLocked || key === undefined) return;
     void (async () => {
@@ -1505,6 +1515,12 @@ export function InvoiceEditor({
                   />
                   <span className="text-2xs text-ps-label">Compensation cess</span>
                 </label>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" checked={ledgerColumn} disabled={linesNameALedger} onChange={(e) => setShowLedger(e.target.checked)}
+                    title={linesNameALedger ? "Shown because a line posts to a ledger other than Sales" : undefined}
+                    className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark" />
+                  <span className="text-2xs text-ps-label">Sales ledger</span>
+                </label>
               </div>
             )}
           </div>
@@ -1515,7 +1531,7 @@ export function InvoiceEditor({
             </p>
           )}
           <div className="overflow-x-auto">
-            <table className="ps-stack w-full text-xs min-w-[916px]">
+            <table className={`ps-stack w-full text-xs ${lineTableWidth}`}>
               <thead>
                 <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-40">Product/Service *</th>
@@ -1543,6 +1559,7 @@ export function InvoiceEditor({
                       <th className="pb-2 text-right font-semibold w-24" title="Compensation cess per unit of this line's UQC">Cess/unit</th>
                     </>
                   )}
+                  {ledgerColumn && <th className="pb-2 text-left font-semibold w-36">Sales ledger</th>}
                   <th className="pb-2 text-right font-semibold w-24">Amount</th>
                   <th className="pb-2 w-6" />
                 </tr>
@@ -1737,6 +1754,13 @@ export function InvoiceEditor({
                           </td>
                         </>
                       )}
+                      {ledgerColumn && (
+                        <td data-label="Sales ledger" data-stack="wide" className="py-1.5 pr-2">
+                          <IncomeLedgerPicker from={incomeLedgers} value={line.incomeAccountId ?? ""} disabled={isLocked}
+                            onChange={(id) => setLine(idx, { incomeAccountId: id || null })}
+                            ariaLabel={`Line ${idx + 1} sales ledger`} placeholder="Item's own, or Sales" />
+                        </td>
+                      )}
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && !isLocked && (
@@ -1760,6 +1784,7 @@ export function InvoiceEditor({
               <Plus size={13} /> Add line
             </button>
           )}
+          {ledgerColumn && <IncomeLedgersUnread of={incomeLedgers} />}
           {fieldErr(validation.errors.lines)}
           {!isLocked && <CessInForceNotice on={invoiceDate} lines={lines} side="sale" />}
           {priceNotice && !isLocked && (

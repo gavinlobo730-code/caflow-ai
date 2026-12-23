@@ -37,7 +37,7 @@ from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
-from models.invoices import InvoiceLineIn, registration_choice
+from models.invoices import SalesNoteLineIn, registration_choice
 from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
 from domain.accounting import opening_documents as _opening
@@ -49,6 +49,7 @@ from services import idempotency
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
+from services import income_ledger
 from services import draft_document_lines
 from core.permissions import rbac
 from services.audit_service import log_document_edit, log_event
@@ -69,7 +70,7 @@ class SalesDebitNoteIn(BaseModel):
     client_id: str
     customer_id: str
     debit_note_date: IsoDate  # YYYY-MM-DD
-    lines: list[InvoiceLineIn]
+    lines: list[SalesNoteLineIn]
     sales_invoice_id: str | None = None
     reason: str | None = None
     is_interstate: bool = False
@@ -109,7 +110,7 @@ class SalesDebitNoteUpdateIn(BaseModel):
     sales_invoice_id: str | None = None
     reason: str | None = None
     is_interstate: bool | None = None
-    lines: list[InvoiceLineIn] | None = None
+    lines: list[SalesNoteLineIn] | None = None
     notes: str | None = None
     #: A draft's registration (POST-B-091); refused on an issued note. A null reads "not sent".
     registration_gstin: str | None = None
@@ -313,6 +314,8 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
         payload["registration_gstin"] = document_registration.for_note(
             db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE, original_id=data.get("sales_invoice_id"),
             chosen=data.get("registration_gstin"), on=data["debit_note_date"], note="debit note").stored
+        # The ledger each line adds to: the invoice's own, unless the line says another (POST-B-177).
+        income_ledger.put_on(db, firm_id or "", client_id, computed, data.get("lines", []), invoice_id=data.get("sales_invoice_id"))
         sdn = insert_numbered_document_with_lines(
             db, "sales_debit_notes", payload, "debit_note_no",
             lambda s: f"SDN-{fy}-{s:04d}",
@@ -441,6 +444,8 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
                 "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
                 "total_gst_paise": total_cgst + total_sgst + total_igst,
             })
+            income_ledger.put_on(db, firm_id or "", d.get("client_id") or "", computed, lines_data,
+                                 invoice_id=data.get("sales_invoice_id", d.get("sales_invoice_id")))
             draft_document_lines.replace_draft_lines(db, "sales_debit_note", sdn_id, firm_id or "", computed, edited_by=current_user)
 
         if data:

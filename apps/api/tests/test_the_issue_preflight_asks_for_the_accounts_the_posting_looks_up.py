@@ -13,6 +13,7 @@ import pytest
 import core.supabase_client as sc
 import services.phase2_journal_service as pjs
 from domain.sales.issue_readiness import required_accounts
+from tests._schema_checked_db import SchemaCheckedDB
 
 SHAPES = {
     "plain": {},
@@ -34,7 +35,7 @@ def _record_the_postings_lookups(monkeypatch, invoice: dict) -> list[tuple[str, 
         return f"acct-{len(seen)}"
 
     monkeypatch.setattr(pjs, "_USE_MOCK", False)
-    monkeypatch.setattr(sc, "get_supabase", lambda: object())
+    monkeypatch.setattr(sc, "get_supabase", lambda: SchemaCheckedDB({}))     # no lines on record: the whole value moves Sales
     monkeypatch.setattr(pjs.Phase2JournalService, "_find_account", find)
     monkeypatch.setattr(pjs.Phase2JournalService, "_currency_kwargs", lambda self, *a, **k: {})
     monkeypatch.setattr(pjs.Phase2JournalService, "_party_name", lambda self, *a, **k: "Acme")

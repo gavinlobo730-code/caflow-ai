@@ -35,6 +35,8 @@ export interface ServiceCatalogueItem {
   unit?: string | null;
   category?: string | null;
   notes?: string | null;
+  /** The sales ledger a new sales line for this item starts from; null is the client's Sales ledger (POST-B-177, migration 864). */
+  income_account_id?: string | null;
   is_active: boolean;
   use_count?: number | null;
   last_used_at?: string | null;
@@ -153,6 +155,8 @@ export interface ServiceFormInput {
   purchasePrice: string; // rupees (free text), optional
   category: string;
   notes: string;
+  /** The sales ledger its sales post to, "" for the client's Sales ledger. */
+  incomeAccountId: string;
   /** Goods only — ignored (never sent) when kind is "service". */
   unit: string;           // official CBIC UQC code, e.g. "KGS" — "" = unset
   openingQty: string;     // free text, units (e.g. "100")
@@ -236,7 +240,7 @@ export function validateServiceForm(input: ServiceFormInput): ServiceFormValidat
 export interface ServicePayload {
   client_id: string;
   name: string;
-  // `null` on the seven optional particulars below is "take away what is on file", and only an EDIT sends it (see
+  // `null` on the eight optional particulars below is "take away what is on file", and only an EDIT sends it (see
   // `serviceFormToPayload`'s third argument); a create never does.
   description?: string | null;
   kind: CatalogueKind;
@@ -246,6 +250,7 @@ export interface ServicePayload {
   purchase_price_paise?: number | null;
   category?: string | null;
   notes?: string | null;
+  income_account_id?: string | null;
   unit?: string | null;
   opening_qty_units?: number;
   opening_cost_paise?: number;
@@ -301,6 +306,7 @@ export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
     purchase_price_paise: purchaseNow ?? (onFile && purchasePaise === 0 && (onFile.purchase_price_paise ?? 0) > 0 ? null : undefined),
     category: text(input.category, onFile?.category),
     notes: text(input.notes, onFile?.notes),
+    income_account_id: text(input.incomeAccountId, onFile?.income_account_id),
     unit: takesUnit ? text(input.unit, onFile?.unit) : undefined,
     opening_qty_units: openingQty !== null && openingQty > 0 ? openingQty : undefined,
     opening_cost_paise: openingCostPaise !== null && openingCostPaise >= 0 ? openingCostPaise : undefined,
@@ -334,6 +340,7 @@ export function serviceToForm(item: ServiceCatalogueItem): ServiceFormInput {
     purchasePrice: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
     category: item.category ?? "",
     notes: item.notes ?? "",
+    incomeAccountId: item.income_account_id ?? "",
     unit: item.unit ?? "",
     // Opening balance is a one-time seed (domain/inventory_service.seed_opening_balance
     // is idempotent — a second save is a no-op) — once stock exists, editing

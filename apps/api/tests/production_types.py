@@ -107,6 +107,10 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("journal_entries", "voucher_series"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
     ("journal_entries", "voucher_seq"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
     ("clients", "report_basis"): "migration 863 (POST-B-178, POST-B-187): the running number an entry takes when it is posted, and the basis a client's reports open on",
+    ("client_sales_invoice_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
+    ("credit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
+    ("sales_debit_note_lines", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
+    ("service_catalogue", "income_account_id"): "migration 864 (POST-B-177): the revenue ledger a sales line's value moves, and the one an item's lines start from",
 }
 
 

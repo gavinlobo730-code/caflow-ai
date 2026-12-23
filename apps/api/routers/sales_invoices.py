@@ -33,6 +33,7 @@ from services.document_header_writer import update_header
 from services import issue_readiness_service
 from services import named_row_ownership
 from services import document_registration
+from services import income_ledger
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
 from domain.gst import supply_classification
@@ -1066,12 +1067,16 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "sales_order_line_id": ln.get("sales_order_line_id"),
         })
 
+    # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
+    income_ledger.put_on(
+        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,  # type: ignore[possibly-undefined]
+        cache=None if bulk_cache is None else bulk_cache.setdefault("income_ledgers", {}).setdefault(client_id, {}))
+
     # The line totals above are in the document (txn) currency's minor units.
     # Convert each component to base (INR) paise at the frozen rate and define the
     # base TOTAL as their SUM, so the GL balances exactly with no FX-rounding
     # account. For INR, dc is the identity ⇒ base == txn and nothing changes.
-    txn_taxable   = total_taxable_paise
-    txn_total_gst = total_cgst_paise + total_sgst_paise + total_igst_paise
+    txn_taxable, txn_total_gst = total_taxable_paise, total_cgst_paise + total_sgst_paise + total_igst_paise
     # Cess is part of what the customer OWES, so it is in the invoice total and
     # therefore in outstanding_paise (migration 278) — but it is NOT part of
     # `total_gst_paise`, which is the three s.9 heads and is what Table 6 sets
@@ -1340,6 +1345,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "cess_paise":            ln["cess_paise"],
             "line_total_paise":      ln["line_total_paise"],
             "service_catalogue_id":  ln["service_catalogue_id"],
+            "income_account_id":     ln["income_account_id"],
             "is_service":            ln["is_service"],
             "sales_order_line_id":   ln["sales_order_line_id"],
         })
@@ -1531,6 +1537,8 @@ def bulk_create_invoices(
     # The items each client's catalogue has already been found to hold, shared across the loop (POST-A-246): a batch costs
     # one read per distinct item, not one per invoice.
     owned_items: dict = {}
+    # The same for the sales ledger each item carries and the ledgers already found usable (POST-B-177).
+    income_ledgers: dict = {}
 
     for i, invoice_no, data in parsed:
         try:
@@ -1541,6 +1549,7 @@ def bulk_create_invoices(
                 "locked_fy_cache": locked_fy_cache,
                 "period_lock_cache": period_lock_cache,
                 "owned_items": owned_items,
+                "income_ledgers": income_ledgers,
             }
             invoice = _create_invoice_core(data.model_dump(), current_user, bulk_cache=bulk_cache)
             created.append(invoice)
@@ -2103,6 +2112,7 @@ def update_invoice(
 
             # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile
             # (POST-A-332): a delete and then an insert, two requests, left an issued invoice with no lines.
+            income_ledger.put_on(db, current_user.get("firm_id") or "", inv.get("client_id") or "", computed_lines, data["lines"])
             draft_document_lines.replace_draft_lines(
                 db, "sales_invoice", invoice_id, current_user.get("firm_id") or "", computed_lines, edited_by=current_user)
 
@@ -2122,8 +2132,7 @@ def update_invoice(
             # columns (a $1,000 line at rate 83.5 wrote ₹1,000, not ₹83,500 — a ~83x
             # understatement) and never refreshed txn_taxable/txn_total_gst/txn_total,
             # leaving them stale from creation.
-            txn_taxable    = total_taxable
-            txn_total_gst  = total_cgst + total_sgst + total_igst
+            txn_taxable, txn_total_gst = total_taxable, total_cgst + total_sgst + total_igst
             txn_total      = txn_taxable + txn_total_gst + total_cess
             base_taxable   = dc.to_base(total_taxable)
             base_cgst      = dc.to_base(total_cgst)

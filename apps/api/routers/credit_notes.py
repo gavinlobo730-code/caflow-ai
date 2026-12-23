@@ -14,7 +14,7 @@ from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
-from models.invoices import InvoiceLineIn, registration_choice
+from models.invoices import SalesNoteLineIn, registration_choice
 from core import db_provider
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -26,6 +26,7 @@ from services import idempotency
 from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
+from services import income_ledger
 from services import draft_document_lines
 from core.permissions import rbac
 from core.db_provider import privileged_for
@@ -49,7 +50,7 @@ class CreditNoteIn(BaseModel):
     client_id: str
     customer_id: str
     credit_note_date: IsoDate  # YYYY-MM-DD
-    lines: list[InvoiceLineIn]
+    lines: list[SalesNoteLineIn]
     sales_invoice_id: str | None = None
     reason: str | None = None
     #: Did the goods on this note physically come back? Required to ISSUE a note that names goods (domain/inventory/note_goods).
@@ -93,7 +94,7 @@ class CreditNoteUpdateIn(BaseModel):
     reason: str | None = None
     goods_returned: bool | None = None
     is_interstate: bool | None = None
-    lines: list[InvoiceLineIn] | None = None
+    lines: list[SalesNoteLineIn] | None = None
     notes: str | None = None
     #: A draft's registration (POST-B-091); refused on an issued note. A null reads "not sent".
     registration_gstin: str | None = None
@@ -424,6 +425,9 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # Compute lines (shared with the PATCH endpoint — see _compute_lines)
         computed_lines, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
             lines_data, is_interstate, owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
+        # The ledger each line takes from: the invoice's own, unless the line says another (POST-B-177).
+        income_ledger.put_on(None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,   # type: ignore[possibly-undefined]
+                             invoice_id=data.get("sales_invoice_id"))
         total_cess = compensation_cess.lines_cess(computed_lines)
         total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
         if total_paise <= 0:
@@ -693,6 +697,8 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                 "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
                 "total_gst_paise": total_cgst + total_sgst + total_igst,
             })
+            income_ledger.put_on(db, firm_id or "", c.get("client_id") or "", computed, lines_data,
+                                 invoice_id=data.get("sales_invoice_id", c.get("sales_invoice_id")))
             draft_document_lines.replace_draft_lines(db, "credit_note", cn_id, firm_id or "", computed, edited_by=current_user)
 
         if data:

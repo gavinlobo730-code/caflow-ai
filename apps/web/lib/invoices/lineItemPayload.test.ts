@@ -72,3 +72,13 @@ test("a grouped quantity and rate reach the payload as the figures typed, and th
   assert.equal(sent.quantity, 1000);
   assert.equal(sent.rate_paise, 125_000);
 });
+
+// POST-B-177 — a line's sales ledger is sent only when one was chosen: an empty box is the server's to settle (the item's own ledger, else Sales).
+test("a line sends the sales ledger it names, and nothing where none was chosen", () => {
+  const line = {
+    description: "Paper", hsn_sac: "", qty: "1", rate: "100", unit: "NOS", gst_rate: 18, serviceCatalogueId: "S1",
+    discountPercent: "", cessPercent: "", cessPerUnit: "",
+  } as unknown as Parameters<typeof toInvoiceLinePayload>[0];
+  assert.equal(toInvoiceLinePayload({ ...line, incomeAccountId: "a4" }).income_account_id, "a4");
+  for (const none of [null, "", undefined]) assert.equal("income_account_id" in toInvoiceLinePayload({ ...line, incomeAccountId: none }), false);
+});
