@@ -60,7 +60,7 @@ def on_schedule_iii(doc: dict, firm_id: str, client_id: Optional[str]) -> dict:
     unrelated businesses together and is nobody's balance sheet."""
     end = str((doc.get("period") or {}).get("fy_end") or "")[:10]
     line = next((ln for sec in (doc.get("balance_sheet") or {}).get("equity_and_liabilities") or []
-                 for ln in sec.get("lines") or [] if ln.get("label") == split.CAPTION), None)
+                 for ln in sec.get("lines") or [] if ln.get("label") == split.CAPTION or ln.get("code") == "trade_payables"), None)
     if not client_id or not end or line is None:
         return doc
     comp = doc.get("comparatives") or {}

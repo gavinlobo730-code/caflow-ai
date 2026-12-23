@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/dates/format";
 import { objectOrNull } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { DivisionIiBalanceSheet, DivisionIiNotes, DivisionIiProfitAndLoss } from "@/components/accounting/DivisionIiStatement";
 
 /**
  * A STATEMENT THE PAGE CAN DRAW, OR NONE (POST-A-360). The page reads `balance_sheet.total_assets_paise`, `comparatives.balance_sheet`
@@ -414,6 +415,8 @@ export default function FinancialStatementsPage() {
   const rounding = activeData?.rounding ?? null;
   const money = rounding ? fmtUnit : fmt;
   const amountHeader = rounding ? rounding.label : "Amount (₹)";
+  const divisionIi = activeData?.division_ii ?? null;
+  const drawFigure = (figure: number | null | undefined) => (figure === null || figure === undefined ? "" : money(figure));
   const previousHeader = rounding ? `Previous year (${rounding.label})` : "Previous year (₹)";
 
   const bsSource = rounding ? rounding.current.balance_sheet : activeData?.balance_sheet;
@@ -534,7 +537,16 @@ export default function FinancialStatementsPage() {
         ))}
       </div>
 
-      {tab === "balance_sheet" && (
+      {divisionIi && (
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm overflow-hidden pb-4">
+          <p className="px-4 py-3 text-xs text-ps-label">Companies Act 2013, Schedule III, Division II (Ind AS). Figures: {amountHeader}.</p>
+          {tab === "balance_sheet"
+            ? <DivisionIiBalanceSheet doc={divisionIi} draw={drawFigure} current="This year" prior="Previous year" />
+            : <DivisionIiProfitAndLoss doc={divisionIi} draw={drawFigure} current="This year" prior="Previous year" />}
+          <div className="px-4 pt-2"><DivisionIiNotes doc={divisionIi} /></div>
+        </div>
+      )}
+      {!divisionIi && tab === "balance_sheet" && (
         <BalanceSheetView equityLiabilities={bs} assets={assets}
           totalEL={totalEL} totalAssets={totalAssets}
           previousTotalEL={rounding
@@ -545,7 +557,7 @@ export default function FinancialStatementsPage() {
             : comp?.balance_sheet.total_assets_paise}
           money={money} amountHeader={amountHeader} previousHeader={previousHeader} />
       )}
-      {tab === "balance_sheet" && (activeData?.trade_payables_split?.notes ?? []).map((note) => (
+      {!divisionIi && tab === "balance_sheet" && (activeData?.trade_payables_split?.notes ?? []).map((note) => (
         <p key={note} className="text-2xs text-ps-label">Trade payables: {note}</p>
       ))}
       {tab === "profit_loss" && (
@@ -581,8 +593,8 @@ export default function FinancialStatementsPage() {
               </p>
             </div>
           )}
-          <ProfitLossView lines={pl} money={money}
-            amountHeader={amountHeader} previousHeader={previousHeader} />
+          {!divisionIi && <ProfitLossView lines={pl} money={money}
+            amountHeader={amountHeader} previousHeader={previousHeader} />}
         </>
       )}
 

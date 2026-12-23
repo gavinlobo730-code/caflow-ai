@@ -328,12 +328,12 @@ export function BooksSchedulesPanel({ sheet }: { sheet: BooksSchedules }) {
       <SectionHead>{bs.title}</SectionHead>
       <SlotTable title={bs.liability_side_label} slots={bs.liability_slots} />
       <SlotTable title={bs.asset_side_label} slots={bs.asset_slots} />
-      <UnplacedTable lines={bs.unplaced} heading="Lines the form has no box for" />
+      <UnplacedTable lines={bs.unplaced} heading="Lines placed in no box" />
       <ChecksList checks={bs.checks} lead="The form computes these from the parts you key, each a whole-rupee box, so they agree with the books to within that rounding:" />
 
       <SectionHead>{pl.title}</SectionHead>
       <SlotTable title="Placed" slots={pl.slots} />
-      <UnplacedTable lines={pl.unplaced} heading="Lines the form takes in detail the books do not hold" />
+      <UnplacedTable lines={pl.unplaced} heading="Lines placed in no box" />
       <ChecksList checks={pl.checks} lead="The form computes these from the parts you key, each a whole-rupee box, so they agree with the books to within that rounding:" />
 
       {dep && (

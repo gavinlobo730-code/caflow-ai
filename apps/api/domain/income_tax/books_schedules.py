@@ -41,9 +41,9 @@ WHAT IS NOT KNOWN, AND SAYS SO
           7 - 19).
       What they leave open is listed unplaced with the rows it could be: other long-term liabilities and other non-current assets on
       ITR-3 and ITR-5, and the trading and expense lines of the profit and loss account.
-    * AS OR IND AS. The statements are Schedule III Division I. A company that follows Ind AS files the Ind AS balance sheet and
-      profit and loss account, which are different parts of the same form, and the product records no accounting framework. The
-      answer says which parts it filled and that the framework is the CA's to confirm.
+    * AS OR IND AS. The statements here are Schedule III Division I. A company recorded as following Ind AS files the Ind AS balance sheet
+      and profit and loss account of ITR-6, laid out by `books_schedules_ind_as` (POST-B-342); a company with no standards recorded is
+      told so. ITR-3 and ITR-5 have no Ind AS parts.
     * THE BOOKS OF A TAXPAYER WITH NO BOOKS. A proprietor who is not required to maintain books fills a different part (`NoBooksOfAccBS`).
       Whether books are required is §44AA and §44AD facts this module does not hold, and it is not inferred.
 
@@ -70,7 +70,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 from domain.income_tax import itr_depreciation_rows as rows
 from domain.income_tax import itr_schema
@@ -476,7 +476,8 @@ def _box(form: str, path: str, label: str, amount: Optional[int]) -> dict:
     return out
 
 
-def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[dict]) -> tuple[dict, list[str]]:
+def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[dict],
+              labels: Mapping[str, str] = LINE_LABELS) -> tuple[dict, list[str]]:
     gaps: list[str] = []
     amount = _amount(lines, slot.lines) * (-1 if slot.reverse else 1)
     parts_out: list[dict] = []
@@ -496,7 +497,7 @@ def _slot_out(form: str, slot: Slot, lines: dict[str, int], register: Optional[d
         # A single box to key, or the total of a group whose parts the CA keys under `parts_under`.
         "role": "group_total" if slot.group else "box",
         "parts_under": root_path(form, slot.group) if slot.group else None,
-        "lines": [{"line": n, "label": LINE_LABELS[n], "amount_paise": int(lines.get(n, 0) or 0)} for n in slot.lines],
+        "lines": [{"line": n, "label": labels[n], "amount_paise": int(lines.get(n, 0) or 0)} for n in slot.lines],
         "parts": parts_out,
         "not_split_paise": amount - placed if slot.group else 0,
         "question": slot.question, "note": slot.note, "deduct": slot.deduct,
@@ -952,15 +953,15 @@ def _each_once(plan_lines: tuple[str, ...], placed: list[str]) -> int:
     return sum(1 for n in plan_lines if placed.count(n) != 1) + sum(1 for n in placed if n not in plan_lines)
 
 
-def assemble(*, form: str, assessment_year: str, financial_year: str, statements: dict,
-             section_32: Optional[dict] = None, register: Optional[dict] = None) -> dict:
-    """Part A-BS, Part A-P&L and the depreciation schedules for one form, with the tie-out that proves nothing was dropped.
+def _check(name: str, label: str, expected: int, actual: int, informational: bool = False, unit: str = "paise") -> dict:
+    # `unit` says what the three numbers are: a COUNT of lines for the placed-once checks, so a screen does not print one misplaced
+    # line as one paisa, and so the tie-out's money difference is made of money only.
+    return {"name": name, "label": label, "expected_paise": expected, "actual_paise": actual,
+            "difference_paise": actual - expected, "informational": informational, "unit": unit}
 
-    `statements` is `generate_financial_statements`' answer, `section_32` is `section_32_service.assemble`'s, and `register` is
-    `{gross, accumulated, net, split_known}` from the fixed-asset movement (or None). Nothing here reads a database.
-    """
-    if form not in FORMS:
-        raise ValueError(f"{form} is not one of {', '.join(FORMS)}; Part A schedules are assembled for those.")
+
+def register_figures(form: str, register: Optional[dict], statements: dict) -> tuple[Optional[dict], list[str], list[dict]]:
+    """(the register's gross block and depreciation to use, what to say about them, their tie-out rows)."""
     usable, register_gap, register_check = usable_register(register, statements)
     split_gap: Optional[str] = None
     split_rows: list[dict] = []
@@ -969,6 +970,93 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
     if usable is not None and splits:
         by_line, split_gap, split_rows = register_by_line(register, statements)
         usable = {**usable, **(by_line or {})}
+    checks = []
+    if register_check:
+        checks.append(_check(register_check["name"], "The fixed-asset register's net block equals the ledger's",
+                             register_check["expected_paise"], register_check["actual_paise"], informational=True))
+    checks += [_check(r["name"], r["label"], r["expected_paise"], r["actual_paise"], informational=True) for r in split_rows]
+    gaps = [g for g in (register_gap or split_gap,) if g]
+    if usable is not None and (by_line or not splits):
+        # The register's cost and depreciation are placed, and what ties them to the ledger is the net block alone: the statements hold
+        # no gross cost to compare, and this module reads no ledger.
+        gaps.append("The gross block and the depreciation to date are the fixed-asset register's. What ties them to the ledger is the net "
+                    "block only, and a register and a ledger that agree on the net block can still differ on the cost and on the "
+                    "depreciation (an asset entered at its written-down value, say), so check them against the fixed assets note "
+                    "before keying.")
+    return usable, gaps, checks
+
+
+def _depreciation_checks(form: str, dep: Optional[dict]) -> list[dict]:
+    if dep is None:
+        return []
+    rec = dep["reconciliation"]
+    return [_check("depreciation_rows_and_unplaced_blocks", "The depreciation rows and the blocks left off them add to the §32 allowance",
+                   rec["section_32_allowance_paise"], rec["placed_allowance_paise"] + rec["unplaced_allowance_paise"]),
+            _check("depreciation_summary", "Schedule DEP adds to the rows", rec["placed_allowance_paise"],
+                   sum(s["amount_paise"] for s in dep["summary"])
+                   + sum(r["allowance_paise"] for r in dep["rows"]
+                         if _dep_summary_path(rows.row_by_key(form, r["row_key"])) is None))]
+
+
+def assembled(*, form: str, assessment_year: str, financial_year: str, statements: dict, framework: str,
+              balance_sheet: dict, profit_loss: dict, depreciation: Optional[dict], checks: list[dict], gaps: list[str]) -> dict:
+    """The answer, whichever form of statements it was laid out from: the mapping's own basis, what is left to split, and the tie-out."""
+    confirmed = assessment_year in MAPPING_READ_FOR
+    basis = (f"Each figure is placed by the printed forms for assessment year {assessment_year}; the Department has published no separate "
+             f"instructions for them. A figure the form does not settle is listed and placed in no box." if confirmed else
+             f"Where each figure goes was read from the forms for assessment year {', '.join(MAPPING_READ_FOR)}, not from this year's. "
+             f"Check each placement against the form before keying a return from it.")
+    gaps = list(gaps)
+    if not confirmed:
+        gaps.append(basis)
+    unsplit = [s for s in balance_sheet["liability_slots"] + balance_sheet["asset_slots"] if s["not_split_paise"]]
+    if unsplit:
+        gaps.append(f"{len(unsplit)} balance sheet figure(s) are totals whose parts the books do not record; the CA splits them.")
+    gaps += profit_loss["gaps"]
+    if depreciation is not None:
+        gaps += depreciation["gaps"]
+    bad = [c for c in checks if not c["informational"] and c["difference_paise"] != 0]
+    return {
+        "form": form, "assessment_year": assessment_year, "financial_year": financial_year,
+        "period": {"start": statements.get("fy_start"), "end": statements.get("fy_end")},
+        "framework": framework, "mapping_confirmed": confirmed, "mapping_basis": basis,
+        "balance_sheet": balance_sheet, "profit_loss": profit_loss, "depreciation": depreciation,
+        "tie_out": {
+            "checks": checks,
+            "difference_paise": sum(abs(c["difference_paise"]) for c in checks if not c["informational"] and c["unit"] == "paise"),
+            "lines_misplaced": sum(abs(c["difference_paise"]) for c in checks if not c["informational"] and c["unit"] == "count"),
+            "ok": not bad, "trial_balance_hash": statements.get("trial_balance_hash"),
+            "balance_sheet_is_balanced": bool(statements["balance_sheet"].get("is_balanced")),
+        },
+        "gaps": gaps,
+    }
+
+
+def framework_gap(framework: Optional[Mapping[str, Any]]) -> str:
+    """Why ITR-6 is laid out in Division I's parts. The form has two sets and the portal takes one of them: its validation rules 13 and 14
+    for assessment year 2026-27 close the Division I parts to a company that answers Yes to the Ind AS question, and the other way round."""
+    held = (framework or {}).get("framework")
+    if held == "as":
+        return f"The statements are {FRAMEWORK}, the standards recorded for this company, so the Ind AS parts of the form stay empty."
+    if held == "ind_as":
+        return (f"The statements are {FRAMEWORK}. This company is recorded as following Ind AS from FY {(framework or {}).get('ind_as_from_fy')}, "
+                "and this return is for an earlier year.")
+    return (f"The statements are {FRAMEWORK}. No standards are recorded for this company. If its statements follow Ind AS, record it on the "
+            "Schedule III report: the form has Ind AS parts of its own, and the portal takes one set or the other.")
+
+
+def assemble(*, form: str, assessment_year: str, financial_year: str, statements: dict,
+             section_32: Optional[dict] = None, register: Optional[dict] = None,
+             framework: Optional[Mapping[str, Any]] = None) -> dict:
+    """Part A-BS, Part A-P&L and the depreciation schedules for one form, with the tie-out that proves nothing was dropped.
+
+    `statements` is `generate_financial_statements`' answer, `section_32` is `section_32_service.assemble`'s, `register` is
+    `{gross, accumulated, net, split_known}` from the fixed-asset movement (or None), and `framework` what is recorded of the client's
+    accounting standards. A company that follows Ind AS is `books_schedules_ind_as.assemble`'s. Nothing here reads a database.
+    """
+    if form not in FORMS:
+        raise ValueError(f"{form} is not one of {', '.join(FORMS)}; Part A schedules are assembled for those.")
+    usable, register_gaps, register_checks = register_figures(form, register, statements)
     bs = balance_sheet(form, statements, usable)
     pl = profit_loss(form, statements)
     dep = depreciation(form, section_32) if section_32 is not None else None
@@ -985,84 +1073,29 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
     assets_total = sum(ln["amount_paise"] for ln in placed_bs if ln["line"] in BS_ASSET_LINES)
     rec_pl = pl["reconciliation"]
 
-    def check(name: str, label: str, expected: int, actual: int, informational: bool = False, unit: str = "paise") -> dict:
-        # `unit` says what the three numbers are: a COUNT of lines for the placed-once checks, so a screen does not print one misplaced
-        # line as one paisa, and so the tie-out's money difference is made of money only.
-        return {"name": name, "label": label, "expected_paise": expected, "actual_paise": actual,
-                "difference_paise": actual - expected, "informational": informational, "unit": unit}
-
     checks = [
-        check("balance_sheet_lines_placed_once", "Every balance sheet line is placed exactly once", 0,
+        _check("balance_sheet_lines_placed_once", "Every balance sheet line is placed exactly once", 0,
               _each_once(BS_LIABILITY_LINES, bs_placed_liab) + _each_once(BS_ASSET_LINES, bs_placed_asset), unit="count"),
-        check("balance_sheet_liabilities", "Equity and liabilities assembled equal the statements'",
+        _check("balance_sheet_liabilities", "Equity and liabilities assembled equal the statements'",
               int(st_bs["total_equity_and_liabilities_paise"]), liabilities_total),
-        check("balance_sheet_assets", "Assets assembled equal the statements'", int(st_bs["total_assets_paise"]), assets_total),
-        check("balance_sheet_balances", "The assembled balance sheet balances", 0, liabilities_total - assets_total),
-        check("balance_sheet_reconciliation", "Funds sourced and applied differ by what is unplaced and nothing else", 0,
+        _check("balance_sheet_assets", "Assets assembled equal the statements'", int(st_bs["total_assets_paise"]), assets_total),
+        _check("balance_sheet_balances", "The assembled balance sheet balances", 0, liabilities_total - assets_total),
+        _check("balance_sheet_reconciliation", "Funds sourced and applied differ by what is unplaced and nothing else", 0,
               int(bs["reconciliation"]["difference_paise"])),
-        check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0,
+        _check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0,
               _each_once(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_TAX_LINES, pl_placed), unit="count"),
-        check("profit_before_tax", "Profit before tax from the assembled lines equals the statements'",
+        _check("profit_before_tax", "Profit before tax from the assembled lines equals the statements'",
               int(st_pl["profit_before_tax_paise"]), int(rec_pl["profit_before_tax_paise"])),
-        check("profit_after_tax", "Profit after tax from the assembled lines equals the statements'",
+        _check("profit_after_tax", "Profit after tax from the assembled lines equals the statements'",
               int(st_pl["profit_after_tax_paise"]), int(rec_pl["profit_after_tax_paise"])),
     ]
-    if register_check:
-        checks.append(check(register_check["name"], "The fixed-asset register's net block equals the ledger's",
-                            register_check["expected_paise"], register_check["actual_paise"], informational=True))
-    for r in split_rows:
-        checks.append(check(r["name"], r["label"], r["expected_paise"], r["actual_paise"], informational=True))
-    if dep is not None:
-        checks.append(check("depreciation_rows_and_unplaced_blocks", "The depreciation rows and the blocks left off them add to the §32 allowance",
-                            dep["reconciliation"]["section_32_allowance_paise"],
-                            dep["reconciliation"]["placed_allowance_paise"] + dep["reconciliation"]["unplaced_allowance_paise"]))
-        checks.append(check("depreciation_summary", "Schedule DEP adds to the rows",
-                            dep["reconciliation"]["placed_allowance_paise"],
-                            sum(s["amount_paise"] for s in dep["summary"])
-                            + sum(r["allowance_paise"] for r in dep["rows"]
-                                  if _dep_summary_path(rows.row_by_key(form, r["row_key"])) is None)))
+    checks += register_checks + _depreciation_checks(form, dep)
 
-    gaps = list(bs["gaps"])
-    if register_gap or split_gap:
-        gaps.append(register_gap or split_gap)
-    if usable is not None and (by_line or not splits):
-        # The register's cost and depreciation are placed, and what ties them to the ledger is the net block alone: the statements hold
-        # no gross cost to compare, and this module reads no ledger.
-        gaps.append("The gross block and the depreciation to date are the fixed-asset register's. What ties them to the ledger is the net "
-                    "block only, and a register and a ledger that agree on the net block can still differ on the cost and on the "
-                    "depreciation (an asset entered at its written-down value, say), so check them against the fixed assets note "
-                    "before keying.")
+    gaps = [*bs["gaps"], *register_gaps]
     if bs["layout"] == LAYOUT_SCHEDULE_III:
         # ITR-6 also takes the impairment losses of each kind of asset, and the register has no column for one.
         gaps.append("The form also takes the impairment losses of tangible and of intangible assets. The fixed-asset register does not "
                     "record them, so they are left for the CA to key.")
-    gaps.append(f"The statements are {FRAMEWORK}. The product records no accounting framework, so whether this company or firm files "
-                f"the Ind AS parts of the form instead is the CA's to confirm.")
-    confirmed = assessment_year in MAPPING_READ_FOR
-    basis = (f"Each figure is placed by the printed forms for assessment year {assessment_year}; the Department has published no separate "
-             f"instructions for them. A figure the form does not settle is listed and placed in no box." if confirmed else
-             f"Where each figure goes was read from the forms for assessment year {', '.join(MAPPING_READ_FOR)}, not from this year's. "
-             f"Check each placement against the form before keying a return from it.")
-    if not confirmed:
-        gaps.append(basis)
-    unsplit = [s for s in bs["liability_slots"] + bs["asset_slots"] if s["not_split_paise"]]
-    if unsplit:
-        gaps.append(f"{len(unsplit)} balance sheet figure(s) are totals whose parts the books do not record; the CA splits them.")
-    gaps += pl["gaps"]
-    if dep is not None:
-        gaps += dep["gaps"]
-    bad = [c for c in checks if not c["informational"] and c["difference_paise"] != 0]
-    return {
-        "form": form, "assessment_year": assessment_year, "financial_year": financial_year,
-        "period": {"start": statements.get("fy_start"), "end": statements.get("fy_end")},
-        "framework": FRAMEWORK, "mapping_confirmed": confirmed, "mapping_basis": basis,
-        "balance_sheet": bs, "profit_loss": pl, "depreciation": dep,
-        "tie_out": {
-            "checks": checks,
-            "difference_paise": sum(abs(c["difference_paise"]) for c in checks if not c["informational"] and c["unit"] == "paise"),
-            "lines_misplaced": sum(abs(c["difference_paise"]) for c in checks if not c["informational"] and c["unit"] == "count"),
-            "ok": not bad, "trial_balance_hash": statements.get("trial_balance_hash"),
-            "balance_sheet_is_balanced": bool(st_bs.get("is_balanced")),
-        },
-        "gaps": gaps,
-    }
+        gaps.append(framework_gap(framework))
+    return assembled(form=form, assessment_year=assessment_year, financial_year=financial_year, statements=statements, framework=FRAMEWORK,
+                     balance_sheet=bs, profit_loss=pl, depreciation=dep, checks=checks, gaps=gaps)

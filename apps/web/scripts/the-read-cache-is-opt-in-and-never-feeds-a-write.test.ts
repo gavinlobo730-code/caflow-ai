@@ -39,6 +39,7 @@ const READERS: Record<string, string> = {
   "components/accounting/books/ProfitAndLoss.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
   "components/accounting/books/BalanceSheet.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
   "components/accounting/books/ReportBasis.tsx": "the basis the reports open on, through cachedReport (60 s); its own write puts the new answer in its place",
+  "components/accounting/IndAsPanels.tsx": "does not read: placing an account on a line of Division II forgets the cached account lists",
   "components/accounting/books/CashFlow.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
   "components/accounting/books/LedgerDrillDown.tsx": "an account's ledger through cachedReport (60 s, cleared by the screen's own postings)",
   "components/sales/SalesCustomers.tsx": "the Customers tab (its own file since POST-A-133) paints its last list; its own customer writes forget the family and clear the reports",

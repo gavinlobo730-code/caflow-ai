@@ -27,9 +27,10 @@ from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from domain.fixed_assets.asset_ledger import ledger_pattern
-from domain.income_tax import books_schedules
+from domain.income_tax import books_schedules, books_schedules_ind_as
 from domain.reporting import fixed_asset_movement as fa_movement
 from domain.reporting.year_end_lines import schedule_line_for_account
+from services import ind_as_service
 from services.section_32_service import fy_window, section_32_service
 
 
@@ -115,6 +116,11 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
     else:
         section_32 = section_32_service.assemble(db, firm_id, client_id, financial_year)
 
-    return books_schedules.assemble(
-        form=form, assessment_year=str(filing.get("assessment_year") or ""), financial_year=financial_year,
-        statements=statements, section_32=section_32, register=_register(db, firm_id, client_id, fy_end.isoformat(), form))
+    year = {"assessment_year": str(filing.get("assessment_year") or ""), "financial_year": financial_year}
+    register = _register(db, firm_id, client_id, fy_end.isoformat(), form)
+    # ITR-6 alone has Ind AS parts, and the portal takes one set of statements or the other (POST-B-342).
+    framework = ind_as_service.for_return(firm_id, client_id, financial_year) if form == books_schedules_ind_as.FORM else None
+    if framework and framework["applies"]:
+        placed = ind_as_service.placed_year(db, firm_id=firm_id, client_id=client_id, fy_start=fy_start.isoformat(), fy_end=fy_end.isoformat())
+        return books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register)
+    return books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework)

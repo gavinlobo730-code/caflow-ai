@@ -11,6 +11,8 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
 |---|---|---|---|---|---|
 | Compendium of Accounting Standards | as on 1 July 2019 (ICAI Accounting Standards Board) | https://resource.cdn.icai.org/56169asb45450.pdf | `3c2aeeeb5c129fbf26474b6e3ba93a6326b96141b590f1d46845ee9878c10788` | 7439893 bytes | 777 |
 | Guidance Note on Tax Audit under Section 44AB of the Income-tax Act, 1961 | Revised 2023 | https://resource.cdn.icai.org/75812dtc61332.pdf | `b7ae746d6199a84aea5b66db2de956a3d5782f7acfbd310e96759d334a1c7426` | 6797070 bytes | 388 |
+| Ind AS 32, Financial Instruments: Presentation (the Institute's educational leaflet) | as published | https://resource.cdn.icai.org/74520bos60448-indas32.pdf | `73ffb5c1a5a14eb4ef2a55b1c16e4897ced9ace74e9e420597b0b6deaab5bda5` | 1102615 bytes | 11 |
+| Study material chapter on the presentation of financial statements (Ind AS 1 and Schedule III Division II) | as published | https://resource.cdn.icai.org/67242bos54140cp2u1.pdf | `8450879c7f4acff0acb1e531503a7dff7c2fb91e02d79e1ab2aeddc694957eca` | 859943 bytes | 71 |
 
 ## What was read, and for which item
 
@@ -32,6 +34,9 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
   manufacturing expenses excluding depreciation, plus opening and less closing stock in process (78.6); ratio 5 need not be given by
   a trading concern, and a service provider gives only ratios 1 and 3 (78.1). The clause 40 sentence cites these (POST-A-659); the
   yield in clause 35 stays the CA's, the CA choosing on screen (no CA to ask, the owner, 14-12-2026).
+- **The two Ind AS files** (read 23-12-2026 IST, for POST-B-342): the Institute's teaching material, which is a secondary source and not the
+  standards. Nothing in the build rests on them: every line, order and caption is from Schedule III Division II itself, which is stored in
+  full. They were read to see whether they settle an account the Schedule leaves open, and they do not, so such an account waits for the CA.
 
 ## The notified text
 

@@ -34,7 +34,7 @@ from core.authz import assert_client_access, can_access_client, filter_by_client
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service
-from services import ageing_schedule_service, ratio_analysis_service, budget_service, trade_payables_split_service
+from services import ageing_schedule_service, ratio_analysis_service, budget_service
 from models.fy import FYLabel, OptionalFYLabel
 from core.ist_clock import ist_fy_label
 from core import db_provider
@@ -407,6 +407,21 @@ def schedule_iii_captions(current_user: dict = Depends(rbac("accounting", "read"
     })
 
 
+def _account_in_reach(db, account_id: str, current_user: dict) -> dict:
+    """The account an edit is about, or 404 where it is another firm's or a client's this person cannot reach."""
+    # Firm-scoped on the write itself: the service-role key bypasses RLS, so
+    # this filter is the isolation (CLAUDE.md), and a foreign-firm account id
+    # must not be readable OR writable through here.
+    row = (db.table("chart_of_accounts")
+           .select("id, client_id, account_type").eq("id", account_id)
+           .eq("firm_id", current_user["firm_id"]).limit(1).execute().data)
+    if not row:
+        raise HTTPException(status_code=404, detail="Account not found.")
+    if not can_access_client(current_user, row[0].get("client_id")):
+        raise HTTPException(status_code=404, detail="Account not found.")
+    return row[0]
+
+
 @router.patch("/accounts/{account_id}")
 def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Rename an account, recode it, or retire it.
@@ -425,16 +440,7 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
     fields = data.model_dump(exclude_none=True)
     if not fields:
         raise HTTPException(status_code=422, detail="Nothing to change.")
-    # Firm-scoped on the write itself: the service-role key bypasses RLS, so
-    # this filter is the isolation (CLAUDE.md), and a foreign-firm account id
-    # must not be readable OR writable through here.
-    row = (db.table("chart_of_accounts")
-           .select("id, client_id").eq("id", account_id)
-           .eq("firm_id", current_user["firm_id"]).limit(1).execute().data)
-    if not row:
-        raise HTTPException(status_code=404, detail="Account not found.")
-    if not can_access_client(current_user, row[0].get("client_id")):
-        raise HTTPException(status_code=404, detail="Account not found.")
+    account = _account_in_reach(db, account_id, current_user)
 
     # One literal-payload branch per field combination, so
     # tests/test_backend_columns_exist_pg.py can read every column name.
@@ -464,6 +470,9 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
         # III caption, so what arrives here is either a caption or "" meaning
         # "clear it and go back to the subtype scan".
         update["schedule_iii_mapping"] = fields["schedule_iii_mapping"] or None
+    if "ind_as_line" in fields:
+        from services import ind_as_service
+        update["ind_as_line"] = ind_as_service.chosen_line(fields["ind_as_line"], account.get("account_type"))
     if not update:
         # `description` has no column on chart_of_accounts — accepting it and
         # silently dropping it is the same lie this endpoint is being fixed for.
@@ -1510,6 +1519,28 @@ def put_report_basis(data: ReportBasisIn, current_user: dict = Depends(rbac("acc
     return api_response(True, result)
 
 
+class AccountingFrameworkIn(BaseModel):
+    client_id: str
+    #: Null takes back what was recorded.
+    framework: Optional[Literal["as", "ind_as"]] = None
+    #: The first financial year whose statements follow Ind AS. Required with ind_as, ignored with anything else.
+    ind_as_from_fy: OptionalFYLabel = None
+
+
+@router.put("/framework")
+def put_accounting_framework(data: AccountingFrameworkIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Record which standards this client's statements follow. It changes the form its statements are drawn in, and no figure in the books."""
+    assert_client_access(current_user, data.client_id)
+    from core.supabase_client import get_supabase
+    from services import ind_as_service
+    firm_id = current_user["firm_id"]
+    result, was = ind_as_service.record(get_supabase(), firm_id=firm_id, client_id=data.client_id, framework=data.framework,
+                                        from_fy=data.ind_as_from_fy)
+    log_event(firm_id, "client", data.client_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data=was, new_data={"accounting_framework": result["framework"], "ind_as_from_fy": result["ind_as_from_fy"]})
+    return api_response(True, result)
+
+
 @router.get("/trial-balance")
 def get_trial_balance(
     as_of_date: Optional[str] = Query(None),
@@ -1659,20 +1690,20 @@ def get_schedule_iii(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """
-    Companies Act 2013 Section 129 read with Schedule III (Division I): financial
-    statements presented in the prescribed form. Amounts are the authoritative
-    accrual P&L / Balance Sheet from the reporting engine; the statutory
-    line-caption grouping is done server-side (never in the UI). client_id=None
-    returns the firm-wide consolidation.
+    Companies Act 2013 Section 129 read with Schedule III: financial statements
+    presented in the prescribed form, Division I or, for a company recorded as
+    following Ind AS, Division II. Amounts are the authoritative accrual P&L /
+    Balance Sheet from the reporting engine; the statutory line-caption grouping
+    is done server-side (never in the UI). client_id=None returns the firm-wide
+    consolidation.
     """
     if client_id:
         assert_client_access(current_user, client_id)
-    data = _reporting_service(current_user).schedule_iii(
-        current_user["firm_id"], client_id, fy_start, fy_end
-    )
-    # Trade payables in the two parts the face prints, micro and small enterprises and the rest (POST-A-595), for one client.
-    data = trade_payables_split_service.on_schedule_iii(data, current_user["firm_id"], client_id)
-    return api_response(True, data)
+    # Division II for a client-year that follows Ind AS, Division I for every other (POST-B-342), and for one client trade payables in the
+    # two parts the face prints, micro and small enterprises and the rest (POST-A-595).
+    from services import ind_as_service
+    return api_response(True, ind_as_service.schedule_iii(
+        _reporting_service(current_user), firm_id=current_user["firm_id"], client_id=client_id, start=fy_start, end=fy_end))
 
 
 class AgeingClassifyIn(BaseModel):
@@ -1755,8 +1786,9 @@ def get_schedule_iii_ageing(
     """
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of")
-    return api_response(True, ageing_schedule_service.schedule(
-        _prod_db(), current_user["firm_id"], client_id, as_of))
+    from services import ind_as_service
+    schedule = ageing_schedule_service.schedule(_prod_db(), current_user["firm_id"], client_id, as_of)
+    return api_response(True, ind_as_service.on_ageing(schedule, current_user["firm_id"], client_id, as_of))
 
 
 @router.post("/schedule-iii/ageing/classify")

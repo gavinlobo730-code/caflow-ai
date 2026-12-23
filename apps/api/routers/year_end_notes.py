@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from core.db_paging import fetch_all
+from core.ist_clock import ist_fy_label
 from domain.inventory import costing
 from domain.reporting import fixed_asset_movement as fa_movement
 from core.observability import capture_soft_failure
@@ -32,6 +33,7 @@ from services.audit_service import log_event
 # fifth copy of the same check.
 from routers.year_end import _assert_engagement_scope
 from domain.money_sentence import rupee_text
+from services.ind_as_service import follows_ind_as
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -442,6 +444,7 @@ def _compute_accounting_policies_data(
         "inventory_cost_formula": None,
         "inventory_cost_formula_change": None,
         "has_foreign_currency_transactions": False,
+        "follows_ind_as": False,
         "ca_input_required": ca_input_required,
         "note_type": "accounting_policies",
         "is_auto_generated": True,
@@ -476,11 +479,12 @@ def _compute_accounting_policies_data(
     client_row_read = False
     extra_inputs: list[str] = []
     try:
-        entity = (db.table("clients").select("entity_type, inventory_costing_method")
+        entity = (db.table("clients").select("id, entity_type, inventory_costing_method, accounting_framework, ind_as_from_fy")
                   .eq("firm_id", firm_id).eq("id", client_id)
                   .execute().data or [])
         if entity:
             data["entity_type"] = entity[0].get("entity_type")
+            data["follows_ind_as"] = bool(fy_end) and follows_ind_as(entity[0], ist_fy_label(str(fy_end)[:10]))
             recorded_cost_formula = entity[0].get("inventory_costing_method")
             client_row_read = True
     except Exception as exc:
@@ -557,6 +561,12 @@ def _compute_accounting_policies_data(
     return data
 
 
+#: The notes cite the Accounting Standards by number (AS-2, AS-5, AS-18, AS-29). For a company that follows Ind AS each has an Ind AS
+#: counterpart whose text is not held here, so the citation is left for the CA to replace and is not guessed (POST-B-342).
+_AS_CITATIONS_IN_IND_AS_NOTES = ("This company is recorded as following Ind AS. The notes prepared here cite the Accounting Standards (AS), so each "
+                                 "such citation is to be replaced by the CA with the Ind AS that applies.")
+
+
 def _accounting_policies_text(data: dict) -> str:
     """The note as a CA would read it: what the books show, then what is
     still needed. Derived policies are stated as derived; the rest are named
@@ -588,6 +598,8 @@ def _accounting_policies_text(data: dict) -> str:
             )
 
     lines += _inventory_policy_sentences(data)
+    if data.get("follows_ind_as"):
+        lines.append(_AS_CITATIONS_IN_IND_AS_NOTES)
 
     outstanding = data.get("ca_input_required") or []
     if outstanding:

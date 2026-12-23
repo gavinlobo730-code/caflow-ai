@@ -1,4 +1,5 @@
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
+import type { AccountingFramework } from "@/lib/accounting/divisionIi";
 import { supabase } from "@/lib/supabase/client";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { LOCAL_ONLY_REASONS, closedAccountPath, closedAccountReason, isAlreadyOutside, type ClosedAccountReason } from "@/lib/auth/closedAccount";
@@ -6314,6 +6315,9 @@ export const api = {
     profitLoss: (params?: Record<string, string>) => request(`/api/accounting/profit-loss${params ? "?" + new URLSearchParams(params) : ""}`),
     balanceSheet: (params?: Record<string, string>) => request(`/api/accounting/balance-sheet${params ? "?" + new URLSearchParams(params) : ""}`),
     scheduleIii: (params?: Record<string, string>) => request(`/api/accounting/schedule-iii${params ? "?" + new URLSearchParams(params) : ""}`),
+    /** Record which standards a client's statements follow (POST-B-342). The Schedule III report itself says what is recorded. */
+    recordFramework: (data: { client_id: string; framework: "as" | "ind_as" | null; ind_as_from_fy: string | null }) =>
+      request<ApiResp<AccountingFramework>>("/api/accounting/framework", { method: "PUT", body: JSON.stringify(data) }),
     /**
      * PUBLISH ONE STATEMENT TO A CLIENT'S PORTAL.
      *

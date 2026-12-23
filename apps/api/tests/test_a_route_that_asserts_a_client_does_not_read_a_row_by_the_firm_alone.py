@@ -49,6 +49,9 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("accounting.py", "get_final_accounts"): (
         "the client row is the asserted client itself, and the chart's account names are read for the accounts on this "
         "client's own balance buckets (a firm-level account has no client_id, so a client filter would drop its name)"),
+    ("accounting.py", "get_schedule_iii"): (
+        "Division II is laid out from the year-end engine, which reads the chart's names for the accounts on this client's own balances "
+        "(a firm-level account has no client_id, so a client filter would drop its name)"),
     ("banking.py", "worth_a_look"): "the documents are the ones this client's own bank lines were matched to",
     ("gst.py", "gstr1_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)",
     ("gst.py", "gstr1_with_amendments_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,

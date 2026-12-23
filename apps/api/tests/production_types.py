@@ -77,6 +77,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("fixed_assets", "disposal_day_counted"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
     ("fixed_assets", "extra_shift_class"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
     ("fixed_assets", "shift_days_changed_at"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
+    ("chart_of_accounts", "ind_as_line"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
+    ("clients", "accounting_framework"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
+    ("clients", "ind_as_from_fy"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
 }
 
 

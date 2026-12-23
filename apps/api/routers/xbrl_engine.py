@@ -62,6 +62,19 @@ class GenerateXMLRequest(BaseModel):
     cin: str  # Corporate Identification Number
 
 
+#: The tags held are for Schedule III Division I (`domain/income_tax/xbrl_taxonomy`), so an Ind AS company's figures have none here.
+NO_IND_AS_TAGS = ("This company is recorded as following Ind AS for this year, and the MCA tags held here are for the Accounting Standards "
+                  "statements (Schedule III, Division I). A package made with them would be wrong, so none is made. Prepare this year's XBRL "
+                  "from the Division II statements in MCA's own Ind AS taxonomy.")
+
+
+def _refuse_where_the_tags_are_not_the_companys(firm_id: str, client_id: str, financial_year: str) -> None:
+    from services import ind_as_service
+    framework = ind_as_service.for_return(firm_id, client_id, financial_year)
+    if framework and framework["applies"]:
+        raise HTTPException(422, detail=NO_IND_AS_TAGS)
+
+
 @router.post("/packages")
 @audited("xbrl_package", "create")
 def create_package(
@@ -75,6 +88,7 @@ def create_package(
     from services import named_row_ownership
     named_row_ownership.year_end_engagement_is_the_clients(
         db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.year_end_engagement_id)
+    _refuse_where_the_tags_are_not_the_companys(current_user["firm_id"], req.client_id, req.financial_year)
     from domain.income_tax.xbrl_service import create_xbrl_package
     try:
         pkg = create_xbrl_package(
@@ -114,7 +128,7 @@ def _assert_package_scope(current_user: dict, package_id: str) -> dict:
     if _USE_MOCK:
         pkg = _MOCK_PACKAGES.get(package_id)
     else:
-        res = (_supabase().table("xbrl_packages").select("id, client_id, taxonomy_version")
+        res = (_supabase().table("xbrl_packages").select("id, client_id, taxonomy_version, financial_year")
                .eq("id", package_id).eq("firm_id", current_user["firm_id"])
                .limit(1).execute())
         pkg = (res.data or [None])[0]
@@ -196,6 +210,8 @@ def generate_xml(
     # CA REVIEW REQUIRED — DO NOT AUTO-FILE to MCA portal
     """
     pkg = _assert_package_scope(current_user, package_id)
+    # A package made before the company's standards were recorded does not become a file afterwards.
+    _refuse_where_the_tags_are_not_the_companys(current_user["firm_id"], str(pkg["client_id"]), str(pkg.get("financial_year") or ""))
     from domain.income_tax.xbrl_service import generate_xbrl_xml
     try:
         xml = generate_xbrl_xml(

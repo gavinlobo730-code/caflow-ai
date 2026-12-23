@@ -36,7 +36,7 @@ models/parties.py :: C901 :: CustomerIn.validate_identifiers :: 16
 models/parties.py :: C901 :: CustomerUpdateIn.validate_identifiers :: 16
 models/parties.py :: C901 :: _normalise_residency :: 21
 repositories/assignment_rule_repository.py :: C901 :: AssignmentRuleRepository.evaluate_rules :: 18
-routers/accounting.py :: C901 :: update_account :: 18
+routers/accounting.py :: C901 :: update_account :: 17
 routers/banking.py :: C901 :: upload_statement :: 19
 routers/clients.py :: C901 :: _check_delete_blockers :: 16
 routers/credit_notes.py :: C901 :: issue_credit_note :: 20
