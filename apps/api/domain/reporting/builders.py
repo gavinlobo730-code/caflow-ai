@@ -455,6 +455,14 @@ INVESTING_ASSET_WORDS = (
     "tangible", "plant", "machinery", "furniture", "building", "vehicle",
 )
 
+#: A Liability ledger is FINANCING where its subtype says so in one of these words: a borrowing, and money a company took for shares it has
+#: not issued yet, AS 3 paragraph 17(a)'s "cash proceeds from issuing shares or other similar instruments" (POST-A-595). The SQL holds the
+#: same list (migration 867), and the same test holds the two together.
+FINANCING_LIABILITY_WORDS = (
+    "loan", "borrow", "long-term", "long term", "non-current", "non current",
+    "share application", "application money", "share warrant",
+)
+
 
 def _classify_activity(a: Account) -> str:
     """Map a non-cash account to an AS-3 activity: operating | investing | financing.
@@ -473,8 +481,8 @@ def _classify_activity(a: Account) -> str:
     if a.type == "Equity":
         return "financing"
     if a.type == "Liability":
-        # Borrowings / long-term liabilities → financing; current → operating.
-        if any(t in sub for t in ("loan", "borrow", "long-term", "long term", "non-current", "non current")):
+        # Borrowings, long-term liabilities and money taken for shares → financing; current → operating.
+        if any(t in sub for t in FINANCING_LIABILITY_WORDS):
             return "financing"
         return "operating"
     # Revenue / Income / Expense → operating (the profit-derived cash).

@@ -184,6 +184,10 @@ class Components:
     # Balance sheet
     share_capital: int = 0
     reserves: int = 0
+    #: Money received against share warrants is inside the face's Shareholders' funds; share application money pending allotment is a
+    #: heading of its own, outside them, so it is in no ratio's equity.
+    share_warrants: int = 0
+    share_application_money: int = 0
     long_term_borrowings: int = 0
     short_term_borrowings: int = 0
     deferred_tax_liability: int = 0
@@ -206,6 +210,7 @@ class Components:
     changes_in_inventories: int = 0
     tangible: int = 0
     intangible: int = 0
+    intangible_under_development: int = 0
     long_term_investments: int = 0
     # P&L
     revenue_from_operations: int = 0
@@ -223,7 +228,7 @@ class Components:
 
     @property
     def shareholders_funds(self) -> int:
-        return self.share_capital + self.reserves
+        return self.share_capital + self.reserves + self.share_warrants
 
     @property
     def total_debt(self) -> int:
@@ -312,6 +317,8 @@ def components_from(pl: dict, bs: dict) -> Components:
     return Components(
         share_capital=b.get("Share capital", 0),
         reserves=b.get("Reserves and surplus", 0),
+        share_warrants=b.get("Money received against share warrants", 0),
+        share_application_money=b.get("Share application money pending allotment", 0),
         long_term_borrowings=b.get("Long-term borrowings", 0),
         short_term_borrowings=b.get("Short-term borrowings", 0),
         deferred_tax_liability=b.get("Deferred tax liabilities (Net)", 0),
@@ -331,6 +338,7 @@ def components_from(pl: dict, bs: dict) -> Components:
         other_non_current_assets=b.get("Other non-current assets", 0),
         tangible=b.get("Property, Plant and Equipment", 0),
         intangible=b.get("Intangible assets", 0),
+        intangible_under_development=b.get("Intangible assets under development", 0),
         long_term_investments=b.get("Non-current investments", 0),
         revenue_from_operations=p.get("Revenue from operations", 0),
         other_income=p.get("Other income", 0),
@@ -441,7 +449,8 @@ def build(current: Components, prior: Optional[Components] = None,
     # (b) Debt-Equity Ratio = Total Debt / Shareholders' Equity
     add("debt_equity", "(b)", "Debt-Equity Ratio", UNIT_TIMES,
         Component("Total Debt (long term + short term borrowings)", current.total_debt),
-        Component("Shareholders' Equity (share capital + reserves & surplus)",
+        Component("Shareholders' Equity (share capital + reserves & surplus"
+                  + (" + money received against share warrants)" if current.share_warrants else ")"),
                   current.shareholders_funds),
         prior_of(lambda c, _: ratio_bps(c.total_debt, c.shareholders_funds)))
 

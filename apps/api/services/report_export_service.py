@@ -221,7 +221,9 @@ def _document(report: str, fmt: str, *, svc, db, firm_id: str, client_id: str,
     if report == B.SCHEDULE_III:
         # One client's statements: the screen's "All Clients" consolidation adds unrelated businesses together and is not a document
         # that carries a client's name, so it is not exported (the route requires a client).
-        return B.schedule_iii_document(svc.schedule_iii(firm_id, client_id, p.get("start_date"), p.get("end_date")))
+        from services import trade_payables_split_service
+        return B.schedule_iii_document(trade_payables_split_service.on_schedule_iii(
+            svc.schedule_iii(firm_id, client_id, p.get("start_date"), p.get("end_date")), firm_id, client_id))
     if report == B.AR_AGEING:
         from services.customer_statement_service import customer_statement_service
         data = customer_statement_service.ar_aging(db, firm_id, client_id, p.get("as_of"))

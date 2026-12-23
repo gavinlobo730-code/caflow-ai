@@ -98,12 +98,16 @@ REGISTER_LINES = ("tangible_assets", "intangible_assets")
 # ── the statements' own vocabulary ─────────────────────────────────────────────────────────────────────────────────────────────
 LINE_LABELS: dict[str, str] = {
     "share_capital": "Share capital", "reserves_and_surplus": "Reserves and surplus",
+    "share_warrants": "Money received against share warrants",
+    "share_application_money": "Share application money pending allotment",
     "long_term_borrowings": "Long-term borrowings", "deferred_tax_liabilities": "Deferred tax liabilities",
     "other_long_term_liabilities": "Other long-term liabilities", "long_term_provisions": "Long-term provisions",
     "short_term_borrowings": "Short-term borrowings", "trade_payables": "Trade payables",
     "other_current_liabilities": "Other current liabilities", "short_term_provisions": "Short-term provisions",
     "tangible_assets": "Tangible assets", "intangible_assets": "Intangible assets",
-    "capital_wip": "Capital work-in-progress", "long_term_investments": "Long-term investments",
+    "capital_wip": "Capital work-in-progress",
+    "intangible_assets_under_development": "Intangible assets under development",
+    "long_term_investments": "Long-term investments",
     "deferred_tax_assets": "Deferred tax assets", "long_term_loans_and_advances": "Long-term loans and advances",
     "other_non_current_assets": "Other non-current assets", "current_investments": "Current investments",
     "inventories": "Inventories", "trade_receivables": "Trade receivables", "cash_and_bank": "Cash and bank balances",
@@ -115,10 +119,11 @@ LINE_LABELS: dict[str, str] = {
     "other_expenses": "Other expenses", "current_tax": "Current tax", "deferred_tax": "Deferred tax",
 }
 
-BS_LIABILITY_LINES = ("share_capital", "reserves_and_surplus", "long_term_borrowings", "deferred_tax_liabilities",
+BS_LIABILITY_LINES = ("share_capital", "reserves_and_surplus", "share_warrants", "share_application_money", "long_term_borrowings", "deferred_tax_liabilities",
                       "other_long_term_liabilities", "long_term_provisions", "short_term_borrowings", "trade_payables",
                       "other_current_liabilities", "short_term_provisions")
-BS_ASSET_LINES = ("tangible_assets", "intangible_assets", "capital_wip", "long_term_investments", "deferred_tax_assets",
+BS_ASSET_LINES = ("tangible_assets", "intangible_assets", "capital_wip", "intangible_assets_under_development",
+                  "long_term_investments", "deferred_tax_assets",
                   "long_term_loans_and_advances", "other_non_current_assets", "current_investments", "inventories",
                   "trade_receivables", "cash_and_bank", "short_term_loans_and_advances", "other_current_assets")
 PL_INCOME_LINES = ("revenue_from_operations", "other_income")
@@ -190,11 +195,14 @@ _NOT_SPLIT_DEBTORS = ("The books keep trade receivables as one line. The form ta
                       "period apart from the rest, which is a question of each invoice's age and not of the ledger's balance.")
 _NOT_SPLIT_CREDITORS = ("The books keep trade payables as one line. The form takes those outstanding for more than the stated period "
                         "apart from the rest, which is a question of each bill's age and not of the ledger's balance.")
+_NOT_SPLIT_APPLICATION_MONEY = ("The books keep share application money as one line. The form takes what has been pending for less than "
+                                "one year apart from what has been pending for more, which is a question of when each application was "
+                                "received.")
 _NOT_SPLIT_SIII = "The books hold this Schedule III line whole; the form splits it into its parts, which the books do not record."
 
 
 def _funds_unplaced(form: str) -> tuple[Unplaced, ...]:
-    """The two lines the printed form leaves open, each with the rows it could be. The rows are the form's own words."""
+    """The lines the printed form leaves open, each with the rows it could be. The rows are the form's own words."""
     payables = ('"Income received in advance" or "Other payables" under current liabilities, ' if form == "ITR-5" else "")
     return (
         Unplaced("other_long_term_liabilities",
@@ -206,6 +214,12 @@ def _funds_unplaced(form: str) -> tuple[Unplaced, ...]:
                  'The form has no row of this name. A deposit given is under "Deposits, loans and advances to corporates and others", '
                  'a cost carried forward is "Miscellaneous expenditure not written off or adjusted", and the rest is "Other Current '
                  'Assets". Which of these the balance is depends on what it is, which the books do not record.'),
+        Unplaced("intangible_assets_under_development",
+                 'The form has no row of this name. Under fixed assets it has a net block and "Capital work-in-progress", and it does '
+                 'not say whether that row takes an intangible asset still being developed.'),
+        *(Unplaced(line, "The form has no row for money taken for shares not yet issued: a company, which files ITR-6, has one. If "
+                         "this ledger is not that, change its Schedule III caption.")
+          for line in ("share_warrants", "share_application_money")),
     )
 
 
@@ -286,6 +300,10 @@ def _schedule_iii_slots() -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
     liabilities = (
         g("share_capital", "Share capital", el + ".ShareHolderFund.ShareCapital", "TotShareCapital", "share_capital"),
         g("reserves_and_surplus", "Reserves and surplus", el + ".ShareHolderFund.ResrNSurp", "TotResrNSurp", "reserves_and_surplus"),
+        Slot("share_warrants", "Money received against share warrants", el + ".ShareHolderFund.MoneyRecvdAgainstShares",
+             ("share_warrants",)),
+        g("share_application_money", "Share application money pending allotment", el + ".ShareAppMoneyAllot", "Total",
+          "share_application_money", _NOT_SPLIT_APPLICATION_MONEY),
         g("long_term_borrowings", "Long-term borrowings", nc + ".LongTermBorrowings", "TotalLTBorrowings", "long_term_borrowings",
           _NOT_SPLIT_LOANS),
         Slot("deferred_tax_liabilities", "Deferred tax liabilities (net)", nc + ".NetDefferedTaxLiability",
@@ -309,6 +327,8 @@ def _schedule_iii_slots() -> tuple[tuple[Slot, ...], tuple[Slot, ...]]:
              parts=(Part(nca + ".FixedAsset.InTangible.GrossBlock", "Gross block", register="gross_intangible_assets"),
                     Part(nca + ".FixedAsset.InTangible.Amortization", "Amortisation", register="accumulated_intangible_assets"))),
         Slot("capital_wip", "Capital work-in-progress", nca + ".FixedAsset.CapWrkProg", ("capital_wip",)),
+        Slot("intangible_assets_under_development", "Intangible assets under development", nca + ".FixedAsset.IntangibleAssetUnDev",
+             ("intangible_assets_under_development",)),
         g("long_term_investments", "Non-current investments", nca + ".NonCurrInvstmnts", "TotNonCurrInvstmnts",
           "long_term_investments", _NOT_SPLIT_INVESTMENTS),
         Slot("deferred_tax_assets", "Deferred tax assets (net)", nca + ".NetDeferredTaxAssets", ("deferred_tax_assets",)),

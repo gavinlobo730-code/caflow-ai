@@ -60,6 +60,7 @@ SUBTYPES = [
     # The face captions POST-A-595 added, each reached by a subtype that names it.
     "Provision for Gratuity", "Long-term Provision", "Other Long-term Liabilities", "Current Investments",
     "Other Non-current Assets", "Purchase of Stock-in-Trade", "Change in Inventories",
+    "Share Warrants", "Share Application Money", "Intangible Assets under Development",
 ]
 TYPES = ["Asset", "Liability", "Equity", "Revenue", "Expense", "", "Nonsense"]
 

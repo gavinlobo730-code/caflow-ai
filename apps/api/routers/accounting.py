@@ -34,7 +34,7 @@ from core.authz import assert_client_access, can_access_client, filter_by_client
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service
-from services import ageing_schedule_service, ratio_analysis_service, budget_service
+from services import ageing_schedule_service, ratio_analysis_service, budget_service, trade_payables_split_service
 from models.fy import FYLabel, OptionalFYLabel
 from core.ist_clock import ist_fy_label
 from core import db_provider
@@ -383,12 +383,10 @@ def schedule_iii_captions(current_user: dict = Depends(rbac("accounting", "read"
     decision was recorded. So the list is served from the vocabulary that does
     the classifying, and there is no second copy to drift.
 
-    The five captions the screen used to offer and the engine does not present
-    are DELIBERATELY absent rather than added here. They are real Schedule III
-    lines, and adding them means teaching the statement builders, the year-end
-    translation and the PDF about each — a scoped piece of work, not a string in
-    a list. Nothing in production is mapped to any of them, so removing them
-    from the menu costs nothing today.
+    A caption joins the list by being PRESENTED: the statement builders, the
+    year-end lines, the ratios, the return's Part A and the PDF each learn it,
+    and tests/test_one_schedule_iii_vocabulary.py fails one that is only a
+    string here. Every caption Division I prints is on it since POST-A-595.
     """
     from domain.reporting.schedule_iii import (
         BALANCE_SHEET_CAPTIONS, PROFIT_LOSS_CAPTIONS, RESIDUAL_CAPTIONS,
@@ -1672,6 +1670,8 @@ def get_schedule_iii(
     data = _reporting_service(current_user).schedule_iii(
         current_user["firm_id"], client_id, fy_start, fy_end
     )
+    # Trade payables in the two parts the face prints, micro and small enterprises and the rest (POST-A-595), for one client.
+    data = trade_payables_split_service.on_schedule_iii(data, current_user["firm_id"], client_id)
     return api_response(True, data)
 
 

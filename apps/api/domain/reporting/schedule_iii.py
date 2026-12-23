@@ -60,6 +60,12 @@ BALANCE_SHEET_CAPTIONS = (
     "Other non-current assets",
     "Current investments",
     "Intangible assets",
+    # The last three face captions of Division I (POST-A-595, 23-12-2026). Under Shareholders' funds "(c) Money received against share
+    # warrants"; between Shareholders' funds and Non-current liabilities, a heading of its own, "(2) Share application money pending
+    # allotment"; under Property, Plant and Equipment and Intangible assets "(iv) Intangible assets under development".
+    "Money received against share warrants",
+    "Share application money pending allotment",
+    "Intangible assets under development",
     "Property, Plant and Equipment",
     # Schedule III Division I presents Capital work-in-progress on its own line
     # under Non-current assets, IMMEDIATELY AFTER Property, Plant and
@@ -79,7 +85,8 @@ BALANCE_SHEET_CAPTIONS = (
 #: The balance-sheet captions Division I presents under Assets; every other caption in BALANCE_SHEET_CAPTIONS is under Equity and
 #: Liabilities. `bucket_amounts` asks it to tell a balance mapped across the sheet from one on its own side.
 ASSET_CAPTIONS = frozenset((
-    "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress", "Non-current investments",
+    "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress", "Intangible assets under development",
+    "Non-current investments",
     "Deferred tax assets (net)", "Long-term loans and advances", "Other non-current assets",
     "Current investments", "Inventories", "Trade receivables", "Cash and cash equivalents", "Short-term loans and advances",
     "Other current assets",
@@ -272,6 +279,8 @@ def bs_bucket(account_type: str, account_subtype: str | None,
             return chosen
 
     if typ == "equity":
+        if (applied := _share_money_caption(sub)) is not None:
+            return applied
         # "Share capital" vs "Reserves and surplus" (Schedule III, Part I, EQ&L)
         if "share capital" in sub or "capital" in sub:
             return "Share capital"
@@ -289,9 +298,22 @@ def _says_non_current(sub: str) -> bool:
     return "long term" in sub or "non current" in sub
 
 
+def _share_money_caption(sub: str) -> str | None:
+    """Money taken for shares not yet issued, on whichever side the CA typed the ledger (a practice opens it as equity or as a
+    liability), or None. Note G(g) splits application money by whether it can be refunded: what is due for refund is an Other current
+    liability, and what is not is the face's own caption."""
+    if "share warrant" in sub:
+        return "Money received against share warrants"
+    if "share application" in sub or "application money" in sub:
+        return "Other current liabilities" if "refund" in sub else "Share application money pending allotment"
+    return None
+
+
 def _liability_caption(sub: str) -> str:
     """A liability's caption from its folded subtype; the residual is Other current liabilities. Split out of bs_bucket so each
     side reads as one list of tests (POST-A-595 added the provisions and the other long-term liabilities)."""
+    if (applied := _share_money_caption(sub)) is not None:
+        return applied
     if "deferred tax" in sub:
         return "Deferred tax liabilities (Net)"
     # A provision is its own caption on both sides of the twelve months (POST-A-595): Division I lists Long-term and
@@ -345,7 +367,10 @@ def _non_current_asset_caption(sub: str) -> str | None:
     if "deferred tax" in sub:
         return "Deferred tax assets (net)"
     # Intangibles FIRST — their subtype ("Intangible Asset") also
-    # contains "asset"-family keywords the tangible test matches.
+    # contains "asset"-family keywords the tangible test matches. One still being developed is a caption of its own, asked before the
+    # finished ones it would otherwise be read as, and before capital work-in-progress, which is of tangible assets.
+    if ("intangible" in sub or "software" in sub) and ("under development" in sub or "in progress" in sub):
+        return "Intangible assets under development"
     if "intangible" in sub or "goodwill" in sub or "software" in sub:
         return "Intangible assets"
     # BEFORE the tangible test, whose keywords a hand-typed subtype like
@@ -780,28 +805,35 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
         return pl_buckets.get(k, 0)
 
     # ── Balance Sheet: Equity & Liabilities ──────────────────────────────────
-    share_cap, reserves = gb("Share capital"), gb("Reserves and surplus")
-    shareholders_funds = share_cap + reserves
+    share_cap, reserves, warrants = (gb("Share capital"), gb("Reserves and surplus"),
+                                     gb("Money received against share warrants"))
+    shareholders_funds = share_cap + reserves + warrants
+    # A heading of its own on the face, inside neither the shareholders' funds above it nor the non-current liabilities below.
+    app_money = gb("Share application money pending allotment")
     ltb, dtl = gb("Long-term borrowings"), gb("Deferred tax liabilities (Net)")
     oltl, ltp = gb("Other Long-term liabilities"), gb("Long-term provisions")
     non_current_liab = ltb + dtl + oltl + ltp
     stb, tp, ocl = gb("Short-term borrowings"), gb("Trade payables"), gb("Other current liabilities")
     stp = gb("Short-term provisions")
     current_liab = stb + tp + ocl + stp
-    total_equity_liab = shareholders_funds + non_current_liab + current_liab
+    total_equity_liab = shareholders_funds + app_money + non_current_liab + current_liab
 
     equity_and_liabilities = [
         _section("I. Shareholders' Funds", [
             _line("Share capital", share_cap),
             _line("Reserves and surplus", reserves),
+            _line("Money received against share warrants", warrants),
         ], shareholders_funds, "Total Shareholders' Funds"),
-        _section("II. Non-Current Liabilities", [
+        _section("II. Share Application Money Pending Allotment", [
+            _line("Share application money pending allotment", app_money),
+        ], app_money, "Total Share Application Money"),
+        _section("III. Non-Current Liabilities", [
             _line("Long-term borrowings", ltb),
             _line("Deferred tax liabilities (Net)", dtl),
             _line("Other Long-term liabilities", oltl),
             _line("Long-term provisions", ltp),
         ], non_current_liab, "Total Non-Current Liabilities"),
-        _section("III. Current Liabilities", [
+        _section("IV. Current Liabilities", [
             _line("Short-term borrowings", stb),
             _line("Trade payables", tp),
             _line("Other current liabilities", ocl),
@@ -816,8 +848,9 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     # it used to be read by nothing: the statement's assets were short by
     # exactly the balance and `is_balanced` said False.
     cwip = gb("Capital work-in-progress")
+    intangible_dev = gb("Intangible assets under development")
     dta, ltla, onca = gb("Deferred tax assets (net)"), gb("Long-term loans and advances"), gb("Other non-current assets")
-    non_current_assets = tangible + intangible + cwip + lt_inv + dta + ltla + onca
+    non_current_assets = tangible + intangible + cwip + intangible_dev + lt_inv + dta + ltla + onca
     cur_inv = gb("Current investments")
     inv, tr, cash = gb("Inventories"), gb("Trade receivables"), gb("Cash and cash equivalents")
     stla, oca = gb("Short-term loans and advances"), gb("Other current assets")
@@ -826,9 +859,10 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
 
     assets = [
         _section("I. Non-Current Assets", [
-            _line("Fixed Assets — Tangible", tangible),
-            _line("Fixed Assets — Intangible", intangible),
+            _line("Property, Plant and Equipment", tangible),
+            _line("Intangible assets", intangible),
             _line("Capital work-in-progress", cwip),
+            _line("Intangible assets under development", intangible_dev),
             _line("Non-current investments", lt_inv),
             _line("Deferred tax assets (net)", dta),
             _line("Long-term loans and advances", ltla),
@@ -873,7 +907,7 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
             _line("Changes in inventories of finished goods, work-in-progress and Stock-in-Trade", inv_change),
             _line("Employee benefits expense", emp),
             _line("Finance costs", finance),
-            _line("Depreciation & Amortisation Expense", depr),
+            _line("Depreciation and amortisation expense", depr),
             _line("Other expenses", other_exp),
         ], operating_expenses, "Total Expenses (II)"),
     ]

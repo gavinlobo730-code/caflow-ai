@@ -118,9 +118,8 @@ test("Proprietorship gets its own heading and capital-line label", () => {
   assert.equal(groups[0].lines[0][0], "share_capital");
   // Everything else in the group (Reserves and surplus, Schedule III's own wording since POST-A-595) is unchanged.
   assert.deepEqual(groups[0].lines[1], ["reserves_and_surplus", "Reserves and surplus"]);
-  // The other groups (Non-Current/Current Liabilities) pass through untouched.
-  assert.equal(groups[1].label, "Non-Current Liabilities");
-  assert.equal(groups[2].label, "Current Liabilities");
+  // The other groups pass through untouched, in Division I's own order (POST-A-595 added its heading (2), share application money).
+  assert.deepEqual(groups.slice(1).map((g) => g.label), ["Share Application Money", "Non-Current Liabilities", "Current Liabilities"]);
 });
 
 test("Partnership and LLP both get 'Partners' Capital'", () => {
@@ -151,4 +150,32 @@ test("the match is case- and spacing-insensitive, like lib/entityObligations.ts'
   const fn = buildEquityLiabilityGroupsFor();
   const groups = fn("  PROPRIETORSHIP  ") as { label: string; lines: [string, string][] }[];
   assert.equal(groups[0].label, "Proprietor's Capital");
+});
+
+// ── POST-A-595: money taken for shares not yet issued, and trade payables' two parts ──────────────────────────────────────────
+
+test("money taken for shares not yet issued is drawn only where a year holds some, and the money is never dropped", () => {
+  const src = stripped();
+  assert.match(src, /ONLY_WHERE_HELD = new Set\(\["share_warrants", "share_application_money"\]\)/);
+  const rule = /const drawn = \(code: string\) => ([^;]+);/.exec(src);
+  assert.ok(rule, "the rule that decides which lines are drawn was not found");
+  const drawn = new Function("ONLY_WHERE_HELD", "data", "prev", "code", `return ${rule[1]};`) as
+    (held: Set<string>, data: Record<string, number>, prev: Record<string, number> | undefined, code: string) => boolean;
+  const held = new Set(["share_warrants", "share_application_money"]);
+  assert.equal(drawn(held, {}, undefined, "share_warrants"), false);
+  assert.equal(drawn(held, { share_warrants: 5 }, undefined, "share_warrants"), true);
+  assert.equal(drawn(held, { share_warrants: 0 }, { share_warrants: 5 }, "share_warrants"), true, "a year before that held some needs its row");
+  assert.equal(drawn(held, { share_warrants: -5 }, undefined, "share_warrants"), true, "a balance the wrong way round is still money");
+  assert.equal(drawn(held, {}, undefined, "trade_payables"), true, "an ordinary nil line is still drawn");
+});
+
+test("a part of trade payables that is not known is said in words on both screens, and the parts are the server's figures", () => {
+  const page = stripped();
+  assert.match(page, /part\.amount === null \? "Not known"/);
+  assert.match(page, /part\.previous === null \? "Not known"/);
+  const report = stripComments(fs.readFileSync(path.join(WEB, "components/accounting/ScheduleIIIStatements.tsx"), "utf8"));
+  assert.match(report, /paise === null \? "Not known yet"/);
+  for (const src of [page, report]) {
+    assert.doesNotMatch(src, /micro enterprises/, "the labels are the server's, which reads them from the Schedule");
+  }
 });

@@ -157,16 +157,28 @@ def test_the_word_a_person_types_decides_the_way_the_balance_sheet_reads_it(subt
     assert _classify_activity(Account("x", "1599", "X", "Asset", subtype)) == activity
 
 
-def test_the_database_function_holds_the_same_investing_words():
+@pytest.mark.parametrize("subtype, activity", [
+    ("Share Application Money", "financing"), ("Share application money pending allotment", "financing"), ("Share Warrants", "financing"),
+    ("Loan", "financing"), ("Payable", "operating"), ("Current Liability", "operating"), (None, "operating")])
+def test_money_taken_for_shares_is_financing_when_its_ledger_is_a_liability(subtype, activity):
+    """AS 3 paragraph 17(a): cash proceeds from issuing shares or other similar instruments (POST-A-595)."""
+    from domain.reporting.builders import _classify_activity
+    assert _classify_activity(Account("x", "2599", "X", "Liability", subtype)) == activity
+
+
+def test_the_database_function_holds_the_same_investing_and_financing_words():
     import re
     from pathlib import Path
-    from domain.reporting.builders import INVESTING_ASSET_WORDS
+    from domain.reporting.builders import FINANCING_LIABILITY_WORDS, INVESTING_ASSET_WORDS
     migrations = Path(__file__).resolve().parents[1] / "migrations"
     last = sorted(p for p in migrations.glob("*.sql") if not p.name.endswith("_rollback.sql")
                   and re.search(r"FUNCTION public\.cash_flow_report\(", p.read_text(encoding="utf-8")))[-1]
     pattern = re.search(r"WHEN a\.type = 'Asset' THEN\s+CASE WHEN lower\(COALESCE\(a\.subtype, ''\)\) ~ '([^']+)'", last.read_text(encoding="utf-8"))
     assert pattern, f"{last.name} no longer tests an Asset's subtype this way"
     assert tuple(pattern[1].split("|")) == INVESTING_ASSET_WORDS
+    owed = re.search(r"WHEN a\.type = 'Liability' THEN\s+CASE WHEN lower\(COALESCE\(a\.subtype, ''\)\) ~ '([^']+)'", last.read_text(encoding="utf-8"))
+    assert owed, f"{last.name} no longer tests a Liability's subtype this way"
+    assert tuple(owed[1].split("|")) == FINANCING_LIABILITY_WORDS
 
 
 # ── 2. Asset purchase ─────────────────────────────────────────────────────────

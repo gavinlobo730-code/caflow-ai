@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { Fragment, useEffect, useState, useCallback } from "react";
 import { RefreshCw, Camera, ChevronDown, ChevronRight } from "lucide-react";
 import { yearEndApi, type FinancialStatementVersion, type FinancialStatementSnapshotData, type RoundedPeriod } from "@/lib/api/yearEnd";
 import { StatementSkeleton, LoadingRegion } from "@/components/ui/skeleton";
@@ -64,6 +64,9 @@ function fmt(paise: number): string {
 
 type FinTab = "balance_sheet" | "profit_loss";
 
+/** One of the two parts of Trade payables. null is not known, and the note under the statement says why. */
+interface LinePart { name: string; amount: number | null; previous: number | null }
+
 // Schedule III BS group type
 interface BSGroup {
   label: string;
@@ -71,7 +74,7 @@ interface BSGroup {
   // statements after incorporation, which Schedule III General Instructions
   // para 5 excepts from the comparatives requirement. Zero would assert a
   // preceding period that existed and was nil, which is a different claim.
-  items: { name: string; amount_paise: number; previous_paise?: number }[];
+  items: { name: string; amount_paise: number; previous_paise?: number; parts?: LinePart[] }[];
   total_paise: number;
   previous_total_paise?: number;
 }
@@ -96,6 +99,10 @@ const EQUITY_LIABILITY_GROUPS: { label: string; lines: [string, string][] }[] = 
   { label: "Shareholders' Funds", lines: [
     ["share_capital", "Share capital"],
     ["reserves_and_surplus", "Reserves and surplus"],
+    ["share_warrants", "Money received against share warrants"],
+  ] },
+  { label: "Share Application Money", lines: [
+    ["share_application_money", "Share application money pending allotment"],
   ] },
   { label: "Non-Current Liabilities", lines: [
     ["long_term_borrowings", "Long-term borrowings"],
@@ -168,6 +175,7 @@ const ASSET_GROUPS: { label: string; lines: [string, string][] }[] = [
     ["tangible_assets", "Property, Plant and Equipment"],
     ["intangible_assets", "Intangible assets"],
     ["capital_wip", "Capital work-in-progress"],
+    ["intangible_assets_under_development", "Intangible assets under development"],
     ["long_term_investments", "Non-current investments"],
     ["deferred_tax_assets", "Deferred tax assets (net)"],
     ["long_term_loans_and_advances", "Long-term loans and advances"],
@@ -198,17 +206,24 @@ const PL_EXPENSE_LABELS: [string, string][] = [
   ["other_expenses", "Other expenses"],
 ];
 
+/** The money a company takes for shares it has not issued yet. Drawn only where a year holds some: no other kind of client can have
+ *  any, and most companies have none. The PDF does the same (year_end_pdf_service). */
+const ONLY_WHERE_HELD = new Set(["share_warrants", "share_application_money"]);
+
 function mapBSGroups(
   groups: { label: string; lines: [string, string][] }[],
   data: Record<string, number> | undefined,
   prev?: Record<string, number>,
+  payables?: LinePart[],
 ): BSGroup[] {
   if (!data) return [];
-  return groups.map(({ label, lines }) => {
-    const items = lines.map(([code, name]) => ({
+  const drawn = (code: string) => !ONLY_WHERE_HELD.has(code) || !!data[code] || !!prev?.[code];
+  return groups.filter(({ lines }) => lines.some(([code]) => drawn(code))).map(({ label, lines }) => {
+    const items = lines.filter(([code]) => drawn(code)).map(([code, name]) => ({
       name,
       amount_paise: data[code] ?? 0,
       previous_paise: prev ? (prev[code] ?? 0) : undefined,
+      parts: code === "trade_payables" ? payables : undefined,
     }));
     return {
       label,
@@ -219,6 +234,19 @@ function mapBSGroups(
         : undefined,
     };
   });
+}
+
+/** Trade payables' two parts in the unit the statement is printed in, as the server worked them out. */
+function payablesParts(data: FinancialStatementSnapshotData | null | undefined, inUnits: boolean): LinePart[] | undefined {
+  const split = data?.trade_payables_split;
+  if (!split) return undefined;
+  const pair = (year: "current" | "comparative"): [number | null, number | null] => {
+    const units = split.rounded?.[year];
+    const paise = split[year];
+    return inUnits ? [units?.msme ?? null, units?.others ?? null] : [paise?.msme_paise ?? null, paise?.others_paise ?? null];
+  };
+  const now = pair("current"), before = pair("comparative");
+  return split.labels.map((name, i) => ({ name, amount: now[i], previous: before[i] }));
 }
 
 function mapRoundedProfitLoss(
@@ -397,7 +425,8 @@ export default function FinancialStatementsPage() {
   // see equityLiabilityGroupsFor.
   const bs = mapBSGroups(equityLiabilityGroupsFor(entity.entityType),
                          bsSource?.equity_and_liabilities,
-                         compBsSource?.equity_and_liabilities);
+                         compBsSource?.equity_and_liabilities,
+                         payablesParts(activeData, !!rounding));
   const assets = mapBSGroups(ASSET_GROUPS, bsSource?.assets, compBsSource?.assets);
   const totalEL = rounding
     ? rounding.current.balance_sheet.total_equity_and_liabilities
@@ -516,6 +545,9 @@ export default function FinancialStatementsPage() {
             : comp?.balance_sheet.total_assets_paise}
           money={money} amountHeader={amountHeader} previousHeader={previousHeader} />
       )}
+      {tab === "balance_sheet" && (activeData?.trade_payables_split?.notes ?? []).map((note) => (
+        <p key={note} className="text-2xs text-ps-label">Trade payables: {note}</p>
+      ))}
       {tab === "profit_loss" && (
         <>
           {/* ACC-23's real residue. The engine has computed `closing_entry_dates`
@@ -646,16 +678,16 @@ function StatementCard({
 }) {
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-      <div className="px-4 py-3 bg-ps-bg border-b border-ps-border">
+      <div className="px-2 sm:px-4 py-3 bg-ps-bg border-b border-ps-border">
         <p className="text-3xs font-bold text-ps-label uppercase tracking-wide">{title}</p>
       </div>
-      <table className="w-full text-xs">
+      <div className="overflow-x-auto"><table className="w-full text-xs">
         <thead>
           <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
-            <th className="px-4 py-2 text-left font-semibold">Particulars</th>
-            <th className="px-4 py-2 text-right font-semibold">{amountHeader}</th>
+            <th className="px-2 sm:px-4 py-2 text-left font-semibold">Particulars</th>
+            <th className="px-2 sm:px-4 py-2 text-right font-semibold">{amountHeader}</th>
             {hasPrevious && (
-              <th className="px-4 py-2 text-right font-semibold">{previousHeader}</th>
+              <th className="px-2 sm:px-4 py-2 text-right font-semibold">{previousHeader}</th>
             )}
           </tr>
         </thead>
@@ -664,16 +696,16 @@ function StatementCard({
             <GroupRows key={gi} group={group} hasPrevious={hasPrevious} money={money} />
           ))}
           <tr className="border-t-2 border-ps-border font-bold bg-ps-bg">
-            <td className="px-4 py-2.5 text-ps-ink text-sm">Total</td>
-            <td className="px-4 py-2.5 text-right font-mono text-ps-ink text-sm">{money(grandTotal)}</td>
+            <td className="px-2 sm:px-4 py-2.5 text-ps-ink text-sm">Total</td>
+            <td className="px-2 sm:px-4 py-2.5 text-right font-mono text-ps-ink text-sm">{money(grandTotal)}</td>
             {hasPrevious && (
-              <td className="px-4 py-2.5 text-right font-mono text-ps-label text-sm">
+              <td className="px-2 sm:px-4 py-2.5 text-right font-mono text-ps-label text-sm">
                 {money(previousGrandTotal ?? 0)}
               </td>
             )}
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -687,27 +719,44 @@ function GroupRows({ group, hasPrevious, money }:
         className="cursor-pointer hover:bg-ps-bg border-t border-ps-border"
         onClick={() => setOpen((o) => !o)}
       >
-        <td className="px-4 py-2 font-semibold text-ps-body flex items-center gap-1">
+        <td className="px-2 sm:px-4 py-2 font-semibold text-ps-body flex items-center gap-1">
           {open ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
           {group.label}
         </td>
-        <td className="px-4 py-2 text-right font-mono font-semibold text-ps-body">
+        <td className="px-2 sm:px-4 py-2 text-right font-mono font-semibold text-ps-body">
           {money(group.total_paise)}
         </td>
         {hasPrevious && (
-          <td className="px-4 py-2 text-right font-mono font-semibold text-ps-label">
+          <td className="px-2 sm:px-4 py-2 text-right font-mono font-semibold text-ps-label">
             {money(group.previous_total_paise ?? 0)}
           </td>
         )}
       </tr>
       {open && group.items.map((item, i) => (
-        <tr key={i} className="text-ps-hint">
-          <td className="px-4 py-1.5 pl-8">{item.name}</td>
-          <td className="px-4 py-1.5 text-right font-mono">{money(item.amount_paise)}</td>
-          {hasPrevious && (
-            <td className="px-4 py-1.5 text-right font-mono">{money(item.previous_paise ?? 0)}</td>
-          )}
-        </tr>
+        <Fragment key={i}>
+          <tr className="text-ps-hint">
+            <td className="px-2 sm:px-4 py-1.5 pl-4 sm:pl-8">{item.name}</td>
+            <td className="px-2 sm:px-4 py-1.5 text-right font-mono">{money(item.amount_paise)}</td>
+            {hasPrevious && (
+              <td className="px-2 sm:px-4 py-1.5 text-right font-mono">{money(item.previous_paise ?? 0)}</td>
+            )}
+          </tr>
+          {(item.parts ?? []).map((part) => (
+            <Fragment key={part.name}>
+              {/* The statute's own label is a sentence long, so it has the row to itself and the amounts sit under it. */}
+              <tr className="text-ps-hint">
+                <td colSpan={hasPrevious ? 3 : 2} className="px-2 sm:px-4 pt-1 pl-6 sm:pl-12 text-2xs"><div>{part.name}</div></td>
+              </tr>
+              <tr className="text-ps-hint">
+                <td />
+                <td className="px-2 sm:px-4 pb-1 text-right font-mono text-2xs whitespace-nowrap">{part.amount === null ? "Not known" : money(part.amount)}</td>
+                {hasPrevious && (
+                  <td className="px-2 sm:px-4 pb-1 text-right font-mono text-2xs whitespace-nowrap">{part.previous === null ? "Not known" : money(part.previous)}</td>
+                )}
+              </tr>
+            </Fragment>
+          ))}
+        </Fragment>
       ))}
     </>
   );

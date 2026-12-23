@@ -72,6 +72,8 @@ export function plBucket(type: string, subtype: string | null): string {
 export function bsBucket(type: string, subtype: string | null): string {
   const s = (subtype ?? "").toLowerCase();
   if (type === "Asset") {
+    if (s.includes("intangible") && (s.includes("under development") || s.includes("in progress")))
+      return "Intangible assets under development";
     if (s.includes("intangible") || s.includes("goodwill") || s.includes("patent") || s.includes("trademark"))
       return "Intangible assets";
     // BEFORE the tangible test, whose keywords a subtype like "Capital Work in
@@ -110,6 +112,8 @@ export function bsBucket(type: string, subtype: string | null): string {
     return "Other current liabilities";
   }
   if (type === "Equity") {
+    if (s.includes("share warrant")) return "Money received against share warrants";
+    if (s.includes("share application") || s.includes("application money")) return "Share application money pending allotment";
     if (s.includes("capital") || s.includes("share")) return "Share capital";
     return "Reserves and surplus";
   }
@@ -143,7 +147,7 @@ export const PL_EXP_ORDER = [
 // In Division I's own order, non-current before current (POST-A-595 added the deferred tax asset, the long-term loans and
 // advances, the other non-current assets and the current investments).
 export const BS_ASSET_ORDER = [
-  "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress",
+  "Property, Plant and Equipment", "Intangible assets", "Capital work-in-progress", "Intangible assets under development",
   "Non-current investments", "Deferred tax assets (net)", "Long-term loans and advances", "Other non-current assets",
   "Current investments", "Inventories",
   "Trade receivables", "Short-term loans and advances", "Cash and cash equivalents", "Other current assets",
@@ -156,4 +160,7 @@ export const BS_LIAB_ORDER = [
   "Long-term borrowings", "Deferred tax liabilities (Net)", "Other Long-term liabilities", "Long-term provisions",
   "Short-term borrowings", "Trade payables", "Other current liabilities", "Short-term provisions",
 ];
-export const BS_EQ_ORDER = ["Share capital", "Reserves and surplus"];
+// Money received against share warrants is in the shareholders' funds, and share application money is the heading after them.
+export const BS_EQ_ORDER = [
+  "Share capital", "Reserves and surplus", "Money received against share warrants", "Share application money pending allotment",
+];

@@ -700,13 +700,13 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
     # Each auto note that carries a figure is checked against the face of the
     # Balance Sheet. Fixed Assets is the one that can genuinely disagree — it
     # is struck from the asset REGISTER, an independent source from the ledger.
-    # Its carrying amount supports three Schedule III lines together, because a
-    # register does not distinguish tangible from intangible from capital
-    # work-in-progress; splitting it would compare the wrong things.
+    # Its carrying amount supports the four Schedule III lines of fixed assets together, because
+    # a register does not distinguish tangible from intangible from either's
+    # work in progress; splitting it would compare the wrong things.
     _fa = computed.get("fixed_assets") or {}
     _fa_tie = _tie_to_balance_sheet(
         _fa.get("net_block_paise"), gl,
-        "tangible_assets", "intangible_assets", "capital_wip")
+        "tangible_assets", "intangible_assets", "capital_wip", "intangible_assets_under_development")
     _sc_tie = _tie_to_balance_sheet(
         (gl or {}).get("share_capital") if gl is not None else None, gl,
         "share_capital")

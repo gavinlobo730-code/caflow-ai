@@ -67,6 +67,7 @@ ACCOUNTS = [
     Account("gain",   "4900", "Profit on Asset Disposal", "Revenue",  "Other Income"),
     Account("loss",   "5950", "Loss on Asset Disposal",  "Expense",   "Other Expense"),
     Account("loan",   "2500", "Term Loan",               "Liability", "Loan"),
+    Account("appmoney", "2550", "Share Application Money", "Liability", "Share Application Money"),
     Account("cap",    "3000", "Partner Capital Account", "Equity",    "Capital"),
     Account("retd",   "3100", "Retained Earnings",       "Equity",    "Retained"),
     Account("inv",    "1200", "Inventory",               "Asset",     "Inventory"),
@@ -130,6 +131,7 @@ SCENARIOS: list[tuple[str, list]] = [
     ]),
     ("loan proceeds — financing inflow", [
         je("l1", [("bank", 200000, 0), ("loan", 0, 200000)]),
+        je("l1a", [("bank", 90000, 0), ("appmoney", 0, 90000)]),       # money for shares not issued yet, held as a liability
     ]),
     ("loan repayment — financing outflow", [
         je("l2", [("loan", 50000, 0), ("bank", 0, 50000)]),

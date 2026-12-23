@@ -11,7 +11,7 @@
  * all-clients view for the firm.
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect, useCallback } from "react";
 import { Printer, AlertTriangle } from "lucide-react";
 // xlsx is fetched by the export click below and is NOT imported here: a static
 // `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
@@ -69,6 +69,10 @@ interface LineItem {
    *  items including notes; it is null only where there is no preceding period,
    *  which is para 5's own exception for a company's first statements. */
   prior_paise?: number | null;
+  /** Trade payables' two parts, micro and small enterprises and the rest (POST-A-595), as the server worked them out. A null amount is
+   *  not known yet, and parts_notes says why. Absent for "All clients". */
+  parts?: { label: string; paise: number | null; prior_paise: number | null }[];
+  parts_notes?: string[];
 }
 
 interface ScheduleSection {
@@ -232,6 +236,28 @@ function amount(paise: number | null | undefined): string {
  * present: with no preceding period there is no column at all, rather than a
  * column of blanks a reader would take for nil.
  */
+/** The parts a line adds up from, under it and smaller. An amount nobody can work out yet is said in words, never left blank. */
+function LineParts({ line, showPrior }: { line: LineItem; showPrior: boolean }) {
+  const cell = (paise: number | null) => (paise === null ? "Not known yet" : amount(paise));
+  return (
+    <>
+      {(line.parts ?? []).map((part) => (
+        <div key={part.label} className="flex flex-wrap items-baseline justify-end px-4 py-1.5 border-b border-ps-border">
+          {/* The statute's own label is a sentence long, so it has the line to itself and the amounts sit under it. */}
+          <span className="text-xs text-ps-label basis-full pl-4">{part.label}</span>
+          <span className="text-xs tabular-nums text-ps-body w-28 sm:w-36 text-right">{cell(part.paise)}</span>
+          {showPrior && (
+            <span className="text-xs tabular-nums text-ps-label w-28 sm:w-36 text-right">{cell(part.prior_paise)}</span>
+          )}
+        </div>
+      ))}
+      {(line.parts_notes ?? []).map((note) => (
+        <p key={note} className="px-4 py-1.5 pl-8 text-2xs text-ps-label border-b border-ps-border">{note}</p>
+      ))}
+    </>
+  );
+}
+
 function SectionTable({ section, showPrior }: { section: ScheduleSection; showPrior: boolean }) {
   return (
     <div className="mb-4">
@@ -239,7 +265,8 @@ function SectionTable({ section, showPrior }: { section: ScheduleSection; showPr
         <p className="text-xs font-semibold text-ps-body uppercase tracking-wide">{section.heading}</p>
       </div>
       {section.lines.map((line) => (
-        <div key={line.label} className="flex items-baseline px-4 py-2 border-b border-ps-border last:border-b-0">
+        <Fragment key={line.label}>
+        <div className="flex items-baseline px-4 py-2 border-b border-ps-border last:border-b-0">
           <span className={`text-sm text-ps-body flex-1 ${line.indent ? "pl-4" : ""}`}>{line.label}</span>
           <span className="text-sm tabular-nums text-ps-ink font-medium w-36 text-right">
             {amount(line.paise)}
@@ -250,8 +277,11 @@ function SectionTable({ section, showPrior }: { section: ScheduleSection; showPr
             </span>
           )}
         </div>
+        <LineParts line={line} showPrior={showPrior} />
+        </Fragment>
       ))}
-      <div className="flex items-baseline px-4 py-2.5 bg-brand-surface font-semibold">
+      {/* A heading over one line, as share application money is, needs no total of the same amount under it. */}
+      {section.lines.length !== 1 && <div className="flex items-baseline px-4 py-2.5 bg-brand-surface font-semibold">
         <span className="text-sm text-brand-dark flex-1">{section.totalLabel ?? `Total`}</span>
         <span className="text-sm tabular-nums text-brand w-36 text-right">
           {formatPaise(section.total_paise)}
@@ -261,7 +291,7 @@ function SectionTable({ section, showPrior }: { section: ScheduleSection; showPr
             {amount(section.prior_total_paise)}
           </span>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
