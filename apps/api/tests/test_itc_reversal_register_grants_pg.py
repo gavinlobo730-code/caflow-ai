@@ -278,6 +278,9 @@ NOT_FOR_THE_API = {
     # Migration 871 (POST-B-130): the years a client opted out of the new regime or withdrew the option. Read and written by
     # `services/regime_election_service` with the service-role client only; 871 grants `authenticated` and `anon` nothing.
     "regime_elections",
+    # Migration 872 (POST-A-770): the receipt vouchers and refund vouchers of advances. Read and written by `services/advance_voucher_service`
+    # and read by GSTR-1's Table 13 with the service-role client only; 872 grants `authenticated` and `anon` nothing.
+    "advance_vouchers",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.

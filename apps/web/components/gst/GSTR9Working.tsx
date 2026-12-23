@@ -32,6 +32,7 @@ const TABLE_TITLES: Record<string, string> = {
   "7": "Table 7 — input tax credit reversed and ineligible",
   "8": "Table 8 — other input tax credit information",
   "9": "Table 9 — tax paid as declared in the year's returns",
+  "19": "Table 19 — late fee payable and paid",
 };
 
 function money(paise: number): string {

@@ -246,6 +246,8 @@ _SECTIONS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("itc_reversal_register").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("rcm_documents.csv", (
         lambda db, f, c, **kw: db.table("rcm_documents").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
+    Section("advance_vouchers.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("advance_vouchers").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("einvoice_records.csv", (
         lambda db, f, c, **kw: db.table("einvoice_records").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("eway_bill_records.csv", (

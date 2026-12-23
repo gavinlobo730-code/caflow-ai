@@ -2,7 +2,8 @@
 
 /**
  * The figures a year's GSTR-9 asks the CA for because the monthly returns do not carry them (POST-A-630): Table 6B's split into
- * inputs, capital goods and input services; 8C, this year's credit availed in the next year; and from FY 2024-25 6A1 and 8H1. Which
+ * inputs, capital goods and input services; 8C, this year's credit availed in the next year; from FY 2024-25 6A1 and 8H1; the parts of
+ * 6C and 6D in a year with reverse-charge credit (POST-B-103); and Table 19's late fee paid (POST-B-110). Which
  * rows the year's form asks for is the server's list; every figure is checked and placed by the server's builder. A row with every
  * box blank is not stated, and the working names it as a gap; a row with any amount in it is stated, and a blank box in it is nil.
  */
@@ -21,15 +22,18 @@ const HEADS: { key: keyof GSTR9Heads; label: string }[] = [
 
 type Typed = Record<string, Record<string, string>>;
 
+/** The heads a row takes an amount under: a late fee has no integrated-tax box, because section 47(2) charges it under two Acts. */
+const headsOf = (row: GSTR9FigureRow) => HEADS.filter((h) => !row.heads || row.heads.includes(h.key));
+
 /** What the boxes say, read back: the figures to send, or the boxes that are not amounts. */
 export function figuresFromTyped(rows: GSTR9FigureRow[], typed: Typed): { figures: GSTR9Figures; unreadable: string[] } {
   const figures: GSTR9Figures = {};
   const unreadable: string[] = [];
   for (const row of rows) {
     const boxes = typed[row.key] ?? {};
-    if (!HEADS.some((h) => (boxes[h.key] ?? "").trim() !== "")) continue;
+    if (!headsOf(row).some((h) => (boxes[h.key] ?? "").trim() !== "")) continue;
     const heads = { igst_paise: 0, cgst_paise: 0, sgst_paise: 0, cess_paise: 0 };
-    for (const h of HEADS) {
+    for (const h of headsOf(row)) {
       const paise = paiseFromRupeeInput(boxes[h.key] ?? "");
       if (paise === null || paise < 0) unreadable.push(`${row.code} ${h.label}`);
       else heads[h.key] = paise;
@@ -101,10 +105,10 @@ export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyC
                 <td className="py-1.5 text-ps-ink pr-2">{row.label}</td>
                 {HEADS.map((h) => (
                   <td key={h.key} className="py-1 pl-1">
-                    <input inputMode="decimal" className={box} aria-label={`${row.code} ${h.label}`}
+                    {headsOf(row).includes(h) && <input inputMode="decimal" className={box} aria-label={`${row.code} ${h.label}`}
                            aria-invalid={unreadable.includes(`${row.code} ${h.label}`)}
                            value={typed[row.key]?.[h.key] ?? ""}
-                           onChange={(e) => setTyped({ ...typed, [row.key]: { ...(typed[row.key] ?? {}), [h.key]: e.target.value } })} />
+                           onChange={(e) => setTyped({ ...typed, [row.key]: { ...(typed[row.key] ?? {}), [h.key]: e.target.value } })} />}
                   </td>
                 ))}
               </tr>

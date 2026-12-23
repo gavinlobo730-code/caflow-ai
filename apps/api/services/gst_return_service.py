@@ -979,6 +979,21 @@ def _vendor_names(db, firm_id: str, rows: list[dict]) -> dict:
     return out
 
 
+def _suppliers_registration(db, firm_id: str, client_id: str, rows: list[dict]) -> dict:
+    """{vendor id: registered | unregistered | unrecorded} for the suppliers of these documents' reverse-charge supplies only.
+
+    `rcm_documents.registration_of` is the rule: a valid GSTIN answers it, and otherwise what the CA recorded on the supplier."""
+    from domain.gst.rcm_documents import registration_of
+    ids = _party_ids([r for r in rows if r.get("is_reverse_charge")], "vendor_id")
+    out: dict = {}
+    for i in range(0, len(ids), _PARTY_CHUNK):
+        got = (db.table("vendors").select("id, name, gstin, gst_registration_status")
+               .eq("firm_id", firm_id).eq("client_id", client_id).in_("id", ids[i:i + _PARTY_CHUNK])
+               .execute().data) or []
+        out.update({r["id"]: registration_of(r)[0] for r in got})
+    return out
+
+
 def gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
                   frequency: Optional[str] = None, gstin: Optional[str] = None) -> dict:
     """`_gstr3b_detail` for the registration `gstin` names (None: the main one), so the drill-down lists the documents its own
@@ -2045,6 +2060,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # panel as it does on the Table 4(A) drill-down.
     bills = _posted_bills(db, firm_id, client_id, start, end)
     bill_vendor_names = _vendor_names(db, firm_id, bills)
+    purchase_returns = _issued_debit_notes(db, firm_id, client_id, start, end)
+    price_increases = _issued_purchase_credit_notes(db, firm_id, client_id, start, end)
+    registered = _suppliers_registration(db, firm_id, client_id, [*bills, *purchase_returns, *price_increases])
     # WHICH BILLS THE STORED MATCH ACTUALLY LOOKED AT (GST-19). One read of the
     # reconciliation headers — one row per period, not per document — because
     # `purchase_bill_id` is a point-in-time artefact and a bill entered after it
@@ -2076,11 +2094,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=int(b.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=int(b.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=b.get("vendor_id") in imps_vendors,
+            supplier_registration=registered.get(b.get("vendor_id"), "unrecorded"),
         ))
     # Debit notes (purchase returns) REVERSE ITC — they credit gst_input in the GL, so
     # the return's ITC must net them or it over-claims (mirror of credit notes reducing
     # output tax). Fed as negative-tax purchases so book ITC nets them.
-    purchase_returns = _issued_debit_notes(db, firm_id, client_id, start, end)
     for dn in purchase_returns:
         purchases.append(PurchaseTransaction(
             taxable_amount_paise=-int(dn.get("taxable_amount_paise") or 0),
@@ -2096,6 +2114,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=-int(dn.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=-int(dn.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=dn.get("vendor_id") in imps_vendors,
+            supplier_registration=registered.get(dn.get("vendor_id"), "unrecorded"),
         ))
     # Purchase credit notes (purchase_credit_notes table) — in this codebase's
     # convention (routers/purchase_credit_notes.py) these are an INCREASE to
@@ -2107,7 +2126,6 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # ITC silently undercounted book ITC and the reconciliation below flagged a
     # permanent, unexplained mismatch for any client using this document type
     # (task, 2026-07-24).
-    price_increases = _issued_purchase_credit_notes(db, firm_id, client_id, start, end)
     for pcn in price_increases:
         purchases.append(PurchaseTransaction(
             taxable_amount_paise=int(pcn.get("taxable_amount_paise") or 0),
@@ -2122,6 +2140,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             ineligible_sgst_paise=int(pcn.get("ineligible_itc_sgst_paise") or 0),
             ineligible_cess_paise=int(pcn.get("ineligible_itc_cess_paise") or 0),
             is_import_of_services=pcn.get("vendor_id") in imps_vendors,
+            supplier_registration=registered.get(pcn.get("vendor_id"), "unrecorded"),
         ))
     # A bank charge the CA marked as carrying GST (BANK-24). CGST Act §16 gives
     # the credit — a bank charge is an input service received in the course or
@@ -2679,6 +2698,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 "cash": {"igst": result.cash_payable_igst, "cgst": result.cash_payable_cgst,
                          "sgst": result.cash_payable_sgst, "cess": result.cash_payable_cess},
             },
+            # Table 4(A)(3)'s credit by whether the supplier is registered, KEPT with the return as the block above is, because GSTR-9
+            # asks for the two in rows 6C and 6D and the filed return holds one figure (POST-B-103). Paise, before the form's rounding.
+            "reverse_charge_by_supplier": result.rcm_by_supplier,
             "net_payable": {
                 "igst_paise": result.net_igst,
                 "cgst_paise": result.net_cgst,

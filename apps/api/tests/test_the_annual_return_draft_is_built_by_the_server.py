@@ -80,7 +80,9 @@ def test_the_route_takes_no_computed_figure_only_the_cas_annual_ones_and_asks_wh
     the rows the monthly returns do not carry (6A1, Table 6B's split, 8C, 8H1), which the builder takes as inputs and checks."""
     assert set(W.GSTR9FromWorkingIn.model_fields) == {"client_id", "financial_year", "gstin", "figures"}
     assert set(W.GSTR9FiguresIn.model_fields) == {"itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy",
-                                                  "itc_of_preceding_fy", "igst_imports_availed_next_fy"}
+                                                  "itc_of_preceding_fy", "igst_imports_availed_next_fy", "late_fee_paid",
+                                                  *(f"rcm_{who}_{use}" for who in ("unregistered", "registered")
+                                                    for use in ("inputs", "capital_goods", "input_services"))}
     assert 'rbac("gst", "compute")' in inspect.getsource(W.save_gstr9_working)
     assert 'rbac("gst", "compute")' in inspect.getsource(W.compute_gstr9_with_figures)
 
@@ -115,7 +117,7 @@ def test_the_working_tab_reads_the_drafts_figures_with_no_body_to_send(monkeypat
     got = W.compute_gstr9(client_id="c-1", financial_year="2025-26", gstin=None, current_user=USER)["data"]
     assert got["figures_from"] == "saved draft" and got["figures"] == {"itc_inputs": HEADS}
     assert _working.inputs.itc_inputs == HEADS and wired["figures_gstin"] == _Reg.gstin
-    assert [r["code"] for r in got["figure_rows"]] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1"]
+    assert [r["code"] for r in got["figure_rows"]] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "19"]
 
 
 def test_the_working_says_where_its_figures_came_from(monkeypatch, wired):
@@ -159,9 +161,16 @@ def test_the_draft_figures_are_read_from_the_years_gstr9_row():
 
 def test_the_rows_asked_for_follow_the_years_form():
     from services import gstr9_service as svc
-    assert [r["code"] for r in svc.figure_rows("2023-24")] == ["6B(1)", "6B(2)", "6B(3)", "8C"]
-    assert [r["code"] for r in svc.figure_rows("2024-25")] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1"]
-    assert {r["key"] for r in svc.figure_rows("2025-26")} == set(svc.FIGURE_KEYS)
+    assert [r["code"] for r in svc.figure_rows("2023-24")] == ["6B(1)", "6B(2)", "6B(3)", "8C", "19"]
+    assert [r["code"] for r in svc.figure_rows("2024-25")] == ["6A1", "6B(1)", "6B(2)", "6B(3)", "8C", "8H1", "19"]
+    credit = {"tables": {"6": [{"code": "6C+6D", "igst_paise": 0, "cgst_paise": 90_00, "sgst_paise": 90_00, "cess_paise": 0}]}}
+    asked = svc.figure_rows("2025-26", credit)
+    assert {r["key"] for r in asked} == set(svc.FIGURE_KEYS)
+    assert [r["code"] for r in asked][4:10] == ["6C(1)", "6C(2)", "6C(3)", "6D(1)", "6D(2)", "6D(3)"]
+    assert next(r for r in asked if r["code"] == "19")["heads"] == ["cgst_paise", "sgst_paise"], "section 47(2) is charged under two Acts"
+    # A part stated before is still offered after the credit it split has gone, so it can be taken away.
+    kept = svc.figure_rows("2025-26", None, {"rcm_registered_inputs": HEADS})
+    assert [r["code"] for r in kept][4:7] == ["6D(1)", "6D(2)", "6D(3)"]
 
 
 def test_a_stored_figure_that_is_not_a_figure_is_left_out_on_the_way_back_in():

@@ -420,6 +420,7 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   // The acknowledgement date of the IRN of a self-invoice (POST-A-711) or a note (POST-A-067), typed and sent as the ISO day.
   "components/gst/IrnRecordSection.tsx": { scenario: "selfInvoiceIrn.mjs", names: "#irn-ack-date" },
   "components/inventory/TransferSupplies.tsx": { scenario: "transferInvoice.mjs", names: "Invoice date" },
+  "components/sales/AdvanceVoucherPanel.tsx": { scenario: "advanceVouchers.mjs", names: "Date of issue" },
   "components/tax/RegimeElectionPanel.tsx": { scenario: "incomeTaxRecords.mjs", names: "Form 10-IEA filed on" },
 };
 

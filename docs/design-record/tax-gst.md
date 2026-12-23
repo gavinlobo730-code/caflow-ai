@@ -848,10 +848,13 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   2017-18 to 2021-22 furnished 1 Apr – 30 Jun 2023, capped ₹20,000) is asked
   FIRST because it REPLACES the bands and needs no turnover at all; that window
   has closed, so the branch can only describe a return already on the record.
-  **GSTR-9 Table 19 stays unbuilt** and its sentence now names the half that
-  cannot be answered: what is PAYABLE is computed, what is PAID is a fact about
-  a challan this product does not record, and a return declaring the fee paid
-  when it has not been is a false declaration rather than a rounding. An unknown
+  **GSTR-9 Table 19 has both its boxes since 23-12-2026** (POST-B-110; no
+  migration): what is PAYABLE is this function's answer for the day the return
+  was furnished, or for today while it is not (`gstr9c_service.annual_fee`, the
+  one working GSTR-9C's Table 17 uses too), and what was PAID is the CA's
+  figure, kept with the year's other annual figures and never filled from the
+  payable one: a return declaring the fee paid when it has not been is a false
+  declaration rather than a rounding. An unknown
   return type — GSTR-4, GSTR-7, GSTR-8, CMP-08 — is still REFUSED.
   Two conventions
   are stated rather than assumed: **DAYS, not months** (due 20 July, paid 21
@@ -1123,9 +1126,21 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   payment voucher (§31(3)(g)) to row 7, and a delivery challan by the reason it was issued for to row 9 (job work), 10 (on approval), 11 (liquid
   gas) or 12 (other than by way of supply), each as serial ranges through the same `document_series`. **A challan under Rule 55(4) or 55(5) goes in no
   row**: its supply is declared by the invoice that follows, the form has no row for it, and the CA is asked. A cancelled challan is counted only where the
-  day it was issued is recorded; one that is not is named. Receipt vouchers, refund vouchers and revised invoices are not issued by the product, so they
-  are named as not looked for (POST-A-770). Where a client has several registrations the documents name none, and the return says so. A read that failed
+  day it was issued is recorded; one that is not is named. Revised invoices are not issued by the product, so they
+  are named as not looked for; receipt and refund vouchers have been since migration 872 (below). Where a client has several registrations the documents name none, and the return says so. A read that failed
   leaves the rows out and says it could not look, never a nil. The comparison of a filed return with the books never compares Table 13, so it skips the reads.
+  **An advance carries two documents of its own, and Table 13 declares both** (POST-A-770, 23-12-2026, migration 872).
+  `domain/gst/advance_vouchers` is the rule: a receipt voucher is due on any advance, for goods too (Notification 66/2017 took away the tax on
+  one and not the document of §31(3)(d)), and a refund voucher (§31(3)(e)) answers it, once, for no more than no invoice has taken. **An advance
+  is the money less what settled an invoice that existed on the day it came**: a later invoice is set against the advance and does not unmake it.
+  The tax is the receipt's own rate, place and split, the figures Table 11A declares, through the same `split_inclusive_charge`; a client that
+  bears tax on advances whose receipt records none is refused, and Rule 50's proviso (eighteen per cent., inter-State) is quoted and not
+  applied, because "not determinable" is the CA's statement and not a blank. The particulars are stored as issued and the PDF prints them.
+  Rows 6 and 8 of Table 13 are theirs; a voucher whose receipt was reversed is counted cancelled, read off the receipt and written nowhere.
+  A refund voucher changes no return: how GSTR-1 takes back tax on a refunded advance is in no stored text, and the voucher says so.
+  **The annual return's rows 6C and 6D are the months added up** (POST-B-103, the same change): each GSTR-3B's working keeps its domestic
+  reverse-charge credit by the supplier's registration (`GSTR3BResult.rcm_by_supplier`, `rcm_documents.registration_of`), 6C rounds as the
+  return rounds and 6D is the rest, so the two always make the filed figure. A month that does not say is named and never guessed.
   **AND WHAT TABLE 13 DID NOT LOOK AT IS SAID ON THE RETURN, AS ITS OWN FIELD AND NOT AS A GAP** (POST-A-415, slice 1,
   13-11-2026; no migration). The form lists twelve natures of document (`gstr1_builder._DOC_NATURES`) and the builder reads
   three (`_NATURE_OF`: invoices for outward supply, debit notes, credit notes), so a client that issued a receipt voucher, a

@@ -2000,7 +2000,7 @@ def _gstr9_working(current_user: dict, client_id: str, financial_year: str, gsti
     working = gstr9_service.build(db, firm_id, client_id, financial_year=financial_year,
                                   gstin=registration.gstin, inputs=gstr9_service.inputs_from(figures))
     return api_response(True, {**working, "figures": figures or {}, "figures_from": source,
-                               "figure_rows": gstr9_service.figure_rows(financial_year)})
+                               "figure_rows": gstr9_service.figure_rows(financial_year, working, figures)})
 
 
 class GSTR9WorkingIn(BaseModel):
@@ -2212,6 +2212,13 @@ class GSTR9FiguresIn(BaseModel):
     itc_availed_next_fy: Optional[GSTR9HeadsIn] = None
     itc_of_preceding_fy: Optional[GSTR9HeadsIn] = None
     igst_imports_availed_next_fy: Optional[GSTR9HeadsIn] = None
+    rcm_unregistered_inputs: Optional[GSTR9HeadsIn] = None
+    rcm_unregistered_capital_goods: Optional[GSTR9HeadsIn] = None
+    rcm_unregistered_input_services: Optional[GSTR9HeadsIn] = None
+    rcm_registered_inputs: Optional[GSTR9HeadsIn] = None
+    rcm_registered_capital_goods: Optional[GSTR9HeadsIn] = None
+    rcm_registered_input_services: Optional[GSTR9HeadsIn] = None
+    late_fee_paid: Optional[GSTR9HeadsIn] = None
 
     def stored(self) -> dict:
         return {k: v.model_dump() for k, v in self if v is not None}
