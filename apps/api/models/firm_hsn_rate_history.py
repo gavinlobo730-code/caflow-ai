@@ -41,11 +41,11 @@ class FirmHsnRateHistoryIn(BaseModel):
     @classmethod
     def supply_type_valid(cls, v: str) -> str:
         if v not in _SUPPLY_TYPES:
-            raise ValueError(f"supply_type must be one of {_SUPPLY_TYPES}.")
+            raise ValueError("Say whether the supply is taxable, exempt, nil rated or non-GST.")
         return v
 
     @model_validator(mode="after")
     def date_order(self) -> "FirmHsnRateHistoryIn":
         if self.effective_to is not None and self.effective_to < self.effective_from:
-            raise ValueError("effective_to cannot be before effective_from.")
+            raise ValueError("The rate's last day cannot be before its first.")
         return self

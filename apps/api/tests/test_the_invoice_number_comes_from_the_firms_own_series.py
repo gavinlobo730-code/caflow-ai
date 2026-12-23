@@ -278,6 +278,7 @@ class _Payload:
     def __init__(self, d):
         self._d = d
         self.client_id = d["client_id"]
+        self.attachments: list = []
 
     def model_dump(self):
         return self._d

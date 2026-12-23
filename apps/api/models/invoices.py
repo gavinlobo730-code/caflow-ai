@@ -8,7 +8,9 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from domain.attachments import AttachmentError, parse_attachments
 from domain.gst import inward_untaxed as _inward_untaxed
+from domain.gst import other_charges
 from domain.gst import uqc as _uqc
 from typing import ClassVar, FrozenSet, Literal, Optional, Any
 from decimal import Decimal
@@ -223,12 +225,19 @@ class InvoiceLineIn(BaseModel):
     # it), each discovered by failing the next.
     @model_validator(mode="after")
     def require_service_catalogue_id(self) -> "InvoiceLineIn":
+        # A charge for freight, packing or insurance on a sales invoice, or on a note against one, is an amount and not a product
+        # (POST-B-199); only the sales documents' own lines have the field, and `domain/gst/other_charges` refuses one that names an item.
+        if getattr(self, "charge_kind", None):
+            return self
         if not self.service_catalogue_id or not self.service_catalogue_id.strip():
             raise ValueError("Product/Service is required on every line item. Pick one with "
                              "\"+ Add Product/Service\" on the line, or create it "
                              "there — a new client has an empty catalogue until "
                              "somebody adds to it.")
         return self
+
+
+ChargeKind = Literal["freight", "packing", "insurance", "other"]
 
 
 def ledger_id_or_none(v: Optional[str], what: str) -> Optional[str]:
@@ -257,6 +266,15 @@ class SalesNoteLineIn(_MovesASalesLedger, InvoiceLineIn):
     """A line of a sales credit note or a sales debit note: an invoice line, and the ledger it takes from or adds to."""
     # A plain `InvoiceLineIn` built in Python is read by its attributes, so a caller that builds one still works.
     model_config = ConfigDict(from_attributes=True)
+    # The freight, packing, insurance or other charge on the invoice that this line corrects (POST-B-199, migration 876). None is an ordinary line.
+    charge_kind: Optional[ChargeKind] = None
+
+    @model_validator(mode="after")
+    def _a_charge_is_an_amount(self) -> "SalesNoteLineIn":
+        why = other_charges.amount_problem(self)
+        if why:
+            raise ValueError(why)
+        return self
 
 
 class SalesInvoiceLineIn(_MovesASalesLedger, InvoiceLineIn):
@@ -301,6 +319,9 @@ class SalesInvoiceLineIn(_MovesASalesLedger, InvoiceLineIn):
     # shared parent: a credit or debit note does not bill an order line. Checked on save against the client's orders and what is left
     # unbilled (`sales_cycle_service.check_invoice_lines_against_orders`); the database refuses another client's line as well.
     sales_order_line_id: Optional[str] = None
+    # Freight, packing, insurance or another charge made with the supply (POST-B-199, migration 876). None is an ordinary line. A charge takes the
+    # code and rate of a line on the same invoice, which is asked of the whole list by the document (`domain/gst/other_charges.problem`).
+    charge_kind: Optional[ChargeKind] = None
 
     @field_validator("sales_order_line_id")
     @classmethod
@@ -353,7 +374,29 @@ class PurchaseNoteLineIn(InvoiceLineIn):
         return self
 
 
-class SalesInvoiceIn(BaseModel):
+class _ASalesInvoicesLinesAndDocuments(BaseModel):
+    """What a sales invoice's create and edit both check, once: its charges against its other lines (POST-B-199), and the documents kept with it
+    (POST-B-202): a purchase order or a work order, by a link or by an uploaded document's id. The documents are never part of a tax or a posting."""
+    attachments: Optional[list[dict]] = None
+
+    @field_validator("lines", check_fields=False)
+    @classmethod
+    def _charges_go_with_a_line(cls, v):
+        why = other_charges.problem(v or [])
+        if why:
+            raise ValueError(why)
+        return v
+
+    @field_validator("attachments")
+    @classmethod
+    def _attachments_are_safe(cls, v: Optional[list[dict]]) -> Optional[list[dict]]:
+        try:
+            return None if v is None else [a.to_dict() for a in parse_attachments(v)]
+        except AttachmentError as e:
+            raise ValueError(str(e).replace("A transaction can", "An invoice can")) from e
+
+
+class SalesInvoiceIn(_ASalesInvoicesLinesAndDocuments):
     """Create a new sales invoice. CGST Act §31."""
     client_id: str
     customer_id: str
@@ -484,7 +527,7 @@ class SalesInvoiceIn(BaseModel):
         return v
 
 
-class SalesInvoiceUpdateIn(BaseModel):
+class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     """Partial update of a sales invoice.
 
     Draft invoices: every field below is editable. Once issued, the router

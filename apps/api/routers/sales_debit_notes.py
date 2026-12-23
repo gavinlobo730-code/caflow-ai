@@ -200,6 +200,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             "igst_paise": igst, **cess,
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],
             "service_catalogue_id": ln.get("service_catalogue_id"),
+            "charge_kind": ln.get("charge_kind"),     # the invoice's freight, packing or insurance, corrected (POST-B-199)
         })
     return computed, total_taxable, total_cgst, total_sgst, total_igst
 

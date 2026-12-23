@@ -330,6 +330,13 @@ class DocInput:
     history_note: Optional[str] = None
     #: Which: "untied" (read, and it does not account for what is settled) or "unread" (the reads failed).
     history_reason: Optional[str] = None
+    #: What interest already put on debit notes added to this invoice (POST-B-209). Interest is never charged on interest: a history leaves out
+    #: what any debit note adds, and with none it comes off today's balance here.
+    interest_notes_paise: int = 0
+
+    @property
+    def base_paise(self) -> int:
+        return self.outstanding_paise if self.history is not None else max(self.outstanding_paise - self.interest_notes_paise, 0)
 
 
 @dataclass(frozen=True)
@@ -400,15 +407,20 @@ STATUTORY_READING = {
         "Interest charged for delayed payment of consideration forms part of "
         "the value of the supply it arises from, so GST is chargeable on it at "
         "the rate of that supply. The draft therefore carries the GST rate of "
-        "the invoice it relates to. Whether to raise it as an invoice or as a "
-        "debit note, and its time of supply, are the CA's decisions. Read in "
-        "the CGST Act as published on India Code (s.15(2)(d): \"interest or "
-        "late fee or penalty for delayed payment of any consideration for any "
-        "supply\" is included in the value of supply)."),
+        "the invoice it relates to. Section 34(3) raises the value of an "
+        "invoice found short by a debit note, so the interest can be put on a "
+        "debit note against that invoice; it can also be put on an invoice of "
+        "its own, and which to use is the CA's decision. Sections 12(6) and "
+        "13(6) put the time of supply of an addition by way of interest on "
+        "the date the supplier receives it, so date and issue the document "
+        "with that in mind. Read in the CGST Act as published on India Code "
+        "(s.15(2)(d): \"interest or late fee or penalty for delayed payment "
+        "of any consideration for any supply\" is included in the value of "
+        "supply)."),
 }
 CAVEAT_NOT_POSTED = (
     "Nothing here is posted or invoiced. A prepared draft is an ordinary draft "
-    "sales invoice and changes no ledger until somebody issues it.")
+    "sales invoice or debit note and changes no ledger until somebody issues it.")
 
 
 def party_preview(party: PartyInput, as_of: date) -> dict:
@@ -432,7 +444,7 @@ def party_preview(party: PartyInput, as_of: date) -> dict:
             })
             continue
         result = document_interest(
-            outstanding_paise=doc.outstanding_paise, invoice_date=doc.invoice_date,
+            outstanding_paise=doc.base_paise, invoice_date=doc.invoice_date,
             due_date=doc.due_date, terms=party.terms, as_of=as_of,
             charged_through=doc.charged_through, history=doc.history)
         late = result.status != NOT_OVERDUE

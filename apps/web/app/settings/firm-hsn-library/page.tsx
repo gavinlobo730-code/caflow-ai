@@ -11,12 +11,13 @@
  * reachable inline from an invoice/product form.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Pencil, Archive, RotateCcw, Search, Hash, Upload, Download, Trash2, X } from "lucide-react";
+import { Plus, Pencil, Archive, RotateCcw, Search, Hash, History, Upload, Download, Trash2, X } from "lucide-react";
 import { ChangePart, ReadOnlyNotice, useMayChange } from "@/components/settings/ChangePart";
 import { api, type ApiResp } from "@/lib/api/index";
 import {
   FirmHsnLibraryQuickAddModal, type FirmHsnLibraryRow,
 } from "@/components/lookups/FirmHsnLibraryQuickAddModal";
+import { RecordedRates } from "@/components/settings/RecordedRates";
 import CsvImportModal from "@/components/LazyCsvImportModal";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { FIRM_HSN_LIBRARY_IMPORT_COLUMNS, buildFirmHsnCodes } from "@/lib/imports/firmHsnLibrary";
@@ -64,6 +65,7 @@ export default function FirmHsnLibraryPage() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<FirmHsnLibraryRow | null>(null);
+  const [ratesOf, setRatesOf] = useState<FirmHsnLibraryRow | null>(null);
   const [toast, setToast] = useState<{ msg: string; kind: "success" | "error" } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -426,6 +428,7 @@ export default function FirmHsnLibraryPage() {
                         </td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center justify-end gap-1">
+                            <button onClick={() => setRatesOf(r)} className="p-1.5 text-ps-label hover:text-brand hover:bg-brand-surface rounded" aria-label={`GST rates for ${r.hsn_code} by date`} title="GST rates by date"><History size={14} /></button>
                             <button onClick={() => setEditing(r)} className="p-1.5 text-ps-label hover:text-brand hover:bg-brand-surface rounded" aria-label="Edit"><Pencil size={14} /></button>
                             {active ? (
                               <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => retire(r)} className="p-1.5 text-ps-label hover:text-state-attention hover:bg-state-attention-hover rounded" aria-label="Retire"><Archive size={14} /></Button>
@@ -461,6 +464,8 @@ export default function FirmHsnLibraryPage() {
           onClose={() => setImporting(false)}
         />
       )}
+
+      {ratesOf && <RecordedRates code={ratesOf} mayChange={mayChange} onClose={() => setRatesOf(null)} />}
 
       {editing && (
         <EditCodeModal

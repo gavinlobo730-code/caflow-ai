@@ -461,7 +461,7 @@ def test_no_database_is_a_503_not_a_silent_nothing(monkeypatch):
 _OWN_FILES = {"domain/sales/price_list.py", "services/price_list_service.py",
               "routers/price_lists.py", "main.py",
               # The books export (POST-A-205, slice 3) copies the price-list tables to CSV as rows; it prices nothing and posts nothing.
-              "services/client_books_export_service.py"}
+              "services/client_books_export_service.py", "services/customer_group_service.py"}
 
 
 def _code_files():
@@ -552,19 +552,83 @@ def test_the_editor_applies_the_resolved_rate_only_to_an_untouched_prefill():
     still the one picked AND that its rate is still the catalogue pre-fill — so a
     rate the CA has already typed is never overwritten by a slower answer."""
     src = _web_code(_EDITOR)
-    assert src.count("api.priceLists.resolve(") == 1
+    # The question is asked in one place for every sales document since POST-B-205, and the editor asks it there.
+    asked = _web_code(WEB / "lib" / "sales" / "priceListRate.ts")
+    assert asked.count("api.priceLists.resolve(") == 1 and "api.priceLists.resolve(" not in src
+    assert src.count("priceListRate(") == 1
     start = src.index("function onPickProduct")
     end = src.index("function addLine")
     body = src[start:end]
-    assert "api.priceLists.resolve(" in body
+    assert "priceListRate(" in body
     assert re.search(r"l\.serviceCatalogueId\s*===\s*item\.id", body)
-    assert re.search(r"l\.rate\s*===\s*prefill", body)
+    assert re.search(r"l\.rate\s*===\s*prefill\.rate", body)
     # And the save path never asks: the payload is built from the lines as they are.
     save = src[src.index("async function save("):]
-    assert "priceLists" not in save[:save.index("\n  }\n")]
+    assert "priceList" not in save[:save.index("\n  }\n")]
 
 
 def test_the_panel_is_reachable_from_the_customers_tab():
     # The client Sales screen's Customers tab is in its own file since POST-A-133.
     page = (WEB / "components" / "sales" / "SalesCustomers.tsx").read_text()
     assert "PriceListsPanel" in page and re.search(r"<PriceListsPanel clientId=\{clientId\}", page)
+
+
+# ── Customer groups: one list for many customers (POST-B-205, migration 876) ─
+
+def _grouped(db):
+    from services import customer_group_service as groups
+    dealer = _dealer(db)
+    group = groups.create(db, FIRM, CLI, "  Whole   salers ", dealer["id"], actor=CALLER)
+    groups.put_customer_in(db, FIRM, CLI, "CUST-2", group["id"], actor=CALLER)
+    return groups, dealer, group
+
+
+def test_a_customer_with_no_list_of_its_own_uses_its_groups_and_the_note_names_the_group(monkeypatch):
+    db = _book(monkeypatch)
+    groups, dealer, group = _grouped(db)
+    assert group["name"] == "Whole salers"
+    got = svc.resolve_rate(db, FIRM, CLI, "CUST-2", "ITEM")
+    assert (got["rate_paise"], got["price_list_id"]) == (80_000, dealer["id"]) and "(the group Whole salers)" in got["note"]
+    groups.put_customer_in(db, FIRM, CLI, "CUST-2", None, actor=CALLER)
+    assert svc.resolve_rate(db, FIRM, CLI, "CUST-2", "ITEM")["source"] == "catalogue"
+
+
+def test_a_customers_own_list_decides_whatever_group_it_is_in(monkeypatch):
+    db = _book(monkeypatch)
+    _groups, _dealer_list, _group = _grouped(db)
+    own = svc.create_list(db, FIRM, CLI, "Special", None, actor=CALLER)
+    svc.set_item(db, FIRM, CLI, own["id"], "ITEM", 70_000, actor=CALLER)
+    svc.assign(db, FIRM, CLI, "CUST-2", own["id"], actor=CALLER)
+    got = svc.resolve_rate(db, FIRM, CLI, "CUST-2", "ITEM")
+    assert got["rate_paise"] == 70_000 and "group" not in got["note"]
+
+
+def test_a_group_is_renamed_given_another_list_and_deleted_and_its_customers_stay(monkeypatch):
+    db = _book(monkeypatch)
+    groups, dealer, group = _grouped(db)
+    with pytest.raises(HTTPException) as same:
+        groups.create(db, FIRM, CLI, "whole salers", None, actor=CALLER)
+    assert same.value.status_code == 409
+    assert groups.update(db, FIRM, CLI, group["id"], {"name": "Stockists"}, actor=CALLER)["price_list_id"] == dealer["id"]
+    assert groups.update(db, FIRM, CLI, group["id"], {"price_list_id": None}, actor=CALLER)["price_list_id"] is None
+    groups.delete(db, FIRM, CLI, group["id"], actor=CALLER)
+    assert groups.list_groups(db, FIRM, CLI) == []
+    row = next(c for c in svc.customer_assignments(db, FIRM, CLI) if c["customer_id"] == "CUST-2")
+    assert row["customer_group_name"] is None
+
+
+def test_another_clients_group_list_and_customer_are_not_found_and_an_archived_list_is_refused(monkeypatch):
+    db = _book(monkeypatch)
+    groups, dealer, group = _grouped(db)
+    db.seed("clients", {"id": OTHER, "firm_id": FIRM})
+    for call in (lambda: groups.update(db, FIRM, OTHER, group["id"], {"name": "X"}, actor=CALLER),
+                 lambda: groups.delete(db, FIRM, OTHER, group["id"], actor=CALLER),
+                 lambda: groups.create(db, FIRM, OTHER, "Theirs", dealer["id"], actor=CALLER),
+                 lambda: groups.put_customer_in(db, FIRM, OTHER, "CUST", None, actor=CALLER)):
+        with pytest.raises(HTTPException) as gone:
+            call()
+        assert gone.value.status_code == 404
+    svc.update_list(db, FIRM, CLI, dealer["id"], {"is_active": False}, actor=CALLER)
+    with pytest.raises(HTTPException) as archived:
+        groups.create(db, FIRM, CLI, "Late", dealer["id"], actor=CALLER)
+    assert archived.value.status_code == 409

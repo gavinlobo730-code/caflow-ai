@@ -263,6 +263,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             # restocks — migration 189. Optional: a line with no pick just
             # never moves stock (domain.inventory_service.apply_credit_note_to_inventory).
             "service_catalogue_id": ln.get("service_catalogue_id"),
+            "charge_kind": ln.get("charge_kind"),     # the invoice's freight, packing or insurance, corrected (POST-B-199)
         })
     return computed, total_taxable, total_cgst, total_sgst, total_igst
 

@@ -190,7 +190,7 @@ BUDGET: dict[str, int] = {
     # one, so it is served now rather than re-derived in two browsers. The two
     # left are `GET /dashboard` and `GET /scores/{id}/history`, both of which
     # ARE the recorded read-over-PostgREST convention.
-    "/api/firm-hsn-rate-history": 4, "/api/gst": 4, "/api/health": 3,
+    "/api/gst": 4, "/api/health": 3,
     # /api/mca-workspace 4 -> 2 on 28-09-2026: the Compliance Calendar asked
     # /api/mca/calendar/firm, a route nothing serves, so the firm calendar
     # was counted unreached while its screen 404'd on every load. It asks
@@ -373,7 +373,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
-TOTAL_BUDGET = 173
+TOTAL_BUDGET = 169
 
 
 # ---------------------------------------------------------------------------

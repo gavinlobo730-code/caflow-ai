@@ -1203,6 +1203,9 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   ranges through `document_series`, which wait on the readings in owner list S30; the raw `POST /gst/gstr1/build`, whose
   invoices are the caller's and not the books', carries no coverage.
 
+  **An advance received net of income tax is the money and the tax** (POST-A-775, 23-12-2026; `advance_vouchers.received_paise`). Section 2(31) makes the consideration any payment "in money or otherwise", and the customer pays the tax withheld for that supply. The one function is read by Table 11A, Table 3.1(a), Table 11B and the voucher, and the voucher and the return's working say the tax is in the figure.
+
+
 - **A UNIT QUANTITY CODE IS A CODE, NOT A WORD, and the one module that knew
   which codes exist had ZERO IMPORTERS.** `models/uqc.py` held CBIC's fixed
   44-code list and named, in its own docstring, every place it was meant to be

@@ -57,11 +57,11 @@ export const MAX_DRAFT_CHARS = 200_000;
 /** Older than a working day is not "the thing I was just doing". */
 export const MAX_DRAFT_AGE_MS = 24 * 60 * 60 * 1000;
 
-/** The editors that keep a draft. A third is a decision about what may be kept in
+/** The editors that keep a draft. A fourth is a decision about what may be kept in
  *  a browser (see the frozen list in
  *  scripts/an-unsent-draft-is-offered-and-never-restored-silently.test.ts), so
  *  the union is closed by hand rather than open to any string. */
-export type DraftKind = "journal" | "purchase-bill";
+export type DraftKind = "journal" | "purchase-bill" | "sales-invoice";
 
 export interface StoredDraft<T> {
   v: 1;

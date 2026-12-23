@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, field_validator, model_validator
@@ -76,6 +76,8 @@ class LateInterestDraftIn(BaseModel):
     #: A subset of the overdue invoices; omitted means every one that has
     #: interest due.
     invoice_ids: Optional[list[str]] = None
+    #: What to prepare: a sales invoice for the interest, or a debit note against each invoice it is for (POST-B-209).
+    document: Literal["invoice", "debit_note"] = "invoice"
 
     @field_validator("as_of_date")
     @classmethod
@@ -139,7 +141,7 @@ def prepare_drafts(
     body: LateInterestDraftIn,
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
-    """Prepare DRAFT sales invoice(s) for one customer's interest as at a date.
+    """Prepare DRAFT sales invoice(s), or a draft debit note against each overdue invoice, for one customer's interest as at a date.
 
     Posts nothing, issues nothing and emails nothing. The figures are computed
     here, from the books, never taken from the request."""
@@ -147,4 +149,4 @@ def prepare_drafts(
     db = _db()
     return api_response(True, service.prepare_drafts(
         db, current_user["firm_id"], body.client_id, body.customer_id,
-        _as_of(body.as_of_date), current_user, body.invoice_ids))
+        _as_of(body.as_of_date), current_user, body.invoice_ids, body.document))

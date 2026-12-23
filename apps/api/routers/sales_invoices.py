@@ -721,6 +721,9 @@ def _create_invoice(data: SalesInvoiceIn, current_user: dict):
     """
     assert_client_access(current_user, data.client_id)
     try:
+        if data.attachments and not _USE_MOCK:
+            from core.supabase_client import get_supabase
+            named_row_ownership.attachments_are_the_clients(get_supabase(), current_user.get("firm_id") or "", data.client_id, data.attachments)
         invoice = _create_invoice_core(data.model_dump(), current_user)
         return api_response(True, invoice)
     except HTTPException:
@@ -1065,6 +1068,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "service_catalogue_id": ln.get("service_catalogue_id"),
             # The order line this line bills (POST-A-104, migration 589); checked above.
             "sales_order_line_id": ln.get("sales_order_line_id"),
+            "charge_kind": ln.get("charge_kind"),     # freight, packing or insurance with the supply (POST-B-199)
         })
 
     # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
@@ -1217,6 +1221,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "paid_paise":            0,
             "status":                "draft",
             "notes":                 data.get("notes", ""),
+            "attachments":           data.get("attachments") or [],
             "created_by":            current_user.get("auth_user_id"),
             "created_at":            datetime.now(timezone.utc).isoformat(),
             **_ccy_cols,
@@ -1297,6 +1302,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         "paid_paise":            0,
         "status":                "draft",
         "notes":                 data.get("notes", ""),
+        "attachments":           data.get("attachments") or [],
         "created_by":            current_user.get("auth_user_id"),
         "created_at":            datetime.now(timezone.utc).isoformat(),
         **_ccy_cols,
@@ -1348,6 +1354,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "income_account_id":     ln["income_account_id"],
             "is_service":            ln["is_service"],
             "sales_order_line_id":   ln["sales_order_line_id"],
+            "charge_kind":           ln["charge_kind"],
         })
     # Atomicity: PostgREST exposes no multi-statement transaction here, so if
     # the line insert fails we compensate by deleting the just-created header.
@@ -1691,7 +1698,8 @@ def _irn_assessment(inv: dict, treatment: str, db=None,
             # `.get` with no default and no bool(): migration 411's column is
             # nullable and `None` is "nobody said", which the rule reports
             # rather than resolving.
-            units=[ln.get("unit") for ln in _lines],
+            # A charge for freight or packing is sent as an item of its own, one OTH ("others"), and not as a unit nobody recorded.
+            units=["OTH" if ln.get("charge_kind") else ln.get("unit") for ln in _lines],
             # RESOLVED, not read raw. The stored column is an OVERRIDE and the
             # HSN itself usually answers — a SAC is Chapter 99 of the tariff —
             # so reading `is_service` alone would report "nobody said" on every
@@ -1861,6 +1869,7 @@ def _reject_an_edit_the_invoice_cannot_take(status: str, data: dict, *, db=None,
                     "lines with it and the totals are worked out again."))
     if inv is not None:
         _registration_on_a_draft_edit(db, firm_id, inv, data)
+        named_row_ownership.attachments_are_the_clients(db, firm_id, inv.get("client_id") or "", data.get("attachments"))
 
 
 def _what_the_edit_sent(model: SalesInvoiceUpdateIn) -> tuple[dict, dict, Optional[dict]]:
@@ -2108,6 +2117,7 @@ def update_invoice(
                     # Carried through the delete-then-reinsert for the service_catalogue_id reason above: a line re-sent without it
                     # would silently stop billing its order line (POST-A-104).
                     "sales_order_line_id": ln.get("sales_order_line_id"),
+                    "charge_kind": ln.get("charge_kind"),
                 })
 
             # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile

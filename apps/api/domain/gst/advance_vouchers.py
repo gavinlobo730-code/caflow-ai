@@ -10,9 +10,17 @@ THE ACT, READ (docs/compliance/sources/gst-acts/cgst-act-2017-consolidated-to-20
     * Rules 50 and 51 give the particulars. Rule 51(e) puts the receipt voucher's number and date on the refund voucher.
 
 WHAT AN ADVANCE IS, ON A RECEIPT
-    The money received less what settled an invoice that already existed on that day. An invoice dated after the receipt is one the advance is
-    later set against, and that does not unmake the advance. The money is the cash, as GSTR-1 Table 11A declares it (`gst_advance_service`),
-    so a voucher and the return state one figure.
+    What was received less what settled an invoice that already existed on that day. An invoice dated after the receipt is one the advance is
+    later set against, and that does not unmake the advance. GSTR-1 Table 11A measures it by the same function (`received_paise`), so a
+    voucher and the return state one figure.
+
+INCOME TAX THE CUSTOMER WITHHELD IS PART OF WHAT WAS RECEIVED (POST-A-775)
+    No text held here names TDS on an advance, so this is a reading, from three that are held: "consideration" is "any payment made or to be
+    made, whether in money or otherwise, in respect of ... the supply" (s.2(31)(a)); the supply is deemed made "to the extent it is covered by
+    ... the payment", and the payment is received on the day it "is entered in the books of account of the supplier" (s.13(2), Explanation (i)
+    and (ii)). The tax withheld is paid by the customer for that supply, and the receipt's own entry puts it in the books with the money.
+    Declared at the cash alone, an advance of 90,000 with 10,000 withheld was declared at 90,000 and later taken back, when an invoice took
+    it, at 1,00,000. The voucher and the return's working both say the tax withheld is in the figure.
 
 THE TAX IS THE RECEIPT'S, NEVER WORKED OUT HERE
     The rate, the place of supply and whether the supply is inter-state are recorded on the receipt when the money comes, and Table 11A
@@ -66,17 +74,22 @@ class Allocation:
     invoice_date: Optional[str]
 
 
+def received_paise(receipt: dict[str, Any]) -> int:
+    """What the customer paid: the money, and the income tax withheld from it (the module's header gives the reading)."""
+    return int(receipt.get("amount_paise") or 0) + int(receipt.get("tds_paise") or 0)
+
+
 def advance_paise(receipt: dict[str, Any], allocations: Iterable[Allocation]) -> int:
     """The part of the money that was an advance on the day it came. An invoice whose date cannot be read counts as existing, the direction
     that never states an advance that was not one."""
     day = str(receipt.get("receipt_date") or "")[:10]
     settled = sum(a.paise for a in allocations if not a.invoice_date or str(a.invoice_date)[:10] <= day)
-    return max(int(receipt.get("amount_paise") or 0) - settled, 0)
+    return max(received_paise(receipt) - settled, 0)
 
 
 def advance_left_paise(receipt: dict[str, Any], allocations: Iterable[Allocation]) -> int:
     """What no invoice has taken yet."""
-    return max(int(receipt.get("amount_paise") or 0) - sum(a.paise for a in allocations), 0)
+    return max(received_paise(receipt) - sum(a.paise for a in allocations), 0)
 
 
 @dataclass(frozen=True)
@@ -145,8 +158,9 @@ def _caveats(kind: str, receipt: dict[str, Any], t: Treatment) -> list[str]:
         said.append("No tax is charged on this advance: this client is not marked as bearing tax on advances. That is right for goods "
                     "(Notification 66/2017-Central Tax). An advance for a service is taxed when it is received (section 13(2)).")
     if int(receipt.get("tds_paise") or 0) > 0:
-        said.append(f"The customer also withheld income tax of {rupee_text(int(receipt['tds_paise']))}. The voucher states the money received, "
-                    "as GSTR-1 Table 11A does.")
+        said.append(f"The amount includes income tax of {rupee_text(int(receipt['tds_paise']))} the customer withheld, as GSTR-1 Table 11A "
+                    "does. No text held here names TDS on an advance: section 2(31) counts any payment for the supply, in money or "
+                    "otherwise, and section 13(2) taxes it when it is entered in the books, which the receipt does for both parts.")
     if (receipt.get("txn_currency") or "INR") != "INR":
         said.append(f"The money came in {receipt['txn_currency']}. The voucher states it in rupees, at the rate recorded on the receipt.")
     if kind == KIND_REFUND:

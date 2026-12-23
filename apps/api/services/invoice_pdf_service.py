@@ -784,9 +784,10 @@ def _render_tax_invoice(
                 str(i),
                 description,
                 hsn_sac,
-                _qty_label(line.get("quantity")),          # Rule 46(h): quantity
-                str(line.get("unit") or ""),               # Rule 46(h): unit
-                _paise_to_rupee_str(int(line.get("rate_paise", 0) or 0)),
+                # Rule 46(h): quantity and unit. A charge for freight or packing is an amount, with neither (POST-B-199).
+                "" if line.get("charge_kind") else _qty_label(line.get("quantity")),
+                str(line.get("unit") or ""),
+                "" if line.get("charge_kind") else _paise_to_rupee_str(int(line.get("rate_paise", 0) or 0)),
                 _paise_to_rupee_str(line_taxable),
                 f"{_pct_label(line_rate)}%" if line_rate is not None else "",
                 _paise_to_rupee_str(line_tax),

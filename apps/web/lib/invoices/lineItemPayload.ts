@@ -11,6 +11,7 @@
  */
 
 import { ratePaiseFromRupees } from "../money/gstLine.ts";
+import { chargeLabel, type ChargeKind } from "./charges.ts";
 import { bpsFromPercentInput, paiseFromRupeeInput, typedNumber } from "../money/rupeeInput.ts";
 
 export interface InvoiceLineInput {
@@ -32,6 +33,8 @@ export interface InvoiceLineInput {
   salesOrderLineId?: string | null;
   /** The sales ledger this line posts to (POST-B-177); empty leaves it to the server: the item's own ledger, else Sales. */
   incomeAccountId?: string | null;
+  /** Freight, packing, insurance or another charge made with the supply (POST-B-199): an amount, with no product of its own. */
+  chargeKind?: ChargeKind | null;
   /**
    * A §15(3)(a) discount as a PERCENTAGE, as typed. Sales invoices only —
    * `SalesInvoiceLineIn` is the model that has it, and the credit/debit note
@@ -79,11 +82,14 @@ export interface InvoiceLinePayload {
   sales_order_line_id?: string;
   /** The sales ledger this line posts to; omitted when none was chosen (POST-B-177). */
   income_account_id?: string;
+  /** Present on a charge alone (POST-B-199). */
+  charge_kind?: ChargeKind;
 }
 
 export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload {
   return {
-    description: line.description.trim(),
+    // A charge with nothing typed is printed as what it is (POST-B-199).
+    description: line.description.trim() || (line.chargeKind ? chargeLabel(line.chargeKind) : ""),
     hsn_sac: line.hsn_sac.trim() || undefined,
     quantity: typedNumber(line.qty),
     // Shared with the preview math (lib/money/gstLine.ts) so the paise the
@@ -94,6 +100,7 @@ export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload
     service_catalogue_id: line.serviceCatalogueId ?? undefined,
     ...(line.salesOrderLineId ? { sales_order_line_id: line.salesOrderLineId } : {}),
     ...(line.incomeAccountId ? { income_account_id: line.incomeAccountId } : {}),
+    ...(line.chargeKind ? { charge_kind: line.chargeKind } : {}),
     // bpsFromPercentInput is the one parser (lib/money/rupeeInput.ts). It
     // REFUSES anything that is not a number rather than coercing it to 0 —
     // a discount silently read as zero is an invoice charging tax the customer

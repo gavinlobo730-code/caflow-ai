@@ -73,6 +73,7 @@ services must not import routers | services.collections_service | routers.sales_
 services must not import routers | services.compliance_obligation_service | routers.vendors | 1
 services must not import routers | services.document_acceptance_service | routers.client_documents | 1
 services must not import routers | services.filing_season_service | routers.income_tax | 1
+services must not import routers | services.late_interest_service | routers.sales_debit_notes | 1
 services must not import routers | services.late_interest_service | routers.sales_invoices | 1
 services must not import routers | services.no_deduction_declaration_service | routers.vendors | 1
 services must not import routers | services.recurring_invoice_service | routers.sales_invoices | 3

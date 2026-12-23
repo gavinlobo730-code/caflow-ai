@@ -76,8 +76,10 @@ test("the editors and pages take the exponent from the master they already load"
   for (const rel of ["components/purchases/PurchaseBillEditor.tsx", "components/invoices/InvoiceEditor.tsx",
                      "components/sales/SalesReceipts.tsx", "components/purchases/PurchasePayments.tsx"]) {
     const s = fs.readFileSync(path.join(ROOT, rel), "utf8");
-    assert.match(s, /formatMoney\((paise|minor), currency, currencies\.find\(\(c\) => c\.code === currency\)\?\.minor_unit\)/,
+    // The two editors hold it as `currencyUnit`, null until the master has answered, which prints a dash and never two decimals (POST-A-776).
+    assert.match(s, /formatMoney\((paise|minor), currency, (currencies\.find\(\(c\) => c\.code === currency\)\?\.minor_unit|currencyUnit)\)/,
       `${rel} must pass the master's minor_unit`);
+    if (s.includes(" currencyUnit)")) assert.match(s, /const currencyUnit = isForeign \? currencies\.find\(\(c\) => c\.code === currency\)\?\.minor_unit \?\? null : 2;/, rel);
   }
 });
 

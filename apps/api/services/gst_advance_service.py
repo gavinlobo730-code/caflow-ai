@@ -49,6 +49,7 @@ from __future__ import annotations
 import logging
 
 from domain.banking.charge_gst import split_inclusive_charge
+from domain.gst.advance_vouchers import received_paise
 from services import gst_registration_scope
 from core.db_paging import fetch_all
 from core.ist_clock import ist_date_of
@@ -227,7 +228,7 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
     # main one), and a return for one registration declares its own; `registration_gstin` is in the projection because the filter
     # reads it off the row.
     receipts = gst_registration_scope.keep(fetch_all(lambda: db.table("receipts")
-        .select("id, receipt_date, amount_paise, gst_rate_bps, "
+        .select("id, receipt_date, amount_paise, tds_paise, gst_rate_bps, "
                 "place_of_supply, is_interstate, is_reversed, registration_gstin")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .lte("receipt_date", end)))
@@ -303,7 +304,7 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
                                f"issue a refund voucher for the payment (s. 31(3)(e)).")})
                 continue
             mine.append((a, ts))
-        amount = int(r.get("amount_paise") or 0)
+        amount = received_paise(r)     # the money and the income tax withheld from it (POST-A-775)
         adjusted_by_end = sum(a for a, ts in mine if ts[:10] <= end)
         adjusted_in_period = sum(a for a, ts in mine if start <= ts[:10] <= end)
         received_this_period = start <= str(r.get("receipt_date") or "")[:10] <= end

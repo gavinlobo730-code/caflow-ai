@@ -55,6 +55,10 @@ WHAT A DRAFT IS
     the draft cannot reproduce the tax treatment of is NAMED and left for the CA
     (`domain/sales/late_interest.block_reason`).
 
+    OR A DRAFT DEBIT NOTE (POST-B-209), when the person asks for one: one against each overdue invoice, because s.34(3) raises "the taxable value"
+    of a tax invoice found short and s.15(2)(d) puts the interest in that value. The same rate, the same claim and the same refusals; the claim
+    names the note instead of an invoice, and what the note adds to its invoice is never a base for more interest.
+
     The figures are recomputed here from the books on every call and never taken
     from the request, so a stale screen cannot put a number on an invoice.
 
@@ -68,6 +72,7 @@ NOTHING HERE POSTS. NOTHING HERE ISSUES, EMAILS OR REMINDS.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date
 from typing import Optional
 
@@ -164,7 +169,7 @@ def _charge_rows(db, firm_id: str, client_id: str,
     and what a re-prepare may release both ask it, so they cannot disagree."""
     def charges():
         return (db.table("late_interest_charges")
-                .select("id, sales_invoice_id, interest_invoice_id, period_to, "
+                .select("id, sales_invoice_id, interest_invoice_id, interest_debit_note_id, period_to, "
                         "interest_paise")
                 .eq("firm_id", firm_id).eq("client_id", client_id))
     rows = (fetch_all(charges, label="late_interest.charges") if invoice_ids is None
@@ -179,14 +184,25 @@ def _charge_rows(db, firm_id: str, client_id: str,
             "id", sorted(live_ids), label="late_interest.interest_invoices")
         standing = {s["id"] for s in states
                     if not s.get("deleted_at") and (s.get("status") or "") != "cancelled"}
-    return [{**r, "standing": r.get("interest_invoice_id") in standing} for r in rows]
+    # The same question of a claim put on a debit note (POST-B-209). The id is the key to one table or the other, never to both.
+    note_ids = {r["interest_debit_note_id"] for r in rows if r.get("interest_debit_note_id")}
+    if note_ids:
+        notes = fetch_all_in(lambda: (
+            db.table("sales_debit_notes").select("id, status, deleted_at, applied_paise")
+            .eq("firm_id", firm_id).eq("client_id", client_id)),
+            "id", sorted(note_ids), label="late_interest.interest_debit_notes")
+        standing |= {n["id"] for n in notes if not n.get("deleted_at") and (n.get("status") or "") != "cancelled"}
+        added = {n["id"]: int(n.get("applied_paise") or 0) for n in notes if n.get("status") == "issued" and not n.get("deleted_at")}
+        rows = [{**r, "added_to_the_invoice_paise": added.get(r.get("interest_debit_note_id"), 0)} for r in rows]
+    return [{**r, "standing": (r.get("interest_invoice_id") or r.get("interest_debit_note_id")) in standing} for r in rows]
 
 
-def _standing_charges(db, firm_id: str, client_id: str) -> tuple[dict[str, date], set[str]]:
+def _standing_charges(db, firm_id: str, client_id: str) -> tuple[dict[str, date], set[str], dict[str, int]]:
     """({overdue invoice id: the as-at date its interest is charged through},
-    {interest invoice ids}) — counting only charges whose draft still stands."""
+    {interest invoice ids}, {overdue invoice id: what issued interest debit notes added to it}) — counting only charges whose draft still stands."""
     through: dict[str, date] = {}
     interest_invoices: set[str] = set()
+    added: dict[str, int] = {}
     for r in _charge_rows(db, firm_id, client_id):
         if not r["standing"]:
             continue
@@ -196,8 +212,10 @@ def _standing_charges(db, firm_id: str, client_id: str) -> tuple[dict[str, date]
         iid = r["sales_invoice_id"]
         if iid not in through or d > through[iid]:
             through[iid] = d
-        interest_invoices.add(r["interest_invoice_id"])
-    return through, interest_invoices
+        if r.get("interest_invoice_id"):
+            interest_invoices.add(r["interest_invoice_id"])
+        added[iid] = added.get(iid, 0) + int(r.get("added_to_the_invoice_paise") or 0)
+    return through, interest_invoices, added
 
 
 def _stale_claims(db, firm_id: str, client_id: str, documents) -> list[dict]:
@@ -225,6 +243,7 @@ def _release_stale_claims(db, firm_id: str, client_id: str, documents) -> list[d
         (db.table("late_interest_charges").delete()
          .eq("id", r["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute())
         gone.append({"charge_id": r["id"], "interest_invoice_id": r.get("interest_invoice_id"),
+                     "interest_debit_note_id": r.get("interest_debit_note_id"),
                      "sales_invoice_id": r["sales_invoice_id"],
                      "period_to": str(r.get("period_to"))[:10],
                      "interest_paise": r.get("interest_paise")})
@@ -379,7 +398,7 @@ def _party_inputs(db, firm_id: str, client_id: str,
         return q.eq("id", customer_id) if customer_id else q
     people = {c["id"]: c for c in fetch_all(customers, label="late_interest.customers")}
     invoices = _open_invoices(db, firm_id, client_id, customer_id)
-    through, interest_invoices = _standing_charges(db, firm_id, client_id)
+    through, interest_invoices, added = _standing_charges(db, firm_id, client_id)
     histories = _histories(db, firm_id, client_id, invoices)
 
     by_customer: dict[str, list[L.DocInput]] = {}
@@ -390,7 +409,7 @@ def _party_inputs(db, firm_id: str, client_id: str,
         by_customer.setdefault(cid, []).append(L.DocInput(
             invoice_id=inv["id"], invoice_no=inv.get("invoice_no") or "",
             invoice_date=inv.get("invoice_date"), due_date=inv.get("due_date"),
-            outstanding_paise=int(inv.get("outstanding_paise") or 0),
+            outstanding_paise=int(inv.get("outstanding_paise") or 0), interest_notes_paise=added.get(inv["id"], 0),
             charged_through=through.get(inv["id"]),
             is_interest_invoice=inv["id"] in interest_invoices,
             history=histories.get(inv["id"], (None, None, None))[0],
@@ -466,28 +485,74 @@ def _invoice_facts(db, firm_id: str, client_id: str, invoice_ids: list[str]) -> 
     return out
 
 
-def _delete_draft(db, firm_id: str, client_id: str, invoice_id: str) -> None:
+def _delete_draft(db, firm_id: str, client_id: str, draft_id: str, on: str = "invoice") -> None:
     """Take back a draft this module just made (a draft has no journal). Written as the API, naming the draft's firm and client."""
     try:
-        privileged_for(db).table("client_sales_invoice_lines").delete().eq("sales_invoice_id", invoice_id).execute()
+        if on == ON_A_DEBIT_NOTE:
+            # Its lines go with it (the key cascades).
+            (privileged_for(db).table("sales_debit_notes").delete()
+             .eq("id", draft_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "draft").execute())
+            return
+        privileged_for(db).table("client_sales_invoice_lines").delete().eq("sales_invoice_id", draft_id).execute()
         (privileged_for(db).table("client_sales_invoices").delete()
-         .eq("id", invoice_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "draft").execute())
+         .eq("id", draft_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "draft").execute())
     except Exception as e:                                # pragma: no cover - logged, never raised
-        _logger.error("could not remove draft %s after a failed claim: %s", invoice_id, e)
+        _logger.error("could not remove draft %s after a failed claim: %s", draft_id, e)
+
+
+#: What the interest is put on. A debit note raises the value of the invoice that was paid late (CGST Act s.34(3) with s.15(2)(d)); an invoice of its
+#: own is the other form a CA may choose. Neither is chosen here: the person says which.
+ON_AN_INVOICE, ON_A_DEBIT_NOTE = "invoice", "debit_note"
+_AUDITED_AS = {ON_AN_INVOICE: "sales_invoice", ON_A_DEBIT_NOTE: "sales_debit_note"}
+
+
+def _prepared_note(as_of: date, statement: str) -> str:
+    return (f"Interest for delayed payment, computed to {as_of.isoformat()}: {statement} PREPARED DRAFT — the CA "
+            "confirms the rate, the figures and the tax treatment before issuing.")
+
+
+def _draft_an_invoice(client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
+    from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
+    from routers.sales_invoices import create_invoice
+    from services.numbering import draft_placeholder_invoice_no
+    return create_invoice(SalesInvoiceIn(
+        client_id=client_id, customer_id=customer_id,
+        # The CA types the real number; the engine refuses to issue a
+        # placeholder (services/numbering.draft_placeholder_invoice_no).
+        invoice_no=draft_placeholder_invoice_no(),
+        invoice_date=as_of.isoformat(),
+        lines=[SalesInvoiceLineIn(description=L.line_description(doc), hsn_sac=doc.hsn_sac, quantity=1, rate_paise=doc.interest_paise,
+                                  gst_rate_percent=group.gst_rate_bps / 100.0, service_catalogue_id=item_id) for doc in group.documents],
+        is_inter_state=group.is_interstate,
+        supply_state_code=group.supply_state_code,
+        notes=_prepared_note(as_of, statement)), actor)
+
+
+def _draft_a_debit_note(client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
+    """A draft debit note against the ONE overdue invoice, through the sales engine: the note takes its registration, and posts to the invoice's own
+    sales ledger unless its line is given another."""
+    from models.invoices import SalesNoteLineIn
+    from routers.sales_debit_notes import SalesDebitNoteIn, create_sales_debit_note
+    doc = group.documents[0]
+    return create_sales_debit_note(SalesDebitNoteIn(
+        client_id=client_id, customer_id=customer_id, debit_note_date=as_of.isoformat(), sales_invoice_id=doc.invoice_id,
+        reason="Interest for delayed payment", is_interstate=group.is_interstate,
+        lines=[SalesNoteLineIn(description=L.line_description(doc), hsn_sac=doc.hsn_sac, quantity=1, rate_paise=doc.interest_paise,
+                               gst_rate_percent=group.gst_rate_bps / 100.0, service_catalogue_id=item_id)],
+        notes=_prepared_note(as_of, statement)), actor)
+
+
+_DRAFTED_AS = {ON_AN_INVOICE: _draft_an_invoice, ON_A_DEBIT_NOTE: _draft_a_debit_note}
 
 
 def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Optional[date],
-                   actor: dict, invoice_ids: Optional[list[str]] = None) -> dict:
-    """Prepare DRAFT sales invoice(s) for one customer's interest as at a date.
+                   actor: dict, invoice_ids: Optional[list[str]] = None, on: str = ON_AN_INVOICE) -> dict:
+    """Prepare DRAFT sales invoice(s), or draft debit notes, for one customer's interest as at a date.
 
     Posts nothing and issues nothing. Returns the drafts created, the documents
     a draft cannot be made for (named), and the same convention and statutory
     reading the preview carries.
     """
-    from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
-    from routers.sales_invoices import create_invoice
-    from services.numbering import draft_placeholder_invoice_no
-
     as_of = as_of or ist_today()
     preview_doc = preview(db, firm_id, client_id, as_of, customer_id)
     party = next((p for p in preview_doc["parties"] if p["customer_id"] == customer_id), None)
@@ -529,33 +594,16 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
     item_id = _interest_item(db, firm_id, client_id)
     created: list[dict] = []
     failed: list[dict] = []
-    for group in groups:
-        lines = [SalesInvoiceLineIn(
-            description=L.line_description(doc), hsn_sac=doc.hsn_sac, quantity=1,
-            rate_paise=doc.interest_paise, gst_rate_percent=group.gst_rate_bps / 100.0,
-            service_catalogue_id=item_id)
-            for doc in group.documents]
-        inv_in = SalesInvoiceIn(
-            client_id=client_id, customer_id=customer_id,
-            # The CA types the real number; the engine refuses to issue a
-            # placeholder (services/numbering.draft_placeholder_invoice_no).
-            invoice_no=draft_placeholder_invoice_no(),
-            invoice_date=as_of.isoformat(), lines=lines,
-            is_inter_state=group.is_interstate,
-            supply_state_code=group.supply_state_code,
-            notes=(f"Interest for delayed payment, computed to {as_of.isoformat()}: "
-                   f"{preview_doc['convention']['statement']} PREPARED DRAFT — the CA "
-                   "confirms the rate, the figures and the tax treatment before issuing."),
-        )
+    # One draft invoice a group; or, on debit notes, one a document, because a note names the invoice whose value it raises (s.34(3)).
+    for group in ([replace(g, documents=(d,)) for g in groups for d in g.documents] if on == ON_A_DEBIT_NOTE else groups):
+        nos = [d.invoice_no for d in group.documents]
         try:
-            resp = create_invoice(inv_in, actor)
+            resp = _DRAFTED_AS[on](client_id, customer_id, group, as_of, item_id, preview_doc["convention"]["statement"], actor)
         except HTTPException as e:
-            failed.append({"reason": str(e.detail),
-                           "invoice_nos": [d.invoice_no for d in group.documents]})
+            failed.append({"reason": str(e.detail), "invoice_nos": nos})
             continue
         if not resp.get("success"):
-            failed.append({"reason": resp.get("error") or "The sales engine refused the draft.",
-                           "invoice_nos": [d.invoice_no for d in group.documents]})
+            failed.append({"reason": resp.get("error") or "The sales engine refused the draft.", "invoice_nos": nos})
             continue
         draft = resp["data"]
         try:
@@ -569,7 +617,9 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
             # and one statement is what makes a group's claims all-or-nothing.
             db.table("late_interest_charges").insert([{
                 "firm_id": firm_id, "client_id": client_id, "customer_id": customer_id,
-                "sales_invoice_id": doc.invoice_id, "interest_invoice_id": draft["id"],
+                "sales_invoice_id": doc.invoice_id,
+                "interest_invoice_id": draft["id"] if on == ON_AN_INVOICE else None,
+                "interest_debit_note_id": draft["id"] if on == ON_A_DEBIT_NOTE else None,
                 "period_from": doc.period_from, "period_to": doc.period_to, "days": doc.days,
                 "outstanding_paise": doc.outstanding_paise, "rate_bps": rate_bps,
                 "grace_days": grace, "day_count": L.DAY_COUNT,
@@ -578,23 +628,24 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
         except Exception as e:
             # The unique index says another click got there first. The draft
             # this one made has no claim behind it, so it goes.
-            _delete_draft(db, firm_id, client_id, draft["id"])
+            _delete_draft(db, firm_id, client_id, draft["id"], on)
             failed.append({"reason": ("The interest for these invoices up to this date "
                                       "was just drafted by another request. "
-                                      f"({type(e).__name__})"),
-                           "invoice_nos": [d.invoice_no for d in group.documents]})
+                                      f"({type(e).__name__})"), "invoice_nos": nos})
             continue
         created.append({
-            "invoice_id": draft["id"], "invoice_no": draft.get("invoice_no"),
+            "document": on, "id": draft["id"], "number": draft.get("invoice_no") or draft.get("debit_note_no"),
+            # What the screen read before a draft could be a debit note; an invoice draft alone has them.
+            "invoice_id": draft["id"] if on == ON_AN_INVOICE else None, "invoice_no": draft.get("invoice_no"),
             "status": draft.get("status", "draft"),
             "total_paise": draft.get("total_paise"),
             "interest_paise": group.interest_paise,
             "gst_rate_bps": group.gst_rate_bps, "is_interstate": group.is_interstate,
-            "invoice_nos": [d.invoice_no for d in group.documents],
+            "invoice_nos": nos,
         })
         try:
             from services.audit_service import log_event
-            log_event(firm_id, "sales_invoice", draft["id"], "late_interest_draft",
+            log_event(firm_id, _AUDITED_AS[on], draft["id"], "late_interest_draft",
                       actor_id=actor.get("auth_user_id"),
                       new_data={"as_of": as_of.isoformat(), "interest_paise": group.interest_paise,
                                 "overdue_invoices": [d.invoice_id for d in group.documents],

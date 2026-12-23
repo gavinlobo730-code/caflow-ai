@@ -37,6 +37,9 @@ import { UQC_CODES } from "@/lib/constants/uqc";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { toInvoiceLinePayload } from "@/lib/invoices/lineItemPayload";
+import { priceListRate } from "@/lib/sales/priceListRate";
+import { chargeLabel, type ChargeKind } from "@/lib/invoices/charges";
+import { ChargeKindSelect } from "@/components/invoices/ChargeCells";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import {
@@ -90,6 +93,8 @@ export interface SalesDebitNoteLineDetail {
   cess_rate_bps?: number | string | null;
   cess_specific_paise_per_unit?: number | string | null;
   service_catalogue_id?: string | null;
+  /** The charge on the invoice this line corrects (POST-B-199), or null on an ordinary line. */
+  charge_kind?: ChargeKind | null;
 }
 
 export interface SalesDebitNoteDetail {
@@ -129,6 +134,7 @@ function detailLinesToEditorLines(lines: SalesDebitNoteDetail["lines"]): EditorL
     ...cessInputsFromStored(l),
     unit: l.unit ?? "",
     serviceCatalogueId: l.service_catalogue_id ?? null,
+    chargeKind: l.charge_kind ?? null,
     _k: i,
   }));
 }
@@ -179,6 +185,7 @@ export function SalesDebitNoteEditor({
   const registrationSent = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
   const registrationOnCreate = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
   const [showCess, setShowCess] = useState<boolean>(() => linesCarryCess(initialLines));
@@ -291,8 +298,21 @@ export function SalesDebitNoteEditor({
     if (lines.length <= 1) return;
     setLines((prev) => prev.filter((_, i) => i !== idx));
   }
+  /** Fills the line from the catalogue, then from the customer's price list where it has one (POST-B-205). */
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
-    setLine(idx, { ...serviceToLine(item), product: item, serviceCatalogueId: item.id });
+    const prefill = serviceToLine(item);
+    const key = lines[idx]?._k;
+    setLine(idx, { ...prefill, product: item, serviceCatalogueId: item.id });
+    setPriceNotice(null);
+    if (!customerId || key === undefined) return;
+    void priceListRate(clientId, customerId, item.id).then(({ rate, note }) => {
+      if (rate !== null) setLines((prev) => prev.map((l) => (l._k === key && l.serviceCatalogueId === item.id && l.rate === prefill.rate ? { ...l, rate } : l)));
+      setPriceNotice(note);
+    });
+  }
+  // The invoice's freight, packing or insurance, corrected: an amount, at the code and rate the invoice charged it at.
+  function addCharge() {
+    setLines((prev) => [...prev, { ...EMPTY_LINE, qty: "1", chargeKind: "freight", _k: nextKey() }]);
   }
   function addLine() {
     setLines((prev) => [...prev, { ...EMPTY_LINE, _k: nextKey() }]);
@@ -556,10 +576,14 @@ export function SalesDebitNoteEditor({
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
                       <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
-                        <ServiceCataloguePicker clientId={clientId} value={line.product} onPick={(item) => onPickProduct(idx, item)} size="sm" ariaLabel={`Line ${idx + 1} product or service`} />
+                        {line.chargeKind ? (
+                          <ChargeKindSelect value={line.chargeKind} ariaLabel={`Line ${idx + 1} charge`} onChange={(chargeKind) => setLine(idx, { chargeKind })} />
+                        ) : (
+                          <ServiceCataloguePicker clientId={clientId} value={line.product} onPick={(item) => onPickProduct(idx, item)} size="sm" ariaLabel={`Line ${idx + 1} product or service`} />
+                        )}
                       </td>
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
-                        <input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
+                        <input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder={line.chargeKind ? chargeLabel(line.chargeKind) : "Item description"} aria-label={`Line ${idx + 1} description`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
                       </td>
                       <td data-label="HSN/SAC" className="py-1.5 px-1">
@@ -568,15 +592,19 @@ export function SalesDebitNoteEditor({
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" />
                       </td>
                       <td data-label="Qty" className="py-1.5 px-1">
+                        {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                        )}
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
+                        {line.chargeKind ? <span className="text-ps-disabled">—</span> : (
                         <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
                           <option value="">— no unit —</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
+                        )}
                       </td>
                       <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (₹)`} className="py-1.5 px-1">
                         {inclusiveOn ? (
@@ -602,10 +630,12 @@ export function SalesDebitNoteEditor({
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 px-1">
+                            {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
                             <input type="number" min="0" step="0.01" value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                            )}
                           </td>
                         </>
                       )}
@@ -623,10 +653,16 @@ export function SalesDebitNoteEditor({
               </tbody>
             </table>
           </div>
-          <button type="button" onClick={addLine} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
-            <Plus size={13} /> Add line
-          </button>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button type="button" onClick={addLine} className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
+              <Plus size={13} /> Add line
+            </button>
+            <button type="button" onClick={addCharge} className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
+              <Plus size={13} /> Add freight, packing or insurance
+            </button>
+          </div>
           </fieldset>
+          {priceNotice && <p className="mt-2 text-xs text-ps-label">{priceNotice}</p>}
           {fieldErr(validation.errors.lines)}
         </section>
 

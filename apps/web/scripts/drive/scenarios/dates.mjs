@@ -2167,6 +2167,18 @@ async function atDataProtection(env, { request = null, breach = null } = {}) {
   stub.route({ method: "PATCH", re: /api\/data-protection\/breaches\/dpb-1$/, reply: (req, body) => ok({ ...DP_BREACH, ...JSON.parse(body) }) });
   await page.goto(`${env.base}/settings/data-protection/`, { waitUntil: "networkidle" });
 }
+/** The dated rates of one code, with a rate typed; the day it began is typed first because the form needs one. */
+export async function openRecordedRate(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /firm-hsn-library\/?(\?|$)/, reply: () => ok({ codes: [{ id: "lib-1", hsn_code: "3401", description: "Soap", hsn_type: "goods", gst_rate_pct: 18, is_active: true }],
+    has_more: false, limit: 200, max_limit: 200 }) });
+  stub.route({ method: "GET", re: /firm-hsn-rate-history\/?\?/, reply: () => ok([]) });
+  stub.route({ method: "POST", re: /firm-hsn-rate-history\/$/, reply: () => ok({ id: "r1" }) });
+  await page.goto(`${env.base}/settings/firm-hsn-library/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "GST rates for 3401 by date" }).click();
+  await page.getByLabel("GST rate (%)").fill("5");
+  await typeAndLeave(page.locator("#recorded-rate-from"), "01/09/2025");
+}
 export async function openDataProtectionRequest(env) {
   await atDataProtection(env);
   await env.page.getByLabel("Who asked", { exact: true }).fill("R. Person");
@@ -2210,6 +2222,16 @@ const EDITORS = [
       { box: (p) => p.locator("#ndd-copy"), label: "Copy delivered on", key: "copy_delivered_on", full: "15/07/2026", iso: "2026-07-15" },
     ],
     save: (p) => p.getByRole("button", { name: "Save declaration", exact: true }), write: /tds-workspace\/declarations$/,
+  },
+  // POST-B-200: the firm's own dated GST rates for one HSN code.
+  {
+    // A rate already typed from 01/09/2025: the short form is read near it, so 15/1 is in that year.
+    id: "recorded-gst-rate", shortForm: "15/01/2026", title: "Settings > Firm HSN/SAC Library > a code's GST rates by date: From and Until", open: openRecordedRate, eachField: true,
+    fields: [
+      { box: (p) => p.locator("#recorded-rate-from"), label: "From", key: "effective_from", full: "22/09/2025", iso: "2025-09-22" },
+      { box: (p) => p.locator("#recorded-rate-until"), label: "Until", key: "effective_to", full: "31/03/2026", iso: "2026-03-31" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Record rate", exact: true }), write: /firm-hsn-rate-history\/$/,
   },
   // POST-B-009: the data-protection registers.
   {

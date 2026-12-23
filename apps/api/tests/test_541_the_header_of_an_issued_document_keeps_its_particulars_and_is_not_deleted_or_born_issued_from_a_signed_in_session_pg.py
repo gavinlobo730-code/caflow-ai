@@ -103,6 +103,7 @@ CLASSIFIED = {
             'is_reverse_charge', 'is_disputed', 'considered_doubtful', 'discount_paise', 'discount_percent_bps',
             'cess_paise', 'is_opening',
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+            'attachments',   # migration 876 (POST-B-202): the documents kept with the invoice stay the ones it was issued with
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {

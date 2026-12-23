@@ -80,6 +80,7 @@ def _create(si, *, is_service):
         def __init__(self, d):
             self._d = d
             self.client_id = d["client_id"]
+            self.attachments: list = []
         def model_dump(self): return dict(self._d)
     res = si.create_invoice(_P(payload), CALLER)
     assert res["success"] is True, res

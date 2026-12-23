@@ -52,6 +52,7 @@ credit_note_allocations
 credit_note_lines
 cross_client_matches
 currencies
+customer_groups
 customer_payment_events
 customer_statement_deliveries
 cwip_additions
