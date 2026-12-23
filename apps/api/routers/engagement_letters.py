@@ -26,7 +26,7 @@ import uuid
 from models.common import api_response
 from models.iso_date import a_real_date
 from core.permissions import rbac
-from core.authz import assert_client_access, filter_by_client
+from core.authz import assert_client_access, assert_lead_access, filter_by_client_or_lead
 from services.audit_service import log_event
 from core.ist_clock import ist_today
 from domain.engagement import expiry
@@ -67,10 +67,11 @@ _db = db_provider.request_db_or_none
 #     have to invent a client to check.
 #   * An engagement whose `client_id` is NULL. That column is nullable because
 #     an engagement can be raised against a **lead**, before they are a client
-#     at all (`engagements.lead_id`). `leads` carries only a `firm_id` — there
-#     is no assignment to check against — and `assert_client_access(user, None)`
-#     reads that correctly as a firm-level resource. See the audit doc: giving
-#     leads their own assignment scope is a separate piece of work.
+#     at all (`engagements.lead_id`). `leads` carries no client, so there is no
+#     assignment to check: such a letter follows its LEAD, which a member who is
+#     not a Partner sees when it is assigned to them or they added it
+#     (`core.authz.can_see_lead`; migration 877 in the database). A letter that
+#     names neither is the firm's.
 
 def _engagement_owner(db, current_user: dict, engagement_id: str) -> tuple[bool, Optional[str]]:
     """`(row_exists, client_id)` for this engagement, firm-scoped.
@@ -84,9 +85,14 @@ def _engagement_owner(db, current_user: dict, engagement_id: str) -> tuple[bool,
         eng = next((e for e in _MOCK_ENGAGEMENTS
                     if e.get("id") == engagement_id and e.get("firm_id") == firm_id), None)
         return (eng is not None, eng.get("client_id") if eng else None)
-    rows = (db.table("engagements").select("client_id")
+    rows = (db.table("engagements").select("client_id, lead_id")
             .eq("id", engagement_id).eq("firm_id", firm_id)
             .limit(1).execute().data) or []
+    if rows and not rows[0].get("client_id") and rows[0].get("lead_id"):
+        try:
+            assert_lead_access(current_user, rows[0]["lead_id"], db)
+        except HTTPException:
+            return (False, None)
     return (bool(rows), rows[0].get("client_id") if rows else None)
 
 
@@ -1109,9 +1115,8 @@ def list_engagements(
 ):
     """List engagement letters with optional filters by status, lead_id, or client_id."""
     # Optional client_id: check the one that was asked for, or — for the
-    # firm-wide view — narrow to the caller's own book. filter_by_client keeps
-    # rows with no client_id, which is what makes lead-stage engagements survive
-    # the narrowing instead of vanishing from the list.
+    # firm-wide view — narrow to the caller's own book. a letter made
+    # to a LEAD is kept where the lead is the caller's to see.
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
@@ -1127,7 +1132,7 @@ def list_engagements(
         if client_id:
             result = [e for e in result if e.get("client_id") == client_id]
         else:
-            result = filter_by_client(current_user, result)
+            result = filter_by_client_or_lead(current_user, result, db)
         result = _presented_and_filtered(result, status)
         return api_response(True, {"engagements": result, "total": len(result)})
 
@@ -1147,7 +1152,7 @@ def list_engagements(
         res = q.order("created_at", desc=True).execute()
         engagements = res.data or []
         if not client_id:
-            engagements = filter_by_client(current_user, engagements)
+            engagements = filter_by_client_or_lead(current_user, engagements, db)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -1177,6 +1182,7 @@ def create_engagement(
     if body.lead_id and db:
         from services import named_row_ownership
         named_row_ownership.lead_is_the_firms(db, firm_id, body.lead_id)
+        assert_lead_access(current_user, body.lead_id, db, detail="That lead was not found.")
 
     now = datetime.now(timezone.utc).isoformat()
     engagement_id = str(uuid.uuid4())

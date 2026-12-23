@@ -7,10 +7,9 @@
 > replaces: those disagree with the code in places, and §9 lists each one. Where this
 > file and the code disagree, fix one of them the same day.
 > `apps/api/tests/test_the_revenue_ops_design_record_names_what_exists.py` holds every
-> route, table, migration, function, resource and path named below, and two sentences in
-> it (the knowledge-base search has no ranking; the Manager is firm-wide in the knowledge
-> base alone) are tested to **expire**: when either stops being true that test fails, and
-> this file is what to edit.
+> route, table, migration, function, resource and path named below, and one sentence in
+> it (the knowledge-base search has no ranking) is tested to **expire**: when it stops
+> being true that test fails, and this file is what to edit.
 
 ## 0. Where the June material went
 
@@ -54,7 +53,7 @@ Recorded as decisions, because they were the owner's and the code follows them.
   acknowledgement and no completion state. Manager and above author articles; Executive
   and above write instructions, an Executive only for an assigned client; a Reviewer
   reads; a portal client never sees the knowledge base. "Manager is firm-wide" was part of
-  this decision and has since been overtaken everywhere but here (§7, §9).
+  this decision and has since been overtaken everywhere (§7).
 - **Navigation (Batch 7).** The Practice rail entry is Partner-only and **absent, not
   greyed**, for everybody else; the Knowledge rail entry is for all staff; a client's
   articles and instructions live in the client workspace; the legacy `/billing` screen
@@ -608,26 +607,24 @@ Three tables from migration 073: `knowledge_articles`, `knowledge_article_versio
   |---|---|---|---|---|---|
   | firm and department articles, read | yes | yes | yes | yes | no |
   | author, edit, restore, archive articles (`rbac("knowledge", "write")`) | yes | yes | no | no | no |
-  | a client's articles and instructions, read | all | **all** | if assigned | if assigned | no |
-  | a client's instructions, write (`rbac("client_instruction", "write")`) | yes | yes | if assigned | no | no |
+  | a client's articles and instructions, read | all | if assigned | if assigned | if assigned | no |
+  | a client's instructions, write (`rbac("client_instruction", "write")`) | yes | if assigned | if assigned | no | no |
   | the internal client's anything | yes | no | no | no | no |
 
-  **The Manager column is firm-wide in the knowledge base alone.** `core.authz` has been
-  assignment-scoped for the Manager since the M3 decision, and the router guard applies
-  that to every URL carrying a client id, so `GET /api/clients/{client_id}/instructions`
-  and `GET /api/clients/{client_id}/knowledge` are assignment-scoped for a Manager. The
-  URLs that carry an article id or a scope alone (`GET /api/knowledge/articles`,
-  `GET /api/knowledge/articles/{article_id}`) reach the service without that guard, and
-  there a Manager reads every non-internal client's articles, as does migration 079's
-  policy. Whether that is intended is open (POST-B-029). This sentence is tested to expire.
+  **A Manager reads and writes for the clients assigned to them, as everywhere else.** The
+  owner decided it on 1 December 2026 (POST-B-029). Until migration 877 the URLs that carry
+  an article id or a scope alone (`GET /api/knowledge/articles`,
+  `GET /api/knowledge/articles/{article_id}`) let a Manager read every non-internal client's
+  articles, and so did migration 079's policy. A client's article the caller may not see is
+  refused in the words a missing one gets.
   A per-person grant (migration 403) can also hand `knowledge:write` to someone below
   Manager; the service still asks the assignment question for a client's article.
 - **Where events go.** A client-scoped article event and every instruction event go to
   that client's Timeline; a firm or department article event has no client and goes to
   `audit_log`, with the auth id as actor.
 - **Database.** Migration 079: `get_my_user_id()`, a RESTRICTIVE assignment policy on
-  `knowledge_articles` and `client_instructions` (Partner and Manager through, others by
-  `user_client_assignments`), and Partner-only for the internal client on articles.
+  `knowledge_articles` and `client_instructions` (a Partner, or a member assigned to the
+  client, since migration 877), and Partner-only for the internal client on articles.
   `knowledge_article_versions`, where the content lives, follows its article since
   migration 501: a version is visible only to someone who can see its article, appended
   only by the `knowledge:write` tier and never updated or deleted by a signed-in session
@@ -649,7 +646,7 @@ None of these is decided here.
 | The June text said | The code does | Open as |
 |---|---|---|
 | Search is Postgres full text with ranking | every word in the title or the current text, by `ilike`, no ranking (§7) | **no ledger line** for ranking |
-| Manager is firm-wide | firm-wide in the knowledge base alone (§7) | POST-B-029 |
+| Manager is firm-wide | assigned clients only, by the owner's decision of 1 December 2026 (§7) | closed |
 | Department is an organisational tag | the same, by decision, still free text | POST-B-331 |
 | Global search may include articles | it does not | POST-B-287 |
 | Versions inherit the article's visibility, immutable | the same, by migration 501 | closed |

@@ -143,7 +143,9 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
   function readTable(name, req, url) {
     const wantsObject = String(req.headers.accept || "").includes("vnd.pgrst.object+json");
     if (name === "users") {
-      const rows = tables.users ?? [];
+      // The one filter this table honours: the signed-in person's own row is asked for by sign-in id, and a firm may have other members in it.
+      const asked = /^eq\.(.+)$/.exec(url.searchParams.get("auth_user_id") ?? "")?.[1];
+      const rows = (tables.users ?? []).filter((r) => !asked || r.auth_user_id === undefined || r.auth_user_id === asked);
       return wantsObject ? (rows[0] ?? null) : rows;
     }
     let rows = tables[name] ?? [];

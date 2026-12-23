@@ -29,6 +29,8 @@ import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
+import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -86,6 +88,7 @@ export default function ScheduledReportsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const { can } = usePermissions();
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // Modal form state
@@ -268,7 +271,7 @@ export default function ScheduledReportsPage() {
         back={{ href: "/settings", label: "Settings" }}
         title="Scheduled Reports"
         subtitle="Plan which report of which client is prepared, and when. You check it and send it."
-        actions={
+        actions={can("report", "write") &&
           <button
             onClick={openNew}
             disabled={!kinds || available.length === 0}
@@ -306,7 +309,9 @@ export default function ScheduledReportsPage() {
           <EmptyState
             icon={<Calendar size={32} />}
             title="No schedules yet"
-            description="Press New Schedule at the top of the page to plan the first report you mean to send to a client."
+            description="Plan the first report you mean to send to a client."
+            action={<EmptyStateActions><EmptyStateAction label="New Schedule" icon={<Plus size={14} />} requires={["report", "write"]} onClick={openNew}
+              disabled={!kinds || available.length === 0} /></EmptyStateActions>}
           />
         </div>
       ) : (

@@ -112,6 +112,7 @@ DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     ("year_end_exports", "created_by"): ("auth", "the export routes write the caller's sign-in id"),
     ("year_end_notes", "locked_by"): ("auth", "beside year_end_notes.created_by, which holds the sign-in id on every row read"),
     # the internal id (`users.id`)
+    ("leads", "created_by"): ("users", "the pipeline route writes the caller's users.id, and core.authz.can_see_lead and migration 877's policy compare it with it"),
     ("approval_requests", "requested_by"): ("users", "the MFA reset reads it back with user_repo.find_by_id"),
     ("approval_requests", "decided_by"): ("users", "the approval engine writes the deciding member's users.id"),
     ("bank_transactions", "matched_by"): ("users", "beside posted_by, which holds users.id on every row read; the match route is changed here"),
@@ -245,7 +246,7 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("cross_client_matches", "reviewed_by"), ("debit_notes", "created_by"), ("demo_filings", "simulated_by"),
     ("engagement_letters", "created_by"), ("entities", "created_by"), ("entity_relationships", "created_by"),
     ("fee_invoices", "deleted_by"), ("firm_hsn_library", "created_by"), ("firm_hsn_library", "updated_by"),
-    ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"), ("leads", "created_by"),
+    ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"),
     ("onboarding_workflows", "assigned_to"),
     ("onboarding_workflows", "created_by"), ("pending_invites", "invited_by"), ("platform_admins", "created_by"),
     ("proposals", "created_by"), ("purchase_credit_notes", "created_by"), ("renewals", "created_by"),
@@ -860,14 +861,15 @@ def test_the_map_names_the_twenty_columns_that_were_read():
 
 
 def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_is_in_two_lists():
-    assert len(DECIDED_FROM_CODE) == 64, len(DECIDED_FROM_CODE)
+    assert len(DECIDED_FROM_CODE) == 65, len(DECIDED_FROM_CODE)
     for key, (kind, why) in DECIDED_FROM_CODE.items():
         assert kind in ("auth", "users") and len(why) > 20, key
     lists = [set(READ_FROM_ROWS), set(DECIDED_FROM_CODE), set(OTHER_PRINCIPALS), NO_PERSON_WRITTEN_YET]
     for i, a in enumerate(lists):
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
-    assert len(NO_PERSON_WRITTEN_YET) == 28 and len(OTHER_PRINCIPALS) == 4  # 33 -> 28: migration 818 dropped three tables (POST-B-315)
+    # 33 -> 28: migration 818 dropped three tables (POST-B-315). 28 -> 27: a lead's `created_by` has a writer since migration 877 (POST-B-035).
+    assert len(NO_PERSON_WRITTEN_YET) == 27 and len(OTHER_PRINCIPALS) == 4
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:
@@ -1190,14 +1192,16 @@ def create_recurring(db, body):
 
 
 def test_the_undecided_columns_rule_sees_a_person_written_and_spares_a_none():
-    src = '''
+    # Any column still on the list, so that giving one a writer does not break this rule's own check.
+    table, column = sorted(NO_PERSON_WRITTEN_YET)[0]
+    src = f'''
 def a(db, current_user):
-    db.table("leads").insert({"created_by": current_user.get("id")}).execute()
+    db.table("{table}").insert({{"{column}": current_user.get("id")}}).execute()
 def b(db):
-    db.table("leads").insert({"created_by": None}).execute()
+    db.table("{table}").insert({{"{column}": None}}).execute()
 '''
     got = _trace_synthetic(src, columns=NO_PERSON_WRITTEN_YET)
-    assert got == {("a", "leads", "created_by"): ["users"], ("b", "leads", "created_by"): ["none"]}
+    assert got == {("a", table, column): ["users"], ("b", table, column): ["none"]}
 
 
 

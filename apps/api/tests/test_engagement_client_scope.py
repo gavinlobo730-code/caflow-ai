@@ -143,7 +143,7 @@ def test_an_engagement_raised_against_a_lead_is_not_404d_for_having_no_client(de
 def test_a_lead_engagement_survives_the_firm_wide_list_narrowing(monkeypatch, seeded):
     """filter_by_client keeps rows with no client_id. If it did not, narrowing
     the firm-wide view would silently delete the entire pre-client pipeline."""
-    monkeypatch.setattr(el, "filter_by_client",
+    monkeypatch.setattr("core.authz.filter_by_client",
                         lambda user, rows: [r for r in rows
                                             if not r.get("client_id")
                                             or r["client_id"] == MINE])
@@ -154,7 +154,7 @@ def test_a_lead_engagement_survives_the_firm_wide_list_narrowing(monkeypatch, se
 
 
 def test_naming_a_client_checks_it_instead_of_narrowing(deny, seeded, monkeypatch):
-    monkeypatch.setattr(el, "filter_by_client",
+    monkeypatch.setattr(el, "filter_by_client_or_lead",
                         lambda *_a: pytest.fail("should not narrow a named request"))
     with pytest.raises(HTTPException):
         el.list_engagements(status=None, lead_id=None, client_id=THEIRS,

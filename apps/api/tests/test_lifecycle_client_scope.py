@@ -216,7 +216,7 @@ def test_the_renewals_list_is_narrowed_to_your_own_book(seeded, monkeypatch):
 def test_a_lead_stage_proposal_survives_the_list_narrowing(seeded, monkeypatch):
     """filter_by_client keeps rows with no client_id. Without that, narrowing the
     firm-wide proposal list would delete the pre-client pipeline."""
-    monkeypatch.setattr(lc, "filter_by_client",
+    monkeypatch.setattr("core.authz.filter_by_client",
                         lambda _u, rows: [r for r in rows
                                           if not r.get("client_id") or r["client_id"] == MINE])
     out = lc.list_proposals(lead_id=None, client_id=None, status=None, limit=50,
@@ -225,7 +225,7 @@ def test_a_lead_stage_proposal_survives_the_list_narrowing(seeded, monkeypatch):
 
 
 def test_naming_a_client_checks_it_instead_of_narrowing(deny, seeded, monkeypatch):
-    monkeypatch.setattr(lc, "filter_by_client",
+    monkeypatch.setattr(lc, "filter_by_client_or_lead",
                         lambda *_a: pytest.fail("should not narrow a named request"))
     with pytest.raises(HTTPException):
         lc.list_proposals(lead_id=None, client_id=THEIRS, status=None, limit=50,
@@ -234,7 +234,7 @@ def test_naming_a_client_checks_it_instead_of_narrowing(deny, seeded, monkeypatc
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# Leads are firm-level — guarding them would be inventing a client
+# A lead has no client — it is its assignee's or its creator's instead
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_the_leads_endpoints_do_not_consult_client_scope(monkeypatch):
@@ -242,8 +242,8 @@ def test_the_leads_endpoints_do_not_consult_client_scope(monkeypatch):
     a client, so there is no assignment to check. This is the counterweight to
     the sweep: over-guarding would block the whole pre-sales pipeline.
 
-    (Whether leads SHOULD carry a scope of their own is an open product
-    question, recorded in the audit doc — not something to invent here.)"""
+    What a lead carries instead is the owner's decision of 01-12-2026 (POST-B-035):
+    `test_a_lead_is_its_assignees_or_its_creators.py`."""
     for fn in (lc.list_leads, lc.create_lead, lc.update_lead):
         src = inspect.getsource(fn)
         assert "assert_client_access" not in src, f"{fn.__name__} guards a lead"

@@ -1,5 +1,7 @@
 "use client";
 
+import { getTeamMembers } from "@/lib/data/tasks";
+import type { FirmUser } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -97,6 +99,8 @@ interface Lead {
   lastContactDate: string; // ISO date string
   nextFollowUpDate: string; // ISO date string
   createdAt: string;
+  /** The sign-in id of the member the lead is with, or "" when nobody is. */
+  assignedTo: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -213,6 +217,7 @@ function fromApiLead(row: Record<string, unknown>): Lead {
     lastContactDate,
     nextFollowUpDate,
     createdAt: (row.created_at as string) ?? new Date().toISOString(),
+    assignedTo: (row.assigned_to as string | null) ?? "",
   };
 }
 
@@ -235,6 +240,7 @@ function toApiBody(lead: Lead) {
     stage: lead.stage,
     estimated_value_paise: lead.estimatedMonthlyFee,
     notes: notesMeta,
+    assigned_to: lead.assignedTo || null,
   };
 }
 
@@ -262,13 +268,15 @@ async function apiCreateLead(lead: Lead): Promise<Lead> {
   return fromApiLead(json.data as Record<string, unknown>);
 }
 
-async function apiUpdateLead(lead: Lead): Promise<Lead> {
+/** The lead as saved, and whether it is still this person's to see: a lead given to somebody else leaves the list of a member who did not add it. */
+async function apiUpdateLead(lead: Lead): Promise<{ lead: Lead; yours: boolean }> {
   const json = await apiFetch(`/api/lifecycle/leads/${lead.id}`, {
     method: "PATCH",
     body: JSON.stringify(toApiBody(lead)),
   });
   if (!json.success) throw new Error(json.error ?? "Failed to update lead");
-  return fromApiLead(json.data as Record<string, unknown>);
+  const row = json.data as Record<string, unknown>;
+  return { lead: fromApiLead(row), yours: row.yours !== false };
 }
 
 async function apiDeleteLead(id: string): Promise<void> {
@@ -314,9 +322,12 @@ interface ModalProps {
   onClose: () => void;
   onSave: (lead: Lead) => Promise<void>;
   initial?: Lead | null;
+  /** The firm's members who can sign in; null while the list has not been read. */
+  members: FirmUser[] | null;
 }
 
 const EMPTY_FORM = {
+  assignedTo: "",
   name: "",
   phone: "",
   email: "",
@@ -329,7 +340,7 @@ const EMPTY_FORM = {
   nextFollowUpDate: "",
 };
 
-function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
+function AddLeadModal({ open, onClose, onSave, initial, members }: ModalProps) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -343,6 +354,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
       setSaving(false);
       if (initial) {
         setForm({
+          assignedTo: initial.assignedTo,
           name: initial.name,
           phone: initial.phone,
           email: initial.email,
@@ -386,6 +398,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
       lastContactDate: form.lastContactDate,
       nextFollowUpDate: form.nextFollowUpDate,
       createdAt: initial?.createdAt ?? new Date().toISOString(),
+      assignedTo: form.assignedTo,
     };
     setSaving(true);
     setErr(null);
@@ -516,6 +529,29 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
             </div>
           </div>
 
+          {/* Who the lead is with: one of the two ways a member who is not a Partner sees it (the server's rule, POST-B-035) */}
+          <div>
+            <label className="block text-xs font-medium text-ps-body mb-1">
+              Assigned to
+            </label>
+            <select aria-label="Assigned to"
+              value={form.assignedTo}
+              onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}
+              className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+            >
+              <option value="">Nobody yet</option>
+              {form.assignedTo && !(members ?? []).some((m) => m.auth_user_id === form.assignedTo) && (
+                <option value={form.assignedTo}>{members ? "A member who has left" : "The member it is with now"}</option>
+              )}
+              {(members ?? []).map((m) => (
+                <option key={m.id} value={m.auth_user_id ?? ""}>{m.full_name || m.email}</option>
+              ))}
+            </select>
+            <p className="text-2xs text-ps-hint mt-1">
+              A lead is seen by the member it is assigned to, the member who added it, and the Partners.
+            </p>
+          </div>
+
           {/* Monthly fee */}
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">
@@ -619,13 +655,15 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
 
 interface LeadCardProps {
   lead: Lead;
+  /** The name of the member the lead is with, or "" when nobody is or the name has not been read. */
+  withWhom: string;
   onEdit: (lead: Lead) => void;
   onMoveNext: (lead: Lead) => void;
   onConvert: (lead: Lead) => void;
   onDelete: (id: string) => void;
 }
 
-function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardProps) {
+function LeadCard({ lead, withWhom, onEdit, onMoveNext, onConvert, onDelete }: LeadCardProps) {
   const next = nextStage(lead.stage);
   const overdue = isOverdueOrToday(lead.nextFollowUpDate);
 
@@ -668,6 +706,13 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
             {lead.source}
           </span>
         </div>
+
+        {withWhom && (
+          <div className="flex items-center gap-1.5 text-xs text-ps-label">
+            <UserCheck size={11} className="shrink-0" />
+            <span className="truncate">{withWhom}</span>
+          </div>
+        )}
 
         {lead.phone && (
           <div className="flex items-center gap-1.5 text-xs text-ps-label">
@@ -918,6 +963,21 @@ export default function PipelinePage() {
   const [editLead, setEditLead] = useState<Lead | null>(null);
   const [convertLead, setConvertLead] = useState<Lead | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [members, setMembers] = useState<FirmUser[] | null>(null);
+  const { userRole } = useAuth();
+  const nameOf = (authId: string) => {
+    const m = authId ? (members ?? []).find((x) => x.auth_user_id === authId) : undefined;
+    return m ? m.full_name || m.email || "" : "";
+  };
+
+  // Who a lead can be assigned to: a member who can sign in. A failed read leaves the list unread, and the form keeps the member it holds.
+  useEffect(() => {
+    let live = true;
+    getTeamMembers()
+      .then((rows) => { if (live) setMembers(rows.filter((m) => m.auth_user_id && m.is_active !== false)); })
+      .catch(() => { if (live) setMembers(null); });
+    return () => { live = false; };
+  }, []);
 
   // Load from API on mount
   useEffect(() => {
@@ -945,9 +1005,13 @@ export default function PipelinePage() {
       setLeads((prev) => [created, ...prev]);
       toast({ title: "Lead created", description: `${created.name} added to your pipeline.` });
     } else {
-      const updated = await apiUpdateLead(lead);
-      setLeads((prev) => prev.map((l) => (l.id === lead.id ? updated : l)));
-      toast({ title: "Lead updated", description: `${updated.name} saved.` });
+      const { lead: updated, yours } = await apiUpdateLead(lead);
+      setLeads((prev) => (yours ? prev.map((l) => (l.id === lead.id ? updated : l)) : prev.filter((l) => l.id !== lead.id)));
+      toast({
+        title: "Lead updated",
+        description: yours ? `${updated.name} saved.`
+          : `${updated.name} saved. It is with ${nameOf(updated.assignedTo) || "another member"} now, so it has left your list.`,
+      });
     }
   }
 
@@ -1025,7 +1089,9 @@ export default function PipelinePage() {
       <PageHeader
         breadcrumbs={[{ label: "Clients", href: "/clients" }, { label: "Pipeline" }]}
         title="Prospect Pipeline"
-        subtitle="Track and convert prospective clients through your sales funnel"
+        subtitle={userRole && !isPartnerOnlyAllowed(userRole)
+          ? "The prospects assigned to you and the ones you added. A Partner sees them all."
+          : "Track and convert prospective clients through your sales funnel"}
         actions={
           <button
             onClick={openAdd}
@@ -1149,6 +1215,7 @@ export default function PipelinePage() {
                   <LeadCard
                     key={lead.id}
                     lead={lead}
+                    withWhom={nameOf(lead.assignedTo)}
                     onEdit={openEdit}
                     onMoveNext={handleMoveNext}
                     onConvert={setConvertLead}
@@ -1167,6 +1234,7 @@ export default function PipelinePage() {
 
       {/* Modals */}
       <AddLeadModal
+        members={members}
         open={modalOpen}
         onClose={() => {
           setModalOpen(false);

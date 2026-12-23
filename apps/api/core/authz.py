@@ -296,6 +296,62 @@ def filter_by_client(user: dict, rows: list[dict], key: str = "client_id") -> li
     return within_client_scope(rows, effective_client_ids(user), key)
 
 
+# ── Leads ────────────────────────────────────────────────────────────────────
+# A lead is not a client yet, so no assignment row can name it. The owner's decision of 01-12-2026 (POST-B-035): a member who is not a
+# Partner sees the leads ASSIGNED TO them and the leads THEY added; a Partner sees every lead of the firm. `leads.assigned_to` holds an auth id
+# (migration 059 keys it to auth.users) and `leads.created_by` the internal one, so each is compared with its own. Migration 877's policy is the
+# same rule in the database; a lead nobody is recorded as adding and nobody is assigned to is a Partner's.
+
+def can_see_lead(user: dict, lead: Optional[dict]) -> bool:
+    """Whether the member may see this lead (a row carrying `assigned_to` and `created_by`)."""
+    if not lead:
+        return False
+    if is_firmwide(user) or _USE_MOCK:
+        return True
+    auth_id, own_id = user.get("auth_user_id"), user.get("id")
+    return bool((auth_id and str(lead.get("assigned_to") or "") == str(auth_id))
+                or (own_id and str(lead.get("created_by") or "") == str(own_id)))
+
+
+def scope_query_to_leads(query, user: dict):
+    """Narrow a read of `leads` to the ones the member may see. A Partner's query is unchanged."""
+    if is_firmwide(user) or _USE_MOCK:
+        return query
+    nobody = "00000000-0000-0000-0000-000000000000"
+    return query.or_(f"assigned_to.eq.{user.get('auth_user_id') or nobody},created_by.eq.{user.get('id') or nobody}")
+
+
+def visible_lead_ids(user: dict, lead_ids, db) -> Optional[set[str]]:
+    """Of these leads, the ones the member may see; None when there is no restriction."""
+    if is_firmwide(user) or _USE_MOCK:
+        return None
+    ids = sorted({str(i) for i in lead_ids if i})
+    if not ids:
+        return set()
+    from core.db_paging import fetch_all_in
+    rows = fetch_all_in(
+        lambda: db.table("leads").select("id, assigned_to, created_by").eq("firm_id", user.get("firm_id")), "id", ids)
+    return {str(r["id"]) for r in rows if can_see_lead(user, r)}
+
+
+def filter_by_client_or_lead(user: dict, rows: list[dict], db) -> list[dict]:
+    """`filter_by_client`, and a row that names a LEAD and no client is kept only where the lead is the member's to see."""
+    kept = filter_by_client(user, rows)
+    visible = visible_lead_ids(user, [r.get("lead_id") for r in kept if not r.get("client_id")], db)
+    if visible is None:
+        return kept
+    return [r for r in kept if r.get("client_id") or not r.get("lead_id") or str(r["lead_id"]) in visible]
+
+
+def assert_lead_access(user: dict, lead_id: Optional[str], db, *, detail: str = "Lead not found") -> None:
+    """404, in the words a missing lead gets, unless the member may see the lead. Nothing is asked when no lead is named."""
+    if not lead_id:
+        return
+    visible = visible_lead_ids(user, [lead_id], db)
+    if visible is not None and str(lead_id) not in visible:
+        raise HTTPException(status_code=404, detail=detail)
+
+
 def require(resource: str, action: str):
     """FastAPI dependency: RBAC + per-request client-assignment scope.
 

@@ -93,10 +93,21 @@ def test_asking_for_scope_client_no_longer_returns_every_clients_articles(db):
 
 
 def test_a_firm_wide_role_still_sees_every_clients_articles(db):
-    """Partner and Manager ARE firm-wide (_FIRMWIDE_ROLES). Narrowing them too
+    """A Partner IS firm-wide (_FIRMWIDE_ROLES). Narrowing them too
     would be over-guarding — the fix must not cost them visibility."""
-    got = kb.search_articles(_user("manager"), None, "client", None, False)
+    got = kb.search_articles(_user("partner"), None, "client", None, False)
     assert [a["id"] for a in got] == ["A-MINE", "A-THEIRS"]
+
+
+def test_a_manager_sees_the_articles_of_the_clients_assigned_to_them_and_every_firm_article(db):
+    """The owner's decision of 01-12-2026 (POST-B-029). An article about another Manager's client is refused by its id in the words a missing
+    article gets."""
+    assert [a["id"] for a in kb.search_articles(_user("manager"), None, "client", None, False)] == ["A-MINE"]
+    assert [a["id"] for a in kb.search_articles(_user("manager"), None, None, None, False)] == ["A-FIRM"]
+    for write in (False, True):
+        with pytest.raises(HTTPException) as e:
+            kb._load_article_or_404(kb._db(), _user("manager"), "A-THEIRS", write=write)
+        assert (e.value.status_code, e.value.detail) == (404, "Article not found")
 
 
 def test_a_reviewer_is_assignment_gated_the_same_way(db):
@@ -133,7 +144,7 @@ def test_the_narrowing_survives_a_text_query(db):
 
 def test_an_internal_client_article_stays_partner_only(db, monkeypatch):
     """G1 overrides assignment: the internal practice client is Partner-only
-    even for a Manager, who is otherwise firm-wide."""
+    even for a Manager."""
     monkeypatch.setattr(kb, "is_internal_client", lambda cid, fid: cid == THEIRS)
     assert [a["id"] for a in kb.search_articles(_user("manager"), None, "client", None, False)] \
         == ["A-MINE"]
@@ -175,8 +186,8 @@ def test_each_mutating_path_actually_asks_for_the_write_predicate(db, call):
 
 
 def test_a_manager_may_still_modify_a_client_article(db):
-    art = kb._load_article_or_404(kb._db(), _user("manager"), "A-THEIRS", write=True)
-    assert art["id"] == "A-THEIRS"
+    art = kb._load_article_or_404(kb._db(), _user("manager"), "A-MINE", write=True)
+    assert art["id"] == "A-MINE"
 
 
 def test_a_firm_scoped_article_is_not_client_checked_at_all(db):
