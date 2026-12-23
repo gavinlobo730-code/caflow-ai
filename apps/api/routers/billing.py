@@ -21,6 +21,7 @@ from core.permissions import rbac
 from services.audit_service import audited
 from core.query_day import query_day
 from services import billing_service
+from services import engagement_letter_link_service
 from services import time_billing_service
 from domain.billing import practice_sac
 from services import collections_service
@@ -44,6 +45,8 @@ class BillingScheduleIn(BaseModel):
     description: Optional[str] = None
     due_date: OptionalIsoDate = None
     is_active: bool = True
+    # The signed engagement letter that agreed this fee, of the same client. Optional: a fee may have been agreed another way.
+    engagement_letter_id: Optional[str] = None
 
     @field_validator("service_id")
     @classmethod
@@ -91,7 +94,9 @@ def list_schedules(active_only: bool = Query(False),
     # core/permissions.py), the sole firm-wide role (core/authz.py
     # _FIRMWIDE_ROLES) — but kept explicit so this still holds if "billing"
     # is ever opened to Manager/Executive.
-    return api_response(True, filter_by_client(current_user, schedules))
+    # Each with the signed letter it names and, in words, whether its fee has come to differ from the signed one (POST-B-332).
+    return api_response(True, engagement_letter_link_service.with_letters(
+        current_user["firm_id"], filter_by_client(current_user, schedules), "amount_paise", "cadence"))
 
 
 @router.post("/schedules")
@@ -128,6 +133,8 @@ class BillingScheduleUpdateIn(BaseModel):
     sac_code: Optional[str] = None
     next_run_date: PatchIsoDate = None
     is_active: Optional[bool] = None
+    # Sent as null takes the letter off the schedule; omitted leaves it.
+    engagement_letter_id: Optional[str] = None
     # No `description` / `due_date`. `billing_schedules` has neither column
     # (migration 073) — `BillingScheduleIn` accepts them and create_schedule
     # drops them, which is a gap of its own, but OFFERING them on a PATCH

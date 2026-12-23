@@ -1071,7 +1071,7 @@ def test_nothing_named_and_no_database_ask_nothing(staff):
 def test_a_recurring_configuration_names_a_member_of_its_own_firm_only(staff, monkeypatch):
     monkeypatch.setattr(task_recurring_router, "_get_db", lambda: staff)
     client = _client(task_recurring_router)
-    body = {"title": "Monthly close", "frequency": "monthly", "next_due_date": "2026-12-01"}
+    body = {"title": "Monthly close", "frequency": "monthly", "next_due_date": "2099-12-01"}
     for named in STRANGERS:
         _refused(client.post("/api/task-recurring", json={**body, "assignee_id": named}), STRANGER_WORDS)
     assert staff.rows("task_recurring_configs") == [], "nothing was stored for a person of another firm"

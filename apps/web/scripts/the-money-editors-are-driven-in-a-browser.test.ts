@@ -416,6 +416,8 @@ const DRIVEN: Record<string, string[]> = {
 
 /** Files whose date box is driven by a scenario of its own group and not by `dates.mjs`, each with the scenario file and the text that names the box there. */
 const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
+  // The first due date of a recurring task (POST-B-334), typed as a day and sent as the ISO day.
+  "app/tasks/recurring/page.tsx": { scenario: "practiceRecords.mjs", names: "First due date" },
   "components/banking/ChequeReturnedModal.tsx": { scenario: "bankingRecords.mjs", names: "#cheque-returned-on" },
   "components/banking/ForeignEntryModal.tsx": { scenario: "bankingRecords.mjs", names: "#foreign-entry-date" },
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },

@@ -362,6 +362,23 @@ def task_of_the_firm(db, firm_id: str, task_id) -> Optional[dict]:
     return rows[0]
 
 
+LETTER_NOT_SIGNED = "That engagement letter has not been signed, so no fee has been agreed in it yet. Choose a signed one."
+
+
+def signed_letter_is_the_clients(db, firm_id: str, client_id: str, letter_id) -> None:
+    """404 "That engagement letter was not found." unless the letter (not deleted) is this client's, and 422 when it is not signed (POST-B-332).
+    The database refuses another client's letter as well (migration 880); this answers first, and only this knows that a draft agreed nothing."""
+    named = _named(letter_id)
+    if db is None or named is None:
+        return
+    rows = _find(db.table("engagements").select("id, status").eq("id", named)
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_deleted", False).limit(1))
+    if not rows:
+        raise _not_found("engagement letter")
+    if rows[0].get("status") != "Signed":
+        raise HTTPException(status_code=422, detail=LETTER_NOT_SIGNED)
+
+
 def lead_is_the_firms(db, firm_id: str, lead_id) -> None:
     """404 "That lead was not found." unless the lead is this firm's. A lead belongs to the FIRM (it has no client yet), so the question is
     asked of the firm alone; the foreign key on a proposal's `lead_id` is satisfied by any firm's lead."""

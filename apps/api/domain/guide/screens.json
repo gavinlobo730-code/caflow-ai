@@ -39,11 +39,20 @@
   ]
  },
  {
+  "id": "firm:/tasks/recurring",
+  "name": "Recurring tasks",
+  "section": "General",
+  "words": [
+   "repeating tasks",
+   "task schedule",
+   "every month"
+  ]
+ },
+ {
   "id": "firm:/tasks/templates",
   "name": "Task templates",
   "section": "General",
   "words": [
-   "recurring tasks",
    "checklist template"
   ]
  },

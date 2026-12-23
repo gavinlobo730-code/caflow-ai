@@ -117,43 +117,43 @@ class TestRecurringTaskService:
 
     def test_monthly_frequency_advances_by_one_month(self):
         """Monthly config should set next_due_date to one month later."""
-        from services.recurring_task_service import _advance_date
+        from domain.practice.recurring_task_dates import next_after
         from datetime import date
 
         current = date(2026, 1, 15)
-        next_date = _advance_date(current, "monthly")
+        next_date = next_after("monthly", current, current)
         assert next_date == date(2026, 2, 15)
 
     def test_quarterly_frequency_advances_by_three_months(self):
         """Quarterly config should set next_due_date to three months later."""
-        from services.recurring_task_service import _advance_date
+        from domain.practice.recurring_task_dates import next_after
 
         current = date(2026, 1, 15)
-        next_date = _advance_date(current, "quarterly")
+        next_date = next_after("quarterly", current, current)
         assert next_date == date(2026, 4, 15)
 
     def test_annual_frequency_advances_by_one_year(self):
         """Annual config should set next_due_date to one year later."""
-        from services.recurring_task_service import _advance_date
+        from domain.practice.recurring_task_dates import next_after
 
         current = date(2026, 1, 15)
-        next_date = _advance_date(current, "annual")
+        next_date = next_after("annual", current, current)
         assert next_date == date(2027, 1, 15)
 
     def test_daily_frequency_advances_by_one_day(self):
         """Daily config should set next_due_date to next day."""
-        from services.recurring_task_service import _advance_date
+        from domain.practice.recurring_task_dates import next_after
 
         current = date(2026, 1, 15)
-        next_date = _advance_date(current, "daily")
+        next_date = next_after("daily", current, current)
         assert next_date == date(2026, 1, 16)
 
     def test_weekly_frequency_advances_by_one_week(self):
         """Weekly config should set next_due_date to one week later."""
-        from services.recurring_task_service import _advance_date
+        from domain.practice.recurring_task_dates import next_after
 
         current = date(2026, 1, 15)
-        next_date = _advance_date(current, "weekly")
+        next_date = next_after("weekly", current, current)
         assert next_date == date(2026, 1, 22)
 
     def test_assignment_rules_evaluated_for_assignee(self):

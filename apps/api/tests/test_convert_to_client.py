@@ -239,6 +239,22 @@ def test_the_conversion_offers_a_billing_schedule_from_the_signed_letters_fee():
     assert "billing_schedules" not in db.inserts
 
 
+def test_the_billing_engagement_and_the_offer_name_the_letter_they_came_from():
+    """POST-B-332: the letter was named only inside a sentence in the engagement's notes."""
+    db = _base_db()
+    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    written = db.inserts["fee_engagements"][0]
+    assert written["engagement_letter_id"] == offer["engagement_letter_id"] == _SIGNED_ENGAGEMENT["id"]
+
+
+def test_a_letter_that_could_not_be_linked_to_the_client_is_named_by_neither(monkeypatch):
+    """The database refuses a letter of another client on the billing engagement, and would refuse the whole row with it."""
+    monkeypatch.setattr("routers.lifecycle._link_signed_letter", lambda *_a: "not linked")
+    db = _base_db()
+    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    assert db.inserts["fee_engagements"][0]["engagement_letter_id"] is None and offer["engagement_letter_id"] is None
+
+
 def test_a_letter_with_no_fee_offers_the_client_and_no_figure():
     db = _base_db()
     db.selects["engagements"] = [dict(_SIGNED_ENGAGEMENT, fee_amount_paise=0)]

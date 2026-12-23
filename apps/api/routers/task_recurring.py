@@ -1,14 +1,19 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional
+from typing import ClassVar, FrozenSet, Optional
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import (
-    assert_client_access, filter_by_client, effective_client_ids,
+    assert_client_access, filter_by_client, effective_client_ids, member_reaches_client,
 )
 from repositories.assignment_rule_repository import assignment_rule_repo
 from core import db_provider
+from core.ist_clock import ist_today
+from domain.practice import recurring_task_dates
 from services import named_row_ownership
+from models.clearable import patch_dict
 from models.iso_date import IsoDate, PatchIsoDate
 
 router = APIRouter(prefix="/api/task-recurring", tags=["task-recurring"])
@@ -35,6 +40,9 @@ class RecurringCreate(BaseModel):
 
 
 class RecurringUpdate(BaseModel):
+    """`description` and `assignee_id` can be taken away (sent as null or ""): a series with nobody named makes unassigned tasks, which is a real
+    choice. The client cannot be, because a series with no client is the firm's own and only a Partner may make one of a client's."""
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"description", "assignee_id"})
     client_id: Optional[str] = None
     assignee_id: Optional[str] = None
     title: Optional[str] = None
@@ -59,7 +67,13 @@ class AssignmentRuleUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 
-VALID_FREQUENCIES = {"daily", "weekly", "monthly", "quarterly", "annual"}
+VALID_FREQUENCIES = recurring_task_dates.FREQUENCIES
+#: What `tasks.priority` may hold: a word it does not know is refused here, or the task could not be written on the morning it falls due.
+VALID_PRIORITIES = ("low", "medium", "high", "critical")
+PAST_FIRST_DATE = "The first due date has already passed. Choose today or a later day."
+NOBODY_SUSPENDED = "{name}'s access is suspended, so these tasks will be made with nobody on them. Choose somebody else."
+NOBODY_UNASSIGNED = "{name} is not assigned to this client, so these tasks will be made with nobody on them. Choose somebody else, or ask a Partner to assign them."
+NOBODY_GONE = "The person named here is no longer in the firm, so these tasks will be made with nobody on them. Choose somebody else."
 VALID_RULE_TYPES = {"fixed_user", "by_role", "by_team", "fallback"}
 
 
@@ -78,6 +92,34 @@ VALID_RULE_TYPES = {"fixed_user", "by_role", "by_team", "fallback"}
 # `assignment_rules` (migration 045) carries a firm_id and a recurring_config_id
 # and no client of its own; it is reached through its config.
 
+def _check_words(frequency: Optional[str], priority: Optional[str], title: Optional[str], title_sent: bool) -> None:
+    if frequency is not None and frequency not in VALID_FREQUENCIES:
+        raise HTTPException(status_code=400, detail=f"How often must be one of: {', '.join(VALID_FREQUENCIES)}.")
+    if priority is not None and priority not in VALID_PRIORITIES:
+        raise HTTPException(status_code=400, detail=f"Priority must be one of: {', '.join(VALID_PRIORITIES)}.")
+    if title_sent and title is not None and not title.strip():
+        raise HTTPException(status_code=400, detail="Give the task a title.")
+
+
+def _refuse_a_past_day(day: str) -> None:
+    """A series is started on, or moved to, a day that has not passed: a first due date in the past makes a task that is late when it is made."""
+    if day < ist_today().isoformat():
+        raise HTTPException(status_code=422, detail=PAST_FIRST_DATE)
+
+
+def _assignee_problem(member: Optional[dict], client_id: Optional[str], firm_id: str) -> Optional[str]:
+    """Why the person named will not be given the tasks this series makes, in words, or None. The rule is the engine's
+    (`recurring_task_service._who_takes_it`): somebody who has left, whose access is suspended, or who cannot open the client."""
+    if member is None:
+        return NOBODY_GONE
+    name = member.get("full_name") or "The person named here"
+    if member.get("is_active") is False:
+        return NOBODY_SUSPENDED.format(name=name)
+    if not member_reaches_client(member, client_id, firm_id):
+        return NOBODY_UNASSIGNED.format(name=name)
+    return None
+
+
 def _assert_config_scope(current_user: dict, config_id: str) -> dict:
     """Load a recurring config within the firm, then check its client.
 
@@ -86,7 +128,8 @@ def _assert_config_scope(current_user: dict, config_id: str) -> dict:
     status code never becomes an oracle for which config ids are real.
     """
     res = (
-        _get_db().table("task_recurring_configs").select("id, client_id, assignee_id")
+        _get_db().table("task_recurring_configs")
+        .select("id, client_id, assignee_id, frequency, next_due_date, anchor_date, is_active")
         .eq("id", config_id).eq("firm_id", current_user.get("firm_id"))
         .maybe_single().execute()
     )
@@ -125,17 +168,27 @@ def list_recurring(current_user: dict = Depends(rbac("task", "read"))):
         cl_result = db.table("clients").select("id, client_name").in_("id", client_ids).eq("firm_id", firm_id).execute()
         client_map = {c["id"]: c["client_name"] for c in (cl_result.data or [])}
 
+    # Who does the work, by name, and in words when the person named will not be given it. Members are read by the ids the rows hold.
+    member_ids = sorted({str(c["assignee_id"]) for c in configs if c.get("assignee_id")})
+    members = {}
+    if member_ids:
+        rows = db.table("users").select("id, full_name, role, is_active").in_("id", member_ids).eq("firm_id", firm_id).is_(
+            "deleted_at", None).execute()
+        members = {str(m["id"]): m for m in (rows.data or [])}
+
     for c in configs:
         c["template_name"] = template_map.get(c.get("template_id"))
         c["client_name"] = client_map.get(c.get("client_id"))
+        named = members.get(str(c.get("assignee_id")))
+        c["assignee_name"] = (named or {}).get("full_name")
+        c["assignee_problem"] = _assignee_problem(named, c.get("client_id"), firm_id) if c.get("assignee_id") else None
 
     return api_response(True, {"configs": configs, "total": len(configs)})
 
 
 @router.post("")
 def create_recurring(body: RecurringCreate, current_user: dict = Depends(rbac("task", "write"))):
-    if body.frequency not in VALID_FREQUENCIES:
-        raise HTTPException(status_code=400, detail=f"Invalid frequency. Must be one of: {', '.join(VALID_FREQUENCIES)}")
+    _check_words(body.frequency, body.priority, body.title, "title" in body.model_fields_set)
     if not body.title and not body.template_id:
         raise HTTPException(status_code=400, detail="Either title or template_id is required")
 
@@ -158,6 +211,7 @@ def create_recurring(body: RecurringCreate, current_user: dict = Depends(rbac("t
     named_row_ownership.member_is_the_firms(db, firm_id, body.assignee_id)
     # POST-A-451: and can open the client every task this configuration makes will be for.
     named_row_ownership.member_reaches_client(db, firm_id, body.assignee_id, body.client_id)
+    _refuse_a_past_day(body.next_due_date)
 
     now = _now_iso()
     result = db.table("task_recurring_configs").insert({
@@ -170,11 +224,37 @@ def create_recurring(body: RecurringCreate, current_user: dict = Depends(rbac("t
         "priority": body.priority,
         "frequency": body.frequency,
         "next_due_date": body.next_due_date,
+        # Every later date is measured from the first (migration 880), so the 31st comes back after a short month.
+        "anchor_date": body.next_due_date,
         "is_active": body.is_active,
         "created_at": now,
         "updated_at": now,
     }).execute()
     return api_response(True, {"config": result.data[0]})
+
+
+def _dates_after(config: dict, updates: dict) -> dict:
+    """The due date and the day the series is measured from, after an edit.
+
+    A new next due date is a new start: it must not have passed, and later dates are measured from it. A new frequency is measured from the next
+    due date, which is the date the person can see. A paused series that is resumed goes on from the first of its dates that has not passed:
+    otherwise it came back with the date it was paused at and made a task that was already late. An edit that names none of these moves nothing."""
+    stored_next = str(config.get("next_due_date") or "")[:10]
+    asked = updates.get("next_due_date")
+    moved = asked is not None and asked != stored_next
+    if moved:
+        _refuse_a_past_day(asked)
+        return {"next_due_date": asked, "anchor_date": asked}
+    out: dict = {}
+    anchor = str(config.get("anchor_date") or stored_next)[:10]
+    if updates.get("frequency") not in (None, config.get("frequency")):
+        anchor = stored_next
+        out["anchor_date"] = anchor
+    if updates.get("is_active") is True and config.get("is_active") is False and stored_next:
+        frequency = updates.get("frequency") or config["frequency"]
+        out["next_due_date"] = recurring_task_dates.on_or_after(
+            frequency, date.fromisoformat(anchor), max(ist_today(), date.fromisoformat(stored_next))).isoformat()
+    return out
 
 
 @router.put("/{config_id}")
@@ -190,15 +270,15 @@ def update_recurring(config_id: str, body: RecurringUpdate, current_user: dict =
     if body.client_id:
         assert_client_access(current_user, body.client_id)
 
-    updates = {k: v for k, v in body.model_dump().items() if v is not None}
-    if "frequency" in updates and updates["frequency"] not in VALID_FREQUENCIES:
-        raise HTTPException(status_code=400, detail="Invalid frequency")
+    updates = patch_dict(body)
+    _check_words(updates.get("frequency"), updates.get("priority"), updates.get("title"), "title" in updates)
     named_row_ownership.member_is_the_firms(db, firm_id, updates.get("assignee_id"))
     # POST-A-451: the person the configuration will name can open the client it will be for (either may change here).
     if "assignee_id" in updates or "client_id" in updates:
         named_row_ownership.member_reaches_client(
             db, firm_id, updates.get("assignee_id", (config or {}).get("assignee_id")),
             updates.get("client_id", (config or {}).get("client_id")))
+    updates.update(_dates_after(config, updates))
     updates["updated_at"] = _now_iso()
     result = db.table("task_recurring_configs").update(updates).eq("id", config_id).eq("firm_id", firm_id).execute()
     return api_response(True, {"config": result.data[0] if result.data else None})

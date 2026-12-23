@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckSquare, ListTodo, Clock, LayoutTemplate, Workflow, ShieldCheck } from "lucide-react";
+import { CheckSquare, ListTodo, Clock, LayoutTemplate, Repeat, Workflow, ShieldCheck } from "lucide-react";
 import { cn, isExactPath } from "@/lib/utils";
 import { useScreenAccess } from "@/lib/access/useScreenAccess";
 
 const WORK_ITEMS = [
   { href: "/work", label: "All Work", icon: CheckSquare },
   { href: "/tasks", label: "Tasks", icon: ListTodo },
+  { href: "/tasks/recurring", label: "Recurring Tasks", icon: Repeat },
   { href: "/tasks/templates", label: "Task Templates", icon: LayoutTemplate },
   { href: "/time", label: "Time Tracking", icon: Clock },
 ];

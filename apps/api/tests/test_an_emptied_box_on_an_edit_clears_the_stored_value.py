@@ -43,6 +43,7 @@ from models.invoices import (InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, 
                              SalesInvoiceUpdateIn)
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 
+from routers.task_recurring import RecurringUpdate
 from routers.task_templates import TemplateUpdate
 from routers.relationships import ENTITY_IDENTIFIERS, EntityUpdateIn
 from routers.lifecycle import LeadUpdateIn
@@ -418,6 +419,7 @@ SETTING_MODELS = [
     # POST-A-399, 12-12-2026: a firm's own task template. Its description, estimate and default role are optional defaults a new task copies,
     # and "none" is each one's own answer; held by tests/test_an_emptied_box_on_a_task_template_clears_it.py.
     (TemplateUpdate, "task_templates"),
+    (RecurringUpdate, "task_recurring_configs"),
 ]
 MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
     "credit_limit_paise",  # "no limit recorded", against 0 which is cash only (migrations 378 and 414)

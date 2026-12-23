@@ -4116,6 +4116,8 @@ export type BillingSchedule = {
   next_run_date: string | null;
   description: string | null;
   is_active: boolean;
+  /** The signed engagement letter this fee came from, as the server serves it on the list. */
+  letter?: FeeLetter | null;
 };
 
 export type BillingGenerateResult = {
@@ -5479,6 +5481,54 @@ export interface ThreeWayMatch {
   ca_review_required: boolean;
 }
 
+/** One of the letters `GET /api/engagement-letters` answers with, as far as a billing schedule needs it. */
+export interface SignedLetter {
+  id: string;
+  client_id: string | null;
+  engagement_number: string;
+  title: string;
+  fee_amount_paise: number;
+}
+
+/** The signed engagement letter a fee came from, and the server's sentence when the fee is not the signed one (POST-B-332). */
+export interface FeeLetter {
+  id: string;
+  number: string | null;
+  title: string | null;
+  fee_paise: number | null;
+  difference: string | null;
+}
+
+/** A task that repeats (`public.task_recurring_configs`). `assignee_problem` is the server's sentence when the person named will not be given it. */
+export interface RecurringTask {
+  id: string;
+  client_id: string | null;
+  client_name: string | null;
+  template_id: string | null;
+  template_name: string | null;
+  title: string | null;
+  description: string | null;
+  priority: string;
+  frequency: string;
+  next_due_date: string;
+  is_active: boolean;
+  assignee_id: string | null;
+  assignee_name: string | null;
+  assignee_problem: string | null;
+}
+
+export interface RecurringTaskBody {
+  client_id?: string;
+  template_id?: string;
+  title: string;
+  description?: string | null;
+  priority: string;
+  frequency: string;
+  next_due_date: string;
+  assignee_id?: string | null;
+  is_active?: boolean;
+}
+
 /** A row of `public.fee_engagements`. `status` is migration 108's CHECK,
  *  verbatim — the billing screen used to declare `"Active" | "Paused"`, and
  *  "Paused" is not in it. */
@@ -5495,6 +5545,7 @@ export interface FeeEngagement {
   end_date?: string | null;
   status: FeeEngagementStatus;
   notes?: string | null;
+  letter?: FeeLetter | null;
   /** The billing-rate OVERRIDE for time recorded against this engagement
    *  (practice_management-11), in paise. null is "none" — and 0 is a stated
    *  rate ("these hours bill at nothing"), which is a different thing. */
@@ -6183,6 +6234,18 @@ export const api = {
     delete: (id: string) => request(`/api/tasks/${id}`, { method: "DELETE" }),
     /** Which status a task may move to from each status: the server's machine, so a screen offers only moves it accepts. */
     transitions: () => request("/api/tasks/transitions"),
+  },
+  /** Tasks that repeat (POST-B-334): the server makes each one on the day it falls due, and says when the person named will not be given it. */
+  recurringTasks: {
+    list: () => request<ApiResp<{ configs: RecurringTask[]; total: number }>>("/api/task-recurring"),
+    create: (body: RecurringTaskBody) =>
+      request<ApiResp<{ config: RecurringTask }>>("/api/task-recurring", { method: "POST", body: JSON.stringify(body) }),
+    /** A field left out is kept; `null` takes away the description or the person. */
+    update: (id: string, body: Partial<RecurringTaskBody>) =>
+      request<ApiResp<{ config: RecurringTask | null }>>(`/api/task-recurring/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+    delete: (id: string) => request<ApiResp<{ deleted: boolean }>>(`/api/task-recurring/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    /** Make whatever has fallen due now, for the clients the caller may open. The nightly run does the same. */
+    makeDue: () => request<ApiResp<{ generated: number }>>("/api/task-recurring/generate", { method: "POST" }),
   },
   timeline: {
     /** Record an event on a client's activity feed AS THE SIGNED-IN PERSON. The firm and the actor are the server's to
@@ -8753,6 +8816,9 @@ export const api = {
         { method: "POST" }),
   },
   billing: {
+    /** Every SIGNED engagement letter the caller may see, for a schedule to name the one that agreed its fee (POST-B-332). */
+    signedLetters: () =>
+      request<ApiResp<{ engagements: SignedLetter[]; total: number }>>("/api/engagement-letters?status=Signed"),
     listSchedules: (activeOnly?: boolean) =>
       request<ApiResp<BillingSchedule[]>>(
         `/api/billing/schedules${activeOnly ? "?active_only=true" : ""}`),

@@ -555,7 +555,7 @@ def test_the_compliance_dashboard_counts_a_hand_set_overdue_and_says_which_queue
     agg = cos.aggregate_dashboard(RECORDS, TODAY)
     assert agg["summary"]["overdue"] == 2 and agg["summary"]["open_obligations"] == 3
     assert {s["key"]: s["overdue"] for s in agg["by_client"]} == {CLIENT: 2}
-    monkeypatch.setattr(cos, "_records_for", lambda firm_id, client_id=None: list(RECORDS))
+    monkeypatch.setattr(cos, "_this_year_and_still_open", lambda firm_id, since: list(RECORDS))
     monkeypatch.setattr(cos, "_dashboard_names", lambda *a, **k: ({}, {}))
     expected = {"A": True, "B": False, "C": False, "D": False, "E": True, "B2": False, "C2": False}
     assert {r["id"]: r["overdue"] for r in cos.dashboard(FIRM, TODAY)["queue"]} == expected
