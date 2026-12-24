@@ -270,8 +270,8 @@ def test_a_reading_with_a_rate_is_accepted(db):
 
 
 def test_a_reading_that_says_the_treaty_has_no_article_is_accepted(db):
-    """Several agreements — the UAE and Singapore among them — have no
-    fees-for-technical-services article. That is an ANSWER, so the row must be
+    """An agreement may have no fees-for-technical-services article (which ones is
+    the CA's reading, and no country is named). That is an ANSWER, so the row must be
     saveable with no rate at all."""
     r = _treaty(db, country="AE", nature="fees_for_technical_services",
                 rate="NULL", no_article="true")

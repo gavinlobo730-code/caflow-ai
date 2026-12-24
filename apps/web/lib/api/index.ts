@@ -4652,8 +4652,8 @@ export interface TreatyRateRow {
   country_code: string;
   nature: string;
   rate_bps: number | null;
-  /** The agreement has no article for this nature — several, including the UAE
-   *  and Singapore, have no fees-for-technical-services article. That makes the
+  /** The agreement has no article for this nature — some have no
+   *  fees-for-technical-services article; it is read off the agreement. That makes the
    *  income Article 7 business profits, not taxable in India without a PE, so
    *  it is an ANSWER rather than a missing rate. */
   no_article: boolean;

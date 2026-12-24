@@ -116,9 +116,11 @@ def parse_upload(
                 422,
                 detail=(
                     f"None of the {reading.data_lines_seen} data line(s) in this "
-                    f"file could be read. Form 26AS is parsed from the TAB- or "
-                    f"PIPE-separated text file TRACES exports; text pasted out "
-                    f"of a PDF viewer is separated by spaces and cannot be told "
+                    f"file could be read. Form 26AS is read here from a text file "
+                    f"whose columns are separated by tabs or by the | character, "
+                    f"and has not yet been checked against a file downloaded "
+                    f"from TRACES; text pasted out of a PDF viewer is "
+                    f"separated by spaces and cannot be told "
                     f"apart from a deductor's name. Nothing has been saved."))
         result = save_parsed_records(
             firm_id=current_user["firm_id"],

@@ -804,13 +804,32 @@ def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:
     return holds and not inoperative, inoperative
 
 
-def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str) -> str:
-    """Why a withholding is floored at 20%: the PAN recorded as inoperative, or no PAN on file."""
+def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: str) -> str:
+    """Why a withholding is floored: the PAN recorded as inoperative, or no PAN on file.
+
+    The floor is the ROW'S, as the engine applied it, and not always 20%: a purchase of goods has 5% (the second proviso to
+    s.206AA(1) of the 1961 Act; s.397(2)(b)(i)(C) of the 2025 Act, Table Sl. No. 8(ii))."""
+    from domain.tds.section_rates import no_pan_floor_bps
+    from domain.tds.tds_computer import no_pan_provision
+    floor_pct = no_pan_floor_bps(section, event_fy) / 100
+    floor = f"{floor_pct:g}%"
     if not inoperative:
-        return " Floored at 20% — no PAN on file (§206AA)."
-    return (" Floored at 20%: the PAN is recorded as inoperative from " + str(vendor.get("pan_inoperative_from"))[:10]
+        return f" Floored at {floor} — no PAN on file ({no_pan_provision(event_fy)})."
+    return (f" Floored at {floor}: the PAN is recorded as inoperative from " + str(vendor.get("pan_inoperative_from"))[:10]
             + ", and an inoperative PAN deducts at the higher rate (Rule 114AAA(3)(iii); rule 162(3)(c) of the 2026 Rules). "
             + inoperative_pan_date_note(event_fy))
+
+
+def _above_the_limit(section: Optional[str], fy: str, year_paise: int, limit_paise: int) -> str:
+    """The part a purchase of goods is charged on, or "" for every other section.
+
+    s.194Q(1) charges "such sum exceeding fifty lakh rupees" (Note 1 to s.393(1) Table Sl. No. 8(ii) of the 2025 Act), where the
+    other sections charge the whole once the limit is crossed, so the rate and the year's total alone do not multiply out to the tax."""
+    from domain.tds.section_rates import tds_rates_for
+    rule = tds_rates_for(fy).sections.get((section or "").upper().strip())
+    if rule is None or not rule.charge_on_excess_only:
+        return ""
+    return f", charged on the {rupee_whole_text(max(0, year_paise - limit_paise))} above {rupee_whole_text(limit_paise)}"
 
 
 def _other_records_sentence(agg: "Aggregate", vendor: dict) -> str:
@@ -975,6 +994,7 @@ def resolve_resident_tds(
     # Composed here, from what the engine returned, rather than in the browser:
     # which facts matter is a statutory judgement, and the frontend holds none
     # of them.
+    above = _above_the_limit(tds_section, event_fy, fy_prior + own_base, _tds.threshold_paise)
     if not _tds.applies:
         why = (f"Nothing withheld: §{tds_section} does not charge this "
                f"{event_noun}. The year's payments to this payee under this "
@@ -992,10 +1012,10 @@ def resolve_resident_tds(
                    else "earlier bills, advances and deductions typed on the TDS screen" if agg.typed_count
                    else "earlier bills and advances")
         why = (f"§{tds_section} at {_tds.rate_pct:g}% on the year's aggregate of "
-               f"{rupee_whole_text((fy_prior + own_base))}, less {rupee_whole_text(fy_prior_tds)} "
-               f"already withheld on {earlier} (§200).")
+               f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
+               f"already withheld on {earlier}.")
     else:
-        why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}."
+        why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}{above}."
     why += _other_records_sentence(agg, vendor) + _carried_in_sentence(agg, cert.certificate_no if cert else None)
     if _tds.applies and _tds.threshold_class:
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
@@ -1017,7 +1037,7 @@ def resolve_resident_tds(
     elif position.refusal:
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
-        why += _no_pan_sentence(vendor, pan_inoperative, event_fy)
+        why += _no_pan_sentence(vendor, pan_inoperative, event_fy, tds_section)
     why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies)) + buyer_tail
     # THE RATE THAT GOES ON THE 26Q ROW. Form 26Q's annexure has ONE rate
     # column, so where the certificate covers the whole charge base it is the
@@ -1091,8 +1111,9 @@ def _resolve_rent_by_month(
            f"part of a month, added up over every rent document to this payee for that month (the proviso to s.194-I; s.393(1) Table "
            f"Sl. No. 2(ii) of the 2025 Act). "
            + " ".join(_rent_month_line(m, res, rent[m], shares[m], event_noun) for m, res, _ in charged))
+    no_pan = "" if payee_has_pan else _no_pan_sentence(vendor, _payee_pan(vendor, on_date)[1], event_fy, section)
     why += _rent_why_tail(section, months, own_base, adjusted, event_noun, rent, cert, position, applied=bool(applied),
-                          certified_any=certified_any, all_certified=all_certified, payee_has_pan=payee_has_pan, fy=event_fy)
+                          certified_any=certified_any, all_certified=all_certified, no_pan=no_pan, fy=event_fy)
     used_certificate = bool(applied and certified_any and this_inside)
     rate_bps = applied[-1][1].rate_bps if applied else 0
     if used_certificate and all_certified and cert is not None:
@@ -1135,13 +1156,13 @@ def _rent_month_line(m: str, res, r: "MonthRent", own_m: int, event_noun: str) -
     if not res.applies:
         return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, within the month's limit, so nothing "
                 f"is withheld for it.")
-    credit = f", less {rupee_whole_text(r.tds)} already withheld for the month (§200)" if r.tds else ""
+    credit = f", less {rupee_whole_text(r.tds)} already withheld for the month" if r.tds else ""
     return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, over the month's limit, so the whole month "
             f"is charged at {res.rate_pct:g}%{credit}: {rupee_whole_text(res.tds_paise)} on this {event_noun}.")
 
 
 def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int, event_noun: str, rent: dict, cert, position, *,
-                   applied: bool, certified_any: bool, all_certified: bool, payee_has_pan: bool, fy: Optional[str]) -> str:
+                   applied: bool, certified_any: bool, all_certified: bool, no_pan: str, fy: Optional[str]) -> str:
     """What a rent document's explanation says after its months: the spread, a second clause, an advance, a certificate, no PAN."""
     out = ""
     if len(months) > 1:
@@ -1153,7 +1174,7 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
                 "own clause's rate.")
     if adjusted:
         out += (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
-                f"(§194 — credit or payment, whichever is earlier).")
+                f"(tax is deducted at credit or payment, whichever is earlier).")
     if applied and certified_any and cert is not None:
         out += f" §197 certificate {cert.certificate_no} at {cert.rate_bps / 100:g}% reaches the rent inside its window."
         if not all_certified:
@@ -1161,8 +1182,8 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
                     f"all of it, so the rest is at the section rate.")
     elif position.refusal:
         out += " " + position.detail
-    if applied and not payee_has_pan:
-        out += " Floored at 20% — no PAN on file (§206AA)."
+    if applied:
+        out += no_pan
     return out + _what_the_section_leaves_open(section, fy, applies=applied)
 
 
@@ -1172,7 +1193,7 @@ def _adjusted_sentence(adjusted: int, event_noun: str) -> str:
     if not adjusted:
         return ""
     return (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
-            f"(§194 — credit or payment, whichever is earlier).")
+            f"(tax is deducted at credit or payment, whichever is earlier).")
 
 
 def _payee_gates(vendor: dict, tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str], agg, *,
@@ -1380,6 +1401,7 @@ def resolve_withholding(
         # figure stands at the §195 rate and the CA is told the certificate was
         # not used, rather than shown a number that quietly ignored it.
         from domain.tds import lower_deduction
+        from domain.tds.section_195 import treaty_names as _treaty_names
         from domain.tds.tds_computer import has_pan as _has_pan
         _fy_start, _fy_end = fy_bounds(on_date)
         _pos = lower_deduction.position_for(
@@ -1388,12 +1410,13 @@ def resolve_withholding(
             section="195", fy_start=_fy_start, fy_end=_fy_end,
             has_pan=_has_pan(vendor.get("pan")))
         _note = None
+        _treaty_section = _treaty_names(fy_label(on_date))[0]
         if _pos.found and _pos.certificate is not None:
             _note = (
                 f"A §197 certificate ({_pos.certificate.certificate_no}) is on "
                 f"file for this payee and was NOT applied: §195 is resolved by "
                 f"the nature of the income under §115A and Part II of the First "
-                f"Schedule, with the DTAA under §90(2), and this software does "
+                f"Schedule, with the DTAA under {_treaty_section}, and this software does "
                 f"not combine a certified rate with that comparison. Withhold "
                 f"the certified amount outside the software if the certificate "
                 f"governs.")

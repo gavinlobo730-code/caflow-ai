@@ -281,8 +281,8 @@ def test_the_2026_rules_rename_the_remittance_and_treaty_forms(rules_1962, rules
     r37bb = rules_1962[rules_1962.index("37BB. (1) The person responsible for paying to a non-resident"):][:9000]
     assert "the information in Part D of Form No. 15CA" in r37bb and "S0102 Payment towards imports - settlement of invoice" in r37bb
     assert "prior to remitting the payment" in r37bb
-    assert section_195._treaty_names("2025-26") == ("s.90(2)", "Form 10F", "Rule 21AB")
-    assert section_195._treaty_names("2026-27") == (
+    assert section_195.treaty_names("2025-26") == ("s.90(2)", "Form 10F", "Rule 21AB")
+    assert section_195.treaty_names("2026-27") == (
         "s.159(4) of the Income-tax Act 2025", "Form No. 41", "rule 75 of the Income-tax Rules 2026")
 
 

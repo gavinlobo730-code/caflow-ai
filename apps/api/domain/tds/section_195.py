@@ -24,8 +24,7 @@ THE ORDER OF THE QUESTIONS IS THE WHOLE THING
        recorded per (country, nature) in dtaa_treaty_rates (migration 310);
        this module only compares two numbers.
 
-       A treaty with NO ARTICLE for the nature — the UAE and Singapore have no
-       fees-for-technical-services article — is an answer, not a missing rate:
+       A treaty with NO ARTICLE for the nature is an answer, not a missing rate:
        the income is Article 7 business profits and not taxable here without a
        PE. It therefore lands back on question 1 and needs the same evidence.
 
@@ -216,7 +215,7 @@ def _with_surcharge_and_cess(rates: FY195Rates, amount_paise: int, rate_bps: int
     return base_tax, surcharge, cess
 
 
-def _treaty_names(fy: Optional[str]) -> tuple[str, str, str]:
+def treaty_names(fy: str) -> tuple[str, str, str]:
     """The treaty's three names by the year's own Act (POST-A-732, read 24-12-2026): the provision that applies the Act only
     "to the extent they are more beneficial to that assessee", the form of the other information a non-resident provides, and
     the rule that prescribes it. s.90(2) with Form 10F under Rule 21AB of the 1962 Rules; from tax year 2026-27, s.159(4) of
@@ -225,6 +224,30 @@ def _treaty_names(fy: Optional[str]) -> tuple[str, str, str]:
     if _vocabulary.act_for_fy(fy) == _vocabulary.ACT_2025:
         return "s.159(4) of the Income-tax Act 2025", "Form No. 41", "rule 75 of the Income-tax Rules 2026"
     return "s.90(2)", "Form 10F", "Rule 21AB"
+
+
+def _no_pan_citation(nature: str, fy: str) -> str:
+    """Why a payee with no PAN is at 20%, in the year's own Act and Rules (POST-A-732): s.206AA with Rule 37BC under the 1961 Act,
+    and s.397(2)(b)(i) with rule 217 of the Income-tax Rules 2026 from FY 2026-27. Both rules list the same five natures."""
+    from domain.tds import vocabulary as _vocabulary
+    is_2025 = _vocabulary.act_for_fy(fy) == _vocabulary.ACT_2025
+    floor, relief = (("s.397(2)(b)(i) of the Income-tax Act 2025", "Rule 217 (Income-tax Rules 2026)")
+                     if is_2025 else ("s.206AA", "Rule 37BC"))
+    citation = (f"{floor} — no PAN on file. {relief} relief needs the "
+                "payee's name, email, phone, address, TRC and country "
+                "TIN, and this nature to be interest, royalty, fees "
+                "for technical services, dividend or capital gains. The 20% is the "
+                "final rate, with no surcharge or cess added (ITAT Delhi, "
+                "Computer Sciences Corporation India v. ITO, 18-11-2016; "
+                "ITAT Bangalore, DCIT v. Mphasis, 27-11-2019).")
+    if nature == NATURE_INTEREST_194LC:
+        # s.206AA(7)(i) / s.397(2)(c)(i): the rate without a PAN does not reach interest on long-term bonds at all. This nature
+        # also holds a loan agreement, which it does reach, and nothing records which this payment is.
+        citation += (" Interest on a long-term bond is outside this rate altogether ("
+                     + ("s.397(2)(c)(i)" if is_2025 else "s.206AA(7)(i)")
+                     + "); this nature also covers a loan agreement, so the 20% was applied. If this is a "
+                     "long-term bond, withhold at the section's own rate outside this bill.")
+    return citation
 
 
 def resolve_section_195(
@@ -306,15 +329,18 @@ def resolve_section_195(
     basis = "act"
     citation = rule.citation
     rate_bps = act_bps
-    _beneficial, _other_information, _its_rule = _treaty_names(fy or rates.fy)
+    _beneficial, _other_information, _its_rule = treaty_names(fy or rates.fy)
     if trc_on_file:
         # THE AGREEMENT HAS NO ARTICLE FOR THIS NATURE, WHICH IS AN ANSWER.
-        # Several — the UAE and Singapore among them — have no fees for
-        # technical services article at all, so what the Act would tax as FTS
-        # is business profits under Article 7 and not taxable in India without
-        # a permanent establishment. That is the SAME question chargeability
-        # asked above, arriving by a different route, so it needs the same
-        # evidence rather than being waved through as a zero rate.
+        # Some have no fees-for-technical-services article at all, so what the
+        # Act would tax as FTS is business profits under Article 7 and not
+        # taxable in India without a permanent establishment. That is the SAME
+        # question chargeability asked above, arriving by a different route, so
+        # it needs the same evidence rather than being waved through as a zero
+        # rate. WHICH agreements is the CA's reading and is named nowhere: no treaty text is
+        # stored here, and Singapore, once named as one, has an Article 12 on
+        # royalties and fees for technical services (CBDT Notification 185/2005,
+        # seen only as a search's extract, [S]; POST-A-732).
         if treaty_has_no_article:
             if not no_pe_declaration_on_file:
                 return Section195Resolution(
@@ -374,26 +400,7 @@ def resolve_section_195(
             rate_bps = rates.section_206aa_floor_bps
             basis = "206aa_floor"
             floor_applied = True
-            # Each year cites its own Act and Rules (POST-A-732): s.206AA with Rule 37BC under the 1961 Act, and s.397(2)(b)(i)
-            # with rule 217 of the Income-tax Rules 2026 from FY 2026-27. Both rules list the same five natures.
-            from domain.tds import vocabulary as _vocabulary
-            _is_2025 = _vocabulary.act_for_fy(fy or rates.fy) == _vocabulary.ACT_2025
-            _floor, _relief = (("s.397(2)(b)(i) of the Income-tax Act 2025", "Rule 217 (Income-tax Rules 2026)")
-                               if _is_2025 else ("s.206AA", "Rule 37BC"))
-            citation = (f"{_floor} — no PAN on file. {_relief} relief needs the "
-                        "payee's name, email, phone, address, TRC and country "
-                        "TIN, and this nature to be interest, royalty, fees "
-                        "for technical services, dividend or capital gains. The 20% is the "
-                        "final rate, with no surcharge or cess added (ITAT Delhi, "
-                        "Computer Sciences Corporation India v. ITO, 18-11-2016; "
-                        "ITAT Bangalore, DCIT v. Mphasis, 27-11-2019).")
-            if key == NATURE_INTEREST_194LC:
-                # s.206AA(7)(i) / s.397(2)(c)(i): the rate without a PAN does not reach interest on long-term bonds at all. This
-                # nature also holds a loan agreement, which it does reach, and nothing records which this payment is.
-                citation += (" Interest on a long-term bond is outside this rate altogether ("
-                             + ("s.397(2)(c)(i)" if _is_2025 else "s.206AA(7)(i)")
-                             + "); this nature also covers a loan agreement, so the 20% was applied. If this is a "
-                             "long-term bond, withhold at the section's own rate outside this bill.")
+            citation = _no_pan_citation(key, fy or rates.fy)
 
     # 4. Surcharge and cess. s.195 withholds at the rates IN FORCE, which
     #    include both — unlike the resident 194 series, which does not.

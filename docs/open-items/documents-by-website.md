@@ -125,18 +125,19 @@ Left here, and decided to wait until a client actually imports goods:
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
 
-## Income Tax Department: incometaxindia.gov.in (6)
+## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (7)
 
 The site you used today (Acts, Communications, International Taxation). **Part done 19-12-2026 (IST)**: the e-verification notification 2/2024, Notification 31/2023 and the cost inflation index chain back to 2022-23 are stored; the Department publishes no instruction booklet for the AY 2026-27 returns and no e-verification notification for the 2025 Act yet, so those four rows are gone and their items are Claude's again.
 
 | | What to fetch | Item |
 |---|---|---|
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
-|  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA | POST-C-119 |
+|  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
 |  | Four TDS texts the readings of 15-12-2026 found missing: the field lists of Form 141 and Form 143, the challan minor heads and the PAN structure (the item names each) | POST-A-727 |
 |  | The cost inflation index notifications for FY 2018-19 to 2021-22 (44/2017 and the ones for 2022-23, 2023-24 and 2024-25 were fetched on 19-12-2026). Next: S.O. 2336(E) of 15-06-2021, under Notifications with 370142 in the Number box | POST-A-743 (18) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
 |  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
+|  | The TRACES page or user guide on filing a correction statement | POST-A-743 (53) |
 
 ## The e-filing portal: incometax.gov.in (3)
 

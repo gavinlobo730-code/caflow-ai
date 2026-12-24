@@ -571,8 +571,8 @@ class TreatyRateIn(BaseModel):
                           "agreement has no article for this nature.")
     no_article: bool = Field(
         False, description="The agreement has no article for this nature at all "
-                           "— several, including the UAE and Singapore, have no "
-                           "fees-for-technical-services article. That makes the "
+                           "— some have no fees-for-technical-services "
+                           "article; read the agreement. That makes the "
                            "income Article 7 business profits, not taxable in "
                            "India without a permanent establishment.")
     article_ref: Optional[str] = None

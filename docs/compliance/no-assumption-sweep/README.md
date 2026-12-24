@@ -414,3 +414,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   395(1) of the 2025 Act). Section 194G charges "any person" and not a resident alone; Forms 145, 146 and 41 are named
   beside 15CA, 15CB and 10F. A certificate against section 194Q is reached and not applied, in words: how its amount counts
   against a section that taxes only the excess over Rs 50 lakh is a question for a practising CA.
+- **24-12-2026, the TDS sentence pass, area 2: the TDS services and routes (`sentences-tds.md`).** 58 sentences that state a
+  rule, 37 right, 14 corrected, 5 that say they are unconfirmed, 2 waiting on a document. No amount of tax was wrong; the
+  explanations beside it were. A purchase of goods from a payee with no PAN was deducted at 5% and described as "20%"; a
+  purchase past Rs 50 lakh was described as charged on the whole; a landlord with an inoperative PAN was told there was no PAN;
+  the credit for tax already withheld was cited to section 200, and "credit or payment" to section 194; a non-resident's payment
+  was sent to Form 27Q in a year whose form is 144. The treaty-rates screen named the UAE and Singapore as having no article on
+  fees for technical services, which no stored text supports and a search extract of Notification 185/2005 contradicts for
+  Singapore; it names no country now.

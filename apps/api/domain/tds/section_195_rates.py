@@ -52,8 +52,8 @@ THE TREATY IS A HUMAN STEP, AND s.90(2) MAKES IT THE OPERATIVE RATE
     BENEFICIAL. India has agreements with over ninety countries; their royalty,
     FTS and interest articles differ, several have protocol and most-favoured-
     nation complications (see AO v. Nestle SA (2023), which held an MFN clause
-    needs its own s.90(1) notification), and a number — the UAE and Singapore
-    among them — have no fees-for-technical-services article at all, so what
+    needs its own s.90(1) notification), and some have no
+    fees-for-technical-services article at all, so what
     India would tax as FTS is business profits under the treaty and not taxable
     without a PE.
 

@@ -343,7 +343,7 @@ const typedFormSaysWhichEarlierPaymentsItCounted = {
 const KAPOOR = { id: "v-kapoor", client_id: "c1", name: "Kapoor Associates", gstin: null, pan: "AAKPK1234F", tds_applicable: true, tds_section: "194J", tds_rate_bps: null, credit_days: null, credit_limit_paise: null, is_active: true };
 const TARA = { id: "v-tara", client_id: "c1", name: "Tara Traders", gstin: null, pan: null, tds_applicable: true, tds_section: "194C", tds_rate_bps: null, credit_days: null, credit_limit_paise: null, is_active: true };
 /** services/vendor_tds.resolve_resident_tds's sentence for a charge on a supplier's year (its shape; the figures are this scenario's). */
-const WHY = "§194J at 10% on the year's aggregate of ₹1,20,000, less ₹0 already withheld on earlier bills, advances and deductions typed on the TDS screen (§200).";
+const WHY = "§194J at 10% on the year's aggregate of ₹1,20,000, less ₹0 already withheld on earlier bills, advances and deductions typed on the TDS screen.";
 /** routers/tds_workspace._supplier_of_the_deduction, for a PAN two active suppliers of the client hold. */
 const TWO_HOLD = "2 suppliers of this client hold PAN AAKCT5678G (a supplier registered in more than one state has a record for each), so this payment is not counted in either's year. Pick the supplier to count it in that supplier's year.";
 

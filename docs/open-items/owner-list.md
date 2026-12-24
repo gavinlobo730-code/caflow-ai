@@ -25,7 +25,7 @@ Nothing here is urgent and nothing is wrong on a screen meanwhile: each point is
 3. **A foreign payment on which no tax is due (POST-A-857).** Does it go on Form 27Q at all? The product puts it there with the reason.
 4. **A foreign payee whose country issues no tax residency certificate (POST-A-857).** The rule asks for one only "if the law of that country provides for" it. May the product then accept the other particulars without it?
 
-**Documents:** fourteen more, items (39) to (52) of the documents line POST-A-743, each named with the sentence it would settle. The ones worth fetching first are the GST (Compensation to States) Act, a complete FORM GSTR-9 and GSTR-9C, and the e-way bill portal's FAQ on how a day of validity is counted.
+**Documents:** fifteen more, items (39) to (53) of the documents line POST-A-743, each named with the sentence it would settle, and the tax agreements with Singapore and with the UAE, each with its protocols (POST-C-119). The ones worth fetching first are the GST (Compensation to States) Act, a complete FORM GSTR-9 and GSTR-9C, and the e-way bill portal's FAQ on how a day of validity is counted.
 
 ## 0z. 19 DECEMBER 2026 (IST): the order for the weekend session
 

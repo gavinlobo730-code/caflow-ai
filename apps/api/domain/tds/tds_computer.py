@@ -242,7 +242,7 @@ class TDSResolution:
 _PAN_SHAPE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 
 
-def _no_pan_provision(fy: Optional[str]) -> str:
+def no_pan_provision(fy: Optional[str]) -> str:
     """The provision that sets the rate where no PAN is furnished, in the year's own Act: s.206AA(1) of the 1961 Act, and
     s. 397(2)(b)(i) of the Income-tax Act 2025 from FY 2026-27 (both read; POST-A-732)."""
     try:
@@ -625,7 +625,7 @@ class TDSComputer:
             if d.deductee_pan == "PANNOTAVBL" and d.tds_rate_pct < floor_rate_pct:
                 errors.append(
                     f"{d.deductee_name}: PAN not available — rate must be ≥{floor_rate_pct:g}% "
-                    f"per {_no_pan_provision(payload.financial_year)}"
+                    f"per {no_pan_provision(payload.financial_year)}"
                 )
         # Deducted vs deposited mismatch is an error if gap > 0
         gap = payload.total_tds_deducted_paise - payload.total_tds_deposited_paise
