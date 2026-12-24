@@ -216,8 +216,8 @@ The e-way bill's walk-through was read with area 4 and is counted there.
     GSTR-1 FAQ, question 35: "Application Reference Number (ARN) gets generated on successful filing of Form GSTR-1";
     Notifications 26/2022 and 05/2026-Central Tax print the same expansion on their forms. The label now says
     "Application Reference Number (ARN)". The two boxes where a CA types the number on the GSTR-1 and GSTR-3B screens
-    carry the old expansion too and are to be corrected with the web screens (the nightly browser drive finds them by
-    that label, so the label and the drive change together).
+    carried the old expansion too; they were corrected the same day, with the nightly browser drive that finds them by
+    that label.
 35. **The annual return's due date for FY 2020-21**, which the GSTR-9 walk-through prints. See "Figures corrected".
 
 ### Area 6
@@ -343,9 +343,8 @@ the law is the server's sentence, read in areas 1 to 7; counted here are the sen
 
 Noted and not changed: comments in the code still call the zero-rated routes "s.16(3)(a)" and "s.16(3)(b)", the
 sub-section as it stood before 1 October 2023; no sentence a person reads does. The two "ARN (Acknowledgment Reference
-Number)" labels on the firm's GSTR-1 and GSTR-3B screens are still to be corrected to GSTN's own "Application Reference
-Number"; the nightly browser check finds those boxes by that label and its file is being changed by other work, so the
-label and the check are changed together when that work has finished.
+Number)" labels on the firm's GSTR-1 and GSTR-3B screens now read "ARN (Application Reference Number)", GSTN's own name;
+the nightly browser check finds those boxes by that label and was changed with them.
 
 ### Area 9
 

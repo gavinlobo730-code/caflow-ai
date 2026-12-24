@@ -1400,7 +1400,7 @@ export async function openGstr1MarkFiled(env) {
   await page.getByRole("button", { name: "Build GSTR-1", exact: true }).click();
   await page.getByRole("button", { name: "CA Approve", exact: true }).click();
   await page.getByRole("button", { name: "Mark as Filed", exact: true }).click();
-  await page.getByLabel("ARN (Acknowledgment Reference Number)", { exact: true }).fill("AA2710260000001");
+  await page.getByLabel("ARN (Application Reference Number)", { exact: true }).fill("AA2710260000001");
   await page.locator("#gstr1-filed-date").waitFor();
   await stub.quiet();
   stub.forgetWrites();
@@ -1425,7 +1425,7 @@ export async function openGstr3bMarkFiled(env) {
   await page.getByRole("button", { name: "Compute GSTR-3B", exact: true }).click();
   await page.getByRole("button", { name: "CA Approve", exact: true }).click();
   await page.getByRole("button", { name: "Mark as Filed", exact: true }).click();
-  await page.getByLabel("ARN (Acknowledgment Reference Number)", { exact: true }).fill("AA2710260000002");
+  await page.getByLabel("ARN (Application Reference Number)", { exact: true }).fill("AA2710260000002");
   await page.locator("#gstr3b-filed-date").waitFor();
   await stub.quiet();
   stub.forgetWrites();
@@ -4092,7 +4092,7 @@ export const scenarios = [
       await page.getByRole("button", { name: "Mark as Filed", exact: true }).click();
       await page.locator(f.box).waitFor();
       assert.equal(await page.getByText(sentence).count(), 0, `${f.name}: the dialog opened again with the last refusal still on it`);
-      assert.equal(await page.getByLabel("ARN (Acknowledgment Reference Number)", { exact: true }).inputValue(), "", `${f.name}: the ARN typed for the last attempt was still in the box`);
+      assert.equal(await page.getByLabel("ARN (Application Reference Number)", { exact: true }).inputValue(), "", `${f.name}: the ARN typed for the last attempt was still in the box`);
       assert.equal(await page.locator(f.box).inputValue(), "", `${f.name}: a date was still in the box`);
     },
   })),

@@ -466,7 +466,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - ITR-6'S GROSS BLOCK IS FILLED ONLY WHERE EACH LEDGER LINE TIES
 - A BROUGHT-FORWARD LOSS IS OFFERED FROM ITS RECORD, USED PER FILING AND PER YEAR, AND A REVISED OR UPDATED RETURN REPLACES THE YEAR'S USE
 
-### `docs/design-record/tax-tds.md` (30 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (31 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -498,6 +498,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - s.194A HAS TWO RAISED LIMITS AND THEY HANG ON THE PAYER AS WELL AS THE PAYEE
 - A 2025-ACT DEDUCTEE ROW CARRIES ITS s.393 PAYMENT CODE, OR NAMES WHY NOT
 - THE TDS WORKSPACE ANSWERS A FAILURE WITH ITS OWN SENTENCE, AND A CONTENDED SNAPSHOT SAVE TAKES THE NEXT VERSION
+- WHAT A LOWER-DEDUCTION CERTIFICATE REACHES IS THE YEAR'S OWN ACT, AND A SECTION IT REACHES CAN STILL BE NOT APPLIED
 
 ### `docs/design-record/tenancy-and-security.md` (98 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 

@@ -15,6 +15,18 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0zz. 24 DECEMBER 2026 (IST): from checking the GST sentences and the first part of TDS against the law
+
+Nothing here is urgent and nothing is wrong on a screen meanwhile: each point is said on the screen or takes the side that cannot under-pay tax.
+
+**Four questions that no text we hold answers** (a practising CA, or an official text, would settle each):
+1. **Reverse charge from a registered supplier (POST-A-856).** When a client pays tax under reverse charge on an invoice from a supplier who IS registered, must that invoice also be in GSTR-2B before the credit is taken, as for any other bill? The words of section 16(2)(aa) suggest yes. The product takes the credit without comparing and says so.
+2. **A lower-deduction certificate for purchases of goods, section 194Q (POST-A-857).** The certificate names an amount. Is that amount used up by the whole value of the purchases, or only by the part above Rs 50 lakh that the section taxes? An actual certificate issued for section 194Q would probably settle it. Until then the product deducts at the section's own rate and says why.
+3. **A foreign payment on which no tax is due (POST-A-857).** Does it go on Form 27Q at all? The product puts it there with the reason.
+4. **A foreign payee whose country issues no tax residency certificate (POST-A-857).** The rule asks for one only "if the law of that country provides for" it. May the product then accept the other particulars without it?
+
+**Documents:** fourteen more, items (39) to (52) of the documents line POST-A-743, each named with the sentence it would settle. The ones worth fetching first are the GST (Compensation to States) Act, a complete FORM GSTR-9 and GSTR-9C, and the e-way bill portal's FAQ on how a day of validity is counted.
+
 ## 0z. 19 DECEMBER 2026 (IST): the order for the weekend session
 
 Everything Claude built by the morning of 19 December is on main (the speed budgets merged at 11:33 IST and the redirect file's retirement after it). 212 of the 386 open items need you (counted again after POST-A-025 and POST-A-652 closed and POST-A-758 was found the same morning). A suggested order, quickest and most useful first:

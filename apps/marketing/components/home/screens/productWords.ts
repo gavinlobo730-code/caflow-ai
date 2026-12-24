@@ -63,6 +63,8 @@ export type Source = keyof typeof FROM;
  */
 export const WAITING: Readonly<Partial<Record<Source, { item: string; words: readonly string[] }>>> = {
   topBar: { item: "POST-A-703", words: ["All modules"] },
+  // The product's note under Table 3.1 now cites the form and not section 37 (POST-A-732).
+  gstr3b: { item: "POST-A-858", words: ["Net of credit notes. CGST Act Section 37."] },
 };
 
 /** A template's placeholders, `{...}` or `${...}`, replaced in order by the values given. */

@@ -81,3 +81,6 @@ def test_the_number_a_filed_return_is_given_is_named_as_gstn_names_it():
     for module in (gstr1, gstr3b, gstr9):
         src = _src(module)
         assert "Application Reference Number (ARN)" in src and "Acknowledgement Reference Number" not in src
+    for screen in ("gstr1", "gstr3b"):
+        page = (Path(__file__).resolve().parents[2] / "web" / "app" / "gst" / screen / "page.tsx").read_text(encoding="utf-8")
+        assert page.count("ARN (Application Reference Number)") == 2 and "Acknowledgment Reference Number" not in page

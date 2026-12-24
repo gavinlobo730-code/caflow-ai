@@ -883,9 +883,9 @@ export default function GSTR1Page() {
             </p>
             <div>
               <label className="block text-sm font-medium text-ps-body mb-1">
-                ARN (Acknowledgment Reference Number)
+                ARN (Application Reference Number)
               </label>
-              <input aria-label="ARN (Acknowledgment Reference Number)"
+              <input aria-label="ARN (Application Reference Number)"
                 type="text"
                 value={arn}
                 onChange={e => setArn(e.target.value)}

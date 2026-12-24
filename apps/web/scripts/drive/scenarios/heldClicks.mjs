@@ -44,7 +44,7 @@ export const scenarios = [
       await expectWrites(stub, /gst-workspace\/gstr1\/g1-1\/status$/, 1, "CA Approve pressed twice", "PATCH");
       stub.forgetWrites();
       await page.getByRole("button", { name: "Mark as Filed", exact: true }).click();
-      await page.getByLabel("ARN (Acknowledgment Reference Number)", { exact: true }).fill("AA2710260000001");
+      await page.getByLabel("ARN (Application Reference Number)", { exact: true }).fill("AA2710260000001");
       await typeAndLeave(page.locator("#gstr1-filed-date"), "07/10/2026");
       await sameTickDouble(page.getByRole("button", { name: "Confirm Filed", exact: true }));
       await expectWrites(stub, /gst-workspace\/gstr1\/g1-1\/status$/, 1, "Confirm Filed pressed twice on GSTR-1", "PATCH");
