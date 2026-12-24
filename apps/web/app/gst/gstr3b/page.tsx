@@ -469,7 +469,7 @@ export default function GSTR3BPage() {
               <h3 className="font-semibold text-ps-ink text-sm">
                 Table 3.1 — Outward Taxable Supplies
               </h3>
-              <p className="text-xs text-ps-label mt-0.5">Net of credit notes. CGST Act Section 37.</p>
+              <p className="text-xs text-ps-label mt-0.5">Net of credit notes, as the form&apos;s first instruction has it.</p>
             </div>
             {/* THE FORM HAS FIVE COLUMNS AND THIS TABLE HAD FOUR (GST-22).
                 Without a taxable-value column there was nowhere to put the
@@ -517,7 +517,7 @@ export default function GSTR3BPage() {
                     (b) Zero-rated supplies (Exports / SEZ)
                     {w.outward.zero_rated_igst_paise > 0 && (
                       <span className="block text-3xs text-ps-label mt-0.5">
-                        On payment of tax — CGST s.16(3)(b). Refundable under s.54.
+                        On payment of tax — IGST Act s.16(4). Refundable under CGST s.54.
                       </span>
                     )}
                   </td>
@@ -641,7 +641,8 @@ export default function GSTR3BPage() {
                   </h3>
                   <p className="text-xs text-ps-label mt-0.5">
                     Of the supplies already declared in 3.1(a) — a breakdown, not an addition.
-                    The portal checks it against 3.1(a) and against GSTR-1.
+                    From the November 2025 return the portal fills it from GSTR-1, GSTR-1A and the IFF, and it
+                    cannot be typed over there (GSTN&apos;s advisory of 5 December 2025).
                   </p>
                 </div>
                 <table className="w-full text-sm">

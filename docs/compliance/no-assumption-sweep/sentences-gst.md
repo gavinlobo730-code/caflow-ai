@@ -33,6 +33,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 5. The filing walk-throughs for GSTR-1, GSTR-3B, GSTR-9 and the IRN (the e-way bill's is counted in area 4) | 122 | 107 | 13 | 0 | 2 |
 | 6. The annual return (GSTR-9) and the reconciliation statement (GSTR-9C) | 117 | 85 | 23 | 1 | 8 |
 | 7. The GSTR-2B reconciliation and the IMS worksheet, and the server's other GST sentences: advances, amendments, the filing record, rule 43, the GSTR-1 tie-out, the reversal register, registrations, CMP-08, GSTR-8 and the GSTR-3B's notes | 55 | 47 | 5 | 3 | 0 |
+| 8. The GST screens' own sentences: the GSTR-1 and GSTR-3B review screens, the client's GST workspace, the reversal register, rules 37 to 43, the IFF, CMP-08, GSTR-4, GSTR-8, registrations, amendments and the GST choices on a bank line | 78 | 66 | 6 | 6 | 0 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -309,6 +310,40 @@ are numbered here only where a sentence changed with them.
     nightly browser check speaks them); the rule behind them was applied without GSTN's exceptions and is corrected. See
     "Figures corrected".
 
+### Area 8
+
+The screens under GST that areas 4 and 6 did not read: the GSTR-1 and GSTR-3B review screens, the client's GST workspace,
+the credit-reversal register, rules 37, 37A, 42 and 43, the IFF, CMP-08, GSTR-4, GSTR-8, registrations, amendments, the
+GSTR-2B and IMS panels, the three-year limit, and the GST choices on a bank line. Most of what these screens say about
+the law is the server's sentence, read in areas 1 to 7; counted here are the sentences the screens word themselves.
+
+61. **GSTR-3B Table 3.1(b), a zero-rated supply on payment of tax.** "On payment of tax — CGST s.16(3)(b). Refundable
+    under s.54." The provision is the IGST Act's section 16, and since 1 October 2023 its sub-section (3) is the supply
+    WITHOUT payment under bond or LUT; the supply "on payment of integrated tax" with "refund of the tax so paid" is
+    sub-section (4). Now "IGST Act s.16(4). Refundable under CGST s.54."
+62. **GSTR-3B Table 3.1, its caption.** "Net of credit notes. CGST Act Section 37." Section 37 is GSTR-1's. The netting
+    is the form's own first instruction ("Value of Taxable Supplies = Value of invoices + value of Debit Notes – value of
+    credit notes ..."), and the caption now says so.
+63. **GSTR-3B Table 3.2.** "The portal checks it against 3.1(a) and against GSTR-1." No stored text says the portal
+    checks it. GSTN's advisory of 5 December 2025 says the portal fills it from GSTR-1, GSTR-1A and the IFF and that from
+    the November 2025 period it cannot be edited. The sentence now says that.
+64. **The GSTR-4 panel.** "CGST Act s.44, Rule 80(3)". Rule 80(3) is the reconciliation statement GSTR-9C, and rule
+    80(1) gives a composition dealer GSTR-9A under section 44. FORM GSTR-4 is the return of section 39(2), by rule
+    62(1)(ii). Now cited so, on the screen and in the comments that repeated it.
+65. **The GSTR-8 panel.** "Unregistered sellers, Rule 12(1A) Enrolment ID (Table 3.1)". Rule 12(1A) is about a
+    deductor's or a collector's own registration in a State where it has no place of business. The form's Table 3.1
+    (Notification 38/2023-Central Tax) says "Enrolment no. of the supplier". Now "by Enrolment number". The migration
+    that created the table carries the same citation in a comment and is not edited (an applied migration never is).
+66. **The Amendments tab.** "A correction is declared in a later return's amendment tables". It left out FORM GSTR-1A,
+    which the proviso to rule 59(1) opens until the same period's GSTR-3B is filed (the server's two sentences were
+    corrected in area 2; the screen's own was not). It now says so, and that GSTR-1A is not prepared here.
+
+Noted and not changed: comments in the code still call the zero-rated routes "s.16(3)(a)" and "s.16(3)(b)", the
+sub-section as it stood before 1 October 2023; no sentence a person reads does. The two "ARN (Acknowledgment Reference
+Number)" labels on the firm's GSTR-1 and GSTR-3B screens are still to be corrected to GSTN's own "Application Reference
+Number"; the nightly browser check finds those boxes by that label and its file is being changed by other work, so the
+label and the check are changed together when that work has finished.
+
 ## Figures corrected
 
 - **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
@@ -557,3 +592,18 @@ copies do not print the Gazette date, and the product says "from 10 July 2024".
 | CMP-08, a composition dealer's own sales on which the customer pays the tax | Neither section 10 nor rule 7 says whether composition tax is due on them; FORM GST CMP-08 from 1 November 2026 takes none on a service supplied through an operator who pays under section 9(5) and is silent on reverse charge. The sentence says so and leaves the figure to the CA | A CBIC circular |
 | GSTR-3B Table 5, a cell where goods returned exceed the purchases of the same kind: "Nothing we have read says whether the portal takes a negative value here" | Whether Table 5 takes a negative figure | GSTN's GSTR-3B manual or an advisory saying so (the stored FAQs speak of negative values in Tables 3.1 and 4 only) |
 
+### Area 8
+
+Each of these is the screen's own telling of a point already listed above; the document that would settle it is the same.
+
+| Sentence | What is not settled |
+|---|---|
+| The GSTR-3B screen, interest on a rule 37 reversal: two boxes, "From the invoice date, as officers have charged it" and "From the day after this return's due date" | The day interest starts (area 1) |
+| The rule 37 report, the same two figures as two columns | The same |
+| The GSTR-3B screen, "Rule 43 for a quarterly filer", both workings shown | Month by month or over the quarter (area 7) |
+| The CMP-08 panel: "the State half is not held here and is taken at the same rate" | The State half of the composition rate (area 1) |
+| The registrations tab, the same sentence beside the composition rates | The same |
+| The GSTR-8 panel: "The State half of the s.52 TCS rate is set by each State's own notification, which is not held here" | The State half of the tax an operator collects (area 1) |
+
+Waiting on a document, and not a sentence: the provision that gives an unregistered seller its enrolment number
+(Notification 34/2023-Central Tax is not stored; the form's own words are used meanwhile).

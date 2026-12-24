@@ -372,3 +372,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   GSTR-3B. For the ledger at the end: the first registration of a client has no end date to record; the filing-date
   refusal does not yet name the exception; the annual return is still offered for a casual taxable person; GSTR-5, 6, 7
   and 8 have no dates on the calendar.
+- **24-12-2026, the GST sentence pass, area 8: the GST screens' own sentences.** 78 sentences that state a rule, 66
+  right, 6 corrected, 6 that say they are unconfirmed (each a screen's telling of a point already listed). Corrected: a
+  zero-rated supply on payment of tax is IGST section 16(4), not "CGST s.16(3)(b)"; Table 3.1's netting of credit notes
+  is the form's instruction, not section 37; Table 3.2 is filled by the portal and locked from November 2025, not
+  "checked"; FORM GSTR-4 is section 39(2) with rule 62(1)(ii), not section 44 with rule 80(3); an unregistered seller's
+  number in GSTR-8 is the form's "Enrolment no.", not "Rule 12(1A)"; and the Amendments tab now names FORM GSTR-1A. No
+  figure changed. Left for the end: the two "ARN (Acknowledgment Reference Number)" labels, which the nightly browser
+  check reads.
+

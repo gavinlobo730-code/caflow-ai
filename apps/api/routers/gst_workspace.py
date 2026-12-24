@@ -1913,7 +1913,7 @@ def compute_gstr4_annual(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     """FORM GSTR-4 Annual for one financial year — a COMPOSITION
-    registration's annual return under CGST s.44/Rule 80(3) (GST-25), built
+    registration's annual return under CGST s.39(2)/Rule 62(1)(ii) (GST-25), built
     from Tables 4A-4D recorded under `/api/gstr4-annual/*` plus Table 5,
     which is four already-computed CMP-08 statements summed.
 

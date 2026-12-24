@@ -28,8 +28,8 @@ THE SHAPE, TRANSCRIBED FROM THE OFFLINE UTILITY'S OWN VBA
     onward), and `iamt`/`camt`/`samt` (IGST/CGST/SGST collected, typed by the
     filer, never derived by the utility). The "net amount liable" is
     `supR + supU - retsupR - retsupU` — the only figure the utility computes.
-    Table 3.1 is the same shape for a seller holding only a Rule 12(1A)
-    Enrolment ID (no GSTIN, and no TCS heads — that sheet carries no
+    Table 3.1 is the same shape for a seller holding only an Enrolment
+    number (no GSTIN, and no TCS heads — that sheet carries no
     iamt/camt/samt at all).
 
 WHAT THE OFFLINE UTILITY ITSELF VALIDATES, AND WHAT THIS MODULE CHECKS THE
