@@ -267,14 +267,14 @@ export default function TDSReturnsPage() {
       {/* Header */}
       <PageHeader
         back={{ href: "/tds", label: "TDS" }}
-        title="TDS Returns — 24Q / 26Q / 27Q"
+        title="TDS Returns — 24Q / 26Q / 27Q (Forms 138 / 140 / 144 from FY 2026-27)"
       />
 
       {/* CA Review Banner */}
       <div className="flex items-start gap-3 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
         <AlertTriangle size={16} className="text-state-attention mt-0.5 shrink-0" />
         <p className="text-sm text-state-attention">
-          <strong>CA Review Required.</strong> Review all figures before filing. Do not upload without explicit CA approval. Returns are filed manually on the Income Tax e-filing portal (incometax.gov.in) under the deductor&apos;s TAN login — not on TRACES, which is post-filing only (Form 16/16A, defaults, corrections).
+          <strong>CA Review Required.</strong> Review all figures before filing. Do not upload without explicit CA approval. Returns are filed manually on the Income Tax e-filing portal (incometax.gov.in) under the deductor&apos;s TAN login — not on TRACES, which is post-filing only (certificates, defaults, corrections).
         </p>
       </div>
 
@@ -305,9 +305,9 @@ export default function TDSReturnsPage() {
                 27EQ (TCS) is deliberately absent: nothing builds it. */}
             <select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
               className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand">
-              <option value="26Q">26Q — Non-salary, resident (194 series)</option>
-              <option value="24Q">24Q — Salary (192)</option>
-              <option value="27Q">27Q — Non-resident (195 and the like)</option>
+              <option value="26Q">26Q (Form 140 from FY 2026-27) — Non-salary, resident (194 series)</option>
+              <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary (192)</option>
+              <option value="27Q">27Q (Form 144 from FY 2026-27) — Non-resident (195 and the like)</option>
             </select>
           </div>
           <div>

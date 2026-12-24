@@ -191,8 +191,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           <h3 className="font-medium">No-deduction declarations received</h3>
           <p className="text-xs text-ps-label mt-0.5 max-w-3xl">
             A payee&apos;s declaration that the tax on their estimated income is nil: Form 15G, or 15H for a resident individual of
-            sixty or more (s.197A, rule 29C), and from tax year 2026-27 Form No. 121 (s.393(6), rule 211). A copy goes to the
-            Commissioner by the seventh of the following month.
+            sixty or more (s.197A, rule 29C), and from tax year 2026-27 Form No. 121 (s.393(6), rule 211).
           </p>
         </div>
         <div className="flex items-end gap-2">

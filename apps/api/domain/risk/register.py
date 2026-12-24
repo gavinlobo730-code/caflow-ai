@@ -554,8 +554,9 @@ def maturing_deposits(
 
     **§194A IS NAMED AND NO THRESHOLD IS QUOTED.** See the module docstring:
     §194A(3)(i) sets one limit for interest from a banking company, another as
-    the section's general rule and another again for a senior citizen, and
-    `domain/tds/section_rates` deliberately holds only the general one. The
+    the section's general rule and another again for a senior citizen.
+    `domain/tds/section_rates` holds all of them since POST-B-130, and a deposit
+    row records neither the depositor's age nor the payer's class. The
     browser's version of this row stated ₹40,000 — the bank limb as it stood
     before the Finance Act 2025 — which is both stale and a figure no module
     here can confirm. A section a CA can look up beats a number they cannot
@@ -584,8 +585,8 @@ def maturing_deposits(
                 "Advise on renewal or withdrawal, and check the interest "
                 "against IT Act §194A. Its threshold differs for a banking "
                 "company, for any other payer and for a senior citizen "
-                "(§194A(3)(i)), and this product holds only the general one — "
-                "so no figure is quoted here."
+                "(§194A(3)(i)), and this list does not know which limit "
+                "governs this deposit, so no figure is quoted here."
             ),
             amount_paise=None if amount is None else int(amount),
             on_date=maturity.isoformat(),

@@ -785,15 +785,15 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           <p className="text-xs text-ps-label">
             26Q derives from posted purchase bills and vendor advances; 27Q from the
             same books, for payments to non-residents (Rule 31A(1)(b)(i)); 24Q from
-            finalized payroll runs. All three reconcile the total TDS deducted to the
+            finalized payroll runs. From FY 2026-27 the three are Forms 140, 144 and 138 (rule 219(1)). All three reconcile the total TDS deducted to the
             General Ledger.
           </p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value })} disabled={actionInFlight}
               className="border rounded px-3 py-1.5 text-sm disabled:opacity-50">
-              <option value="26Q">26Q — Vendor / Non-Salary (residents)</option>
-              <option value="27Q">27Q — Payments to Non-Residents</option>
-              <option value="24Q">24Q — Salary</option>
+              <option value="26Q">26Q (Form 140 from FY 2026-27) — Vendor / Non-Salary (residents)</option>
+              <option value="27Q">27Q (Form 144 from FY 2026-27) — Payments to Non-Residents</option>
+              <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary</option>
             </select>
             <select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value })} disabled={actionInFlight}
               className="border rounded px-3 py-1.5 text-sm disabled:opacity-50">
@@ -1139,10 +1139,12 @@ function Form26ASTab({ clientId }: { clientId: string }) {
     <div className="space-y-4">
       <h3 className="font-medium">Form 26AS Reconciliation</h3>
       <p className="text-xs text-ps-label max-w-[80ch]">
-        The TDS this client withheld from its own vendors, as the portal shows it
-        against this firm&apos;s register. Type each deductee line from Form 26AS — the register
+        The TDS this client withheld from its own vendors, as each vendor&apos;s Form 26AS
+        shows it against this firm&apos;s register. That statement is in the vendor&apos;s own account on the
+        portal, not the client&apos;s (IT Act s.285BB with Rule 114-I; s.510 with rule 245, Form No. 168, from tax
+        year 2026-27), so type each line from the copy the vendor gives you. The register
         is read from the client&apos;s own TDS deductions for the year, not from what
-        you type. IT Act s.285BB with Rule 114-I.
+        you type.
       </p>
       <div className="space-y-3">
         <YearPicker value={fy} onChange={setFy} />
@@ -1272,7 +1274,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="font-medium">TDS certificate register (Form 16/16A)</h3>
+        <h3 className="font-medium">TDS certificate register (Form 16/16A; Form 130/131 from FY 2026-27)</h3>
         {mayCompute && (
           <button onClick={() => setShowNew(true)}
             className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
@@ -1288,7 +1290,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
           deductor responsible for issuing the certificate. */}
       <div className="rounded border p-3 bg-state-attention-surface text-xs text-state-attention">
         ⚠ This records a certificate in your register so you can track it. {PRODUCT_NAME} does not
-        produce the certificate itself: generate Form 16 / 16A on TRACES, sign and issue it, then
+        produce the certificate itself: generate Form 16 / 16A (Form 130 / 131 from FY 2026-27) on TRACES, sign and issue it, then
         record it here. IT Act §203.
       </div>
 
@@ -1315,8 +1317,8 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                   From FY 2026-27 the server returns Form 130 / Form 131 for
                   these same keys (CBDT Notification 22/2026), which is why the
                   table below renders certificate_form and not this text. */}
-              <option value="16">Form 16 — salary</option>
-              <option value="16A">Form 16A — non-salary</option>
+              <option value="16">Form 16 (Form 130 from FY 2026-27) — salary</option>
+              <option value="16A">Form 16A (Form 131 from FY 2026-27) — non-salary</option>
             </select>
             {form.certificate_type === "16A" && (
               <select aria-label="Quarter" value={form.quarter}
@@ -1385,7 +1387,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                   <EmptyState
                     className="py-8"
                     title="No certificates recorded"
-                    description="This register records the Form 16 and 16A certificates issued to deductees. The certificate itself is generated on TRACES; here you record that it was issued."
+                    description="This register records the Form 16 and 16A certificates (Forms 130 and 131 from FY 2026-27) issued to deductees. The certificate itself is generated on TRACES; here you record that it was issued."
                     action={
                       <EmptyStateActions>
                         <EmptyStateAction requires={["tds", "compute"]} label="Record Certificate"
@@ -1559,7 +1561,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
     const ceiling = paiseFromRupeeInput(form.ceiling_rupees);
     if (!form.vendor_id) { setSaveError("Choose the vendor the certificate is for."); return; }
     if (!form.section) { setSaveError("Choose the section the certificate was issued under."); return; }
-    if (!form.certificate_no.trim()) { setSaveError("The certificate number is what Form 26Q reports — it is required."); return; }
+    if (!form.certificate_no.trim()) { setSaveError("The certificate number is what the TDS statement reports — it is required."); return; }
     if (rateBps === null || rateBps < 0) { setSaveError("Enter the certified rate as a percentage, e.g. 0.5 — a nil certificate is 0."); return; }
     if (ceiling === null || ceiling <= 0) {
       setSaveError("Enter the amount the certificate applies up to, as stated on it.");

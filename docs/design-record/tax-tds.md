@@ -170,7 +170,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   recorded under the bare "194I" or "194J" — no clause chosen — still cannot
   tell which limb it is, so it withholds at the higher rate by default
   (over-deducting is the recoverable direction: an excess is the payee's to
-  reclaim, while an under-deduction disallows the whole expenditure under
+  reclaim, while an under-deduction disallows 30% of the expenditure under
   §40(a)(ia)). The `rate_gap` on the bare section now NAMES the confirmed 2%
   and 10% and tells the CA to record the clause to get it directly, rather
   than saying the rate is unheld.

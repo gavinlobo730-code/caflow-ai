@@ -38,9 +38,10 @@ def present(row: dict) -> dict:
     reading = rules.exemption_reading(fy=row["financial_year"], regime=row.get("exemption_regime"),
                                       aged_sixty_or_more=row.get("aged_sixty_or_more"),
                                       declared_amount_paise=row.get("declared_amount_paise"))
+    copy_due = rules.copy_due_on(received, row["financial_year"])
     out = {**row, "quarter": rules.quarter_of(received), "statement_year": rules.fy_of(received),
-           "copy_due_on": rules.copy_due_on(received).isoformat(),
-           "copy_overdue": row.get("copy_delivered_on") is None and rules.copy_due_on(received) < ist_today(),
+           "copy_due_on": copy_due.isoformat(),
+           "copy_overdue": row.get("copy_delivered_on") is None and copy_due < ist_today(),
            "limit_applies": reading.applies, "limit_paise": reading.limit_paise, "limit_sentence": reading.sentence}
     if out["statement_year"] != row["financial_year"]:
         out["year_note"] = (f"Received in tax year {out['statement_year']} for tax year {row['financial_year']}: the rules report a "
@@ -55,7 +56,7 @@ def _check_fields(fields: dict) -> None:
         _refuse(problem)
     if not _PAN.match(fields["declarant_pan"]):
         _refuse("The declarant's PAN is ten characters, five letters, four digits and a letter (AAAAA9999A). A declaration "
-                "without a valid PAN is not valid (s.206AA(2) of the 1961 Act).")
+                "without a valid PAN is not valid (s.206AA(2) of the 1961 Act; s.397(2)(f) of the 2025 Act).")
     if not fields["declarant_name"].strip():
         _refuse("Say who made the declaration.")
     if fields["manner"] not in rules.MANNERS:
@@ -225,4 +226,4 @@ def listing(firm_id: str, client_id: str, fy: str) -> dict:
         rows = sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
     items = [present(r) for r in rows]
     return {"financial_year": fy, "forms": list(rules.forms_for_year(fy)), "declarations": items,
-            "number_format_note": rules.NUMBER_FORMAT_NOT_HELD, "reporting_note": rules.REPORTING}
+            "number_format_note": rules.NUMBER_FORMAT_NOT_HELD, "reporting_note": f"{rules.REPORTING} {rules.copy_rule(fy)}"}

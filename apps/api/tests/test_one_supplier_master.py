@@ -12,7 +12,7 @@ WHAT WAS WRONG
     vendor or on a client. The TDS SECTION was not. A CA who opened Supplier
     Master, picked 194J against a professional firm and saved it wrote
     `suppliers.tds_section`; the bill path read `vendors.tds_section`, found
-    NULL, and withheld nothing. IT Act s.40(a)(ia) disallows the WHOLE
+    NULL, and withheld nothing. IT Act s.40(a)(ia) disallows 30% of the
     expenditure for an under-deduction, and s.201(1) makes the deductor liable
     for the tax with s.201(1A) interest on top.
 
@@ -156,7 +156,7 @@ def test_no_code_queries_the_retired_supplier_table():
     assert offenders == [], (
         f"public.{TABLE} is retired (migration 378) and no purchase path reads "
         "it. A TDS section recorded there withholds nothing, and s.40(a)(ia) "
-        "disallows the whole expenditure. The supplier master is "
+        "disallows 30% of the expenditure. The supplier master is "
         f"public.vendors, through /api/vendors: {offenders}")
 
 

@@ -609,8 +609,8 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
           )}
           {/* D19. A trusted rule posts this line with nobody watching; the chip
               is the only thing that says a withholding question was left open.
-              VISIBLE TEXT rather than an icon, because an under-deduction
-              disallows the whole expense under IT Act s.40(a)(ia) and surfaces
+              VISIBLE TEXT rather than an icon, because tax not deducted
+              disallows 30% of the payment under IT Act s.40(a)(ia) and surfaces
               in an assessment, not on a screen — so this must survive a
               printed list and a screenshot, which a tooltip does not.
 

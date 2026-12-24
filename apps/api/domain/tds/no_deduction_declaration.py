@@ -9,8 +9,11 @@ WHAT THE LAW SAYS (read 18-12-2026 IST in the stored texts)
       furnished to him" (s.197A(2)). Sub-section (1B) says the section does not apply where the income of that nature "exceeds
       the maximum amount which is not chargeable to income-tax"; it reaches sub-sections (1) and (1A), not (1C).
     * From tax year 2026-27, the 2025 Act s.393(6) with rule 211 of the 2026 Rules: one form, Form No. 121 (211(1)), the same
-      number each quarter (211(3)), the same reporting regardless of deduction (211(4)), the same seven years (211(5)), and the
-      copy "on or before the seventh day of the month following the month in which the declaration is furnished" (s.393(7)).
+      number each quarter (211(3)), the same reporting regardless of deduction (211(4)), the same seven years (211(5)). The
+      declaration goes to "the prescribed income-tax authority, on or before the seventh day of the month immediately following
+      the end of each quarter in which declaration is furnished to him" (s.393(7), as the Finance Act 2026 s.84(d) substituted
+      it from 1 April 2026). The Act as first printed said the month after the month of receipt, and this module dated the copy
+      by that print until 24-12-2026: a month or two early for a declaration received in the first two months of a quarter.
       The Note to s.393(6) excludes the declaration where the aggregate of the income of that nature "exceeds the maximum
       amount not chargeable to tax", for everyone except a resident individual of sixty or more.
     * The number's format is the Director General of Income-tax (Systems)'s (29C(7); 211(3)) and is not held here, so the
@@ -28,7 +31,6 @@ Every amount is integer paise.
 """
 from __future__ import annotations
 
-import calendar
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -96,10 +98,20 @@ def fy_of(on: date) -> str:
     return f"{start}-{str(start + 1)[2:]}"
 
 
-def copy_due_on(received_on: date) -> date:
-    """The seventh day of the month after the month the declaration was furnished (s.197A(2); s.393(7))."""
-    year, month = (received_on.year + 1, 1) if received_on.month == 12 else (received_on.year, received_on.month + 1)
-    return date(year, month, min(7, calendar.monthrange(year, month)[1]))
+def copy_due_on(received_on: date, fy: str) -> date:
+    """The day the copy of a declaration for tax year `fy` is due with the Department: the seventh of the month after the month it
+    was furnished in (s.197A(2)), or, from tax year 2026-27, of the month after the QUARTER it was furnished in ends (s.393(7) of
+    the 2025 Act, as substituted by the Finance Act 2026 s.84(d))."""
+    last = 3 * ((received_on.month - 1) // 3) + 3 if is_2025_act_year(fy) else received_on.month
+    return date(received_on.year + 1, 1, 7) if last == 12 else date(received_on.year, last + 1, 7)
+
+
+def copy_rule(fy: str) -> str:
+    """That rule in words, for the screen."""
+    if is_2025_act_year(fy):
+        return ("The declaration goes to the prescribed income-tax authority by the seventh of the month after the quarter it was "
+                "received in ends (s.393(7) of the 2025 Act, as substituted by the Finance Act 2026).")
+    return "A copy goes to the Commissioner by the seventh of the month after the one it was received in (s.197A(2) of the 1961 Act)."
 
 
 @dataclass(frozen=True)

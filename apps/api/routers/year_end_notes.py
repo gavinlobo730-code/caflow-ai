@@ -810,7 +810,7 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             "content": (
                 f"GST and TDS dues as at 31st March of FY {fy}. "
                 f"PLACEHOLDER — CA to fill in from GSTR-3B and TDS return records for the FY. "
-                f"[CGST Act 2017 §49; IT Act 1961 §194C/194J]"
+                f"[CGST Act 2017 §49; IT Act 1961 §200, or §397(3) of the 2025 Act from FY 2026-27]"
             ),
             "note_data": {
                 "gst_payable_paise": None,

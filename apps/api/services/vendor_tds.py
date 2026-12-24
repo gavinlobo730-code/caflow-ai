@@ -914,8 +914,7 @@ def resolve_resident_tds(
     # rupees (the Explanation to s.194Q(1); s.402(6) of the 2025 Act). A recorded turnover at or under it withholds nothing; an
     # unrecorded one leaves the section applied as the supplier is marked, and says so.
     # And INTEREST PAID TO AN INSTITUTION THE ACT NAMES (POST-A-737): a bank, a financial corporation, LIC, the UTI, an insurer or a
-    # notified body bears no s.194A deduction (s.194A(3)(iii); s.393(4), Table Sl. No. 7(a) of the 2025 Act); a co-operative bank is
-    # open from 2026-27 and the section then applies as marked, said on the document.
+    # notified body bears no s.194A deduction (s.194A(3)(iii); s.393(4), Table Sl. No. 7(a) of the 2025 Act).
     stop, buyer_tail = _payee_gates(vendor, tds_section, on_date, firm_id, client_id or vendor.get("client_id"), agg,
                                     adjusted=adjusted, event_noun=event_noun, db=db)
     if stop is not None:
@@ -1206,12 +1205,12 @@ def _payee_gates(vendor: dict, tds_section: Optional[str], on_date, firm_id: str
     if (tds_section or "").upper().strip() == SECTION:
         institution, read_from = _institution_of_the_person(vendor, db, firm_id=firm_id, client_id=client_id)
     inst = reading(institution, tds_section, fy_label(on_date))
-    if inst is not None and inst.bears_no_tds:
+    if inst is not None:
         return ResidentWithholding(tds_paise=0, rate_bps=0, why=inst.sentence + read_from + _adjusted_sentence(adjusted, event_noun),
                                    applies=False, fy_prior_paise=agg.base_paise, fy_prior_tds_paise=agg.tds_paise,
                                    typed_count=agg.typed_count, advance_adjusted_paise=adjusted), ""
     stop, tail = _buyer_gate(tds_section, on_date, firm_id, client_id, agg, adjusted=adjusted, event_noun=event_noun)
-    return stop, (tail + (" " + inst.sentence if inst is not None else "") + read_from)
+    return stop, tail + read_from
 
 
 def buyer_test_reading(tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str]):

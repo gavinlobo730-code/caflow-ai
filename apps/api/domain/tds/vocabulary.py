@@ -6,8 +6,9 @@ WHY THIS EXISTS
 The Income-tax Act 2025, with the Income-tax Rules 2026 (CBDT Notification
 22/2026 of 20-03-2026, G.S.R. 198(E), plus a corrigendum), took effect on
 1 April 2026 and renumbered every TDS statement, every certificate and every
-charging section. Rates and thresholds are substantively UNCHANGED — what moved
-is the LABEL a payment is reported under.
+charging section. What moved for the TDS payments this product works out is the
+LABEL a payment is reported under. The rates of TAX COLLECTED at source did move:
+the Finance Act 2026 s. 85 made most of the s. 394 Table 2% (POST-A-732).
 
 That makes the failure quiet and expensive. `domain/tds/section_rates.py` holds
 entirely correct numbers under keys that are now obsolete for current periods;
@@ -51,11 +52,16 @@ fact that decides is one the CA states (`domain/tds/payment_kind.py`), and
 `domain/tds/deductee_payment_code.py` puts the two together for one row. The TCS
 codes are a separate block, on Form 143, and have not been read.
 
-The old-to-new SECTION mapping is also ONE-WAY, deliberately. The whole
-194-series collapsed into a single s. 393(1) with a table, so 194C, 194J, 194H
-and their neighbours all map forward to 393(1) and NOTHING maps back. A reverse
-lookup would have to invent which of them was meant, so `section_1961_for` exists
-only for the codes that are genuinely one-to-one and refuses 393(1) outright.
+The old-to-new SECTION mapping is also ONE-WAY, deliberately. The 194-series
+collapsed into the THREE Tables of s. 393: sub-section (1), payments to a
+resident (194C, 194J, 194H and most of their neighbours, and s. 193); sub-section
+(2), payments to a non-resident; and sub-section (3), payments to any person
+(winnings, lottery commission, cash withdrawals, a partner's remuneration). Until
+POST-A-732 every 194 code answered 393(1), so a partner's row on a FY 2026-27
+statement cited the wrong sub-section beside its right payment code, 1067. A
+reverse lookup would have to invent which section was meant, so
+`section_1961_for` exists only for the codes that are genuinely one-to-one and
+refuses 393(1) and 393(3) outright.
 
 WHAT IS NOT RENUMBERED
 
@@ -144,8 +150,8 @@ _CERTIFICATE_NOTES: dict[str, dict[str, str]] = {
 }
 
 #: One-to-one section moves. The 194-series is deliberately absent: it collapsed
-#: into a single s. 393(1) with a table, so it is handled by rule below and has
-#: no reverse.
+#: into the three Tables of s. 393, so it is handled by `_section_194_series`
+#: below and has no reverse.
 _SECTION_2025_ONE_TO_ONE: dict[str, str] = {
     "192": "392",     # salary
     "195": "393(2)",  # payments to non-residents. NOT s. 400 — see the module
@@ -157,6 +163,29 @@ _SECTION_2025_ONE_TO_ONE: dict[str, str] = {
 }
 
 SECTION_194_SERIES_2025 = "393(1)"
+SECTION_ANY_PERSON_2025 = "393(3)"
+
+#: WHICH OF s. 393's THREE TABLES A 1961-ACT SECTION WENT TO, read row by row from the Income-tax Act 2025 s. 393(1), (2) and (3)
+#: (docs/compliance/sources/income-tax/income-tax-act-2025.txt) on 24-12-2026, and agreeing with the "Section" column the Protean
+#: specification prints beside each payment code. "Any person" and "a non-resident" are the payee the sub-section itself names.
+_SECTIONS_OF_393: dict[str, tuple[str, ...]] = {
+    # "to a resident": Table Sl. Nos. 1 to 8.
+    SECTION_194_SERIES_2025: (
+        "193", "194", "194A", "194C", "194D", "194DA", "194H", "194I", "194IA", "194IB", "194IC", "194J", "194K", "194LA", "194M",
+        "194O", "194P", "194Q", "194R", "194S"),
+    # "to any person": Sl. 1 and 2 winnings, 3 horse race, 4 lottery commission, 5 cash withdrawn, 6 the s. 80CCA(2)(a) amount, 7 a partner.
+    SECTION_ANY_PERSON_2025: ("194B", "194BA", "194BB", "194EE", "194G", "194N", "194T"),
+    # "to a non-resident": Sl. 1 sportsmen, 5 an infrastructure debt fund, 2 to 4 the approved borrowings.
+    "393(2)": ("194E", "194LB", "194LC"),
+}
+_SECTION_OF_393 = {code: section for section, codes in _SECTIONS_OF_393.items() for code in codes}
+
+
+def _section_in_393(code: str) -> str | None:
+    """The sub-section of s. 393 one 1961-Act key went to, or None where this module does not hold it. A key's limb ("194J(BA)") and its
+    hyphen ("194-IA") are read off before the lookup, because they never decide the Table. 194LBA, 194LBB and 194LBC are absent on purpose:
+    each reaches a resident under sub-section (1) and a non-resident under (2), and the section alone does not say which."""
+    return _SECTION_OF_393.get(code.split("(")[0].replace("-", "").strip())
 
 #: The numeric TDS payment codes the 2025 Act's statements carry (194T is 1067,
 #: confirmed in the specification read). The RANGE is known; the FULL mapping is
@@ -405,7 +434,8 @@ def section_code(section_1961: str, *, fy_label: str | None = None,
     Takes the 1961-Act section because that is what the rest of the codebase
     holds — section_rates.py is keyed by it, and deliberately stays that way.
     For a 1961-Act period this is the identity; for a 2025-Act period it is the
-    forward map, with the whole 194-series going to s. 393(1).
+    forward map, with s. 193 and the 194-series going to the sub-section of
+    s. 393 whose Table names the payment.
     """
     code = str(section_1961 or "").strip().upper()
     if not code:
@@ -414,11 +444,12 @@ def section_code(section_1961: str, *, fy_label: str | None = None,
         return code
     if code in _SECTION_2025_ONE_TO_ONE:
         return _SECTION_2025_ONE_TO_ONE[code]
-    if code.startswith("194"):
-        return SECTION_194_SERIES_2025
+    in_393 = _section_in_393(code)
+    if in_393:
+        return in_393
     raise VocabularyError(
         f"No 2025-Act section is recorded for {code!r}. The mapping here covers "
-        f"s. 192, the whole 194-series, s. 195 and s. 206C; anything else has to "
+        f"s. 192, s. 193, the 194-series, s. 195 and s. 206C; anything else has to "
         f"be read off the Act rather than guessed, because a wrong section code "
         f"on a filed statement is a correction statement, not a rejection.")
 
@@ -432,9 +463,9 @@ def section_1961_for(section_2025: str) -> str:
     which this module does not hold.
     """
     code = str(section_2025 or "").strip()
-    if code == SECTION_194_SERIES_2025:
+    if code in (SECTION_194_SERIES_2025, SECTION_ANY_PERSON_2025):
         raise VocabularyError(
-            "s. 393(1) has no single 1961-Act section: the whole 194-series "
+            f"s. {code} has no single 1961-Act section: the 194-series "
             "collapsed into it. What distinguishes those payments under the "
             "2025 Act is the numeric payment code, which this module does not "
             "hold — see payment_code_position().")
@@ -569,8 +600,9 @@ def _forward_section(act: str, section_1961: str) -> str:
         return code
     if code in _SECTION_2025_ONE_TO_ONE:
         return _SECTION_2025_ONE_TO_ONE[code]
-    if code.startswith("194"):
-        return SECTION_194_SERIES_2025
+    in_393 = _section_in_393(code)
+    if in_393:
+        return in_393
     raise VocabularyError(f"No 2025-Act section is recorded for {code!r}.")
 
 

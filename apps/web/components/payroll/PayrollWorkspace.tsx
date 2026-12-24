@@ -1981,7 +1981,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
       <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <h2 className="text-sm font-semibold text-ps-ink">Statutory registrations</h2>
         <p className="text-2xs text-ps-label mt-0.5">
-          The numbers this client&apos;s own returns are filed under. Form 24Q carries the TAN;
+          The numbers this client&apos;s own returns are filed under. Form 24Q (Form 138 from FY 2026-27) carries the TAN;
           the EPFO and ESIC portals take the establishment from the login, so those two are
           shown beside the file rather than in it.
         </p>

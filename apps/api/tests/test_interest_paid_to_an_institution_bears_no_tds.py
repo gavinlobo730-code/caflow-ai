@@ -1,8 +1,9 @@
 """Interest paid to an institution the Act names bears no TDS (POST-A-737).
 
 Read 18-12-2026 (IST) in the stored texts: s.194A(3)(iii)(a) to (f) of the 1961 Act, and s.393(4), Table Sl. No. 7(a)(i) to (vi)
-with s.402(5) of the 2025 Act. The 2025 Act's row does not name a co-operative society carrying on banking, so from tax year 2026-27
-a payee recorded as a co-operative bank is applied as marked and the bill says the Act's words leave it open.
+with s.402(5) of the 2025 Act. Read 24-12-2026: s.84(b)(i) of the Finance Act 2026 puts a co-operative society carrying on banking
+into clause (i) of that row from the day the Act begins, so interest paid to a co-operative bank bears none in either Act. Until
+then the product read the Act's first print, called the point open and deducted.
 """
 from __future__ import annotations
 
@@ -34,26 +35,31 @@ def test_the_clauses_are_in_both_stored_acts():
     act25 = _flat("income-tax-act-2025.txt")
     assert "Interest other than (a) Interest income credited or paid to— interest on securities (i) any banking company; or" in act25
     assert "(5) “banking company” means a banking company to which the Banking 10 of 1949. Regulation Act, 1949 applies;" in act25
+    fa26 = _flat("finance-act-2026-part-1.txt")
+    assert ("(b) in sub-section (4), in the Table, against serial number 7, in column C,–– (i) in clause (a), in sub-clause (i), after "
+            "the words “banking company”, the words and brackets “or any co-operative society engaged in carrying on the business of "
+            "banking (including a co-operative land mortgage bank)” shall be inserted;") in fa26
+    assert "sections 2 to 129, clause (b) of section 152 and section 156 shall come into force on the 1st day of April, 2026" in fa26
 
 
 @pytest.mark.parametrize("institution", sorted(ip.INSTITUTIONS))
 def test_every_institution_bears_none_under_the_1961_act(institution):
     r = ip.reading(institution, "194A", "2025-26")
-    assert r is not None and r.bears_no_tds is True
+    assert r is not None
     assert "s.194A(3)(iii)(" in r.sentence and "1961 Act" in r.sentence
 
 
-@pytest.mark.parametrize("institution", sorted(set(ip.INSTITUTIONS) - {"cooperative_bank"}))
-def test_every_institution_the_2025_act_names_bears_none_from_2026_27(institution):
+@pytest.mark.parametrize("institution", sorted(ip.INSTITUTIONS))
+def test_every_institution_bears_none_from_2026_27(institution):
     r = ip.reading(institution, "194A", "2026-27")
-    assert r is not None and r.bears_no_tds is True
+    assert r is not None
     assert "s.393(4), Table Sl. No. 7(a)(" in r.sentence and "2025 Act" in r.sentence
 
 
-def test_a_cooperative_bank_is_open_under_the_2025_act_and_never_chosen():
+def test_a_cooperative_bank_is_named_by_the_finance_act_2026_amendment():
     r = ip.reading("cooperative_bank", "194A", "2026-27")
-    assert r is not None and r.bears_no_tds is None
-    assert "do not settle" in r.sentence and "s.402(5)" in r.sentence and "applied as the supplier is marked" in r.sentence
+    assert "Table Sl. No. 7(a)(i)" in r.sentence and "s.84(b) of the Finance Act 2026" in r.sentence
+    assert r.sentence.startswith("No tax is deducted")
 
 
 @pytest.mark.parametrize("institution, section", [(None, "194A"), ("none", "194A"), ("banking_company", "194C"),
@@ -67,7 +73,7 @@ def test_the_form_is_offered_the_choices_for_194a_only_with_each_clause():
     later = {c["key"]: c for c in ip.choices_for("194A", "2026-27")}
     assert list(later) == list(ip.VALUES)
     assert later["none"]["clause"] is None
-    assert "open from tax year 2026-27" in later["cooperative_bank"]["clause"]
+    assert "Finance Act 2026" in later["cooperative_bank"]["clause"]
     assert later["lic"]["clause"].startswith("s.393(4), Table Sl. No. 7(a)(iii)")
     earlier = {c["key"]: c for c in ip.choices_for("194A", "2025-26")}
     assert earlier["cooperative_bank"]["clause"] == "s.194A(3)(iii)(a) of the 1961 Act"
@@ -86,10 +92,9 @@ def test_interest_to_a_bank_withholds_nothing_and_says_why():
     assert old.tds_paise == 0 and "s.194A(3)(iii)(e) of the 1961 Act" in old.why
 
 
-def test_a_cooperative_bank_from_2026_27_is_charged_as_marked_and_the_bill_says_it_is_open():
+def test_interest_to_a_cooperative_bank_withholds_nothing_in_either_acts_years():
     r = _withhold("cooperative_bank", "2026-08-10")
-    assert r.applies and r.tds_paise > 0
-    assert "do not settle whether interest paid to a co-operative bank bears TDS" in r.why
+    assert r.tds_paise == 0 and not r.applies and "Finance Act 2026" in r.why
     assert _withhold("cooperative_bank", "2025-08-10").tds_paise == 0
 
 

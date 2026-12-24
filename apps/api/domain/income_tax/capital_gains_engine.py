@@ -922,8 +922,9 @@ def _compute_capital_gains(
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
             rate, None, tax, None, tax, "Section 115BBH",
-            "VDA/cryptocurrency: 30% flat regardless of holding period. Section 194S TDS "
-            "(1%) also applies on every transaction, separately from this income-tax liability.", False,
+            "VDA/cryptocurrency: 30% flat regardless of holding period. The 1% TDS of section 194S "
+            "(section 393(1) of the 2025 Act from FY 2026-27) is deducted by the payer where the year's "
+            "consideration passes its limit, and is a credit against this tax, not a second tax.", False,
         )
 
     # Section 112 — every other asset (immovable property, unlisted shares,

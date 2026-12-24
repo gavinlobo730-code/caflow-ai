@@ -214,15 +214,21 @@ def act_transition_block(today: Optional[date] = None) -> str:
         for k in v.CERTIFICATE_KINDS)
     sections = "; ".join(
         f"s.{code} -> s.{v.section_code(code, fy_label=new_fy)}"
-        for code in ("192", "194C", "194J", "195", "206C"))
+        for code in ("192", "194C", "194J", "194T", "195", "206C"))
 
     gap = v.payment_code_position()
     event_act = v.vocabulary_for(ist_clock.ist_fy_label(today)).act_name
     return "\n".join([
         f"INCOME-TAX ACT 1961 AND INCOME-TAX ACT 2025 — the Income-tax Act 2025 with the "
         f"Income-tax Rules 2026 took effect on {commence} and renumbered the TDS and TCS "
-        f"statements, certificates and sections. Rates and thresholds did NOT change with "
-        f"the renumbering.",
+        f"statements, certificates and sections. The rates and limits of the TDS payments "
+        f"below did not change with the renumbering. The rates of tax COLLECTED at source "
+        f"DID: from {commence} s.394 (1961: s.206C), as amended by s.85 of the Finance Act "
+        f"2026, collects 2% on alcoholic liquor for human consumption, tendu leaves, timber "
+        f"and other forest produce, scrap, coal, lignite and iron ore, 2% on a remittance "
+        f"for education or medical treatment above Rs 10 lakh, and 2% on an overseas tour "
+        f"package of any amount; 20% stays for any other remittance under the Liberalised "
+        f"Remittance Scheme above Rs 10 lakh and 1% for a motor vehicle above Rs 10 lakh.",
         f"Which Act applies is decided by the EVENT — the credit or the payment, whichever "
         f"is EARLIER — never by the date of filing. An event before {commence} stays under "
         f"the 1961 Act's forms and sections for ever, belated and revised statements "
@@ -232,9 +238,11 @@ def act_transition_block(today: Optional[date] = None) -> str:
         f"and the 1961 label it replaces beside it. For an earlier event give the 1961 label.",
         f"- Statements (1961 -> 2025): {statements}",
         f"- Certificates (1961 -> 2025): {certificates}",
-        f"- Sections (1961 -> 2025): {sections}. The whole 194-series collapsed into "
-        f"s.393(1), so s.393(1) has NO single 1961 equivalent — never say which 194-series "
-        f"section a s.393(1) line was.",
+        f"- Sections (1961 -> 2025): {sections}. The 194-series collapsed into s.393: "
+        f"payments to a resident are s.393(1), payments to a non-resident s.393(2), and "
+        f"winnings, lottery commission, cash withdrawn from a bank and a partner's "
+        f"remuneration s.393(3). So s.393(1) has NO single 1961 equivalent — never say which "
+        f"194-series section a s.393(1) line was.",
         f"- {gap.note}",
         (f"A return of income is governed by the Act of the year the income was earned: "
          f"FY {old_fy} income is returned for AY {ist_clock.assessment_year_for(old_fy)} "
@@ -415,8 +423,8 @@ def two_limb_block(fy: str) -> str:
         f"Sections 194I and 194J each have TWO LIMBS with different rates — {limbs}. "
         "A payment recorded under the BARE section, with no limb chosen, withholds at "
         "the higher rate in the list above, which over-deducts if the lower limb "
-        "applies (the excess is the payee's to reclaim, whereas under-deducting "
-        "disallows the whole expenditure under s.40(a)(ia)). Say which limb the "
+        "applies (the excess is the payee's to reclaim, whereas tax not deducted "
+        "is the payer's default under s.201 and disallows 30% of the payment under s.40(a)(ia)). Say which limb the "
         "question is about and give that limb's rate, and say the limb should be "
         "recorded instead of the bare section so the engine applies it directly. "
         + call_centre

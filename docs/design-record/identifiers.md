@@ -19,7 +19,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   there costs the client the input tax credit — and the PAN was never looked
   at, although `tds_computer.has_pan` reads any non-empty value as a PAN on
   file, so a malformed one suppresses §206AA's floor and §40(a)(ia) disallows
-  the WHOLE expenditure for the under-deduction.
+  30% of the expenditure for the under-deduction.
   **`domain/tally/party_identifiers.py` is the rule** and asks
   `gstin.problem_with` and `core.validators.validate_pan` — one authority, no
   second pattern (a test forbids a GSTIN-shaped literal in the importer).

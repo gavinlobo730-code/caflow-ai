@@ -422,3 +422,13 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   was sent to Form 27Q in a year whose form is 144. The treaty-rates screen named the UAE and Singapore as having no article on
   fees for technical services, which no stored text supports and a search extract of Notification 185/2005 contradicts for
   Singapore; it names no country now.
+- **24-12-2026, the TDS sentence pass, areas 3 and 4: the screens, and what the server says elsewhere. TDS is finished** (`sentences-tds.md`):
+  450 sentences, 313 right, 110 corrected, 17 that say they are unconfirmed, 10 waiting on a document. Two rules area 1 had read from the
+  2025 Act as first printed were wrong, because the Finance Act 2026 amends that Act from its first day. **From here on every reading of
+  the Income-tax Act 2025 is made with `finance-act-2026-part-1.txt` beside it** (its sections 2 to 129 are in force from 1 April 2026 by its
+  s.1(2)(a), except where a section says otherwise). The sections of the 2025 Act it amends: 2, 7, 21, 22, 29, 58, 66, 69, 70, 93, 99, 140, 147,
+  149, 150, 162, 164, 165, 166, 169, 195, 202, 203, 204, 206, 217, 218, 227, 228, 232, 235, 262, 263, 266, 267, 270, 275, 279, 280, 283, 286, 295,
+  296, 332, 349, 351, 352, 354, 363, 379, 393, 394, 395, 397 (from 1 October 2026), 399, 400, 402, 411, 413, 423, 424, 425, 427, 428, 438, 439,
+  440, 446, 454, 466, 467, 470, 471 and 473 to 477; it omits 443 and 447. Of the 1961 Act it amends 92CA, 139, 140B, 144B, 144C, 147, 148, 150,
+  153, 153B, 220, 222, 234H, 245, 245MA, 254, 270A, 270AA, 274 to 278A, 280, 292B and 292BB, and nothing in 192 to 206. The next areas:
+  income tax, payroll, company law, and the rest.

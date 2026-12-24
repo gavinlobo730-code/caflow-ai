@@ -5,7 +5,7 @@ Read on 7-12-2026 (IST) from the section as amended, stored at docs/compliance/s
     proviso substitutes five per cent for twenty where tax is deducted under s. 194Q (the first does the same for s. 194-O,
     which the rate registry does not hold). The product deducted 20% on a purchase of goods from a seller with no PAN;
   * sub-section (6) deems a PAN that is invalid not furnished. The product read any non-empty value as a PAN, so a
-    malformed one suppressed the floor and under-deducted, which s. 40(a)(ia) answers by disallowing the whole expenditure.
+    malformed one suppressed the floor and under-deducted, which s. 40(a)(ia) answers by disallowing 30% of the expenditure.
 These hold both, and that the words they rest on are in the stored text.
 """
 from __future__ import annotations

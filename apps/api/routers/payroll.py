@@ -7591,7 +7591,8 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
                   .eq("id", client_id).eq("firm_id", current_user["firm_id"])
                   .maybe_single().execute().data) or {}
     identity, _pt = _read_statutory_identity(db, current_user["firm_id"], client_id)
-    deductor, deductor_problems = identity_domain.deductor_block(identity, client_row)
+    deductor, deductor_problems = identity_domain.deductor_block(
+        identity, client_row, form_no=tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year))
     src.problems.extend(deductor_problems)
     return src, months, deductor
 
@@ -7857,8 +7858,9 @@ def form_24q_from_payroll(
     src, months, deductor = _assemble_24q_source(
         db, current_user, client_id, financial_year, quarter)
 
+    form_no = tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="payroll", what="each employee's Form 24Q figures",
+    personal_data_access.record(current_user, kind="payroll", what=f"each employee's Form {form_no} figures",
                                 route="/api/payroll/24q-source", client_id=client_id)
     return api_response(True, {
         "deductor": deductor,
@@ -7874,7 +7876,7 @@ def form_24q_from_payroll(
         "totals": src.totals(),
         "ready": src.is_ready,
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Review every row, "
-                      "then file on TRACES yourself.",
+                      "then file it yourself on the e-filing portal under the deductor's TAN.",
     })
 
 
@@ -7936,7 +7938,7 @@ def form_24q_csv(
     form_no = tds_vocabulary.statement_form(tds_vocabulary.SALARY,
                                             fy_label=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="export", what="each employee's Form 24Q figures (CSV)",
+    personal_data_access.record(current_user, kind="export", what=f"each employee's Form {form_no} figures (CSV)",
                                 route="/api/payroll/24q-source.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
@@ -8079,7 +8081,8 @@ def form_24q_annexure_ii(
     """
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="payroll", what="Form 24Q Annexure II (each employee's year)",
+    heading = annexure2_domain.salary_detail_heading(financial_year)
+    personal_data_access.record(current_user, kind="payroll", what=f"{heading} (each employee's year)",
                                 route="/api/payroll/24q-annexure-ii", client_id=client_id)
     return api_response(True, {
         "client_id": client_id,
@@ -8096,11 +8099,8 @@ def form_24q_annexure_ii(
         "totals": ann.totals(),
         "ready": ann.is_ready,
         # What the year's detail is called and what TRACES makes of it, by the year's Act (POST-A-629).
-        "heading": annexure2_domain.salary_detail_heading(financial_year),
+        "heading": heading,
         "note": annexure2_domain.salary_detail_note(financial_year),
-        "form_16_note": "Form 16 itself is downloaded from TRACES after this Annexure "
-                        "II is filed with Q4 — CBDT Notification 09/2019. Nothing here "
-                        "issues a certificate.",
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.",
     })
 
@@ -8132,12 +8132,12 @@ def form_24q_annexure_ii_csv(
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
     blob = annexure2_domain.to_csv(ann, financial_year=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="export", what="Form 24Q Annexure II (CSV)",
+    personal_data_access.record(current_user, kind="export", what=f"{annexure2_domain.salary_detail_heading(financial_year)} (CSV)",
                                 route="/api/payroll/24q-annexure-ii.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
         headers={"Content-Disposition":
-                 f'attachment; filename="24Q-AnnexureII-{financial_year}.csv"'},
+                 f'attachment; filename="annual-salary-detail-{financial_year}.csv"'},
     )
 
 

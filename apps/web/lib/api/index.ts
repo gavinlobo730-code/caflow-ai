@@ -2096,7 +2096,6 @@ export type AnnexureIIResponse = {
   totals: { employees?: number; gross_salary_paise?: number;
             income_under_salaries_paise?: number; tds_paise?: number };
   ready: boolean;
-  form_16_note?: string;
   disclaimer?: string;
 };
 
@@ -8166,7 +8165,7 @@ export const api = {
       downloadFile(
         `/api/payroll/24q-annexure-ii.csv?client_id=${encodeURIComponent(clientId)}`
         + `&financial_year=${encodeURIComponent(financialYear)}`,
-        `24Q-AnnexureII-${financialYear}.csv`),
+        `annual-salary-detail-${financialYear}.csv`),
 
     /** Record that a run's ECR was filed. This transmits NOTHING and files
      *  nothing: there is no EPFO API, so the product cannot observe a filing
@@ -9541,7 +9540,7 @@ export const api = {
    *  retired it. Every purchase path — bill creation, TDS withholding, AP
    *  ageing, the Schedule III payables note, GSTR-2B matching, s.43B(h) —
    *  reads `vendors`, so a TDS section recorded anywhere else withholds nothing
-   *  and s.40(a)(ia) disallows the whole expenditure. PUR-16. */
+   *  and s.40(a)(ia) disallows 30% of the payment. PUR-16. */
   customers: {
     /** The client's customers. `/api/customers/` has served this since the
      *  first sales work; the frontend reached it over PostgREST instead, which
