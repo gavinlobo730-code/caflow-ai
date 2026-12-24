@@ -7,6 +7,7 @@
  * rows the year's form asks for is the server's list; every figure is checked and placed by the server's builder. A row with every
  * box blank is not stated, and the working names it as a gap; a row with any amount in it is stated, and a blank box in it is nil.
  */
+import { useReportDirty } from "@/lib/forms/useDirtyFields";
 import { useEffect, useState } from "react";
 import type { GSTR9FigureRow, GSTR9Figures, GSTR9Heads } from "@/lib/api";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
@@ -52,6 +53,9 @@ export function sameFigures(rows: GSTR9FigureRow[], a: GSTR9Figures, b: GSTR9Fig
   });
 }
 
+/** The reader of "has this been typed into?" where the panel is drawn alone. */
+const nobody = () => {};
+
 export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyChange }: {
   rows: GSTR9FigureRow[];
   /** The figures the working was built with, to fill the boxes. */
@@ -76,7 +80,7 @@ export function GSTR9AnnualFigures({ rows, figures, from, busy, onWork, onDirtyC
   const { figures: toSend, unreadable } = figuresFromTyped(rows, typed);
   // The boxes differ from the working's figures when a box is unreadable or what they would send is not what was worked.
   const dirty = unreadable.length > 0 || !sameFigures(rows, toSend, figures);
-  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useReportDirty(onDirtyChange ?? nobody, dirty);
   const box = "w-full px-2 py-1 text-xs text-right border border-ps-border rounded-md bg-white text-ps-body";
 
   return (

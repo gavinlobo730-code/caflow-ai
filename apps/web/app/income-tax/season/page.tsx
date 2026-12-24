@@ -88,7 +88,7 @@ export default function FilingSeasonPage() {
       />
       <div className="flex items-end gap-3 flex-wrap">
         <div>
-          <label className="text-xs text-ps-label">Financial Year</label>
+          <label className="block text-xs text-ps-label">Financial Year</label>
           <YearPicker value={fy} onChange={(v) => { setFy(v); setStage(null); setOffset(0); }} className="mt-1 w-auto" />
         </div>
       </div>

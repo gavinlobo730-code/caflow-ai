@@ -3980,6 +3980,7 @@ export const scenarios = [
       await page.goto(`${env.base}/income-tax/advance-tax/?client_id=${CLIENT_ID}`, { waitUntil: "networkidle" });
       assert.equal(await page.locator('input[type="date"]').count(), 0, "a native <input type=\"date\"> is on the screen");
       await page.getByPlaceholder("Enter tax amount").fill("100000");
+      await page.getByRole("button", { name: "Interest", exact: true }).click();   // the panel is in the screen's second part
       await page.getByRole("button", { name: "Add an income", exact: true }).click();
       await page.getByLabel("Tax on the income (₹)").fill("109375");
       const box = page.getByLabel("Date the income arose");

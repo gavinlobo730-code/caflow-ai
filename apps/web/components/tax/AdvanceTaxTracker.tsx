@@ -518,7 +518,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         </div>
         )}
         <div>
-          <label className="text-xs text-ps-label">Financial Year</label>
+          <label className="block text-xs text-ps-label">Financial Year</label>
           <YearPicker value={fy} onChange={setFy} className="mt-1 w-auto" />
         </div>
         <div>

@@ -213,7 +213,7 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
           </div>
         )}
         <div>
-          <label className="text-xs text-ps-label">Year of employment and of the return</label>
+          <label className="block text-xs text-ps-label">Year of employment and of the return</label>
           <YearPicker value={fy} onChange={setFy} className="mt-1 w-auto" />
         </div>
       </div>
