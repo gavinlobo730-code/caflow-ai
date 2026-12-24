@@ -41,7 +41,8 @@ def _state(v):
     if code not in VALID_STATE_CODES:
         raise ValueError(
             f"{code!r} is not a state code. The place of supply is a two-digit "
-            f"state code (CGST s.25 and the IGST Act's own list).")
+            f"state code (the State's code that begins a GSTIN, CGST Rule 10(1); "
+            f"96 is a place outside India).")
     return code
 
 

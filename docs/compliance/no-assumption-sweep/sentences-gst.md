@@ -35,6 +35,8 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 7. The GSTR-2B reconciliation and the IMS worksheet, and the server's other GST sentences: advances, amendments, the filing record, rule 43, the GSTR-1 tie-out, the reversal register, registrations, CMP-08, GSTR-8 and the GSTR-3B's notes | 55 | 47 | 5 | 3 | 0 |
 | 8. The GST screens' own sentences: the GSTR-1 and GSTR-3B review screens, the client's GST workspace, the reversal register, rules 37 to 43, the IFF, CMP-08, GSTR-4, GSTR-8, registrations, amendments and the GST choices on a bank line | 78 | 66 | 6 | 6 | 0 |
 | 9. The GST sentences on the document screens: the invoice, bill, credit and debit note editors and their lists, the supply classification, the blocked-credit clauses and hints, delivery challans, receipts of advances, fixed assets, stock transfers and the bank rules | 106 | 89 | 15 | 0 | 2 |
+| 10. The GST sentences the server says outside its GST modules: the invoice PDF, the refusals on documents and their models, the three-way match, stock and fixed assets, the ledger's narrations, the exchange-rate types, the practice digest and risk register, the assistants' briefs and built-in answers, and the GST engagement letter | 102 | 72 | 21 | 1 | 8 |
+| **All ten areas** | **967** | **808** | **113** | **20** | **26** |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -383,6 +385,72 @@ panels of these screens were read in area 4.
 Noted and not changed: comments in the code still say "(CGST Act §8)" in four places and one test's title does; no
 sentence a person reads does.
 
+### Area 10
+
+The GST sentences the server says outside its GST modules and GST routes: what the invoice PDF says it does not hold,
+the refusals a document's route or model gives, the three-way match, stock and fixed assets, the narrations the ledger
+is posted with, the meanings served for the four exchange-rate types, the practice digest and risk register, the two
+assistants' briefs and the answer given when no model is configured, and the GST engagement letter the product seeds.
+Income-tax and TDS sentences in the same files are left for the TDS pass.
+
+76. **The invoice PDF, a supplier with no GSTIN.** "Supplier GSTIN — Rule 46(b). An unregistered supplier may not issue
+    a tax invoice at all (CGST §31(3)(c) read with Rule 49: a bill of supply)." Clause (b) of rule 46 is the serial
+    number; the supplier's name, address and GSTIN are clause (a). And section 31(3)(c) is the bill of supply of a
+    REGISTERED person who supplies exempt goods or pays under section 10; what keeps a person with no registration from
+    a tax invoice is section 31(1) and (2), which give one to "a registered person". Now "Rule 46(a). A tax invoice is
+    issued by a registered person (CGST §31(1) and (2))."
+77. **The invoice PDF, a supplier with no address.** "Rule 46(b)". Now rule 46(a).
+78. **The invoice PDF's refusal when the supplier's record is missing.** "(Rule 46(b))". Now rule 46(a).
+79. **The three-way match, "bill to ship to".** "The first proviso to CGST s.16(2) deems the recipient to have
+    received goods delivered to a third party on their direction". The first proviso is goods received in lots. The
+    deeming is the Explanation to clause (b). Corrected.
+80. **The note on an invoice template that prints no signature.** "the FIRST PROVISO to Rule 46 dispenses with it only
+    where the invoice is issued in accordance with the Information Technology Act 2000 with a digital signature. Choose
+    this only if your invoices are digitally signed." The first proviso is the HSN digits. The one meant says the
+    signature or digital signature "shall not be required in the case of issuance of an electronic invoice in
+    accordance with the provisions of the Information Technology Act, 2000"; it does not ask for a digital signature.
+    Now "a proviso to Rule 46 dispenses with it only in the case of an electronic invoice issued in accordance with the
+    Information Technology Act 2000. Choose this only if your invoices are issued that way."
+81. **The meaning served for the "GST notified" exchange rate.** "CGST Rule 34: the rate of exchange for GST is the one
+    notified under s.14 of the Customs Act, not the day's market rate." That is sub-rule (1), for goods. Sub-rule (2)
+    gives services the rate "determined as per the generally accepted accounting principles for the date of time of
+    supply". The sentence now says both. Nothing the product computes changed: no figure reads this rate type.
+82. **The assistant's brief, GSTR-3B.** "20th of the following month (Section 39); 22nd/24th for small taxpayers". The
+    22nd and 24th are a QUARTERLY filer's dates, of the month after the quarter, by State (the Table to rule
+    61(1)(ii)); a small taxpayer who files monthly owes it on the 20th. The words came from the old rule 61(6), which
+    gave those dates to taxpayers up to Rs 5 crore for October 2020 to March 2021 only. And section 39(1) leaves the
+    time to be prescribed; rule 61 prescribes it. Now "(Section 39 with Rule 61); QRMP filers 22nd/24th of the month
+    after the quarter, by State".
+83. **The assistant's brief, GSTR-1.** "11th of the following month (Section 37)". Section 37(1) says the tenth day;
+    the eleventh is Notification 83/2020-Central Tax. Now "(Section 37 with Notification 83/2020-Central Tax)".
+84. **The assistant's brief, GSTR-9.** "31st December (Section 44)". Section 44 leaves the time to be prescribed and
+    rule 80(1) prescribes it (the reading of area 6). Now "(Section 44 with Rule 80)".
+85. **The practice copilot's brief, GSTR-1 and GSTR-9.** The same two citations, corrected the same way (two lines).
+    Its GSTR-3B line, "(Rule 61 CGST Rules)", was right.
+86. **The answer given to a GST question when no model is configured.** The same two citations (two sentences).
+87. **The GST engagement letter the product seeds for a practice.** "by the 11th of each month — CGST Act Section 37",
+    "by the 20th of each month — CGST Act Section 39", "by 31st December — CGST Act Section 44" (three lines). Each
+    now names what fixes the date. A practice that already has its letters keeps the wording it has; the correction
+    reaches a practice whose letters are seeded from now on.
+88. **The refusal of a place of supply that is not a State code, on an order, a quotation, a challan and a goods
+    receipt (two models).** "(CGST s.25 and the IGST Act's own list)". Section 25 is the procedure for registration and
+    the IGST Act lists no codes. The State code is the two characters rule 10(1) puts first in a GSTIN, and the IRP's
+    validations give 96 to a direct export. Now "(the State's code that begins a GSTIN, CGST Rule 10(1); 96 is a place
+    outside India)". The nightly drive's copy of the sentence is changed with it.
+89. **The refusal to issue an invoice with no place of supply.** "CGST Rule 46(n) requires it on a tax invoice, and
+    GSTR-1 is rejected without a valid 2-digit state code." Clause (n) asks for it "in the case of a supply in the
+    course of inter-State trade or commerce", and no stored text says GSTR-1 is rejected; GSTN's manual says each
+    invoice is entered with a POS, a State code. Now "requires it on an inter-State tax invoice, and GSTR-1 enters
+    each invoice under a place of supply, a 2-digit state code". The refusal itself is unchanged.
+90. **Two ledger narrations for integrated tax.** "IGST payable under reverse charge — CGST Act §9(3)/(4)" and "Output
+    IGST on asset disposal (CGST Act s.9)". Integrated tax is levied by section 5 of the IGST Act and its reverse charge
+    is section 5(3) and (4). The integrated-tax line now cites them. Entries already posted keep the narration they
+    were posted with.
+
+Noted and not changed: the same two narrations on a State tax line still cite the CGST Act; State tax is each State's
+own Act, none of which is stored (see "What is waiting on a document"). And a sentence in a TDS module that calls the
+supplier's section 34(3) document "a supplier credit note" is left for the TDS pass.
+
 ## Figures corrected
 
 - **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
@@ -631,6 +699,17 @@ zero-rated supply made on payment of tax: the zero-rated row of GSTR-3B is built
 the form has a cess column on every row, and neither the GST (Compensation to States) Act nor a text saying which cells
 the portal opens is stored, so that is not changed.
 
+### Area 10
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| An invoice's port code: "An ICEGATE port code is 6 characters, e.g. INMAA1 (GSTR-1 Table 6A sbpcode)." Any other length is refused | The length of a port code | GSTN's GSTR-1 JSON schema for Table 6A, or the ICEGATE port-code directory. GSTN's manual says only "enter the port code" |
+| Seven ledger narrations for compensation cess: "Compensation cess payable — Compensation Act s.8", "input credit", "reversed", and "under reverse charge — Compensation Act s.8 with s.11(2)" | That the cess is levied by section 8 of the GST (Compensation to States) Act and its credit and reverse charge follow section 11(2) | The GST (Compensation to States) Act 2017 (already listed) |
+
+Waiting on a document, and not a sentence: the State tax line of a reverse-charge purchase and of an asset sale is
+narrated "CGST Act §9". State tax is charged by each State's own Act, none of which is stored (the State halves are
+already listed under area 1).
+
 ## What says it is unconfirmed, and the document that would settle it
 
 ### Area 1
@@ -678,3 +757,9 @@ Each of these is the screen's own telling of a point already listed above; the d
 
 Waiting on a document, and not a sentence: the provision that gives an unregistered seller its enrolment number
 (Notification 34/2023-Central Tax is not stored; the form's own words are used meanwhile).
+
+### Area 10
+
+| Sentence | What is not settled | What would settle it |
+|---|---|---|
+| The assistant's brief on GST registration: "the turnover limit depends on whether the supplier deals in goods or services and on the State, and it moves by notification. This application holds no register of those limits, so give the section, name the notification, do NOT state a figure as current" | The registration limits in force by State | The notifications under section 22 and section 23 (10/2019-Central Tax and those for the special category States) |

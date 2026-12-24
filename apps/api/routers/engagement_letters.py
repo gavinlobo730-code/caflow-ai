@@ -166,12 +166,12 @@ engagement as agreed between us.</p>
 <h3>Scope of Services</h3>
 <ul>
   <li>Preparation and filing of GSTR-1 (outward supplies) by the 11th of each month
-      — CGST Act Section 37</li>
+      — CGST Act Section 37 with Notification 83/2020-Central Tax</li>
   <li>Preparation and filing of GSTR-3B (summary return) by the 20th of each month
-      — CGST Act Section 39</li>
+      — CGST Act Section 39 with Rule 61</li>
   <li>Reconciliation of GSTR-2B with purchase register on a monthly basis</li>
   <li>Assistance with GST notices and departmental correspondence</li>
-  <li>Annual GSTR-9 filing by 31st December — CGST Act Section 44</li>
+  <li>Annual GSTR-9 filing by 31st December — CGST Act Section 44 with Rule 80</li>
 </ul>
 <h3>Fee</h3>
 <p>Our professional fee for the above services is <strong>{{engagement_fee}} per month</strong>

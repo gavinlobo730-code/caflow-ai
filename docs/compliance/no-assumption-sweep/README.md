@@ -392,3 +392,16 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   zero-rated routes under IGST section 16(1), (3) and (4); and a deemed export, which is not zero-rated. For the ledger
   at the end: the cess on a zero-rated supply made on payment of tax, and the reach of the proviso closing section
   17(5)(b).
+- **24-12-2026, the GST sentence pass, area 10: the GST sentences the server says outside its GST modules.** 102
+  sentences that state a rule, 72 right, 21 corrected, 1 that says it is unconfirmed, 8 waiting on a document. No figure
+  changed. Corrected: the invoice PDF cited the supplier's particulars to rule 46(b) (the serial number) for rule 46(a),
+  and put an unregistered supplier on section 31(3)(c), which is a registered person's bill of supply; "bill to ship to"
+  is the Explanation to section 16(2)(b), not the first proviso; the signature is dispensed with for an electronic
+  invoice issued under the Information Technology Act, not by "the first proviso" and not only for a digital signature;
+  rule 34 takes the Customs rate for goods and the accounting rate for services; the assistant's brief gave the 22nd and
+  24th to "small taxpayers" where they are a quarterly filer's; the two assistants' briefs, the built-in answer and the
+  seeded GST engagement letter now cite the 11th to Notification 83/2020-Central Tax, the 20th to rule 61 and 31
+  December to rule 80; a State code is rule 10(1)'s, not "CGST s.25 and the IGST Act's own list"; rule 46(n) is the
+  inter-State invoice; and a ledger narration for integrated tax cites the IGST Act. Waiting: the length of a port code,
+  and the compensation cess narrations (the Compensation Act is not stored). **This closes the GST pass: 967 sentences
+  in ten areas, 808 right, 113 corrected, 20 that say they are unconfirmed, 26 waiting on a document.**

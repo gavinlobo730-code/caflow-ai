@@ -185,14 +185,16 @@ def test_a_bill_with_no_order_is_NOT_a_finding():
 
 
 def test_an_order_with_no_receipt_names_the_bill_to_ship_to_proviso():
-    """The first proviso to s.16(2) deems the recipient to have received goods
-    delivered to a third party on their direction, and no column here holds
-    whether an arrangement is one — so the absence is REPORTED rather than
-    treated as an unmet condition."""
+    """The Explanation to s.16(2)(b) deems the recipient to have received goods
+    delivered to a third party on their direction (the first proviso to s.16(2)
+    is goods received in lots; POST-A-732), and no column here holds whether an
+    arrangement is one — so the absence is REPORTED rather than treated as an
+    unmet condition."""
     r = _matched(received_by_order_line={}, receipt_dates=[])
     assert r.has_receipt is False
     assert twm.BILL_TO_SHIP_TO_NOT_MODELLED in r.gaps
     assert "bill to ship to" in twm.BILL_TO_SHIP_TO_NOT_MODELLED
+    assert "The Explanation to CGST s.16(2)(b)" in twm.BILL_TO_SHIP_TO_NOT_MODELLED
 
 
 def test_a_bill_line_naming_an_order_line_that_is_not_there_is_a_gap():

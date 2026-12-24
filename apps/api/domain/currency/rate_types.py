@@ -3,7 +3,7 @@ FX rate types — controlled vocabulary shared by the application and the
 fx_rates.rate_type CHECK constraint (no free-text rate types).
 
   booking      — transaction-date rate a document is posted at (Ind AS 21 initial recognition)
-  gst_notified — CBIC / CGST Rule 34 notified rate for the INR-equivalent of a foreign supply
+  gst_notified — the rate CBIC notifies under s.14 of the Customs Act, which CGST Rule 34(1) takes for a supply of goods
   customs      — customs exchange rate for imports
   closing      — period-end rate for monetary-item retranslation (revaluation)
 """

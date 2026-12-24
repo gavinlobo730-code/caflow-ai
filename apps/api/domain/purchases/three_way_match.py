@@ -70,12 +70,12 @@ SECTION_16_2_B = (
     "April carries credit that belongs to April."
 )
 
-#: The first proviso to s.16(2) — "bill to ship to". Named rather than
+#: The Explanation to s.16(2)(b) — "bill to ship to" (the first proviso to s.16(2) is goods received in lots). Named rather than
 #: modelled: whether goods delivered to a third party on the client's
 #: direction are deemed received by the client is a fact about the
 #: arrangement, and no column holds it.
 BILL_TO_SHIP_TO_NOT_MODELLED = (
-    "The first proviso to CGST s.16(2) deems the recipient to have received "
+    "The Explanation to CGST s.16(2)(b) deems the recipient to have received "
     "goods delivered to a third party on their direction ('bill to ship to'). "
     "Whether an arrangement is one is a fact about the contract that no column "
     "here holds, so a bill with no goods receipt is REPORTED rather than "

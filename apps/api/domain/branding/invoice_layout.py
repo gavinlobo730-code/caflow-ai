@@ -30,9 +30,9 @@ THE RULE OVER ALL OF IT
     it takes, and none of them decides WHETHER a particular is printed.
 
     `signature_placement = 'none'` is the one that looks like an exception and
-    is not: see `RULE_46_Q_NOTE`. It is honoured, because the FIRST PROVISO to
-    Rule 46 dispenses with the signature where the invoice is issued with a
-    digital signature under the Information Technology Act 2000, and that is a
+    is not: see `RULE_46_Q_NOTE`. It is honoured, because a proviso to
+    Rule 46 dispenses with the signature where an electronic invoice is issued
+    in accordance with the Information Technology Act 2000, and that is a
     real way a practice bills. What it is not is silent — the note travels
     with the template so the CA is told at the point they choose, which is the
     `attachmentsReadOnly` discipline applied to a statutory condition rather
@@ -73,10 +73,9 @@ DEFAULT_SIGNATURE_PLACEMENT = "right"
 RULE_46_Q_NOTE = (
     "This template prints no signature block. CGST Rule 46(q) requires the "
     "signature or digital signature of the supplier or their authorised "
-    "representative; the FIRST PROVISO to Rule 46 dispenses with it only where "
-    "the invoice is issued in accordance with the Information Technology Act "
-    "2000 with a digital signature. Choose this only if your invoices are "
-    "digitally signed."
+    "representative; a proviso to Rule 46 dispenses with it only in the case "
+    "of an electronic invoice issued in accordance with the Information "
+    "Technology Act 2000. Choose this only if your invoices are issued that way."
 )
 
 #: Said on every template, whatever it is set to. A layout picker is the most

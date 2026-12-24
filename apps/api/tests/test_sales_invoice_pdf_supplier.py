@@ -164,7 +164,7 @@ def _db_with(monkeypatch, *, clients=(CLIENT,), invoice_overrides=None, lines=No
 
 class TestSupplierIsTheClient:
     def test_get_sales_invoice_pdf_renders_the_client_as_supplier(self, monkeypatch):
-        """Rule 46(b): name, address and GSTIN of the SUPPLIER — the client that
+        """Rule 46(a): name, address and GSTIN of the SUPPLIER — the client that
         made the sale. The firm row is in the fake DB and must not be read."""
         _db_with(monkeypatch)
         pdf, _ = get_sales_invoice_pdf("inv-1", "firm-1")
@@ -214,7 +214,7 @@ class TestSupplierIsTheClient:
         _db_with(monkeypatch, clients=())
         with pytest.raises(ValueError) as exc:
             get_sales_invoice_pdf("inv-1", "firm-1")
-        assert "Rule 46(b)" in str(exc.value)
+        assert "Rule 46(a)" in str(exc.value)   # the supplier's particulars; clause (b) is the serial number
 
     def test_the_portal_path_still_shows_the_practice_from_its_internal_client(self, monkeypatch):
         """The client portal serves the firm's own fee invoices, and those live
@@ -420,9 +420,9 @@ class TestPlaceOfSupplyAndReverseCharge:
 # ── A supplier without a GSTIN is named, not invented ────────────────────────
 
 def test_an_unregistered_supplier_is_reported_not_filled_in():
-    """CGST §31(3)(c) with Rule 49: an unregistered supplier issues a bill of
-    supply, not a tax invoice. The document says what it does not hold rather
-    than borrowing a GSTIN."""
+    """CGST §31(1) and (2): a tax invoice is a registered person's (§31(3)(c)'s
+    bill of supply is a registered person's too, for an exempt supply or under
+    §10). The document says what it does not hold rather than borrowing a GSTIN."""
     unregistered = dict(CLIENT)
     unregistered.pop("gstin")
     text = _pdf_text(build_sales_invoice_pdf(_invoice(), unregistered, CUSTOMER))

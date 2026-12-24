@@ -425,7 +425,7 @@ def _client_party(client: dict, *, legal_name_first: bool = False) -> dict:
     """A `clients` row as a party — the recipient of a fee invoice, and the
     SUPPLIER of that client's own sales invoice.
 
-    legal_name_first is set for the supplier: Rule 46(b) wants the name the GST
+    legal_name_first is set for the supplier: Rule 46(a) wants the name the GST
     registration is held in, which is `legal_name` where one is recorded. The
     recipient block keeps the display name it has always shown.
     """
@@ -644,10 +644,10 @@ def _particulars_not_held(invoice: dict, supplier: dict, missing_hsn: list[str],
     gaps: list[str] = []
     if not supplier.get("gstin"):
         gaps.append(
-            "Supplier GSTIN — Rule 46(b). An unregistered supplier may not issue a "
-            "tax invoice at all (CGST §31(3)(c) read with Rule 49: a bill of supply).")
+            "Supplier GSTIN — Rule 46(a). A tax invoice is issued by a registered "
+            "person (CGST §31(1) and (2)).")
     if not supplier.get("address"):
-        gaps.append("Supplier address — Rule 46(b).")
+        gaps.append("Supplier address — Rule 46(a).")
     if no_lines:
         gaps.append(
             "Line items — Rule 46(g)/(h)/(i): this invoice has no recorded lines, "
@@ -695,7 +695,7 @@ def _render_tax_invoice(
     it is written down: A TEMPLATE CHANGES THE LAYOUT AND NEVER THE
     PARTICULARS. Every CGST Rule 46 particular is printed on every layout, and
     `signature_placement = 'none'` is the one apparent exception, honoured
-    because Rule 46's first proviso allows it for a digitally signed invoice
+    because a proviso to Rule 46 allows it for an electronic invoice issued under the IT Act 2000
     and NAMED on the template so the CA is told where they choose.
     """
     buf = io.BytesIO()
@@ -929,8 +929,8 @@ def _render_tax_invoice(
 
     story.append(Spacer(1, 14 * mm))
     # Rule 46(q): the signature is the SUPPLIER's. WHERE it sits is the
-    # template's, and `none` omits the block — lawful only under Rule 46's
-    # first proviso, for an invoice digitally signed under the IT Act 2000,
+    # template's, and `none` omits the block — lawful only under the proviso
+    # to Rule 46 for an electronic invoice issued under the IT Act 2000,
     # which is why the template carries RULE_46_Q_NOTE beside the picker.
     if lay.prints_signature_block:
         align = lay.signature_alignment
@@ -1236,7 +1236,7 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         # credit in GSTR-2B and claims it against a GSTIN that made no supply.
         raise ValueError(
             f"Supplier record not found for invoice {invoice_id} — a tax invoice "
-            "cannot be issued without the supplier's own particulars (Rule 46(b))."
+            "cannot be issued without the supplier's own particulars (Rule 46(a))."
         )
     client = _supplier_under_registration(rest, firm_id, client, data.get("registration_gstin"))
     lines_resp = (

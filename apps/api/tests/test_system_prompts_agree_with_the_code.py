@@ -306,7 +306,11 @@ def test_the_qrmp_due_days_are_the_engines():
         _assistant_text(), "- GSTR-1:")
     x = gstr3b_due_date(2026, 6, QUARTERLY, state_code="27").day     # category X
     y = gstr3b_due_date(2026, 6, QUARTERLY, state_code="07").day     # category Y
-    assert f"{_ordinal(x)}/{_ordinal(y)} for small taxpayers" in _line(_assistant_text(), "- GSTR-3B:")
+    # The 22nd and the 24th are a QUARTERLY filer's, of the month after the quarter, by State (the Table to rule 61(1)(ii)).
+    # The line said "for small taxpayers" until 24-12-2026 (POST-A-732): a small taxpayer who files monthly owes it on the 20th.
+    assert (f"QRMP filers {_ordinal(x)}/{_ordinal(y)} of the month after the quarter, by State"
+            in _line(_assistant_text(), "- GSTR-3B:"))
+    assert "small taxpayers" not in _assistant_text()
 
 
 def test_the_annual_return_date_is_the_engines():

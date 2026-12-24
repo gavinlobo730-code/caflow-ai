@@ -176,9 +176,9 @@ it, and never use the word "Source:" anywhere earlier in the answer.
 _PROMPT_GST_DATES = """
 
 GST COMPLIANCE (CGST Act) — statutory due dates:
-- GSTR-1: 11th of the following month (Section 37); QRMP filers 13th
-- GSTR-3B: 20th of the following month (Section 39); 22nd/24th for small taxpayers
-- GSTR-9 annual return: 31st December (Section 44)
+- GSTR-1: 11th of the following month (Section 37 with Notification 83/2020-Central Tax); QRMP filers 13th
+- GSTR-3B: 20th of the following month (Section 39 with Rule 61); QRMP filers 22nd/24th of the month after the quarter, by State
+- GSTR-9 annual return: 31st December (Section 44 with Rule 80)
 - GSTR-2B auto-populated by the 14th of the following month
 """
 

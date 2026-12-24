@@ -136,7 +136,7 @@ export const scenarios = [
     title: "Record the State with nothing picked says so and sends nothing; a refusal is the server's sentence in the box, which stays",
     async run(env) {
       const { page, stub } = env;
-      const SAID = "'99' is not a state code. The place of supply is a two-digit state code (CGST s.25 and the IGST Act's own list).";
+      const SAID = "'99' is not a state code. The place of supply is a two-digit state code (the State's code that begins a GSTIN, CGST Rule 10(1); 96 is a place outside India).";
       stub.route({ method: "PATCH", re: URL_OF("ch-1"), ...refuse(SAID, 422) });
       await atTheTab(env, [BASE]);
       await open(page, BASE.document_no);
