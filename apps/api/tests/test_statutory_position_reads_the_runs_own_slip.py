@@ -165,7 +165,7 @@ def test_gratuity_years_floors_like_the_reason_sentence_does(monkeypatch):
     # (unreachable, since ineligible) payable formula. gratuity_years must not
     # read that number.
     grat = pr.gratuity_domain.compute(
-        basic_plus_da_paise=NEARLY_FIVE_YEARS["basic_paise"],
+        basic_plus_da_paise=NEARLY_FIVE_YEARS["basic_paise"], code_wages_paise=NEARLY_FIVE_YEARS["basic_paise"],
         joining=date(2021, 12, 1), leaving=date(2026, 9, 30), covered_by_the_act=True)
     assert grat.service_years_counted == 5, "fixture no longer exercises the rounding case"
     assert row["gratuity_years"] != grat.service_years_counted

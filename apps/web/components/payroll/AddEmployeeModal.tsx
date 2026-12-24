@@ -490,11 +490,14 @@ export function AddEmployeeModal({
                     This records a statement by the employer that the employee and the
                     employer have jointly opted in writing to contribute on wages above the
                     wage ceiling (paragraph 9(4) of the Employees&apos; Provident Funds Scheme,
-                    2026). This product does not check that the option exists, whether it is
-                    required here, or whether EPFO will accept it: that is for the employer
-                    to establish. Pension (EPS) wages, EDLI wages and the EDLI limit stay at
-                    the ceiling, and the higher-pension option under the Pension Scheme is
-                    not modelled.
+                    2026). The employer then pays 12% and the administrative charge on the
+                    whole wage. This product does not check that the option exists, and does
+                    not know what form it takes or whether EPFO has to accept it first: that
+                    is for the employer to establish. Pension (EPS) wages, EDLI wages and the
+                    EDLI limit stay at the ceiling. Do not tick this for an employee who
+                    contributes more on their own while the employer does not match it
+                    (paragraph 19 of the 2026 Scheme): that, and the higher-pension option under the Pension
+                    Scheme, are not modelled.
                   </span>
                 </label>
               </div>
@@ -530,12 +533,12 @@ export function AddEmployeeModal({
             <label htmlFor="gratuity" className="text-sm text-ps-body">
               Gratuity applies (Code on Social Security, 2020, section 53)
               <span className="block text-2xs text-ps-hint">
-                The repealed Payment of Gratuity Act, 1972 reached an
-                establishment by headcount (§1(3), and §1(3A) which kept it
-                applying once it had); how the Code decides is not read here.
-                It decides which limb of IT Act §10(10) exempts a leaver&apos;s
-                gratuity — clause (ii) when covered, clause (iii) when not,
-                and they are different formulae.
+                It reaches every factory, and every shop or establishment with
+                ten or more employees on any day of the last twelve months
+                (First Schedule to the Code). One it has reached stays under it
+                when its numbers fall (section 1(8)), so check before clearing
+                this. It also decides how much of a leaver&apos;s gratuity is
+                free of tax: the two cases have different formulae.
               </span>
             </label>
           </div>
@@ -553,8 +556,9 @@ export function AddEmployeeModal({
                 2020, and rule 33(1)(a) of the Social Security (Central) Rules,
                 2026), paid pro rata to the service rendered. The settlement asks
                 whether the term has expired, and a contract end date that has
-                been reached counts. An employee who leaves before the term ends
-                is not shown as eligible on one year: the text does not settle it.
+                been reached counts. For an employee who leaves before the term
+                ends the Code&apos;s words and the Labour Ministry&apos;s answer
+                differ, and the settlement shows what each gives.
                 Tick it only for an employee engaged
                 on a fixed-term contract.
               </span>

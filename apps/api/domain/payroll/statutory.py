@@ -22,8 +22,7 @@ TODO(compliance): docs/compliance/04-mca-epfo-esic.md
 
         ESI follows the same definition from 21-11-2025 (built 18-12-2026,
         POST-A-751): before that day `_compute_esi` charges gross pay. Gratuity
-        is computed on "wages" too and is likewise untouched, pinned by a test
-        so a later change is a deliberate act.
+        follows it too for anyone leaving from that day (POST-C-132).
 
 Payroll statutory rates and ceilings, versioned by financial year.
 

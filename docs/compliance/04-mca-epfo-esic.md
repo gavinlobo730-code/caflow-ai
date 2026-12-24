@@ -243,7 +243,7 @@ open. For a voluntary contribution of the employee's share alone (VPF) the FAQ
 says the administrative charge stays on wages up to the ceiling.
 `pf_wage_election.VERIFIED` stays False: the Scheme's own text is not read.
 
-**Update of 19-11-2026, night** (the Employees' Provident Funds Scheme, 2026, read from the Gazette): the 1952 Scheme and its para 26(6) were replaced on 29-06-2026. **Para 9(4) of the 2026 Scheme** says "any employee and his employer may jointly opt in writing, to enrol such employee as a member or allow him to contribute on such wages exceeding wage ceiling limit and thereupon such employee shall be entitled to the benefits and be subject to the conditions of the Fund", the employer paying the administrative charges and complying with all statutory provisions. So point 2 is answered (the paragraph is carried forward), the joint option in writing is the Scheme's own words, and **no officer's allowance is mentioned** (the 1952 text had one); whether the portal still asks for one is in no document read. Para 19 now also puts voluntary contributions by the employee on wages above the ceiling in the Scheme text, with administrative charges on those wages. `pf_wage_election.VERIFIED` is turned when the build re-points its comments (POST-A-520, POST-A-525).
+**Update of 19-11-2026, night** (the Employees' Provident Funds Scheme, 2026, read from the Gazette): the 1952 Scheme and its para 26(6) were replaced on 29-06-2026. **Para 9(4) of the 2026 Scheme** says "any employee and his employer may jointly opt in writing, to enrol such employee as a member or allow him to contribute on such wages exceeding wage ceiling limit and thereupon such employee shall be entitled to the benefits and be subject to the conditions of the Fund", the employer paying the administrative charges and complying with all statutory provisions. So point 2 is answered (the paragraph is carried forward), the joint option in writing is the Scheme's own words, and **no officer's allowance is mentioned** (the 1952 text had one); whether the portal still asks for one is in no document read. Para 19 now also puts voluntary contributions by the employee on wages above the ceiling in the Scheme text, with administrative charges on those wages. **Since 25-12-2026 (POST-C-125) `pf_wage_election.VERIFIED` is True of the figures the election moves**: the joint option (para 9(4)), the administrative charge on the whole wage (its proviso, and EPFO's answer 18) and EPS and EDLI at the ceiling are each read from a stored text. Still in no document read, and said on the screen: the form the joint option takes, and whether EPFO has to accept it first. Para 19, the employee's own contribution above the ceiling that the employer need not match, is named on the form as a different thing and is not modelled (POST-A-806).
 
 ✅ **READ ON 19-11-2026 AND WRONG; FIXED THE SAME NIGHT (POST-A-517).**
 `domain/payroll/ecr.py` declared `EPF_CONTRI_REMITTED` as the employee's 12%
@@ -359,13 +359,14 @@ site; its API serves each section of the Act as an item). What matters here:
   percentage.** Rule 19: ESI employer 3.25%, employee 0.75% of wages payable, each rounded to the next higher rupee (rule 19(2):
   no employer share for up to three years for an employee with a disability, reimbursed by the Government; not modelled).
   Chapter V (rules 31 to 34): gratuity nomination in Form III, application in Form IV within thirty days, the employer's Form V
-  notice within fifteen days and payment by the thirtieth day, and a **fixed-term employee whose term expires eligible after one year** (rule 33(1)(a), with the second proviso to section 53(1); the product builds that, and keeps the five-year rule for one who leaves before the term ends because the text read does not say how the Rule's sentence and the Code's proviso fit: owner list S50).
+  notice within fifteen days and payment by the thirtieth day, and a **fixed-term employee whose term expires eligible after one year** (rule 33(1)(a), with the second proviso to section 53(1); the product builds that, and for one who leaves before the term ends shows both readings, the section's five years and the Ministry's one year, POST-C-132).
   Rule 53: registers and the wage slip (Form V of the Wages (Central) Rules, 2026) kept five calendar years, and a unified annual
   return in Form XXIII by 28 or 29 February for the gratuity and maternity chapters. Rule 5: registration on the Shram Suvidha
   portal, the registration number quoted on all documents. Rule 65: exemption needs 500 contributory members and Rs 50 crore. No
   provident fund return, UAN or due-date rule is in them (the 2026 Scheme has those). **Gratuity: the Payment of Gratuity Act 1972 is
   repealed by section 164(1) of the Code and section 53 governs; the cap is "such amount as may be notified" and no notification
-  under section 53 has been read (owner list S50, POST-A-526).**
+  under section 53 has been read; the 2018 figure is kept in force by section 164(2)(a), and the Ministry says it remains
+  (POST-A-526, POST-C-132).**
 
 ### ⭐ The revamped ECR — VERIFIED, effective wage month September 2025
 
@@ -691,16 +692,30 @@ including ESIC" from 21-11-2025, and that "a large no. of exempted employees ...
 is likely to be brought back/covered" under it, which is about COVERAGE (the
 ₹21,000 test) as much as contributions. This record used to say eligibility is
 assessed on gross; ESIC's letter points the other way. What the letter does not
-say is how contributions are charged on that base in practice, and that is
-POST-C-133's question. **The product still computes ESI eligibility and
-contributions on gross until POST-C-133 is settled**, and that is a known gap,
-not a reading. Rule 50's contribution-period continuation already works in
+say is how contributions are charged on that base in practice; the Labour
+Ministry's answers do (the Code's wages from 21-11-2025), and **the product has
+charged ESI on the Code's wages for months from then on since December 2026
+(POST-A-751)**, on gross before. Rule 50's contribution-period continuation already works in
 `domain/payroll/statutory.py`.
 
 ### Gratuity
 
-Gratuity under the Payment of Gratuity Act is computed on "wages", so the same
-redefinition reaches it. Not separately verified here. `[U]`
+**BUILT 25-12-2026 (POST-C-132).** Section 53(2) of the Code pays gratuity on "the rate of wages last drawn" and wages are defined
+once, in section 2(88), so the same redefinition reaches it. The Ministry of Labour's compilation of FAQs of 25-10-2026 (stored)
+says so in terms: question 106 (the new definition for employees leaving from 21-11-2025), 107 (past service is recalculated on the
+new base), 128 (it does not wait for the Rules), 129 (the Rs 20 lakh cap remains) and 71 (fifteen days' wages a year). That is the
+Ministry's published view and not law, and every settlement says so, with the figure on basic and DA beside it. A leaving date before
+21-11-2025 stays on basic and DA. `domain/payroll/gratuity.py` holds the rule.
+
+**The tax relief** follows the same wage: section 10(10)(ii) of the 1961 Act and section 19(1), Table Sl. No. 5, of the 2025 Act
+both point at section 4(2) and (3) of the repealed Act, and section 8(1) of the General Clauses Act, 1897 (stored) reads that as
+section 53(2) and (3) of the Code. No circular of the tax department on it has been read, which the settlement says. **From FY
+2026-27 an earlier employer's gratuity reduces nothing for a covered employee**: section 19(2)(a) aggregates for Sl. No. 6 (any
+other gratuity) alone, where the 1961 Act's provisos reached both limbs.
+
+**A fixed-term employee who leaves before the term ends** is the one point the Code and the Ministry put differently: section 53(1)
+waives the five years on the expiry of the term, and questions 76 and 99 say one year under the contract is enough though the
+employee leaves early. The settlement names the amount on each and the CA records which the employer follows.
 
 ### What to do about it
 

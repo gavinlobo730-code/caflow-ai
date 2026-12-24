@@ -19,11 +19,18 @@ WHAT THIS IS, AND THE ONE THING IT DOES NOT KNOW
     names no officer's allowance (the 1952 text required one). The pension scheme caps the employer's EPS wages at the notified
     ceiling (the Employees' Pension Scheme, 2026 para 4(1), first proviso to 4(2)) and the Employees' Deposit-Linked Insurance
     Scheme, 2026 makes the contribution "subject to the wage ceiling" (its para 5(1)), which is what keeps EPS and EDLI at the
-    ceiling for an elected member. Still [S],
-    and PINNED by tests so a later change is a deliberate act: the base of the administrative charge (the 2026 Scheme leaves the
-    percentage to the Central Government, paras 28(2) and 29(1)), whether EPFO's portal asks for any document or allowance for the
-    election (in no document read), and the all-or-nothing shape this product gives it. `VERIFIED` stays False and the screen says
-    what it does not check.
+    ceiling for an elected member. THE ADMINISTRATIVE CHARGE FOLLOWS THE WHOLE WAGE (POST-C-125, 25-12-2026): the proviso to para 9(4)
+    has the employer pay the charges for such an employee, and EPFO's own answer (FAQs on the revamped ECR of 08-10-2025, question 18,
+    stored) is that "administrative charges are linked to Wages and not Contributions. Hence, whenever, contribution is received on
+    higher wages, administrative charges are payable at specified rates on such higher wages". So every figure this module moves is
+    read and `VERIFIED` is True of them. What is in no document read is the FORM the joint option takes and whether EPFO's portal has
+    to accept it first (`NOT_READ`), and the screen says so. The all-or-nothing shape is this product's own.
+
+    THE SECOND ROUTE, WHICH THIS IS NOT. Para 19 of the 2026 Scheme lets an EMPLOYEE contribute on wages above the ceiling on their own,
+    "at statutory rate or at any rate in excess of statutory rate"; the employer "shall be under no obligation to match" (19(2)), pays
+    additional administrative charges on those wages (19(3)), and either may reduce or stop it "at any time" (19(4)). It needs no joint
+    option. Ticking this election for such an employee would charge the employer twelve per cent they do not owe, so the screen names
+    it and it is not modelled (POST-A-806).
 
     So the product records THE EMPLOYER'S ASSERTION and does nothing cleverer:
     a boolean, an optional date from which it applies, and an optional
@@ -58,8 +65,8 @@ WHAT CHANGES FOR AN ELECTED MEMBER, AND WHAT DELIBERATELY DOES NOT
       * the employee's 12% and the employer's 12% — on the whole PF wage;
       * the employer's EPF half, which absorbs everything above the pension
         diversion;
-      * the EPF administrative charge, whose base follows the EPF wage [S] —
-        the ECR challan raises it on EPF wages;
+      * the EPF administrative charge, whose base follows the EPF wage (para
+        9(4)'s proviso; EPFO's FAQs of 08-10-2025, question 18);
       * the ECR's EPF wage column.
 
     Does NOT move:
@@ -92,9 +99,12 @@ from typing import Optional
 
 from domain.payroll import wage_base
 
-#: A claim about PROVENANCE, not confidence. False: the paragraph that allows the election was read on 19-11-2026, but the base of
-#: the administrative charge and what the portal asks for are not read; see the module docstring.
-VERIFIED = False
+#: A claim about PROVENANCE, not confidence, and about the FIGURES this module moves: the paragraph that allows the election, the wage the
+#: administrative charge is raised on and the ceiling that holds EPS and EDLI are each read from a stored text (module docstring).
+VERIFIED = True
+
+#: What no document read says, so the screen says it is not known here.
+NOT_READ = "what form the joint option takes, and whether EPFO's portal has to accept it before the higher contribution is paid"
 
 PARA = "Employees' Provident Funds Scheme, 2026, para 9(4)"
 
@@ -123,11 +133,14 @@ SCREEN_NOTICE = (
     "This records a statement by the employer that the employee and the "
     "employer have jointly opted in writing to contribute on wages above the "
     "wage ceiling (paragraph 9(4) of the Employees' Provident Funds Scheme, "
-    "2026). This product does not check that the option exists, whether it is "
-    "required here, or whether EPFO will accept it: that is for the employer "
-    "to establish. Pension (EPS) wages, EDLI wages and the EDLI limit stay at "
-    "the ceiling, and the higher-pension option under the Pension Scheme is "
-    "not modelled."
+    "2026). The employer then pays 12% and the administrative charge on the "
+    "whole wage. This product does not check that the option exists, and does "
+    "not know what form it takes or whether EPFO has to accept it first: that "
+    "is for the employer to establish. Pension (EPS) wages, EDLI wages and the "
+    "EDLI limit stay at the ceiling. Do not tick this for an employee who "
+    "contributes more on their own while the employer does not match it "
+    "(paragraph 19 of the 2026 Scheme): that, and the higher-pension option under the Pension "
+    "Scheme, are not modelled."
 )
 
 #: What the product does not do about this, each a refusal with its reason.
@@ -138,17 +151,20 @@ NOT_MODELLED: tuple[str, ...] = (
     "member an employer contribution of 9.49% on wages above Rs 15,000) is a "
     "different joint option exercised with EPFO, with its own validation. EPS "
     "wages stay at the ceiling for every member, elected or not.",
+    "An employee's own additional contribution on wages above the ceiling, "
+    "which the employer need not match (paragraph 19 of the 2026 scheme): it "
+    "needs no joint option, may be at more than 12%, may be reduced or stopped "
+    "at any time, and the employer owes additional administrative charges on "
+    "those wages.",
     "Contribution on an amount the employer picks between the ceiling and "
     "actual wages. The election here is all or nothing: the whole PF wage.",
-    "Whether the portal asks for an officer's allowance or any document for "
-    "the election. Paragraph 9(4) of the 2026 scheme names none (the 1952 "
-    "text required an allowance), but what the portal requires is in no "
-    "document read.",
+    "The form of the joint option, and whether the portal asks for an "
+    "officer's allowance or any document. Paragraph 9(4) of the 2026 scheme "
+    "asks only that it be in writing (the 1952 text required an allowance); "
+    "what the portal requires is in no document read.",
     "The joint request as a document. Only the employer's assertion, an "
     "optional date and an optional reference are held; nothing is uploaded, "
     "checked or sent to EPFO.",
-    "Whether EPFO validates the administrative charge on the uncapped EPF wage "
-    "for these members. The charge here follows the EPF wage [S].",
 )
 
 #: Beside the ECR, once per file that carries an elected member.

@@ -1668,6 +1668,9 @@ export type StatutoryRow = {
   joining_date: string | null;
   gratuity_payable_paise: number;
   gratuity_eligible: boolean;
+  /** The monthly wage the gratuity is worked on, at the rate of pay in force: not this month's basic and DA (POST-C-132). */
+  gratuity_wages_paise?: number;
+  gratuity_basis?: string;
   gratuity_years: number;
   /** Why no gratuity is payable — under five years, no joining date, no
    *  wages. A zero and "we do not know when they joined" must not look the
@@ -1902,6 +1905,9 @@ export type SettlementInput = {
   /** Only for an employee recorded as on fixed-term employment: the five years are waived where the employment ends by the expiry of
    *  the term (section 53(1), second proviso), and the server asks. Never sent for anybody else (POST-A-526). */
   fixed_term_contract_expired?: boolean;
+  /** Only for a fixed-term employee who left before the term ended: the employer pays on one year of service, the Ministry's reading,
+   *  where section 53(1)'s own words need five (POST-C-132). */
+  fixed_term_one_year_though_left_early?: boolean;
   /** Decides §10(10AA) entirely. */
   on_retirement?: boolean;
   is_government_employee?: boolean;
@@ -1951,6 +1957,8 @@ export type SettlementResult = {
   gratuity_detail?: {
     eligible: boolean; completed_years: number; years_counted: number;
     payable_paise: number; exempt_paise: number;
+    /** The monthly wage it was worked on: section 2(88)'s for a leaving date from 21-11-2025, basic and DA before (POST-C-132). */
+    wages_paise?: number; basis?: string; payable_on_basic_and_da_paise?: number;
   };
   gaps: string[];
   problems: string[];

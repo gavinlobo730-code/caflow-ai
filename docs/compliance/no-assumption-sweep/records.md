@@ -132,7 +132,7 @@ Three more points are contradicted only by rulings read on 15-12-2026 on indiank
 | 66 | 04:569-571 | IP registration within 10 days; mobile and bank mandatory (circular 29-06-2020) | `[S]` | none |
 | 67 | 04:613-616 | The Code on Social Security adopts the 50% wage rule for PF | `[S]` | confirmed by `labour-codes/code-on-social-security-2020.txt` s.2(88) l.619-621 ("exceeds one-half ... shall be deemed") |
 | 68 | 04:667-683, design-record/annual-update-and-statutory-data.md:20-27 | ESI base: whether s.2(88) displaces the ESI Act definition; the product uses gross | `[U]`, "unconfirmed" | **answered against the record's caution, in part** (X15) |
-| 69 | 04:686-688 | Gratuity reached by the same redefinition | `[U]` | texts stored (`code-on-social-security-2020.txt` s.53, s.2(88)); the reading is not done (payroll record POST-A-526, owner list S50) |
+| 69 | 04:686-688 | Gratuity reached by the same redefinition | `[U]` | texts stored (`code-on-social-security-2020.txt` s.53, s.2(88)); READ and built 25-12-2026 (POST-C-132): section 53(2), section 2(88) and the Ministry's FAQs of 25-10-2026, questions 106 and 107 |
 | 70 | 04:718 | Whether the Rs 500 A/c-2 minimum survived June 2018 | verify-list item | confirmed by `labour-codes/epf-administrative-charges-so-2011e-2018-05-21.txt` l.30-31 ("five hundred rupees per month per establishment"); the list item is stale |
 | 71 | 04:720-721 | Shram Suvidha unified EPFO/ESIC return | `[U]` | none |
 
@@ -300,7 +300,7 @@ Three more points are contradicted only by rulings read on 15-12-2026 on indiank
 | 189 | tax-income-tax.md:324 | The 30-day e-verification flag waits for "the owner's reading of the rule" | unread | confirmable: Notification 5/2022 is stored (row 44) |
 | 190 | tax-tds.md:306 | FY 2025-26 text of s.194R, 194-O, 194S "not held" | not held | in part: `income-tax/finance-act-2022-s59-section-194R.txt` and `s60-section-194S.txt` are stored (readings POST-C-117) |
 | 191 | payroll.md:202 | September 2026 (the month of 17-09-2026) keeps Rs 15,000; Rs 25,000 by S.O. 5109(E) | "no text read says which ceiling" (S43) | none: S.O. 5109(E) was read on 19-11-2026 but is not stored in `sources/` |
-| 192 | payroll.md:202 (gratuity entry) | Gratuity ceiling Rs 20 lakh carried from S.O. 1420(E) under s.164(2)(a); base under s.2(88) | legal reading (S50) | texts stored (`labour-codes/gratuity-so-1419e-and-1420e-2018-03-29.txt`, `code-on-social-security-2020.txt` s.53, s.164); the reading not done |
+| 192 | payroll.md:202 (gratuity entry) | Gratuity ceiling Rs 20 lakh carried from S.O. 1420(E) under s.164(2)(a); base under s.2(88) | legal reading (S50) | texts stored (`labour-codes/gratuity-so-1419e-and-1420e-2018-03-29.txt`, `code-on-social-security-2020.txt` s.53, s.164); READ and built 25-12-2026 (POST-C-132): the cap by s.164(2)(a) and the Ministry's answer 129, the base by the leaving date |
 
 ## `CLAUDE.md`
 
