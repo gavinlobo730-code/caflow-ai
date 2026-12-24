@@ -583,11 +583,19 @@ export interface ComputeAdvanceTaxRequest {
   /** §234C(1)'s proviso (IT-21). Omitted or empty is the answer this endpoint
    *  always gave; a figure moves only for a caller that sends income here. */
   unforeseen_income?: UnforeseenIncomeInput[];
-  /** §211(1) proviso — a §44AD/§44ADA assessee pays the whole advance tax by
+  /** §211(1)(b) — a §44AD/§44ADA assessee pays the whole advance tax by
    *  15 March, so there is ONE instalment and §234C(1)(b) is the charging limb.
    *  Sent, never inferred: whether the presumptive scheme is opted into is the
    *  CA's determination, not something a tax figure reveals (IT-06). */
   is_presumptive_44ad_44ada?: boolean;
+  /** What Explanation 1 to §234C takes off the estimated tax to reach "the tax
+   *  due on the returned income", which every instalment is a percentage of:
+   *  the tax deducted or collected at source, and the reliefs and credits. Sent
+   *  whenever the screen holds them; the server says what it measured against. */
+  tds_tcs_paise?: number;
+  relief_paise?: number;
+  /** Decides one sentence and no figure (§207(2)). */
+  entity_type?: string | null;
 }
 
 export interface AdvanceTaxInstallmentResult {
@@ -606,6 +614,8 @@ export interface AdvanceTaxInstallmentResult {
    *  were therefore taken of. Optional for a frontend ahead of the backend. */
   unforeseen_excluded_paise?: number;
   base_paise?: number;
+  /** The shortfall the 1% was applied to, rounded down to a multiple of ₹100. */
+  interest_base_paise?: number;
 }
 
 export interface AdvanceTaxComputeResult {
@@ -622,6 +632,13 @@ export interface AdvanceTaxComputeResult {
   /** IT-21. One line per income handed to the proviso. Empty where none was. */
   unforeseen_income?: UnforeseenIncomeLine[];
   caveats?: string[];
+  /** The tax due on the returned income the instalments were measured against,
+   *  and whether advance tax was payable at all (§208). Optional for a frontend
+   *  ahead of the backend. */
+  tax_due_paise?: number;
+  liable?: boolean;
+  /** The server's sentences on what the instalments were measured against. */
+  notes?: string[];
 }
 
 export interface AdvanceTaxRecord {
@@ -704,6 +721,9 @@ export interface SectionInterestResult {
   applies: boolean;
   base_paise: number;
   months: number;
+  /** What the 1% was applied to: the base rounded down to a multiple of ₹100.
+   *  Optional for a frontend ahead of the backend. */
+  rounded_base_paise?: number;
   interest_paise: number;
   from_date: string | null;
   to_date: string | null;

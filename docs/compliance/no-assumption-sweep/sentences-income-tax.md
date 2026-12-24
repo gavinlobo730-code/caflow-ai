@@ -23,6 +23,22 @@ again as sentences. Area 3's 307 are 303 sentences of the server and four of the
 Nobody live is affected by any of these: production holds one saved computation (none above ₹1 crore, none presumptive, none with
 these claims), read on 24 and 25-12-2026.
 
+- **Interest on short advance tax was measured against the wrong tax** (25-12-2026). Four things, all in the stored Act and Rules.
+  (1) Section 234C measures each instalment against "the tax due on the returned income", which its Explanation 1 makes the tax
+  less the tax deducted or collected at source and the reliefs. The screen took one figure and sent it to the section 234A and
+  234B working as the tax before that credit, and to the section 234C working with no credit: a client with ₹10,00,000 of tax and
+  ₹5,00,000 deducted at source was asked for 15% of ₹10,00,000 by 15 June, and shown ₹50,500 of interest on a year where nothing
+  was paid where the Act charges ₹25,250. (2) Section 234B asks whether the advance tax is under 90% of the assessed tax, which its
+  Explanation 1 makes the tax less the same credits. The engine added the tax deducted at source to the advance tax and compared
+  the sum with 90% of the tax before credits, so ₹10,00,000 of tax, ₹5,00,000 deducted and ₹4,20,000 of advance tax was called
+  paid up, where the section charges 1% a month on ₹80,000; and a relief was not taken off at all. (3) Neither section asked whether
+  advance tax was payable: section 208 makes it payable only at ₹10,000 or more, so a tax due of ₹8,000 was charged. (4) Rule
+  119A(c) (rule 269(c) of the 2026 Rules) rounds the sum down to a multiple of ₹100 before the 1%; these three sections did not.
+  Also: a return due on 30 November and furnished on 31 December was charged two months for one; a presumptive client's saved
+  register reopened on the four-instalment schedule and showed interest on three instalments never due; and what was typed for
+  one client (the estimate, the credit, the relief) stayed in the boxes for the next. Who it could have reached: any client with
+  tax deducted at source whose CA used the advance-tax screen. Production holds one client's register (the demonstration company,
+  with no tax deducted at source), read 25-12-2026. The credit is not kept with the register yet (POST-A-869).
 - **Surcharge just above a limit** (24-12-2026). The relief at ₹50 lakh, ₹1, 2, 5 or 10 crore left out the surcharge already due AT
   the limit, so a client just above one was charged too little: a company at ₹10.10 crore was shown ₹7 lakh of surcharge and owes
   ₹28 lakh; an individual at ₹1.01 crore was shown ₹70,000 and owes ₹3,28,000. The marginal-relief provisos say the total payable
