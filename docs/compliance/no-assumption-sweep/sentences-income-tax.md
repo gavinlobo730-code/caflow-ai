@@ -62,6 +62,9 @@ these claims), read on 24 and 25-12-2026.
   improvement was added without its own index, because no entry records the year it was spent in.
 - **The gain a new house or bond exempts.** The exemption working and the register's list subtracted the costs as typed. They take
   s.48's gain now: on the 31-01-2018 value of a share bought before February 2018, and on the indexed cost of a sale before 23-07-2024.
+- **The surcharge on a section 112 gain in the advance-tax interest offer.** For land, gold, unlisted shares and the like sold from
+  23-07-2024 the offer carried none, and called the gain a slab-rate one. It takes the 15% ceiling now, so the interest under s.234C
+  was over-stated for a client whose total income passed ₹50 lakh.
 
 ## What was corrected
 
