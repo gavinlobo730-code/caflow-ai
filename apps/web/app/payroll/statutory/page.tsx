@@ -306,8 +306,8 @@ export default function StatutoryPage() {
                     wages per completed year, a day being the monthly wage divided by 26, after
                     five years&apos; service (one year where a fixed term has expired). Ceiling ₹20
                     lakh. The wage is the pay in force. From 21 November 2025 it is the Code&apos;s:
-                    everything paid except house rent and travel concession, and the part of those
-                    above one-half of all pay too. Before that it was basic + DA.
+                    of the monthly pay recorded here, everything except house rent and travel concession,
+                    and the part of those above one-half of all pay too. Before that it was basic + DA.
                   </p>
                 </div>
               </div>

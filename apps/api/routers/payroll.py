@@ -9651,7 +9651,8 @@ class ArrearsReliefIn(BaseModel):
     total_income_receipt_year_paise: int
     arrears: list[ArrearSliceIn] = []
     use_new_regime: bool = True
-    # The proviso to §89 read with Rule 21AA: no Form 10E, no relief.
+    # §192(2A) with Rule 21AA (Form No. 10E); rule 73 of the 2026 Rules (Form No. 39) from tax year 2026-27: the employer gives the
+    # relief on the form's particulars.
     form_10e_acknowledgement: Optional[str] = None
 
 
@@ -9676,10 +9677,11 @@ def arrears_relief(
         convention — and §89 is a comparison of years AT THEIR OWN RATES, so a
         substitute turns the whole computation into a fiction that looks
         reasonable.
-      * no Form 10E. The proviso to §89, read with Rule 21AA, bars relief
-        unless it was filed before the return; a return claiming §89 without one
-        draws a §143(1) intimation disallowing the relief in full. The amount is
-        still computed and shown, so the CA can see what filing the form is
+      * no Form 10E (Form No. 39 from tax year 2026-27). An employer takes the
+        relief into account on the particulars the employee furnishes in it
+        (§192(2A) with Rule 21AA; s.392(4)(a) and rule 73 of the 2026 Rules,
+        whose sub-rule (3) asks for them by the due date of the return). The
+        amount is still computed and shown, so the CA can see what the form is
         worth.
 
     Computes and returns; writes nothing.
@@ -9710,8 +9712,8 @@ def arrears_relief(
         "difference_b_paise": result.difference_b_paise,
         "per_year": result.per_year,
         "gaps": result.gaps,
-        "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Form 10E must be "
-                      "filed on the e-filing portal before the return; nothing "
+        "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Form No. 10E (Form No. 39 "
+                      "from tax year 2026-27) is the employee's to furnish; nothing "
                       "here files it.",
     })
 

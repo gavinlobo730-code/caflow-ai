@@ -470,3 +470,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   figures had not been read; ITR-4 and s.44AE; the fourth income of the s.234C proviso), 3 already say what is not settled, 2 wait
   on a document (Challan No. ITNS 280; a downloaded Form 26AS). One route sentence of area 5 was corrected with them, so the
   income-tax pass stands at 1,122 sentences: 1,001 right, 81 corrected, 35 unconfirmed, 5 waiting. No figure changed.
+- **25-12-2026 (IST), the payroll sentence pass, area 1: the payroll engine (`sentences-payroll.md`).** 319 strings of
+  `apps/api/domain/payroll` read against the labour codes, schemes, notifications, the Ministry's and EPFO's answers, the two state
+  Acts held and the income-tax Acts and Rules; 147 state a rule. 110 right, 6 corrected (the reason given for holding back relief on
+  salary arrears, which cited a proviso to section 89 that the stored Act does not have and a consequence no text held states; the
+  sub-clause of section 115BAC(2) that bars a house-property loss; where Schedule III names salaries and contributions; the Code's
+  wages described as the pay recorded here; the Ministry's answer on incentives; the Rules that changed the house valuation), 17
+  already say what is not settled, 14 wait on a document (POST-A-743 items (34), (53), (54) and four new, (57) to (60)). Two
+  sentences were written new: a house valued for a year before 1 September 2023 says its rate was not read from a text held. The 24
+  ESI sentences and the employee form were left, as the owner set them aside. No figure changed.
