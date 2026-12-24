@@ -533,10 +533,15 @@ def test_match_explicit_category_overrides_derived_default():
 
 
 def test_match_journal_entry_leaves_category_null():
-    """journal_entry / manual have no unambiguous category — stay NULL for the CA
-    to classify explicitly, rather than guessing one."""
-    db = FakeDB(); _seed_txn(db)
-    _seed_entity(db, "journal_entries", "je-1")
+    """A journal is already in the books and passing the line ties it to that entry, so the link takes no category: one would let the
+    line post by itself if it were later unlinked."""
+    db = FakeDB(); txn = _seed_txn(db, statement_id="st-1")
+    _seed_entity(db, "bank_accounts", "ba-1", coa_account_id="acc-bank")
+    _seed_entity(db, "bank_statements", "st-1", bank_account_id="ba-1")
+    _seed_entity(db, "journal_entries", "je-1", entry_date=txn["transaction_date"], source_type="manual", is_posted=True,
+                 is_reversed=False, reversal_of=None, deleted_at=None)
+    db.store.setdefault("journal_lines", []).append({"id": "jl-1", "journal_entry_id": "je-1", "account_id": "acc-bank",
+                                                     "debit_paise": txn["credit_paise"], "credit_paise": txn["debit_paise"]})
     res = bank_matching_service.match(db, FIRM, "t1", "journal_entry", "je-1")
     assert res["category"] is None
     assert db.store["bank_transactions"][0].get("category") is None

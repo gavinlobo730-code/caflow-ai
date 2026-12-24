@@ -205,10 +205,23 @@ def from_rule(hit: Optional[RuleSuggestion], account_name: Optional[str]) -> Opt
     )
 
 
+def _why_it_is_the_one(best: dict, exact: list[dict]) -> Optional[str]:
+    """Why the best candidate is the answer and not a question, or None while it is a question."""
+    if len(exact) == 1:
+        return "exact amount, the only document that fits"
+    named = [s for s in exact if s.get("number_in_narration")]
+    if len(named) != 1 or named[0] is not best or any(s.get("matched_entity_type") not in ("sales_invoice", "purchase_bill") for s in exact):
+        return None
+    others = "1 other document has" if len(exact) == 2 else f"{len(exact) - 1} other documents have"
+    return f"exact amount, and the bank printed its number; {others} the same amount"
+
+
 def from_documents(suggestions: Iterable[dict]) -> Optional[Draft]:
     """The ranked candidates the matcher produced (wire dicts, best first).
 
-    READY needs an exact amount, a high score, and NO other exact candidate.
+    READY needs an exact amount, a high score, and NO other exact candidate, or one whose own number the bank printed on the line while
+    every other is an open document it did not name (two invoices of one amount, and the narration says which). Money already in the books
+    at this amount is never outvoted by a printed number: the invoice may be the one that receipt was for.
     A short line whose shortfall looks like TDS is PROPOSED with the question
     on it — it settles through the settlement modal, never in bulk, because
     someone has to say what the shortfall was.
@@ -225,8 +238,9 @@ def from_documents(suggestions: Iterable[dict]) -> Optional[Draft]:
                 entity_type=best.get("matched_entity_type"),
                 entity_id=best.get("matched_entity_id"))
 
-    if diff == 0 and conf >= DOCUMENT_READY_CONFIDENCE and len(exact) == 1:
-        return Draft(grade=GRADE_READY, reason="exact amount, the only document that fits", **base)
+    settled = _why_it_is_the_one(best, exact)
+    if diff == 0 and conf >= DOCUMENT_READY_CONFIDENCE and settled:
+        return Draft(grade=GRADE_READY, reason=settled, **base)
     if diff == 0 and len(exact) > 1:
         return Draft(grade=GRADE_PROPOSED,
                      reason=f"{len(exact)} documents have exactly this amount — which one?",

@@ -352,6 +352,28 @@ def party_matches(party_name: Optional[str], parsed: ParsedNarration) -> bool:
     return smaller <= larger
 
 
+_ALNUM = re.compile(r"[A-Z0-9]+")
+
+
+def prints_number(narration: Optional[str], document_no: Optional[str]) -> bool:
+    """Does the bank's narration print this document's own number?
+
+    A customer who writes the invoice number on the transfer has said which invoice it is for, and two invoices of one amount are then not
+    a question. The number is compared part by part, in order and side by side, because banks change the punctuation (DFW/25-26/0003
+    arrives as DFW 25-26 0003) or drop it (DFW25260003), and never as a fragment of a longer run: 0003 inside 100034 is another number.
+
+    A number too short to mean anything by itself is not looked for: fewer than four characters, or digits alone shorter than six, which
+    in a narration are as likely a date, a branch or the end of a card number."""
+    parts = _ALNUM.findall((document_no or "").upper())
+    joined = "".join(parts)
+    if len(joined) < 4 or not any(c.isdigit() for c in joined) or (joined.isdigit() and len(joined) < 6):
+        return False
+    words = _ALNUM.findall((narration or "").upper())
+    if joined in words:
+        return True
+    return any(words[i:i + len(parts)] == parts for i in range(len(words) - len(parts) + 1))
+
+
 def parsed_view(parsed: ParsedNarration) -> dict:
     """The parsed narration as a screen receives it (BANK-28).
 

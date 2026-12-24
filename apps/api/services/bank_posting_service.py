@@ -18,6 +18,7 @@ from fastapi import HTTPException
 
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
+from services import bank_tie_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
 from domain.banking import parse_narration
@@ -25,6 +26,7 @@ from domain.banking import posting_map as pmap
 from domain.accounting import foreign_documents as _foreign
 from domain.banking.charge_gst import split_inclusive_charge, build_inclusive_lines
 from domain.banking.memo import narrates, voucher_narration
+from domain.banking.tie import is_already_in_the_books
 from domain.banking.splits import build_split_lines, carries_gst, SplitError
 from services.bank_split_service import bank_split_service
 from services.bank_transfer_service import bank_transfer_service
@@ -38,6 +40,8 @@ from domain.money_sentence import amount_text
 
 _logger = logging.getLogger("caflow.bank_posting")
 
+#: What a line linked to money already in the books is linked to, in a sentence.
+_BOOKED_AS = {"receipt": "a receipt", "purchase_payment": "a payment", "journal_entry": "a journal entry"}
 _VALID_CATEGORIES = set(pmap.AUTO_COUNTER) | set(pmap.EXPLICIT_COUNTER) | {pmap.TRANSFER}
 
 
@@ -512,6 +516,12 @@ class BankPostingService:
         self._refuse_facts_that_do_not_fit(txn, gst_rate_bps, is_interstate, gst_facts)
         blocked = bool((gst_facts or {}).get("blocked_clause"))
         amount, _ = _amount(txn)
+        if is_already_in_the_books(txn.get("matched_entity_type"), txn.get("matched_entity_id")):
+            self._assert_no_gst_on_booked_money(txn, gst_rate_bps)
+            entry = bank_tie_service.entry_of(db, firm_id, txn["client_id"], txn["matched_entity_type"], txn["matched_entity_id"])
+            bank_tie_service.assert_may_tie(db, firm_id, txn, entry)
+            return {"transaction_id": txn_id, "category": txn.get("category"), "entry_type": None, "narration": voucher_narration(txn),
+                    "lines": [], "total_debit_paise": 0, "total_credit_paise": 0, "settlement": None, "tied_to_entry_id": entry}
         entry_type, lines, _ = self._plan(db, firm_id, txn, bank_account_id, account_id,
                                           to_bank_account_id, gst_rate_bps, is_interstate, blocked=blocked,
                                           splits=bank_split_service.splits_for_posting(db, firm_id, txn_id, amount))
@@ -597,6 +607,24 @@ class BankPostingService:
         debited = int(bill.get("debited_paise") or 0)
         return max(net_payable - paid - debited, 0)
 
+    @staticmethod
+    def _assert_no_gst_on_booked_money(txn: dict, gst_rate_bps) -> None:
+        if gst_rate_bps is not None:
+            raise HTTPException(status_code=422, detail=(
+                f"This line is linked to {_BOOKED_AS[txn['matched_entity_type']]} that is already in the books, with whatever GST it "
+                "carries, so no rate can be stated on the line. Unlink it first if the GST belongs on the bank line."))
+
+    def _tie_to_its_document(self, db, firm_id, txn, gst_rate_bps, actor_id, actor_auth_id) -> dict:
+        """Pass a line linked to a receipt, a payment or a journal: tie it to the entry that document already posted, and post NOTHING.
+
+        The document's own entry moved the bank when it was recorded (Dr Bank / Cr Trade Receivables for a receipt). This used to build a
+        second journal from the category the link implies, so a receipt recorded on its own screen and then linked to its statement line
+        went through the bank, and off the customer's balance, twice. The tie refuses in words where the entry is not this money."""
+        self._assert_no_gst_on_booked_money(txn, gst_rate_bps)
+        entry = bank_tie_service.entry_of(db, firm_id, txn["client_id"], txn["matched_entity_type"], txn["matched_entity_id"])
+        done = bank_tie_service.tie(db, firm_id, txn["id"], entry, {"id": actor_id, "auth_user_id": actor_auth_id})
+        return {**done, "status": "posted", "settled": None}
+
     # ── B.3.2 post — categorise and post in ONE action ────────────────────────
     def post(self, db, firm_id, txn_id, bank_account_id=None, account_id=None,
              to_bank_account_id=None, actor_id=None, gst_rate_bps=None,
@@ -632,6 +660,8 @@ class BankPostingService:
         if txn.get("posted_journal_id") or txn.get("match_status") == "posted":
             raise HTTPException(status_code=409,
                                 detail="A journal has already been created for this transaction.")
+        if is_already_in_the_books(txn.get("matched_entity_type"), txn.get("matched_entity_id")):
+            return self._tie_to_its_document(db, firm_id, txn, gst_rate_bps, actor_id, actor_auth_id)
         client_id = txn["client_id"]
         entry_date = str(txn["transaction_date"])[:10]
         # M9: block creating a draft destined for a locked financial year — consistent
@@ -931,7 +961,6 @@ class BankPostingService:
               .eq("id", journal_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
         # A TIED line (POST-A-660): the entry is a salary payment, an asset paid for or a journal, posted from its own screen, and
         # was never this line's to reverse. Undo unties it and reverses nothing.
-        from services import bank_tie_service
         if bank_tie_service.is_a_tie(txn, je):
             return bank_tie_service.untie(db, firm_id, txn, {"auth_user_id": actor_auth_id, "id": actor_id})
         # A line whose entry is already undone: its receipt or payment was reversed, or its cheque came back (POST-B-234).

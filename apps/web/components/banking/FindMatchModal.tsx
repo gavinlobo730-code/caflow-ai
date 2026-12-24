@@ -34,6 +34,8 @@ export interface CandidateResult {
   tds_rate_bps: number | null;
   is_exact: boolean;
   summary: string;
+  /** Set for money already in the books (a receipt, a payment, a journal): the line is tied to this entry, never linked and posted. */
+  journal_entry_id?: string | null;
 }
 interface CandidateSearchPayload {
   transaction_id: string; amount_paise: number; direction: "credit" | "debit";
@@ -243,8 +245,8 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
       <div className="space-y-1.5 border-b border-ps-border pb-3">
         <p className="text-2xs font-semibold text-ps-body">Already in the books</p>
         <p className="text-3xs text-ps-hint">
-          These entries moved this bank account by exactly this amount within a week, from their own screen (a salary payment, an
-          asset paid for, a journal). Tying the line to one posts nothing: it says the line is that money. Undo unties it.
+          These entries moved this bank account by exactly this amount, from their own screen (a receipt, a payment, a salary, a
+          journal). Tying the line to one posts nothing: it says the line is that money. Undo unties it.
         </p>
         {inTheBooks.map((e) => (
           <div key={e.journal_entry_id}
@@ -293,7 +295,15 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
                 what arrived and leaves the document partly open, which is
                 wrong when the shortfall is withheld TDS. Route it to the
                 settlement modal rather than let one click under-settle. */}
-            {r.difference_paise > 0 ? (
+            {r.journal_entry_id ? (r.is_exact ? (
+              <button onClick={() => tieTo(r.journal_entry_id!)} disabled={picking !== null}
+                title="Already in the books: tying posts nothing"
+                className="text-3xs px-2 py-0.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50">
+                {picking === r.journal_entry_id ? "Tying…" : "Tie"}
+              </button>
+            ) : (
+              <span className="text-3xs text-ps-hint">In the books at another amount</span>
+            )) : r.difference_paise > 0 ? (
               <button onClick={() => onSettle(r)}
                 className="text-3xs px-2 py-0.5 bg-state-attention text-white rounded hover:bg-state-attention/90"
                 title={`Bank line is ${fmt(r.difference_paise)} short of this document`}>

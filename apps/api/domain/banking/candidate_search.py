@@ -74,6 +74,7 @@ class CandidateHit:
     outstanding_paise: Optional[int]
     difference_paise: int
     tds_rate_bps: Optional[int]
+    journal_entry_id: Optional[str] = None     # set for money already in the books, which a line is tied to and never posts again
 
     @property
     def is_exact(self) -> bool:
@@ -167,7 +168,7 @@ def search(candidates: Iterable[Candidate], *, bank_amount_paise: int,
             # non-positive shortfall; repeating it here would be a second copy
             # to keep in step. test_a_bank_line_LARGER_..._is_never_called_tds
             # pins the behaviour from this side.
-            tds_rate_bps=detect_tds_rate_bps(open_paise, difference),
+            tds_rate_bps=detect_tds_rate_bps(open_paise, difference), journal_entry_id=c.journal_entry_id,
         ))
 
     def rank(h: CandidateHit):

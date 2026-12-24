@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from domain.banking.tie import is_already_in_the_books
+
 # Categories whose counter is a deterministic CONTROL account (auto-resolved by
 # system_account_key, name fallback). (system_account_key, name_pattern)
 AUTO_COUNTER: dict[str, tuple[str, str]] = {
@@ -108,9 +110,14 @@ def settles_document(category: Optional[str], matched_entity_type: Optional[str]
     Pure so that the posting engine and the review queue can ask the SAME
     question. A settling line is special twice over: its counter is the control
     account whatever the category says, and it cannot carry a GST rate.
+
+    A line linked to a receipt, a payment or a journal is answered True as well: that money is already in the books with whatever tax it
+    carries, so the line is tied to its entry (`domain.banking.tie`) and no rate can be stated on it.
     """
     if not matched_entity_id:
         return False
+    if is_already_in_the_books(matched_entity_type, matched_entity_id):
+        return True
     return ((category in SETTLES_SALES_INVOICE and matched_entity_type == "sales_invoice")
             or (category in SETTLES_PURCHASE_BILL and matched_entity_type == "purchase_bill"))
 

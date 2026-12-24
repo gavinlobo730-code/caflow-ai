@@ -17,13 +17,14 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 
-from domain.accounting.voucher_numbers import cited_as
 from domain.banking import (
     Candidate, rank_suggestions, match_rule, is_valid_category, CATEGORIES,
     NEAR_MATCH_BAND_BPS, parse_narration, parsed_view,
     invoice_open_paise, bill_open_paise,
 )
 from domain.banking import posting_map as pmap
+from domain.banking.tie import is_already_in_the_books
+from services import bank_tie_service
 from services.bank_payee_service import bank_payee_service
 from services.timeline_service import timeline_service
 from core.observability import capture_soft_failure
@@ -73,14 +74,17 @@ _MATCH_ENTITY_TABLES = {
 # obvious classification whose counter is an AUTO control account
 # (posting_map.AUTO_COUNTER: Customer Payment → AR, Vendor Payment → AP) — so no
 # GL account is guessed and the matched document is settled downstream (Phase
-# B.3). journal_entry / manual have no safe default and stay NULL for the CA to
-# classify explicitly.
+# B.3). A receipt, a payment and a journal entry are ALREADY in the books: the line is tied to
+# their entry and nothing is posted, so they take no category (one would let the line post by
+# itself if it were later unlinked). manual has no safe default and stays NULL.
 _MATCH_DEFAULT_CATEGORY = {
     "sales_invoice": "Customer Payment",
-    "receipt": "Customer Payment",
     "purchase_bill": "Vendor Payment",
-    "purchase_payment": "Vendor Payment",
 }
+
+
+# The document an entry already in the books belongs to, by the entry's source: (what a line links to, the word before its number).
+_DOCUMENT_BEHIND = {"receipt": ("receipt", "Receipt"), "purchase_payment": ("purchase_payment", "Payment")}
 
 
 def _now() -> str:
@@ -109,6 +113,7 @@ class BankMatchingService:
         amount, is_credit = _txn_amount(txn)
         client_id = txn["client_id"]
         candidates = self._candidates(db, firm_id, client_id, amount, is_credit)
+        candidates += self._in_the_books(db, firm_id, client_id, [txn]).get(str(txn_id), [])
         ranked = rank_suggestions(amount, str(txn.get("transaction_date"))[:10],
                                   txn.get("description"), candidates, max_results=max_results)
         return {
@@ -127,11 +132,11 @@ class BankMatchingService:
         of thirteen — and the reader watched the matches arrive one at a time
         over several seconds. Here each pool is read ONCE:
 
-            credits present  → invoices + customer names + receipts   (3)
-            debits present   → bills    + vendor names   + payments   (3)
-            either           → journals                               (1)
+            credits present  → invoices + customer names              (2)
+            debits present   → bills    + vendor names                (2)
+            either           → money already in the books             (bank_tie_service.money_in_the_books says how many)
 
-        Seven round trips for a mixed page of any size, against 5 x N. Same
+        A fixed number for a mixed page of any size, against 5 x N. Same
         candidates, same ranking — `_in_band` re-applies each row's own band to
         the shared pool, so no row is offered a document it would not have been
         offered on its own.
@@ -148,12 +153,7 @@ class BankMatchingService:
         if not credits and not debits:
             return out
 
-        try:
-            # Shared by both directions, and unfiltered by amount either way.
-            journals = self._fetch_journal_pool(db, firm_id, client_id)
-        except Exception as e:  # pragma: no cover - best-effort, as per-row was
-            _logger.warning("journal pool fetch failed for client %s: %s", client_id, e)
-            journals = []
+        in_the_books = self._in_the_books(db, firm_id, client_id, [t for t, _a in credits + debits])
 
         for items, is_credit in ((credits, True), (debits, False)):
             if not items:
@@ -164,25 +164,21 @@ class BankMatchingService:
                 if is_credit:
                     docs = self._fetch_invoice_pool(db, firm_id, client_id, bands)
                     parties = self._party_names(db, "customers", firm_id, client_id)
-                    flat = self._fetch_receipt_pool(db, firm_id, client_id, amounts)
                 else:
                     docs = self._fetch_bill_pool(db, firm_id, client_id, bands)
                     parties = self._party_names(db, "vendors", firm_id, client_id)
-                    flat = self._fetch_payment_pool(db, firm_id, client_id, amounts)
             except Exception as e:  # pragma: no cover - matches _candidates'
                 # Best-effort, exactly as the per-row path was: a pool that
                 # cannot be read costs suggestions, never the queue itself.
                 _logger.warning("candidate pool fetch failed for client %s: %s", client_id, e)
-                docs, parties, flat = [], {}, []
+                docs, parties = [], {}
 
             for t, amount in items:
                 if is_credit:
-                    cands = (self._invoices_from(docs, parties, amount)
-                             + self._receipts_from(flat, amount))
+                    cands = self._invoices_from(docs, parties, amount)
                 else:
-                    cands = (self._bills_from(docs, parties, amount)
-                             + self._payments_from(flat, amount))
-                cands += self._journals_from(journals, amount)
+                    cands = self._bills_from(docs, parties, amount)
+                cands += in_the_books.get(str(t.get("id")), [])
                 ranked = rank_suggestions(
                     amount, str(t.get("transaction_date"))[:10], t.get("description"),
                     cands, max_results=max_results)
@@ -263,6 +259,9 @@ class BankMatchingService:
             "tds_rate_bps": s.tds_rate_bps,
             "party_id": s.party_id,
             "outstanding_paise": s.outstanding_paise,
+            "number_in_narration": s.number_in_narration,
+            # Set for money already in the books: the screen ties the line to this entry instead of linking and posting it.
+            "journal_entry_id": s.journal_entry_id,
         }
 
     def _candidates(self, db, firm_id, client_id, amount, is_credit) -> list[Candidate]:
@@ -272,11 +271,8 @@ class BankMatchingService:
         try:
             if is_credit:
                 out += self._invoice_candidates(db, firm_id, client_id, amount)
-                out += self._receipt_candidates(db, firm_id, client_id, amount)
             else:
                 out += self._bill_candidates(db, firm_id, client_id, amount)
-                out += self._payment_candidates(db, firm_id, client_id, amount)
-            out += self._journal_candidates(db, firm_id, client_id, amount)
         except Exception as e:  # pragma: no cover - candidate fetch is best-effort
             _logger.warning("candidate fetch failed for client %s: %s", client_id, e)
         return out
@@ -356,7 +352,7 @@ class BankMatchingService:
                 label=f"{r.get('invoice_no', '')} · {party or 'Customer'}",
                 amount_paise=total, entity_date=str(r.get("invoice_date") or "")[:10],
                 party_name=party, party_id=r.get("customer_id"),
-                outstanding_paise=open_paise,
+                outstanding_paise=open_paise, document_no=r.get("invoice_no"),
             ))
         return out
 
@@ -423,77 +419,36 @@ class BankMatchingService:
                 label=f"{r.get('bill_no', '')} · {party or 'Vendor'}",
                 amount_paise=net_payable, entity_date=str(r.get("bill_date") or "")[:10],
                 party_name=party, party_id=r.get("vendor_id"),
-                outstanding_paise=open_paise,
+                outstanding_paise=open_paise, document_no=r.get("bill_no"),
             ))
         return out
 
-    def _fetch_receipt_pool(self, db, firm_id, client_id, amounts) -> list[dict]:
-        """Receipts at any of these exact amounts. ONE query — these match on
-        equality, so the union is a plain IN rather than banded ORs."""
-        if not amounts:
-            return []
-        return (db.table("receipts").select("id, receipt_no, receipt_date, amount_paise")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .in_("amount_paise", sorted(set(int(a) for a in amounts)))
-                .limit(self._pool_limit([(0, 0)] * len(set(amounts)))).execute().data or [])
+    def _in_the_books(self, db, firm_id, client_id, txns) -> dict[str, list[Candidate]]:
+        """Money ALREADY in the books that each line could be: the receipts, payments and journals whose own entry moved the line's bank by
+        exactly its amount (`bank_tie_service.money_in_the_books`, the read the tie itself is checked against).
 
-    def _receipt_candidates(self, db, firm_id, client_id, amount) -> list[Candidate]:
-        return self._receipts_from(
-            self._fetch_receipt_pool(db, firm_id, client_id, [amount]), amount)
+        This was three reads that asked nothing of the bank: every receipt of the amount, reversed ones and other lines' included, every
+        payment of it, and any 200 of the client's journals with a line of it. An invoice's own booking entry has a line of its amount, so
+        each open bill was offered beside itself and "2 documents have exactly this amount" was asked of an ordinary supplier payment.
 
-    def _receipts_from(self, rows, amount) -> list[Candidate]:
-        rows = [r for r in rows if int(r.get("amount_paise") or 0) == int(amount)]
-        return [Candidate(
-            entity_type="receipt", entity_id=r["id"],
-            label=f"Receipt {r.get('receipt_no', '')}", amount_paise=int(r.get("amount_paise") or 0),
-            entity_date=str(r.get("receipt_date") or "")[:10],
-        ) for r in rows]
+        Best effort, as the document pools are: a read that fails costs these offers and never the queue."""
+        try:
+            found = bank_tie_service.money_in_the_books(db, firm_id, client_id, txns)
+        except Exception as e:  # pragma: no cover - reported, and the line still offers its open documents
+            capture_soft_failure(e, operation="bank_matching.money_in_the_books", firm_id=firm_id, client_id=client_id)
+            return {}
+        return {str(t["id"]): [self._booked(e, _txn_amount(t)[0]) for e in bank_tie_service.near_the_line(t, found.get(str(t["id"]), []))]
+                for t in txns}
 
-    def _fetch_payment_pool(self, db, firm_id, client_id, amounts) -> list[dict]:
-        """Purchase payments at any of these exact amounts. ONE query."""
-        if not amounts:
-            return []
-        return (db.table("purchase_payments").select("id, payment_no, payment_date, amount_paise")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .in_("amount_paise", sorted(set(int(a) for a in amounts)))
-                .limit(self._pool_limit([(0, 0)] * len(set(amounts)))).execute().data or [])
-
-    def _payment_candidates(self, db, firm_id, client_id, amount) -> list[Candidate]:
-        return self._payments_from(
-            self._fetch_payment_pool(db, firm_id, client_id, [amount]), amount)
-
-    def _payments_from(self, rows, amount) -> list[Candidate]:
-        rows = [r for r in rows if int(r.get("amount_paise") or 0) == int(amount)]
-        return [Candidate(
-            entity_type="purchase_payment", entity_id=r["id"],
-            label=f"Payment {r.get('payment_no', '')}", amount_paise=int(r.get("amount_paise") or 0),
-            entity_date=str(r.get("payment_date") or "")[:10],
-        ) for r in rows]
-
-    def _fetch_journal_pool(self, db, firm_id, client_id) -> list[dict]:
-        """Posted journals for the client. This query never had an amount
-        filter — the amount test is done per line, in Python — so it was
-        always ONE query that happened to be re-issued once per row."""
-        return (db.table("journal_entries")
-                .select("id, entry_date, narration, reference_no, voucher_no, "
-                        "journal_lines(debit_paise, credit_paise)")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .eq("is_posted", True).limit(200).execute().data or [])
-
-    def _journal_candidates(self, db, firm_id, client_id, amount) -> list[Candidate]:
-        return self._journals_from(self._fetch_journal_pool(db, firm_id, client_id), amount)
-
-    def _journals_from(self, rows, amount) -> list[Candidate]:
-        out = []
-        for e in rows:
-            if any(int(l.get("debit_paise") or 0) == amount or int(l.get("credit_paise") or 0) == amount
-                   for l in (e.get("journal_lines") or [])):
-                out.append(Candidate(
-                    entity_type="journal_entry", entity_id=e["id"],
-                    label=f"{cited_as(e.get('voucher_no'), e.get('reference_no')) or 'JE'} · {(e.get('narration') or '')[:32]}",
-                    amount_paise=amount, entity_date=str(e.get("entry_date") or "")[:10],
-                ))
-        return out
+    @staticmethod
+    def _booked(e: dict, amount: int) -> Candidate:
+        cited, kind = e.get("reference_no") or "", _DOCUMENT_BEHIND.get(str(e.get("source_type")))
+        if kind and e.get("source_id") and not e.get("cheque_returned"):
+            return Candidate(entity_type=kind[0], entity_id=str(e["source_id"]), label=f"{kind[1]} {cited}".strip(), amount_paise=amount,
+                             entity_date=e["entry_date"], journal_entry_id=str(e["journal_entry_id"]))
+        return Candidate(entity_type="journal_entry", entity_id=str(e["journal_entry_id"]),
+                         label=f"{cited or 'JE'} · {(e.get('narration') or '')[:32]}", amount_paise=amount,
+                         entity_date=e["entry_date"], journal_entry_id=str(e["journal_entry_id"]))
 
     # ── B.2.4 — unmatched work queue ─────────────────────────────────────────
     # "ignored" is a first-class view, not a hole: a row can only leave the queue
@@ -851,6 +806,11 @@ class BankMatchingService:
                      .execute().data or [])
             if not owned:
                 raise HTTPException(status_code=422, detail="Not part of this client's books.")
+        # A receipt, a payment or a journal is already in the books, and passing the line will tie it to that entry
+        # (bank_posting_service.post). A link the tie would refuse is refused here, at the click that makes it.
+        if is_already_in_the_books(entity_type, entity_id):
+            bank_tie_service.assert_may_tie(
+                db, firm_id, txn, bank_tie_service.entry_of(db, firm_id, txn["client_id"], entity_type, entity_id))
         update = {
             "matched_entity_type": entity_type, "matched_entity_id": entity_id,
             "matched_by": actor_id, "matched_at": _now(),

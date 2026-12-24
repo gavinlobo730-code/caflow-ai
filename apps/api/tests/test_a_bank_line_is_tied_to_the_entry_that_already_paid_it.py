@@ -7,8 +7,9 @@ journal for one payment, or left out of the bank reconciliation, which takes pos
 (`domain/banking/tie.py`) and the service (`services/bank_tie_service.py`) over an in-memory database:
   * a tie writes no journal and marks the line posted against the entry that is there;
   * each refusal: a line already in the books, an entry that is not live, one that moves another amount or the other way or
-    not this bank at all, one dated more than a week away, one that is already another line's, one of another client;
-  * the list of candidates is exactly the entries a tie would accept, and it is read in three requests whatever the window
+    not this bank at all, one dated more than a week after the line or longer before it than a payment takes to clear, one that is
+    already another line's, one of another client;
+  * the list of candidates is exactly the entries a tie would accept, and it is read in the same requests whatever the window
     holds;
   * undoing a tied line unties it and reverses nothing, while undoing a line the bank posted still reverses its own journal.
 """
@@ -126,7 +127,8 @@ def test_the_candidates_are_exactly_what_a_tie_would_accept():
     db = _db()
     _entry(db, "je-sal")
     _entry(db, "je-other-amount", bank_credit=1_00_000_00)
-    _entry(db, "je-too-far", day="2025-10-01")
+    _entry(db, "je-too-far", day="2025-04-01")
+    _entry(db, "je-recorded-much-later", day="2025-11-20")
     _entry(db, "je-reversed", is_reversed=True)
     db.seed("journal_entries", {"id": "je-bank-own", "firm_id": FIRM, "client_id": CLIENT, "entry_date": "2025-11-01",
                                 "source_type": "bank_transaction", "is_posted": True, "is_reversed": False,

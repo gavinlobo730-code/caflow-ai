@@ -8,7 +8,8 @@
  *   4. a split states GST on one part: the rate and the blocked clause go with that part and the other part says nothing (POST-B-230);
  *   5. a transaction on a dollar account is shown before it is posted, asks for the rupees where the other side is a rupee bank, and a change after
  *      it was shown takes the shown entry away (POST-A-617);
- *   6. an OFX file is offered no column mapping and the balance it states is shown (POST-B-242).
+ *   6. an OFX file is offered no column mapping and the balance it states is shown (POST-B-242);
+ *   7. a line the bank brought for a receipt already recorded is TIED to the receipt's entry in one click, and is never linked and posted.
  */
 import assert from "node:assert/strict";
 import { expectWrites, pick, until } from "../kit.mjs";
@@ -31,16 +32,16 @@ const COUNTS = { needs_you: 1, proposed: 0, ready: 0, covered: 0, passed: 0, set
 const EXPENSE = ACCOUNTS.find((a) => a.account_type === "Expense");
 const OTHER = ACCOUNTS.filter((a) => a.account_type === "Expense")[1] ?? ACCOUNTS.find((a) => a.id !== EXPENSE.id && a.account_type !== "Asset");
 
-async function atTheBank(env, line = LINE) {
+async function atTheBank(env, line = LINE, suggestions = []) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /api\/banking\/entries\/counts/, reply: () => ok(COUNTS) });
-  stub.route({ method: "GET", re: /api\/banking\/entries\/e-1/, reply: () => ok({ ...line, suggestions: [], history: null, suggested_payee: null, transfer_candidate: null }) });
+  stub.route({ method: "GET", re: /api\/banking\/entries\/e-1/, reply: () => ok({ ...line, suggestions, history: null, suggested_payee: null, transfer_candidate: null }) });
   stub.route({ method: "GET", re: /api\/banking\/entries\?/, reply: () => ok({ rows: [line], total: 1, ledger_order: [] }) });
   await page.goto(env.at("/bank/"), { waitUntil: "networkidle" });
 }
 
-async function atTheLine(env, line) {
-  await atTheBank(env, line);
+async function atTheLine(env, line, suggestions) {
+  await atTheBank(env, line, suggestions);
   const { page } = env;
   await page.locator("tr[data-row-clickable]").first().click();
   const dialog = page.getByRole("dialog").first();
@@ -50,7 +51,32 @@ async function atTheLine(env, line) {
 
 const sent = (stub, re, method) => JSON.parse(stub.writesTo(re, method)[0].body);
 
+const OFFER = { amount_paise: 1180000, confidence: 80, confidence_label: "high", difference_paise: 0, tds_rate_bps: null, party_id: null, outstanding_paise: null };
+
 export const scenarios = [
+  {
+    id: "money-already-in-the-books-is-tied-and-never-posted-again",
+    title: "Bank > a line: a payment already recorded is offered with Tie, an open bill with Link, and a line linked before says passing it posts nothing",
+    async run(env) {
+      const { stub } = env;
+      const TIE = /api\/banking\/transactions\/e-1\/tie$/;
+      stub.route({ method: "POST", re: TIE, reply: () => ok({ id: "e-1", match_status: "posted", posted_journal_id: "j-pay", tied: true }) });
+      const dialog = await atTheLine(env, LINE, [
+        { ...OFFER, matched_entity_type: "purchase_payment", matched_entity_id: "pay-1", label: "Payment PV/26-27/0004", reasons: ["exact amount", "same date", "already in the books"], journal_entry_id: "j-pay" },
+        { ...OFFER, matched_entity_type: "purchase_bill", matched_entity_id: "bill-1", label: "AS/101 · Asha Stores", reasons: ["exact amount", "open document"], journal_entry_id: null },
+      ]);
+      const row = (text) => dialog.getByRole("listitem").filter({ hasText: text });
+      await row("Payment PV/26-27/0004").getByText(/already in the books/).waitFor();
+      assert.equal(await row("Payment PV/26-27/0004").getByRole("button", { name: "Link" }).count(), 0, "a recorded payment is still offered to be linked and posted");
+      assert.equal(await row("AS/101").getByRole("button", { name: "Link" }).count(), 1, "an open bill lost its Link");
+      await row("Payment PV/26-27/0004").getByRole("button", { name: "Tie" }).click();
+      await expectWrites(stub, TIE, 1, "tying the line");
+      assert.deepEqual(sent(stub, TIE, "POST"), { journal_entry_id: "j-pay" });
+      await expectWrites(stub, /api\/banking\/transactions\/e-1\/match$/, 0, "linking a line to money already in the books");
+      const linked = await atTheLine(env, { ...LINE, matched_entity_type: "purchase_payment", matched_entity_id: "pay-1", matched_document_no: "PV/26-27/0004", entry_state: "ready", match_status: "matched" });
+      await linked.getByText(/already in the books, so passing this line ties it to that entry and posts nothing/).waitFor();
+    },
+  },
   {
     id: "a-memo-is-kept-and-ticked-for-the-voucher",
     title: "Bank > a line: the memo and the tick are sent as typed; a line in the books keeps the memo box and has no tick",
