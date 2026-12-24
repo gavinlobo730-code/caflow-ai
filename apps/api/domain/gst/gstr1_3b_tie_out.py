@@ -50,11 +50,14 @@ THE COMPARISON IS DELIBERATELY COARSER THAN THE PORTAL'S OWN ROW SPLIT
 
 WHAT IS HELD OUT, AND NAMED
 
-      * OUTWARD SUPPLIES THE RECIPIENT PAYS TAX ON (`rchrg` = "Y"). The 3B
-        build leaves them out of 3.1(a) (`compute_gstr3b` accumulates a taxable
-        supply only where it is not reverse charge) and whether the portal does
-        the same could not be confirmed. They are reported in `held_out`, never
-        folded into either side, so a difference they cause is visible as such.
+      * OUTWARD SUPPLIES THE RECIPIENT PAYS TAX ON (`rchrg` = "Y"). The
+        comparison is of the supplies that bear the supplier's tax, so these
+        are left out of BOTH sides and reported in `held_out`. Since 24-12-2026
+        (POST-A-732) the 3B build does declare their VALUE in 3.1(a), as the
+        portal does (GSTN's GSTR-3B FAQs list GSTR-1 Table 4B among the tables
+        3.1(a) is filled from); `read_gstr3b_outward` takes it back off here.
+        Until then the build left them out of Table 3.1 altogether and this
+        said the portal's side "could not be confirmed".
       * AMENDMENTS. A GSTR-1 saved with its amendment tables (9A, 9C, 10)
         carries corrections to EARLIER periods, which the portal nets into 3.1
         and the books-built 3B does not. The sections are NAMED where the filed
@@ -311,7 +314,9 @@ def read_gstr3b_outward(result: Any) -> Gstr3bOutward:
     """
     return Gstr3bOutward(
         taxable_and_zero_rated={
+            # Less the client's own reverse-charge supplies: held out of both sides (the module docstring).
             "taxable_value_paise": (int(result.outward_taxable_value)
+                                    - int(getattr(result, "outward_reverse_charge_value", 0) or 0)
                                     + int(result.outward_zero_rated)),
             "igst_paise": (int(result.outward_taxable_igst)
                            + int(result.outward_zero_rated_igst)),

@@ -230,3 +230,40 @@ def test_a_zero_rated_export_under_lut_still_declares_no_tax():
     osup_zero = r.as_gstn_payload("27AAAAA0000A1Z2", "062026")["sup_details"]["osup_zero"]
     assert osup_zero["txval"] == L // 100
     assert osup_zero["iamt"] == 0
+
+
+# ── POST-A-732 (24-12-2026): the client's OWN reverse-charge supplies are in Table 3.1(a), by value ─────────────────────
+
+def test_an_outward_supply_the_recipient_pays_tax_on_is_in_3_1_a_by_value_and_bears_no_tax():
+    """It used to land in NO row of Table 3.1. FORM GSTR-3B's row (a) is "Outward taxable supplies (other than zero rated,
+    nil rated and exempted)", and GSTN's GSTR-3B FAQs list GSTR-1 Table 4B, "Supplies attracting tax on reverse charge
+    basis", among the tables the portal fills 3.1(a) from."""
+    import pathlib
+    sources = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    faq = " ".join((sources / "gstn-faqs" / "gst-portal-faqs-gstr-3b.txt").read_text(encoding="utf-8").split())
+    assert "3.1(a) | NA | 4A, 4B, 4C, 5A, 5B, 6 C, 7A_1, 7B_1" in faq
+    form = " ".join((sources / "gst-notifications" / "FORM-GSTR-3B-cbic-forms-page-copy.txt").read_text(encoding="utf-8").split())
+    assert "(a) Outward taxable supplies (other than zero rated, nil rated and exempted)" in form
+    gstr1a = " ".join((sources / "gst-notifications" / "FORM-GSTR-1A-cbic-forms-page-copy.txt").read_text(encoding="utf-8").split())
+    assert "4B. Supplies attracting tax on reverse charge basis" in gstr1a
+
+    r = compute_gstr3b([_sale(L, cgst=9_000_00, sgst=9_000_00), _sale(40_000_00, rc=True)], [], [])
+    assert r.outward_taxable_value == L + 40_000_00
+    assert r.outward_reverse_charge_value == 40_000_00
+    assert (r.outward_taxable_cgst, r.outward_taxable_sgst, r.outward_taxable_igst) == (9_000_00, 9_000_00, 0)
+    osup = r.as_gstn_payload("27AAPFU0939F1ZV", "062026")["sup_details"]["osup_det"]
+    assert osup["txval"] == 140000 and osup["camt"] == 9000 and osup["iamt"] == 0
+    assert r.rcm_cgst == 0 and r.cash_payable_paise == 18_000_00, "the supplier owes nothing on it"
+
+
+def test_a_tax_typed_on_a_reverse_charge_sale_is_still_not_the_suppliers_and_its_credit_note_takes_the_value_back():
+    r = compute_gstr3b([_sale(L, igst=K18, rc=True), _sale(25_000_00, ttype="credit_note", rc=True)], [], [])
+    assert r.outward_taxable_value == L - 25_000_00 == r.outward_reverse_charge_value
+    assert r.outward_taxable_igst == 0 and r.cash_payable_paise == 0
+    assert not r.inter_sup_unreg and not r.inter_sup_comp, "Table 3.2 is not filled from Table 4B"
+
+
+def test_the_gstr1_tie_out_still_holds_them_out_of_both_sides():
+    from domain.gst import gstr1_3b_tie_out as tie
+    r = compute_gstr3b([_sale(L, cgst=9_000_00, sgst=9_000_00), _sale(40_000_00, rc=True)], [], [])
+    assert tie.read_gstr3b_outward(r).taxable_and_zero_rated["taxable_value_paise"] == L

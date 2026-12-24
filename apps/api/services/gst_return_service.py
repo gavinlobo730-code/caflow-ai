@@ -1535,11 +1535,13 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     CGST Act consolidated to 28-09-2022, carried forward by the Finance Acts
     2023 to 2026), and Rule 43(1)(g) takes F as "the total turnover in the
     State of the registered person during the tax period". So a GTA's or an
-    advocate's OWN outward supplies are turnover. `compute_gstr3b` leaves them
-    out of `outward_taxable_value`, rightly for Table 3.1(a) where the supplier
-    declares no output tax on them, so they are added here and shown apart as
-    `reverse_charge_paise`. They are not in E: a supply taxed in the
-    recipient's hands is a taxable supply, not an exempt one (§2(47)).
+    advocate's OWN outward supplies are turnover. `compute_gstr3b` left them
+    out of `outward_taxable_value` until 24-12-2026 and they were added here;
+    it now declares their value in Table 3.1(a), as the portal does (GSTN's
+    GSTR-3B FAQs: 3.1(a) is filled from GSTR-1 Table 4B too), and keeps the
+    figure apart as `outward_reverse_charge_value`, which is what is shown
+    apart here as `reverse_charge_paise`. They are not in E: a supply taxed in
+    the recipient's hands is a taxable supply, not an exempt one (§2(47)).
 
     Read through the SAME documents and the SAME computer that build GSTR-3B
     Table 3.1, so a Rule 43 working and the return it belongs to cannot
@@ -1554,16 +1556,14 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     sales = _outward_transactions(db, firm_id, client_id, start, end)
     r = compute_gstr3b(sales, [], [], [], [])
     exempt = r.outward_nil_exempt + r.outward_non_gst
-    # The client's own outward supplies on which the RECIPIENT pays tax: not in
-    # Table 3.1(a), but turnover all the same (see the docstring). A note on a
-    # reverse-charge invoice inherits the flag from it (§34), so a credit note
-    # takes the figure back down.
-    rcm_out = sum(t.taxable_amount_paise
-                  * (-1 if t.transaction_type == "credit_note" else 1)
-                  for t in sales
-                  if t.supply_type == "taxable" and t.is_reverse_charge)
+    # The client's own outward supplies on which the RECIPIENT pays tax: in
+    # Table 3.1(a)'s value since 24-12-2026 and turnover all the same (see the
+    # docstring), so they are inside `outward_taxable_value` and shown apart. A
+    # note on a reverse-charge invoice inherits the flag from it (§34), so a
+    # credit note takes the figure back down.
+    rcm_out = r.outward_reverse_charge_value
     total = (r.outward_taxable_value + r.outward_zero_rated
-             + r.outward_nil_exempt + r.outward_non_gst + rcm_out)
+             + r.outward_nil_exempt + r.outward_non_gst)
 
     caveats: list[str] = []
     if rcm_out:
@@ -1575,7 +1575,7 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
         "exempt_paise": exempt,
         "total_paise": total,
         "breakdown": {
-            "taxable_paise": r.outward_taxable_value,
+            "taxable_paise": r.outward_taxable_value - rcm_out,
             "zero_rated_paise": r.outward_zero_rated,
             "nil_exempt_paise": r.outward_nil_exempt,
             "non_gst_paise": r.outward_non_gst,

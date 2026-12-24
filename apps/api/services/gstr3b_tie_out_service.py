@@ -142,10 +142,11 @@ def _build(db, firm_id: str, client_id: str, gstin: str, *, window: Any,
     if any(held_out.values()):
         gaps.append(
             "The filed GSTR-1 declares outward supplies on which the "
-            "RECIPIENT pays the tax. They are left out of both sides here — "
-            "this product's 3B does not declare them in 3.1(a) and whether "
-            "the portal does could not be confirmed — and are shown in "
-            "`held_out`.")
+            "RECIPIENT pays the tax. They are left out of both sides here, "
+            "because the comparison is of the supplies that bear your tax, "
+            "and are shown in `held_out`. Their value is in Table 3.1(a) of "
+            "the GSTR-3B, with no tax: GSTN's GSTR-3B FAQs list GSTR-1 Table "
+            "4B among the tables the portal fills 3.1(a) from.")
     if registration_note := base.get("registration_caveat"):
         gaps.append(registration_note)
 

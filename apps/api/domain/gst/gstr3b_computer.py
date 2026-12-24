@@ -309,6 +309,13 @@ class GSTR3BResult:
 
     # Table 3.1: Outward supplies (CGST Act Section 37)
     outward_taxable_value: int = 0   # taxable VALUE of taxable outward supplies (not the tax)
+    # The part of `outward_taxable_value` that is the client's OWN supplies on which the RECIPIENT pays the tax (CGST s.9(3),
+    # GSTR-1 Table 4B). FORM GSTR-3B's row (a) is "Outward taxable supplies (other than zero rated, nil rated and exempted)"
+    # and such a supply is a taxable one (s.2(47) lists what is exempt), and GSTN's GSTR-3B FAQs give the GSTR-1 tables the
+    # portal fills 3.1(a) from as "4A, 4B, 4C, 5A, 5B, 6C ..." (read 24-12-2026, POST-A-732). Until then the value landed in
+    # NO row of Table 3.1. The supplier declares no tax on it, so it is in the value and in none of the tax heads; it is kept
+    # apart here for the readers that hold it out (the GSTR-1 tie-out) or show it apart (turnover for rules 42 and 43).
+    outward_reverse_charge_value: int = 0
     outward_taxable_igst: int = 0
     outward_taxable_cgst: int = 0
     outward_taxable_sgst: int = 0
@@ -1148,6 +1155,11 @@ def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -
                                             {"txval": 0, "iamt": 0})
                     row["txval"] += sign * s.taxable_amount_paise
                     row["iamt"] += sign * s.igst_paise
+            else:
+                # The recipient pays the tax: the VALUE is an outward taxable supply of 3.1(a) and no tax is the supplier's
+                # (see `outward_reverse_charge_value`). Not in Table 3.2, which GSTN's FAQ fills from other GSTR-1 tables.
+                result.outward_taxable_value += sign * s.taxable_amount_paise
+                result.outward_reverse_charge_value += sign * s.taxable_amount_paise
 
 
 def _advances_on_receipts(result: GSTR3BResult, advances: Optional[AdvanceTaxOnReceipts]) -> None:

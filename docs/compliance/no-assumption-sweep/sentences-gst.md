@@ -368,6 +368,21 @@ only where a sentence changed with them.
   Tests: `test_blocked_import_tax_is_shown_in_the_import_row_and_taken_out_in_4b1`, with the circular's words held by
   `test_the_circular_says_each_field_of_4a_carries_the_ineligible_credit_too`.
 
+- **GSTR-3B Table 3.1(a): the value of a client's own sales on which the customer pays the tax.** FORM GSTR-3B's row
+  (a) is "Outward taxable supplies (other than zero rated, nil rated and exempted)", and GSTN's GSTR-3B FAQs (question
+  6, the table of what the portal fills each row from) give for 3.1(a) the GSTR-1 tables "4A, 4B, 4C, 5A, 5B, 6C ...",
+  where Table 4B is "Supplies attracting tax on reverse charge basis". The product left such a sale out of every row of
+  Table 3.1: its value was in 3.1(a), (b), (c) and (e) nowhere, and the comparison with the filed GSTR-1 said that
+  whether the portal shows it "could not be confirmed". The value is now in 3.1(a), with no tax (the supplier owes none,
+  and none is added even where a tax was typed on the invoice); Table 3.2 is unchanged, because the same FAQ fills it
+  from other GSTR-1 tables. Who it could have reached: a client that itself makes supplies taxed in the customer's hands
+  (a goods transport agency, an advocate, a sponsor), whose prepared 3.1(a) taxable value was lower than the portal's
+  by exactly those sales. No tax payable, credit, turnover for rules 42 and 43 or CMP-08 figure moved (turnover already
+  counted them, POST-A-055). A GSTR-3B already saved for such a client will show as differing from the books until it is
+  built again. Tests: `test_an_outward_supply_the_recipient_pays_tax_on_is_in_3_1_a_by_value_and_bears_no_tax` (which
+  holds the FAQ's and the form's words), `test_a_tax_typed_on_a_reverse_charge_sale_is_still_not_the_suppliers_and_its_credit_note_takes_the_value_back`
+  and `test_the_gstr1_tie_out_still_holds_them_out_of_both_sides`.
+
 ## A question for a practising CA (to go on the owner's list)
 
 - **Is the credit on a reverse-charge invoice from a REGISTERED supplier held to GSTR-2B like any other bill?** Section

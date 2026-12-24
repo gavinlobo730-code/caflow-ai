@@ -355,3 +355,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   fee for a year before FY 2022-23 is not worked out except at the 2023 amnesty's ceiling. Also read: the signs FORM
   GSTR-9C prints against Table 5's rows, so the sentence that called them unread is corrected and the module's
   unverified flag is lifted; working 5P and 7E out by those signs is not built and goes to the ledger at the end.
+- **24-12-2026, the GST sentence pass, a figure found while reading the services.** GSTR-3B Table 3.1(a) now carries the
+  value of a client's own sales on which the customer pays the tax, with no tax, as FORM GSTR-3B's row (a) and GSTN's
+  GSTR-3B FAQs (3.1(a) is filled from GSTR-1 Table 4B too) have it; the product had put that value in no row of Table
+  3.1. No tax, credit or turnover figure moved. The entry is in `sentences-gst.md` under "Figures corrected"; the
+  sentences of that area are counted when the area is written up.
