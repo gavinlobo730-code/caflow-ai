@@ -12,7 +12,8 @@ same scoping decision about section numbers (read "How it is made" there). Every
 | 2. Capital gains, the reinvestment exemptions, house property, the salary schedule, losses of the year and brought forward | 157 | 141 | 12 | 3 | 1 |
 | 3. The tax audit and its report, Form 3CD and Form No. 26, the new-employee deduction, the 45-day rule for small suppliers and its interest, depreciation, the books laid out as the return's schedules | 307 | 265 | 27 | 14 | 1 |
 | 4. Interest on advance tax (sections 234A, 234B and 234C), self-assessment, the kinds of return, the filing's steps, the keying sheet and what each form has no box for, the annual information statement and the credit Form 26AS gives | 99 | 84 | 13 | 2 | 0 |
-| **So far** | **735** | **633** | **72** | **28** | **2** |
+| 5. The income-tax routes and services: what a request may carry, the regime record, the loss records, the Form 3CD checklist's sources, the 45-day and depreciation services, the annual information statement | 173 | 167 | 1 | 4 | 1 |
+| **So far** | **908** | **800** | **73** | **32** | **3** |
 
 One sentence of area 1 counted right on 24-12-2026 was corrected while area 2 was read (the house-property loss under the new regime).
 Four figures of area 2 were corrected on 25-12-2026 after its sentences were tallied (the bond and pre-2001 indexation, the gain the
@@ -199,8 +200,16 @@ these claims), read on 24 and 25-12-2026.
   and ITR-4 are for income without one", of a loss of the year, was wrong for a house-property loss (above).
 - **Tax collected at source** was cited to Chapter XVII-B; it is Chapter XVII-BB.
 
+### Area 5
+
+- **A loss carried to the following year** was cited to sections 71B, 72, 73 and 74 of the 1961 Act and "sections 110 to 112" of
+  the 2025 Act; the speculation loss is the 2025 Act's section 113, so the range is 110 to 113.
+
 ## What says it is unconfirmed
 
+- In area 5, four sentences already say what is not settled and were left as they are: the two depreciation questions and the
+  section 54F question above, in the services' own words, and the Form 26AS reader, which says it "has not yet been checked
+  against a file downloaded from TRACES".
 - **Whether a section 234B period that ends on the first of a month counts that day as a further month.** The section runs "from the
   1st day of April ... to the date of determination", for "every month or part of a month". The figure is unchanged (the day is
   counted) and the answer says the words do not settle it. Settled by: a practising CA's reading or a ruling.
@@ -233,3 +242,11 @@ these claims), read on 24 and 25-12-2026.
 - **Whether s.58(4) also shuts out the deductions of Chapter VIII** (the 1961 Act's Chapter VI-A) for a presumptive client from tax year
   2026-27. Its words, "any ... deduction allowable under the provisions of this Act", can be read so; the deductions are still allowed
   and the answer names the amount. Settled by: the return form for tax year 2026-27, or a practising CA's reading (POST-A-861).
+
+## Waiting on a document
+
+- Area 2: the cost inflation index notifications of 2018-19 to 2021-22 (POST-A-743).
+- Area 3: how the first proviso to section 44AB stood for FY 2019-20 to FY 2022-23 (POST-A-866).
+- Area 5: Challan No. ITNS 280, for its minor heads (100 advance tax, 300 self-assessment tax, 400 tax on regular assessment),
+  which a refusal on the self-assessment challan names. The major heads (0020 a company, 0021 anyone else) are in Protean's
+  stored notes for deductors (POST-A-743, item 56).

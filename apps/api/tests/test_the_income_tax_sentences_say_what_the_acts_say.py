@@ -105,3 +105,19 @@ def test_a_salaried_client_is_told_the_old_regime_goes_with_a_return_in_time(act
     r = evaluate_election(financial_year_end=int(fy[:4]) + 1, wants_old_regime=True, has_business_income=False)
     said = " ".join(r.reasons)
     assert "furnished by its due date" in said and words in said
+
+
+# ── the services and the routes (area 5, 25-12-2026) ────────────────────────────
+
+def test_the_loss_carried_to_the_following_year_is_cited_to_all_four_sections_of_the_2025_act():
+    """The 1961 Act's four (71B, 72, 73 and 74: house property, business, speculation, capital gains) are the 2025 Act's 110 to 113;
+    the sentence stopped at 112 and so left the speculation loss, section 113, without its place."""
+    act_25 = text("income-tax-act-2025.txt")
+    for section, head in (("110", "Income from"), ("112", "Profits and"), ("113", "Any loss, computed in respect of a speculation business")):
+        assert re.search(rf"\b{section}\. ?\(1\) (Where for any tax year, loss computed under the head “{head}|{head})", act_25), section
+    assert "111.(1)(a) Where for any tax year, loss computed under the head “Capital" in act_25
+    assert act_25.count("shall be carried forward to the following tax year") >= 4
+    from domain.income_tax.loss_utilisation import OutsideTheRecordsYears
+    from services.bf_loss_service import _outside_sentence
+    said = _outside_sentence("2026-27", OutsideTheRecordsYears("2027-28", None, True, own_year=True))
+    assert "sections 71B, 72, 73 and 74; sections 110 to 113 of the 2025 Act" in said

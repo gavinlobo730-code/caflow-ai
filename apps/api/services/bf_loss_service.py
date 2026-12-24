@@ -734,7 +734,7 @@ def _outside_sentence(fy: str, exc: OutsideTheRecordsYears) -> str:
     ay = assessment_year_for(fy) or f"the assessment year of FY {fy}"
     if exc.too_early and exc.own_year:
         return (f"FY {fy} (AY {ay}) is the year this loss arose in. A loss is carried forward to the following assessment year (Income-tax "
-                "Act 1961 sections 71B, 72, 73 and 74; sections 110 to 112 of the 2025 Act), so the record shows it used from the next year; "
+                "Act 1961 sections 71B, 72, 73 and 74; sections 110 to 113 of the 2025 Act), so the record shows it used from the next year; "
                 "what was set off in its own year is a set-off under section 71, not a use of the loss carried forward.")
     if exc.too_early:
         return (f"FY {fy} (AY {ay}) is before this loss arose, in AY {exc.first_ay}, so the record cannot show it as using the loss.")

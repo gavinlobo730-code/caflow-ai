@@ -459,3 +459,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   ITR-1 and ITR-4, whose House Property box takes it as a minus figure (the Department's schemas; rule 12(1)(a)(ii)). The credit
   typed on the advance-tax screen is not stored yet (POST-A-869). Asked for: the notification that put a section 112A gain of up
   to Rs 1,25,000 within ITR-1 and ITR-4 (POST-A-743, item 55).
+- **25-12-2026, the income-tax sentence pass, area 5 (`sentences-income-tax.md`).** 173 sentences of the income-tax routes and
+  services. 167 right, 1 corrected (a loss carried forward is the 2025 Act's sections 110 to 113, not 110 to 112), 4 already say
+  what is not settled, 1 waits on a document (Challan No. ITNS 280, for its minor heads). Read for it: the seventh proviso to
+  section 139(8A) and section 263(6) of the 2025 Act, section 140B(3A) (Finance Act 2026, s.6), rule 136 of the 2026 Rules,
+  AS 2 paragraph 16, and paragraphs 62.1 and 68.12 of the ICAI Guidance Note (fetched copy, not stored).
