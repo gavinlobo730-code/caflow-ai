@@ -249,7 +249,7 @@ def test_an_unreadable_amount_on_a_one_row_voucher_is_refused_by_that_row():
 def test_a_closed_period_refuses_the_voucher_naming_the_date_and_the_reason():
     [v] = plan(voucher(), period=lambda d: "GSTR-3B for 04/2026 was filed on 20 May 2026.")
     assert v.status == vi.REJECTED
-    assert "2026-04-05 is in a closed period" in v.sentence and "GSTR-3B" in v.sentence
+    assert "05 Apr 2026 is in a closed period" in v.sentence and "GSTR-3B" in v.sentence
 
 
 def test_an_open_period_asks_once_per_distinct_date_by_being_called_with_it():
@@ -277,7 +277,7 @@ def test_the_same_voucher_again_is_already_recorded_not_an_error():
 
 
 @pytest.mark.parametrize("over,fragment", [
-    ({"entry_date": "2026-04-06"}, "dated 2026-04-06"),
+    ({"entry_date": "2026-04-06"}, "dated 06 Apr 2026"),
     ({"total_paise": 400_000}, "₹4,000.00"),
     ({"entry_type": "Journal"}, "(Journal"),
 ])

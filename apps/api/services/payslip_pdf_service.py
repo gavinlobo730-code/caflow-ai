@@ -14,6 +14,7 @@ paise // 100 and the fractional paise as paise % 100, per project paise rules.
 import io
 import logging
 from typing import Optional
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -329,7 +330,7 @@ def build_payslip_pdf(slip: dict, employee: dict, run: dict, employer: dict,
                      # than a blank letterhead; load_employer refuses first.
                      or employer.get("name")
                      or "Employer")
-    story.append(Paragraph(employer_name, ParagraphStyle(
+    story.append(Paragraph(escape(employer_name), ParagraphStyle(
         "title", parent=styles["Title"], fontSize=16, spaceAfter=2)))
     # The employer's own registrations. An employee querying their PF with the
     # EPFO, or an ESIC claim, is asked for the ESTABLISHMENT the contribution
@@ -349,16 +350,16 @@ def build_payslip_pdf(slip: dict, employee: dict, run: dict, employer: dict,
     if employer.get("pan"):
         reg_bits.append(f"PAN: {employer['pan']}")
     if reg_bits:
-        story.append(Paragraph(" &nbsp;|&nbsp; ".join(reg_bits), small))
+        story.append(Paragraph(" &nbsp;|&nbsp; ".join(map(escape, reg_bits)), small))
     story.append(Paragraph(f"Payslip for {period_label}", small))
     story.append(Spacer(1, 4 * mm))
 
     # ─── Employee details ───────────────────────────────────────────────────
-    emp_lines = [f"<b>{employee.get('name', 'Employee')}</b>"]
+    emp_lines = [f"<b>{escape(str(employee.get('name') or 'Employee'))}</b>"]
     if employee.get("designation"):
-        emp_lines.append(str(employee["designation"]))
+        emp_lines.append(escape(str(employee["designation"])))
     if employee.get("department"):
-        emp_lines.append(f"Dept: {employee['department']}")
+        emp_lines.append(f"Dept: {escape(str(employee['department']))}")
     if employee.get("pan"):
         emp_lines.append(f"PAN: {employee['pan']}")
     # The employee's own statutory identifiers. The UAN is what the employee

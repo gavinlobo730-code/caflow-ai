@@ -18,6 +18,7 @@ from fastapi import HTTPException
 # Light imports only (policy + rate-type vocabulary); the ExchangeRateService and
 # providers are imported lazily in exchange_rate_service() to keep the hot path light.
 from core.ist_clock import month_end_date, ist_today
+from domain.day_text import day_text
 from services import income_ledger
 from services.ledger_door import ledger_rpc
 from core.observability import capture_posting_failure
@@ -1000,14 +1001,14 @@ class Phase2JournalService:
                                       "— Compensation Act s.8 with s.11(2)"),
                     })
 
-            section_note = bill.get("tds_section", "194C") if tds_paise > 0 else "NA"
+            # The section tax was withheld under, and nothing where none was: every other bill used to end "IT Act §NA" (POST-A-800).
+            section_note = f" — IT Act §{bill.get('tds_section', '194C')}" if tds_paise > 0 else ""
             rcm_note = " (reverse charge, CGST Act §9)" if bill.get("is_reverse_charge") else ""
             vendor_name = self._party_name(
                 db, firm_id, client_id, "vendors", bill.get("vendor_id"), "vendor"
             )
             narration = (
-                f"Purchase bill {bill.get('bill_no', 'N/A')} from {vendor_name}{rcm_note} — "
-                f"IT Act §{section_note}"
+                f"Purchase bill {bill.get('bill_no', 'N/A')} from {vendor_name}{rcm_note}{section_note}"
             )
 
             _ccy = self._currency_kwargs(db, bill, firm_id, client_id, lines)
@@ -1880,8 +1881,8 @@ class Phase2JournalService:
         expense = self._find_account(db, firm_id, client_id, "%Depreciation Expense%")
         accumulated = self._accumulated_account_id(db, asset, firm_id, client_id)
         charged, amount = adjustment_paise > 0, abs(adjustment_paise)
-        said = (f"Depreciation on {asset['asset_name']} for {days_words} to its sale on {sold_on}" if charged
-                else f"Depreciation charged on {asset['asset_name']} after its sale on {sold_on}, taken back")
+        said = (f"Depreciation on {asset['asset_name']} for {days_words} to its sale on {day_text(sold_on)}" if charged
+                else f"Depreciation charged on {asset['asset_name']} after its sale on {day_text(sold_on)}, taken back")
         return self._create_journal(
             created_by=created_by, db=db, firm_id=firm_id, client_id=client_id, entry_date=sold_on,
             reference_no=f"FA-DEPN-{(asset.get('asset_code') or asset['id'][:8])}-SALE", narration=said, entry_type="Journal",
@@ -1929,7 +1930,7 @@ class Phase2JournalService:
         return self._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=entry_date,
             reference_no=f"FA-AMORT-RECLASS-{(asset.get('asset_code') or asset['id'][:8])}{suffix}",
-            narration=f"Accumulated amortisation of {asset['asset_name']} moved to its own ledger (as at {entry_date})",
+            narration=f"Accumulated amortisation of {asset['asset_name']} moved to its own ledger (as at {day_text(entry_date)})",
             entry_type="Journal", lines=lines, created_by=created_by,
             source_type=JS.AMORTISATION_RECLASS, source_id=asset.get("id"),
         )

@@ -111,7 +111,7 @@ class InvoiceLineIn(BaseModel):
     description: str
     hsn_sac: Optional[str] = None
     quantity: float = 1.0
-    # Unit of measure (UQC), e.g. "NOS", "KGS", "HRS" — CGST Rule 46(h). The
+    # Unit of measure (UQC), e.g. "NOS", "KGS", "HRS" — CGST Rule 46(i). The
     # client_sales_invoice_lines column and the create/update insert path
     # (routers/sales_invoices.py: `ln.get("unit", "NOS")`) already existed;
     # this field was the missing link — without it Pydantic silently dropped

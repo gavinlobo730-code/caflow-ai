@@ -16,6 +16,7 @@ from core.exceptions import _sqlstate, unhandled_failure
 from core.ist_clock import assessment_year_for
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client
+from domain.day_text import day_text
 from models.common import api_response
 from services.audit_service import audited
 from services import named_row_ownership
@@ -460,7 +461,7 @@ def review_snapshot(
             client_id=result.get("client_id", ""),
             category="tax",
             title="Tax computation snapshot reviewed",
-            description=f"Tax computation snapshot {snapshot_id} reviewed",
+            description=f"Tax computation v{result.get('version') or 1} for FY {result.get('financial_year')} reviewed",
             severity="success",
             firm_id=current_user["firm_id"],
             entity_type="tax_computation_snapshot", entity_id=snapshot_id,
@@ -818,7 +819,7 @@ def transition_filing(
                 client_id=result.get("client_id", ""),
                 category="tax",
                 title=title,
-                description=f"Filing {filing_id} status changed to {req.new_status}",
+                description=f"{result.get('itr_form') or 'The return'} for FY {result.get('financial_year')} passed the partner's review",
                 severity=sev,
                 firm_id=current_user["firm_id"],
                 entity_type="itr_filing", entity_id=filing_id,
@@ -863,7 +864,7 @@ def _filed_after_the_year_it_declares(financial_year: Optional[str], filing_date
     year_end = year_end_not_yet_reached_on(financial_year, filing_date)
     if year_end:
         raise HTTPException(400, detail=(
-            f"A return for FY {financial_year} cannot have been filed before the year ended on {year_end}. "
+            f"A return for FY {financial_year} cannot have been filed before the year ended on {day_text(year_end)}. "
             "Check the date on the acknowledgement."))
 
 
@@ -911,7 +912,7 @@ def pin_filing_computation(
         raise HTTPException(409, detail=str(e)) from None
     timeline_service.log(
         client_id=str(filing.get("client_id")), category="tax", title="ITR filing built on a saved computation",
-        description=f"{filing.get('itr_form')} filing for FY {filing.get('financial_year')} was pinned to computation {req.computation_snapshot_id}",
+        description=f"{filing.get('itr_form')} filing for FY {filing.get('financial_year')} now says which saved computation it was built on",
         severity="info", firm_id=current_user["firm_id"], entity_type="itr_filing", entity_id=filing_id)
     return api_response(True, pinned)
 

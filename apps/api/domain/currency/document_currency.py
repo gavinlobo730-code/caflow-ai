@@ -22,6 +22,7 @@ from domain.currency.rate_types import DEFAULT_RATE_TYPE
 from domain.currency.conversion import to_base_minor, to_txn_minor
 from domain.currency import currency_service
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 
 
 @dataclass(frozen=True)
@@ -136,7 +137,7 @@ def resolve_document_currency(
             quote = svc.get_quote(req, BASE_CURRENCY, _date.fromisoformat(r_date), DEFAULT_RATE_TYPE)
         except RateNotFound as _cause:
             raise HTTPException(status_code=422, detail=(
-                f"No exchange rate available for {req}->{BASE_CURRENCY} on {r_date}. "
+                f"No exchange rate available for {req}->{BASE_CURRENCY} on {day_text(r_date)}. "
                 "Record the rate first or enter it manually.")) from _cause
         rate = quote.rate
         source = quote.source

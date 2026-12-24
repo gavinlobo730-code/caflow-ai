@@ -198,9 +198,9 @@ REFUSALS = {
                 "Say the date this GSTR3B was filed on the portal. Recording it closes the period for new entries, and the lock message quotes "
                 "the date — so it is asked for, not assumed."),
     "before the period": (dict(filed_date="2026-06-10"), "GSTR3B", "2026-06-01", "2026-06-30",
-                          "A return cannot have been filed on 2026-06-10, before the period it declares ended on 2026-06-30."),
+                          "A return cannot have been filed on 10 Jun 2026, before the period it declares ended on 30 Jun 2026."),
     "a period still running": (dict(filed_date="2026-07-20"), "GSTR3B", "2999-01-01", "2999-01-31",
-                               "Cannot mark this GSTR3B record Filed before its own period ends on 2999-01-31. A return declares a period "
+                               "Cannot mark this GSTR3B record Filed before its own period ends on 31 Jan 2999. A return declares a period "
                                "that has not closed yet."),
 }
 

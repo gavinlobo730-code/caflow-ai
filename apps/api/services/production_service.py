@@ -32,6 +32,7 @@ from core.ist_clock import ist_today
 from core.list_window import MAX_LIST_LIMIT, probe, split
 from core.observability import capture_posting_failure
 from domain.accounting import journal_source as JS
+from domain.day_text import day_text
 from domain.inventory import production as D
 from services.audit_service import log_event
 from services.named_row_ownership import rows_of
@@ -223,7 +224,7 @@ def _check_draft(db, firm_id: str, client_id: str, payload: dict) -> tuple[dict,
     refusals: list[str] = []
     day = str(payload.get("production_date"))[:10]
     if day > ist_today().isoformat():
-        refusals.append(f"A run is recorded once the goods are made, and {day} has not come yet.")
+        refusals.append(f"A run is recorded once the goods are made, and {day_text(day)} has not come yet.")
     row = items.get(finished.lower())
     if row is None:
         refusals.append("The item this run makes is not in this client's catalogue.")

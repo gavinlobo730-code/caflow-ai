@@ -35,6 +35,7 @@ import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { TechnicalDetails } from "@/components/ai/TechnicalDetails";
 import { AiFinerLimits } from "./AiFinerLimits";
 import { NOT_A_LIMIT, count, parseLevel, parseLimit } from "./aiLimitText";
+import { formatDate } from "@/lib/dates/format";
 
 function asUsage(data: unknown): AiUsage | null {
   return objectWithLists<AiUsage>(data, "choices", "not_covered");
@@ -333,7 +334,7 @@ export function AiUsagePanel() {
                   <tbody className="divide-y divide-ps-border">
                     {days.map((d) => (
                       <tr key={d.day}>
-                        <td className="px-3 py-2 text-sm text-ps-body">{d.day}</td>
+                        <td className="px-3 py-2 text-sm text-ps-body">{formatDate(d.day)}</td>
                         <Num>{count(d.calls)}</Num><Num>{count(d.failed)}</Num>
                         <Num>{count(d.tokens)}</Num><Num>{count(d.pages)}</Num>
                       </tr>

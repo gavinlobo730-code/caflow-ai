@@ -18,6 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from domain.day_text import day_text
 from models.common import api_response
 from services.audit_service import audited
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
@@ -959,8 +960,8 @@ def save_gstr3b(
                     raise HTTPException(
                         status_code=422,
                         detail=f"The credit-ledger statement is dated "
-                               f"{record['credit_closing_as_of']}, but the return for "
-                               f"{_window.key} ends on {_window.end}. Compute the return "
+                               f"{day_text(record['credit_closing_as_of'])}, but the return for "
+                               f"{_window.key} ends on {day_text(_window.end)}. Compute the return "
                                "again and save that.")
 
         # One return per (client, period) — the table says so (UNIQUE, migration

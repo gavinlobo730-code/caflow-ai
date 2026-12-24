@@ -140,7 +140,7 @@ def test_a_return_cannot_have_been_filed_before_its_period_ended(db):
     with pytest.raises(FiledDateRefused) as e:
         _record(db, FILING_TYPE_GSTR3B, filed_date="2026-06-29")
 
-    assert "before the period it declares ended on 2026-06-30" in e.value.sentence
+    assert "before the period it declares ended on 30 Jun 2026" in e.value.sentence
     assert db.rows("filings") == []
 
 
@@ -271,7 +271,7 @@ def test_submitting_with_a_date_records_the_filing_under_that_date(world, kind, 
 @pytest.mark.parametrize("bad,fragment", [
     ("11/07/2026", "YYYY-MM-DD"),
     ("2999-01-01", "is after today's date in India"),
-    ("2026-06-10", "before the period it declares ended on 2026-06-30"),
+    ("2026-06-10", "before the period it declares ended on 30 Jun 2026"),
 ], ids=["malformed", "future", "before-the-period-ended"])
 def test_a_date_that_cannot_be_true_is_refused_before_the_status_moves(
         world, kind, fn, table, ftype, bad, fragment):
@@ -354,7 +354,7 @@ def test_a_qrmp_return_is_judged_on_its_quarter_through_the_route(world):
         current_user=USER)["data"]
 
     early = _submit(gw.update_gstr1_status, saved["id"], filed_date="2025-05-20")
-    assert early["success"] is False and early["status_code"] == 422 and "2025-06-30" in early["error"]
+    assert early["success"] is False and early["status_code"] == 422 and "30 Jun 2025" in early["error"]
     assert _row(world, "gstr1_returns", saved["id"])["status"] == "draft"
 
     ok = _submit(gw.update_gstr1_status, saved["id"], filed_date="2025-07-13")
@@ -408,7 +408,7 @@ def test_the_calendar_door_refuses_a_pre_period_date_and_writes_nothing(calendar
                      json={"filed_date": "2026-06-10", "arn": "AA1"})
 
     assert r.status_code == 422, r.text
-    assert "2026-06-30" in r.text
+    assert "30 Jun 2026" in r.text
     assert repo.find_by_id(rec["id"])["status"] == "Not Started", "the tick was recorded and the period was not locked"
     assert d.rows("filings") == []
 

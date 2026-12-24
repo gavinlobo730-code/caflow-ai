@@ -223,7 +223,7 @@ def _bill_lines(db, firm_id: str, bill_id: str) -> list[dict]:
             "taxable_amount_paise")
         .eq("bill_id", bill_id),
         key="id", label="purchase_bill_lines")
-    # No `unit` column on this table, so Rule 46(h)'s unit of measure is absent
+    # No `unit` column on this table, so Rule 46(i)'s unit of measure is absent
     # from a self-invoice built off a bill. Not invented: the UQC is a fact
     # about what was supplied and the bill does not record it.
 

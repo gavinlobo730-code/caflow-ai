@@ -140,7 +140,7 @@ def test_march_salary_paid_in_april_names_both_readings_and_closes_on_neither_al
                       what="TDS deposit (salary) March 2027 obligation", deducted_paise=10_000_00,
                       challans=[_challan("2027-05-05")], open_due=ce.salary_tds_deposit_open_reading(2027, 3, paid_on))
     assert d.filed_on is None
-    assert "2027-04-30" in d.sentence and "2027-05-07" in d.sentence
+    assert "30 Apr 2027" in d.sentence and "07 May 2027" in d.sentence
     assert "Rule 30(2)(a)" in d.sentence and "under (b)" in d.sentence and "the CA's to say" in d.sentence
     # a challan by 30 April is on time on either reading and closes the month
     ok = closer.decide(today=date(2027, 5, 10), due=date(2027, 4, 30), month_start=date(2027, 3, 1), what="X",

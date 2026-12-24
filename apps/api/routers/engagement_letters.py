@@ -23,6 +23,7 @@ import logging
 import os
 import uuid
 
+from domain.day_text import day_text
 from models.common import api_response
 from models.iso_date import a_real_date
 from core.permissions import rbac
@@ -1729,7 +1730,7 @@ def resend_engagement(
             False,
             {"engagement": eng, "needs_confirmation": True, "reason": "expired",
              "expiry_date": eng.get("expiry_date")},
-            f"This engagement letter expired on {eng.get('expiry_date')}. Resend anyway?")
+            f"This engagement letter expired on {day_text(eng.get('expiry_date'))}. Resend anyway?")
 
     delivery = _do_resend(db, eng, firm_id, override, current_user)
     if not delivery["success"]:

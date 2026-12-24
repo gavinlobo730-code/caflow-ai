@@ -934,7 +934,7 @@ def test_a_schedule_iii_file_carries_the_statements_with_the_comparative_column(
     svc = svc_for(books())
     screen = svc.schedule_iii(FIRM, CLIENT, START, END)
     text = pdf_text(export("schedule-iii", "pdf", svc=svc, start_date=START, end_date=END).content)
-    assert "Schedule III financial statements" in text and "Year to 2027-03-31" in text and "Year to 2026-03-31" in text
+    assert "Schedule III financial statements" in text and "Year to 31 Mar 2027" in text and "Year to 31 Mar 2026" in text
     assert rupees_paise(screen["balance_sheet"]["total_assets_paise"]) in text
     ws = workbook(export("schedule-iii", "xlsx", svc=svc, start_date=START, end_date=END).content)["Schedule III"]
     rows = {r[0].value: [c.value for c in r[1:]] for r in ws.iter_rows(min_row=2) if r[0].value}

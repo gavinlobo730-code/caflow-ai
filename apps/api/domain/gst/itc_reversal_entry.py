@@ -20,6 +20,7 @@ import calendar
 from datetime import date
 from typing import Mapping, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 HEADS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
@@ -67,7 +68,7 @@ def date_problem(entry_date: date, period: str) -> Optional[str]:
     if first <= entry_date <= last:
         return None
     return (f"The entry is declared in the return for {period[:2]}/{period[2:]}, so it is dated in that month: from "
-            f"{first.strftime('%d-%m-%Y')} to {last.strftime('%d-%m-%Y')}.")
+            f"{day_text(first)} to {day_text(last)}.")
 
 
 def amounts_of(source: Mapping) -> dict[str, int]:

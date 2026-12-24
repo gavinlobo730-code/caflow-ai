@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Optional, Union
+from domain.day_text import day_text
 
 SUPERANNUATION_AGE = 58
 DEFERRAL_LIMIT_AGE = 60
@@ -85,6 +86,6 @@ def _birthday_sentence(born: date, age: int, leap: bool) -> str:
            "a deferring member's contributions end at sixty (Employees' Pension Scheme, 2026 para 12(9))")
     leap_note = (" The member was born on 29 February, a day this year does not have, and which day of which month the age is reached "
                  "is not stated either." if leap else "")
-    return (f"A member born on {born.isoformat()} turns {age} in this wage month: {why}, and no text read says whether this month's "
+    return (f"A member born on {day_text(born)} turns {age} in this wage month: {why}, and no text read says whether this month's "
             f"pension share is due in full, in part or not at all. The full share is computed, as before; correct it if the month's share "
             f"is not due.{leap_note}")

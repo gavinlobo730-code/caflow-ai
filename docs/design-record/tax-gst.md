@@ -313,7 +313,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   was declared, validated and DROPPED: `client_sales_invoice_lines` had no such
   column, so a caller set it and the INSERT never mentioned it. It matters
   because the e-invoice portal makes **quantity and UQC mandatory for GOODS and
-  optional for services**, and CGST Rule 46(h) asks for them on goods — so
+  optional for services**, and CGST Rule 46(i) asks for them on goods — so
   without it a service line with no unit and a goods line missing one were the
   same row and `irp_validations` could not ask at all.
   **`domain/gst/goods_or_services.py` IS THE RULE AND IT HAD NO PYTHON TWIN.**
@@ -1232,7 +1232,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   has found that claim false twice already. So the document is never refused
   and the RETURN reports, as `payload_gaps`, which the GSTR-1 screen already
   renders. The three answers are **NOT interchangeable** and a test says so:
-  an absent unit cites Rule 46(h), a wrong one names the code it probably
+  an absent unit cites Rule 46(i), a wrong one names the code it probably
   meant (`closest_code` is a suggestion and never a substitution, matched on
   the LABEL rather than by edit distance, which would pair `TON` with `TUB`),
   and (until 17-12-2026) a mixture named both units and said the quantity was

@@ -32,7 +32,7 @@ WHY THE COLUMN EXISTS AT ALL, GIVEN THAT.
 
 WHAT TURNS ON IT.
     The e-invoice portal makes quantity and Unit Quantity Code **mandatory for
-    goods and optional for services**, and CGST Rule 46(h) asks for the quantity
+    goods and optional for services**, and CGST Rule 46(i) asks for the quantity
     and unit on a supply of goods. `domain/gst/irp_validations` reports against
     that. Nothing here moves a rupee: the tax on a line comes from its own rate,
     and the goods-or-services distinction changes the PLACE OF SUPPLY rules

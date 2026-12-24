@@ -648,7 +648,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                   return (
                     <tr key={n} className="hover:bg-ps-bg">
                       <td className="px-5 py-3 text-sm font-medium">{INSTALLMENT_LABELS[n]}</td>
-                      <td className="px-3 py-3 text-xs text-ps-label">{dueDate || "—"}</td>
+                      <td className="px-3 py-3 text-xs text-ps-label">{formatDate(dueDate)}</td>
                       <td className="px-3 py-3 text-sm text-right tabular-nums">
                         {requiredPercent === null ? "—" : `${requiredPercent}%`}
                       </td>
@@ -1018,7 +1018,7 @@ function InterestBlock({ r }: { r: SectionInterestResult }) {
       {r.applies && (
         <p className="text-2xs text-ps-label tabular-nums">
           {formatPaise(r.base_paise)} × 1% × {r.months} month{r.months === 1 ? "" : "s"}
-          {r.from_date && r.to_date ? ` · ${r.from_date} to ${r.to_date}` : ""}
+          {r.from_date && r.to_date ? ` · ${formatDate(r.from_date)} to ${formatDate(r.to_date)}` : ""}
         </p>
       )}
       {r.reasons.map((x, i) => (

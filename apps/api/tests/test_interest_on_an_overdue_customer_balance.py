@@ -34,6 +34,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
+from domain.day_text import day_text
 from domain.sales import late_interest as L
 
 API = Path(__file__).resolve().parents[1]
@@ -174,7 +175,7 @@ def test_the_convention_is_stated_on_every_answer_and_the_balance_caveat_with_it
     c = out["convention"]
     assert c["day_count"] == "actual/365" and c["interest"] == "simple"
     assert c["compounding"] == "not offered"
-    assert "half a paisa" in c["statement"] and AS_OF.isoformat() in c["statement"]
+    assert "half a paisa" in c["statement"] and day_text(AS_OF) in c["statement"]
     assert L.CAVEAT_BALANCE_FOLLOWED in out["caveats"]
     # A document with no history (the test double here) is on today's balance, and the caveat says which way that errs.
     assert any("UNDERSTATES the interest where a payment arrived" in cv for cv in out["caveats"])

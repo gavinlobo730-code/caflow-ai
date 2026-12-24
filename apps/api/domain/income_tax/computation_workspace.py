@@ -14,6 +14,7 @@ from typing import Optional
 from uuid import uuid4
 from core import db_provider
 from core.db_provider import privileged_for
+from domain.day_text import day_text
 
 _logger = logging.getLogger("caflow.tax.workspace")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -336,7 +337,7 @@ def auto_detect_40a3(firm_id: str, client_id: str, financial_year: str, created_
                 # Name the aggregation, so a CA seeing a figure larger than any
                 # single voucher knows why it is larger.
                 description = (
-                    f"Cash payments to {account} on {entry.get('entry_date')} "
+                    f"Cash payments to {account} on {day_text(entry.get('entry_date'))} "
                     f"— {count} vouchers aggregated (§40A(3) applies to the "
                     f"day's total paid to one person)"
                 )

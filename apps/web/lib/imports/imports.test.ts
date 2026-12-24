@@ -165,7 +165,7 @@ test("services: only name required, rest defaults sensibly", () => {
   assert.equal(records[0].purchase_price_paise, undefined);
   assert.equal(records[0].hsn_sac, undefined);
   assert.equal(records[0].client_id, "c1");
-  // Unit/opening stock are goods-only (CGST Rule 46(h): UQC applies to
+  // Unit/opening stock are goods-only (CGST Rule 46(i): UQC applies to
   // goods, not services) — a service row never gets a value for either,
   // even if the CSV happened to have data in those columns.
   assert.equal(records[0].unit, undefined);

@@ -16,6 +16,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 
+from domain.day_text import day_text
 from services.phase2_journal_service import phase2_journal_service
 from services.period_validation_service import period_validation_service
 from services import bank_tie_service
@@ -1059,7 +1060,7 @@ class BankPostingService:
             capture_soft_failure(swallowed, operation="bank_undo.audit_log", firm_id=firm_id, txn_id=txn_id)
         try:
             timeline_service.log(client_id, "accounting", "Bank Transaction Undone",
-                                 f"Posting reversed ({reversal_date}); back in the queue", "warning",
+                                 f"Posting reversed ({day_text(reversal_date)}); back in the queue", "warning",
                                  firm_id=firm_id, entity_type="bank_transaction",
                                  entity_id=txn_id, actor_id=actor_auth_id)       # the timeline's actor is the sign-in id (POST-A-377)
         except Exception as swallowed:
@@ -1111,9 +1112,8 @@ class BankPostingService:
         other = (privileged_for(db).table("bank_transactions").select("id, transaction_date").eq("firm_id", firm_id)
                  .eq("client_id", txn["client_id"]).eq("posted_journal_id", reversal["id"]).limit(1).execute().data or [None])[0]
         if other:
-            day = "/".join(reversed(str(other["transaction_date"])[:10].split("-")))
             raise HTTPException(status_code=409, detail=(
-                f"The bank returned this cheque, and the line of {day} is tied to the entry that undid it, so both lines are in the books as "
+                f"The bank returned this cheque, and the line of {day_text(other['transaction_date'])} is tied to the entry that undid it, so both lines are in the books as "
                 "the statement shows them. If that is a mistake, undo that line first."))
         privileged_for(db).table("bank_transactions").update({
             "match_status": "unmatched", "posted_at": None, "posted_by": None, "posted_journal_id": None,

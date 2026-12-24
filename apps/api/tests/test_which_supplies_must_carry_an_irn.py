@@ -87,7 +87,7 @@ def test_commencement_is_the_first_notified_date_and_nothing_applies_before_it()
     assert irn_scope.THRESHOLDS[0][0] == irn_scope.COMMENCEMENT
     before = irn_scope.threshold_for("2020-09-30")
     assert before.paise is None
-    assert "2020-10-01" in before.citation
+    assert "01 Oct 2020" in before.citation
 
 
 def test_notification_70_2019s_superseded_hundred_crore_is_not_in_the_table():

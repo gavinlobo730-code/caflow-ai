@@ -285,7 +285,7 @@ def test_the_router_gates_on_the_supply_limb_in_SOURCE_too():
 def test_a_GOODS_line_with_no_unit_is_refused():
     found = irp.goods_unit_finding(is_service=False, unit="", line_no=0)
     assert found is not None
-    assert "GOODS" in found.reason and "46(h)" in found.reason
+    assert "GOODS" in found.reason and "46(i)" in found.reason
 
 
 def test_a_SERVICE_line_with_no_unit_is_FINE():
@@ -297,7 +297,7 @@ def test_a_SERVICE_line_with_no_unit_is_FINE():
 
 def test_an_UNRECORDED_kind_is_its_OWN_answer_and_not_either_guess():
     """Both guesses are wrong in opposite directions — goods demands a UQC on
-    every fee line, services waives one Rule 46(h) asks for. So it says so."""
+    every fee line, services waives one Rule 46(i) asks for. So it says so."""
     goods = irp.goods_unit_finding(is_service=False, unit="", line_no=0)
     unknown = irp.goods_unit_finding(is_service=None, unit="", line_no=0)
     assert unknown is not None

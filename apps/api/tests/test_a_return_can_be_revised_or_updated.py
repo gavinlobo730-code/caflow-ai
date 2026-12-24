@@ -87,7 +87,7 @@ def test_from_ay_2026_27_the_revised_window_closes_at_the_end_of_the_assessment_
     assert w.closes_on == "2027-03-31"
     assert w.is_open is True
     assert w.alternative_closes_on is None
-    assert any("Finance Act 2026" in c and "2027-03-31" in c for c in w.caveats)
+    assert any("Finance Act 2026" in c and "31 Mar 2027" in c for c in w.caveats)
 
 
 def test_after_31_december_2026_the_window_is_open_and_the_fee_is_the_one_the_portal_charges():
@@ -153,7 +153,7 @@ def test_from_tax_year_2026_27_the_2025_acts_twelve_months_and_its_fee_apply():
     w = RT.revised_return_window("2027-28", as_at=date(2027, 12, 31))
     assert (w.is_open, w.closes_on) == (True, "2028-03-31")
     assert any("263(5)" in c and "tax year 2026-27" in c for c in w.caveats)
-    assert any("428(b)" in c and "after 2027-12-31" in c for c in w.caveats)
+    assert any("428(b)" in c and "after 31 Dec 2027" in c for c in w.caveats)
     assert not any("s. 428(b) fee" in g for g in w.gaps)
     late = RT.revised_return_window("2027-28", as_at=date(2028, 1, 1))
     assert late.is_open is True

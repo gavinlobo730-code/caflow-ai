@@ -85,8 +85,8 @@ services/bank_posting_service.py :: C901 :: BankPostingService._plan :: 18
 services/bank_posting_service.py :: C901 :: BankPostingService.match_and_settle_multi :: 18
 services/bank_reconciliation_pdf_service.py :: PLR0915 :: build_reconciliation_pdf :: 79
 services/intelligence_service.py :: C901 :: compute_compliance_risk :: 17
-services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 35
-services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 137
+services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 30
+services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 127
 services/irn_worklist_service.py :: C901 :: worklist :: 22
 services/manual_journal_service.py :: C901 :: ManualJournalService.update :: 18
 services/opening_balance_service.py :: C901 :: _plan_opening :: 18
@@ -98,7 +98,7 @@ services/receipt_service.py :: C901 :: create_receipt_core :: 21
 services/receipt_service.py :: PLR0915 :: create_receipt_core :: 88
 services/recurring_invoice_service.py :: C901 :: update_template :: 16
 services/recurring_purchase_bill_service.py :: C901 :: update_template :: 16
-services/report_xlsx_service.py :: C901 :: build_report_xlsx :: 22
+services/report_xlsx_service.py :: C901 :: build_report_xlsx :: 19
 services/tds_register_service.py :: C901 :: sync_for_bill :: 16
 services/year_end_financial_service.py :: C901 :: generate_financial_statements :: 23
 services/year_end_financial_service.py :: PLR0915 :: generate_financial_statements :: 101

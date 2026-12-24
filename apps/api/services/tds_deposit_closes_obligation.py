@@ -59,6 +59,7 @@ THE RULE (`decide_month`, a pure function, holds it)
 """
 from __future__ import annotations
 
+from domain.day_text import day_text
 from domain.practice.compliance_overdue import is_settled
 from dataclasses import dataclass
 from datetime import date
@@ -152,11 +153,11 @@ def decide_month(*, today: date, due: date, month_end: date, what: str, month_na
         return Decision()
     last = max(paid_dates)
     if last > today:
-        return leave(f"its latest payment is dated {last.isoformat()}, which has not happened yet.",
+        return leave(f"its latest payment is dated {day_text(last)}, which has not happened yet.",
                      "Check the date on the challan.")
     if last > due:
-        return leave(f"it is covered, but the latest payment is dated {last.isoformat()}, after the due date "
-                     f"{due.isoformat()}, and a late challan may be the deposit for a later month: the register matches "
+        return leave(f"it is covered, but the latest payment is dated {day_text(last)}, after the due date "
+                     f"{day_text(due)}, and a late challan may be the deposit for a later month: the register matches "
                      "challans to deductions by order within the quarter and not by month.",
                      "Mark it filed from Compliance with the date it really went.")
     if closed_on_before and covering_ids and covering_ids <= closed_on_before:
@@ -276,7 +277,7 @@ def _close(
             # Said, not only done: the date and serial are the register's order's (see `decide_month`), and a closed
             # obligation cannot be corrected afterwards, so the person is told what was recorded and can check it.
             result = {**result, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
-                      "message": f"{result['message']} Recorded as deposited on {decision.filed_on.isoformat()}"
+                      "message": f"{result['message']} Recorded as deposited on {day_text(decision.filed_on)}"
                                  + (f", challan {decision.reference}" if decision.reference else "")
                                  + ", the date and serial the register's order gives it: check them against the challan."}
         out.append({**result, "month": month})

@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import io
 import re
+from datetime import date
 from decimal import Decimal
 
 from openpyxl import Workbook
@@ -67,13 +68,16 @@ from core.ist_clock import ist_today
 from domain.firm.identity import gstin_of
 from domain.reporting.export_builders import sheet_name as _safe_sheet_name
 from domain.reporting.export_document import (
-    BALANCE, EMPHASIS, INT, MONEY, SECTION, ReportDocument, cell_text,
+    BALANCE, DATE, EMPHASIS, INT, MONEY, SECTION, ReportDocument, cell_text,
 )
 from services import pdf_style
 
 #: Excel's number format for Indian grouping with two decimals. The same string
 #: as `INR_FORMAT` in apps/web/lib/export/xlsx.ts, pinned equal by a test.
 INR_FORMAT = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00'
+
+#: A day as the screens write one, on a cell that holds a real date.
+DAY_FORMAT = "dd mmm yyyy"
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -85,6 +89,14 @@ _WIDTH_SAMPLE = 500          # rows read to size a column; the rest cannot widen
 def rupees(paise: int) -> Decimal:
     """Integer paise as rupees, exactly. A Decimal, never a float."""
     return Decimal(int(paise)) / _HUNDRED
+
+
+def _day(value):
+    """A stored day as the date a spreadsheet sorts by, or the words that stand in its place (a total's label) as they are."""
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return _xml_safe(value)
 
 
 def _hex(token: str) -> str:
@@ -130,6 +142,17 @@ def _xml_safe(value):
     return ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value
 
 
+def _held(kind: str, value):
+    """What a cell HOLDS: rupees as a number, a day as a date, a count as a count, and words with the characters a file cannot carry taken out."""
+    if value is None:
+        return None
+    if kind in (MONEY, BALANCE):
+        return rupees(value)
+    if kind == INT:
+        return int(value)
+    return _day(value) if kind == DATE else _xml_safe(value)
+
+
 def _unique_sheet(wb: Workbook, wanted: str) -> str:
     """A sheet name Excel accepts that is not already in the workbook."""
     base = _safe_sheet_name(wanted)
@@ -171,21 +194,14 @@ def build_report_xlsx(doc: ReportDocument, *, holder: dict, firm: dict,
         for r, row in enumerate(tbl.rows, start=2):
             values = []
             for i, (col, value) in enumerate(zip(tbl.columns, row.cells, strict=False)):
-                if value is None:
-                    values.append(None)
-                elif col.kind in (MONEY, BALANCE):
-                    values.append(rupees(value))
-                elif col.kind == INT:
-                    values.append(int(value))
-                else:
-                    values.append(_xml_safe(value))
+                values.append(_held(col.kind, value))
                 if r - 2 < _WIDTH_SAMPLE:
                     widths[i] = max(widths[i], len(cell_text(col.kind, value)))
             ws.append(values)
             for i, col in enumerate(tbl.columns, start=1):
                 cell = ws.cell(row=r, column=i)
-                if col.kind in (MONEY, BALANCE):
-                    cell.number_format = INR_FORMAT
+                if isinstance(cell.value, (Decimal, date)):
+                    cell.number_format = INR_FORMAT if col.kind in (MONEY, BALANCE) else DAY_FORMAT
                 if row.style in (EMPHASIS, SECTION):
                     cell.font = bold
                     cell.fill = band_fill

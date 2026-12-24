@@ -53,6 +53,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Iterable, Optional
+from domain.day_text import day_text
 
 #: AS-2 paragraph 16's two formulas, and nothing else.
 MOVING_AVERAGE = "moving_average"
@@ -193,7 +194,7 @@ def switch_refusal(*, current: Optional[str], wanted: str,
         # be on — and the first person to notice would be an auditor
         # reconciling the closing stock.
         return ("Stock has already moved on or after "
-                f"{effective_from} (the earliest is {movement_on_or_after}). "
+                f"{day_text(effective_from)} (the earliest is {day_text(movement_on_or_after)}). "
                 "Those movements were priced on the formula in force when "
                 "they were recorded and nothing is re-costed, so the change "
                 "has to take effect from a date after the last recorded "

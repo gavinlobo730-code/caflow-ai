@@ -1110,7 +1110,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
     for key in by_hsn:
         code = key[1]
         seen = units_seen.get(key, [])
-        # An absent unit is a gap on GOODS only: CGST Rule 46(h) asks for the unit on a supply of goods and the e-invoice schema
+        # An absent unit is a gap on GOODS only: CGST Rule 46(i) asks for the unit on a supply of goods and the e-invoice schema
         # makes it optional for services, so a SAC line (Chapter 99, `goods_or_services.is_service_code`) with no unit is not one.
         # Since POST-B-208 a line given no unit stores none instead of NOS, so this is the first time a service line can arrive
         # here without one. A unit that was given and is not a code is still reported whatever the line is.

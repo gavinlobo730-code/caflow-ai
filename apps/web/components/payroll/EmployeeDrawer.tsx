@@ -850,7 +850,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} className="border-b border-ps-border">
-                      <td className="py-1.5 pr-2 text-ps-ink">{r.effective_from}</td>
+                      <td className="py-1.5 pr-2 text-ps-ink">{formatDate(r.effective_from)}</td>
                       <td className="py-1.5 pr-2 text-right">{fmt(r.basic_paise)}</td>
                       <td className="py-1.5 pr-2 text-right">{r.hra_percent ?? 0}</td>
                       <td className="py-1.5 pr-2 text-right">{r.da_percent ?? 0}</td>

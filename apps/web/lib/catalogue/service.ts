@@ -276,7 +276,7 @@ export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
   const ratePaise = fieldPaise(input.rate);
   const purchasePaise = fieldPaise(input.purchasePrice);
   const isGood = input.kind === "good";
-  // A capital good is goods for GST, so it carries a unit (CGST Rule 46(h)), and it is never stocked, so nothing else of a
+  // A capital good is goods for GST, so it carries a unit (CGST Rule 46(i)), and it is never stocked, so nothing else of a
   // product's stock boxes.
   const takesUnit = isGood || input.kind === "capital_good";
   const openingQty = isGood ? fieldQty(input.openingQty) : null;

@@ -14,6 +14,7 @@ import { DrCr } from "@/components/ui/drcr";
 // browser would keep no second vocabulary of what a source means.
 import { sourceLabel } from "@/lib/accounting/sourceDocument";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { formatDate } from "@/lib/dates/format";
 
 /**
  * WHO THIS CONTROL ACCOUNT IS OWED BY, OR OWED TO (ACC-13's other half).
@@ -116,7 +117,7 @@ export function PartyBreakdown({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ps-ink">
           Who this balance is with
-          {data?.as_of ? <span className="ml-2 font-normal text-ps-label">as at {data.as_of}</span> : null}
+          {data?.as_of ? <span className="ml-2 font-normal text-ps-label">as at {formatDate(data.as_of)}</span> : null}
         </h3>
         <button
           onClick={load}

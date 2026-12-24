@@ -1125,7 +1125,7 @@ export default function GSTR3BPage() {
                         under-state a sum the client pays over. */}
                     <div className="mt-4 pt-3 border-t border-state-attention-border">
                       <p className="text-xs text-state-attention font-semibold mb-1.5">
-                        Interest under §50(1) on that reversal, to {rule37!.as_of}
+                        Interest under §50(1) on that reversal, to {formatDate(rule37!.as_of)}
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">

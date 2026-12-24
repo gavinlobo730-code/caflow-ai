@@ -64,6 +64,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   — `rl_config.invariant` pins it and a premise test asserts two identical
   renders are byte-identical. **WHICH PDF MAY READ THE PRACTICE'S OWN ROW IS ONE RULE OVER THE TREE (POST-A-100, 28-10-2026).** The practice was printed where the client belongs in the payslip, the supplier block of a client's sales invoice and the customer statement, each fixed in its own file with a test in its own file, so the next PDF service would have started from whichever file its author copied. `tests/test_a_pdf_reads_the_practices_row_only_when_the_practice_is_who_issues_it.py` scans every `services/*_pdf_service.py` and holds four things: the functions that read the practice (`_load_firm`, `_firm_party` or the `firms` table) are a reviewed set with the document each belongs to (the practice's own FEE invoice and the reconciliation working paper it prepares); every other public PDF function, the payslip, the client's invoice, both statements and the year-end pack among them, cannot reach one through any chain of calls; a public function that takes the practice as a parameter (`firm`, `firm_row`, `firm_name`) is on a reviewed list of three; and a PDF service imports a reader only where reviewed. Its first run found the customer statement still importing `_load_firm` and never calling it, the import being how the next author reaches for it; the import is gone. What it does not see: a practice name handed in as data (the year-end pack takes `firm_name` from the engagement), which the per-document tests that render the PDF and read its text still hold.
 
+  **WHAT A PRINTED PAGE HOLDS IS ASKED OF THE PAGE** (POST-A-798, 799, 24-12-2026). reportlab draws a plain string at whatever width it has, so a right-aligned figure wider than its column runs into the one beside it and loses its first digit under the rule there: a statement showed 1,25,375.00 as 25,375.00. `pdf_style.Table` measures every cell against its column once its styles are known: words are folded, a figure is set smaller, never below 5.5 points. That is the net, not the design: a table whose figures shrink in ordinary use needs wider columns, and the tests hold the statement and the fixed-asset note to a crore at full size.
+  **Text a person typed is escaped where it enters a paragraph**, because reportlab reads "<" as markup: it dropped `<CA>` from a name and refused `<b>` outright. `tests/test_a_printed_document_holds_every_figure_and_word_it_prints.py` prints the same awkward name through every document; a new document joins its list. The library's own address check refuses to open a web address named in such text, and that was tried.
+  **An engagement holds ids and a page prints names**: `year_end_exports._with_firm_name` reads the practice's, the client's and the three actors' names, naming the firm, and a name it cannot read is said to be not available.
+  **A line that says nothing stops the issue** (Rule 46(h)), through `domain/sales/issue_readiness`, after the place of supply and before the sum of the lines. The product's name is deliberately not offered in its place.
+
 - **THE SALES CYCLE BEGINS BEFORE THE TAX INVOICE, AND ONLY ONE OF THE FOUR
   DOCUMENTS IS THE ACT'S** (SALES-21, migration 392). A client quotes, takes an
   order, delivers against it and bills afterwards; the product started at the
@@ -198,7 +203,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   gap.** Four refusals are recorded rather than guessed: deferred payment of
   duty (Customs Act §47(2) proviso), a §27 refund, the duty is **not
   apportioned into stock cost** (the basis is INV-05's open half and an owner
-  decision), and Rule 46(h)'s UQC has no line detail to come from. The seeded
+  decision), and Rule 46(i)'s UQC has no line detail to come from. The seeded
   `Customs Duty` account is code **5022** with subtype `Cost of Materials` —
   both load-bearing: 5021 is Depreciation Expense and `ON CONFLICT DO NOTHING`
   would have skipped the insert silently, and `schedule_iii.pl_bucket` has no
@@ -238,7 +243,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   Four refusals are recorded rather than guessed: **no consolidated month-end
   self-invoice** (`[S]`, tied to the withdrawn Notification 8/2017-CT(R)),
   whether §9(4) applies is the bill's own `is_reverse_charge` and is the CA's
-  answer, a cancelled registration is not modelled, and **Rule 46(h)'s UQC is
+  answer, a cancelled registration is not modelled, and **Rule 46(i)'s UQC is
   absent because `purchase_bill_lines` has no unit column** — named, never
   invented. Numbering goes through the one `domain/gst/invoice_series`
   authority, and uniqueness is per client **per kind**, because Rule 46(b)

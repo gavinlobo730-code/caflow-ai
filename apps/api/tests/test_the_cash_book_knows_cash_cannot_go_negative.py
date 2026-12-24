@@ -112,7 +112,7 @@ def test_the_message_names_the_three_causes_not_just_the_number():
     msg = explain_negative(NegativeCashDay(
         account_id="a1", account_name="Petty Cash", on_date="2026-05-02",
         balance_paise=-4_000, entry_id="e1", narration=""))
-    assert "Petty Cash" in msg and "2026-05-02" in msg and "40" in msg
+    assert "Petty Cash" in msg and "02 May 2026" in msg and "40" in msg
     for cause in ("before the receipt", "never", "twice"):
         assert cause in msg, f"the message should name the '{cause}' cause"
 

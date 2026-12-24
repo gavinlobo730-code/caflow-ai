@@ -247,7 +247,7 @@ def execute_import(
                     firm_id=current_user["firm_id"],
                     category="accounting",
                     title="Tally import started",
-                    description=f"Tally migration '{job.get('name') or job_id}' started",
+                    description=f"Tally migration '{job.get('name') or 'without a name'}' started",
                     severity="info",
                     entity_type="tally_migration_job",
                     entity_id=job_id,

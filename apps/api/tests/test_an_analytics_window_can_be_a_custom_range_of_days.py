@@ -65,9 +65,9 @@ def test_the_window_may_end_today_and_may_be_one_day():
 
 
 @pytest.mark.parametrize("frm,to,words", [
-    ("2026-04-01", "2026-11-14", "date_to is 2026-11-14, after today in India (2026-11-13): nothing has happened after today."),
+    ("2026-04-01", "2026-11-14", "date_to is 14 Nov 2026, after today in India (13 Nov 2026): nothing has happened after today."),
     ("2026-11-14", "2026-11-14", "after today in India"),
-    ("2026-09-30", "2026-04-01", "date_from (2026-09-30) is after date_to (2026-04-01)."),
+    ("2026-09-30", "2026-04-01", "date_from (30 Sep 2026) is after date_to (01 Apr 2026)."),
 ])
 def test_a_window_that_runs_past_today_or_backwards_is_a_422_in_words(frm, to, words):
     with pytest.raises(HTTPException) as caught:

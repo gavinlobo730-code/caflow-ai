@@ -160,7 +160,7 @@ def problem_with(unit: Optional[str]) -> Optional[str]:
     """
     cleaned = normalise(unit)
     if cleaned is None:
-        return ("No unit of measure is recorded. CGST Rule 46(h) requires the "
+        return ("No unit of measure is recorded. CGST Rule 46(i) requires the "
                 "quantity and its unit on a tax invoice for goods, and GSTR-1 "
                 "Table 12 reports it as a Unit Quantity Code.")
     if cleaned in VALID_UQC_CODES:

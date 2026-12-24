@@ -93,6 +93,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.tds import deductee_payment_code, vocabulary
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
@@ -211,7 +212,7 @@ def _membership_notes(moved_in: dict, moved_out: dict, undated: set, quarter_lab
     notes = []
     for month in sorted(moved_in):
         day = moved_in[month]
-        note = (f"{_month_words(month)}'s salary was paid on {day.isoformat()}, so its tax is in this statement, dated that day: "
+        note = (f"{_month_words(month)}'s salary was paid on {day_text(day)}, so its tax is in this statement, dated that day: "
                 f"tax on salary is deducted at the time of payment (section 192(1); section 392(1) of the 2025 Act).")
         if month[5:7] == "03" and (day.year, day.month) > (int(month[:4]), 3):
             note += (" Whether its deposit was due on 30 April (Rule 30(2)(a), salary credited in March) or by the seventh of "
@@ -219,7 +220,7 @@ def _membership_notes(moved_in: dict, moved_out: dict, undated: set, quarter_lab
         notes.append(note)
     for month in sorted(moved_out):
         day = moved_out[month]
-        notes.append(f"{_month_words(month)}'s salary was paid on {day.isoformat()}, after {quarter_label}, so its tax is not in "
+        notes.append(f"{_month_words(month)}'s salary was paid on {day_text(day)}, after {quarter_label}, so its tax is not in "
                      f"this statement: it belongs in the statement for {_quarter_and_year(day)}.")
     if undated:
         notes.append("No payment is recorded for the salary of " + ", ".join(_month_words(m) for m in sorted(undated))

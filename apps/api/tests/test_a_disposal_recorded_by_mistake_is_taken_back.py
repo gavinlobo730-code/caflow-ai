@@ -109,7 +109,7 @@ def test_what_refuses_it(db, monkeypatch):  # noqa: F811
     line = db.seed("bank_transactions", {"firm_id": FIRM, "client_id": CLIENT, "posted_journal_id": entry, "transaction_date": "2025-06-13"})
     with pytest.raises(HTTPException) as said:
         _take_back(asset)
-    assert "2025-06-13 is tied to this sale" in said.value.detail and _live(db, asset)["is_disposed"] is True
+    assert "13 Jun 2025 is tied to this sale" in said.value.detail and _live(db, asset)["is_disposed"] is True
     seen = []
     monkeypatch.setattr(undo, "privileged_for", lambda d: seen.append(d) or d)
     with pytest.raises(HTTPException):

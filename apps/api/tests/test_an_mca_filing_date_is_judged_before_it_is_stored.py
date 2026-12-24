@@ -94,7 +94,7 @@ def test_a_date_before_the_year_ended_is_a_sentence_naming_the_year_and_the_day(
     filing = _filing(world, form=form)
     out = _file(filing, "2026-03-30")
     assert out["success"] is False
-    assert f"An {form} for FY 2025-26 cannot have been filed before the year ended on 2026-03-31" in out["error"], out
+    assert f"An {form} for FY 2025-26 cannot have been filed before the year ended on 31 Mar 2026" in out["error"], out
     _unchanged(world, filing)
 
 
@@ -142,7 +142,7 @@ def test_the_complete_route_stamps_today_and_is_judged_like_any_other_date(world
     """`PUT .../complete` fills in today when none is given, so a filing for a year that has not ended is refused there too."""
     filing = _filing(world, fy="2030-31")
     out = answer(mw.complete_filing, filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn="T1"), current_user=USER)
-    assert out["success"] is False and "cannot have been filed before the year ended on 2031-03-31" in out["error"], out
+    assert out["success"] is False and "cannot have been filed before the year ended on 31 Mar 2031" in out["error"], out
 
 
 # ── one rule, asked by both doors ────────────────────────────────────────────

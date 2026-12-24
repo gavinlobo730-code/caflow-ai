@@ -32,7 +32,7 @@ CHART = [{"id": "gst-in", "account_name": "GST Input", "account_code": "1400", "
 # ── the rule ─────────────────────────────────────────────────────────────────
 def test_the_entry_is_dated_inside_the_returns_own_month():
     assert rule.date_problem(date(2026, 9, 1), "092026") is None and rule.date_problem(date(2026, 9, 30), "092026") is None
-    assert "01-09-2026 to 30-09-2026" in rule.date_problem(date(2026, 10, 1), "092026")
+    assert "01 Sep 2026 to 30 Sep 2026" in rule.date_problem(date(2026, 10, 1), "092026")
     assert rule.default_date("092026", date(2026, 10, 8)) == date(2026, 9, 30)
     assert rule.default_date("092026", date(2026, 9, 12)) == date(2026, 9, 12), "the month is still running"
     assert rule.month_of("022028")[1] == date(2028, 2, 29)

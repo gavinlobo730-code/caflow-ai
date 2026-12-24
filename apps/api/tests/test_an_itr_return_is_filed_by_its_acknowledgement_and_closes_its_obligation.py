@@ -153,7 +153,7 @@ def test_a_return_cannot_have_been_filed_before_its_year_ended(world):
     f = _filing()
     with pytest.raises(HTTPException) as refused:
         _ack(f, day="2026-03-30")
-    assert refused.value.status_code == 400 and "before the year ended on 2026-03-31" in refused.value.detail
+    assert refused.value.status_code == 400 and "before the year ended on 31 Mar 2026" in refused.value.detail
     assert wf._MOCK_FILINGS[f["id"]]["status"] == "ready_for_filing", "a refused date must not file the return"
 
 

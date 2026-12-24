@@ -32,7 +32,7 @@ const DRAFT = {
   received_back_on: null, total_paise: 5_000_000,
   // the clock as the server sends it (`Clock.as_dict()`): every field is always there, and the detail reads `statute`
   clock: { applies: false, statute: "", months: null, sent_on: null, due_back_by: null, overdue: null, days_remaining: null, gaps: [],
-    consequence: "This challan is a draft: it is not recorded as issued, so no period is running on it here. If the goods left on the challan's date, 2026-07-01, the period under CGST Act s.143 with Rule 45 would end on 2027-06-30." },
+    consequence: "This challan is a draft: it is not recorded as issued, so no period is running on it here. If the goods left on the challan's date, 01 Jul 2026, the period under CGST Act s.143 with Rule 45 would end on 30 Jun 2027." },
 };
 const ISSUED = {
   ...DRAFT, status: "issued",
@@ -104,7 +104,7 @@ export const scenarios = [
       await open(page);
       await page.getByText(`Challan ${DRAFT.document_no} is a draft`).waitFor();
       await page.getByText("Issuing records that the goods left on 01 Jul 2026, the challan's date", { exact: false }).waitFor();   // the day, written by the one date module
-      await page.getByText("would end on 2027-06-30", { exact: false }).waitFor();                         // the server's own sentence about the period
+      await page.getByText("would end on 30 Jun 2027", { exact: false }).waitFor();                         // the server's own sentence about the period
       await issueButton(page).waitFor();
     },
   },
@@ -142,7 +142,7 @@ export const scenarios = [
     title: "a refusal is shown as the server wrote it beside the button, the challan stays a draft, and the next press sends a second request",
     async run(env) {
       const { page, stub } = env;
-      const REFUSED = "Challan DC/26-27/0002 is dated 2026-07-01, which has not come, so the goods cannot have left on it. A challan is issued on or after its date.";
+      const REFUSED = "Challan DC/26-27/0002 is dated 01 Jul 2026, which has not come, so the goods cannot have left on it. A challan is issued on or after its date.";
       stub.route({ method: "POST", re: ISSUE, ...refuse(REFUSED, 422) });
       await atTheChallans(env, () => ok([DRAFT]), () => ok(PARTICULARS(DRAFT)));
       await open(page);

@@ -23,6 +23,7 @@ from core.db_paging import fetch_all
 from domain.banking import reconciliation as recon
 from domain.banking import brs as brs_domain
 from domain.banking import entry as E
+from domain.day_text import day_text
 from services.timeline_service import timeline_service
 from core.observability import capture_soft_failure
 from core.authz import scope_query_to_clients
@@ -121,7 +122,7 @@ class BankReconciliationService:
         raise HTTPException(
             status_code=409,
             detail=("This line is part of a completed bank reconciliation "
-                    f"({session.get('period_start')} to {session.get('period_end')}). "
+                    f"({day_text(session.get('period_start'))} to {day_text(session.get('period_end'))}). "
                     "Reopen that reconciliation first — undoing the line now would "
                     "move the balance its signed statement was certified against."))
 
@@ -446,7 +447,7 @@ class BankReconciliationService:
         }).execute().data or [{}])[0]
         try:
             timeline_service.log(client_id, "accounting", "Reconciliation Opened",
-                                 f"{ba.get('bank_name', 'Bank')} {statement_start_date} → {statement_end_date}",
+                                 f"{ba.get('bank_name') or 'Bank'}, {day_text(statement_start_date)} to {day_text(statement_end_date)}",
                                  "info", firm_id=firm_id, entity_type="bank_reconciliation",
                                  entity_id=row.get("id"), actor_id=actor_id)
         except Exception as swallowed:

@@ -2,6 +2,7 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
+from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access, filter_by_client
@@ -508,7 +509,7 @@ def add_calendar_entry(
         text = str(exc)
         if "23505" in text or "duplicate key" in text:          # two people adding the same return at once: the index answers
             raise HTTPException(status_code=409, detail=(
-                f"This client already has a {body.compliance_type} on the deadline list for the period starting {body.period_start}. "
+                f"This client already has a {body.compliance_type} on the deadline list for the period starting {day_text(body.period_start)}. "
                 "Nothing was added.")) from None
         raise
     return api_response(True, _tracker_row(row))

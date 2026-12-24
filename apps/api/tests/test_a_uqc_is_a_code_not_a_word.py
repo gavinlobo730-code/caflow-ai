@@ -73,7 +73,7 @@ def test_an_absent_unit_says_it_is_ABSENT_and_cites_rule_46h(value):
     problem = uqc.problem_with(value)
     assert problem is not None
     assert "No unit" in problem
-    assert "46(h)" in problem, "the CA needs to know which rule requires it"
+    assert "46(i)" in problem, "the CA needs to know which rule requires it"
     assert uqc.normalise(value) is None
 
 

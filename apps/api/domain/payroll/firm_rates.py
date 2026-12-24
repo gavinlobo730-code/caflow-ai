@@ -54,6 +54,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 #: PT slabs may be read against the month, or against six months' pay and
@@ -155,7 +156,7 @@ def professional_tax(slabs: list[dict], *, gross_paise: int, month: int | None,
     if not version:
         return RateResult(note=(
             f"No professional-tax slabs are recorded for {state} effective on or "
-            f"before {on.isoformat()}, so nothing has been deducted. Record the "
+            f"before {day_text(on)}, so nothing has been deducted. Record the "
             f"state notification under Settings -> Statutory values."))
 
     if not bands_cover_every_wage(version):

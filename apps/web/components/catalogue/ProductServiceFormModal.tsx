@@ -189,7 +189,7 @@ export function ProductServiceFormModal({
         </div>
 
         {/* Unit + opening stock — goods only. A service has no GST Unit
-            Quantity Code (CGST Rule 46(h) only requires UQC for goods) and
+            Quantity Code (CGST Rule 46(i) only requires UQC for goods) and
             can't carry stock. */}
         {form.kind === "capital_good" && (
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

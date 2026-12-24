@@ -45,6 +45,7 @@ from datetime import date
 from typing import Optional
 
 from core.ist_clock import ist_fy_label
+from domain.day_text import day_text
 
 
 def _fy_end_year(supply_date: date) -> int:
@@ -84,9 +85,9 @@ def late_credit_note(note_date: date, supply_date: Optional[date],
         return None
     early = annual_return_filed_on is not None and annual_return_filed_on <= closes
     because = ("the annual return for that year was furnished on "
-               f"{closes.isoformat()}" if early
-               else f"the window closed on {closes.isoformat()}")
-    return (f"This credits a supply of {supply_date.isoformat()}, and {because} — "
+               f"{day_text(closes)}" if early
+               else f"the window closed on {day_text(closes)}")
+    return (f"This credits a supply of {day_text(supply_date)}, and {because} — "
             f"CGST §34(2) allows a credit note to reduce tax only up to 30 November "
             f"following the supply's financial year, or the date the annual return "
             f"was furnished, whichever is earlier. The note can still be issued as a "

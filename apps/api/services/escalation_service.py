@@ -166,7 +166,7 @@ class EscalationService:
                             "client_id": task.get("client_id"),
                             "type": "task_overdue",
                             "title": f"Overdue Task: {task['title']}",
-                            "body": f"Task '{task['title']}' is overdue and assigned to {task.get('assigned_to', 'Unassigned')}.",
+                            "body": f"Task '{task['title']}' is overdue and {self._who_holds(firm_id, task)}.",
                             "severity": "high",
                             "metadata": {
                                 "task_id": task["id"],
@@ -249,6 +249,13 @@ class EscalationService:
         # For now, return the first user with the role
         # In production, could count assigned tasks per user
         return users[0]
+
+    @staticmethod
+    def _who_holds(firm_id: str, task: dict) -> str:
+        """`assigned to Asha Rao`, never the id the row holds; a member who cannot be read is not named, and nobody is said."""
+        member = user_repo.find_by_id(task["assigned_to"], firm_id=firm_id) if task.get("assigned_to") else None
+        name = (member or {}).get("full_name") or (member or {}).get("email")
+        return f"assigned to {name}" if name else "assigned to a member" if task.get("assigned_to") else "assigned to nobody"
 
     def _find_manager_for_task(self, firm_id: str, task: dict) -> Optional[dict]:
         """

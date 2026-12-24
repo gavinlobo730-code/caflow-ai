@@ -160,6 +160,8 @@ async function raiseTheInvoice(night, share) {
     const product = page.locator(`button[aria-label="Line ${i + 1} product or service"]`);
     if (!(await product.count())) await page.getByRole("button", { name: /^Add (line|item|row)/i }).first().click();
     await choose(page, product, line.description);
+    // A product with no description of its own leaves the box empty, and an invoice may not be issued with a line that says nothing (Rule 46(h)).
+    await page.getByLabel(`Line ${i + 1} description`, { exact: true }).fill(line.description);
     await page.getByLabel(`Line ${i + 1} quantity`).fill(String(line.quantity));
     await page.getByLabel(`Line ${i + 1} rate`).fill((line.rate_paise / 100).toFixed(2));
   }

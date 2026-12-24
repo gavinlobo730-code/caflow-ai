@@ -18,7 +18,7 @@ because the column did not:
 
 The second is built now. Without the column, a service line with no unit and a
 goods line missing one were the same row, so the rule could not be asked at all
-— and CGST Rule 46(h) asks for the quantity and unit on a supply OF GOODS.
+— and CGST Rule 46(i) asks for the quantity and unit on a supply OF GOODS.
 
 THE THIRD STATE IS THE POINT. The column is nullable with no default and no
 backfill, and the model's default moved from `False` to `None`. Every row that

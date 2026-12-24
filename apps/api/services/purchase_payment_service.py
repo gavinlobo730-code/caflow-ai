@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from core.authz import can_access_client
 from core.db_provider import privileged_for
 from domain.accounting.payment_account import resolve_payment_account
+from domain.day_text import day_text
 from services.audit_service import log_event
 from services.document_header_writer import update_header
 from services.ledger_door import ledger_rpc, stored_answer
@@ -595,7 +596,7 @@ def _foreign_payment_rate(K, db, data: dict, ccy: str, payment_date: str):
         try:
             q = K.exchange_rate_service(db).get_quote(ccy, "INR", _date.fromisoformat(str(payment_date)[:10]), "booking")
         except RateNotFound as _cause:
-            raise HTTPException(status_code=422, detail=f"No exchange rate available for {ccy}->INR on {payment_date}.") from _cause
+            raise HTTPException(status_code=422, detail=f"No exchange rate available for {ccy}->INR on {day_text(payment_date)}.") from _cause
         rate, source = q.rate, q.source
     if rate <= 0:
         raise HTTPException(status_code=422, detail="Exchange rate must be positive.")

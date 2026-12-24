@@ -110,7 +110,7 @@ def test_a_grievance_received_once_the_rule_applies_is_answered_within_ninety_da
     _today(monkeypatch, AFTER + timedelta(days=5))
     with pytest.raises(HTTPException) as e:
         _grievance(AFTER, respond_by=AFTER + timedelta(days=91))
-    assert e.value.status_code == 422 and "within ninety days" in e.value.detail and "30-08-2027" in e.value.detail
+    assert e.value.status_code == 422 and "within ninety days" in e.value.detail and "30 Aug 2027" in e.value.detail
     made = _grievance(AFTER, respond_by=AFTER + timedelta(days=90))
     assert made["respond_by"] == (AFTER + timedelta(days=90)).isoformat() and made["respond_by_note"] is None
 

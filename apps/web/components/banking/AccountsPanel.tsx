@@ -344,7 +344,7 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
                 <tr key={s.id} className="hover:bg-ps-bg">
                   <td className="px-4 py-2.5 font-medium text-ps-ink">{s.bank_name}</td>
                   <td className="px-3 py-2.5 font-mono text-ps-label text-3xs">{s.account_number ?? "—"}</td>
-                  <td className="px-3 py-2.5 text-ps-label">{s.statement_from} → {s.statement_to}</td>
+                  <td className="px-3 py-2.5 text-ps-label">{formatDate(s.statement_from)} → {formatDate(s.statement_to)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-money-in">{fmt(s.total_credits_paise)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-money-out">{fmt(s.total_debits_paise)}</td>
                   <td className="px-4 py-2.5">

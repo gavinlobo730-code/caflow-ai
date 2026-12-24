@@ -66,7 +66,7 @@ def test_an_early_annual_return_shuts_the_window_early():
     supply = date(2025, 6, 15)
     assert late_credit_note(date(2026, 9, 1), supply) is None
     w = late_credit_note(date(2026, 9, 1), supply, date(2026, 8, 20))
-    assert w and "annual return" in w and "2026-08-20" in w
+    assert w and "annual return" in w and "20 Aug 2026" in w
 
 
 def test_an_annual_return_filed_AFTER_30_november_does_not_extend_the_window():
@@ -166,7 +166,7 @@ def test_an_early_gstr9_shortens_the_window_on_the_create_path(monkeypatch):
                               "submitted_at": "2026-08-20T04:00:00+00:00"})
     resp = cn.create_credit_note(_note("2026-09-01"), CALLER)
     w = resp["data"]["section_34_2_warning"]
-    assert w and "annual return" in w and "2026-08-20" in w
+    assert w and "annual return" in w and "20 Aug 2026" in w
 
 
 def test_the_warning_is_repeated_at_issue(monkeypatch):

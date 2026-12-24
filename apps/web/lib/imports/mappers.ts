@@ -339,7 +339,7 @@ export function buildServices(rows: Record<string, string>[], clientId: string):
     }
 
     // Unit + opening stock — goods only. A service row can't carry either
-    // (CGST Rule 46(h): UQC applies to goods, not services); silently
+    // (CGST Rule 46(i): UQC applies to goods, not services); silently
     // dropping them for a service row (rather than erroring) matches how
     // the manual form only shows these fields for kind=good.
     const unit = isGood ? (str(r.unit).toUpperCase() || undefined) : undefined;

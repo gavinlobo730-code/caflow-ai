@@ -82,6 +82,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 # One gap vocabulary. The code and its generic sentence live with the rest of
 # the register's in domain/tds/residency, where a test holds every code to
@@ -302,7 +303,7 @@ def credit_moved_after_deduction(
         )
     elif state == DEPOSIT_MADE:
         outcome = (
-            f"The tax was paid over on {position.last_paid_on}, so section 200 discharged "
+            f"The tax was paid over on {day_text(position.last_paid_on)}, so section 200 discharged "
             f"the duty and section 199 gives the deductee credit for it. The "
             f"deduction STANDS and is not reduced. The tax on {_rupees(credited - net)} is an excess "
             f"deposit, and {REFUND_ONLY_WHERE}. Nothing here adjusts the register."
@@ -311,7 +312,7 @@ def credit_moved_after_deduction(
         gone = position.deposited_paise
         outcome = (
             f"The tax is only partly paid over: {_rupees(gone)} of the {_rupees(withheld)} withheld went "
-            f"by {position.last_paid_on} and {_rupees(withheld - gone)} has not. Neither answer fits the deduction as "
+            f"by {day_text(position.last_paid_on)} and {_rupees(withheld - gone)} has not. Neither answer fits the deduction as "
             f"a whole: for tax already paid over the deduction stands and the difference is an excess deposit, refundable "
             f"only where no certificate went for it and the credit was not used (Form 26B, or Form No. 139 from tax year 2026-27), for tax "
             f"not yet paid over it may be recomputed on {_rupees(net)} before the challan goes, and this deduction is "

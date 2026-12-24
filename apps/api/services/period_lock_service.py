@@ -63,6 +63,7 @@ import re
 from typing import Optional
 
 from fastapi import HTTPException
+from domain.day_text import day_text
 
 _logger = logging.getLogger("caflow.period_lock")
 
@@ -285,13 +286,8 @@ def reason_from_tables(db, firm_id: str, client_id: Optional[str],
         ]
         if covering:
             first = min(covering, key=lambda r: str(r.get("filed_date")))
-            from datetime import date as _date
-            try:
-                filed = _date.fromisoformat(str(first["filed_date"])[:10]).strftime("%d %b %Y")
-            except (TypeError, ValueError):
-                filed = str(first["filed_date"])
             return (f"{first.get('filing_type')} covering this date was filed on "
-                    f"{filed}. Correct it with a reversal and an amendment in the "
+                    f"{day_text(first['filed_date'])}. Correct it with a reversal and an amendment in the "
                     f"next return.")
     except Exception as e:                                       # noqa: BLE001
         _logger.warning("period lock could not be read from tables (%s)", e)

@@ -274,7 +274,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
                     <td className="px-3 py-2 font-medium text-xs">{n.authority as string}</td>
                     <td className="px-3 py-2 text-xs">{(n.notice_type as string)?.replace(/_/g, " ")}</td>
                     <td className="px-3 py-2 text-xs font-mono">{n.reference_no as string ?? "—"}</td>
-                    <td className="px-3 py-2 text-xs">{n.response_due_date as string ?? "—"}</td>
+                    <td className="px-3 py-2 text-xs">{formatDate(n.response_due_date as string | null)}</td>
                     <td className="px-3 py-2">
                       <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[n.status as string] ?? ""}`}>
                         {n.status as string}

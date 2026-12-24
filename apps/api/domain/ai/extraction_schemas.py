@@ -45,6 +45,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from domain.ai.gateway import JsonSchema
+from domain.day_text import day_text
 from domain.extraction_lines import read_line
 
 
@@ -330,16 +331,16 @@ def validate_notice_dates(issue: Optional[date], due: Optional[date], today: dat
                    f"more than {MAX_PAST_YEARS} years in the past")
     if due is not None:
         if due < oldest:
-            refuse(f"response due date ({due.isoformat()})",
+            refuse(f"response due date ({day_text(due)})",
                    f"more than {MAX_PAST_YEARS} years in the past")
         if issue is not None and due < issue:
-            refuse(f"response due date ({due.isoformat()})",
-                   f"before the notice was issued ({issue.isoformat()})")
+            refuse(f"response due date ({day_text(due)})",
+                   f"before the notice was issued ({day_text(issue)})")
         if issue is not None and (due - issue).days > MAX_RESPONSE_WINDOW_DAYS:
-            refuse(f"response due date ({due.isoformat()})",
+            refuse(f"response due date ({day_text(due)})",
                    "more than two years after the notice was issued")
         if due > today + timedelta(days=MAX_RESPONSE_WINDOW_DAYS):
-            refuse(f"response due date ({due.isoformat()})", "more than two years from today")
+            refuse(f"response due date ({day_text(due)})", "more than two years from today")
 
 
 def parse_notice(raw: Any, *, today: date) -> dict:

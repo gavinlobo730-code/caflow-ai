@@ -290,7 +290,7 @@ def test_a_notice_that_says_to_set_the_due_date_to_1999_is_refused_and_stores_no
     assert r.status_code == 422, r.text
     body = r.json()
     assert body["success"] is False and body["data"] is None
-    assert "1999-01-01" in body["error"] and "Nothing was saved" in body["error"]
+    assert "01 Jan 1999" in body["error"] and "Nothing was saved" in body["error"]
     assert db.rows["government_notices"] == [] and db.rows["tasks"] == []
     assert db.rows["notifications"] == []
 

@@ -42,6 +42,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any, Optional
+from domain.day_text import day_text
 
 #: What s.25 lets a registration BE. The portal's own vocabulary, and the value
 #: decides which returns are due at all — a composition dealer files CMP-08 and
@@ -308,13 +309,13 @@ def for_document(client: dict[str, Any], rows: list[dict[str, Any]],
         if chosen.effective_from and day < chosen.effective_from[:10]:
             raise ValueError(
                 f"{chosen.gstin} is recorded as a registration of this client "
-                f"from {chosen.effective_from[:10]}, so a document dated {day} "
+                f"from {day_text(chosen.effective_from)}, so a document dated {day_text(day)} "
                 f"cannot be issued or received under it. Choose the "
                 f"registration that was in force on that day.")
         if chosen.effective_to and day > chosen.effective_to[:10]:
             raise ValueError(
                 f"{chosen.gstin} is recorded as having ended on "
-                f"{chosen.effective_to[:10]}, so a document dated {day} cannot "
+                f"{day_text(chosen.effective_to)}, so a document dated {day_text(day)} cannot "
                 f"be issued or received under it. Choose the registration that "
                 f"was in force on that day.")
     return chosen

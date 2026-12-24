@@ -75,6 +75,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal, Optional
+from domain.day_text import day_text
 
 # What a taxpayer did in one earlier year, as the CA reports it.
 #   "opted_out"  — exercised the clause (i) option and used the old regime
@@ -263,7 +264,7 @@ def _evaluate_election(
                 reasons=(f"The option exercised for FY {since} is still in force (s.202(4)(a)(ii), and s.536(2)(f) for one made under the 1961 Act), so the "
                          "new regime applies only if the option is withdrawn, which rule 136 of the Income-tax Rules 2026 puts in this year's return.",
                          final), said="The option is withdrawn in this year's return")
-        filed = (f"Form 10-IEA withdrawing it was filed on {form_10iea_filed_on.isoformat()}, so the new regime applies." if form_10iea_filed_on else
+        filed = (f"Form 10-IEA withdrawing it was filed on {day_text(form_10iea_filed_on)}, so the new regime applies." if form_10iea_filed_on else
                  "It is withdrawn in Form 10-IEA. Until that is filed the old regime applies, and the return is furnished in the old regime (the printed "
                  "ITR-3 for AY 2026-27, item A19(b)).")
         return RegimeElectionResult(
@@ -378,7 +379,7 @@ def _evaluate_election(
         assert due is not None, "the route of s.202(4)(a) always has the return's due date"
         reasons.append(
             f"Under s.202(4)(a) of the Income-tax Act 2025 with rule 136 of the Income-tax Rules 2026, the option is exercised "
-            f"in the return itself, furnished on or before the due date under s.263(1), {due.isoformat()}. A return furnished "
+            f"in the return itself, furnished on or before the due date under s.263(1), {day_text(due)}. A return furnished "
             f"after that date carries no option, and the new regime applies. Form 10-IEA belongs to the 1961 Act and is not "
             f"used from tax year 2026-27."
         )
@@ -398,7 +399,7 @@ def _evaluate_election(
     if form_10iea_filed_on is None:
         reasons.append(
             f"Form 10-IEA has not been filed. Under §115BAC(6)(i) read with "
-            f"Rule 21AGA it must be filed on or before {due.isoformat()} for "
+            f"Rule 21AGA it must be filed on or before {day_text(due)} for "
             f"the old regime to apply; without it the new regime applies "
             f"whatever the return says."
         )
@@ -410,8 +411,8 @@ def _evaluate_election(
 
     if form_10iea_filed_on > due:
         reasons.append(
-            f"Form 10-IEA was filed on {form_10iea_filed_on.isoformat()}, "
-            f"after the §139(1) due date of {due.isoformat()}. The option is "
+            f"Form 10-IEA was filed on {day_text(form_10iea_filed_on)}, "
+            f"after the §139(1) due date of {day_text(due)}. The option is "
             f"exercised by filing on or before that date, so this is no "
             f"election and the new regime applies. It cannot be cured now."
         )
@@ -422,8 +423,8 @@ def _evaluate_election(
         )
 
     reasons.append(
-        f"Form 10-IEA filed on {form_10iea_filed_on.isoformat()}, on or before "
-        f"the due date of {due.isoformat()}, so the old regime applies."
+        f"Form 10-IEA filed on {day_text(form_10iea_filed_on)}, on or before "
+        f"the due date of {day_text(due)}, so the old regime applies."
     )
     reasons.append(
         "Note for later years: this option may be withdrawn only ONCE, and "
@@ -447,7 +448,7 @@ def evaluate_recorded(rows: list[PriorElection], *, financial_year: str, **facts
     prior = earlier if earlier or this or said_none else None
     route = election_route(facts["has_business_income"], facts["financial_year_end"])
     if this and this.action != "none_before" and facts["has_business_income"]:
-        in_form = f", in Form 10-IEA filed on {this.form_filed_on.isoformat()}" if this.form_filed_on else ""
+        in_form = f", in Form 10-IEA filed on {day_text(this.form_filed_on)}" if this.form_filed_on else ""
         if this.action == "withdrew" and not facts["wants_old_regime"]:
             return RegimeElectionResult(
                 regime="new", route=route, form_10iea_required=False, due_date=None, election_is_available=False, history_unknown=False,

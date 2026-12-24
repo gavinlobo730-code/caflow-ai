@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import rbac
 from middleware.rate_limit import ai_limit
@@ -229,7 +230,7 @@ def _notify_partners(firm_id: str, notice_id: str, notice: dict) -> None:
                 "user_id": partner["id"],
                 "title": f"Government notice approved: {notice.get('authority') or 'Unknown authority'}",
                 "body": (f"Reference: {notice.get('reference_no') or 'N/A'}. "
-                         f"Response due: {notice.get('response_due_date') or 'Not stated'}"),
+                         f"Response due: {day_text(notice.get('response_due_date') or 'Not stated')}"),
                 "type": "compliance_due",
                 "severity": "high",
                 "action_url": "/income-tax/notices",

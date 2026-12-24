@@ -206,7 +206,7 @@ def test_the_on_the_spot_rule_moves_only_the_date_an_extension_extends_from():
 
 def test_a_reader_that_keeps_the_rules_date_says_the_return_date_was_extended():
     note = R.return_date_extended_note(2026, date(2026, 10, 31), "the date for Form 10-IEA")
-    assert note and "Circular No. 07/2026" in note and "21-11-2026" in note and "31-10-2026 is used here" in note
+    assert note and "Circular No. 07/2026" in note and "21 Nov 2026" in note and "31 Oct 2026 is used here" in note
     assert R.return_date_extended_note(2026, date(2026, 8, 31), "the date for Form 10-IEA") is None
     assert R.return_date_extended_note(2027, date(2027, 10, 31), "the date for Form 10-IEA") is None
 

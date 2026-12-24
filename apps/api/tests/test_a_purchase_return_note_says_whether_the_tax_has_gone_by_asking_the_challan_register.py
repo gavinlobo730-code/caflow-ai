@@ -94,14 +94,14 @@ def _sentence(position):
 def test_a_wholly_deposited_deduction_says_it_stands_and_names_the_last_challan_date():
     m = _sentence(pr.deposit_position(50_000_00, [(20_000_00, date(2025, 11, 7)), (30_000_00, date(2025, 12, 9))]))
     assert m.deposit_state == pr.DEPOSIT_MADE
-    assert "paid over on 2025-12-09" in m.sentence and "The deduction STANDS" in m.sentence
+    assert "paid over on 09 Dec 2025" in m.sentence and "The deduction STANDS" in m.sentence
     assert "RECOMPUTED" not in m.sentence
 
 
 def test_a_part_deposited_deduction_says_how_much_has_gone_and_how_much_has_not_and_decides_nothing():
     m = _sentence(pr.deposit_position(50_000_00, [(30_000_00, date(2025, 11, 7))]))
     assert m.deposit_state == pr.DEPOSIT_PARTLY
-    assert "₹30,000 of the ₹50,000 withheld went by 2025-11-07" in m.sentence and "₹20,000 has not" in m.sentence
+    assert "₹30,000 of the ₹50,000 withheld went by 07 Nov 2025" in m.sentence and "₹20,000 has not" in m.sentence
     # it names the two answers and says the deduction is part of each; it does NOT say which part gets which
     assert "excess deposit" in m.sentence and "recomputed on ₹3,00,000" in m.sentence and "part of each" in m.sentence
     assert "is a CA's decision and is not settled by the books" in m.sentence
@@ -230,7 +230,7 @@ def _named(out, bill_no="BILL-7"):
 def test_a_note_on_a_bill_whose_tax_a_challan_paid_is_told_the_deduction_stands():
     """The defect: this read "has not been paid over ... recomputed" with the tax already with the department."""
     sentence = _named(_26q([_bill()], [VENDOR], challans=[_challan()]))
-    assert "paid over on 2025-11-07" in sentence
+    assert "paid over on 07 Nov 2025" in sentence
     assert "has not been paid over" not in sentence and "RECOMPUTED" not in sentence
 
 
@@ -255,14 +255,14 @@ def test_two_bills_of_a_quarter_are_told_apart_first_in_first_out():
     earlier = _bill(id="b1", bill_no="BILL-1", bill_date="2025-10-05")
     later = _bill(id="b2", bill_no="BILL-2", bill_date="2025-10-25")
     out = _26q([earlier, later], [VENDOR], challans=[_challan(paid="2025-11-07", tds=50_000_00)])
-    assert "paid over on 2025-11-07" in _named(out, "BILL-1")
+    assert "paid over on 07 Nov 2025" in _named(out, "BILL-1")
     assert "has not been paid over" in _named(out, "BILL-2")
 
 
 def test_a_challan_typed_under_the_other_limb_of_the_section_still_pays_the_bill():
     """A CA types 194J whichever limb the bill was under: the match groups by the parent section."""
     sentence = _named(_26q([_bill(tds_section="194J(B)")], [VENDOR], challans=[_challan(section="194J")]))
-    assert "paid over on 2025-11-07" in sentence
+    assert "paid over on 07 Nov 2025" in sentence
 
 
 def test_a_bill_with_no_date_to_compare_a_challan_with_is_told_it_cannot_be_told_and_not_that_it_is_unpaid():
@@ -290,5 +290,5 @@ def test_the_non_resident_statement_asks_the_register_too():
                               "Q3", "MUMP12345A", "Client Pvt Ltd", "AAACC1111C", "Mumbai")
     unpaid = tds_27q_from_books(_RegisterBooksDB([bill], [nri], notes, []), "f1", "c1", "2025-26", "Q3", "MUMP12345A",
                                 "Client Pvt Ltd", "AAACC1111C", "Mumbai")
-    assert "paid over on 2025-11-07" in _named(paid)
+    assert "paid over on 07 Nov 2025" in _named(paid)
     assert "has not been paid over" in _named(unpaid)

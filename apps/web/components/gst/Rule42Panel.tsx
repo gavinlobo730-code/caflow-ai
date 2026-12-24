@@ -14,6 +14,7 @@ import { computeRule42TrueUp, computeRule42Working, type Rule42HeadInput, type R
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { financialYearOfMonth } from "@/lib/dates/periods";
+import { formatDate } from "@/lib/dates/format";
 
 const HEADS = [["igst", "IGST"], ["cgst", "CGST"], ["sgst", "SGST/UTGST"]] as const;
 const LETTERS = [
@@ -188,7 +189,7 @@ export function Rule42Panel({ clientId, period, onPrepare }: {
             To reverse further: {formatPaise(trueUp.further_reversal_paise)}; to claim back: {formatPaise(trueUp.credit_back_paise)}; by {trueUp.by_return}.
           </p>
           <p className="text-ps-body">
-            Interest under section {trueUp.interest.section} to {trueUp.interest_to}: {formatPaise(trueUp.interest.interest_paise)}. {trueUp.interest.basis}
+            Interest under section {trueUp.interest.section} to {formatDate(trueUp.interest_to)}: {formatPaise(trueUp.interest.interest_paise)}. {trueUp.interest.basis}
           </p>
           <ul className="list-disc pl-4 text-ps-label space-y-0.5">
             {[...trueUp.caveats, ...trueUp.interest.caveats].map((c) => <li key={c}>{c}</li>)}

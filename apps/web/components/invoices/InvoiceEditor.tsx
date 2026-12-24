@@ -1765,7 +1765,7 @@ export function InvoiceEditor({
                         )}
                       </td>
                       <td data-label="Unit" className="py-1.5 pr-2">
-                        {/* Unit (UQC) only for goods — CGST Rule 46(h) requires
+                        {/* Unit (UQC) only for goods — CGST Rule 46(i) requires
                             it for goods lines, not services. `line.product`
                             is only populated by a pick THIS session (existing
                             lines aren't rehydrated with the full product), so

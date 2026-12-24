@@ -26,6 +26,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from domain.day_text import day_text
 from domain.income_tax import form_3cd as f3cd
 from services import clause_40_service
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
@@ -336,7 +337,7 @@ def _clause_34(db, firm_id: str, client_id: str,
         "the tax of a quarter for which NO challan is recorded is shown apart as NOT RECORDED, because the books cannot say "
         "whether it was deposited (a deposit made outside this product, or recorded under another quarter, would change "
         "it): record the challan to have it counted. A challan number typed on a deduction is not read. NOT DEPOSITED is "
-        f"measured at {measured_at.isoformat()}, {measured_basis}: the ICAI Guidance Note on Tax Audit under Section 44AB "
+        f"measured at {day_text(measured_at)}, {measured_basis}: the ICAI Guidance Note on Tax Audit under Section 44AB "
         "(Revised 2023), para 68.12, has the auditor verify tax deducted but not paid \"till the date of the audit\", so a "
         "challan paid late but by that date counts as deposited and one paid after it does not"
         + (f" ({after} challan(s) of the year are dated after it and are not counted)" if after else "")
@@ -483,7 +484,7 @@ def _clause_35(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
         return None, "The stock ledger could not be read for this client and year."
     value = c35.quantitative_details(totals, closing, start, end)
     if value is None:
-        return None, (f"No item is kept in the stock ledger for this client up to {end}, so no quantity is read from it (stock kept "
+        return None, (f"No item is kept in the stock ledger for this client up to {day_text(end)}, so no quantity is read from it (stock kept "
                       "only as a ledger balance is not seen there). Enter this clause directly.")
     return value, (
         "The stock ledger: closing stock is the position at the year end, the year's purchases, sales, production and adjustments "

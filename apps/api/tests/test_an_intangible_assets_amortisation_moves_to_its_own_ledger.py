@@ -940,7 +940,7 @@ def test_a_disposal_dated_before_the_move_is_refused_because_it_would_debit_the_
     entries_before = len(db.rows("journal_entries"))
     with pytest.raises(HTTPException) as exc:
         fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-08-31", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"), CALLER)
-    assert exc.value.status_code == 422 and "2025-09-30" in exc.value.detail and row["is_disposed"] is False
+    assert exc.value.status_code == 422 and "30 Sep 2025" in exc.value.detail and row["is_disposed"] is False
     assert len(db.rows("journal_entries")) == entries_before
     assert fa.dispose_asset(row["id"], DisposalIn(disposal_date="2025-09-30", sale_proceeds_paise=50_000_00, disposal_day_counted=True, disposal_type="Sale"),
                             CALLER)["success"] is True

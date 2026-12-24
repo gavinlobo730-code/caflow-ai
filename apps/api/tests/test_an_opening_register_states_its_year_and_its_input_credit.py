@@ -45,9 +45,9 @@ def _post(asset_id, period):
 def test_a_position_inside_a_year_needs_what_had_accumulated_when_it_opened():
     v = _plan(R(1))
     assert v.status == reg.REJECTED
-    assert "2026-04-01 is blank" in v.problems[0] and "FY 2026-27" in v.problems[0]
+    assert "01 Apr 2026 is blank" in v.problems[0] and "FY 2026-27" in v.problems[0]
     more = _plan(R(1, year_opening_accumulated_paise=40_000_01))
-    assert "is more than at 2026-09-30" in more.problems[0]
+    assert "is more than at 30 Sep 2026" in more.problems[0]
     assert "cannot be negative" in _plan(R(1, year_opening_accumulated_paise=-1)).problems[0]
     good = _plan(R(1, year_opening_accumulated_paise=33_000_00)).planned.as_row()
     assert good["depreciation_fy"] == "2026-27"

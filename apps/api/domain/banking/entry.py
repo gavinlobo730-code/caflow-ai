@@ -36,6 +36,7 @@ from typing import Iterable, Optional
 
 from datetime import date
 
+from domain.day_text import day_text
 from domain.payroll.remittance_match import DEFAULT_WINDOW_DAYS as CHALLAN_WINDOW_DAYS
 from .rules import RuleSuggestion
 from .history import HistorySuggestion, describe as describe_history
@@ -338,7 +339,7 @@ def from_challan(txn: dict, challans: Iterable[dict]) -> Optional[Draft]:
     return Draft(
         source=SOURCE_CHALLAN, grade=GRADE_PROPOSED,
         label=f"TDS {named}",
-        reason=(f"exactly the total of TDS {named} (paid {str(c.get('payment_date'))[:10]}), which is not tied to the ledger yet — "
+        reason=(f"exactly the total of TDS {named} (paid {day_text(c.get('payment_date'))}), which is not tied to the ledger yet — "
                 f"is this its payment? Passing it posts Dr {c.get('account_name') or 'TDS Payable'} / Cr Bank and ties the challan."),
         account_id=c["account_id"], entity_type="tds_challan", entity_id=c["id"],
     )

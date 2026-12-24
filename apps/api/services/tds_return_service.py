@@ -72,6 +72,7 @@ from __future__ import annotations
 
 import logging
 
+from domain.day_text import day_text
 from domain.tds import vocabulary as _vocabulary
 from domain.tds import deductee_payment_code as _deductee_payment_code
 from domain.tds import payment_kind as _payment_kind
@@ -379,7 +380,7 @@ def _mark_mirrors(typed: list[dict], documents: list[dict], vendors: dict[str, d
         t["mirrors"] = True
         twin = twins[0]
         out.append(
-            f"The deduction typed on the TDS screen on {t['on_date']} for "
+            f"The deduction typed on the TDS screen on {day_text(t['on_date'])} for "
             f"{(vendors.get(t.get('vendor_id')) or {}).get('name') or t.get('deductee_name') or 'this supplier'} ({rupee_text(t['base_paise'])} paid, "
             f"{rupee_text(t['tds_paise'])} withheld) has the same day and amount as {'bill' if twin.get('kind') == 'bill' else 'advance'} {twin.get('doc_no')} on "
             "this statement. If they are the same payment it is reported twice: remove the typed deduction from the register before filing.")
@@ -436,7 +437,7 @@ def _as_deduction_event(row: dict, *, kind: str) -> dict:
             "section": row.get("section") or "",
             "on_date": str(row.get("transaction_date") or "")[:10],
             # Named by its day: the register row has no number of its own, and a bill's number is what a list of exclusions prints.
-            "doc_no": f"TDS register entry of {str(row.get('transaction_date') or '')[:10]}",
+            "doc_no": f"TDS register entry of {day_text(row.get('transaction_date'))}",
             "narration": nature or "Payment recorded on the TDS register",
             "base_paise": int(row.get("payment_amount_paise") or 0),
             "total_paise": int(row.get("payment_amount_paise") or 0),

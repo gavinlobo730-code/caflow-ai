@@ -105,7 +105,7 @@ def test_a_challan_with_no_goods_on_it_is_not_issued(db):
 def test_a_challan_dated_after_today_is_not_issued_and_one_dated_today_is(db):
     tomorrow = _draft(db, "JW/2", "2026-10-10")
     detail = _refused(db, tomorrow, 422)
-    assert "2026-10-10" in detail and "has not come" in detail
+    assert "10 Oct 2026" in detail and "has not come" in detail
     today = _draft(db, "JW/3", "2026-10-09")
     assert _issue(db, today)["status"] == "issued"
 
@@ -320,12 +320,12 @@ def test_a_draft_says_what_issuing_it_would_mean_and_does_not_say_the_goods_have
     old = _clock("draft")                                          # job work, inputs, dated 2025-04-10, looked at on 2026-10-09
     assert old.applies is False and old.overdue is None and old.days_remaining is None and old.gaps == []
     assert "no period is running on it here" in old.consequence
-    assert "If the goods left on the challan's date, 2025-04-10, the period under CGST Act s.143 with Rule 45 would end on 2026-04-10, which is already past." in old.consequence
+    assert "If the goods left on the challan's date, 10 Apr 2025, the period under CGST Act s.143 with Rule 45 would end on 10 Apr 2026, which is already past." in old.consequence
     assert "not left" not in old.consequence and "yet" not in old.consequence, "a draft is not said to be a challan whose goods have not left"
     recent = _clock("draft", sent="2026-10-01")
-    assert "would end on 2027-10-01." in recent.consequence and "already past" not in recent.consequence
+    assert "would end on 01 Oct 2027." in recent.consequence and "already past" not in recent.consequence
     approval = _clock("draft", reason=dc.REASON_ON_APPROVAL, goods_kind=None, sent="2026-04-01")
-    assert "CGST Act s.31(7)" in approval.consequence and "would end on 2026-10-01, which is already past." in approval.consequence
+    assert "CGST Act s.31(7)" in approval.consequence and "would end on 01 Oct 2026, which is already past." in approval.consequence
 
 
 def test_a_draft_names_no_period_where_none_is_run_or_it_cannot_be_timed():
@@ -851,7 +851,7 @@ def test_a_lot_recorded_only_as_lost_or_wasted_stops_a_cancel_as_a_returned_lot_
     itc._came_back(db, c, line, "0", "2026-08-20", wasted="10")
     with pytest.raises(HTTPException) as caught:
         _amend(db, c, {"status": "cancelled"})
-    assert caught.value.status_code == 409 and "has a lot recorded against it on 2026-08-20" in str(caught.value.detail) and "lost or wasted" in str(caught.value.detail)
+    assert caught.value.status_code == 409 and "has a lot recorded against it on 20 Aug 2026" in str(caught.value.detail) and "lost or wasted" in str(caught.value.detail)
     assert _stored(db, c)["status"] == "issued", "a challan with a lot of waste was cancelled and its balance dropped out of FORM GST ITC-04"
     listed, _ = _on_the_statement(db)
     assert listed == ["JW/45"]

@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.accounting import control_accounts
+from domain.day_text import day_text
 from domain.income_tax import form_3cd_clause_40 as c40
 from domain.reporting import ratios
 from domain.reporting.schedule_iii import classify
@@ -172,12 +173,12 @@ def _stock_ledgers(reporting, firm_id: str, client_id: str, start: str, end: str
 
 def _stock(position: Optional[dict], production: Optional[dict], concern: Optional[str], end: str) -> tuple[Optional[int], Optional[str]]:
     if position is None:
-        return None, f"Closing stock as at {end} could not be read from the stock ledger."
+        return None, f"Closing stock as at {day_text(end)} could not be read from the stock ledger."
     if not position.get("items"):
         # An item with movements to the date is listed even where it nets to nil, so an EMPTY list means the stock ledger holds
         # nothing for this client, not that the closing stock is nil: stock kept only as a ledger balance (a trial-balance
         # import, a closing-stock journal) is not seen there, and a nil read off an empty ledger would be an unknown shown as 0.
-        return None, (f"No item is kept in the stock ledger as at {end}, so closing stock is not read from it (stock held only as a ledger balance "
+        return None, (f"No item is kept in the stock ledger as at {day_text(end)}, so closing stock is not read from it (stock held only as a ledger balance "
                       "is not seen there) and no stock-in-trade ratio is given.")
     return c40.stock_in_trade(position, production, concern)
 

@@ -55,12 +55,14 @@ All monetary values arrive as integer paise and are formatted for display only
 — no float arithmetic is performed on amounts. Tax RATES are held in basis
 points and are likewise formatted by integer arithmetic.
 """
+from domain.day_text import day_text
 from domain.firm import identity as firm_identity
 from domain.accounting import opening_documents as _opening
 import io
 import logging
 import re
 from typing import Optional
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -451,8 +453,8 @@ def _customer_party(customer: dict) -> dict:
 
 
 def _party_lines(party: dict) -> list[str]:
-    out = [f"<b>{party['name']}</b>"]
-    out.extend(party["address"])
+    out = [f"<b>{escape(party['name'])}</b>"]
+    out.extend(escape(str(line)) for line in party["address"])
     if party.get("gstin"):
         out.append(f"GSTIN: {party['gstin']}")
     if party.get("pan"):
@@ -517,7 +519,7 @@ def _compute_tax_splits(
 # line breakdown is not shown — printed an unmapped box in its column head.
 _PLAIN_HEADER = ["#", "Description", "SAC", "Taxable Value (Rs.)"]
 _PLAIN_WIDTHS = [10 * mm, 95 * mm, 25 * mm, 50 * mm]
-# Sales invoice: Rule 46(g)/(h)/(l) — HSN/SAC, quantity, unit, rate and the tax
+# Sales invoice: Rule 46(g)/(h)/(i)/(l) — HSN/SAC, description, quantity, unit, rate and the tax
 # on each line, none of which the plain layout has room for.
 #
 # "Rs." and not "₹": the built-in Helvetica has no rupee glyph, and reportlab
@@ -636,6 +638,33 @@ def summary_lines(invoice: dict, lines: list, amount_paise: int, gst_paise: int,
     return out
 
 
+def _particulars_not_held(invoice: dict, supplier: dict, missing_hsn: list[str], no_lines: bool, *,
+                          place_of_supply: Optional[str], igst_paise: int) -> list[str]:
+    """The Rule 46 particulars this invoice simply does not hold. Named, never guessed."""
+    gaps: list[str] = []
+    if not supplier.get("gstin"):
+        gaps.append(
+            "Supplier GSTIN — Rule 46(b). An unregistered supplier may not issue a "
+            "tax invoice at all (CGST §31(3)(c) read with Rule 49: a bill of supply).")
+    if not supplier.get("address"):
+        gaps.append("Supplier address — Rule 46(b).")
+    if no_lines:
+        gaps.append(
+            "Line items — Rule 46(g)/(h)/(i): this invoice has no recorded lines, "
+            "so it states only its total.")
+    elif missing_hsn:
+        gaps.append(f"HSN/SAC for line(s) {', '.join(missing_hsn)} — Rule 46(g).")
+    undescribed = [str(i) for i, line in enumerate(invoice.get("lines") or [], start=1) if not str(line.get("description") or "").strip()]
+    if undescribed:
+        gaps.append(f"Description of what is supplied on line(s) {', '.join(undescribed)} — Rule 46(h).")
+    # Inter-State is IGST on the face of it, or the invoice's own stored
+    # flag — a zero-rated export under LUT carries no IGST and is still an
+    # inter-State supply (IGST Act §7(5), §16).
+    if (igst_paise or invoice.get("is_interstate")) and not place_of_supply:
+        gaps.append("Place of supply — Rule 46(n) requires it on an inter-State supply.")
+    return gaps
+
+
 def _render_tax_invoice(
     invoice: dict,
     supplier: dict,
@@ -706,16 +735,16 @@ def _render_tax_invoice(
     # The tagline is the one thing a header style removes, and it is not a
     # Rule 46 particular — see LAYOUT_NEVER_CHANGES_PARTICULARS.
     if brand.get("tagline") and lay.prints_tagline:
-        story.append(Paragraph(str(brand["tagline"]), small))
+        story.append(Paragraph(escape(str(brand["tagline"])), small))
     story.append(Spacer(1, lay.header_space_mm * mm))
 
     meta_lines = [
-        f"<b>Invoice No:</b> {invoice.get('invoice_no', '')}",
-        f"<b>Invoice Date:</b> {str(invoice.get('invoice_date', ''))[:10]}",
+        f"<b>Invoice No:</b> {escape(str(invoice.get('invoice_no') or ''))}",
+        f"<b>Invoice Date:</b> {day_text(invoice['invoice_date']) if invoice.get('invoice_date') else ''}",
     ]
     if invoice.get("due_date"):
-        meta_lines.append(f"<b>Due Date:</b> {str(invoice['due_date'])[:10]}")
-    meta_lines.append(f"<b>Status:</b> {invoice.get('status', '')}")
+        meta_lines.append(f"<b>Due Date:</b> {day_text(invoice['due_date'])}")
+    meta_lines.append(f"<b>Status:</b> {str(invoice.get('status') or '').replace('_', ' ')}")
     # Rule 46(n): place of supply, with the name of the State, on an inter-State
     # supply. Printed whenever it is recorded; flagged below when it is not.
     place_of_supply = _place_of_supply_label(invoice.get("supply_state_code"))
@@ -728,7 +757,7 @@ def _render_tax_invoice(
         if invoice.get("ack_number"):
             ack = f"<b>Ack No:</b> {invoice['ack_number']}"
             if invoice.get("ack_date"):
-                ack += f" &nbsp;<b>Ack Date:</b> {invoice['ack_date']}"
+                ack += f" &nbsp;<b>Ack Date:</b> {day_text(invoice['ack_date'])}"
             meta_lines.append(ack)
 
     qr_drawing = _qr_flowable(invoice.get("qr_data"))
@@ -752,7 +781,6 @@ def _render_tax_invoice(
     )
 
     lines = invoice.get("lines") or []
-    gaps: list[str] = []
     missing_hsn: list[str] = []
     no_lines = False
 
@@ -768,7 +796,7 @@ def _render_tax_invoice(
             hsn_sac = line.get("hsn_sac") or hsn_sac_fallback or ""
             if not hsn_sac:
                 missing_hsn.append(str(i))
-            description = Paragraph(line.get("description") or "", cell if line_detail else styles["Normal"])
+            description = Paragraph(escape(line.get("description") or ""), cell if line_detail else styles["Normal"])
             if not line_detail:
                 rows.append([str(i), description, hsn_sac,
                              _paise_to_rupee_str(line.get("taxable_amount_paise", 0))])
@@ -784,7 +812,7 @@ def _render_tax_invoice(
                 str(i),
                 description,
                 hsn_sac,
-                # Rule 46(h): quantity and unit. A charge for freight or packing is an amount, with neither (POST-B-199).
+                # Rule 46(i): quantity and unit. A charge for freight or packing is an amount, with neither (POST-B-199).
                 "" if line.get("charge_kind") else _qty_label(line.get("quantity")),
                 str(line.get("unit") or ""),
                 "" if line.get("charge_kind") else _paise_to_rupee_str(int(line.get("rate_paise", 0) or 0)),
@@ -857,24 +885,8 @@ def _render_tax_invoice(
         styles["Normal"]))
 
     if report_gaps:
-        # Rule 46 particulars that are simply not held. Named, never guessed.
-        if not supplier.get("gstin"):
-            gaps.append(
-                "Supplier GSTIN — Rule 46(b). An unregistered supplier may not issue a "
-                "tax invoice at all (CGST §31(3)(c) read with Rule 49: a bill of supply).")
-        if not supplier.get("address"):
-            gaps.append("Supplier address — Rule 46(b).")
-        if no_lines:
-            gaps.append(
-                "Line items — Rule 46(g)/(h)/(i): this invoice has no recorded lines, "
-                "so it states only its total.")
-        elif missing_hsn:
-            gaps.append(f"HSN/SAC for line(s) {', '.join(missing_hsn)} — Rule 46(g).")
-        # Inter-State is IGST on the face of it, or the invoice's own stored
-        # flag — a zero-rated export under LUT carries no IGST and is still an
-        # inter-State supply (IGST Act §7(5), §16).
-        if (igst_paise or invoice.get("is_interstate")) and not place_of_supply:
-            gaps.append("Place of supply — Rule 46(n) requires it on an inter-State supply.")
+        gaps = _particulars_not_held(invoice, supplier, missing_hsn, no_lines,
+                                     place_of_supply=place_of_supply, igst_paise=igst_paise)
         if gaps:
             story.append(Spacer(1, 4 * mm))
             story.append(Paragraph(
@@ -893,15 +905,15 @@ def _render_tax_invoice(
     if brand.get("bank_name") or brand.get("account_number"):
         holder = brand.get("account_holder") or supplier.get("name") or ""
         if holder:
-            pay_lines.append(f"<b>Account Name:</b> {holder}")
+            pay_lines.append(f"<b>Account Name:</b> {escape(str(holder))}")
         if brand.get("bank_name"):
-            pay_lines.append(f"<b>Bank:</b> {brand['bank_name']}")
+            pay_lines.append(f"<b>Bank:</b> {escape(str(brand['bank_name']))}")
         if brand.get("account_number"):
-            pay_lines.append(f"<b>A/c No:</b> {brand['account_number']}")
+            pay_lines.append(f"<b>A/c No:</b> {escape(str(brand['account_number']))}")
         if brand.get("ifsc_code"):
             pay_lines.append(f"<b>IFSC:</b> {brand['ifsc_code']}")
     if brand.get("upi_id"):
-        pay_lines.append(f"<b>UPI:</b> {brand['upi_id']}")
+        pay_lines.append(f"<b>UPI:</b> {escape(str(brand['upi_id']))}")
     if pay_lines:
         story.append(Spacer(1, 6 * mm))
         story.append(Paragraph("Payment Details", bold))
@@ -922,7 +934,7 @@ def _render_tax_invoice(
     # which is why the template carries RULE_46_Q_NOTE beside the picker.
     if lay.prints_signature_block:
         align = lay.signature_alignment
-        story.append(Paragraph(f"For {supplier['name']}", ParagraphStyle(
+        story.append(Paragraph(f"For {escape(supplier['name'])}", ParagraphStyle(
             "sig_for", parent=bold, alignment=align)))
         story.append(Spacer(1, 14 * mm))
         story.append(Paragraph("Authorised Signatory", ParagraphStyle(
@@ -930,7 +942,7 @@ def _render_tax_invoice(
 
     if brand.get("footer_text"):
         story.append(Spacer(1, lay.footer_space_mm * mm))
-        story.append(Paragraph(str(brand["footer_text"]), small))
+        story.append(Paragraph(escape(str(brand["footer_text"])), small))
     if lay.prints_computer_generated_note:
         # An ADDITION, never a removal. `detailed` is the only footer style
         # that puts anything extra on the page.

@@ -25,6 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
+from domain.day_text import day_text
 
 _logger = logging.getLogger("caflow.bill_upload")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -198,7 +199,7 @@ def near_duplicates(firm_id: str, client_id: str, bill: dict) -> list[str]:
         if same_no or same_total:
             why = "the same number" if same_no else f"the same total within {NEAR_DUPLICATE_DAYS} days"
             out.append(f"This supplier already has bill {row.get('bill_no') or '(no number)'} dated "
-                       f"{str(row.get('bill_date') or '')[:10]} ({row.get('status')}) with {why}. Check it is not entered twice.")
+                       f"{day_text(row.get('bill_date'))} ({row.get('status')}) with {why}. Check it is not entered twice.")
     return out
 
 

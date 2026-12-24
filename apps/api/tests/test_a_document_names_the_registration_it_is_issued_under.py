@@ -56,11 +56,11 @@ def test_a_gstin_the_client_does_not_hold_is_refused_and_the_registrations_are_n
 
 
 def test_an_additional_registration_not_in_force_on_the_day_is_refused_and_the_main_one_is_not_asked():
-    with pytest.raises(ValueError, match="from 2027-01-01"):
+    with pytest.raises(ValueError, match="from 01 Jan 2027"):
         reg.for_document(CLIENT_ROW, [TN_ROW], TN, on="2026-12-15")
     assert reg.for_document(CLIENT_ROW, [TN_ROW], TN, on="2027-01-01").gstin == TN
     ended = {**KA_ROW, "effective_to": "2026-10-31"}
-    with pytest.raises(ValueError, match="ended on 2026-10-31"):
+    with pytest.raises(ValueError, match="ended on 31 Oct 2026"):
         reg.for_document(CLIENT_ROW, [ended], KA, on="2026-11-01")
     dated = {**CLIENT_ROW, "gst_registration_date": "2027-06-01"}
     assert reg.for_document(dated, [], MAIN, on="2020-01-01").is_primary
@@ -123,7 +123,7 @@ def test_an_invoice_under_a_second_state_is_supplied_from_it_and_charges_igst(mo
     assert db.rows("client_sales_invoices")[0]["registration_gstin"] == KA
 
 
-@pytest.mark.parametrize("gstin, words", [(NOBODYS, "is not a GST registration of this client"), (TN, "from 2027-01-01")],
+@pytest.mark.parametrize("gstin, words", [(NOBODYS, "is not a GST registration of this client"), (TN, "from 01 Jan 2027")],
                          ids=["not-held", "not-yet-in-force"])
 def test_a_registration_the_invoice_cannot_be_issued_under_is_refused_and_nothing_is_written(monkeypatch, gstin, words):
     db = _book(monkeypatch)

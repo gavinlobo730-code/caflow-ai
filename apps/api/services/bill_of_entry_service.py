@@ -32,6 +32,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from domain.accounting import journal_source
+from domain.day_text import day_text
 from domain.gst import bill_of_entry as boe
 
 _logger = logging.getLogger("caflow.bill_of_entry")
@@ -205,7 +206,7 @@ def post(db, firm_id: str, be_id: str, *, client_id: str, actor_id: Optional[str
     journal_id = pjs._create_journal(
         db, firm_id, client_id, be_date,
         reference_no=f"BOE-{row.get('be_number')}",
-        narration=(f"Bill of Entry {row.get('be_number')} dated {be_date}"
+        narration=(f"Bill of Entry {row.get('be_number')} dated {day_text(be_date)}"
                    + (f" at {row.get('port_code')}" if row.get("port_code") else "")),
         entry_type="Payment",
         lines=lines,

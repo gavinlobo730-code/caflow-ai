@@ -70,6 +70,7 @@ from core.brand import PRODUCT_NAME
 
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
 
 #: What the model is told about its own licence, in the block itself rather
@@ -187,15 +188,15 @@ def build_books_brief(fy_label: str, start: str, end: str, pl: Optional[dict], b
             int((pl.get("operating_expenses") or {}).get("total_paise") or 0)
         net = int(pl.get("net_profit_paise") or 0)
         lines.append(
-            f"- Profit and loss, financial year {fy_label} from {start} to {end}: revenue "
+            f"- Profit and loss, financial year {fy_label} from {day_text(start)} to {day_text(end)}: revenue "
             f"{rs((pl.get('revenue') or {}).get('total_paise'))}; expenses {rs(expenses)}; "
             f"{'net profit' if net >= 0 else 'net loss'} {rs(abs(net))}.")
     else:
         lines.append(f"- The profit and loss for {fy_label} could not be read just now. Say so if asked; never guess it.")
     if bs:
         lines.append(
-            f"- Balance sheet as at {end}: total assets {rs(bs.get('total_assets_paise'))}; total equity and liabilities "
+            f"- Balance sheet as at {day_text(end)}: total assets {rs(bs.get('total_assets_paise'))}; total equity and liabilities "
             f"{rs(bs.get('total_liabilities_equity_paise'))}.")
     else:
-        lines.append(f"- The balance sheet as at {end} could not be read just now. Say so if asked; never guess it.")
+        lines.append(f"- The balance sheet as at {day_text(end)} could not be read just now. Say so if asked; never guess it.")
     return "\n".join(lines)

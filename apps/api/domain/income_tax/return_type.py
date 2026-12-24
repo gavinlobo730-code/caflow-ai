@@ -43,6 +43,7 @@ from datetime import date
 from typing import Optional
 
 from core.ist_clock import ist_today, normalise_fy_label
+from domain.day_text import day_text
 
 # ── The three kinds ──────────────────────────────────────────────────────────
 
@@ -261,14 +262,14 @@ def revised_return_window(assessment_year: str, *,
                 f"Income-tax Act 2025, s. 263(5) as substituted by the Finance "
                 f"Act 2026: a revised return for {year_text} may be furnished "
                 f"within twelve months from the end of the tax year, that is by "
-                f"{new_close.isoformat()}.",
+                f"{day_text(new_close)}.",
                 f"s. 428(b) of the 2025 Act: a revised return furnished more "
                 f"than nine months after the end of the tax year (after "
-                f"{fee_from.isoformat()}) pays a fee of Rs 1,000 where total "
+                f"{day_text(fee_from)}) pays a fee of Rs 1,000 where total "
                 f"income does not exceed Rs 5,00,000 and Rs 5,000 otherwise.",
             ),
             gaps=assessment_gap + ((
-                f"{fee_from.isoformat()} has passed, so a revised return "
+                f"{day_text(fee_from)} has passed, so a revised return "
                 f"furnished now pays the s. 428(b) fee.",
             ) if fee_from < today <= new_close else ()),
         )
@@ -282,11 +283,11 @@ def revised_return_window(assessment_year: str, *,
                 f"s. 139(5) as substituted by the Finance Act 2026 (s. 5(b), "
                 f"from 01-03-2026): a revised return may be furnished before "
                 f"the end of the relevant assessment year, so for {year_text} "
-                f"by {new_close.isoformat()}. It was 31 December before.",
+                f"by {day_text(new_close)}. It was 31 December before.",
                 REVISED_RETURN_FEE_234I,
             ),
             gaps=assessment_gap + ((
-                f"{old_close.isoformat()} has passed, so a revised return "
+                f"{day_text(old_close)} has passed, so a revised return "
                 f"furnished now pays the s. 234-I fee: Rs 1,000 where total "
                 f"income does not exceed Rs 5 lakh and Rs 5,000 otherwise, as "
                 f"the e-Filing validation rules for {year_text} charge it.",
@@ -311,13 +312,13 @@ def revised_return_window(assessment_year: str, *,
             caveats=old_caveat + (
                 f"The Finance Act 2026 substituted s. 139(5) from 01-03-2026 "
                 f"(a revised return before the end of the assessment year, "
-                f"which for {year_text} is {new_close.isoformat()}). The old "
-                f"window for {year_text} had shut on {old_close.isoformat()}, "
+                f"which for {year_text} is {day_text(new_close)}). The old "
+                f"window for {year_text} had shut on {day_text(old_close)}, "
                 f"before that day, and whether the substitution revived it is "
                 f"not settled here, so both dates are shown.",
             ),
             gaps=assessment_gap + ((
-                f"Between 01-03-2026 and {new_close.isoformat()} the two "
+                f"Between 01-03-2026 and {day_text(new_close)} the two "
                 f"readings disagree: confirm with a CA before filing.",
             ) if unsettled else ()),
         )

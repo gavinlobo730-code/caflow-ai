@@ -71,6 +71,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Iterable, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.spreadsheet_cells import fold_name, parse_cell_date, why_not_a_date
 
@@ -253,7 +254,7 @@ def plan(legs: Iterable[Leg], accounts: Iterable[dict],
                 dates.setdefault(d.isoformat(), l.row)
         if len(dates) > 1:
             problems.append("The lines of one voucher carry different dates ("
-                            + ", ".join(sorted(dates)) + ") — a voucher is dated once.")
+                            + ", ".join(day_text(d) for d in sorted(dates)) + ") — a voucher is dated once.")
         entry_date = next(iter(dates)) if len(dates) == 1 else None
 
         # ── type ──────────────────────────────────────────────────────────
@@ -327,7 +328,7 @@ def plan(legs: Iterable[Leg], accounts: Iterable[dict],
         if entry_date and period_problem is not None:
             why = period_problem(entry_date)
             if why:
-                problems.append(f"{entry_date} is in a closed period: {why}")
+                problems.append(f"{day_text(entry_date)} is in a closed period: {why}")
 
         # ── already on the books? ─────────────────────────────────────────
         status, existing_id = NEW, None
@@ -345,9 +346,9 @@ def plan(legs: Iterable[Leg], accounts: Iterable[dict],
                 else:
                     problems.append(
                         f"{vno} is already on an entry dated "
-                        f"{str(e.get('entry_date') or '')[:10]} "
+                        f"{day_text(e.get('entry_date'))} "
                         f"({e.get('entry_type')}, {_r(int(e.get('total_paise') or 0))}); "
-                        f"this voucher is dated {entry_date} "
+                        f"this voucher is dated {day_text(entry_date)} "
                         f"({entry_type}, {_r(debit)}). Nothing is overwritten — use "
                         f"a different voucher number.")
                 break

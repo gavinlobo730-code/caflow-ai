@@ -278,7 +278,7 @@ def test_an_entry_out_of_balance_is_named_and_not_printed():
                 {"entry_id": "e1", "entry_date": "2026-06-02", "reference_no": "R1", "narration": "b",
                  "entry_type": "Journal", "source_type": None, "source_id": None,
                  "debit_paise": 101, "credit_paise": 100}]}
-    with pytest.raises(ExportRefused, match=r"2 entries are out of balance, the first being R0 dated 2026-06-01"):
+    with pytest.raises(ExportRefused, match=r"2 entries are out of balance, the first being R0 dated 01 Jun 2026"):
         B.day_book_document(book)
 
 
@@ -289,7 +289,7 @@ def test_the_document_is_the_pages_figures_with_one_amount_per_entry():
     assert [r.cells[5] for r in rows[:-1]] == [100, 101, 102, 103]
     assert rows[-1].cells[5] == 100 + 101 + 102 + 103 == book["total_debit_paise"]
     assert rows[-1].style == "emphasis" and "4 entries" in rows[-1].cells[2]
-    assert doc.report_id == "day-book" and doc.period == f"{START} to {END}"
+    assert doc.report_id == "day-book" and doc.period == "01 Apr 2026 to 31 Mar 2027"
     # The origin is a capitalised name where there is one and an EMPTY cell where there is none.
     assert [r.cells[4] for r in rows[:-1]] == ["", "Sales invoice", "", "Sales invoice"]
     assert any("Posted entries only" in n for n in doc.notes)

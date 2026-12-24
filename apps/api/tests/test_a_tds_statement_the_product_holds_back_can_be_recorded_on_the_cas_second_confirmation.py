@@ -81,7 +81,7 @@ def test_the_flag_does_not_waive_a_filing_date_before_a_quarter_that_has_ended()
     filing dated before its quarter ended (which cannot be moved back). The flag is the CA's confirmation of what the product held back, not of a date."""
     early = _ask("filed", prn="123456789012345", filing_date="2025-06-15", acknowledge_incomplete=True)
     refusal = _the_refusal(early, _row(status="ca_approved", deductee_count=0), "2025-06-15")
-    assert refusal.sentence == ("A statement for Q1 FY 2025-26 cannot have been filed before the quarter ended on 2025-06-30. "
+    assert refusal.sentence == ("A statement for Q1 FY 2025-26 cannot have been filed before the quarter ended on 30 Jun 2025. "
                                 "Check the date on the receipt.")
     assert refusal.marker() is None, "the date is refused outright: there is no second confirmation for it"
 

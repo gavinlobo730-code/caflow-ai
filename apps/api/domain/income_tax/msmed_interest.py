@@ -89,6 +89,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_CEILING
 from typing import Optional
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 
 #: §16's multiplier. Not a rate — the rate is the RBI's and is an input.
 BANK_RATE_MULTIPLE = 3
@@ -526,7 +527,7 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
             reason = (f"{part_days} day(s) past the appointed day — no monthly "
                       f"rest has fallen due yet, so §16 charges nothing so far.")
         else:
-            reason = (f"{months} monthly rest(s) since {start.isoformat()}"
+            reason = (f"{months} monthly rest(s) since {day_text(start)}"
                       + (f", plus {part_days} day(s) of a rest not yet due"
                          if part_days else "")
                       + ("; still accruing." if still_running else ".")

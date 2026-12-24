@@ -70,7 +70,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { editedText } from "@/lib/forms/editedValue";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { UntaxedLineReasons } from "@/components/purchases/UntaxedLineReasons";
@@ -1924,7 +1924,7 @@ export function PurchaseBillEditor({
                 <li key={d.bill_id} className="text-state-attention/90">
                   <span className="font-medium">
                     {d.bill_no || "(no number)"}
-                    {d.bill_date ? ` · ${d.bill_date}` : ""} · {formatPaise(d.total_paise)}
+                    {d.bill_date ? ` · ${formatDate(d.bill_date)}` : ""} · {formatPaise(d.total_paise)}
                   </span>
                   <br />
                   {d.detail}
@@ -1945,7 +1945,7 @@ export function PurchaseBillEditor({
                 <li key={d.bill_id} className="text-state-attention/90">
                   <span className="font-medium">
                     {d.bill_no || "(no number)"}
-                    {d.bill_date ? ` · ${d.bill_date}` : ""} · {formatPaise(d.total_paise)}
+                    {d.bill_date ? ` · ${formatDate(d.bill_date)}` : ""} · {formatPaise(d.total_paise)}
                   </span>
                   <br />
                   {d.detail}

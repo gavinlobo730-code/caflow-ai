@@ -353,8 +353,8 @@ for (const run of selected) {
   const SANDBOXED_FRAME_REFUSES_THE_RUNNERS_SCRIPT = /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\.?$/;
   // WebKit writes two notes about itself as errors, on every page: that it does not know a word of the viewport line (Chrome's own `interactive-widget`), which it says it ignores, and that a
   // report-only policy names no address to report to, which is so on purpose. Neither is something wrong with the screen, and both together failed all 82 of its scenarios from 22 November
-  // 2026 (POST-A-755). Exactly these two are let through, and in WebKit alone.
-  const WEBKIT_ON_ITSELF = /^Viewport argument key "interactive-widget" not recognized and ignored\.?$|^The Content Security Policy .* was delivered in report-only mode, but does not specify a 'report-uri'/s;
+  // 2026 (POST-A-755); the engine's own word for the address has since changed from report-uri to report-to, so either is read. Exactly these two are let through, and in WebKit alone.
+  const WEBKIT_ON_ITSELF = /^Viewport argument key "interactive-widget" not recognized and ignored\.?$|^The Content Security Policy .* was delivered in report-only mode, but does not specify a 'report-(?:uri|to)'/s;
   page.on("console", (m) => {
     if (m.type() !== "error") return;
     if (browserName === "webkit" && WEBKIT_ON_ITSELF.test(m.text())) return;

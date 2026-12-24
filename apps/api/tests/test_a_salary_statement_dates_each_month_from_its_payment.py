@@ -43,14 +43,14 @@ def test_a_month_paid_in_the_next_quarter_leaves_this_statement_and_says_where_i
                  paid_on={"2025-06": date(2025, 7, 2), "2025-05": date(2025, 6, 1)})
     assert [r.payment_date for r in src.deductees] == ["2025-06-01"]
     (note,) = src.notes
-    assert "June 2025's salary was paid on 2025-07-02, after Q1" in note and "Q2 of FY 2025-26" in note
+    assert "June 2025's salary was paid on 02 Jul 2025, after Q1" in note and "Q2 of FY 2025-26" in note
 
 
 def test_and_joins_the_statement_of_the_quarter_it_was_paid_in():
     src = _build({"2025-06": [_slip()], "2025-07": [_slip()]}, quarter="Q2", financial_year="2025-26",
                  paid_on={"2025-06": date(2025, 7, 2), "2025-07": date(2025, 8, 1)})
     assert sorted(r.payment_date for r in src.deductees) == ["2025-07-02", "2025-08-01"]
-    assert any("June 2025's salary was paid on 2025-07-02, so its tax is in this statement" in n for n in src.notes)
+    assert any("June 2025's salary was paid on 02 Jul 2025, so its tax is in this statement" in n for n in src.notes)
 
 
 def test_march_paid_in_april_is_in_the_next_years_first_quarter_and_names_the_open_reading():
@@ -59,7 +59,7 @@ def test_march_paid_in_april_is_in_the_next_years_first_quarter_and_names_the_op
     assert sorted(r.payment_date for r in q1.deductees) == ["2026-04-02", "2026-05-01"]
     assert all(r.section == "392" for r in q1.deductees)       # deducted in tax year 2026-27, under the 2025 Act
     (note,) = q1.notes
-    assert "March 2026's salary was paid on 2026-04-02" in note and "30 April (Rule 30(2)(a)" in note
+    assert "March 2026's salary was paid on 02 Apr 2026" in note and "30 April (Rule 30(2)(a)" in note
     q4 = _build({"2026-03": [_slip()]}, quarter="Q4", financial_year="2025-26", paid_on={"2026-03": date(2026, 4, 2)})
     assert q4.deductees == []
     assert "Q1 of FY 2026-27" in q4.notes[0]
@@ -86,7 +86,7 @@ def test_without_a_quarter_every_slip_handed_in_is_taken_as_before():
 def test_the_notes_are_in_the_working_paper():
     src = _build({"2025-06": [_slip()]}, quarter="Q1", financial_year="2025-26", paid_on={"2025-06": date(2025, 7, 2)})
     text = to_csv(src, financial_year="2025-26", quarter="Q1").decode("utf-8-sig")
-    assert "# NOTE: June 2025's salary was paid on 2025-07-02" in text
+    assert "# NOTE: June 2025's salary was paid on 02 Jul 2025" in text
 
 
 def test_the_months_before_a_quarter_cross_the_year():
@@ -125,6 +125,6 @@ def test_the_route_puts_december_paid_in_january_in_q4(db, monkeypatch):
     _paid_run(db, "2026-12", "2027-01-02")
     q3, _m, _d = pr._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q3")
     assert [r.payment_date for r in q3.deductees] == ["2026-12-01"]
-    assert any("December 2026's salary was paid on 2027-01-02" in n for n in q3.notes)
+    assert any("December 2026's salary was paid on 02 Jan 2027" in n for n in q3.notes)
     q4, _m, _d = pr._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q4")
     assert [r.payment_date for r in q4.deductees] == ["2027-01-02"]

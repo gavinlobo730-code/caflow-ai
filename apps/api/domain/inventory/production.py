@@ -30,6 +30,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Mapping, Optional, Sequence
 
+from domain.day_text import day_text
 from domain.inventory.bill_of_materials import QUANTITY_LIMIT, quantity_problem
 
 MAX_COMPONENTS = 500
@@ -213,9 +214,9 @@ def shortfalls(components: Sequence[Mapping], on_hand_at_date: Mapping[str, Deci
         at_date = on_hand_at_date.get(item, Decimal("0"))
         now = on_hand_today.get(item, Decimal("0"))
         if need > at_date:
-            out.append(f"{name}: the run takes {_q(need)} and {_q(at_date)} was in stock on {production_date}.")
+            out.append(f"{name}: the run takes {_q(need)} and {_q(at_date)} was in stock on {day_text(production_date)}.")
         elif today != production_date and need > now:
-            out.append(f"{name}: the run takes {_q(need)} and {_q(now)} is in stock today ({today}); taking it would leave "
+            out.append(f"{name}: the run takes {_q(need)} and {_q(now)} is in stock today ({day_text(today)}); taking it would leave "
                        "later movements without the stock they used.")
     return out
 
@@ -227,9 +228,9 @@ def reversal_shortfall(name: str, quantity_produced, at_date: Decimal, today: De
     used are not there to take back, and the sale is corrected first (a credit note) or the run is left as it is."""
     need = Decimal(str(quantity_produced))
     if need > at_date:
-        return (f"{name}: reversing takes back the {_q(need)} the run made, and {_q(at_date)} was in stock on {production_date}.")
+        return (f"{name}: reversing takes back the {_q(need)} the run made, and {_q(at_date)} was in stock on {day_text(production_date)}.")
     if today_label != production_date and need > today:
-        return (f"{name}: reversing takes back the {_q(need)} the run made, and {_q(today)} is in stock today ({today_label}). "
+        return (f"{name}: reversing takes back the {_q(need)} the run made, and {_q(today)} is in stock today ({day_text(today_label)}). "
                 "Goods sold or used since are not there to take back.")
     return None
 

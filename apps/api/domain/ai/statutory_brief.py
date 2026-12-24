@@ -57,6 +57,7 @@ import re
 from typing import Optional
 
 from core import ist_clock
+from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
 
 _CRORE_PAISE = 10_000_000 * 100
@@ -187,9 +188,6 @@ def _first_fy_under_2025_act() -> str:
     return f"{y}-{str(y + 1)[2:]}"
 
 
-def _dmy(d: date) -> str:
-    return d.strftime("%d-%m-%Y")
-
 
 def act_transition_block(today: Optional[date] = None) -> str:
     """Which Act's labels apply, and BOTH numberings for the period after
@@ -205,7 +203,7 @@ def act_transition_block(today: Optional[date] = None) -> str:
     today = _today(today)
     old_fy = ist_clock.preceding_fy(_first_fy_under_2025_act())
     new_fy = _first_fy_under_2025_act()
-    commence = _dmy(v.COMMENCEMENT)
+    commence = day_text(v.COMMENCEMENT)
 
     statements = "; ".join(
         f"Form {v.statement_form(k, fy_label=old_fy)} -> Form {v.statement_form(k, fy_label=new_fy)}"
@@ -229,7 +227,7 @@ def act_transition_block(today: Optional[date] = None) -> str:
         f"is EARLIER — never by the date of filing. An event before {commence} stays under "
         f"the 1961 Act's forms and sections for ever, belated and revised statements "
         f"included; an event on or after {commence} is under the 2025 Act. "
-        f"Today ({_dmy(today)}) falls under the {event_act}.",
+        f"Today ({day_text(today)}) falls under the {event_act}.",
         f"For an event on or after {commence} give BOTH numberings, the 2025 label first "
         f"and the 1961 label it replaces beside it. For an earlier event give the 1961 label.",
         f"- Statements (1961 -> 2025): {statements}",
@@ -264,7 +262,7 @@ def event_brief(question: str) -> Optional[str]:
         return None
     event = min(found)
     act = v.act_for_date(event)
-    commence = _dmy(v.COMMENCEMENT)
+    commence = day_text(v.COMMENCEMENT)
     named = event.strftime("%d %B %Y").lstrip("0")
     if act == v.ACT_2025:
         new_fy = _first_fy_under_2025_act()
@@ -335,12 +333,12 @@ def einvoice_block() -> str:
 
     latest_from, latest_paise, latest_cite = irn.THRESHOLDS[-1]
     ladder = "; ".join(
-        f"from {_dmy(date.fromisoformat(frm))}: {crore(p)}" for frm, p, _ in irn.THRESHOLDS)
+        f"from {day_text(date.fromisoformat(frm))}: {crore(p)}" for frm, p, _ in irn.THRESHOLDS)
     lines = [
         (f"E-invoicing (CGST Rule 48(4)): required of a registered person whose aggregate "
          f"turnover in ANY preceding financial year from {irn.FIRST_QUALIFYING_FY} exceeds "
          f"the threshold in force on the invoice's own date — {crore(latest_paise)} today "
-         f"({latest_cite}, from {_dmy(date.fromisoformat(latest_from))}). It is a ratchet: "
+         f"({latest_cite}, from {day_text(date.fromisoformat(latest_from))}). It is a ratchet: "
          f"a client who once crossed it stays inside it. The threshold by date: {ladder}."),
     ]
     if not irn.VERIFIED:

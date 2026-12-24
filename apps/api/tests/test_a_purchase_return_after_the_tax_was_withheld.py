@@ -100,7 +100,7 @@ def test_a_recorded_challan_date_means_the_deduction_STANDS():
     old "set against a later liability" is not said, because no reading supports it."""
     m = _moved(position=PAID_IN_FULL)
     assert m.deposit_state == pr.DEPOSIT_MADE
-    assert "2025-07-07" in m.sentence, "the answer names the date that decided it"
+    assert "07 Jul 2025" in m.sentence, "the answer names the date that decided it"
     assert "STANDS" in m.sentence
     assert "The tax on ₹2,00,000 is an excess deposit" in m.sentence
     assert pr.REFUND_ONLY_WHERE in m.sentence and "Form 26B" in m.sentence

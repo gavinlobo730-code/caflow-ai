@@ -1211,7 +1211,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                   {vendorBills.map(b => (
                     <option key={b.id} value={b.id}>
                       {b.bill_no || b.our_reference || b.id.slice(0, 8)}
-                      {b.bill_date ? ` · ${b.bill_date}` : ""}
+                      {b.bill_date ? ` · ${formatDate(b.bill_date)}` : ""}
                     </option>
                   ))}
                 </select>

@@ -564,7 +564,7 @@ def with_lines(db: "FakeDB", kind: str, header: dict) -> dict:
         "taxable_amount_paise": int(header.get("taxable_amount_paise") or 0),
         "cgst_paise": heads[0], "sgst_paise": heads[1], "igst_paise": heads[2],
         "cess_paise": int(header.get("cess_paise") or 0), "discount_paise": int(header.get("discount_paise") or 0),
-        "itc_eligible": True,
+        "itc_eligible": True, "description": "Goods or services supplied",
     })
     return header
 

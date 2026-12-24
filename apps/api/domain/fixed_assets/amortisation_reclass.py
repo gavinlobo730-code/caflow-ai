@@ -46,6 +46,7 @@ import calendar
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable, Optional
+from domain.day_text import day_text
 
 MOVES = "moves"
 POINTED_ONLY = "pointed_only"
@@ -258,17 +259,17 @@ def financial_years_fixed(as_at: str, today: str, later_dates: list[str]) -> lis
     sheet cut at `as_at`, at each of the dates in `later_dates` (financial year ends, and today) and at every date after the last
     one shows the corrected split. One cut at any other date after `as_at` can show the months not yet moved in the old ledger,
     and one cut before `as_at` keeps the split it had. Stated rather than implied."""
-    fixed = [as_at, *later_dates]
+    fixed = [day_text(d) for d in (as_at, *later_dates)]
     out = [{"label": "fixed", "fixed": True,
             "note": "Balance sheets cut at " + ", ".join(fixed[:-1]) + (" and " if len(fixed) > 1 else "") + fixed[-1]
                     + " and at any date after the last of these show the corrected split."
                     if len(fixed) > 1 else
-                    f"The balance sheet as at {as_at} and every later one show the corrected split."}]
+                    f"The balance sheet as at {day_text(as_at)} and every later one show the corrected split."}]
     if later_dates:
         out.append({"label": "between", "fixed": False,
                     "note": "A balance sheet cut at another date between these may still show the part posted after the earlier one in the "
                             "old ledger. Financial year ends are all exact."})
-    out.append({"label": f"before {as_at}", "fixed": False,
+    out.append({"label": f"before {day_text(as_at)}", "fixed": False,
                 "note": "A balance sheet cut at an earlier date keeps the split it had. To correct one, state an earlier month end, "
                         "if that year is still open."})
     return out

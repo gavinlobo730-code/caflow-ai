@@ -110,7 +110,7 @@ def test_a_chart_with_no_bank_charges_ledger_is_said_before_anything_is_undone(d
 @pytest.mark.parametrize("mode, on, says", [
     ("upi", "2025-06-12", "recorded as UPI, not as a cheque"),
     ("cash", "2025-06-12", "recorded as cash, not as a cheque"),
-    ("cheque", "2025-06-09", "before the receipt of 10/06/2025"),
+    ("cheque", "2025-06-09", "before the receipt of 10 Jun 2025"),
     ("cheque", "2025-08-01", "has not come yet"),
 ])
 def test_what_cannot_be_a_returned_cheque_is_refused_and_nothing_is_undone(db, mode, on, says):
@@ -201,7 +201,7 @@ def test_a_cheque_banked_from_a_statement_line_is_returned_and_the_line_stays_in
     _row(db, "client_sales_invoices", "INV")["paid_paise"] = 30_000_00
     with pytest.raises(HTTPException) as e:
         bps.bank_posting_service.undo(db, FIRM, "IN", actor_id="u-int")
-    assert e.value.status_code == 409 and "The bank returned this cheque" in e.value.detail and "12/06/2025" in e.value.detail
+    assert e.value.status_code == 409 and "The bank returned this cheque" in e.value.detail and "12 Jun 2025" in e.value.detail
     bps.bank_posting_service.undo(db, FIRM, "OUT", actor_id="u-int")
     entries = len(db.rows("journal_entries"))
     bps.bank_posting_service.undo(db, FIRM, "IN", actor_id="u-int")

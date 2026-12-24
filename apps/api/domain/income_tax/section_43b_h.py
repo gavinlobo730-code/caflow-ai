@@ -71,6 +71,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Iterable, Optional
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 #: MSMED §2(b) — the appointed day is the day immediately following the expiry
@@ -354,11 +355,11 @@ def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
             acceptance_proxied = False
         due = from_date + timedelta(days=days)
         source = source + (
-            f" Measured from the bill date, {b.bill_date.isoformat()} — no "
+            f" Measured from the bill date, {day_text(b.bill_date)} — no "
             f"goods receipt records the day of acceptance."
             if acceptance_proxied else
             f" Measured from the day of acceptance, "
-            f"{b.acceptance_date.isoformat()} (MSMED §2(b), Explanation).")
+            f"{day_text(b.acceptance_date)} (MSMED §2(b), Explanation).")
 
         if acceptance_proxied:
             any_proxied = True
@@ -425,9 +426,9 @@ def compute(bills: Iterable[Bill], *, financial_year: str) -> Section43BHResult:
         if missed == 0:
             reason = "Paid within the MSMED §15 limit."
         elif unpaid:
-            reason = (f"{rupee_text(unpaid)} still unpaid past {due.isoformat()}.")
+            reason = (f"{rupee_text(unpaid)} still unpaid past {day_text(due)}.")
         else:
-            reason = (f"Paid after {due.isoformat()} — disallowed in the year "
+            reason = (f"Paid after {day_text(due)} — disallowed in the year "
                       f"of accrual and allowed in "
                       f"{', '.join(sorted(set(late_fys))) or 'the year of payment'}.")
 

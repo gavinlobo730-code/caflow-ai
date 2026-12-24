@@ -36,10 +36,11 @@ import re
 from typing import Iterable, Optional
 
 from domain.accounting.voucher_numbers import cited_as
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.export_document import (
-    BALANCE, EMPHASIS, INT, MONEY, SECTION, TEXT,
+    BALANCE, DATE, EMPHASIS, INT, MONEY, SECTION, TEXT,
     Column, ExportRefused, ReportDocument, Row, Table,
 )
 
@@ -59,6 +60,13 @@ AIS_REVIEW = "ais-review"
 
 #: A sheet's name may not carry these, nor exceed 31 characters.
 _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
+
+
+def _span(start: Optional[str], end: Optional[str]) -> str:
+    """The period at a report's head, `01 Apr 2026 to 31 Mar 2027`: an end that was not asked for is left out, and nothing is said where neither was."""
+    if start and end:
+        return f"{day_text(start)} to {day_text(end)}"
+    return f"From {day_text(start)}" if start else f"To {day_text(end)}" if end else ""
 
 
 def slug(text: Optional[str], fallback: str = "report") -> str:
@@ -139,7 +147,7 @@ def ledger_document(led: dict) -> ReportDocument:
 
     table = Table(
         columns=(
-            Column("date", "Date", TEXT, 1.0),
+            Column("date", "Date", DATE, 1.0),
             Column("particulars", "Particulars", TEXT, 2.8),
             # An invoice number is up to sixteen characters (CGST Rule 46(b)),
             # and a bank-posted entry's reference is longer still; this is wide
@@ -170,7 +178,7 @@ def ledger_document(led: dict) -> ReportDocument:
         meta.append(("Account type", str(led["account_type"])))
     return ReportDocument(
         report_id=LEDGER, title="General Ledger", subject=subject,
-        period=f"{start} to {end}" if start or end else "",
+        period=_span(start, end),
         tables=(table,), meta=tuple(meta), notes=tuple(notes),
         file_stem=f"ledger-{slug(name or code, 'account')}-{start}-{end}",
         sheet_name=sheet_name(name or "Ledger", "Ledger"),
@@ -215,7 +223,7 @@ def day_book_document(book: dict) -> ReportDocument:
             f"This Day Book was not printed because {len(unbalanced):,} entr"
             f"{'y is' if len(unbalanced) == 1 else 'ies are'} out of balance, the first being "
             f"{cited_as(first.get('voucher_no'), first.get('reference_no')) or first.get('entry_id') or 'an entry'} dated "
-            f"{str(first.get('entry_date') or '')[:10]}.")
+            f"{day_text(first.get('entry_date'))}.")
 
     from domain.accounting.journal_source import label_for
 
@@ -243,7 +251,7 @@ def day_book_document(book: dict) -> ReportDocument:
 
     table = Table(
         columns=(
-            Column("date", "Date", TEXT, 1.0),
+            Column("date", "Date", DATE, 1.0),
             Column("ref", "Voucher / ref", TEXT, 1.7),
             Column("particulars", "Narration", TEXT, 3.2),
             Column("type", "Type", TEXT, 1.0),
@@ -266,7 +274,7 @@ def day_book_document(book: dict) -> ReportDocument:
                         "theirs, not the whole period's.")
     return ReportDocument(
         report_id=DAY_BOOK, title="Day Book" + (f" — {_origin(only) or only} only" if only else ""), subject="",
-        period=f"{start} to {end}" if start or end else "",
+        period=_span(start, end),
         tables=(table,), notes=tuple(notes),
         file_stem=f"day-book-{start}-{end}" + (f"-{only}" if only else ""),
         sheet_name="Day Book", landscape=True,
@@ -307,7 +315,7 @@ def trial_balance_document(tb: dict, *, basis: str = "accrual") -> ReportDocumen
             Column("close_dr", "Closing Dr", MONEY, 1.3),
             Column("close_cr", "Closing Cr", MONEY, 1.3),
         )
-        period = f"{tb.get('start_date')} to {as_of}"
+        period = _span(tb.get("start_date"), as_of)
     else:
         rows = [Row((
             ln.get("account_code") or "", ln.get("account_name") or "",
@@ -322,7 +330,7 @@ def trial_balance_document(tb: dict, *, basis: str = "accrual") -> ReportDocumen
             Column("debit", "Debit", MONEY, 1.4),
             Column("credit", "Credit", MONEY, 1.4),
         )
-        period = f"As at {as_of}"
+        period = f"As at {day_text(as_of)}"
 
     notes: list[str] = []
     if tb.get("is_balanced", grand_dr == grand_cr):
@@ -410,7 +418,7 @@ def cash_flow_document(cf: dict, *, basis: str = "accrual") -> ReportDocument:
     start, end = cf.get("start_date") or "", cf.get("end_date") or ""
     return ReportDocument(
         report_id=CASH_FLOW, title="Cash Flow Statement", subject="",
-        period=f"{start} to {end}",
+        period=_span(start, end),
         tables=(Table(columns=(Column("particulars", "Particulars", TEXT, 4.2),
                                Column("amount", "Amount", MONEY, 1.4)),
                       rows=tuple(rows)),),
@@ -469,7 +477,7 @@ def profit_loss_document(pl: dict, *, basis: str = "accrual") -> ReportDocument:
     rows.append(Row(("Net profit" if net >= 0 else "Net loss", net, None), EMPHASIS))
     start, end = pl.get("start_date") or "", pl.get("end_date") or ""
     return ReportDocument(
-        report_id=PROFIT_LOSS, title="Profit and Loss", subject="", period=f"{start} to {end}",
+        report_id=PROFIT_LOSS, title="Profit and Loss", subject="", period=_span(start, end),
         tables=(Table(columns=_STATEMENT_COLUMNS,
                       rows=tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),),
@@ -513,7 +521,7 @@ def balance_sheet_document(bs: dict, *, basis: str = "accrual") -> ReportDocumen
     for reading in bs.get("readings") or []:
         notes.append(f"{reading['sentence']} Accounts: {', '.join(reading.get('accounts') or [])}.")
     return ReportDocument(
-        report_id=BALANCE_SHEET, title="Balance Sheet", subject="", period=f"As at {as_of}",
+        report_id=BALANCE_SHEET, title="Balance Sheet", subject="", period=f"As at {day_text(as_of)}",
         tables=(Table(columns=_STATEMENT_COLUMNS,
                       rows=tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),), notes=tuple(notes),
@@ -577,7 +585,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
         columns=(
             Column("party", party_label, TEXT, 2.6),
             Column("document", doc_label, TEXT, 1.5),
-            Column("date", "Date", TEXT, 1.1),
+            Column("date", "Date", DATE, 1.1),
             Column("days", "Days", INT, 0.7),
             Column("bucket", "Age", TEXT, 1.2),
             Column("outstanding", "Outstanding", MONEY, 1.4),
@@ -615,7 +623,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
             columns=(
                 Column("party", party_label, TEXT, 2.6),
                 Column("document", "Payment" if payable else "Receipt", TEXT, 1.5),
-                Column("date", "Date", TEXT, 1.1),
+                Column("date", "Date", DATE, 1.1),
                 Column("days", "Days", INT, 0.7),
                 Column("bucket", "Age", TEXT, 1.2),
                 Column("amount", "Unapplied", MONEY, 1.4),
@@ -637,7 +645,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
     return ReportDocument(
         report_id=AP_AGEING if payable else AR_AGEING,
         title=("Accounts Payable Ageing" if payable else "Accounts Receivable Ageing"),
-        subject="", period=f"As at {as_of}", tables=tuple(tables),
+        subject="", period=f"As at {day_text(as_of)}", tables=tuple(tables),
         notes=tuple(notes), landscape=False,
         file_stem=f"ageing-{kind}-{as_of}",
         sheet_name=("AP Ageing" if payable else "AR Ageing"),
@@ -811,9 +819,9 @@ def schedule_iii_document(d: dict) -> ReportDocument:
     fy_start, fy_end = str(own.get("fy_start") or ""), str(own.get("fy_end") or "")
     # Each figure column is headed by the day its period ends, as a statement's comparative column is.
     columns: tuple[Column, ...] = (Column("item", "Particulars", TEXT, 3.4),
-                                   Column("current", f"Year to {fy_end}" if fy_end else "Current period", MONEY, 1.6))
+                                   Column("current", f"Year to {day_text(fy_end)}" if fy_end else "Current period", MONEY, 1.6))
     if prior:
-        columns += (Column("prior", f"Year to {period.get('fy_end') or ''}", MONEY, 1.6),)
+        columns += (Column("prior", f"Year to {day_text(period.get('fy_end'))}", MONEY, 1.6),)
     notes = [f"Companies Act 2013, Schedule III (Division {'II, Ind AS' if division_ii else 'I'}). Every figure is the statements the screen "
              "shows for the same client and period; statutory statements are on the accrual basis (section 128)."]
     waiting = (d.get("placement") or {}).get("open") or []
@@ -832,7 +840,7 @@ def schedule_iii_document(d: dict) -> ReportDocument:
                      f"THE BALANCE SHEET DOES NOT BALANCE. Equity and liabilities exceed assets by {_rs(-diff)}.")
     return ReportDocument(
         report_id=SCHEDULE_III, title="Schedule III financial statements", subject="",
-        period=f"{fy_start} to {fy_end}" if fy_start else f"Year ending {fy_end}",
+        period=_span(fy_start, fy_end) if fy_start else f"Year ending {day_text(fy_end)}",
         tables=(Table(columns=columns, rows=tuple(rows)),), notes=tuple(notes),
         file_stem=f"schedule-iii-{fy_start or 'to'}-{fy_end}", sheet_name="Schedule III",
     )
@@ -846,8 +854,8 @@ def msme_43bh_document(w: dict) -> ReportDocument:
     the working's own totals are checked against."""
     fy = str(w.get("financial_year") or "")
     bills = list(w.get("bills") or [])
-    columns = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", TEXT, 0.9),
-               Column("limit", "MSMED s.15 limit (days)", INT, 0.8), Column("due", "Due by", TEXT, 0.9),
+    columns = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", DATE, 0.9),
+               Column("limit", "MSMED s.15 limit (days)", INT, 0.8), Column("due", "Due by", DATE, 0.9),
                Column("total", "Invoice total", MONEY, 1.1), Column("claimed", "Deduction claimed", MONEY, 1.1),
                Column("in_time", "Paid in time", MONEY, 1.1), Column("late", "Paid late", MONEY, 1.1),
                Column("unpaid", "Still unpaid", MONEY, 1.1), Column("disallowed", "Disallowed this year", MONEY, 1.1),
@@ -863,7 +871,7 @@ def msme_43bh_document(w: dict) -> ReportDocument:
     tables = [Table(columns=columns, rows=tuple(rows), heading="Section 43B(h): sums payable to micro and small enterprises")]
     carried = [b for b in w.get("carried_over_bills") or [] if b.get("disallowed_paise")]
     if carried:
-        ccols = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", TEXT, 0.9),
+        ccols = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", DATE, 0.9),
                  Column("total", "Owed when brought over", MONEY, 1.2), Column("disallowed", "Disallowed by the earlier return", MONEY, 1.3),
                  Column("before", "Allowed in earlier years", MONEY, 1.2), Column("now", "Allowed this year", MONEY, 1.1), Column("left", "Still disallowed", MONEY, 1.1))
         crows = [Row((b.get("vendor_name") or "", b.get("bill_no") or "", b.get("bill_date") or "", int(b.get("total_paise") or 0),
@@ -875,7 +883,7 @@ def msme_43bh_document(w: dict) -> ReportDocument:
     amounts = list(interest.get("amounts") or [])
     if amounts:
         icols = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0),
-                 Column("principal", "Principal", MONEY, 1.1), Column("from", "From", TEXT, 0.9), Column("to", "To", TEXT, 0.9),
+                 Column("principal", "Principal", MONEY, 1.1), Column("from", "From", DATE, 0.9), Column("to", "To", DATE, 0.9),
                  Column("months", "Monthly rests", INT, 0.8), Column("interest", "Interest (MSMED s.16)", MONEY, 1.2),
                  Column("basis", "Basis", TEXT, 2.6))
         irows = [Row((a.get("vendor_name") or "", a.get("bill_no") or "", int(a.get("principal_paise") or 0), a.get("from_date") or "",

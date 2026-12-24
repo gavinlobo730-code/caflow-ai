@@ -65,7 +65,7 @@ def test_goods_cannot_have_come_back_before_they_went_out_or_on_a_day_that_has_n
     sent = date(2026, 6, 1)
     assert dc.goods_back_problem(sent, date(2026, 6, 1), INDIA_TODAY) is None, "the day they went out is allowed"
     assert dc.goods_back_problem(sent, INDIA_TODAY, INDIA_TODAY) is None, "today is allowed"
-    assert dc.goods_back_problem(sent, date(2026, 5, 31), INDIA_TODAY) == "The goods cannot have come back on 2026-05-31, before they were sent out on 2026-06-01."
+    assert dc.goods_back_problem(sent, date(2026, 5, 31), INDIA_TODAY) == "The goods cannot have come back on 31 May 2026, before they were sent out on 01 Jun 2026."
     assert dc.goods_back_problem(sent, date(2026, 10, 10), INDIA_TODAY) == NOT_HAPPENED
     assert dc.goods_back_problem(None, date(2020, 1, 1), INDIA_TODAY) is None, "without the day they went out, only the future is judged"
     assert dc.goods_back_problem(None, date(2026, 10, 10), INDIA_TODAY) == NOT_HAPPENED
@@ -108,7 +108,7 @@ def test_the_amendment_refuses_goods_back_before_they_went_out_and_takes_the_day
     with pytest.raises(HTTPException) as caught:
         svc.update_challan(db, "F1", cid, {"received_back_on": "2026-05-31"})
     assert caught.value.status_code == 422
-    assert "before they were sent out on 2026-06-01" in str(caught.value.detail)
+    assert "before they were sent out on 01 Jun 2026" in str(caught.value.detail)
     out = svc.update_challan(db, "F1", cid, {"received_back_on": "2026-06-01"})
     assert out["status"] == "received_back"
 
@@ -134,7 +134,7 @@ def test_a_back_day_is_still_compared_with_the_day_the_goods_went_out_and_the_sa
     cid = _job_work_challan(db)
     with pytest.raises(HTTPException) as caught:
         svc.update_challan(db, "F1", cid, {"received_back_on": "2026-05-15"})
-    assert caught.value.status_code == 422 and "before they were sent out on 2026-06-01" in str(caught.value.detail)
+    assert caught.value.status_code == 422 and "before they were sent out on 01 Jun 2026" in str(caught.value.detail)
     assert svc.update_challan(db, "F1", cid, {"document_date": "2026-06-01", "received_back_on": "2026-06-15"})["received_back_on"] == "2026-06-15", "the date it already holds is not a change"
     for other in ("2026-07-01", "2026-06-15", "2026-06-10"):
         with pytest.raises(HTTPException) as caught:

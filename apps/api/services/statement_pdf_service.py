@@ -23,12 +23,14 @@ from __future__ import annotations
 import io
 import logging
 from dataclasses import dataclass
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, TableStyle, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
+from domain.day_text import day_text
 from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
@@ -92,6 +94,11 @@ VENDOR = StatementKind(
 )
 
 
+#: Date, particulars, reference, debit, credit, balance: 178 mm in all, the page less its margins. The three amounts hold a crore and more
+#: with "Dr" beside it. The balance used to have 20 mm, which cut the first figure off every balance of a lakh or more (POST-A-799).
+COLUMN_WIDTHS_MM = (21, 45, 30, 26, 26, 30)
+
+
 def build_statement_pdf(statement: dict, account_holder: dict, party: dict,
                         kind: StatementKind = CUSTOMER) -> bytes:
     """A statement of account, headed by WHOSE ACCOUNT IT IS.
@@ -132,16 +139,16 @@ def build_statement_pdf(statement: dict, account_holder: dict, party: dict,
                    or account_holder.get("name")
                    or "Statement of Account")
     period = statement["period"]
-    elems.append(Paragraph(holder_name, h))
+    elems.append(Paragraph(escape(holder_name), h))
     elems.append(Paragraph(f"{kind.party_label} Statement of Account", sub))
     elems.append(Spacer(1, 8))
 
     cust = statement[kind.party_key]
     meta = [
-        [Paragraph(f"<b>{kind.party_label}:</b> {cust.get('name') or ''}", small),
-         Paragraph(f"<b>Period:</b> {period['start_date']} to {period['end_date']}", small)],
+        [Paragraph(f"<b>{kind.party_label}:</b> {escape(cust.get('name') or '')}", small),
+         Paragraph(f"<b>Period:</b> {day_text(period['start_date'])} to {day_text(period['end_date'])}", small)],
         [Paragraph(f"<b>GSTIN:</b> {cust.get('gstin') or '—'}", small),
-         Paragraph(f"<b>Email:</b> {cust.get('email') or '—'}", small)],
+         Paragraph(f"<b>Email:</b> {escape(cust.get('email') or '—')}", small)],
     ]
     mt = Table(meta, colWidths=[95 * mm, 83 * mm])
     mt.setStyle(TableStyle([("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 1)]))
@@ -152,14 +159,14 @@ def build_statement_pdf(statement: dict, account_holder: dict, party: dict,
     rows.append(["", "Opening Balance", "", "", "", _bal(statement["opening_balance_paise"], kind.positive_side)])
     for t in statement["transactions"]:
         rows.append([
-            t["date"], t["particulars"], t.get("reference") or "",
+            day_text(t["date"]) if t.get("date") else "", str(t["particulars"] or ""), str(t.get("reference") or ""),
             _paise_to_rupee_str(t["debit_paise"]) if t["debit_paise"] else "",
             _paise_to_rupee_str(t["credit_paise"]) if t["credit_paise"] else "",
             _bal(t["running_balance_paise"], kind.positive_side),
         ])
     rows.append(["", kind.closing_label, "", "", "", _bal(statement["closing_balance_paise"], kind.positive_side)])
 
-    table = Table(rows, colWidths=[20 * mm, 70 * mm, 24 * mm, 22 * mm, 22 * mm, 20 * mm], repeatRows=1)
+    table = Table(rows, colWidths=[w * mm for w in COLUMN_WIDTHS_MM], repeatRows=1)
     # The opening-balance row sits directly under the header and the closing
     # balance at the foot, so the zebra runs between them rather than over
     # them — which is why `data_table_style` takes both bounds.

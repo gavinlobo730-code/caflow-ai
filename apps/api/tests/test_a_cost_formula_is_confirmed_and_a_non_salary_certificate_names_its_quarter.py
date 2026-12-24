@@ -42,7 +42,7 @@ def test_confirming_the_weighted_average_needs_no_date_and_cannot_fall_behind_a_
 
 def test_a_change_to_fifo_behind_a_movement_is_still_refused():
     r = costing.switch_refusal(current=None, wanted="fifo", effective_from="2025-10-01", movement_on_or_after="2025-10-03")
-    assert r and "2025-10-03" in r and "nothing is re-costed" in r
+    assert r and "03 Oct 2025" in r and "nothing is re-costed" in r
 
 
 def test_the_service_records_the_confirmation_after_stock_has_moved():

@@ -456,7 +456,7 @@ export default function ClientAgeingSchedulePage() {
                     {schedule.receivables.title}
                   </p>
                   <p className="text-3xs text-ps-hint mt-0.5">
-                    Outstanding for the following periods from {schedule.ageing_from}.
+                    Outstanding for the following periods from {formatDate(schedule.ageing_from)}.
                   </p>
                 </div>
                 <ScheduleTable table={schedule.receivables} />

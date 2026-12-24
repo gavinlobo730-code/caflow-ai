@@ -504,6 +504,20 @@ def test_the_task_sweep_mails_the_manager_once_and_the_assignee_their_own_overdu
     assert subjects[(MANAGER["email"],)] == "Escalation: File TDS return is overdue"
 
 
+def test_the_managers_notice_names_who_holds_the_task_and_never_an_id(task_sweep, wire, monkeypatch):
+    from repositories.notifications_repository import notifications_repo
+    task = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return", "due_date": "2026-10-10", "status": "todo"}
+    _tasks(monkeypatch, task_sweep, {**task, "assigned_to": PREPARER["id"]}, {**task, "id": "t-no", "title": "Post the bank", "assigned_to": None},
+           {**task, "id": "t-gone", "title": "Call the bank", "assigned_to": "11111111-1111-1111-1111-111111111111"})
+    monkeypatch.setattr(task_sweep.user_repo, "find_by_id", lambda id, *, firm_id: {p["id"]: p for p in PEOPLE.values()}.get(id) if firm_id == FIRM else None)
+    told: list[str] = []
+    monkeypatch.setattr(notifications_repo, "create", lambda row: told.append(row["body"]) or row)
+    task_sweep.escalation_service.run_all_escalations(FIRM)
+    said = [b for b in told if "is overdue and" in b]
+    assert said == [f"Task 'File TDS return' is overdue and assigned to {PREPARER['full_name']}.", "Task 'Post the bank' is overdue and assigned to nobody.",
+                    "Task 'Call the bank' is overdue and assigned to a member."]
+
+
 def test_re_running_the_task_sweep_straight_away_sends_none(task_sweep, wire, monkeypatch):
     overdue = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return",
                "due_date": "2026-10-10", "status": "todo", "assigned_to": PREPARER["id"]}

@@ -13,17 +13,12 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, SimpleDocTemplate, Spacer, TableStyle
 
+from domain.day_text import day_text
 from domain.gst import advance_vouchers as av
 from domain.money_sentence import rupee_text
 from services import pdf_style
 from services.pdf_page_furniture import numbered
 from services.pdf_style import Paragraph, Table
-
-
-def _day(iso: str) -> str:
-    """dd-mm-yyyy, as the client's tax invoice prints a date."""
-    y, m, d = str(iso)[:10].split("-")
-    return f"{d}-{m}-{y}"
 
 
 def _party(p: dict[str, Any], heading: str) -> str:
@@ -39,10 +34,10 @@ def build_advance_voucher_pdf(said: dict[str, Any]) -> bytes:
     body, small = styles["body"], styles["small"]
     refund = said["kind"] == av.KIND_REFUND
     rows: list[tuple[str, str]] = [
-        ("Voucher number", said["document_no"]), ("Date of issue", _day(said["document_date"])),
-        ("Receipt", f"{said['receipt']['no']} of {_day(said['receipt']['date'])}")]
+        ("Voucher number", said["document_no"]), ("Date of issue", day_text(said["document_date"])),
+        ("Receipt", f"{said['receipt']['no']} of {day_text(said['receipt']['date'])}")]
     if refund and said.get("receipt_voucher"):
-        rows.append(("Against receipt voucher", f"{said['receipt_voucher']['no']} of {_day(said['receipt_voucher']['date'])}"))
+        rows.append(("Against receipt voucher", f"{said['receipt_voucher']['no']} of {day_text(said['receipt_voucher']['date'])}"))
     rows += [("Goods or services", said["description"]),
              ("Amount refunded" if refund else "Advance received", rupee_text(said["amount_paise"], "Rs. "))]
     if said["taxes"]:

@@ -267,7 +267,7 @@ def test_a_recorded_OTH_and_an_unrecorded_unit_are_TOLD_APART():
 
 
 def test_a_service_line_with_no_unit_is_not_a_gap_but_a_wrong_unit_on_one_still_is():
-    """CGST Rule 46(h) asks for the unit on a supply of GOODS, and the e-invoice schema makes it optional for services, so a SAC
+    """CGST Rule 46(i) asks for the unit on a supply of GOODS, and the e-invoice schema makes it optional for services, so a SAC
     line (Chapter 99) given no unit is not reported (POST-B-208: since lines given no unit store none instead of NOS, service lines
     arrive here without one). A unit that was given and is not a code is reported whatever the line is."""
     service = _build([_invoice("S", [_line(hsn="998313", unit=None)])])

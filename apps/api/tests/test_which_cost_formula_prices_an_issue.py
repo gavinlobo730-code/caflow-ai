@@ -432,7 +432,7 @@ def test_a_change_behind_a_recorded_movement_is_refused_and_names_the_date():
     r = costing.switch_refusal(current=None, wanted="fifo",
                                effective_from="2026-04-01",
                                movement_on_or_after="2026-04-10")
-    assert "2026-04-10" in r and "nothing is re-costed" in r
+    assert "10 Apr 2026" in r and "nothing is re-costed" in r
 
 
 def test_recording_the_weighted_average_where_nothing_was_recorded_is_allowed():
@@ -458,7 +458,7 @@ def test_the_service_refuses_a_date_stock_has_already_moved_on():
     _in(db, 5, 500_00, date="2026-04-10")
     out = svc.set_policy(db, firm_id=FIRM, client_id=CLIENT,
                          method="fifo", effective_from="2026-04-01")
-    assert out["ok"] is False and "2026-04-10" in out["refusal"]
+    assert out["ok"] is False and "10 Apr 2026" in out["refusal"]
     assert db.store["clients"][0]["inventory_costing_method"] is None, (
         "a refused change writes nothing")
 

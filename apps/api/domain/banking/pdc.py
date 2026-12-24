@@ -59,6 +59,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.recurrence import add_months_clamped
 from domain.money_sentence import rupee_text
 
@@ -226,14 +227,14 @@ def conversion_problem(*, status: str, cheque_date, presented_on: date,
     if d is None:
         return "This cheque has no date to fall due on."
     if today < d:
-        return (f"This cheque is dated {d.isoformat()} and is not due until then. A "
+        return (f"This cheque is dated {day_text(d)} and is not due until then. A "
                 "post-dated cheque is a memorandum until its date: it posts nothing, "
                 "so there is nothing to convert yet.")
     if presented_on < d:
-        return (f"A cheque dated {d.isoformat()} cannot have been presented on "
-                f"{presented_on.isoformat()}, before its own date.")
+        return (f"A cheque dated {day_text(d)} cannot have been presented on "
+                f"{day_text(presented_on)}, before its own date.")
     if presented_on > today:
-        return (f"{presented_on.isoformat()} is in the future. Record the day the cheque "
+        return (f"{day_text(presented_on)} is in the future. Record the day the cheque "
                 "was actually presented.")
     return None
 
@@ -244,7 +245,7 @@ def engine_notes(*, direction: str, cheque_no: str, cheque_date, drawee_bank,
     d = as_date(cheque_date)
     where = f" drawn on {drawee_bank.strip()}" if (drawee_bank or "").strip() else ""
     head = (f"Post-dated cheque {normalise_cheque_no(cheque_no)}{where}, dated "
-            f"{d.isoformat() if d else '—'}, "
+            f"{day_text(d)}, "
             f"{'received' if direction == RECEIVED else 'issued'}; converted from the "
             "post-dated cheque register.")
     extra = (notes or "").strip()

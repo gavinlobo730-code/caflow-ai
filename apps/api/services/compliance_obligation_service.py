@@ -13,6 +13,7 @@ NOT a filing engine: it never submits anything, never touches GST/accounting/ban
 schemas, and never emails clients (escalations are internal only). All money/date
 logic is server-side; the pure helpers here are deterministic and unit-tested.
 """
+from domain.day_text import day_text
 from domain.practice.compliance_overdue import SETTLED, is_overdue, is_settled
 from domain.tds import vocabulary
 from domain.income_tax import act_2025
@@ -1373,8 +1374,8 @@ def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict], sou
     try:
         from services.timeline_service import timeline_service
         timeline_service.log(rec.get("client_id", ""), "compliance", "Compliance Obligation Created",
-                             f"{rec.get('obligation_type', '')} {rec.get('period_label', '')} "
-                             f"due {str(rec.get('due_date'))[:10]}", "info",
+                             f"{rec.get('period_label') or str(rec.get('obligation_type') or 'Obligation').replace('_', ' ')} "
+                             f"due {day_text(rec.get('due_date'))}", "info",
                              firm_id=firm_id, entity_type="compliance_record", entity_id=rec.get("id"))
     except Exception as exc:  # pragma: no cover
         capture_soft_failure(exc, operation="compliance.generated.timeline", firm_id=firm_id, record_id=rec.get("id"))
@@ -1400,7 +1401,7 @@ def _hand_added_label(obligation_type: str, period_start: str, period_end: str) 
         return f"{shown} FY {ist_fy_label(start)}"
     if start.day == 1 and end == ce.last_day_of_month(start.year, start.month):
         return f"{shown} {month_name[start.month]} {start.year}"
-    return f"{shown} {start.isoformat()} to {end.isoformat()}"
+    return f"{shown} {day_text(start)} to {day_text(end)}"
 
 
 def add_one(firm_id: str, client_id: str, obligation_type: str, *, period_start: str, period_end: str, due_date: str,
@@ -1418,7 +1419,7 @@ def add_one(firm_id: str, client_id: str, obligation_type: str, *, period_start:
            for r in existing):
         raise AlreadyOnTheList(
             f"This client already has a {HAND_ADDED_RETURNS[obligation_type][1]} on the deadline list for the period starting "
-            f"{period_start[:10]}. Nothing was added.")
+            f"{day_text(period_start[:10])}. Nothing was added.")
     rec = compliance_records_repo.create({
         "firm_id": firm_id, "client_id": client_id, "engagement_id": None,
         "compliance_type": HAND_ADDED_RETURNS[obligation_type][0], "obligation_type": obligation_type,
@@ -1888,7 +1889,7 @@ def assign(firm_id: str, record_id: str, preparer_id: Optional[str] = None,
     try:
         from services.timeline_service import timeline_service
         timeline_service.log(rec.get("client_id", ""), "compliance", "Compliance Reassigned",
-                             f"{rec.get('obligation_type', '')} {rec.get('period_label', '')} assignment updated",
+                             f"{rec.get('period_label') or 'An obligation'}: who does it was changed",
                              "info", firm_id=firm_id, entity_type="compliance_record", entity_id=record_id)
     except Exception as exc:  # pragma: no cover
         capture_soft_failure(exc, operation="compliance.reassigned.timeline", firm_id=firm_id, record_id=record_id)

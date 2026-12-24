@@ -68,6 +68,7 @@ Read-only end to end — this module performs no write of any kind.
 from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
+from domain.day_text import day_text
 from services.filing_demo import common
 
 # The three tax heads, in the form's own order. Cess has no line in the saved
@@ -436,9 +437,9 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                      "often as it is clicked, and the figure it gives is then entered and saved (GSTN's GSTR-3B manual, step 12.2).")
     fee_from = _due_date(client_id, firm_id, period, clock="late_fee") if due else ""
     if fee_from:
-        interest_note += (f" Late fee runs from this return's due date, {fee_from}." if fee_from == due else
-                          f" The due date was extended to {due}, but the notification does not say it moves the late fee, "
-                          f"so the late fee runs from {fee_from}.")
+        interest_note += (f" Late fee runs from this return's due date, {day_text(fee_from)}." if fee_from == due else
+                          f" The due date was extended to {day_text(due)}, but the notification does not say it moves the late fee, "
+                          f"so the late fee runs from {day_text(fee_from)}.")
     stages.append(common.table_stage(
         "Table 5.1 — Interest and late fee",
         interest_note,
@@ -571,7 +572,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
               "§39(9))")
     if window_closes:
         freeze += (f", and only while the correction window is open — "
-                   f"{window_closes}, or the date GSTR-9 for that year is "
+                   f"{day_text(window_closes)}, or the date GSTR-9 for that year is "
                    "furnished, whichever is EARLIER. Filing the annual return "
                    "early shuts this window early.")
     else:

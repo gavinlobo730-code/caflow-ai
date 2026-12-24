@@ -34,6 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Optional
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 #: A sales opening document and a purchase one, named so a caller cannot pass
@@ -117,8 +118,8 @@ def problem_with(*, kind: str, party_id: Optional[str], document_no: Optional[st
     if due_date and due is None:
         reasons.append("The due date is not a date.")
     if on and due and due < on:
-        reasons.append(f"The due date {due.isoformat()} is before the document "
-                       f"date {on.isoformat()}.")
+        reasons.append(f"The due date {day_text(due)} is before the document "
+                       f"date {day_text(on)}.")
 
     try:
         amount = int(outstanding_paise)

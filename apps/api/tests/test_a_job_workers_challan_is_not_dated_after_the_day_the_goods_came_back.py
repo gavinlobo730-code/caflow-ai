@@ -50,7 +50,7 @@ def _sent(db):
     return challan, itc_tests._line(db, challan, qty="10")
 
 
-SENTENCE = ("The job worker's challan is dated 2026-06-12, after the day the goods came back (2026-06-10). "
+SENTENCE = ("The job worker's challan is dated 12 Jun 2026, after the day the goods came back (10 Jun 2026). "
             "A challan travels with the goods, so it cannot be later than the day they were received.")
 
 
@@ -82,7 +82,7 @@ def test_a_challan_dated_in_the_future_is_after_the_day_the_goods_came_back_what
     with pytest.raises(HTTPException) as caught:
         itc_tests._record(db, challan, line, returned_on=INDIA_TODAY.isoformat(), job_worker_challan_date="2026-10-10")
     assert caught.value.status_code == 422
-    assert "after the day the goods came back (2026-10-09)" in caught.value.detail
+    assert "after the day the goods came back (09 Oct 2026)" in caught.value.detail
     assert _lots(db) == []
 
 

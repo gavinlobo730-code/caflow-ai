@@ -26,6 +26,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 Figure = tuple  # (account_id, debit_paise, credit_paise)
@@ -133,7 +134,7 @@ def elsewhere(*, what: str, number: str, date: str) -> str:
     twice, so nothing is posted."""
     return (
         f"An entry for {what} is already in the ledger, left by an earlier issue that did not finish, but under number {number} "
-        f"dated {date}, which is not the number and date {what} has now. Posting it again would count it twice. Nothing was changed. "
+        f"dated {day_text(date)}, which is not the number and date {what} has now. Posting it again would count it twice. Nothing was changed. "
         f"{_WHAT_NEXT}"
     )
 
@@ -144,6 +145,6 @@ def kept_by_delete(*, what: str, number: str, date: str) -> str:
     would post a second one beside it (the document counted twice)."""
     return (
         f"{what[:1].upper()}{what[1:]} cannot be deleted yet: an earlier issue that did not finish left an entry for it in the ledger "
-        f"(number {number} dated {date}), and deleting the draft would leave that entry with nothing behind it. Nothing was changed. "
+        f"(number {number} dated {day_text(date)}), and deleting the draft would leave that entry with nothing behind it. Nothing was changed. "
         f"Someone who may approve Accounting can reverse that entry from the ledger first; then the draft can be deleted."
     )

@@ -81,6 +81,7 @@ import calendar
 from dataclasses import dataclass, replace
 from datetime import date
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
 
 
@@ -180,7 +181,7 @@ def wage_ceiling_for_month(year: int, month: int) -> CeilingForMonth:
     if not inside:
         return CeilingForMonth(at_start.ceiling_paise, False, None, None)
     change = inside[-1]
-    note = (f"The wage ceiling was notified at {rupee_whole_text(change.ceiling_paise, 'Rs ')} from {change.effective_from.strftime('%d-%m-%Y')} "
+    note = (f"The wage ceiling was notified at {rupee_whole_text(change.ceiling_paise, 'Rs ')} from {day_text(change.effective_from)} "
             f"(S.O. 5109(E)), in the middle of this wage month, and no text read says which ceiling applies to a month the change falls "
             f"in. This month uses {rupee_whole_text(at_start.ceiling_paise, 'Rs ')}, the ceiling at its start; confirm the treatment before filing.")
     return CeilingForMonth(at_start.ceiling_paise, True, change.effective_from, note)

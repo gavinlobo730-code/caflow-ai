@@ -334,9 +334,9 @@ def test_the_same_asset_again_is_already_recorded_even_after_its_depreciation_mo
 @pytest.mark.parametrize("held,fragment", [
     (dict(purchase_cost_paise=2_00_000_00), "its cost is"),
     (dict(asset_name="Lathe"), "named"),
-    (dict(purchase_date="2020-01-01"), "bought on 2020-01-01"),
+    (dict(purchase_date="2020-01-01"), "bought on 01 Jan 2020"),
     (dict(asset_category="Vehicles"), "it is a Vehicles"),
-    (dict(opening_position_date="2025-03-31"), "stated as at 2025-03-31"),
+    (dict(opening_position_date="2025-03-31"), "stated as at 31 Mar 2025"),
 ])
 def test_the_same_code_on_something_else_is_refused_and_says_what_differs(held, fragment):
     v = one(R(), _held(**held))

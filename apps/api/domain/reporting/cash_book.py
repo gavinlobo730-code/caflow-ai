@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional, Sequence
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 #: A chart-of-accounts subtype naming physical cash. `coa_seed_service` seeds
@@ -98,7 +99,7 @@ def explain_negative(day: NegativeCashDay) -> str:
     naming the three things that cause it, because the remedy differs for each.
     """
     return (
-        f"{day.account_name} goes to {rupee_text(day.balance_paise)} on {day.on_date}. Physical cash "
+        f"{day.account_name} goes to {rupee_text(day.balance_paise)} on {day_text(day.on_date)}. Physical cash "
         f"cannot be negative, so something is missing or out of order: a payment "
         f"entered before the receipt that funded it, a cash receipt never "
         f"recorded, or one payment entered twice."

@@ -109,7 +109,7 @@ def test_covered_and_on_time_closes_with_the_payment_date_and_the_challan():
 def test_the_due_date_itself_is_on_time_and_the_day_after_is_not():
     assert _decide(paid_on=DUE).filed_on == DUE
     late = _decide(paid_on=date(2026, 7, 16))
-    assert late.filed_on is None and "after the due date 2026-07-15" in late.sentence and "Compliance" in late.sentence
+    assert late.filed_on is None and "after the due date 15 Jul 2026" in late.sentence and "Compliance" in late.sentence
 
 
 def test_an_amount_above_what_payroll_computed_closes_because_interest_can_be_added_at_the_portal():
@@ -306,7 +306,7 @@ def test_retracting_says_a_closed_obligation_stays_closed_and_says_nothing_other
     assert closes.note_after_retraction(db=db, firm_id=FIRM, client_id=CLIENT, remittance=row) is None      # still open
     assert _close(row, db)[0]["closed"] is True
     note = closes.note_after_retraction(db=db, firm_id=FIRM, client_id=CLIENT, remittance=row)
-    assert note and "still shows" in note and "June 2026" in note and "2026-07-10" in note and "can reopen the obligation" in note and "Deadlines" in note
+    assert note and "still shows" in note and "June 2026" in note and "10 Jul 2026" in note and "can reopen the obligation" in note and "Deadlines" in note
     assert closes.note_after_retraction(db=db, firm_id=FIRM, client_id=CLIENT, remittance=_remittance(scheme="professional_tax")) is None
     assert closes.note_after_retraction(db=db, firm_id=FIRM, client_id=CLIENT, remittance=_remittance(month="June 2026")) is None
     assert _now(rec)["status"] == "Filed"

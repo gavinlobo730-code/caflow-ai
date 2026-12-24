@@ -18,6 +18,7 @@ from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids
@@ -2247,7 +2248,7 @@ def _the_refusal(body: UpdateReturnStatusRequest, current: dict, filed_on: Optio
     if (body.status == "filed" and quarter_end and filed_on and filed_on < quarter_end
             and not _the_quarter_has_not_ended(current)):
         return _Refusal(f"A statement for {current.get('quarter')} FY {current.get('financial_year')} cannot have been "
-                        f"filed before the quarter ended on {quarter_end}. Check the date on the receipt.")
+                        f"filed before the quarter ended on {day_text(quarter_end)}. Check the date on the receipt.")
 
     # A statement with no deductees, or whose own quarter has not yet
     # ended, is approved or filed on facts that cannot be right — a Q2

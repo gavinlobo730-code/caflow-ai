@@ -54,6 +54,7 @@ import { notRecordedSentence } from "@/lib/gst/bulkDropRecord";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { formatPaise } from "@/lib/money/format";
+import { formatDate } from "@/lib/dates/format";
 
 type RowState = "waiting" | "reading" | "reconciling" | "done" | "skipped";
 
@@ -420,7 +421,7 @@ function ResultRow({ row }: { row: Row }) {
             Replaced the reconciliation of{" "}
             {formatIstLabelled(res.replaced_earlier.reconciled_at, "an earlier date")}
             {res.replaced_earlier.generated_on
-              ? ` (download generated ${res.replaced_earlier.generated_on})` : ""}
+              ? ` (download generated ${formatDate(res.replaced_earlier.generated_on)})` : ""}
             . {res.replaced_earlier.note ?? "Check this is the newer file."}
           </p>
         )}

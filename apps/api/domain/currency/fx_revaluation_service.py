@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from domain.currency.conversion import to_base_minor
 from domain.currency import currency_service
 from domain.currency.fx_writer import fx_writer
+from domain.day_text import day_text
 from services.period_validation_service import period_validation_service
 from services.phase2_journal_service import phase2_journal_service as K
 from core.db_paging import fetch_all
@@ -211,7 +212,7 @@ class FXRevaluationService:
                 rows.append(row); continue
             if ccy not in rates:
                 row["rate_gap"] = (
-                    f"No closing rate recorded for {ccy} at {period_end}. AS 11 "
+                    f"No closing rate recorded for {ccy} at {day_text(period_end)}. AS 11 "
                     f"retranslates a monetary item at the CLOSING rate, which is "
                     f"a fact about that date — record it and run again.")
                 rows.append(row); continue
@@ -263,7 +264,7 @@ class FXRevaluationService:
             if not cur:
                 raise HTTPException(status_code=422, detail=f"Unsupported currency in revaluation: {ccy}.")
             if ccy not in closing_rates and str(ccy) not in {str(x) for x in closing_rates}:
-                raise HTTPException(status_code=422, detail=f"Missing closing rate for {ccy} at {period_end}.")
+                raise HTTPException(status_code=422, detail=f"Missing closing rate for {ccy} at {day_text(period_end)}.")
             rate = Decimal(str(closing_rates[ccy]))
             if rate <= 0:
                 raise HTTPException(status_code=422, detail=f"Closing rate for {ccy} must be positive.")
@@ -284,7 +285,7 @@ class FXRevaluationService:
                                         delta, actor, run_count + 1, item_ref)
             reversal_id = K.reverse_entry(
                 db, firm_id=firm_id, entry_id=entry_id, reversal_date=reversal_date,
-                narration=f"Auto-reversal of {ccy} {item_type} revaluation {period_end}",
+                narration=f"Auto-reversal of {ccy} {item_type} revaluation {day_text(period_end)}",
                 created_by=actor.get("id"))
 
             wdb = fx_writer(db)
@@ -344,7 +345,7 @@ class FXRevaluationService:
         ref = f"FXREVAL-{period_end}-{ccy}-{item_type[:3].upper()}{ref_suffix}-{run_seq}"
         return K._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=period_end,
-            reference_no=ref, narration=f"Unrealized FX revaluation — {ccy} {item_type} @ {period_end}",
+            reference_no=ref, narration=f"Unrealized FX revaluation — {ccy} {item_type} @ {day_text(period_end)}",
             entry_type="Journal", lines=lines, created_by=actor.get("id"))
 
 

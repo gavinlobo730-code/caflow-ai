@@ -23,6 +23,7 @@ import pytest
 from fastapi import HTTPException
 
 import domain.inventory_service as inv
+from domain.day_text import day_text
 from domain.inventory import production as D
 from services import production_service as svc
 from tests.e2e_harness import FakeDB
@@ -78,8 +79,8 @@ def test_a_shortfall_is_named_with_both_figures():
     comps = [{"component_item_id": "A", "quantity": "5"}, {"component_item_id": "B", "quantity": "2"}]
     got = D.shortfalls(comps, {"A": Decimal("3"), "B": Decimal("9")}, {"A": Decimal("9"), "B": Decimal("1")},
                        {"A": "Steel", "B": "Paint"}, "2026-06-15", "2026-07-01")
-    assert got == ["Steel: the run takes 5 and 3 was in stock on 2026-06-15.",
-                   "Paint: the run takes 2 and 1 is in stock today (2026-07-01); taking it would leave later movements "
+    assert got == ["Steel: the run takes 5 and 3 was in stock on 15 Jun 2026.",
+                   "Paint: the run takes 2 and 1 is in stock today (01 Jul 2026); taking it would leave later movements "
                    "without the stock they used."]
 
 
@@ -216,7 +217,7 @@ def test_a_component_short_in_stock_is_refused_before_anything_moves():
                                       {"component_item_id": ids["Leg"], "quantity": "8"}])
     with pytest.raises(HTTPException) as e:
         svc.post_run(db, FIRM, CLIENT, run["id"], ACTOR)
-    assert e.value.status_code == 422 and f"Top: the run takes 11 and 10 was in stock on {DAY}." in e.value.detail
+    assert e.value.status_code == 422 and f"Top: the run takes 11 and 10 was in stock on {day_text(DAY)}." in e.value.detail
     assert _rows(db, run["id"]) == [] and svc.get_run(db, FIRM, CLIENT, run["id"])["status"] == "draft"
 
 
@@ -227,7 +228,7 @@ def test_stock_received_after_the_run_date_does_not_cover_it():
     run = _draft(db, ids)
     with pytest.raises(HTTPException) as e:
         svc.post_run(db, FIRM, CLIENT, run["id"], ACTOR)
-    assert f"Top: the run takes 2 and 0 was in stock on {DAY}." in e.value.detail
+    assert f"Top: the run takes 2 and 0 was in stock on {day_text(DAY)}." in e.value.detail
 
 
 @pytest.mark.parametrize("change,words", [
@@ -388,7 +389,7 @@ def test_a_run_dated_after_today_is_refused():
     tomorrow = (ist_today() + timedelta(days=1)).isoformat()
     with pytest.raises(HTTPException) as e:
         _draft(db, ids, production_date=tomorrow)
-    assert e.value.status_code == 422 and f"{tomorrow} has not come yet" in e.value.detail
+    assert e.value.status_code == 422 and f"{day_text(tomorrow)} has not come yet" in e.value.detail
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -476,7 +477,7 @@ def test_a_reversed_run_is_neither_posted_nor_reversed_again():
 
 def test_a_reversal_shortfall_sentence_is_said_at_the_date_and_today():
     assert D.reversal_shortfall("Table", "2", Decimal("1"), Decimal("5"), "2026-06-15", "2026-07-01").startswith(
-        "Table: reversing takes back the 2 the run made, and 1 was in stock on 2026-06-15.")
-    assert "is in stock today (2026-07-01)" in D.reversal_shortfall("Table", "2", Decimal("5"), Decimal("1"), "2026-06-15",
+        "Table: reversing takes back the 2 the run made, and 1 was in stock on 15 Jun 2026.")
+    assert "is in stock today (01 Jul 2026)" in D.reversal_shortfall("Table", "2", Decimal("5"), Decimal("1"), "2026-06-15",
                                                                     "2026-07-01")
     assert D.reversal_shortfall("Table", "2", Decimal("2"), Decimal("2"), "2026-06-15", "2026-07-01") is None

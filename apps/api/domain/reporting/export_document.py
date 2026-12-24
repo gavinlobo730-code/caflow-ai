@@ -39,6 +39,8 @@ THE THREE CELL KINDS
              `balance >= 0` in both ledger implementations (builders.ledger and
              public.account_ledger_page), so the sign carries the side.
     INT      a whole number that is not money (days overdue).
+    DATE     a day, held as it is stored (`2026-04-05`): the page prints `05 Apr 2026` and the
+             spreadsheet gets a real date, so it sorts and filters as one.
 
     Money is never a float anywhere in this module. The spreadsheet renderer
     divides by a Decimal at the last moment, and the PDF renderer groups with
@@ -49,13 +51,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.money_text import rupees_paise
 
 TEXT = "text"
 MONEY = "money"
 BALANCE = "balance"
 INT = "int"
-KINDS = (TEXT, MONEY, BALANCE, INT)
+DATE = "date"
+KINDS = (TEXT, MONEY, BALANCE, INT, DATE)
 
 #: A row is an ordinary one, a total/opening/closing line (set bold on a muted
 #: band) or a section heading (a label with no figures).
@@ -135,7 +139,7 @@ class ReportDocument:
     #: What it is a report OF — an account, or the books as at a date. May be
     #: empty.
     subject: str
-    #: The period or as-at date, already worded ("2026-04-01 to 2027-03-31").
+    #: The period or as-at date, already worded ("01 Apr 2026 to 31 Mar 2027").
     period: str
     tables: tuple[Table, ...]
     #: Label/value lines under the title ("Basis", "Account type").
@@ -165,4 +169,6 @@ def cell_text(kind: str, value) -> str:
         return f"{rupees_paise(abs(value))} {'Dr' if value >= 0 else 'Cr'}"
     if kind == MONEY:
         return rupees_paise(value)
+    if kind == DATE:
+        return day_text(value) if value else ""
     return str(value)

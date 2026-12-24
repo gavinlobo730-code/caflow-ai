@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import io
 import logging
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, TableStyle, Spacer
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from core.ist_clock import ist_day_iso
+from domain.day_text import day_text
 from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
@@ -53,17 +54,17 @@ def build_reconciliation_pdf(report: dict, firm: dict) -> bytes:
     small = ParagraphStyle("small", parent=styles["Normal"], fontSize=9)
     elems = []
 
-    elems.append(Paragraph(firm.get("name") or "Chartered Accountant", h))
+    elems.append(Paragraph(escape(firm.get("name") or "Chartered Accountant"), h))
     elems.append(Paragraph("Bank Reconciliation Statement", sub))
     elems.append(Spacer(1, 8))
 
     status = str(session.get("status") or "").replace("_", " ").title()
     meta = [
-        [Paragraph(f"<b>Bank account:</b> {session.get('account_no') or '—'}", small),
-         Paragraph(f"<b>Period:</b> {session.get('statement_start_date')} to "
-                   f"{session.get('statement_end_date')}", small)],
+        [Paragraph(f"<b>Bank account:</b> {escape(str(session.get('account_no') or '—'))}", small),
+         Paragraph(f"<b>Period:</b> {day_text(session.get('statement_start_date'))} to "
+                   f"{day_text(session.get('statement_end_date'))}", small)],
         [Paragraph(f"<b>Status:</b> {status}", small),
-         Paragraph(f"<b>Completed:</b> {ist_day_iso(session.get('completed_at'), '—')}", small)],
+         Paragraph(f"<b>Completed:</b> {day_text(session['completed_at']) if session.get('completed_at') else '—'}", small)],
     ]
     mt = Table(meta, colWidths=[89 * mm, 89 * mm])
     mt.setStyle(TableStyle([("BOTTOMPADDING", (0, 0), (-1, -1), 3),
@@ -76,8 +77,8 @@ def build_reconciliation_pdf(report: dict, firm: dict) -> bytes:
         elems.append(Spacer(1, 4))
         elems.append(Paragraph(
             f"<b>Reopened {session['reopen_count']} time(s).</b> Last reopened "
-            f"{ist_day_iso(session.get('reopened_at'))}"
-            + (f" — {session.get('reopen_reason')}" if session.get("reopen_reason") else ""),
+            f"{day_text(session.get('reopened_at'))}"
+            + (f" — {escape(str(session.get('reopen_reason')))}" if session.get("reopen_reason") else ""),
             sub))
     elems.append(Spacer(1, 10))
 
@@ -198,7 +199,7 @@ def build_reconciliation_pdf(report: dict, firm: dict) -> bytes:
         rows = [["Date", "Description", "Reference", "Debit", "Credit"]]
         for t in lines:
             rows.append([
-                t.get("transaction_date", ""), (t.get("description") or "")[:60],
+                day_text(t["transaction_date"]) if t.get("transaction_date") else "", t.get("description") or "",
                 t.get("reference_no") or "",
                 _amount(t.get("debit_paise")), _amount(t.get("credit_paise")),
             ])

@@ -625,7 +625,7 @@ export default function TDSReturnsPage() {
                           <span className="font-mono">
                             {section.challan?.challan_no ?? section.challan_reference?.challan_no ?? "—"}
                           </span>{" "}
-                          · {section.challan?.payment_date ?? section.challan_reference?.challan_date ?? "—"}
+                          · {formatDate(section.challan?.payment_date ?? section.challan_reference?.challan_date)}
                           {section.challan && <> · {r(section.challan.tds_paise)}</>}
                           {!section.challan && (
                             <span className="ml-2 text-state-attention">not in this quarter&apos;s challan list</span>
