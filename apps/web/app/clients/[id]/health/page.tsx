@@ -562,7 +562,7 @@ export default function ClientHealthPage() {
                         <td className="px-5 py-3">
                           <Badge className={live
                             ? "bg-state-ready-surface text-state-ready text-3xs"
-                            : "bg-ps-muted text-ps-hint text-3xs"}>
+                            : "bg-ps-muted text-ps-label text-3xs"}>
                             {dimensionLabel(o.dimension)}
                           </Badge>
                           {!live && (

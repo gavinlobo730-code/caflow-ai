@@ -149,7 +149,7 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
             <button
               onClick={() => onEditCapacity(member)}
               title="Edit capacity"
-              className="p-1 rounded text-ps-disabled hover:text-brand hover:bg-brand-surface transition-colors"
+              className="p-1 rounded text-ps-hint hover:text-brand hover:bg-brand-surface transition-colors"
             >
               <Pencil size={12} />
             </button>
@@ -296,8 +296,8 @@ function CapacityRiskPanel() {
         {/* One bar per week, every week — including the empty ones, so a
             partner can see the quiet week they could move work into. */}
         <div className="flex items-end gap-1.5 h-24">
-          {risk.weeks.map((w) => (
-            <div key={w.week_start} className="flex-1 flex flex-col justify-end items-center gap-1 group relative">
+          {risk.weeks.map((w, i) => (
+            <div key={w.week_start} className="flex-1 min-w-0 flex flex-col justify-end items-center gap-1 group relative">
               <span className="text-3xs text-ps-hint tabular-nums">
                 {w.items_due > 0 ? w.items_due : ""}
               </span>
@@ -308,7 +308,8 @@ function CapacityRiskPanel() {
                 style={{ height: `${Math.round((w.items_due / busiest) * 100)}%`, minHeight: w.items_due > 0 ? 3 : 1 }}
                 title={`${w.week_start}: ${w.items_due} due (${w.tasks_due} tasks, ${w.compliance_due} filings)`}
               />
-              <span className="text-3xs text-ps-hint whitespace-nowrap">
+              {/* A phone has room for every second week's date; the bar's own title names each. */}
+              <span className={`text-3xs text-ps-hint whitespace-nowrap ${i % 2 ? "max-sm:invisible" : ""}`}>
                 {w.week_start.slice(8, 10)}/{w.week_start.slice(5, 7)}
               </span>
             </div>

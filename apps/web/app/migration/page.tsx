@@ -616,7 +616,7 @@ export default function MigrationPage() {
                       className={`text-3xs px-2 py-1 rounded-full border ${selectedTypes.includes(t) ? "bg-brand text-white border-brand" : "border-ps-border text-ps-label"}`}>
                       {t}
                       {importTypeNote(t) && (
-                        <span className="opacity-70"> · {importTypeNote(t)}</span>
+                        <span> · {importTypeNote(t)}</span>
                       )}
                     </button>
                   ))}

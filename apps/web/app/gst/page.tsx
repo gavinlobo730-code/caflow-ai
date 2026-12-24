@@ -41,6 +41,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -863,7 +864,7 @@ export default function GSTPage() {
       key: "status", header: "Status", accessor: (f) => f.status, sortable: true,
       render: (f) => (
         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[f.status]}`}>
-          {f.status}
+          {statusWords(f.status)}
         </span>
       ),
     },

@@ -857,7 +857,7 @@ function FilterControl<T>({
       // On a phone the two boxes share the row and shrink to it; a box's own width ran the second one past the window's edge (POST-A-131).
       <span className="flex w-full items-center gap-1 sm:inline-flex sm:w-auto" title={def.label}>
         <DateInput aria-label={`${def.label} from`} wrapperClassName="flex-1 sm:flex-none" className={`${sel} w-full sm:w-auto`} value={v.from ?? ""} onChange={(iso) => onChange({ ...v, from: iso })} />
-        <span className="text-ps-disabled">–</span>
+        <span className="text-ps-hint">–</span>
         <DateInput aria-label={`${def.label} to`} wrapperClassName="flex-1 sm:flex-none" className={`${sel} w-full sm:w-auto`} anchor={v.from || null} notBefore={v.from || null} value={v.to ?? ""} onChange={(iso) => onChange({ ...v, to: iso })} />
       </span>
     );
@@ -877,7 +877,7 @@ function FilterControl<T>({
   return (
     <span className="inline-flex items-center gap-1 max-sm:flex max-sm:w-full" title={`${def.label} (₹)`}>
       <input type="number" inputMode="decimal" placeholder={`${def.label} min ₹`} aria-label={`${def.label} minimum`} className={cn(num, "max-sm:w-auto max-sm:min-w-0 max-sm:flex-1")} value={toRupees(v.min)} onChange={(e) => onChange({ ...v, min: toPaise(e.target.value) })} />
-      <span className="text-ps-disabled">–</span>
+      <span className="text-ps-hint">–</span>
       <input type="number" inputMode="decimal" placeholder="max ₹" aria-label={`${def.label} maximum`} className={cn(num, "max-sm:w-auto max-sm:min-w-0 max-sm:flex-1")} value={toRupees(v.max)} onChange={(e) => onChange({ ...v, max: toPaise(e.target.value) })} />
     </span>
   );

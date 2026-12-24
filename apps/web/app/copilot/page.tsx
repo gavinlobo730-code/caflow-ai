@@ -160,15 +160,15 @@ function MessageBubble({ msg, onRate, clients, onTasksChanged, question }: {
           <div className="flex items-center gap-2 mt-1.5 px-1">
             <span className="text-3xs text-ps-hint">{relativeAge(msg.created_at)}</span>
             <div className="flex gap-1 ml-auto">
-              <button
+              <button aria-label="This answer helped"
                 onClick={() => onRate(msg.id, 5)}
-                className={`p-1 rounded hover:bg-state-ready-hover transition-colors ${msg.feedback_rating === 5 ? "text-state-ready" : "text-ps-disabled hover:text-state-ready"}`}
+                className={`p-1 rounded hover:bg-state-ready-hover transition-colors ${msg.feedback_rating === 5 ? "text-state-ready" : "text-ps-hint hover:text-state-ready"}`}
               >
                 <ThumbsUp size={11} />
               </button>
-              <button
+              <button aria-label="This answer did not help"
                 onClick={() => onRate(msg.id, 1)}
-                className={`p-1 rounded hover:bg-state-problem-hover transition-colors ${msg.feedback_rating === 1 ? "text-state-problem" : "text-ps-disabled hover:text-state-problem"}`}
+                className={`p-1 rounded hover:bg-state-problem-hover transition-colors ${msg.feedback_rating === 1 ? "text-state-problem" : "text-ps-hint hover:text-state-problem"}`}
               >
                 <ThumbsDown size={11} />
               </button>
@@ -497,7 +497,7 @@ export default function CopilotPage() {
                       <p className="text-xs font-medium line-clamp-2">{conv.title}</p>
                       <div className="flex items-center gap-1 mt-0.5">
                         <Clock size={9} className="text-ps-disabled" />
-                        <span className="text-3xs text-ps-disabled">
+                        <span className="text-3xs text-ps-hint">
                           {conv.last_message_at ? relativeAge(conv.last_message_at) : "new"}
                         </span>
                       </div>

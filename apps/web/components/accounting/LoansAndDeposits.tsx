@@ -31,7 +31,8 @@ import { formatPaise } from "@/lib/services/formatting";
 import { api } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { daysBetweenLocalISO } from "@/lib/dateMath";
-import { chooseMaturity, estimateFDMaturityPaise, isEstimate } from "@/lib/loans/fdMaturity";
+import { maturityBasis, receiptAmount, termsToSend } from "@/lib/loans/fdMaturity";
+import { DepositTerms } from "@/components/accounting/DepositTerms";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -94,8 +95,9 @@ interface FixedDeposit {
   interest_rate_percent: number;
   start_date: string;
   maturity_date: string;
-  maturity_amount_paise: number;
-  // false = typed from the deposit receipt; true or absent = the product's estimate (migration 521).
+  // null = neither the receipt's amount nor the terms were given (migration 882).
+  maturity_amount_paise: number | null;
+  // false = typed from the deposit receipt; true or absent = worked out from the terms recorded (migrations 521, 882).
   maturity_amount_is_estimate?: boolean;
   is_auto_renewed: boolean;
   tds_applicable: boolean;
@@ -196,6 +198,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
     start_date: todayIstISO(),
     maturity_date: "",
     maturity_receipt: "",
+    interest_terms: "",
+    compounding_months: "",
+    days_left_terms: "",
     is_auto_renewed: false,
     tds_applicable: true,
     notes: "",
@@ -352,13 +357,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
     if (!fdForm.maturity_date) { setFDError("Maturity date is required"); return; }
     if (fdForm.maturity_date <= fdForm.start_date) { setFDError("Maturity date must be after start date"); return; }
 
-    // The receipt's amount when the CA typed it, otherwise the estimate, and the row says which.
-    const maturity = chooseMaturity(
-      fdForm.maturity_receipt,
-      principal,
-      estimateFDMaturityPaise(principal, rate, fdForm.start_date, fdForm.maturity_date),
-    );
-    if (!maturity.ok) { setFDError(maturity.error); return; }
+    // The receipt's amount as typed; without one, the terms, and the server works the amount out from them (POST-A-266).
+    const receipt = receiptAmount(fdForm.maturity_receipt, principal);
+    if (!receipt.ok) { setFDError(receipt.error); return; }
 
     setFDSaving(true);
     try {
@@ -371,8 +372,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
         interest_rate_percent: rate,
         start_date: fdForm.start_date,
         maturity_date: fdForm.maturity_date,
-        maturity_amount_paise: maturity.paise,
-        maturity_amount_is_estimate: maturity.isEstimate,
+        maturity_amount_paise: receipt.paise,
+        ...termsToSend(fdForm),
         is_auto_renewed: fdForm.is_auto_renewed,
         // TDS on FD interest per IT Act Section 194A (the limit is the TDS engine's, not this screen's)
         tds_applicable: fdForm.tds_applicable,
@@ -399,6 +400,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       start_date: todayIstISO(),
       maturity_date: "",
       maturity_receipt: "",
+      interest_terms: "",
+      compounding_months: "",
+      days_left_terms: "",
       is_auto_renewed: false,
       tds_applicable: true,
       notes: "",
@@ -448,32 +452,17 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
   const totalFDPrincipalPaise = fds
     .filter((f) => f.status === "active")
     .reduce((s, f) => s + f.principal_paise, 0);
-  const totalFDMaturityPaise = fds
-    .filter((f) => f.status === "active")
-    .reduce((s, f) => s + f.maturity_amount_paise, 0);
-  const anyFDMaturityEstimated = fds.some((f) => f.status === "active" && isEstimate(f));
+  const activeFDs = fds.filter((f) => f.status === "active");
+  const totalFDMaturityPaise = activeFDs.reduce((s, f) => s + (f.maturity_amount_paise ?? 0), 0);
+  const fdsWithoutAmount = activeFDs.filter((f) => maturityBasis(f) === "unknown").length;
+  const fdMaturityBasis = fdsWithoutAmount > 0
+    ? `leaves out ${fdsWithoutAmount} with no amount recorded`
+    : activeFDs.some((f) => maturityBasis(f) === "terms") ? "some worked out from their terms" : "per the deposit receipts";
   const maturingThisMonthCount = fds.filter((f) => {
     if (f.status !== "active") return false;
     const days = daysToDate(f.maturity_date);
     return days >= 0 && days <= 30;
   }).length;
-
-  // ─── Derived FD form maturity ──────────────────────────────────────────────
-
-  // Both readings can refuse, and the preview shows nothing rather than a
-  // maturity figure computed on a rate or a principal nobody typed.
-  const fdPreviewPrincipalPaise = paiseFromRupeeInput(fdForm.principal);
-  const fdPreviewRatePercent = ratePercentFromInput(fdForm.interest_rate);
-  const fdPreviewMaturityPaise =
-    fdForm.principal && fdForm.interest_rate && fdForm.start_date && fdForm.maturity_date
-      && fdPreviewPrincipalPaise !== null && fdPreviewRatePercent !== null
-      ? estimateFDMaturityPaise(
-          fdPreviewPrincipalPaise,
-          fdPreviewRatePercent,
-          fdForm.start_date,
-          fdForm.maturity_date
-        )
-      : null;
 
   const maturingSoonFDs = fds.filter((f) => {
     if (f.status !== "active") return false;
@@ -765,7 +754,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
               iconBg="bg-brand-surface"
               label="Total Maturity Value"
               value={loading ? "…" : formatPaise(totalFDMaturityPaise)}
-              sub={anyFDMaturityEstimated ? "includes estimates" : "per the deposit receipts"}
+              sub={fdMaturityBasis}
             />
             <SummaryCard
               icon={<Bell className="w-4 h-4 text-state-attention" />}
@@ -831,13 +820,10 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                           <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.start_date)}</td>
                           <td className="px-4 py-3 text-xs text-ps-label">{formatDate(fd.maturity_date)}</td>
                           <td className="px-4 py-3 text-right text-xs tabular-nums font-medium text-ps-ink">
-                            {formatPaise(fd.maturity_amount_paise)}
-                            {isEstimate(fd) && (
-                              <span
-                                className="ml-1 text-ps-hint font-normal"
-                                title="Estimated by annual compounding. The amount on the deposit receipt governs; banks usually compound a cumulative deposit quarterly."
-                              >
-                                est.
+                            {fd.maturity_amount_paise === null ? <span className="text-ps-hint font-normal">Not recorded</span> : formatPaise(fd.maturity_amount_paise)}
+                            {maturityBasis(fd) === "terms" && (
+                              <span className="block text-ps-hint font-normal" title="Worked out from the terms recorded for this deposit. The amount on the receipt governs.">
+                                from its terms
                               </span>
                             )}
                           </td>
@@ -1000,18 +986,9 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                 />
               </Field>
 
-              {/* What will be stored: the receipt's amount if typed, otherwise a labelled estimate */}
-              {fdForm.maturity_receipt.trim() === ""
-                && fdPreviewMaturityPaise !== null && !isNaN(fdPreviewMaturityPaise) && fdPreviewMaturityPaise > 0 && (
-                <div className="bg-state-attention-surface rounded-lg px-4 py-3 text-xs space-y-1">
-                  <p className="text-state-attention font-semibold">Estimated maturity amount</p>
-                  <p className="text-ps-ink text-sm font-bold">{formatPaise(fdPreviewMaturityPaise)}</p>
-                  <p className="text-ps-label">
-                    Annual compounding, P × (1 + r/100)^(days/365). Your bank&apos;s receipt governs: banks usually compound a
-                    cumulative deposit quarterly, and a payout deposit does not compound. Type the receipt&apos;s amount above
-                    to record it as stated.
-                  </p>
-                </div>
+              {fdForm.maturity_receipt.trim() === "" && (
+                <DepositTerms form={fdForm} onChange={(part) => setFDForm((f) => ({ ...f, ...part }))} principalPaise={paiseFromRupeeInput(fdForm.principal)}
+                  rateBps={bpsFromPercentInput(fdForm.interest_rate.replace(/[\s%]/g, ""))} startDate={fdForm.start_date} maturityDate={fdForm.maturity_date} />
               )}
 
               <div className="flex gap-4">

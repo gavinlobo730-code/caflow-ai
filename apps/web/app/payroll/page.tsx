@@ -378,12 +378,12 @@ function MonthQueueTab({ month, onMonthChange, clients }: {
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right font-mono text-ps-label">
-                          {c.headcount ?? <span className="text-ps-disabled">—</span>}
+                          {c.headcount ?? <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-4 text-right font-mono">
                           {c.total_net_paise != null
                             ? fmtRs(c.total_net_paise)
-                            : <span className="text-ps-disabled">—</span>}
+                            : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-4 text-ps-label text-xs">
                           {c.inputs_due_day ? `Day ${c.inputs_due_day}` : "—"}

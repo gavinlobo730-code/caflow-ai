@@ -152,7 +152,7 @@ def _assert_answerable(row: dict) -> None:
 def _timeline(row: dict, title: str, text: str, severity: str) -> None:
     try:
         from services.timeline_service import timeline_service
-        timeline_service.log(row.get("lead_id") or row.get("client_id") or row["id"], "lifecycle", title, text, severity,
+        timeline_service.log(row.get("client_id") or "", "lifecycle", title, text, severity,
                              firm_id=row.get("firm_id"), entity_type="proposal", entity_id=row["id"])
     except Exception:                                            # noqa: BLE001
         _logger.exception("proposal %s: the timeline entry could not be written", row.get("id"))

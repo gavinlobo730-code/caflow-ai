@@ -200,7 +200,7 @@ function RuleBasedInsights() {
                     <div>
                       <p className="text-sm font-medium">{insight.title}</p>
                       {insight.description && (
-                        <p className="text-xs mt-0.5 opacity-80">{insight.description}</p>
+                        <p className="text-xs mt-0.5">{insight.description}</p>
                       )}
                     </div>
                   </div>

@@ -15,6 +15,7 @@ import { portalStatusBadge } from "@/lib/portal/badge";
 import { portalInviteEmailFailureMessage } from "@/lib/portal/inviteError";
 import { formatDate } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { statusWords } from "@/lib/text/statusWords";
 
 export default function PortalPage() {
   // A timeline event records WHEN SOMETHING HAPPENED, so its financial year is
@@ -231,7 +232,7 @@ export default function PortalPage() {
                       : "bg-ps-muted text-ps-label"
                   }`}
                 >
-                  {c.status}
+                  {statusWords(c.status)}
                 </span>
               </div>
             ))}

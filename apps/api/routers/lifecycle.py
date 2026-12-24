@@ -338,16 +338,7 @@ def _pick_signed_engagement(rows: list[dict]) -> Optional[dict]:
 
 
 def _audit_auto_stage_change(db, lead_id, firm_id, old_stage, new_stage, actor_id, actor_email, now) -> None:
-    """Record an automatic lead stage advance across all three audit surfaces."""
-    try:
-        timeline_service.log(
-            lead_id, "lifecycle", "Lead Stage Auto-Advanced",
-            f"Stage auto-advanced from {old_stage} to {new_stage} by the engagement workflow",
-            "info",
-            firm_id=firm_id, entity_type="lead", entity_id=lead_id, actor_id=actor_id,
-        )
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="lifecycle.auto_advance_timeline", firm_id=firm_id, lead_id=lead_id)
+    """Record an automatic lead stage advance in the audit log and in the lead's own history."""
     try:
         log_event(
             firm_id, "lead", lead_id, "stage_change",
@@ -479,16 +470,7 @@ def _compute_stage_from_engagements(live_engagements: list[dict]) -> str:
 
 
 def _audit_lead_stage_revert(db, lead_id, firm_id, old_stage, new_stage, actor_id, actor_email, now) -> None:
-    """Record a lead stage REVERT (engagement rejected/deleted) across all surfaces."""
-    try:
-        timeline_service.log(
-            lead_id, "lifecycle", "Lead Stage Reverted",
-            f"Stage reverted from {old_stage} to {new_stage} after an engagement was rejected/deleted",
-            "warning",
-            firm_id=firm_id, entity_type="lead", entity_id=lead_id, actor_id=actor_id,
-        )
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="lifecycle.revert_timeline", firm_id=firm_id, lead_id=lead_id)
+    """Record a lead stage REVERT (engagement rejected/deleted) in the audit log and in the lead's own history."""
     try:
         log_event(
             firm_id, "lead", lead_id, "stage_change",
@@ -851,11 +833,6 @@ def create_lead(
 
     if not db:
         _MOCK_LEADS.append(mock_row)
-        timeline_service.log(
-            mock_row["id"], "lifecycle", "Lead Created",
-            f"New lead {lead_no}: {data.company_name}", "info",
-            firm_id=current_user["firm_id"],
-        )
         return api_response(True, mock_row)
 
     # DB row — leads table has no lead_no column
@@ -882,13 +859,6 @@ def create_lead(
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    timeline_service.log(
-        db_row["id"], "lifecycle", "Lead Created",
-        f"New lead: {data.company_name}", "info",
-        firm_id=current_user["firm_id"],
-        entity_type="lead", entity_id=db_row["id"],
-        actor_id=current_user.get("auth_user_id"),
-    )
     try:
         db.table("client_lifecycle_events").insert({
             "id":          str(uuid.uuid4()),
@@ -920,12 +890,6 @@ def update_lead(
             if lead["id"] == lead_id:
                 old_stage = lead.get("stage")
                 lead.update(update)
-                if data.stage and data.stage != old_stage:
-                    timeline_service.log(
-                        lead_id, "lifecycle", "Lead Stage Changed",
-                        f"Stage changed from {old_stage} to {data.stage}", "info",
-                        firm_id=current_user["firm_id"],
-                    )
                 # H10: audit the edit (and stage move, if any).
                 try:
                     log_event(
@@ -958,13 +922,6 @@ def update_lead(
 
     if data.stage and data.stage != old_stage:
         now = datetime.now(timezone.utc).isoformat()
-        timeline_service.log(
-            lead_id, "lifecycle", "Lead Stage Changed",
-            f"Stage changed from {old_stage} to {data.stage}", "info",
-            firm_id=current_user["firm_id"],
-            entity_type="lead", entity_id=lead_id,
-            actor_id=current_user.get("auth_user_id"),
-        )
         try:
             # As the server: an edit that also hands the lead to somebody else leaves the caller unable to see it, and an event follows its lead.
             privileged_for(db).table("client_lifecycle_events").insert({
@@ -1046,7 +1003,7 @@ def convert_lead(
         lead["converted_client_id"] = data.client_id
         lead["updated_at"] = now
         timeline_service.log(
-            lead_id, "lifecycle", "Lead Converted",
+            data.client_id or "", "lifecycle", "Lead Converted",
             "Lead converted to active client", "success",
             firm_id=current_user["firm_id"],
         )
@@ -1376,7 +1333,7 @@ def create_proposal(
     if not db:
         _MOCK_PROPOSALS.append(row)
         timeline_service.log(
-            data.lead_id or data.client_id or row["id"],
+            data.client_id or "",
             "lifecycle", "Proposal Created",
             f"Proposal {proposal_no}: {data.title}", "info",
             firm_id=current_user["firm_id"],
@@ -1385,7 +1342,7 @@ def create_proposal(
 
     db.table("proposals").insert(row).execute()
     timeline_service.log(
-        data.lead_id or data.client_id or row["id"],
+        data.client_id or "",
         "lifecycle", "Proposal Created",
         f"Proposal {proposal_no} created: {data.title}", "info",
         firm_id=current_user["firm_id"],
@@ -1467,7 +1424,7 @@ def update_proposal_status(
             if p["id"] == proposal_id:
                 p.update(update)
                 timeline_service.log(
-                    p.get("lead_id") or p.get("client_id") or proposal_id,
+                    p.get("client_id") or "",
                     "lifecycle", f"Proposal {data.status}",
                     f"Proposal status changed to {data.status}", severity,
                     firm_id=current_user["firm_id"],
@@ -1481,7 +1438,7 @@ def update_proposal_status(
 
     res = db.table("proposals").update(update).eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).execute()
     timeline_service.log(
-        existing.get("lead_id") or existing.get("client_id") or proposal_id,
+        existing.get("client_id") or "",
         "lifecycle", f"Proposal {data.status}",
         f"Proposal {existing.get('proposal_no', '')} status changed to {data.status}", severity,
         firm_id=current_user["firm_id"],

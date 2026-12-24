@@ -210,7 +210,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
             onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="Period"
           />
-          <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load the cash flow statement again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           <button
             onClick={() => {
               // A period whose read failed is refused in words, never written as 0.00 (POST-A-464).
@@ -322,12 +322,12 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
               <p className="text-3xs text-ps-hint">Opening Cash</p>
               <p className="text-sm font-semibold text-ps-ink">{fmtSigned(agg.opening)}</p>
             </div>
-            <span className="text-ps-disabled font-medium">+</span>
+            <span className="text-ps-hint font-medium">+</span>
             <div>
               <p className="text-3xs text-ps-hint">Net Change</p>
               <p className={`text-sm font-semibold ${agg.netChange >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(agg.netChange)}</p>
             </div>
-            <span className="text-ps-disabled font-medium">=</span>
+            <span className="text-ps-hint font-medium">=</span>
             <div>
               <p className="text-3xs text-ps-hint">Closing Cash</p>
               <p className="text-sm font-semibold text-ps-ink">{fmtSigned(agg.closing)}</p>

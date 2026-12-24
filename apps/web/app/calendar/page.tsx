@@ -97,7 +97,7 @@ const CHIP_STYLES: Record<ChipState, string> = {
   late:  "bg-state-problem-surface border-state-problem-border text-state-problem",
   soon:  "bg-state-attention-surface border-state-attention-border text-ps-ink",
   todo:  "bg-white border-ps-border-strong text-ps-ink",
-  filed: "bg-white border-ps-border text-ps-label opacity-50",
+  filed: "bg-white border-ps-border text-ps-hint",
 };
 
 const LEGEND: { state: ChipState; label: string }[] = [
@@ -480,13 +480,13 @@ export default function CalendarPage() {
                           title={`${CATEGORY_LABELS[g.category]}: ${g.label} — ${g.filed} of ${g.total} filed${state === "late" ? `, ${g.overdue} overdue` : ""}`}
                           className={`flex min-w-0 items-center gap-1 px-1 sm:px-1.5 py-0.5 rounded border text-3xs font-medium select-none ${CHIP_STYLES[state]}`}
                         >
-                          {/* The tick says "all filed" beside the faded colour; a still-open chip leaves the room to its words. */}
+                          {/* The tick says "all filed" beside the quieter colour; a still-open chip leaves the room to its words. */}
                           {state === "filed" && <CheckCircle className="hidden sm:block w-3 h-3 shrink-0" />}
                           <span className="shrink-0 font-bold">{CATEGORY_TAGS[g.category]}</span>
                           {/* On a phone the day is too narrow for more than the tag; the words stay for a screen reader,
                               and the day's panel lists them in full. */}
                           <span className="sr-only sm:not-sr-only sm:truncate">{g.label}</span>
-                          <span className="sr-only sm:not-sr-only sm:shrink-0 sm:opacity-70">· {g.total}</span>
+                          <span className="sr-only sm:not-sr-only sm:shrink-0">· {g.total}</span>
                         </div>
                       );
                     })}
@@ -538,7 +538,7 @@ export default function CalendarPage() {
                               ) : (
                                 <button
                                   onClick={() => { setFilingError(null); setMarking({ entry: e, label: `${nameOf(e.client_id)} — ${g.label}` }); }}
-                                  className="shrink-0 text-ps-disabled hover:text-ps-label"
+                                  className="shrink-0 text-ps-hint hover:text-ps-label"
                                   aria-label={`Record ${nameOf(e.client_id)} as filed`}
                                 >
                                   <Circle className="w-4 h-4" />

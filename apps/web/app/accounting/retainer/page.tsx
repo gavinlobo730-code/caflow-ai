@@ -510,7 +510,7 @@ export default function RetainerPage() {
                           ? <span className={`text-sm font-semibold ${sched.is_active ? "text-ps-ink" : "text-ps-hint line-through"}`}>
                               {formatPaise(sched.amount_paise)}
                             </span>
-                          : <span className="text-xs text-ps-disabled">Not set</span>}
+                          : <span className="text-xs text-ps-hint">Not set</span>}
                       </td>
                       <td className="px-3 py-3 text-xs text-ps-label">
                         {sched ? (CADENCES.find(c => c.value === sched.cadence)?.label ?? sched.cadence) : "—"}

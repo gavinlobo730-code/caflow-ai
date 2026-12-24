@@ -292,7 +292,7 @@ def test_a_loan_and_a_deposit_are_recorded_active_with_the_clients_name():
     (LD.record_loan, {"outstanding_paise": -1}, 422, "cannot be below nil"),
     (LD.record_deposit, {"client_id": ELSEWHERE}, 404, LD.CLIENT_NOT_FOUND),
     (LD.record_deposit, {"maturity_date": date(2025, 4, 1)}, 422, "Maturity date must be after start date."),
-    (LD.record_deposit, {"maturity_amount_paise": 4_00_000_00}, 422, "cannot be less than the principal"),
+    (LD.record_deposit, {"maturity_amount_paise": 4_00_000_00, "maturity_amount_is_estimate": False}, 422, "cannot be less than the principal"),
 ])
 def test_a_loan_or_deposit_the_rules_refuse_is_refused_in_words_and_nothing_is_written(fn, over, status, words):
     db = _db()
@@ -320,7 +320,7 @@ def test_the_loan_route_refuses_a_rate_with_three_decimals_before_anything_is_re
     with pytest.raises(ValidationError):
         loans_router.LoanIn(**{**_loan(), "interest_rate_percent": Decimal("9.505")})
     with pytest.raises(ValidationError):
-        loans_router.DepositIn(**{k: v for k, v in _deposit().items() if k != "maturity_amount_is_estimate"})
+        loans_router.DepositIn(**_deposit(interest_terms="cumulative"))
 
 
 # ═══ The Section 80 plan ═════════════════════════════════════════════════════════════════════════════════════════════

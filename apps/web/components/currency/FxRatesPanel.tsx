@@ -35,6 +35,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { useMayChange } from "@/components/settings/ChangePart";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** A plain decimal, and nothing else. Not a parser — it never converts, so
  *  what is sent is exactly what was typed. */
@@ -149,7 +150,7 @@ export function FxRatesPanel() {
           <label htmlFor="fx-type" className="block text-2xs font-medium text-ps-label mb-1">Rate type</label>
           <select id="fx-type" value={rateType} onChange={(e) => setRateType(e.target.value)}
             className="text-xs px-2 py-1.5 border border-ps-border rounded-lg">
-            {types.map((t) => <option key={t.code} value={t.code}>{t.code}</option>)}
+            {types.map((t) => <option key={t.code} value={t.code}>{statusWords(t.code)}</option>)}
           </select>
         </div>
         <div>

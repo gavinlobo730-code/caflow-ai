@@ -619,7 +619,7 @@ function YtdTab({ employees, runs, fyOptions }: {
                 {rows.map(r => (
                   <tr
                     key={r.month}
-                    className={`border-b hover:bg-ps-bg ${r.gross === 0 ? "text-ps-disabled" : ""}`}
+                    className={`border-b hover:bg-ps-bg ${r.gross === 0 ? "text-ps-hint" : ""}`}
                   >
                     <td className="py-3 px-4 font-medium text-ps-body">{formatMonthYear(r.month)}</td>
                     <td className="py-3 px-4 text-right font-mono">{r.gross > 0 ? formatPaise(r.gross) : "—"}</td>

@@ -25,12 +25,13 @@ from services.audit_service import audited
 from services.timeline_service import timeline_service
 from domain.money_sentence import rupee_whole_text
 from core import db_provider
-from core.db_paging import fetch_all, fetch_all_ordered, fetch_window
+from core.db_paging import fetch_all, fetch_all_in, fetch_all_ordered, fetch_window
 from core.list_window import probe, split
 from core.db_provider import privileged_for
 from models.iso_date import OptionalIsoDate, PatchIsoDate
 from models.clearable import drop_empty, patch_dict, removed_identifier_problem
 from core.observability import capture_soft_failure
+from core.search_text import typed
 
 router = APIRouter(prefix="/api/relationships", tags=["relationships"])
 
@@ -380,12 +381,25 @@ class PropertyIn(BaseModel):
 ENTITY_LIST_MAX = 2000
 
 
-def _entity_window(rows: list[dict], limit: int, *, scoped: bool = False):
+def _with_their_roles(db, current_user: dict, entities: list[dict]) -> list[dict]:
+    """Each person with how many roles they hold and at how many clients, over the clients THIS caller may see (24-12-2026: the register had
+    both columns and the read sent neither, so both were blank for everybody)."""
+    firm_id = current_user["firm_id"]
+    ids = [str(e["id"]) for e in entities if e.get("id")]
+    held = [r for r in _MOCK_ENTITY_ROLES if r.get("firm_id") == firm_id] if db is None else fetch_all_in(
+        lambda: db.table("entity_roles").select("id, entity_id, client_id").eq("firm_id", firm_id), "entity_id", ids, label="entities.roles")
+    theirs: dict[str, list] = {}
+    for role in filter_by_client(current_user, held):
+        theirs.setdefault(str(role.get("entity_id")), []).append(role.get("client_id"))
+    return [{**e, "roles_count": len(theirs.get(str(e.get("id")), [])), "linked_clients_count": len(set(theirs.get(str(e.get("id")), [])))} for e in entities]
+
+
+def _entity_window(db, current_user: dict, rows: list[dict], limit: int, *, scoped: bool = False):
     """The answer: the window, and whether the read found a row beyond it (`split` drops the probe row). `scoped` says the
     list is the caller's part of the register and not all of it, so the screen can say so in words."""
     entities, has_more = split(rows, limit)
     return api_response(True, {
-        "entities": entities,
+        "entities": _with_their_roles(db, current_user, entities),
         "returned": len(entities),
         "has_more": has_more,
         "limit": limit,
@@ -424,14 +438,15 @@ def list_entities(
                 or s in (e.get("email") or "").lower()
             ]
         result = sorted(result, key=lambda e: ((e.get("full_name") or ""), str(e.get("id"))))
-        return _entity_window(result[offset: offset + probe(limit)], limit, scoped=scoped)
+        return _entity_window(None, current_user, result[offset: offset + probe(limit)], limit, scoped=scoped)
 
     def register():
         q = privileged_for(db).table("entities").select("*").eq("firm_id", current_user["firm_id"])
         if entity_type:
             q = q.eq("entity_type", entity_type)
         if search:
-            q = q.or_(f"full_name.ilike.%{search}%,pan.ilike.%{search}%,email.ilike.%{search}%")
+            like = typed(search)
+            q = q.or_(f"full_name.ilike.%{like}%,pan.ilike.%{like}%,email.ilike.%{like}%")
         return q
 
     # Read in requests the server will honour: PostgREST answers at most 1,000 rows to one request and says nothing when it cuts
@@ -447,9 +462,9 @@ def list_entities(
         # screen already loads up to ENTITY_LIST_MAX of them at once.
         visible = [e for e in fetch_all_ordered(register, ["full_name"], label="entities.visible_to_the_caller")
                    if str(e.get("id")) not in hidden]
-        return _entity_window(visible[offset: offset + probe(limit)], limit, scoped=True)
+        return _entity_window(db, current_user, visible[offset: offset + probe(limit)], limit, scoped=True)
     rows = fetch_window(register, "full_name", count=probe(limit), start=offset, desc=False)
-    return _entity_window(rows, limit, scoped=scoped)
+    return _entity_window(db, current_user, rows, limit, scoped=scoped)
 
 
 @router.post("/entities")
@@ -472,11 +487,6 @@ def create_entity(
 
     if not db:
         _MOCK_ENTITIES.append(row)
-        timeline_service.log(
-            row["id"], "lifecycle", "Entity Created",
-            f"Entity {data.full_name} ({data.entity_type}) created", "info",
-            firm_id=firm_id,
-        )
         return api_response(True, row)
 
     res = privileged_for(db).table("entities").insert({
@@ -485,13 +495,6 @@ def create_entity(
     }).execute()
     created = (res.data or [row])[0]
 
-    timeline_service.log(
-        created["id"], "lifecycle", "Entity Created",
-        f"Entity {data.full_name} ({data.entity_type}) created", "info",
-        firm_id=firm_id,
-        entity_type="entity", entity_id=created["id"],
-        actor_id=current_user.get("auth_user_id"),
-    )
     return api_response(True, created)
 
 
@@ -555,8 +558,8 @@ def get_entity(
             r for r in _MOCK_RELATIONSHIPS
             if (r.get("from_entity_id") == entity_id or r.get("to_entity_id") == entity_id) and r.get("firm_id") == firm_id
         ]
-        return api_response(True, {**entity, "roles": roles,
-                                   "relationships": _edges_between_visible(db, current_user, relationships)})
+        return api_response(True, {**entity, "roles": _roles_described(None, firm_id, roles),
+                                   "relationships": _links_described(None, firm_id, entity_id, _edges_between_visible(db, current_user, relationships))})
 
     entity = privileged_for(db).table("entities").select("*").eq("id", entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not entity:
@@ -567,8 +570,38 @@ def get_entity(
         f"from_entity_id.eq.{entity_id},to_entity_id.eq.{entity_id}"
     ).execute().data or []
 
-    return api_response(True, {**entity, "roles": roles,
-                               "relationships": _edges_between_visible(db, current_user, relationships)})
+    return api_response(True, {**entity, "roles": _roles_described(db, firm_id, roles),
+                               "relationships": _links_described(db, firm_id, entity_id, _edges_between_visible(db, current_user, relationships))})
+
+
+def _roles_described(db, firm_id: str, roles: list[dict]) -> list[dict]:
+    """Each role with its client's name and the role under the name the screens and the write use (`role_type`; the column is `role`)."""
+    clients = _client_names(db, firm_id, [r.get("client_id") for r in roles])
+    return [{**r, "client_name": clients.get(r.get("client_id")), "role_type": r.get("role") or r.get("role_type")} for r in roles]
+
+
+def _links_described(db, firm_id: str, entity_id: str, links: list[dict]) -> list[dict]:
+    """Each link seen from this person: who is at the OTHER end of it."""
+    def other(link: dict):
+        return link.get("to_entity_id") if link.get("from_entity_id") == entity_id else link.get("from_entity_id")
+    people = _entity_names(db, firm_id, [other(link) for link in links])
+    return [{**link, "related_entity_id": other(link), "related_entity_name": people.get(other(link))} for link in links]
+
+
+def _client_names(db, firm_id: str, ids: list) -> dict[str, Optional[str]]:
+    """The firm's clients by name. The caller has already been shown the ids, so the names tell nothing new."""
+    if db is None:
+        return {}
+    return {c["id"]: c.get("client_name") for c in fetch_all_in(
+        lambda: db.table("clients").select("id, client_name").eq("firm_id", firm_id), "id", sorted({i for i in ids if i}), label="relationships.client_names")}
+
+
+def _entity_names(db, firm_id: str, ids: list) -> dict[str, Optional[str]]:
+    if db is None:
+        return {e["id"]: e.get("full_name") for e in _MOCK_ENTITIES if e.get("firm_id") == firm_id}
+    return {e["id"]: e.get("full_name") for e in fetch_all_in(
+        lambda: privileged_for(db).table("entities").select("id, full_name").eq("firm_id", firm_id), "id", sorted({i for i in ids if i}),
+        label="relationships.entity_names")}
 
 
 # ─── Roles ────────────────────────────────────────────────────────────────────
@@ -696,11 +729,6 @@ def create_relationship(
         if not from_e_mock or not to_e_mock:
             raise HTTPException(status_code=404, detail="One or both entities not found in firm")
         _MOCK_RELATIONSHIPS.append(row)
-        timeline_service.log(
-            data.from_entity_id, "lifecycle", "Relationship Added",
-            f"Relationship {data.relationship_type} created", "info",
-            firm_id=firm_id,
-        )
         return api_response(True, row)
 
     from_e = privileged_for(db).table("entities").select("id").eq("id", data.from_entity_id).eq("firm_id", firm_id).maybe_single().execute().data
@@ -711,13 +739,6 @@ def create_relationship(
     res = privileged_for(db).table("entity_relationships").insert(row).execute()
     created = (res.data or [row])[0]
 
-    timeline_service.log(
-        data.from_entity_id, "lifecycle", "Relationship Added",
-        f"Relationship {data.relationship_type} created between entities", "info",
-        firm_id=firm_id,
-        entity_type="entity_relationship", entity_id=created["id"],
-        actor_id=current_user.get("auth_user_id"),
-    )
     return api_response(True, created)
 
 
@@ -750,6 +771,7 @@ def list_relationships(
 def list_cross_client_matches(
     entity_id: Optional[str] = Query(None),
     reviewed: Optional[bool] = Query(None),
+    every: Annotated[bool, Query(description="Reviewed and unreviewed alike")] = False,
     current_user: dict = Depends(rbac("client", "read")),
 ):
     db = _db()
@@ -771,20 +793,37 @@ def list_cross_client_matches(
             result = [m for m in result if m.get("entity_id") == entity_id]
         elif reviewed:
             result = [m for m in result if m.get("reviewed")]
-        else:
+        elif not every:
             result = [m for m in result if not m.get("reviewed")]
-        return api_response(True, [m for m in result if _match_visible(current_user, m)])
+        return api_response(True, _described(None, firm_id, [m for m in result if _match_visible(current_user, m)]))
 
     q = db.table("cross_client_matches").select("*").eq("firm_id", firm_id)
     if entity_id:
         q = q.eq("entity_id", entity_id)
     elif reviewed:
         q = q.eq("reviewed", True)
-    else:
+    elif not every:
         q = q.eq("reviewed", False)
     res = q.order("created_at", desc=True).execute()
-    return api_response(True, [m for m in (res.data or [])
-                               if _match_visible(current_user, m)])
+    return api_response(True, _described(db, firm_id, [m for m in (res.data or []) if _match_visible(current_user, m)]))
+
+
+def _described(db, firm_id: str, matches: list[dict]) -> list[dict]:
+    """Each match as a person reads it: whose PAN it is, the two clients by name, and what was decided. A name that cannot be read is None and the screen says so.
+
+    The three screens that show a match each named fields the row does not have (`entity`, `client_a_name`, `status`, a percentage), so until 24-12-2026 they
+    showed ids, "undefined%" and no Confirm or Reject that worked. The words are the server's now, once."""
+    people = _entity_names(db, firm_id, [m.get("entity_id") for m in matches])
+    clients = _client_names(db, firm_id, [i for m in matches for i in (m.get("client_id_a"), m.get("client_id_b"))])
+    return [{**m, "entity_name": people.get(m.get("entity_id")), "client_a_name": clients.get(m.get("client_id_a")),
+             "client_b_name": clients.get(m.get("client_id_b")), "status": _decided(m)} for m in matches]
+
+
+def _decided(match: dict) -> str:
+    """`pending` until somebody reviews it, then what they said."""
+    if not match.get("reviewed"):
+        return "pending"
+    return "confirmed" if match.get("is_confirmed", match.get("confirmed")) else "rejected"
 
 
 @router.post("/cross-client-matches/detect")
@@ -923,7 +962,7 @@ def review_cross_client_match(
                     break
                 _MOCK_CROSS_MATCHES[i]["reviewed"] = True
                 _MOCK_CROSS_MATCHES[i]["confirmed"] = data.is_confirmed
-                return api_response(True, _MOCK_CROSS_MATCHES[i])
+                return api_response(True, _described(None, firm_id, [_MOCK_CROSS_MATCHES[i]])[0])
         raise HTTPException(status_code=404, detail="Match not found")
 
     # client_id_a/client_id_b are selected so the check below has both ends —
@@ -940,7 +979,9 @@ def review_cross_client_match(
         update["notes"] = data.notes
 
     res = db.table("cross_client_matches").update(update).eq("id", match_id).eq("firm_id", firm_id).execute()
-    return api_response(True, (res.data or [{}])[0])
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Match not found")
+    return api_response(True, _described(db, firm_id, res.data)[0])
 
 
 # ─── Entity-to-Entity Relationships ──────────────────────────────────────────

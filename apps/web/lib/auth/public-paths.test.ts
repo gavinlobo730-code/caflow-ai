@@ -30,8 +30,6 @@ test("pre-existing public paths still resolve correctly (no regression)", () => 
   assert.equal(isPublicPath("/auth/callback"), true);
   assert.equal(isPublicPath("/portal"), true);
   assert.equal(isPublicPath("/portal/dashboard"), true);
-  assert.equal(isPublicPath("/platform"), true);
-  assert.equal(isPublicPath("/platform/admin"), true);
 });
 
 test("protected routes are NOT public (auth guard must still block these)", () => {

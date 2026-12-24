@@ -52,9 +52,15 @@ function byButton(path, button, extra) {
   };
 }
 
+/** The kinds a schedule may be of are the server's, and until they are read the page offers no new schedule. */
+const theReportKinds = (stub) => { stub.route({ method: "GET", re: /api\/scheduled-reports\/schedules$/, reply: () => ok({ schedules: [] }) });
+  stub.route({ method: "GET", re: /api\/scheduled-reports\/kinds$/, reply: () => ok({
+  kinds: [{ id: "trial_balance", label: "Trial balance", shape: "as_at", available: true, reason: null }], frequencies: ["monthly"],
+  min_day: 1, max_day: 28, max_recipients: 10, how_it_works: "", mail: { enabled: false, sentence: null } }) }); };
+
 const FORMS = [
   { id: "record-a-notification", open: openStatutoryValues, name: "Record a notification", buttons: ["Cancel", "Record"] },
-  { id: "new-schedule", open: byButton("/settings/scheduled-reports/", "New Schedule"), name: "New Schedule", buttons: ["Cancel", "Create Schedule"] },
+  { id: "new-schedule", open: byButton("/settings/scheduled-reports/", "New Schedule", theReportKinds), name: "New Schedule", buttons: ["Cancel", "Create Schedule"] },
   { id: "new-invoice-template", name: "New Invoice Template", buttons: ["Cancel", "Create Template"],
     open: byButton("/settings/invoice-templates/", "New Template", (stub) => stub.route({ method: "GET", re: /api\/invoice-templates(\?|$)/, reply: () => ok({ templates: [] }) })) },
   { id: "add-a-ledger", open: byButton("/accounting/account-groups/", "Add ledger"), name: "Add a ledger", buttons: ["Cancel", "Add ledger"] },

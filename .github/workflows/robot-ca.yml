@@ -20,6 +20,11 @@
 # THE READ-ONLY CHECKS COME FIRST (the owner's decision of the night of 6 to 7 December 2026, IST): the first job is the API
 # smoke (.github/workflows/smoke.yml, called as it is, with its timings and its 30-day table), which replaces its own six-hourly
 # schedule; the robot works only after it passed, so a night on a broken API stops at the check that says so.
+#
+# THE LAST JOB IS THE BROWSER ROBOT (POST-A-672, the owner's request of 7 December 2026, IST). The robot leaves a share of its last day (its last invoice, a
+# Monday's first customer receipt, a month's payroll, a return due that day) and writes it down; a real browser then does that share on the live site by typing and
+# clicking, and reads the statements back (apps/web/scripts/browser-robot.mjs). It records no filing, sends nothing and touches no other company. What it does not
+# manage, the robot does the next night: it looks before it writes. A red run there is a screen to look at, and its pictures are kept.
 name: Robot CA
 
 on:
@@ -56,6 +61,9 @@ jobs:
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    outputs:
+      # Empty where the robot had nothing to do or its secrets are not set: the browser robot then has no share and does not start.
+      left: ${{ steps.night.outputs.left }}
     steps:
       - uses: actions/checkout@v7
 
@@ -69,6 +77,7 @@ jobs:
         run: pip install --no-cache-dir httpx
 
       - name: Work the night
+        id: night
         working-directory: apps/api
         env:
           SMOKE_BASE_URL: ${{ secrets.SMOKE_BASE_URL }}
@@ -81,6 +90,85 @@ jobs:
           ROBOT_MAX_DAYS: ${{ inputs.max_days || '45' }}
         run: |
           set -euo pipefail
-          args=(--max-days "${ROBOT_MAX_DAYS}")
+          args=(--max-days "${ROBOT_MAX_DAYS}" --leave-for-the-screens "${RUNNER_TEMP}/share.json")
           if [ -n "${ROBOT_UNTIL}" ]; then args+=(--until "${ROBOT_UNTIL}"); fi
           python3 -m scripts.robot_ca "${args[@]}"
+          if [ -s "${RUNNER_TEMP}/share.json" ]; then echo "left=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Hand the share to the browser robot
+        if: steps.night.outputs.left == 'yes'
+        uses: actions/upload-artifact@v7
+        with:
+          name: share-for-the-screens
+          path: ${{ runner.temp }}/share.json
+          if-no-files-found: error
+          retention-days: 7
+
+  screens:
+    name: the browser robot's share, by clicking
+    needs: robot
+    if: needs.robot.outputs.left == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_VERSION: "1.63.0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: "10"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+
+      # In this job only, as the nightly walk does: Playwright is not a dependency of the product.
+      - name: Add Playwright to THIS job
+        working-directory: apps/web
+        run: pnpm add --save-dev "@playwright/test@${PLAYWRIGHT_VERSION}" "playwright-core@${PLAYWRIGHT_VERSION}"
+
+      - name: Drop third-party apt sources
+        run: |
+          sudo grep -rlE 'dl\.google\.com' /etc/apt/sources.list.d/ 2>/dev/null \
+            | sudo xargs -r rm -f
+
+      - name: Install the browser
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Take the share the robot left
+        uses: actions/download-artifact@v7
+        with:
+          name: share-for-the-screens
+          path: ${{ runner.temp }}/share
+
+      - name: Do the share by clicking
+        working-directory: apps/web
+        env:
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_TOTP_SECRET: ${{ secrets.SMOKE_TOTP_SECRET }}
+        run: >-
+          node scripts/browser-robot.mjs
+          --share "${RUNNER_TEMP}/share/share.json"
+          --site https://caflow-ai.pages.dev
+          --pictures .smoke/robot
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-robot-pictures
+          path: apps/web/.smoke/robot
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

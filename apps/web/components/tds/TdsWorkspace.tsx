@@ -35,6 +35,7 @@ import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 import DeclarationsTab from "@/components/tds/DeclarationsTab";
+import { formatDate } from "@/lib/dates/format";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -272,7 +273,7 @@ function DeductionsTab({ clientId }: { clientId: string }) {
                   a string, hence Number(). */}
               {rows.map((r, i) => (
                 <tr key={(r.id as string) ?? i} className="border-b hover:bg-ps-bg">
-                  <td className="px-3 py-2">{(r.transaction_date as string | null | undefined) ?? "—"}</td>
+                  <td className="px-3 py-2">{formatDate(r.transaction_date as string | null | undefined)}</td>
                   <td className="px-3 py-2">{(r.deductee_name as string | null | undefined) ?? "—"}</td>
                   <td className="px-3 py-2 font-mono text-xs">§{r.section as string}</td>
                   <td className="px-3 py-2">{rupees(Number(r.payment_amount_paise ?? 0))}</td>
@@ -487,7 +488,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
               {rows.map((r) => (
                 <tr key={r.id as string} className="border-b hover:bg-ps-bg">
                   <td className="px-3 py-2 font-mono text-xs">{r.challan_no as string}</td>
-                  <td className="px-3 py-2">{r.payment_date as string}</td>
+                  <td className="px-3 py-2">{formatDate(r.payment_date as string)}</td>
                   <td className="px-3 py-2 font-mono text-xs">{r.bsr_code as string}</td>
                   <td className="px-3 py-2">§{r.section as string}</td>
                   <td className="px-3 py-2">{rupees((r.total_paise as number) ?? 0)}</td>

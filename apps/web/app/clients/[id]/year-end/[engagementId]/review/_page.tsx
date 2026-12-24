@@ -192,7 +192,7 @@ export default function ReviewPage() {
                       )}
                     </>
                   ) : (
-                    <p className="text-3xs text-ps-disabled mt-0.5">Pending</p>
+                    <p className="text-3xs text-ps-hint mt-0.5">Pending</p>
                   )}
                 </div>
               </div>
@@ -318,7 +318,7 @@ export default function ReviewPage() {
                     <p className="text-3xs text-ps-label mt-0.5 italic">&quot;{h.comment}&quot;</p>
                   )}
                   {h.from_status && (
-                    <p className="text-3xs text-ps-disabled mt-0.5">
+                    <p className="text-3xs text-ps-hint mt-0.5">
                       {h.from_status} → {h.to_status}
                     </p>
                   )}

@@ -33,6 +33,7 @@ import {
 } from "@/lib/api";
 import { paiseFromRupeeInput, parseQuantity, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { typedForLike } from "@/lib/supabase/searchText";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -109,14 +110,15 @@ async function searchPurchaseBills(clientId: string, q: string): Promise<BillMat
     return ((data ?? []) as unknown as BillRow[]).map(toBillOption);
   }
 
+  const like = typedForLike(query);
   const byRef = supabase.from("purchase_bills")
     .select("id, bill_no, our_reference, bill_date, vendor_id, vendors(name)")
     .eq("client_id", clientId)
-    .or(`bill_no.ilike.%${query}%,our_reference.ilike.%${query}%`)
+    .or(`bill_no.ilike.%${like}%,our_reference.ilike.%${like}%`)
     .order("bill_date", { ascending: false }).limit(20);
 
   const byVendor = supabase.from("vendors").select("id")
-    .eq("client_id", clientId).ilike("name", `%${query}%`).limit(20);
+    .eq("client_id", clientId).ilike("name", `%${like}%`).limit(20);
 
   // YYYY, YYYY-MM or YYYY-MM-DD — a range covering whichever precision was
   // typed, since bill_date is a real date column and cannot be ILIKE'd.
@@ -426,7 +428,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             <h3 className="text-sm font-semibold">
               New {tab === "orders" ? "purchase order" : "goods receipt"}
             </h3>
-            <button onClick={() => setShowForm(false)}><X size={16} /></button>
+            <button aria-label="Close the form" onClick={() => setShowForm(false)}><X size={16} /></button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -651,7 +653,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             <div className="rounded border border-ps-border bg-white p-4">
               <div className="mb-2 flex items-center justify-between">
                 <h4 className="text-sm font-semibold">What is still open</h4>
-                <button onClick={() => setPosition(null)}><X size={14} /></button>
+                <button aria-label="Close what is still open" onClick={() => setPosition(null)}><X size={14} /></button>
               </div>
               <Table
                 head={["Line", "Ordered", "Received", "Outstanding", "Billed", "Unbilled"]}

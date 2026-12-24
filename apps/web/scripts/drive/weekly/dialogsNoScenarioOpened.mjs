@@ -186,7 +186,7 @@ async function atTheEngagements(env, letters) {
 
 async function openEngagementTemplateForm(env) {
   await atTheEngagements(env, []);
-  await env.page.getByRole("button", { name: "Templates", exact: true }).first().click();
+  await env.page.getByRole("link", { name: "Templates", exact: true }).first().click();
   await env.page.getByRole("button", { name: "New Template", exact: true }).first().click();
 }
 

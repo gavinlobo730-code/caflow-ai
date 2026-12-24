@@ -20,11 +20,12 @@ core/auth.py | _get_user_and_firm | call:_read_user_row | read | 1 | principal-l
 core/auth.py | _read_user_row | users | read | 2 | principal-lookup | chain=de7f809fdf
 core/auth.py | get_current_user | call:_get_user_and_firm | read | 1 | principal-lookup | chain=34a0876341
 core/auth.py | refuse_a_member_whose_session_has_ended | call:_get_user_and_firm | read | 1 | principal-lookup | chain=30758ad300
-core/platform_auth.py | _firm_standing | call:_tables_holding | read | 2 | principal-lookup | chain=6be93bcf58
+core/platform_auth.py | _firm_standing | call:_tables_holding | read | 2 | principal-lookup | chain=8fb45b73fd
 core/platform_auth.py | _tables_holding | client_portal_users | read | 1 | principal-lookup | chain=5019a1e59c
 core/platform_auth.py | _tables_holding | clients | read | 1 | principal-lookup | chain=045a46dfe7
 core/platform_auth.py | _tables_holding | payroll_employees | read | 1 | principal-lookup | chain=1ac08592d6
 core/platform_auth.py | _tables_holding | users | read | 1 | principal-lookup | chain=319670c792
+core/platform_auth.py | administrators_who_can_act | call:_tables_holding | read | 1 | principal-lookup | chain=50cfab80f8
 core/platform_auth.py | require_platform_admin | call:_firm_standing | read | 1 | principal-lookup | chain=70b190d4e0
 core/portal_auth.py | get_current_portal_client | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
 core/portal_auth.py | get_current_portal_employee | payroll_employees | read | 1 | principal-lookup | chain=36660a961d

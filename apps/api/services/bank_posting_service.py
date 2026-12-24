@@ -45,6 +45,13 @@ _BOOKED_AS = {"receipt": "a receipt", "purchase_payment": "a payment", "journal_
 _VALID_CATEGORIES = set(pmap.AUTO_COUNTER) | set(pmap.EXPLICIT_COUNTER) | {pmap.TRANSFER}
 
 
+def _matched_words(count: int, billed_as: str, settled_as: str, number) -> str:
+    """`Matched to 2 bills by payment VPMT-2526-0206`: the line on the client's timeline for a bank line that settled several documents."""
+    what = "invoice" if billed_as == "sales_invoice" else "bill"
+    by = "receipt" if settled_as == "receipt" else "payment"
+    return f"Matched to {count} {what}{'' if count == 1 else 's'} by {by} {number or ''}".strip()
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -1376,8 +1383,7 @@ class BankPostingService:
         try:
             timeline_service.log(
                 client_id, "accounting", "Bank Transaction Matched (multi)",
-                f"Matched to {len(allocations)} {'invoice(s)' if entity_type == 'sales_invoice' else 'bill(s)'} "
-                f"via {new_entity_type} {result.get('receipt_no') or result.get('payment_no') or ''}".strip(),
+                _matched_words(len(allocations), entity_type, new_entity_type, result.get("receipt_no") or result.get("payment_no")),
                 "success", firm_id=firm_id, entity_type="bank_transaction",
                 entity_id=txn_id, actor_id=(actor or {}).get("auth_user_id"),
             )

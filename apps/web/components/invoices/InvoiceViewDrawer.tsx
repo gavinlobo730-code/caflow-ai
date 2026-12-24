@@ -432,7 +432,7 @@ export function InvoiceViewDrawer({
                     <span className="absolute -left-[15px] top-1 h-1.5 w-1.5 rounded-full bg-ps-border-strong" />
                     <p className="text-2xs text-ps-body">{a.title}</p>
                     {a.detail && <p className="text-3xs text-ps-hint">{a.detail}</p>}
-                    <p className="text-3xs text-ps-disabled">{fmtDateTime(a.at)}</p>
+                    <p className="text-3xs text-ps-hint">{fmtDateTime(a.at)}</p>
                   </li>
                 ))}
               </ol>

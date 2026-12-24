@@ -119,7 +119,6 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "app/notifications/whatsapp/page.tsx": ntd(2, "a client picker's no-result and a log of messages sent"),
   "app/portal/employee/page.tsx": ntd(2, "the employee portal is read-only by owner decision (14-09-2026); there is nothing an employee can add"),
   "app/relationships/[entity_id]/EntityDetailClient.tsx": ntd(2, "derived graph views of one entity"),
-  "app/relationships/cross-client/page.tsx": ntd(1, "matches the product derives from the registry; nothing to add"),
   "app/relationships/explorer/page.tsx": ntd(1, "a search result and derived relationships"),
   "app/relationships/intelligence/page.tsx": ntd(3, "summaries the product derives from the registry; nothing to add"),
   "app/relationships/ownership-map/page.tsx": ntd(1, "a graph the product derives from the registry; nothing to add"),
@@ -181,7 +180,6 @@ const FROZEN_TABLES: Record<string, { count: number; kind: Kind; reason: string 
   "app/clients/[id]/reports/ageing/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "'Nothing outstanding' is the good state of an ageing report" },
   "app/health/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "a score category with no client in it" },
   "app/notifications/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "'You're all caught up'" },
-  "app/platform/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "the platform operator's list of firms, which sign themselves up" },
   "app/risks/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "a register computed from the compliance data; nothing to add" },
 };
 

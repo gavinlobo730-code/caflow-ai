@@ -39,9 +39,8 @@ interface Entity {
   full_name: string;
   entity_type: string;
   pan: string | null;
-  roles?: { role_type: string; client_id: string; client_name?: string }[];
-  outgoing?: { relationship_type: string; to_entity_id: string; to_entity_name?: string }[];
-  incoming?: { relationship_type: string; from_entity_id: string; from_entity_name?: string }[];
+  roles?: { role_type: string; client_id: string; client_name: string | null }[];
+  relationships?: OwnershipLink[];
 }
 
 interface ApiResponse<T> {
@@ -57,6 +56,33 @@ const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 /** The first window of the register the map lists; "Show more" widens it by a hundred at a time. It used to take the server's
  *  default of fifty and say nothing when the firm had more. */
 const MAP_FIRST_WINDOW = 500;
+
+/** One link of this person's, as the server describes it from their side: who is at the other end, and which way it is written. */
+interface OwnershipLink {
+  relationship_type: string;
+  from_entity_id: string;
+  related_entity_id: string;
+  related_entity_name: string | null;
+}
+
+function OwnershipLinks({ title, links }: { title: string; links: OwnershipLink[] }) {
+  if (links.length === 0) return null;
+  return (
+    <div>
+      <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">{title}</h3>
+      <div className="space-y-2">
+        {links.map((link, i) => (
+          <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border">
+            <Link href={`/relationships/${link.related_entity_id}`} className="text-sm text-brand hover:text-brand/70">
+              {link.related_entity_name ?? "Their name could not be read"}
+            </Link>
+            <Badge className="bg-brand/10 text-brand text-xs">{link.relationship_type}</Badge>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function OwnershipMapPage() {
   const register = useEntityRegister<Entity>(MAP_FIRST_WINDOW);
@@ -97,6 +123,9 @@ export default function OwnershipMapPage() {
 
   // Entities that appear as owners (have outgoing Director/Partner/Trustee relationships)
   const OWNERSHIP_TYPES = ["Director", "Partner", "Trustee", "Proprietor", "Karta", "Member", "Shareholder"];
+  const ownership = (detail?.relationships ?? []).filter((link) => OWNERSHIP_TYPES.includes(link.relationship_type));
+  const outgoing = ownership.filter((link) => link.from_entity_id === detail?.id);
+  const incoming = ownership.filter((link) => link.from_entity_id !== detail?.id);
 
   return (
     <div className="p-4 sm:p-6 space-y-6 bg-ps-bg min-h-full">
@@ -230,7 +259,7 @@ export default function OwnershipMapPage() {
                               className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border"
                             >
                               <span className="text-sm text-ps-body">
-                                {r.client_name ?? r.client_id}
+                                {r.client_name ?? "Its name could not be read"}
                               </span>
                               <Badge className="bg-brand-surface text-brand text-xs">
                                 {r.role_type}
@@ -241,75 +270,14 @@ export default function OwnershipMapPage() {
                       </div>
                     )}
 
-                    {/* Outgoing relationships */}
-                    {(detail.outgoing ?? []).filter((r) =>
-                      OWNERSHIP_TYPES.includes(r.relationship_type)
-                    ).length > 0 && (
-                      <div>
-                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">
-                          Owns / Directs
-                        </h3>
-                        <div className="space-y-2">
-                          {(detail.outgoing ?? [])
-                            .filter((r) => OWNERSHIP_TYPES.includes(r.relationship_type))
-                            .map((r, i) => (
-                              <div
-                                key={i}
-                                className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border"
-                              >
-                                <Link
-                                  href={`/relationships/${r.to_entity_id}`}
-                                  className="text-sm text-brand hover:text-brand/70"
-                                >
-                                  {r.to_entity_name ?? r.to_entity_id}
-                                </Link>
-                                <Badge className="bg-brand/10 text-brand text-xs">
-                                  {r.relationship_type}
-                                </Badge>
-                              </div>
-                            ))}
-                        </div>
-                      </div>
-                    )}
+                    <OwnershipLinks title="Owns / Directs" links={outgoing} />
+                    <OwnershipLinks title="Owned By / Controlled By" links={incoming} />
 
-                    {/* Incoming relationships */}
-                    {(detail.incoming ?? []).filter((r) =>
-                      OWNERSHIP_TYPES.includes(r.relationship_type)
-                    ).length > 0 && (
-                      <div>
-                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">
-                          Owned By / Controlled By
-                        </h3>
-                        <div className="space-y-2">
-                          {(detail.incoming ?? [])
-                            .filter((r) => OWNERSHIP_TYPES.includes(r.relationship_type))
-                            .map((r, i) => (
-                              <div
-                                key={i}
-                                className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border"
-                              >
-                                <Link
-                                  href={`/relationships/${r.from_entity_id}`}
-                                  className="text-sm text-brand hover:text-brand/70"
-                                >
-                                  {r.from_entity_name ?? r.from_entity_id}
-                                </Link>
-                                <Badge className="bg-ps-muted text-ps-label text-xs">
-                                  {r.relationship_type}
-                                </Badge>
-                              </div>
-                            ))}
-                        </div>
-                      </div>
+                    {(detail.roles ?? []).length === 0 && outgoing.length === 0 && incoming.length === 0 && (
+                      <p className="text-sm text-ps-hint text-center py-4">
+                        No ownership relationships recorded for this entity.
+                      </p>
                     )}
-
-                    {(detail.roles ?? []).length === 0 &&
-                      (detail.outgoing ?? []).length === 0 &&
-                      (detail.incoming ?? []).length === 0 && (
-                        <p className="text-sm text-ps-hint text-center py-4">
-                          No ownership relationships recorded for this entity.
-                        </p>
-                      )}
                   </>
                 )}
               </CardContent>

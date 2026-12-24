@@ -100,9 +100,8 @@ function sweep(): Site[] {
       if (!sets.length) continue;
       // `arrayOrEmpty` counts as well, for the case where the object is BUILT
       // by the screen from a row it already holds plus one payload — there the
-      // object is not what needs a kind-check and the list is the whole of it
-      // (`app/platform/page.tsx` is the one). Narrowing anything in the
-      // expression is the signal; what it must narrow is the reader's call.
+      // object is not what needs a kind-check and the list is the whole of it.
+      // Narrowing anything in the expression is the signal; what it must narrow is the reader's call.
       if (sets.every((a) => /objectOrNull|objectWithLists|arrayOrEmpty/.test(a))) continue;
 
       // ... and read with a nested array access somewhere in the file.

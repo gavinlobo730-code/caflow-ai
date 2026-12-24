@@ -105,7 +105,7 @@ const MSME_OPTIONS: { value: "" | MsmeStatus; label: string }[] = [
 
 function Amount({ paise }: { paise: number }) {
   return (
-    <span className={paise ? "tabular-nums text-ps-ink" : "tabular-nums text-ps-disabled"}>
+    <span className={paise ? "tabular-nums text-ps-ink" : "tabular-nums text-ps-hint"}>
       {paise ? formatPaise(paise) : "—"}
     </span>
   );
@@ -114,7 +114,7 @@ function Amount({ paise }: { paise: number }) {
 /** One prescribed table. Columns come from the payload, never from this file. */
 function ScheduleTable({ table }: { table: AgeingTable }) {
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Ageing schedule" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full text-2xs border-collapse">
         <thead>
           <tr className="border-b border-ps-border bg-ps-bg">
@@ -481,8 +481,8 @@ export default function ClientAgeingSchedulePage() {
                   <div className="divide-y divide-ps-border">
                     {unclassified.map((v) => (
                       <div key={v.vendor_id ?? v.vendor_name}
-                           className="px-4 py-2.5 flex items-center gap-4">
-                        <p className="text-2xs text-ps-body flex-1 min-w-0 truncate">
+                           className="px-4 py-2.5 flex items-center gap-4 max-sm:flex-wrap max-sm:justify-between max-sm:gap-y-1.5">
+                        <p className="text-2xs text-ps-body flex-1 min-w-0 truncate max-sm:basis-full max-sm:whitespace-normal">
                           {v.vendor_name}
                         </p>
                         <p className="text-2xs tabular-nums text-ps-label">
@@ -621,7 +621,7 @@ function UnbilledLine({ table, reviewedOn, onReview }: {
           {table.unbilled_accounts.map((a) => (
             <div key={a.account_id} className="flex items-center gap-2 pl-3">
               <span className="text-3xs text-ps-hint tabular-nums">{a.account_code}</span>
-              <span className="text-3xs text-ps-hint flex-1 truncate">{a.account_name}</span>
+              <span className="text-3xs text-ps-hint flex-1 truncate max-sm:whitespace-normal">{a.account_name}</span>
               <span className={`text-3xs tabular-nums ${
                 a.balance_paise < 0 ? "text-state-problem" : "text-ps-hint"}`}>
                 {formatPaise(a.balance_paise)}
@@ -631,7 +631,7 @@ function UnbilledLine({ table, reviewedOn, onReview }: {
         </div>
       )}
       {paise !== null && reviewedOn && (
-        <p className="text-3xs text-ps-disabled mt-1">
+        <p className="text-3xs text-ps-hint mt-1">
           Chart of accounts reviewed {reviewedOn}
           {table.unbilled_accounts.length === 0 && " — no account holds unbilled dues"}
         </p>
@@ -725,7 +725,7 @@ function AdvancesPanel({ kind, section }: {
       )}
 
       {section.advances.length > 0 && (
-        <div className="overflow-x-auto">
+        <div role="region" aria-label={isAr ? "Receipts not set against an invoice" : "Payments not set against a bill"} tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
           <table className="w-full text-2xs">
             <thead>
               <tr className="border-b border-ps-border text-left text-ps-label bg-ps-bg">
@@ -811,7 +811,7 @@ function PartyList({ kind, lines, loaded }: { kind: "receivables" | "payables"; 
   const keys = Object.keys(lines[0].buckets);
   const label = (k: string) => (k === "not_due" ? "Not due" : `${k} days`);
   return (
-    <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+    <div role="region" aria-label={isAr ? "What each customer owes, by age" : "What is owed to each supplier, by age"} tabIndex={0} className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-ps-border bg-ps-bg text-3xs text-ps-label">
@@ -1092,18 +1092,18 @@ function UnbilledPanel({
         ) : (
           <div className="divide-y divide-ps-border">
             {accounts.map((a) => (
-              <div key={a.id} className="px-4 py-2 flex items-center gap-3">
+              <div key={a.id} className="px-4 py-2 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1.5">
                 <span className="text-3xs text-ps-hint tabular-nums w-14 flex-shrink-0">
                   {a.account_code}
                 </span>
-                <span className="text-2xs text-ps-body flex-1 truncate">{a.account_name}</span>
-                <span className="text-3xs text-ps-disabled w-16 flex-shrink-0">{a.account_type}</span>
+                <span className="text-2xs text-ps-body flex-1 truncate max-sm:whitespace-normal">{a.account_name}</span>
+                <span className="text-3xs text-ps-hint w-16 flex-shrink-0">{a.account_type}</span>
                 <select aria-label={`Unbilled dues side — ${a.account_code} ${a.account_name}`}
                   value={a.unbilled_dues_side ?? ""}
                   disabled={saving === a.id}
                   onChange={(e) => onMark(
                     a, (e.target.value || null) as "receivable" | "payable" | null)}
-                  className="text-3xs border border-ps-border rounded-md px-2 py-1 text-ps-body bg-white disabled:opacity-50"
+                  className="text-3xs border border-ps-border rounded-md px-2 py-1 text-ps-body bg-white disabled:opacity-50 max-sm:w-full"
                 >
                   <option value="">Not unbilled dues</option>
                   {/* Offered per type, because the database refuses the other

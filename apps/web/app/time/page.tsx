@@ -317,7 +317,7 @@ export default function TimeTrackingPage() {
       {error && (
         <div role="alert" className="flex items-center gap-2 text-sm text-state-problem bg-state-problem-surface border border-state-problem-border rounded-lg px-4 py-3">
           <AlertCircle size={14} /> {error}
-          <button onClick={() => setError(null)} className="ml-auto"><X size={14} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setError(null)} className="ml-auto"><X size={14} /></button>
         </div>
       )}
 
@@ -580,9 +580,9 @@ export default function TimeTrackingPage() {
                         )
                       )}
                     </div>
-                    <Button variant="plain" size="none"
+                    <Button aria-label="Delete this time entry" variant="plain" size="none"
                       onClick={() => handleDelete(e.id)}
-                      className="p-1.5 rounded text-ps-disabled hover:text-state-problem hover:bg-state-problem-hover transition-colors"
+                      className="p-1.5 rounded text-ps-hint hover:text-state-problem hover:bg-state-problem-hover transition-colors"
                     >
                       <Trash2 size={13} />
                     </Button>

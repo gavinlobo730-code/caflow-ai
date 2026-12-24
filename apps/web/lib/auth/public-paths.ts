@@ -2,8 +2,6 @@
  * Routes that are publicly accessible without authentication.
  * AuthGuard uses this to skip auth redirects; tests verify the list is correct.
  *
- * /platform is self-gated (platform-admin check server-side), so AuthGuard
- * skips its standard firm/MFA routing — but the AppShell still renders for it.
  * /sign is the public engagement-letter signing page (no CA login required).
  */
 export const PUBLIC_PREFIXES = [
@@ -12,7 +10,6 @@ export const PUBLIC_PREFIXES = [
   "/join",
   "/auth",
   "/portal",
-  "/platform",
   "/sign",
   // The public proposal acceptance page (POST-A-201): a client reads and accepts a fee proposal from a link, no login.
   "/proposal",

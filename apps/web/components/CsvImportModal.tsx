@@ -574,7 +574,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                         <td className="px-3 py-2 text-ps-hint tabular-nums">{row.index}</td>
                         {columns.map(c => (
                           <td key={c.key} className="px-3 py-2 text-ps-body max-w-[120px] truncate" title={row.data[c.key.toLowerCase()]}>
-                            {row.data[c.key.toLowerCase()] || <span className="text-ps-disabled">—</span>}
+                            {row.data[c.key.toLowerCase()] || <span className="text-ps-hint">—</span>}
                           </td>
                         ))}
                         <td className="px-3 py-2">

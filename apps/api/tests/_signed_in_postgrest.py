@@ -205,7 +205,9 @@ class _Query:
         return self
 
     def order(self, column: str, desc: bool = False) -> "_Query":
-        self._order.append(f"{_ident(column)} {'DESC' if desc else 'ASC'}")
+        plain = column.removesuffix(".desc.nullslast")   # core.db_order.newest_first writes the order in PostgREST's own words
+        way = "DESC NULLS LAST" if plain != column else "DESC" if desc else "ASC"
+        self._order.append(f"{_ident(plain)} {way}")
         return self
 
     def single(self) -> "_Query":

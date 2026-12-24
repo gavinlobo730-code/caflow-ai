@@ -486,11 +486,11 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border shadow-sm">
           {rules.map((r, i) => (
             <div key={r.id} className={`px-4 py-3 flex items-start gap-3 ${r.is_active ? "" : "bg-ps-surface"}`}>
-              <span className="text-3xs text-ps-disabled font-mono mt-0.5 w-4 shrink-0">{i + 1}</span>
+              <span className="text-3xs text-ps-hint font-mono mt-0.5 w-4 shrink-0">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className={`text-xs font-medium truncate ${r.is_active ? "text-ps-ink" : "text-ps-hint"}`}>{r.rule_name}</p>
-                  {!r.is_active && <span className="text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-hint">Off</span>}
+                  {!r.is_active && <span className="text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">Off</span>}
                   {/* Only when it is NOT the default. The number on the left is
                       already the evaluation position — this says which rules
                       were deliberately moved, which is the question a CA asks

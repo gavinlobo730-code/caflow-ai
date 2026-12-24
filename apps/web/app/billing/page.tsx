@@ -31,6 +31,7 @@ import { formatPaise as fmtPaise } from "@/lib/money/format";
 import { isOwedFeeInvoice, type FeeInvoiceStatus } from "@/lib/constants/feeInvoiceStatus";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -435,7 +436,7 @@ export default function BillingPage() {
                       <td className="px-4 py-3 text-ps-label">{formatDate(e.start_date)}</td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ENGAGEMENT_STATUS_BADGE[e.status] ?? "bg-ps-muted text-ps-label"}`}>
-                          {e.status}
+                          {statusWords(e.status)}
                         </span>
                       </td>
                     </tr>
@@ -494,7 +495,7 @@ export default function BillingPage() {
                       <td className="px-4 py-3 text-right font-mono font-semibold text-ps-ink">{fmtPaise(inv.total_paise)}</td>
                       <td className="px-4 py-3">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[inv.status]}`}>
-                          {inv.status}
+                          {statusWords(inv.status)}
                         </span>
                       </td>
                       <td className="px-4 py-3">

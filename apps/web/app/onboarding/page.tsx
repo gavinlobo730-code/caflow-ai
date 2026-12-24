@@ -268,7 +268,7 @@ function ProgressBar({ step }: { step: number }) {
                       ? "bg-brand text-white"
                       : active
                       ? "bg-brand text-white ring-4 ring-brand-light"
-                      : "bg-ps-muted text-ps-hint"
+                      : "bg-ps-muted text-ps-label"
                   }`}
                 >
                   {done ? <CheckCircle size={16} /> : n}
@@ -934,7 +934,7 @@ export default function OnboardingPage() {
                     autoComplete="new-password"
                     className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
                   />
-                  <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
+                  <button aria-label={showPw ? "Hide the password" : "Show the password"} type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>

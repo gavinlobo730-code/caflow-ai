@@ -80,7 +80,7 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { useSaveKey } from "@/lib/api/saveKey";
 
@@ -1260,7 +1260,7 @@ export function InvoiceEditor({
         <Row label="INR total at this rate" value={fmt(basePaise)} muted />
       )}
       <div className="border-t border-ps-border pt-2 mt-1 space-y-1.5">
-        <Row label="Due date" value={dueDate || "—"} />
+        <Row label="Due date" value={formatDate(dueDate)} />
         {outstanding != null && <Row label="Outstanding" value={fmtAmt(outstanding)} />}
       </div>
       <p className="text-3xs text-ps-hint pt-1">
@@ -1758,7 +1758,7 @@ export function InvoiceEditor({
                         )}
                       </td>
                       <td data-label="Qty" className="py-1.5 pr-2">
-                        {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
+                        {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} aria-label={`Line ${idx + 1} quantity`}
                           className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
@@ -1782,7 +1782,7 @@ export function InvoiceEditor({
                             {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                           </select>
                         ) : (
-                          <span className="text-ps-disabled">—</span>
+                          <span className="text-ps-hint">—</span>
                         )}
                       </td>
                       <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (${isForeign ? currency : "₹"})`} className="py-1.5 pr-2">
@@ -1843,7 +1843,7 @@ export function InvoiceEditor({
                             )}
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 pr-2">
-                            {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
+                            {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
                             <input type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
@@ -1864,7 +1864,7 @@ export function InvoiceEditor({
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && !isLocked && (
-                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
+                          <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
                           </button>
                         )}

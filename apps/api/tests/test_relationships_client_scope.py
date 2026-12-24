@@ -312,7 +312,7 @@ class _Res:
 class _FakeQ:
     def __init__(self, name, rows, log):
         self.name, self.rows, self.log = name, rows, log
-        self.cols, self.op, self.filters, self.ors, self.single_ = "*", "select", [], None, False
+        self.cols, self.op, self.filters, self.ors, self.single_, self.among = "*", "select", [], None, False, None
 
     def select(self, cols="*"):
         self.cols = cols
@@ -332,6 +332,10 @@ class _FakeQ:
 
     def eq(self, col, val):
         self.filters.append((col, val))
+        return self
+
+    def in_(self, col, vals):
+        self.among = (col, set(vals))
         return self
 
     def or_(self, expr):
@@ -356,6 +360,8 @@ class _FakeQ:
         out = list(self.rows)
         for col, val in self.filters:
             out = [r for r in out if r.get(col) == val]
+        if self.among:
+            out = [r for r in out if r.get(self.among[0]) in self.among[1]]
         if self.ors:
             wanted = {p.split(".eq.")[1] for p in self.ors.split(",") if ".eq." in p}
             out = [r for r in out

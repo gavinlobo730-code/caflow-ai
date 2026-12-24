@@ -21,7 +21,7 @@ import { isOverdue, isUpcoming } from "@/lib/compliance/overdue";
 import { isPayrollDeposit } from "@/lib/compliance/calendarGroups";
 import { describeFilingOutcome } from "@/lib/compliance/filingOutcome";
 import { formatRangeLabel } from "@/lib/dates/periods";
-import { getComplianceCalendar, getReopenRule, markFiled as markObligationFiled, reopenObligation, setObligationRequired } from "@/lib/data/compliance";
+import { getComplianceCalendar, getObligationNames, getReopenRule, markFiled as markObligationFiled, obligationName, reopenObligation, setObligationRequired } from "@/lib/data/compliance";
 import type { ReopenRule } from "@/lib/data/compliance";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ComplianceEntry } from "@/lib/data/compliance";
@@ -36,6 +36,7 @@ import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
 import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ─── Who prepares and who reviews (POST-A-206) ─────────────────────────────
 const UNASSIGNED = "__unassigned__";
@@ -73,9 +74,9 @@ const TYPE_LABELS: Record<string, string> = {
 /** "Acme Traders — GSTR-3B, 1 Jun 2026 – 30 Jun 2026": which obligation the
  *  prompt is about, so a CA marking one of thirty rows can see it is the right
  *  one. Display only — the period comes off the row. */
-function obligationLabel(r: ComplianceEntry, clientMap: Record<string, string>): string {
+function obligationLabel(r: ComplianceEntry, clientMap: Record<string, string>, names: Record<string, string>): string {
   const who = clientMap[r.client_id] ?? "This client";
-  const what = TYPE_LABELS[r.compliance_type] ?? r.compliance_type;
+  const what = obligationName(names, r.compliance_type);
   return `${who} — ${what}, ${formatRangeLabel(r.period_start, r.period_end)}`;
 }
 
@@ -138,6 +139,9 @@ function DeadlinesContent() {
   const urlType = searchParams.get("type"); // e.g. "GSTR1", "TDS", null
 
   const [records, setRecords] = useState<ComplianceEntry[]>([]);
+  // What each filing is called, from the server's one list (POST-A-687): this screen printed the calendar's own keys ("TDS_SALARY_DEPOSIT").
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => { let live = true; getObligationNames().then((n) => { if (live) setNames(n); }); return () => { live = false; }; }, []);
   const [clients, setClients] = useState<Client[]>([]);
   // The spinner for the first read only (POST-A-400): the table's Refresh asks for this read again (`onRefresh={loadData}`),
   // and a read that replaced the page unmounted the table, losing the search typed into it and the rows ticked.
@@ -393,8 +397,8 @@ function DeadlinesContent() {
     },
     {
       key: "compliance_type", header: "Type", sortable: true,
-      accessor: (r) => r.compliance_type,
-      render: (r) => <span className="text-xs text-ps-label">{r.compliance_type}</span>,
+      accessor: (r) => obligationName(names, r.compliance_type),
+      render: (r) => <span className="text-xs text-ps-label">{obligationName(names, r.compliance_type)}</span>,
     },
     {
       key: "period", header: "Period", accessor: (r) => r.period_start,
@@ -417,7 +421,7 @@ function DeadlinesContent() {
       render: (r) => (
         <div className="flex flex-col gap-1 items-start">
           <Badge className={`text-xs ${FILING_STATUS_COLORS[r.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
-            {r.filing_status}
+            {statusWords(r.filing_status)}
           </Badge>
         </div>
       ),
@@ -441,7 +445,7 @@ function DeadlinesContent() {
         <span className="text-xs text-ps-label font-mono">{r.arn_number ?? "—"}</span>
       ),
     },
-  ], [clientMap, clientGstinMap, today]);
+  ], [clientMap, clientGstinMap, today, names]);
 
   const assigneeOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -458,7 +462,7 @@ function DeadlinesContent() {
   const filters: FilterDef<ComplianceEntry>[] = useMemo(() => {
     const defs: FilterDef<ComplianceEntry>[] = [
       { key: "filing_status", label: "Status", type: "select", accessor: (r) => r.filing_status,
-        options: ALL_STATUSES.map(s => ({ value: s, label: s })) },
+        options: ALL_STATUSES.map(s => ({ value: s, label: statusWords(s) })) },
       // A second fact about the row, not a status — see ALL_STATUSES above.
       // Same predicate and same `today` as the Overdue tile, so picking
       // "Overdue" lists exactly the rows the tile counts.
@@ -478,11 +482,11 @@ function DeadlinesContent() {
     if (!urlType) {
       defs.splice(1, 0, {
         key: "compliance_type", label: "Type", type: "select", accessor: (r) => r.compliance_type,
-        options: ALL_TYPES.map(t => ({ value: t, label: t })),
+        options: ALL_TYPES.map(t => ({ value: t, label: obligationName(names, t) })),
       });
     }
     return defs;
-  }, [urlType, today, assigneeOptions]);
+  }, [urlType, today, assigneeOptions, names]);
 
   // ── DataTable bulk actions — mark filed (skips rows already filed/na) + export ─
   const bulkActions: BulkAction<ComplianceEntry>[] = useMemo(() => [
@@ -657,7 +661,7 @@ function DeadlinesContent() {
           <div className="flex items-center gap-3 flex-wrap justify-end">
             {r.filing_status !== "filed" && r.filing_status !== "na" && (
               <button
-                onClick={() => { setFilingError(null); setMarkFiled({ id: r.id, arn: r.arn_number ?? "", label: obligationLabel(r, clientMap) }); }}
+                onClick={() => { setFilingError(null); setMarkFiled({ id: r.id, arn: r.arn_number ?? "", label: obligationLabel(r, clientMap, names) }); }}
                 className="text-xs text-link hover:underline flex items-center gap-1"
               >
                 <CheckCircle size={12} /> Mark Filed
@@ -670,7 +674,7 @@ function DeadlinesContent() {
             )}
             {r.filing_status === "filed" && canReopen && reopenRule.types.includes(r.compliance_type) && (
               <button
-                onClick={() => { setReopenError(null); setReopen({ id: r.id, label: obligationLabel(r, clientMap) }); }}
+                onClick={() => { setReopenError(null); setReopen({ id: r.id, label: obligationLabel(r, clientMap, names) }); }}
                 className="text-xs text-link hover:underline"
               >
                 Reopen
@@ -680,7 +684,7 @@ function DeadlinesContent() {
               <button
                 onClick={() => {
                   setRequiredError(null);
-                  setRequiredForm({ id: r.id, label: obligationLabel(r, clientMap), required: r.filing_status === "na",
+                  setRequiredForm({ id: r.id, label: obligationLabel(r, clientMap, names), required: r.filing_status === "na",
                     obligationType: r.compliance_type });
                 }}
                 className="text-xs text-link hover:underline"

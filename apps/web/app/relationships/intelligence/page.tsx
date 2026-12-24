@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate } from "@/lib/dates/format";
-import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
-import { errorMessage } from "@/lib/api";
+import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { arrayOrEmpty } from "@/lib/api/shape";
+import { api, errorMessage, type CrossClientMatch } from "@/lib/api";
+import { MatchStatus, clientsOf, personOf, sharedWords } from "@/components/relationships/crossClientMatch";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -58,17 +60,6 @@ interface Property {
   cost_paise: number;
   annual_rent_paise: number;
   acquisition_date: string | null;
-}
-
-interface CrossClientMatch {
-  id: string;
-  entity_id: string;
-  client_id_a: string;
-  client_id_b: string;
-  match_type: string;
-  match_value: string;
-  reviewed: boolean;
-  confirmed: boolean | null;
 }
 
 interface ApiResponse<T> {
@@ -163,16 +154,11 @@ export default function RelationshipIntelligencePage() {
     setLoading(true);
     setError(null);
     try {
-      const res: ApiResponse<CrossClientMatch[]> = await apiFetch(
-        "/api/relationships/cross-client-matches"
-      );
-      if (!res.success)
-        throw new Error(res.error ?? "Failed to load cross-client matches");
-      setCrossMatches(res.data ?? []);
+      const res = await api.relatedParties.crossClientMatches();
+      if (!res?.success) throw new Error(res?.error ?? "The matches could not be read.");
+      setCrossMatches(arrayOrEmpty<CrossClientMatch>(res.data));
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Failed to load cross-client matches"
-      );
+      setError(failureSentence(e, "The matches could not be read.", "read"));
     } finally {
       setLoading(false);
     }
@@ -206,7 +192,7 @@ export default function RelationshipIntelligencePage() {
       key: "cross-client",
       label: "Cross-Client Links",
       icon: <TrendingUp size={14} />,
-      count: crossMatches.filter((m) => !m.reviewed).length,
+      count: crossMatches.filter((m) => m.status === "pending").length,
     },
   ];
 
@@ -403,37 +389,10 @@ export default function RelationshipIntelligencePage() {
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-medium text-ps-ink">
-                        PAN{" "}
-                        <span className="font-mono">{m.match_value}</span>{" "}
-                        appears in multiple clients
-                      </p>
-                      <p className="text-xs text-ps-hint mt-0.5">
-                        Client A: <span className="font-mono">{m.client_id_a}</span>
-                        {" "}&rarr;{" "}
-                        Client B: <span className="font-mono">{m.client_id_b}</span>
-                      </p>
+                      <p className="text-sm font-medium text-ps-ink">{personOf(m)}</p>
+                      <p className="text-xs text-ps-label mt-0.5">At {clientsOf(m)}. {sharedWords(m)} <span className="font-mono">{m.match_value}</span></p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Badge className="capitalize bg-ps-muted text-ps-label text-3xs">
-                        {m.match_type}
-                      </Badge>
-                      {m.reviewed ? (
-                        <Badge
-                          className={
-                            m.confirmed
-                              ? "bg-state-ready-surface text-state-ready"
-                              : "bg-state-problem-surface text-state-problem"
-                          }
-                        >
-                          {m.confirmed ? "Confirmed" : "Rejected"}
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-state-attention-surface text-state-attention">
-                          Pending Review
-                        </Badge>
-                      )}
-                    </div>
+                    <MatchStatus status={m.status} />
                   </div>
                 </CardContent>
               </Card>

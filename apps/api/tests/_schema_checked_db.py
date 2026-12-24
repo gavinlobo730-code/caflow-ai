@@ -206,7 +206,7 @@ class _Query:
     def ilike(self, col, val): return self._filter(col, val, "ilike")
 
     def order(self, col: str, **kw):
-        self._check_column(col)
+        self._check_column(col.removesuffix(".desc.nullslast"))   # core.db_order.newest_first writes the order in PostgREST's own words
         return self
 
     def limit(self, n: int):

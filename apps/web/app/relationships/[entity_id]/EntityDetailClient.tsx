@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, CheckCircle, XCircle } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,13 @@ import { Skeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton"
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { errorMessage } from "@/lib/api";
 import { editedText, removedIdentifierProblem } from "@/lib/forms/editedValue";
 import { formatDate } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { arrayOrEmpty } from "@/lib/api/shape";
-import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { api, errorMessage, type CrossClientMatch } from "@/lib/api";
+import { MatchReview, MatchStatus, clientsOf, sharedWords } from "@/components/relationships/crossClientMatch";
 
 // Same shape and field set as the "Add Entity" form on the Entity Registry
 // list (apps/web/app/relationships/page.tsx) — kept as its own copy here
@@ -233,9 +234,9 @@ interface Entity {
 interface EntityRole {
   id: string;
   client_id: string;
-  client_name: string;
+  client_name: string | null;
   role_type: string;
-  ownership_pct: number | null;
+  ownership_percent: number | null;
   effective_from: string | null;
   effective_to: string | null;
 }
@@ -243,20 +244,9 @@ interface EntityRole {
 interface EntityRelationship {
   id: string;
   related_entity_id: string;
-  related_entity_name: string;
+  related_entity_name: string | null;
   relationship_type: string;
   notes: string | null;
-}
-
-interface CrossClientMatch {
-  id: string;
-  match_type: string;
-  match_field: string;
-  match_value: string;
-  confidence_score: number;
-  status: "pending" | "confirmed" | "dismissed";
-  client_a_name: string;
-  client_b_name: string;
 }
 
 interface ApiResponse<T> {
@@ -316,16 +306,13 @@ export default function EntityDetailPage() {
   const loadMatches = useCallback(async () => {
     setMatchesLoading(true);
     try {
-      const matchesJson: ApiResponse<CrossClientMatch[]> = await apiFetch(
-        `/api/relationships/cross-client-matches?entity_id=${entityId}`
-      );
-      if (!matchesJson.success) throw new Error(matchesJson.error ?? "Failed to load cross-client matches");
-      // A payload that is not a list is no matches, never a crash further down (lib/api/shape).
-      setMatches(arrayOrEmpty<CrossClientMatch>(matchesJson.data));
+      const res = await api.relatedParties.crossClientMatches(entityId);
+      if (!res?.success) throw new Error(res?.error ?? "The matches could not be read.");
+      setMatches(arrayOrEmpty<CrossClientMatch>(res.data));
       setMatchesError(null);
     } catch (e) {
       setMatches([]);
-      setMatchesError(e instanceof Error ? e.message : "Failed to load cross-client matches");
+      setMatchesError(failureSentence(e, "The matches could not be read.", "read"));
     } finally {
       setMatchesLoading(false);
     }
@@ -366,24 +353,15 @@ export default function EntityDetailPage() {
     loadAll();
   }, [entityId, loadAll]);
 
-  async function handleMatchAction(matchId: string, action: "confirm" | "dismiss") {
+  async function reviewMatch(matchId: string, confirmed: boolean) {
     setProcessingMatchId(matchId);
     setMatchActionError(null);
     try {
-      const json: ApiResponse<CrossClientMatch> = await apiFetch(
-        `/api/relationships/cross-client-matches/${matchId}/review`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ is_confirmed: action === "confirm" }),
-        }
-      );
-      if (!json.success) throw new Error(json.error ?? "Action failed");
-      setMatches((prev) =>
-        prev.map((m) => (m.id === matchId ? { ...m, status: action === "confirm" ? "confirmed" : "dismissed" } : m))
-      );
+      const res = await api.relatedParties.reviewCrossClientMatch(matchId, confirmed);
+      if (!res?.success) throw new Error(res?.error ?? "Your answer was not saved.");
+      setMatches((prev) => prev.map((m) => (m.id === matchId ? { ...m, status: confirmed ? "confirmed" : "rejected" } : m)));
     } catch (e) {
-      // The buttons must not appear to do nothing on failure.
-      setMatchActionError(e instanceof Error ? e.message : "Action failed. Please retry.");
+      setMatchActionError(failureSentence(e, "Your answer was not saved."));
     } finally {
       setProcessingMatchId(null);
     }
@@ -586,9 +564,9 @@ export default function EntityDetailPage() {
                   { label: "Phone", value: entity.phone },
                   { label: "Created", value: formatDate(entity.created_at) },
                 ].map(({ label, value, mono }) => (
-                  <div key={label} className="space-y-0.5">
+                  <div key={label} className="space-y-0.5 min-w-0">
                     <p className="text-xs text-ps-label">{label}</p>
-                    <p className={`text-ps-ink ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
+                    <p className={`text-ps-ink break-words ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
                   </div>
                 ))}
               </div>
@@ -619,12 +597,12 @@ export default function EntityDetailPage() {
                 <tbody className="divide-y divide-ps-border">
                   {roles.map((role) => (
                     <tr key={role.id} className="hover:bg-ps-bg">
-                      <td className="px-5 py-3 text-ps-ink font-medium">{role.client_name}</td>
+                      <td className="px-5 py-3 text-ps-ink font-medium">{role.client_name ?? "Its name could not be read"}</td>
                       <td className="px-3 py-3">
                         <Badge className="bg-ps-muted text-ps-body text-2xs">{role.role_type}</Badge>
                       </td>
                       <td className="px-3 py-3 text-ps-body">
-                        {role.ownership_pct !== null ? `${role.ownership_pct}%` : "—"}
+                        {typeof role.ownership_percent === "number" ? `${role.ownership_percent}%` : "—"}
                       </td>
                       <td className="px-3 py-3 text-ps-label text-xs">{formatDate(role.effective_from)}</td>
                       <td className="px-3 py-3 text-ps-label text-xs">{formatDate(role.effective_to)}</td>
@@ -658,7 +636,7 @@ export default function EntityDetailPage() {
                 <tbody className="divide-y divide-ps-border">
                   {relationships.map((rel) => (
                     <tr key={rel.id} className="hover:bg-ps-bg">
-                      <td className="px-5 py-3 text-ps-ink font-medium">{rel.related_entity_name}</td>
+                      <td className="px-5 py-3 text-ps-ink font-medium">{rel.related_entity_name ?? "Their name could not be read"}</td>
                       <td className="px-3 py-3">
                         <Badge className="bg-ps-muted text-ps-body text-2xs">{rel.relationship_type}</Badge>
                       </td>
@@ -707,73 +685,24 @@ export default function EntityDetailPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-                    <th className="px-5 py-3 text-left font-medium">Match Type</th>
-                    <th className="px-3 py-3 text-left font-medium">Field / Value</th>
+                    <th className="px-5 py-3 text-left font-medium">In common</th>
                     <th className="px-3 py-3 text-left font-medium">Clients</th>
-                    <th className="px-3 py-3 text-left font-medium">Confidence</th>
                     <th className="px-3 py-3 text-left font-medium">Status</th>
-                    <th className="px-5 py-3 text-right font-medium">Actions</th>
+                    <th className="px-5 py-3 text-right font-medium">Your answer</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ps-border">
                   {matches.map((match) => (
                     <tr key={match.id} className="hover:bg-ps-bg">
                       <td className="px-5 py-3">
-                        <Badge className="bg-ps-muted text-ps-body text-2xs">{match.match_type}</Badge>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="text-ps-label text-xs">{match.match_field}</p>
+                        <p className="text-ps-label text-xs">{sharedWords(match)}</p>
                         <p className="text-ps-ink text-xs font-mono">{match.match_value}</p>
                       </td>
-                      <td className="px-3 py-3 text-ps-label text-xs">
-                        {match.client_a_name} ↔ {match.client_b_name}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-ps-muted rounded-full max-w-[60px]">
-                            <div
-                              className="h-full bg-brand rounded-full"
-                              style={{ width: `${match.confidence_score}%` }}
-                            />
-                          </div>
-                          <span className="text-xs text-ps-label">{match.confidence_score}%</span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <Badge
-                          className={`text-2xs ${
-                            match.status === "confirmed"
-                              ? "bg-state-ready-surface text-state-ready"
-                              : match.status === "dismissed"
-                              ? "bg-ps-muted text-ps-label"
-                              : "bg-state-attention-surface text-state-attention"
-                          }`}
-                        >
-                          {match.status}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3 text-right">
-                        {match.status === "pending" && (
-                          <div className="flex items-center justify-end gap-2">
-                            <Button variant="plain" size="none" spinner={false}
-                              onClick={() => handleMatchAction(match.id, "confirm")}
-                              disabled={processingMatchId === match.id}
-                              className="flex items-center gap-1 text-xs text-state-ready hover:underline disabled:opacity-50"
-                              title="Confirm"
-                            >
-                              <CheckCircle size={14} />
-                            </Button>
-                            <Button variant="plain" size="none" spinner={false}
-                              onClick={() => handleMatchAction(match.id, "dismiss")}
-                              disabled={processingMatchId === match.id}
-                              className="flex items-center gap-1 text-xs text-state-problem hover:underline disabled:opacity-50"
-                              title="Dismiss"
-                            >
-                              <XCircle size={14} />
-                            </Button>
-                          </div>
-                        )}
-                      </td>
+                      <td className="px-3 py-3 text-ps-label text-xs">{clientsOf(match)}</td>
+                      <td className="px-3 py-3"><MatchStatus status={match.status} /></td>
+                      <td className="px-5 py-3"><div className="flex justify-end">
+                        <MatchReview match={match} busy={processingMatchId === match.id} onReview={reviewMatch} />
+                      </div></td>
                     </tr>
                   ))}
                 </tbody>

@@ -26,6 +26,7 @@ import { readRateInput } from "@/lib/time/rateInput";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import type { Client } from "@/lib/types";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { statusWords } from "@/lib/text/statusWords";
 
 function show(paise: number | null | undefined): string {
   return paise === null || paise === undefined ? "" : rupeeInputFromPaise(paise);
@@ -161,7 +162,7 @@ export function BillingRatesPanel({ clients, canEdit }: { clients: Client[]; can
               <div className="flex-1 min-w-[10rem]">
                 <p className="text-sm text-ps-ink">{e.service_type}</p>
                 <p className="text-2xs text-ps-hint">
-                  {clientName.get(e.client_id) ?? "Unknown client"} · {e.status}
+                  {clientName.get(e.client_id) ?? "Unknown client"} · {statusWords(e.status)}
                   {e.billable_rate_paise === null || e.billable_rate_paise === undefined ? " · uses the person's rate" : ""}
                 </p>
               </div>

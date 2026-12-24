@@ -83,7 +83,8 @@ def test_every_report_names_its_operation_literally_and_none_is_shared_with_anot
     # 90 -> 89 on 5-12-2026 (POST-A-607): the branding route's report of a failed seed of `invoice_sequences` went with the seed,
     # which wrote a counter nothing reads (migration 805 dropped the function that did).
     # 89 -> 86 on 24-12-2026 (POST-B-086): three reports went with `routers/documents.py`, the second document store, deleted whole.
-    assert len(cleared) >= 86, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
+    # 86 -> 84 on 24-12-2026: the two reports of a lead's stage missing from a client's timeline went with the writes, which the database could only refuse.
+    assert len(cleared) >= 84, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
 
 
 # ── driven for real ─────────────────────────────────────────────────────────────────────────────────
@@ -197,13 +198,12 @@ def test_the_recipient_and_merge_reads_ask_for_a_row_that_may_be_absent():
 def test_the_lifecycle_audit_surfaces_each_report_what_they_lost(monkeypatch, spy):
     import routers.lifecycle as mod
     seen = spy(mod)
-    monkeypatch.setattr(mod.timeline_service, "log", _boom)
     monkeypatch.setattr(mod, "log_event", _boom)
     mod._audit_auto_stage_change(_BrokenDb(), "lead-1", "firm-1", "Lead", "Engaged", "u1", "a@b.in", "2026-11-16T00:00:00Z")
     mod._audit_lead_stage_revert(_BrokenDb(), "lead-1", "firm-1", "Engaged", "Lead", "u1", "a@b.in", "2026-11-16T00:00:00Z")
     assert [op for op, _ in seen] == [
-        "lifecycle.auto_advance_timeline", "lifecycle.auto_advance_audit", "lifecycle.auto_advance_event",
-        "lifecycle.revert_timeline", "lifecycle.revert_audit", "lifecycle.revert_event",
+        "lifecycle.auto_advance_audit", "lifecycle.auto_advance_event",
+        "lifecycle.revert_audit", "lifecycle.revert_event",
     ]
     assert all(ctx == {"firm_id": "firm-1", "lead_id": "lead-1"} for _, ctx in seen)
 

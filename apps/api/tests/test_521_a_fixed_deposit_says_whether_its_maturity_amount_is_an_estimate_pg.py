@@ -102,7 +102,8 @@ def test_it_is_idempotent(db):
 def test_the_column_carries_its_comment(db):
     comment = _ok(db, f"SELECT col_description('public.fixed_deposits'::regclass, "
                       f"(SELECT attnum FROM pg_attribute WHERE attrelid='public.fixed_deposits'::regclass AND attname='{COLUMN}'));")
-    assert "estimate" in comment and "receipt" in comment, comment
+    # Migration 882 restated it: what is not the receipt's is worked out from the row's own terms, or not known.
+    assert "receipt" in comment and "worked out from the terms" in comment, comment
 
 
 @_NEEDS_PG

@@ -537,8 +537,8 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                               Appeal
                             </Button>
                           )}
-                          <Button variant="plain" size="none" onClick={() => deleteNotice(n.id)}
-                            className="p-1 text-ps-disabled hover:text-state-problem">
+                          <Button aria-label="Delete this notice" variant="plain" size="none" onClick={() => deleteNotice(n.id)}
+                            className="p-1 text-ps-hint hover:text-state-problem">
                             <Trash2 size={13} />
                           </Button>
                         </div>

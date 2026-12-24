@@ -292,7 +292,7 @@ export default function ExportsPage() {
             onClick={dismissToast}
             aria-label="Dismiss message"
             title="Dismiss"
-            className="shrink-0 opacity-70 hover:opacity-100"
+            className="shrink-0"
           >
             <X size={12} />
           </button>

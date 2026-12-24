@@ -128,6 +128,9 @@ function keyboard() {
   update();
 }
 
+/** "1 person was", "4 people were": what the server counted, as a person says it. */
+function peopleWere(n) { return n === 1 ? "1 person was" : `${n} people were`; }
+
 function say(text) { $("notice").textContent = text || ""; }
 function fail(text) { $("error").textContent = text || ""; }
 
@@ -220,7 +223,7 @@ async function load() {
   const asked = new Set(open.map((w) => w.firm_id));
   const dl = $("stats");
   dl.replaceChildren();
-  for (const [label, key] of [["Firms", "total_firms"], ["Active", "active_firms"], ["Suspended", "suspended_firms"],
+  for (const [label, key] of [["Firms", "total_firms"], ["Active", "active_firms"], ["Suspended", "suspended_firms"], ["Deleted", "deleted_firms"],
     ["People", "total_users"], ["Clients", "total_clients"]]) {
     const dt = document.createElement("dt"); dt.textContent = label;
     const dd = document.createElement("dd"); dd.textContent = stats && stats[key] !== undefined ? String(stats[key]) : "—";
@@ -367,12 +370,13 @@ async function suspend(f) {
   const answer = await confirmAction({ title: `Suspend ${f.name}?`, go: "Suspend", reason: true,
     text: "Everyone in the firm is signed out and cannot sign in until it is reopened." });
   const r = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/suspend`, { method: "POST", body: { reason: answer.reason } }));
-  say(`${f.name} was suspended; ${r.sessions_ended} people were signed out.`);
+  say(`${f.name} was suspended; ${peopleWere(r.sessions_ended)} signed out.`);
   await load();
 }
 
 async function reopen(f) {
-  await api(`/api/platform/firms/${encodeURIComponent(f.id)}/unsuspend`, { method: "POST" });
+  const answer = await confirmAction({ title: `Reopen ${f.name}?`, go: "Reopen", text: "Its people can sign in again from now." });
+  await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/unsuspend`, { method: "POST" }));
   say(`${f.name} was reopened. Its people sign in again.`);
   await load();
 }
@@ -381,7 +385,7 @@ async function softDelete(f) {
   const answer = await confirmAction({ title: `Delete ${f.name}?`, go: "Delete", danger: true,
     text: "The firm is closed and its people are signed out. Its records are kept." });
   const r = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}`, { method: "DELETE" }));
-  say(`${f.name} was deleted; ${r.sessions_ended} people were signed out. Its records are kept.`);
+  say(`${f.name} was deleted; ${peopleWere(r.sessions_ended)} signed out. Its records are kept.`);
   await load();
 }
 

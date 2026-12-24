@@ -770,7 +770,7 @@ export default function IncomeTaxPage() {
       accessor: (e) => e.arn_number ?? "",
       render: (e) => (
         <span className="text-xs font-mono text-ps-label">
-          {e.arn_number ?? <span className="text-ps-disabled">—</span>}
+          {e.arn_number ?? <span className="text-ps-hint">—</span>}
         </span>
       ),
     },

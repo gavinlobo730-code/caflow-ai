@@ -229,7 +229,7 @@ export default function OverviewPage() {
                   <Icon size={11} className="shrink-0 mt-0.5" />
                   <div>
                     <p className="text-3xs font-semibold">{alert.dimension}</p>
-                    <p className="text-3xs opacity-80 leading-snug">{alert.message}</p>
+                    <p className="text-3xs leading-snug">{alert.message}</p>
                   </div>
                 </div>
               );

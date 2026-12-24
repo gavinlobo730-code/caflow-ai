@@ -354,7 +354,7 @@ export default function PayrollPeoplePage() {
                 {empActionMsg && (
                   <div className={`mb-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs ${empActionMsg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
                     {empActionMsg.text}
-                    <button onClick={() => setEmpActionMsg(null)} className="ml-auto"><X size={12} /></button>
+                    <button aria-label="Dismiss this message" onClick={() => setEmpActionMsg(null)} className="ml-auto"><X size={12} /></button>
                   </div>
                 )}
                 <DataTable

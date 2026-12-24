@@ -261,7 +261,8 @@ test("the runner pins the clock for every scenario, applies out/_headers and pic
   assert.match(src, /parseHeadersFile\(/, "out/_headers is not applied");
   assert.match(src, /securitypolicyviolation/, "a policy violation no longer fails a scenario");
   assert.match(src, /out\/_headers does not exist/, "a build without out/_headers is no longer refused");
-  assert.match(src, /pageFor\(pathname, KNOWN_ROUTE_SHAPES\)/, "the export is no longer served through the Pages Functions' own rule");
+  assert.match(src, /await servedFrom\(OUT\)/, "the export is no longer served through the Pages Functions' own rule");
+  assert.match(read(join(WEB, "scripts", "servedFile.mjs")), /pageFor\(pathname, KNOWN_ROUTE_SHAPES\)/, "the rule the export is served by is no longer the Pages Functions'");
   assert.doesNotMatch(src, /_redirects"/, "the drive reads the retired redirect file again");
 });
 

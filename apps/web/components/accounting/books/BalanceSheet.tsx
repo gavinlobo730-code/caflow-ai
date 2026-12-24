@@ -257,7 +257,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
             ariaLabel="As of / period"
           />
           <ReportBasisSwitch value={reportBasis} />
-          <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load the balance sheet again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Balance Sheet as at the period's end, from the same function the columns call (POST-B-171). */}
           <ReportExportButtons report="balance-sheet" clientId={clientId} formats={["pdf", "xlsx"]}
             params={{ as_of_date: overall.end, basis }} disabled={bsExportDisabled} />

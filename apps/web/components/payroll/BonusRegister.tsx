@@ -165,7 +165,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </Select>
           </Field>
-          <button onClick={load}
+          <button aria-label="Load the bonus register again" onClick={load}
                   className="p-1.5 mb-0.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label">
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>

@@ -168,7 +168,9 @@ def _view(row: Mapping, *, now: datetime) -> dict:
 
 
 def admin_count(db) -> int:
-    return len(db.table("platform_admins").select("auth_user_id").execute().data or [])
+    """The administrators who can confirm: those the platform pages would let in, not every address on the list."""
+    from core.platform_auth import administrators_who_can_act
+    return administrators_who_can_act(db)
 
 
 def get(db, request_id: str) -> dict:

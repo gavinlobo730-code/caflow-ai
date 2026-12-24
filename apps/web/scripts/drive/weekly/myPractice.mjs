@@ -4,16 +4,18 @@
  *
  * Against a stubbed server, in Chromium:
  *
- *   1. a fixed practice screen (Billing Schedules) is drawn in the workspace frame and not the firm's: the bar says "My
- *      practice", the way out is the dashboard and not the client list, there is no client switcher, and the module grid
- *      lists the firm's books (each tile opening the practice's own client workspace) beside the practice's screens and
- *      the firm's people, with the open screen marked and without the sections the practice does not have;
- *   2. the practice's own client workspace says "My practice" too, opens on the same grid, and asks for no health score;
+ *   1. a fixed practice screen (Billing Schedules) stands in the workspace's side menu and not the firm's: its card says "My practice", the way
+ *      out is the dashboard and not the client list, there is no client switcher, and the menu lists the firm's books (each row opening the
+ *      practice's own client workspace) and the practice's screens, with the open screen marked and without the sections the practice does not have;
+ *   2. the practice's own client workspace says "My practice" too, opens on the same list as tiles, and asks for no health score;
  *   3. a practice that is not set up says so in the books group and points at Practice home, and a read that failed says
- *      the books could not be read; neither draws a tile that leads nowhere, and the practice's screens stay listed;
+ *      the books could not be read; neither draws a row that leads nowhere, and the practice's screens stay listed;
  *   4. the dashboard's first-day card draws a second list for a Partner, "Your own firm", whose steps open My practice
  *      (POST-A-533); with no such list sent, a firm that has done its four steps sees no card;
  *   5. an ordinary client is untouched: its name is the switcher and the way out is the client list.
+ *
+ * The bar across the top is the firm's on every one of them (the shell was rebuilt on 9 and 10 December 2026, POST-A-679): what makes a screen the
+ * practice's is the side menu, so that is what is read here (restated 24-12-2026, POST-A-755).
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -26,36 +28,33 @@ export const group = "my-practice";
 
 const PRACTICE = /\/api\/practice$/;
 const HEALTH = /\/api\/health\//;
-const bar = (page) => page.locator("header").first();
-const grid = (page) => page.locator("[data-practice-modules]");
+/** The side menu a laptop draws. */
+const menu = (page) => page.locator("aside[data-side-menu]").first();
+/** The practice's list as the side menu draws it, and as the front door of the practice's own workspace draws it. */
+const menuList = (page) => menu(page).locator("[data-practice-modules]");
+const tiles = (page) => page.locator("main [data-practice-modules]");
+const booksGroup = (page) => menuList(page).getByRole("group", { name: "Your firm's books" });
+const runningGroup = (page) => menuList(page).getByRole("group", { name: "Running the practice" });
 
 function practiceIs(env, data, extra = {}) {
   env.stub.route({ method: "GET", re: PRACTICE, reply: () => ok(data), ...extra });
 }
 
-async function openGrid(page) {
-  await page.locator('[aria-controls="client-module-menu"]').click();
-  await grid(page).waitFor();
-}
-
 export const scenarios = [
   {
     id: "a-practice-screen-wears-the-workspace-frame",
-    title: "Billing Schedules is in the My practice frame: its bar, the way out, and a grid of the firm's books and the practice's screens",
+    title: "Billing Schedules stands in My practice: the menu's card, the way out, the firm's books and the practice's screens",
     async run(env) {
       const { page } = env;
       practiceIs(env, { internal_client_id: env.clientId, provisioned: true, firm_has_pan: true, can_provision: false, identity: null, entity_types: [] });
       await page.goto(`${env.base}/practice/billing/`, { waitUntil: "networkidle" });
       await page.locator("[data-my-practice]").waitFor();
-      assert.match(await bar(page).innerText(), /My practice/);
-      assert.equal(await bar(page).getByRole("link", { name: /Dashboard/ }).getAttribute("href"), "/");
-      assert.equal(await bar(page).getByRole("link", { name: /All clients/ }).count(), 0, "the practice's way out is the client list");
-      // The firm's navy bar is not drawn: one frame, not two.
-      assert.equal(await page.locator('[aria-controls="workspace-menu"]').count(), 0, "the firm's menu bar is drawn as well");
-      await openGrid(page);
-      const books = grid(page).getByRole("region", { name: "Your firm's books" });
-      const running = grid(page).getByRole("region", { name: "Running the practice" });
-      await until(async () => (await books.getByRole("link").count()) > 5, "the books' tiles");
+      assert.match(await menu(page).locator("[data-client-card]").innerText(), /My practice/);
+      assert.equal(await menu(page).getByRole("link", { name: "Dashboard", exact: true }).getAttribute("href"), "/");
+      assert.equal(await menu(page).getByRole("link", { name: "All clients", exact: true }).count(), 0, "the practice's way out is the client list");
+      assert.equal(await menu(page).locator("[data-client-card] button").count(), 0, "the practice's card offers to switch client");
+      const books = booksGroup(page);
+      await until(async () => (await books.getByRole("link").count()) > 5, "the books' rows");
       assert.equal(await books.getByRole("link", { name: "Accounting", exact: true }).getAttribute("href"), `/clients/${env.clientId}/accounting/`);
       assert.equal(await books.getByRole("link", { name: "Bank", exact: true }).getAttribute("href"), `/clients/${env.clientId}/bank/`);
       // The firm's own staff payroll runs here (POST-A-532, second part).
@@ -63,21 +62,19 @@ export const scenarios = [
       for (const gone of ["Portal", "Lifecycle", "Health", "Knowledge", "Instructions"]) {
         assert.equal(await books.getByRole("link", { name: gone, exact: true }).count(), 0, `${gone} is offered for the practice`);
       }
-      const here = running.getByRole("link", { name: "Billing Schedules", exact: true });
+      const here = runningGroup(page).getByRole("link", { name: "Billing Schedules", exact: true });
       assert.equal(await here.getAttribute("aria-current"), "page", "the open screen is not marked");
-      assert.equal(await running.getByRole("link", { name: "Collections", exact: true }).getAttribute("href"), "/practice/collections/");
-      assert.equal(await running.getByRole("link").count(), 11);
-      // The firm's people are a group of My practice (the owner's decision of 21-11-2026): the screens a Manager reaches from
-      // the firm's Team menu, opened in this frame. Hours are recorded by everybody, in Work, and are not listed here.
-      const people = grid(page).getByRole("region", { name: "People" });
-      assert.deepEqual(await people.getByRole("link").allInnerTexts(), ["Team", "Assignments", "Approvals", "Workload", "Login History"]);
-      assert.equal(await people.getByRole("link", { name: "Team", exact: true }).getAttribute("href"), "/team/");
-      assert.equal(await grid(page).getByRole("link", { name: "Time Tracking" }).count(), 0);
+      assert.equal(await runningGroup(page).getByRole("link", { name: "Collections", exact: true }).getAttribute("href"), "/practice/collections/");
+      assert.equal(await menuList(page).locator('[aria-current="page"]').count(), 1, "more than the open screen is marked");
+      // The firm's people are the Team menu's and are not listed twice. Hours are recorded by everybody, in Work.
+      for (const elsewhere of ["Assignments", "Approvals", "Time Tracking"]) {
+        assert.equal(await menuList(page).getByRole("link", { name: elsewhere, exact: true }).count(), 0, `${elsewhere} is listed in My practice as well`);
+      }
     },
   },
   {
     id: "the-practices-own-workspace-says-my-practice",
-    title: "the practice's client workspace: the bar says My practice, the front door is the same grid, no health score is asked for",
+    title: "the practice's client workspace: the menu says My practice, the front door is the same list as tiles, no health score is asked for",
     async run(env) {
       const { page } = env;
       env.stub.setTable("clients", [{ ...CLIENT_ROW, client_name: "Sharma & Co", is_internal: true }]);
@@ -86,12 +83,12 @@ export const scenarios = [
       await page.goto(`${env.base}/clients/${env.clientId}/`, { waitUntil: "networkidle" });
       await page.locator("[data-my-practice]").waitFor();
       assert.match(await page.locator("[data-my-practice]").innerText(), /My practice\s*Sharma & Co/);
-      assert.equal(await bar(page).getByRole("link", { name: /Dashboard/ }).getAttribute("href"), "/");
-      // The front door is the practice's grid, drawn in the page.
-      await grid(page).waitFor();
-      assert.equal(await grid(page).getByRole("link", { name: "Revenue", exact: true }).getAttribute("href"), "/practice/revenue/");
-      assert.equal(await grid(page).getByRole("link", { name: "Sales", exact: true }).getAttribute("href"), `/clients/${env.clientId}/sales/`);
-      assert.equal(await grid(page).getByRole("link", { name: "Health", exact: true }).count(), 0);
+      assert.equal(await menu(page).getByRole("link", { name: "Dashboard", exact: true }).getAttribute("href"), "/");
+      // The front door is the practice's own list, drawn in the page as tiles.
+      await tiles(page).waitFor();
+      assert.equal(await tiles(page).getByRole("link", { name: "Revenue", exact: true }).getAttribute("href"), "/practice/revenue/");
+      assert.equal(await tiles(page).getByRole("link", { name: "Sales", exact: true }).getAttribute("href"), `/clients/${env.clientId}/sales/`);
+      assert.equal(await tiles(page).getByRole("link", { name: "Health", exact: true }).count(), 0);
       await page.waitForTimeout(600);
       assert.deepEqual(asked, [], "a health score was asked for the practice, which is left out of scoring");
     },
@@ -120,19 +117,19 @@ export const scenarios = [
       practiceIs(env, { internal_client_id: null, provisioned: false, firm_has_pan: false, can_provision: false, identity: null, entity_types: [] });
       await page.goto(`${env.base}/practice/revenue/`, { waitUntil: "networkidle" });
       await page.locator("[data-my-practice]").waitFor();
-      await openGrid(page);
-      const books = grid(page).getByRole("region", { name: "Your firm's books" });
+      const books = booksGroup(page);
       await until(async () => /not set up yet/.test(await books.innerText()), "the not-set-up sentence");
-      assert.equal(await books.getByRole("link").count(), 1, "a books tile is drawn with no practice to open");
+      assert.equal(await books.getByRole("link").count(), 1, "a row is drawn with no practice to open");
       assert.equal(await books.getByRole("link", { name: "Open Practice home" }).getAttribute("href"), "/practice/");
-      assert.equal(await grid(page).getByRole("region", { name: "Running the practice" }).getByRole("link").count(), 11);
+      const screens = await runningGroup(page).getByRole("link").count();
+      assert.ok(screens > 5, `only ${screens} of the practice's screens are listed`);
       // A read that failed is not "not set up".
       env.stub.route({ method: "GET", re: PRACTICE, ...refuse("Not just now.", 503) });
       await page.goto(`${env.base}/practice/revenue/`, { waitUntil: "networkidle" });
-      await openGrid(page);
       await until(async () => /could not be read/.test(await books.innerText()), "the could-not-be-read sentence");
       assert.doesNotMatch(await books.innerText(), /not set up/);
       assert.equal(await books.getByRole("link").count(), 0);
+      assert.equal(await runningGroup(page).getByRole("link").count(), screens, "the practice's screens went with its books");
     },
   },
   {
@@ -182,11 +179,12 @@ export const scenarios = [
     async run(env) {
       const { page } = env;
       await page.goto(`${env.base}/clients/${env.clientId}/`, { waitUntil: "networkidle" });
-      await bar(page).getByRole("link", { name: /All clients/ }).waitFor();
-      assert.match(await bar(page).getByRole("link", { name: /All clients/ }).getAttribute("href"), /^\/clients\/?$/);
+      const out = menu(page).getByRole("link", { name: "All clients", exact: true });
+      await out.waitFor();
+      assert.match(await out.getAttribute("href"), /^\/clients\/?$/);
       assert.equal(await page.locator("[data-my-practice]").count(), 0);
-      assert.equal(await grid(page).count(), 0, "an ordinary client was given the practice's grid");
-      assert.match(await bar(page).innerText(), /Acme Traders Pvt Ltd/);
+      assert.equal(await page.locator("[data-practice-modules]").count(), 0, "an ordinary client was given the practice's list");
+      assert.match(await menu(page).locator("[data-client-card] button").first().innerText(), /Acme Traders Pvt Ltd/);
     },
   },
 ];

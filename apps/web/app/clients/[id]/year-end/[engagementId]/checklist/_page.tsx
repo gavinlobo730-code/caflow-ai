@@ -26,7 +26,7 @@ const STATUS_LABEL: Record<ChecklistItemStatus, string> = {
 };
 
 const STATUS_BADGE: Record<ChecklistItemStatus, string> = {
-  pending: "bg-ps-muted text-ps-hint",
+  pending: "bg-ps-muted text-ps-label",
   in_progress: "bg-state-attention-surface text-state-attention",
   complete: "bg-state-ready-surface text-state-ready",
   not_applicable: "bg-ps-muted text-ps-label line-through",
@@ -249,7 +249,7 @@ export default function ChecklistPage() {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className={`text-xs font-medium text-ps-ink ${item.status === "not_applicable" ? "opacity-50" : ""}`}>
+                        <p className={`text-xs font-medium ${item.status === "not_applicable" ? "text-ps-label" : "text-ps-ink"}`}>
                           {item.item_label}
                         </p>
                         <span className={`text-3xs font-medium px-1.5 py-0.5 rounded-full ${STATUS_BADGE[item.status]}`}>

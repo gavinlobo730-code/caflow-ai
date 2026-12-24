@@ -235,12 +235,11 @@ export const SCREENS: Screen[] = [
   firm("/settings/statutory-values", "Statutory values", "Settings", ["rates", "limits", "pt slabs"]),
   firm("/settings/treaty-rates", "DTAA treaty rates", "Settings", ["dtaa", "treaty", "90(2)", "trc"]),
 
-  // ── Onboarding, migration, platform ───────────────────────────────────────
+  // ── Onboarding and migration ──────────────────────────────────────────────
   // The client-onboarding checklist itself is filed under Clients now — see
   // "/clients/onboarding" above. This is only the firm SIGNUP wizard.
   firm("/onboarding", "Onboarding", "Setup", ["setup", "get started"]),
   firm("/migration", "Tally migration", "Setup", ["import from tally", "migrate"]),
-  firm("/platform", "Platform admin", "Setup", ["superadmin", "firms"]),
 
   // ── Client workspace ──────────────────────────────────────────────────────
   client("overview", "Overview", "Client", ["summary", "home"]),

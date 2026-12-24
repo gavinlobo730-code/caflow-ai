@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { objectOrNull, arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
+import { getObligationNames, obligationName } from "@/lib/data/compliance";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface Estimate { compliance_type: string; estimated_minutes: number }
@@ -27,6 +28,7 @@ export function FilingEffortPanel({ onChanged }: { onChanged?: () => void }) {
   const canWrite = can("workload", "write");
   const [estimates, setEstimates] = useState<Estimate[] | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [maxMinutes, setMaxMinutes] = useState(525600);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -47,11 +49,12 @@ export function FilingEffortPanel({ onChanged }: { onChanged?: () => void }) {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { let live = true; getObligationNames().then((n) => { if (live) setNames(n); }); return () => { live = false; }; }, []);
 
   async function save(kind: string) {
     const text = (draft[kind] ?? "").trim();
     if (!/^[0-9]+$/.test(text) || Number(text) < 1 || Number(text) > maxMinutes) {
-      setError(`Enter whole minutes for one ${kind} filing, from 1 to ${maxMinutes.toLocaleString("en-IN")}.`);
+      setError(`Enter whole minutes for one ${obligationName(names, kind)}, from 1 to ${maxMinutes.toLocaleString("en-IN")}.`);
       return;
     }
     setBusy(kind); setError(null);
@@ -103,14 +106,14 @@ export function FilingEffortPanel({ onChanged }: { onChanged?: () => void }) {
         {rows.length > 0 && (
           <ul className="divide-y divide-ps-border">
             {rows.map((r) => (
-              <li key={r.kind} className="flex items-center gap-3 py-2 text-xs">
-                <span className="w-40 font-medium text-ps-ink">{r.kind}</span>
+              <li key={r.kind} className="flex items-center gap-3 py-2 text-xs max-sm:flex-wrap max-sm:gap-y-1.5">
+                <span className="w-56 font-medium text-ps-ink max-sm:w-full">{obligationName(names, r.kind)}</span>
                 <span className="w-32 text-ps-label">{r.minutes === null ? "No figure recorded" : `${r.minutes} min`}</span>
                 {canWrite && (
                   <span className="flex items-center gap-2">
                     <input
                       inputMode="numeric"
-                      aria-label={`Minutes for one ${r.kind} filing`}
+                      aria-label={`Minutes for one ${obligationName(names, r.kind)}`}
                       value={draft[r.kind] ?? ""}
                       onChange={(e) => setDraft((d) => ({ ...d, [r.kind]: e.target.value }))}
                       placeholder="Minutes"

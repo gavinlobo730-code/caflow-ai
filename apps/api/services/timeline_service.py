@@ -57,7 +57,7 @@ class TimelineService:
         In mock mode: logs at INFO level only, no DB call.
 
         Args:
-            client_id:       CA client UUID.
+            client_id:       CA client UUID, or empty where there is no client: nothing is written then.
             firm_id:         CA firm UUID.
             financial_year:  Indian FY string, e.g. "2025-26".
             category:        One of: accounting|compliance|payroll|tax|document|work|ai|portal|team
@@ -75,6 +75,11 @@ class TimelineService:
             action_url:      Optional CTA URL path.
             visibility:      all|internal|partner_only (default: all).
         """
+        # The timeline is a CLIENT's: the table's client_id is required and must be a client of the firm. A lead, a proposal to one and a related party have no client
+        # yet, and until 24-12-2026 their own ids were sent in its place, so the database refused every one and the refusal was only logged. A lead's history is
+        # `client_lifecycle_events` and the audit log; a proposal made to a client is on that client's timeline.
+        if not client_id:
+            return
         # The YYYY-MM period is the INDIAN month: on the 1st between 00:00 and 05:30 IST the UTC clock still reads the
         # month before. `now` stays the UTC instant, which is what `created_at` stores.
         row = self._row(

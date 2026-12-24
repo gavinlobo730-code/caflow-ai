@@ -27,6 +27,7 @@ from typing import Optional
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca.api import id_of, rows
 from scripts.robot_ca.company import START
+from scripts.robot_ca.share import Share
 
 KINDS = {
     "GSTR1": ("gstr1", "/api/gst/gstr1/from-books", "/api/gst-workspace/gstr1"),
@@ -62,6 +63,8 @@ class Gst:
         self.deadlines: list[dict] = []
         self.annual: list[dict] = []
         self.saved: dict[tuple[str, str], dict] = {}
+        #: What the browser robot walks through on the screen first (share.py): nothing, unless the night says so.
+        self.share = Share()
         self.done = {"gstr1": 0, "gstr3b": 0, "gstr9": 0}
 
     def setup(self, client_id: str, until: date) -> None:
@@ -87,8 +90,8 @@ class Gst:
             if due is None or start is None or due > d or is_settled(o.get("status")):
                 continue
             kind = KINDS[o["obligation_type"]][0]
-            self.file(kind, period_key(start), due)
-            o["status"] = "Filed"
+            if self.file(kind, period_key(start), due, leave_it=self.share.takes_the_filing(d, due)):
+                o["status"] = "Filed"
         for o in sorted(self.annual, key=lambda o: str(o.get("due_date"))):
             due, start = _day(o.get("due_date")), _day(o.get("period_start"))
             if due is None or start is None or due > d or is_settled(o.get("status")):
@@ -119,15 +122,20 @@ class Gst:
         self.api.post("/api/filing-demo/gstr9/record", {**ref, "filed_date": filed_on.isoformat()})
         self.done["gstr9"] += 1
 
-    def file(self, kind: str, key: str, filed_on: date) -> None:
+    def file(self, kind: str, key: str, filed_on: date, *, leave_it: bool = False) -> bool:
+        """True when the return is recorded as filed, now or already; False when it was approved and left for the browser robot."""
         _, compute, save = KINDS[kind.upper()]
         saved = self.saved.get((kind, key))
         if saved and saved.get("status") == "submitted":
-            return
+            return True
         label = f"{kind.upper()} for {key[:2]}/{key[2:]}"
         if not saved or saved.get("status") not in ("ca_approved",):
             saved = self._build_and_approve(kind, key, compute, save, filed_on, label)
         return_id = str(saved["id"])
+        if leave_it:
+            self.share.leave("gst_return", kind=kind, period=key, label=label)
+            self.say(f"{filed_on}: the {label} is approved and left for the browser robot to walk through")
+            return False
         ref = {"client_id": self.client, "ref": {"return_id": return_id}}
         self.api.doing = f"walking the {label} through the portal's steps"
         self.api.post(f"/api/filing-demo/{kind}/preview", ref)
@@ -135,6 +143,7 @@ class Gst:
         self.api.post(f"/api/filing-demo/{kind}/record", {**ref, "filed_date": filed_on.isoformat()})
         saved["status"] = "submitted"
         self.done[kind] += 1
+        return True
 
     def _build_and_approve(self, kind: str, key: str, compute: str, save: str, filed_on: date, label: str) -> dict:
         self.api.doing = f"building the {label} from the books"

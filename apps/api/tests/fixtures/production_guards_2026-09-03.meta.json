@@ -1,9 +1,9 @@
 {
- "captured_at_ist": "2026-12-23T10:23",
- "applied_through_migration": 865,
- "guards_md5": "ddfac18c2d7c49ea995b680f6ea41aac",
- "rls_tables": 362,
- "policies": 1840,
- "constraints": 2262,
+ "captured_at_ist": "2026-12-24T08:46",
+ "applied_through_migration": 881,
+ "guards_md5": "eb03ffae5f77d07263b3e0f31f171b83",
+ "rls_tables": 363,
+ "policies": 1851,
+ "constraints": 2332,
  "note": "applied_through_migration is the highest migration recorded in production's schema_migrations when this snapshot was taken. Migrations above it are in flight, and test_guards_match_production_pg.py excuses any policy or constraint they NAME so that adding one does not fail its own PR. guards_md5 is md5(string_agg(kind|tbl|name|detail|expr_md5, newline ORDER BY kind, tbl, name, each COLLATE \"C\")) over GUARD_SQL's rows, so a refresh made through a SQL console can be proved equal to a real capture. Refresh both files together. The FILENAME still says 2026-09-03 and that is deliberate: renaming would orphan the schema snapshot captured beside it, which is a separate capture on its own cycle. The capture date lives here."
 }

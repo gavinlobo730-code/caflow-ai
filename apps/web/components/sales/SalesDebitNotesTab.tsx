@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate } from "@/lib/dates/format";
 import { Toast, fyRange, SalesDebitNote, lookupOriginalInvoices } from "@/components/sales/salesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ── Sales Debit Notes (CGST Act §34(3) — undercharge correction) ───────────
 // The increase-side mirror of CreditNotes/CreditNoteForm above: a customer
@@ -308,7 +309,7 @@ export default function SalesDebitNotes({
     { key: "status", header: "Status", accessor: (dn) => dn.status, sortable: true,
       render: (dn) => (
         <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[dn.status] ?? "bg-ps-muted text-ps-label"}`}>
-          {dn.status}
+          {statusWords(dn.status)}
         </span>
       ) },
   ], []);

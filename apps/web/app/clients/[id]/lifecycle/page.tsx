@@ -23,6 +23,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import { statusWords } from "@/lib/text/statusWords";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -395,7 +396,7 @@ export default function ClientLifecyclePage() {
                               </Button>
                             ) : (
                               <Badge className={`text-3xs ${TASK_STATUS_COLORS[task.status] ?? "bg-ps-muted text-ps-label"}`}>
-                                {task.status}
+                                {statusWords(task.status)}
                               </Badge>
                             )}
                           </div>
@@ -451,7 +452,7 @@ export default function ClientLifecyclePage() {
                         <td className="px-3 py-3 text-ps-body text-xs">{paiseToCurrency(r.fee_paise ?? 0)}</td>
                         <td className="px-3 py-3">
                           <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-ps-muted text-ps-label"}`}>
-                            {r.status}
+                            {statusWords(r.status)}
                           </Badge>
                         </td>
                       </tr>

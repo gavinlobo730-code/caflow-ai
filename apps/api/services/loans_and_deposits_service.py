@@ -21,8 +21,8 @@ WHO, AND WHAT IS RECORDED
     audit trigger records them as that person.
 
 WHAT IT DOES NOT DO
-    It posts nothing to the books, and it does not compute a deposit's maturity: the amount and whether it is the bank's receipt or
-    the screen's estimate (migration 521) are what the screen sends, as before (POST-A-266 holds the estimate's own question).
+    It posts nothing to the books. A deposit's maturity amount is the receipt's as typed, or what the deposit's own terms give
+    (`domain/loans/deposit_maturity`), or not known: it is never guessed (POST-A-266).
 """
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from uuid import uuid4
 
 from core.authz import within_client_scope
 from core.db_paging import fetch_all
+from domain.loans import deposit_maturity
 
 #: The selects and the inserts below spell out their columns in the call itself, so the column check (tests/_backend_query_parser)
 #: can read every one against the real schema.
@@ -75,7 +76,7 @@ def list_loans(db, firm_id: str, *, allowed_client_ids: Optional[set[str]]) -> l
 def list_deposits(db, firm_id: str, *, allowed_client_ids: Optional[set[str]]) -> list[dict]:
     rows = fetch_all(lambda: db.table("fixed_deposits").select(
         "id, client_id, bank_name, fd_number, principal_paise, interest_rate_percent, start_date, maturity_date, "
-        "maturity_amount_paise, maturity_amount_is_estimate, is_auto_renewed, tds_applicable, status, notes, created_at").eq("firm_id", firm_id),
+        "maturity_amount_paise, maturity_amount_is_estimate, interest_terms, compounding_months, days_left_terms, is_auto_renewed, tds_applicable, status, notes, created_at").eq("firm_id", firm_id),
                      label="fixed_deposits_list")
     return _named(db, firm_id, within_client_scope(rows, allowed_client_ids))
 
@@ -121,6 +122,25 @@ def record_loan(db, writer, firm_id: str, fields: Mapping) -> dict:
     return {**dict((inserted or [{}])[0]), "clients": {"name": name}}
 
 
+def _maturity_amount(fields: Mapping) -> tuple[Optional[int], bool]:
+    """(the maturity amount, whether it is the receipt's). The receipt's amount as typed; else what the deposit's own terms give; else None,
+    because neither was given and the product does not guess how a bank compounds (POST-A-266)."""
+    principal, typed = int(fields["principal_paise"]), fields.get("maturity_amount_paise")
+    if typed is not None and not fields.get("maturity_amount_is_estimate"):
+        if int(typed) < principal:
+            raise RecordRefused(422, "The maturity amount cannot be less than the principal.")
+        return int(typed), True
+    if not fields.get("interest_terms"):
+        return None, False
+    try:
+        out = deposit_maturity.work_out(principal, Decimal(str(fields["interest_rate_percent"])), fields["start_date"], fields["maturity_date"],
+                                        interest_terms=fields["interest_terms"], compounding_months=fields.get("compounding_months"),
+                                        days_left=fields.get("days_left_terms"))
+    except deposit_maturity.TermNeeded as e:
+        raise RecordRefused(422, str(e)) from None
+    return out.amount_paise, False
+
+
 def record_deposit(db, writer, firm_id: str, fields: Mapping) -> dict:
     client_id = str(fields["client_id"])
     name = _assert_client_of_firm(db, firm_id, client_id)
@@ -132,15 +152,15 @@ def record_deposit(db, writer, firm_id: str, fields: Mapping) -> dict:
         raise RecordRefused(422, "Enter an interest rate above nil.")
     if fields["maturity_date"] <= fields["start_date"]:
         raise RecordRefused(422, "Maturity date must be after start date.")
-    if int(fields["maturity_amount_paise"]) < int(fields["principal_paise"]):
-        raise RecordRefused(422, "The maturity amount cannot be less than the principal.")
+    amount, from_receipt = _maturity_amount(fields)
     inserted = (writer.table("fixed_deposits").insert({
         "id": str(uuid4()), "firm_id": firm_id, "client_id": client_id, "bank_name": _text(fields["bank_name"]),
         "fd_number": _text(fields.get("fd_number")), "principal_paise": int(fields["principal_paise"]),
         "interest_rate_percent": _rate(fields["interest_rate_percent"]),
         "start_date": fields["start_date"].isoformat(), "maturity_date": fields["maturity_date"].isoformat(),
-        "maturity_amount_paise": int(fields["maturity_amount_paise"]),
-        "maturity_amount_is_estimate": bool(fields["maturity_amount_is_estimate"]),
+        "maturity_amount_paise": amount, "maturity_amount_is_estimate": not from_receipt,
+        "interest_terms": fields.get("interest_terms"), "compounding_months": fields.get("compounding_months"),
+        "days_left_terms": fields.get("days_left_terms"),
         "is_auto_renewed": bool(fields.get("is_auto_renewed")), "tds_applicable": bool(fields.get("tds_applicable")),
         "status": "active", "notes": _text(fields.get("notes")),
     }).execute().data) or []

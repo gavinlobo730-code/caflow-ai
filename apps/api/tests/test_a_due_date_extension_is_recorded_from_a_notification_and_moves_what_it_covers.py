@@ -237,12 +237,12 @@ def test_a_second_sync_changes_nothing_and_mock_mode_does_nothing(monkeypatch):
     assert X.sync_from_repository("now") == {"recorded": 0, "withdrawn": 0, "moved": 0}
 
 
-def test_the_api_syncs_when_it_starts_and_the_platform_only_reads():
+def test_the_api_syncs_when_it_starts_and_the_platform_has_no_door_to_the_list():
     import main
     assert "sync_from_repository(" in inspect.getsource(main._boot_background)
-    methods = {(tuple(sorted(r.methods)), r.path) for r in P.router.routes if "due-date-extensions" in getattr(r, "path", "")}
-    assert methods == {(("GET",), "/api/platform/due-date-extensions")}, methods
-    assert "require_platform_admin)" in inspect.getsource(P.list_extensions)
+    # The platform's own read of the list went with the product's platform page, its only reader (POST-B-351): an extension is recorded in
+    # the repository from its notification, and every firm reads the list on its own route.
+    assert not [r.path for r in P.router.routes if "due-date-extensions" in getattr(r, "path", "")]
     assert not hasattr(X, "record") and not hasattr(X, "withdraw"), "a second way in to the list"
 
 

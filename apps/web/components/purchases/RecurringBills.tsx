@@ -42,6 +42,7 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
 import { UNTAXED_KINDS } from "@/lib/purchases/untaxedKinds";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "The end date cannot be before the start date.";
@@ -353,7 +354,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
                     </td>
                     <td className="px-3 py-2">
                       <span className={`px-2 py-0.5 rounded-full text-3xs font-medium ${STATUS_CHIP[t.status] ?? ""}`}>
-                        {t.status}
+                        {statusWords(t.status)}
                       </span>
                     </td>
                     <td className="px-3 py-2">

@@ -50,7 +50,7 @@ export const scenarios = [
       await box(page).waitFor();
       // Before anything is sent: who reads it, and that it leaves India. The input is described by that sentence.
       const notice = page.locator('[data-ai-surface="guide"]');
-      assert.match(await notice.innerText(), /Groq, an AI provider outside India/);
+      assert.match(await notice.innerText(), /sent to an AI service outside India/);
       const input = box(page).getByLabel("What are you looking for?");
       assert.equal(await input.getAttribute("aria-describedby"), await notice.getAttribute("id"));
       assert.equal(asked.length, 0, "the question was sent before the person asked");
@@ -68,7 +68,7 @@ export const scenarios = [
       assert.equal(await rows.count(), 2, "an id that is not a screen of the product was drawn");
       assert.match(await rows.nth(0).innerText(), /TDS compliance[\s\S]*inside a client’s workspace[\s\S]*Open a client first/);
       assert.equal(await rows.nth(0).getByRole("link", { name: /Choose a client/ }).getAttribute("href"), "/clients/");
-      assert.match(await rows.nth(1).innerText(), /TDS\s+TDS is in the firm menu, under Deadlines\./);
+      assert.match(await rows.nth(1).innerText(), /TDS\s+TDS is in the menu at the top, under Deadlines\./);
       await rows.nth(1).getByRole("link", { name: /Open/ }).click();
       await page.waitForURL(/\/tds\/$/);
       await until(async () => (await box(page).count()) === 0, "the box to close");
@@ -107,7 +107,7 @@ export const scenarios = [
       assert.deepEqual(asked[0].offered.filter((id) => id.startsWith("firm:/practice") || id === "firm:/billing"), []);
       assert.deepEqual((await answer(page).locator("li p:first-child").allInnerTexts()).map((t) => t.trim()), ["Team"]);
       // The sentence names the entry a Manager has: Team, and not the My practice a Partner finds it in.
-      assert.match(await answer(page).locator("li").first().innerText(), /Team is in the firm menu, under Team\./);
+      assert.match(await answer(page).locator("li").first().innerText(), /Team is in the menu at the top, under Team\./);
     },
   },
   {

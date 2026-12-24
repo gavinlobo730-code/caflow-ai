@@ -4,7 +4,7 @@
  * Against a stubbed server, in Chromium, each person signed in with their role's OWN permissions (`stub.signInAs`):
  *
  *   1. an Executive is not offered Pipeline on the Clients page or Engagements under More; the Pipeline and Engagements
- *      addresses typed in say the screen is not part of their access, and the lists are never asked for; the Workflows
+ *      addresses typed in say the screen is not part of their access, and nothing is asked for behind that notice; the Workflows
  *      screen shows no statistics tiles and no Analytics tab, and the statistics are never requested;
  *   2. a Manager is offered Pipeline and Engagements, both open, and Workflows shows its statistics;
  *   3. the related-party register says which answer the server gave (POST-A-544): part of the register when the server
@@ -33,9 +33,16 @@ const LEADS = /\/api\/lifecycle\/leads/;
 const LETTERS = /\/api\/engagement-letters/;
 const STATS = /\/api\/workflows\/analytics/;
 const TEMPLATES = /\/api\/workflows\/templates/;
-const firmMenuButton = (page) => page.locator('header button[aria-controls="workspace-menu"]');
-const areas = (page) => page.locator('#workspace-menu nav[aria-label="Workspaces"]');
-const areaNames = async (page) => (await areas(page).locator("[data-area]").allInnerTexts()).map((t) => t.trim());
+// The firm's areas are the bar across the top, the later ones under More; an area's own screens are the side menu (POST-A-679; restated 24-12-2026, POST-A-755).
+const bar = (page) => page.locator('header nav[aria-label="Firm areas"]');
+const moreAreas = (page) => page.getByRole("region", { name: "More areas" });
+const sideMenu = (page) => page.locator("aside[data-side-menu]").first();
+/** Every area on the person's bar, those under More included. Leaves More open. */
+async function openTheAreas(page) {
+  await bar(page).locator('[data-area="more"]').click();
+  await moreAreas(page).waitFor();
+}
+const areaIds = (page) => bar(page).locator("[data-area]").evaluateAll((els) => els.map((el) => el.getAttribute("data-area")));
 
 // The Team screen's own reads, for the tick screen. The role maps are the server's (`role-permissions.json`).
 const ROLE_MAPS = JSON.parse(fs.readFileSync(new URL("../role-permissions.json", import.meta.url), "utf8"));
@@ -87,11 +94,9 @@ export const scenarios = [
       await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
       await page.waitForTimeout(400);
       assert.equal(await page.locator('main a[href="/pipeline/"], main a[href="/pipeline"]').count(), 0, "the Clients page offers Pipeline to an Executive");
-      await firmMenuButton(page).click();
-      await areas(page).waitFor();
-      await areas(page).locator('[data-area="more"]').hover();
-      await until(async () => (await areaNames(page)).includes("Knowledge"), "More to open");
-      assert.ok(!(await areaNames(page)).includes("Engagements"), "Engagements is on an Executive's menu");
+      await openTheAreas(page);
+      await until(async () => (await areaIds(page)).includes("knowledge"), "More to open");
+      assert.ok(!(await areaIds(page)).includes("engagements"), "Engagements is on an Executive's menu");
       await page.keyboard.press("Escape");
 
       for (const [address, name, pair] of [["/pipeline/", "Pipeline", "pipeline:read"], ["/engagements/", "Engagements", "engagement:read"]]) {
@@ -100,8 +105,13 @@ export const scenarios = [
         await gate.waitFor();
         assert.match(await gate.innerText(), new RegExp(`${name} is not part of your access`));
         assert.match(await gate.innerText(), /that is not the same as there being nothing/);
+        // A page may send its first read before the person's permissions have arrived (lib/access/useScreenAccess.ts says why nothing is withheld until then),
+        // and the server refuses it. Once the notice stands, nothing more is asked for and nothing of the screen is there.
+        const before = { ...asked };
+        await page.waitForTimeout(600);
+        assert.deepEqual(asked, before, `${name} went on asking for its list behind the notice`);
+        assert.equal(await page.locator("main table, main [data-lead-card]").count(), 0, `${name} is drawn behind the notice`);
       }
-      assert.deepEqual({ leads: asked.leads, letters: asked.letters }, { leads: 0, letters: 0 }, "a list was requested for somebody the server refuses");
 
       await page.goto(`${env.base}/workflows/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "templates" }).waitFor();
@@ -119,10 +129,8 @@ export const scenarios = [
       const asked = watch(env);
       await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
       await until(async () => (await page.locator('main a[href="/pipeline/"], main a[href="/pipeline"]').count()) === 1, "the Pipeline link");
-      await firmMenuButton(page).click();
-      await areas(page).waitFor();
-      await areas(page).locator('[data-area="more"]').hover();
-      await until(async () => (await areaNames(page)).includes("Engagements"), "Engagements under More");
+      await openTheAreas(page);
+      await until(async () => (await areaIds(page)).includes("engagements"), "Engagements under More");
       await page.keyboard.press("Escape");
 
       await page.goto(`${env.base}/pipeline/`, { waitUntil: "networkidle" });
@@ -178,11 +186,9 @@ export const scenarios = [
       const { page } = env;
       env.stub.signInAs("Reviewer");
       await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
-      await firmMenuButton(page).click();
-      await areas(page).waitFor();
-      await areas(page).locator('[data-area="more"]').hover();
-      await until(async () => (await areaNames(page)).includes("Knowledge"), "More to open");
-      assert.ok(!(await areaNames(page)).includes("Accounting"), "Accounting is on a Reviewer's menu");
+      await openTheAreas(page);
+      await until(async () => (await areaIds(page)).includes("knowledge"), "More to open");
+      assert.ok(!(await areaIds(page)).includes("accounting"), "Accounting is on a Reviewer's menu");
       await page.keyboard.press("Escape");
       for (const address of ["/accounting/", "/accounting/banking/", "/accounting/budget/"]) {
         await page.goto(`${env.base}${address}`, { waitUntil: "networkidle" });
@@ -195,14 +201,12 @@ export const scenarios = [
       env.stub.signInAs("Reviewer", { grant: ["accounting:read"] });
       await page.goto(`${env.base}/accounting/`, { waitUntil: "networkidle" });
       assert.equal(await page.locator("[data-tick-gate]").count(), 0, "the ticked area still says it is not theirs");
-      await firmMenuButton(page).click();
-      await areas(page).waitFor();
-      await areas(page).locator('[data-area="more"]').hover();
-      await until(async () => (await areaNames(page)).includes("Accounting"), "Accounting to be on the menu");
+      await openTheAreas(page);
+      await until(async () => (await areaIds(page)).includes("accounting"), "Accounting to be on the menu");
       await page.keyboard.press("Escape");
       // The area is theirs; a screen in it that asks something more still says so, by its own name.
-      await page.goto(`${env.base}/accounting/retainer/`, { waitUntil: "networkidle" });
-      const own = page.locator('[data-tick-gate="billing:read"]');
+      await page.goto(`${env.base}/accounting/coa-import/`, { waitUntil: "networkidle" });
+      const own = page.locator('[data-tick-gate="accounting:write"]');
       await own.waitFor();
       assert.doesNotMatch(await own.innerText(), /^Accounting is not part of your access/);
     },
@@ -215,14 +219,10 @@ export const scenarios = [
       env.stub.signInAs("Executive", { block: ["tds:read"] });
       await page.goto(`${env.base}/gst/`, { waitUntil: "networkidle" });
       assert.equal(await page.locator("[data-tick-gate]").count(), 0, "blocking TDS took GST away");
-      await firmMenuButton(page).click();
-      await areas(page).waitFor();
-      await areas(page).locator('[data-area="deadlines"]').hover();
-      const menu = page.locator("#workspace-menu");
+      const menu = sideMenu(page);
       await until(async () => (await menu.locator('a[href="/gst/"], a[href="/gst"]').count()) >= 1, "the Deadlines list");
       assert.equal(await menu.locator('a[href="/tds/"], a[href="/tds"]').count(), 0, "TDS is offered to somebody blocked from it");
       assert.equal(await menu.locator('a[href*="type=TDS"]').count(), 0, "the TDS deadlines filter is offered to somebody blocked from TDS");
-      await page.keyboard.press("Escape");
       await page.goto(`${env.base}/tds/`, { waitUntil: "networkidle" });
       const gate = page.locator('[data-tick-gate="tds:read"]');
       await gate.waitFor();
@@ -244,8 +244,8 @@ export const scenarios = [
       const preview = drawer.locator("[data-menu-preview]");
       await preview.waitFor();
       assert.match(await preview.innerText(), /Their menu now/);
-      assert.equal((await drawer.locator("[data-menu-preview-main]").innerText()).trim(), "Home · Clients · Deadlines · Work · AI");
-      assert.equal((await drawer.locator("[data-menu-preview-more]").innerText()).trim(), "Under More: Accounting · Relationships · Health · Knowledge");
+      assert.equal((await drawer.locator("[data-menu-preview-main]").innerText()).trim(), "Home · Clients · Deadlines · Work");
+      assert.equal((await drawer.locator("[data-menu-preview-more]").innerText()).trim(), "Under More: AI · Accounting · Relationships · Health · Knowledge");
 
       // The groups are the menu's areas, in the menu's order, and a permission is in a person's words with what it opens.
       const groups = await drawer.locator("[data-menu-group]").evaluateAll((els) => els.map((el) => el.getAttribute("data-menu-group")));
@@ -274,7 +274,7 @@ export const scenarios = [
       await until(async () => saved.changes !== null, "the save to be sent");
       assert.deepEqual(saved.changes, { "payroll:read": true, "accounting:read": false });
       await until(async () => /Their menu now/.test(await preview.innerText()), "the drawer to hold the server's answer");
-      assert.equal((await drawer.locator("[data-menu-preview-more]").innerText()).trim(), "Under More: Payroll · Relationships · Health · Knowledge");
+      assert.equal((await drawer.locator("[data-menu-preview-more]").innerText()).trim(), "Under More: AI · Payroll · Relationships · Health · Knowledge");
       // My practice is never on somebody's preview who is not a Partner.
       assert.doesNotMatch(await drawer.locator("[data-menu-preview-main]").innerText(), /My practice/);
     },

@@ -59,7 +59,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
       type === "success" ? "bg-state-ready text-white" : "bg-state-problem text-white"
     }`}>
       <span>{message}</span>
-      <button onClick={onClose} className="opacity-70 hover:opacity-100 text-lg leading-none">×</button>
+      <button onClick={onClose} className="text-lg leading-none">×</button>
     </div>
   );
 }

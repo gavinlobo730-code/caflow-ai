@@ -64,8 +64,9 @@
  *   A bare day needs a month. `anchor` names it (`YYYY-MM-DD` or `YYYY-MM`);
  *   absent, it is the box's own value at the moment it took focus, so a bare
  *   `20` in a document dated 10 July is 20 July; and with no value either, today
- *   in IST. It is FROZEN at focus so the date being typed does not move its own
- *   month under the typist. `financialYear` names the year inside which the
+ *   in IST. The box's own value is FROZEN at focus so the date being typed does
+ *   not move its own month under the typist; the `anchor` is read as it stands
+ *   when the date is read (POST-A-755). `financialYear` names the year inside which the
  *   month and day are resolved; absent, it is the financial year of the anchor.
  *
  * ── WHICH SIDE OF ITS ANCHOR ────────────────────────────────────────────────
@@ -268,7 +269,10 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     // The value this field last handed up. A `value` that differs is the
     // parent's own and replaces the text; one that matches is our own echo.
     const handedUp = React.useRef(value);
-    const anchorAtFocus = React.useRef<string | null>(null);
+    // The box's OWN value when it took focus, for a box with no other date to be read beside. The other date (`anchor`) is never copied here: tabbing out of
+    // that box and into this one is one movement, and Firefox gives this box the focus before the date just typed there has reached it, so a copy taken at
+    // focus was the date before it and "15" was read in the wrong month (POST-A-755).
+    const ownValueAtFocus = React.useRef<string | null>(null);
     // The parent's latest callback, so a new function every render re-runs nothing.
     const stateCallback = React.useRef(onStateChange);
     stateCallback.current = onStateChange;
@@ -307,7 +311,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     }, []);
 
     function context(): TypedDateContext {
-      return { financialYear, anchor: anchorAtFocus.current ?? anchor ?? (value || null), min, max, notBefore, notAfter, near };
+      return { financialYear, anchor: anchor ?? ownValueAtFocus.current ?? (value || null), min, max, notBefore, notAfter, near };
     }
 
     /** What the box holds changed: tell the parent what it IS, not yet its value. */
@@ -368,14 +372,14 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
         readOnly={readOnly}
         onChange={(e) => typed(e.target.value)}
         onFocus={(e) => {
-          anchorAtFocus.current = anchor ?? (value || null);
+          ownValueAtFocus.current = value || null;
           setFocused(true);
           onFocus?.(e);
         }}
         onBlur={(e) => {
           setFocused(false);
           commit(box);
-          anchorAtFocus.current = null;
+          ownValueAtFocus.current = null;
           onBlur?.(e);
         }}
         onKeyDown={(e) => {

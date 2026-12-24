@@ -33,6 +33,7 @@ import Link from "next/link";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { PRODUCT_NAME } from "@/lib/brand";
 import type { ClaimableCredit } from "@/lib/tax/claimableCredit";
+import { statusWords } from "@/lib/text/statusWords";
 
 // WHAT THE PAYABLE FIGURE IS CALLED. The engine sets payable.net_payable_paise
 // to total_tax_paise - tds_and_advance_paise (domain/income_tax/itr_engine.py):
@@ -1189,7 +1190,7 @@ export default function TaxComputationPage() {
               latestSnap.status === "reviewed" ? "bg-state-ready-surface text-state-ready" :
               latestSnap.status === "finalized" ? "bg-brand-surface text-brand" :
               "bg-ps-muted text-ps-label"
-            }`}>{latestSnap.status}</span>
+            }`}>{statusWords(latestSnap.status)}</span>
             <span className="text-3xs text-ps-hint">
               {regimeLabel(latestSnap.regime)} · FY {latestSnap.financial_year}
             </span>
@@ -2305,14 +2306,12 @@ export default function TaxComputationPage() {
                   <div key={d.id} className="flex items-center justify-between p-3 bg-ps-bg rounded-lg">
                     <div>
                       <p className="text-xs font-medium text-ps-ink">{d.description}</p>
-                      <p className="text-3xs text-ps-hint">
-                        §{d.section} · {d.auto_detected ? "Auto-detected" : "Manual"}
-                      </p>
+                      <p className="text-3xs text-ps-hint">§{d.section} · {d.auto_detected ? "Auto-detected" : "Manual"}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs font-semibold text-state-problem">{paise(d.amount_paise)}</p>
                       <span className={`text-3xs ${d.status === "accepted" ? "text-state-ready" : d.status === "rejected" ? "text-state-problem" : "text-state-attention"}`}>
-                        {d.status}
+                        {statusWords(d.status)}
                         {d.status !== "accepted" && <span className="text-ps-hint"> · not in the computation</span>}
                       </span>
                       {/* ACCEPTING IS `income_tax: approve`, which is Manager+.

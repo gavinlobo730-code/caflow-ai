@@ -332,14 +332,14 @@ function BudgetTable({
                           className="w-28 px-2 py-1 text-xs border border-brand rounded focus:outline-none focus:ring-2 focus:ring-brand text-right"
                           placeholder="₹ amount"
                         />
-                        <button
+                        <button aria-label="Save this budget"
                           onClick={() => onConfirmEdit(row.account_id)}
                           disabled={saving}
                           className="text-state-ready hover:opacity-80 disabled:opacity-40"
                         >
                           <Check size={13} />
                         </button>
-                        <button onClick={onCancelEdit} className="text-ps-hint hover:text-ps-body">
+                        <button aria-label="Cancel the change" onClick={onCancelEdit} className="text-ps-hint hover:text-ps-body">
                           <X size={13} />
                         </button>
                       </div>
@@ -350,7 +350,7 @@ function BudgetTable({
                         title="Click to edit budget"
                       >
                         {row.budget_paise === null ? (
-                          <span className="text-ps-disabled text-xs">Set budget</span>
+                          <span className="text-ps-hint text-xs">Set budget</span>
                         ) : (
                           formatPaise(row.budget_paise)
                         )}
@@ -366,7 +366,7 @@ function BudgetTable({
                   <td className="px-3 py-2.5 text-right tabular-nums font-medium text-ps-ink">{formatPaise(row.actual_paise)}</td>
                   <td className={`px-3 py-2.5 text-right tabular-nums font-medium ${varianceColor(row.account_type, row.variance_paise)}`}>
                     {row.variance_paise === null
-                      ? <span className="text-ps-disabled">—</span>
+                      ? <span className="text-ps-hint">—</span>
                       : <>{row.variance_paise >= 0 ? "+" : ""}{formatPaise(row.variance_paise)}</>}
                   </td>
                   <td className={`px-5 py-2.5 text-right text-xs ${varianceColor(row.account_type, row.variance_paise)}`}>

@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate } from "@/lib/dates/format";
 import { Toast, fyRange, CreditNote, lookupOriginalInvoices } from "@/components/sales/salesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ── Credit Notes Tab ───────────────────────────────────────────────────────
 
@@ -330,7 +331,7 @@ export default function CreditNotes({
     { key: "status", header: "Status", accessor: (cn) => cn.status, sortable: true,
       render: (cn) => (
         <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[cn.status] ?? "bg-ps-muted text-ps-label"}`}>
-          {cn.status}
+          {statusWords(cn.status)}
         </span>
       ) },
   ], []);

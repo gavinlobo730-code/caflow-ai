@@ -38,6 +38,8 @@ SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
 
 #: (module, function) -> why the practice is in this read's answer. Each was read on 16-11-2026.
 PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
+    ("routers/relationships.py", "_client_names"):
+        "the names of clients whose ids the caller has already been shown, on a role or a match the assignment scope let through; it counts and lists nothing",
     ("services/data_export_job_service.py", "_firm_clients"):
         "the whole firm's books export takes every client's books, the firm's own practice included: a firm leaving with its data must "
         "not leave its own books behind, and the export is a Partner's alone (POST-A-205)",

@@ -256,7 +256,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
               </thead>
               <tbody className="divide-y divide-ps-border">
                 {godowns.map((g) => (
-                  <tr key={g.id} className={g.is_active ? "" : "opacity-60"}>
+                  <tr key={g.id} className={g.is_active ? "" : "bg-ps-bg"}>
                     <td className="px-5 py-2 text-ps-ink">
                       {g.name}
                       {g.is_default && (

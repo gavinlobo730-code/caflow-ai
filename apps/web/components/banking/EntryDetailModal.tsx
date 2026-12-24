@@ -529,12 +529,12 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
         <section className="space-y-1.5 border-l-2 border-ps-border pl-3">
           {t.payee_name ? (
             <div className="flex items-center gap-2">
-              <p className="text-3xs text-ps-hint min-w-0 truncate">Payee <span className="text-ps-body">{t.payee_name}</span>{t.payee_type ? <span className="text-ps-disabled"> ({t.payee_type})</span> : null}</p>
+              <p className="text-3xs text-ps-hint min-w-0 truncate">Payee <span className="text-ps-body">{t.payee_name}</span>{t.payee_type ? <span className="text-ps-hint"> ({t.payee_type})</span> : null}</p>
               <button onClick={() => act("Couldn't clear the payee", () => api.banking.setPayee(t.id, { payee_name: "" }))} disabled={busy} className="text-3xs text-ps-hint hover:text-state-problem hover:underline shrink-0">Clear payee</button>
             </div>
           ) : t.suggested_payee ? (
             <div className="flex items-center gap-2">
-              <p className="text-3xs text-ps-hint min-w-0 truncate">Payee looks like <span className="text-ps-body font-medium">{t.suggested_payee.payee_name}</span><span className="text-ps-disabled"> ({t.suggested_payee.source === "narration" ? "from the narration" : "from the matched party"})</span></p>
+              <p className="text-3xs text-ps-hint min-w-0 truncate">Payee looks like <span className="text-ps-body font-medium">{t.suggested_payee.payee_name}</span><span className="text-ps-hint"> ({t.suggested_payee.source === "narration" ? "from the narration" : "from the matched party"})</span></p>
               <button onClick={() => act("Couldn't confirm the payee", () => api.banking.setPayee(t.id, { payee_name: t.suggested_payee!.payee_name, payee_type: t.suggested_payee!.payee_type, payee_id: t.suggested_payee!.payee_id ?? undefined }))}
                 disabled={busy} className="text-3xs px-2 py-0.5 border border-ps-border rounded hover:bg-white text-ps-label shrink-0">Confirm payee</button>
             </div>
@@ -544,7 +544,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
               <p className="text-3xs text-ps-hint min-w-0 truncate">
                 <span className={t.history.is_unanimous ? "text-state-ready" : "text-state-attention"}>{t.history.summary}</span>
                 {t.history.account_id ? ` · ${accountName(t.history.account_id)}` : ""}
-                {t.history.alternatives.length > 0 && <span className="text-ps-disabled"> (also {t.history.alternatives.map((a) => `${accountName(a.account_id)} ×${a.times}`).join(", ")})</span>}
+                {t.history.alternatives.length > 0 && <span className="text-ps-hint"> (also {t.history.alternatives.map((a) => `${accountName(a.account_id)} ×${a.times}`).join(", ")})</span>}
               </p>
               {t.history.account_id && (
                 <button onClick={() => act("Couldn't apply", () => api.banking.setTransactionAccount(t.id, { account_id: t.history!.account_id!, derive_category: true }))}

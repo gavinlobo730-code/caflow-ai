@@ -163,7 +163,7 @@ function StepRow({
           : step.status === "in_progress"
           ? "bg-state-working-surface border-state-working-border"
           : step.status === "skipped"
-          ? "bg-ps-bg border-ps-border opacity-60"
+          ? "bg-ps-bg border-ps-border"
           : "bg-white border-ps-border"
       }`}
     >

@@ -26,7 +26,7 @@ export function ContextPanel({ onOpenSearch }: ContextPanelProps) {
   const pathname = usePathname();
   const isSettings = pathname.startsWith("/settings");
   // Home is the CONTENT fallback for routes no workspace owns (e.g.
-  // /platform, /search) so this panel is never left blank — a deliberate,
+  // /search) so this panel is never left blank — a deliberate,
   // separate decision from the rail's highlight, which must stay null
   // there instead of falsely lighting Home (see WorkspaceContext).
   const panelWorkspace = activeWorkspace ?? "home";

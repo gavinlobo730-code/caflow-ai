@@ -15,7 +15,6 @@ lines snapshot their own values; nothing joins back to this table for
 financial output.
 """
 import os
-import re
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -30,6 +29,7 @@ from core import db_provider
 from core.db_provider import privileged_for
 from core.list_window import split
 from core.permissions import rbac
+from core.search_text import typed
 from core.auth import mfa_guard
 from services.audit_service import audited
 from domain.gst.goods_or_services import kind_word
@@ -41,8 +41,6 @@ router = APIRouter(prefix="/api/firm-hsn-library", tags=["firm_hsn_library"])
 
 # Mock store (used when SUPABASE_URL is not configured), mirrors service_catalogue.py.
 MOCK_LIBRARY: list[dict] = []
-
-_SAFE_Q = re.compile(r"[^A-Za-z0-9 ]+")
 
 
 def _rank_library(term: str, rows: list[dict]) -> list[dict]:
@@ -93,7 +91,7 @@ def list_library(
     (core/list_window). Active-only by default; `include_archived` adds retired codes and `archived_only` lists only them,
     so the Archived tab is a window over retired codes and not a filter over a window of everything (POST-A-262)."""
     try:
-        term = _SAFE_Q.sub(" ", (q or "").strip()).strip()
+        term = (q or "").strip()
         firm_id = current_user.get("firm_id")
 
         if _USE_MOCK:
@@ -125,7 +123,8 @@ def list_library(
         if kind_word(hsn_type):
             query = query.eq("hsn_type", kind_word(hsn_type))
         if term:
-            query = query.or_(f"hsn_code.ilike.{term}*,description.ilike.*{term}*")
+            like = typed(term)
+            query = query.or_(f"hsn_code.ilike.{like}*,description.ilike.*{like}*")
         # Twice the window plus one: a search is ranked over what is read, and the extra row is what says more exist.
         rows = query.order("hsn_code").limit(limit * 2 + 1).execute().data or []
         rows = _rank_library(term, rows) if term else rows

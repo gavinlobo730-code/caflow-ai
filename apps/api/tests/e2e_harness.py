@@ -211,7 +211,7 @@ class _Query:
         self._op = "select"
         self._payload: Any = None
         self._filters: list[tuple[str, Optional[str], Any]] = []
-        self._order: list[tuple[str, bool]] = []
+        self._order: list[tuple[str, bool, bool]] = []
         self._limit: Optional[int] = None
         self._range: Optional[tuple[int, int]] = None
         self._single = False
@@ -289,7 +289,9 @@ class _Query:
         # correctly without one (rows repeat on one page and vanish from the
         # next). The double has to have the tiebreak for the test to be able
         # to catch its absence.
-        self._order.append((col, desc)); return self
+        # `core.db_order.newest_first` writes PostgREST's own words for "downwards, empty last"; a plain desc puts the empty ones first.
+        plain = col.removesuffix(".desc.nullslast")
+        self._order.append((plain, desc or plain != col, plain != col)); return self
 
     def limit(self, n): self._limit = n; return self
     def range(self, a, b): self._range = (a, b); return self
@@ -413,8 +415,8 @@ class _Query:
         # Applied last key first — a stable sort then leaves the earlier keys
         # dominant, which is what ORDER BY a, b means.
         out = rows
-        for col, desc in reversed(self._order):
-            out = sorted(out, key=lambda r: (r.get(col) is None, r.get(col)), reverse=desc)
+        for col, desc, empty_last in reversed(self._order):
+            out = sorted(out, key=lambda r: ((r.get(col) is None) is not empty_last, r.get(col)), reverse=desc)
         return out
 
     # -- execution -----------------------------------------------------------

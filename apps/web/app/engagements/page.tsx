@@ -1508,7 +1508,7 @@ function EngagementsPageInner() {
           <div className="flex-1 text-sm text-state-problem">
             <span className="font-semibold">Error: </span>{error}
           </div>
-          <button onClick={() => setError(null)} className="text-state-problem/70 hover:text-state-problem shrink-0">
+          <button aria-label="Dismiss this message" onClick={() => setError(null)} className="text-state-problem/70 hover:text-state-problem shrink-0">
             <X size={14} />
           </button>
         </div>

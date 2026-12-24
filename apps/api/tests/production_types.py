@@ -70,49 +70,13 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    # The schema fixture was refreshed to migration 865 on 23 December 2026 (10:23 IST), assembled from a build of every migration over the
-    # 17 December capture and proved by md5 ae7c9678370e3983dc4972cd203ce816 over 5,701 columns in 366 tables, production working out the same
-    # hash over its own rows (the fixtures' README has the steps). The entries for migrations 845 to 865 that were here are in the snapshot
-    # now. An entry belongs here only for a migration added after the snapshot.
-    ("fixed_assets", "disposal_day_counted"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
-    ("fixed_assets", "extra_shift_class"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
-    ("fixed_assets", "shift_days_changed_at"): "migration 866 (POST-A-113, POST-A-597): whether the day of a sale was charged, the Schedule II class that bears extra shift depreciation, and when its days last changed",
-    ("chart_of_accounts", "ind_as_line"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
-    ("clients", "accounting_framework"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
-    ("clients", "ind_as_from_fy"): "migration 868 (POST-B-342): which standards a company follows and from which year, and the Schedule III Division II line an account is shown on",
-    ("clients", "clause_40_concern"): "migration 869 (POST-A-750): what a client's business is, for the ratios Form 3CD clause 40 asks",
-    ("purchase_bills", "disallowed_43b_h_paise"): "migration 871 (POST-B-124): what an earlier return disallowed under s.43B(h) on a bill carried over from another system",
-    ("fixed_assets", "before_disposal"): "migration 870 (POST-A-773): what the register stood at before a sale, so that one recorded by mistake can be taken back",
-    ("itc_reversal_register", "supplier_gstin"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
-    ("itc_reversal_register", "availed_in_fy"): "migration 873 (POST-B-100, POST-B-101): the supplier and the year a Rule 37A reversal answers",
-    ("vendors", "tds_payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
-    ("tds_deductions", "payment_kind"): "migration 874 (POST-B-133): what a payment is, for the payment code its row takes on a TDS statement",
-    ("bank_transactions", "memo"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transactions", "memo_is_narration"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transactions", "gst_by_leg"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transactions", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transaction_splits", "gst_rate_bps"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transaction_splits", "gst_is_interstate"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transaction_splits", "gst_credit_blocked_clause"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transaction_splits", "gst_place_of_supply"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("bank_transaction_splits", "gst_recipient_class"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("post_dated_cheques", "tds_paise"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("receipts", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("receipts", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("purchase_payments", "cheque_returned_on"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("purchase_payments", "cheque_return_reason"): "migration 875 (POST-B-229, B-230, B-234): a bank line's memo, GST on each part of a split, tax on a held cheque, and the day a cheque came back",
-    ("client_sales_invoice_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("credit_note_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("sales_debit_note_lines", "charge_kind"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("client_sales_invoices", "attachments"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("customers", "customer_group_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("late_interest_charges", "interest_debit_note_id"): "migration 876 (POST-B-199, B-202, B-205, B-209): a charge on an invoice line, documents kept with an invoice, customer groups, and interest on a debit note",
-    ("ai_firm_budgets", "alert_percent"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
-    ("ai_firm_budgets", "alerted_month"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
-    ("client_documents", "content_sha256"): "migration 878 (POST-B-086, B-329): the share of an AI allowance the partners are told at, the month they were told, and the fingerprint of a stored file",
-    ("fee_engagements", "engagement_letter_id"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
-    ("billing_schedules", "engagement_letter_id"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
-    ("task_recurring_configs", "anchor_date"): "migration 880 (POST-B-332, B-334): the signed letter a fee came from, and the day a recurring task is measured from",
+    # The schema fixture was refreshed to migration 881 on 24 December 2026 (08:46 IST), assembled over the capture before it and proved by md5
+    # 87430ea0d1fd14861e2fb9b7678383f9 over 5,735 columns in 367 tables, production working out the same hash over its own rows (the fixtures'
+    # README has the steps). The entries for migrations 866 to 880 that were here are in the snapshot now. An entry belongs here only for a
+    # migration added after the snapshot.
+    ("fixed_deposits", "interest_terms"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
+    ("fixed_deposits", "compounding_months"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
+    ("fixed_deposits", "days_left_terms"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
 }
 
 

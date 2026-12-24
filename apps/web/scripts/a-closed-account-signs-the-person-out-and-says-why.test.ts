@@ -1,4 +1,4 @@
-// A closed account is signed out at once and told why; a destructive platform action asks for a fresh code.
+// A closed account is signed out at once and told why.
 //
 // Run with:
 //   node --experimental-strip-types --test scripts/a-closed-account-signs-the-person-out-and-says-why.test.ts
@@ -13,8 +13,8 @@
 //     1. the request helper decides by closedAccountReason() on every refusal and ends the session through ONE
 //        function that signs out, goes to the closed-account page, and never does it twice or from that page;
 //     2. the closed-account page is reachable signed out (a public path) and speaks only closedAccountWords();
-//     3. the platform page's suspend and soft delete go through withFreshCode, and the permanent delete proves a
-//        code (stepUpWithCode) right before it asks.
+//     The platform page left the product on 24-12-2026 (POST-B-351): its own site asks for a code before every action, which
+//     apps/platform-admin/scripts/build.test.mjs holds.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -44,21 +44,4 @@ test("the closed-account page is reachable signed out and says only what closedA
   const src = code("app/auth/account-closed/page.tsx");
   assert.match(src, /closedAccountWords\(why\)/);
   assert.match(src, /new URLSearchParams\(window\.location\.search\)\.get\("why"\)/);
-});
-
-test("the platform page asks for a fresh code on suspend, soft delete and cancel, and proves one before asking for and confirming a permanent delete", () => {
-  const src = code("app/platform/page.tsx");
-  assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.suspend\(/);
-  assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.softDelete\(/);
-  // The ask-and-retry lives in lib/auth/freshCodeStepUp since POST-B-335, shared with the year-lock PIN reset; the page imports it.
-  assert.match(src, /import \{ stepUpWithCode, withFreshCode \} from "@\/lib\/auth\/freshCodeStepUp"/);
-  assert.match(code("lib/auth/freshCodeStepUp.ts"), /isFreshCodeRefusal\(e\.message\)/);
-  // POST-B-350: a permanent delete is asked for, waits 24 hours, and is confirmed again; both steps prove a code first.
-  assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.cancelPurge\(/);
-  for (const [fn, call] of [["requestPurge", "requestPurge"], ["confirmPurge", "confirmPurge"]] as const) {
-    const body = new RegExp(`async function ${fn}\\(\\) \\{([\\s\\S]*?)\\n  \\}`).exec(src);
-    assert.ok(body, `${fn} was not found`);
-    assert.match(body[1], new RegExp(`await stepUpWithCode\\(code\\);[\\s\\S]*?api\\.platform\\.${call}\\(`));
-  }
-  assert.ok(!/api\.platform\.purge\(/.test(src), "the page calls the immediate delete, which is gone");
 });

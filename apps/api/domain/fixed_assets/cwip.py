@@ -260,7 +260,7 @@ def reportable_reason(project: Project, spent_paise: int, as_of: date) -> Option
     if (project.approved_completion_date is not None
             and as_of > project.approved_completion_date):
         reasons.append("overdue against its approved completion date of "
-                       f"{project.approved_completion_date.isoformat()}")
+                       f"{project.approved_completion_date.strftime('%d %b %Y')}")
     if (project.approved_cost_paise is not None
             and spent_paise > int(project.approved_cost_paise)):
         reasons.append("cost has exceeded the approved "

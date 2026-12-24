@@ -22,7 +22,7 @@ export interface WorkspaceContextValue {
   /**
    * The workspace whose rail icon should be lit right now — derived fresh
    * from the current pathname on every render, never stored. null on routes
-   * no workspace owns (/settings, /platform, /search, or anything
+   * no workspace owns (/settings, /search, or anything
    * unmapped). Consumers that need to render *something* regardless (e.g.
    * ContextPanel choosing a panel) apply their own "home" fallback; this
    * value itself must never be coerced to "home".
@@ -133,7 +133,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   // Record lastRoute whenever pathname changes — only for routes a workspace
   // actually owns. getActiveWorkspaceForPathname returning null (/settings,
-  // /platform, /search, unmapped) must never pollute any workspace's
+  // /search, unmapped) must never pollute any workspace's
   // lastRoute; previously this fell through to "home", so visiting e.g.
   // /copilot before it was mapped would silently overwrite Home's
   // remembered route.

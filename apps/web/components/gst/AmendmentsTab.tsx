@@ -75,7 +75,7 @@ function WindowBadge({ window: w }: { window?: { status?: string; closes_on?: st
 }
 
 function HeadRow({ heads }: { heads?: GSTHeads }) {
-  if (!heads) return <span className="text-ps-disabled">—</span>;
+  if (!heads) return <span className="text-ps-hint">—</span>;
   return (
     <span className="font-mono text-2xs">
       {money(heads.taxable_paise)}

@@ -36,6 +36,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate } from "@/lib/dates/format";
 import { apiCall, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { fmt, fyRange, lookupOriginalBills, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ── Debit Notes (C3) ─────────────────────────────────────────────────────────
 // AP-side mirror of Credit Notes (sales/page.tsx): a debit note reduces a
@@ -334,7 +335,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
     { key: "status", header: "Status", accessor: (d) => d.status, sortable: true,
       render: (d) => (
         <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_COLORS[d.status] ?? "bg-ps-muted text-ps-label"}`}>
-          {d.status}
+          {statusWords(d.status)}
         </span>
       ) },
   ], []);
@@ -375,7 +376,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
-          <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
         </div>
       )}
 
@@ -403,7 +404,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
                 ))}
               </ul>
             </div>
-            <button onClick={() => setRegisterNotes([])} className="text-state-attention"><X size={13} /></button>
+            <button aria-label="Dismiss these notes" onClick={() => setRegisterNotes([])} className="text-state-attention"><X size={13} /></button>
           </div>
         </div>
       )}

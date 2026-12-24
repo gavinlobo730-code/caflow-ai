@@ -171,7 +171,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
             ariaLabel="As at"
           />
           <ReportBasisSwitch value={reportBasis} />
-          <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load the trial balance again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server builds this PDF from the same trial_balance call the
               screen made, with the same window and basis (accounting-16). The
               spreadsheet is the XLSX button on the Reports tab. */}

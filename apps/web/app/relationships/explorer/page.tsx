@@ -41,8 +41,8 @@ interface Entity {
   entity_type: string;
   pan?: string;
   email?: string;
-  roles?: { role_type: string; client_id: string }[];
-  relationships?: { relationship_type: string; from_entity_id: string; to_entity_id: string }[];
+  roles?: { role_type: string; client_id: string; client_name: string | null }[];
+  relationships?: { relationship_type: string; from_entity_id: string; to_entity_id: string; related_entity_id: string; related_entity_name: string | null }[];
 }
 
 interface ApiResponse<T> {
@@ -182,12 +182,12 @@ export default function RelationshipExplorerPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <h2 className="text-base font-semibold text-brand">{selected.full_name}</h2>
-                      <div className="flex items-center gap-3 mt-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                         <Badge className={`text-3xs ${ENTITY_TYPE_CHIP}`}>
                           {selected.entity_type}
                         </Badge>
                         {selected.pan && <span className="text-xs text-ps-hint font-mono">PAN: {selected.pan}</span>}
-                        {selected.email && <span className="text-xs text-ps-hint">{selected.email}</span>}
+                        {selected.email && <span className="text-xs text-ps-hint break-words min-w-0">{selected.email}</span>}
                       </div>
                     </div>
                     <Link
@@ -211,7 +211,7 @@ export default function RelationshipExplorerPage() {
                       {selected.roles!.map((r, i) => (
                         <div key={i} className="flex items-center gap-3 px-3 py-2 bg-ps-bg rounded-md">
                           <Badge className="bg-ps-muted text-ps-body text-3xs">{r.role_type}</Badge>
-                          <span className="text-xs text-ps-hint font-mono">{r.client_id.slice(0, 12)}…</span>
+                          <span className="text-xs text-ps-body">{r.client_name ?? "Its name could not be read"}</span>
                         </div>
                       ))}
                     </div>
@@ -228,21 +228,24 @@ export default function RelationshipExplorerPage() {
                     </h3>
                     <div className="space-y-2">
                       {selected.relationships!.map((r, i) => {
+                        // The link is written one way ("A is a Director of B"), so whoever it is written FROM is drawn first.
                         const isFrom = r.from_entity_id === selected.id;
-                        const otherId = isFrom ? r.to_entity_id : r.from_entity_id;
-                        const otherEntity = entities.find((e) => e.id === otherId);
+                        const other = (
+                          <button
+                            onClick={() => { const e = entities.find((e) => e.id === r.related_entity_id); if (e) handleSelect(e); }}
+                            className="text-xs text-brand hover:underline"
+                          >
+                            {r.related_entity_name ?? "Their name could not be read"}
+                          </button>
+                        );
+                        const self = <span className="text-xs text-ps-ink">{selected.full_name}</span>;
                         return (
-                          <div key={i} className="flex items-center gap-3 px-3 py-2 bg-ps-bg rounded-md">
-                            <span className="text-xs text-ps-ink">{selected.full_name}</span>
+                          <div key={i} className="flex items-center gap-3 px-3 py-2 bg-ps-bg rounded-md max-sm:flex-wrap">
+                            {isFrom ? self : other}
                             <ArrowRight size={12} className="text-brand shrink-0" />
                             <Badge className="bg-brand/10 text-brand text-3xs">{r.relationship_type}</Badge>
                             <ArrowRight size={12} className="text-brand shrink-0" />
-                            <button
-                              onClick={() => { const e = entities.find((e) => e.id === otherId); if (e) handleSelect(e); }}
-                              className="text-xs text-brand hover:underline"
-                            >
-                              {otherEntity?.full_name ?? otherId.slice(0, 12) + "…"}
-                            </button>
+                            {isFrom ? other : self}
                           </div>
                         );
                       })}

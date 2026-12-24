@@ -74,7 +74,7 @@ export function DrCr({ paise, isDebit, className, quiet }: DrCrProps) {
     <span className={cn("tabular-nums", className)}>
       {text}
       {side && (
-        <span className={cn("ml-1", quiet ? "text-3xs font-normal opacity-60" : "text-2xs")}>
+        <span className={cn("ml-1", quiet ? "text-3xs font-normal text-ps-label" : "text-2xs")}>
           {SIDE_LABEL[side]}
         </span>
       )}

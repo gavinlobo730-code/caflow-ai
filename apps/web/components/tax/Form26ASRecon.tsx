@@ -13,6 +13,7 @@ import { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
+import { statusWords } from "@/lib/text/statusWords";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // FROM THE CLOCK, NOT A LITERAL (TDS-20's first half).
@@ -307,7 +308,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
             <p className="text-xs font-semibold text-ps-body">Reconciliation Summary</p>
             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${
               recon.status === "completed" ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"
-            }`}>{recon.status}</span>
+            }`}>{statusWords(recon.status)}</span>
           </div>
 
           {/* A row written before the reconciliation was rebuilt compared 26AS
@@ -483,7 +484,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
                 {skipped.lines.map(l => (
                   <li key={l.line_no} className="text-state-attention">
                     <span className="font-mono">line {l.line_no}:</span>{" "}
-                    <span className="font-mono opacity-80">{l.text}</span>
+                    <span className="font-mono">{l.text}</span>
                     <br />
                     {l.reason}
                   </li>

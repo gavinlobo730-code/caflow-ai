@@ -1,48 +1,40 @@
-// The fixed-deposit register's maturity amount: the receipt's figure or a flagged estimate. Run with:
+// What the fixed-deposit form sends about the maturity amount. Run with:
 //   node --experimental-strip-types --test lib/loans/fdMaturity.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseMaturity, estimateFDMaturityPaise, isEstimate } from "./fdMaturity.ts";
+import { maturityBasis, receiptAmount, termsToSend } from "./fdMaturity.ts";
 
 const LAKH = 100_000_00; // Rs 1,00,000 in paise
 
-test("the estimate is annual compounding in whole paise", () => {
-  // 365 days at 7% -> one year of interest on a lakh.
-  assert.equal(estimateFDMaturityPaise(LAKH, 7, "2026-04-01", "2027-04-01"), 107_000_00);
-  // Two years: 1.07^2 = 1.1449.
-  assert.equal(estimateFDMaturityPaise(LAKH, 7, "2026-04-01", "2028-03-31"), Math.round(LAKH * Math.pow(1.07, 730 / 365)));
+test("a blank receipt box is no amount, not an estimate of one", () => {
+  assert.deepEqual(receiptAmount("", LAKH), { ok: true, paise: null });
+  assert.deepEqual(receiptAmount("   ", LAKH), { ok: true, paise: null });
 });
 
-test("a missing or reversed date range is the principal, not a made-up figure", () => {
-  assert.equal(estimateFDMaturityPaise(LAKH, 7, "", "2027-04-01"), LAKH);
-  assert.equal(estimateFDMaturityPaise(LAKH, 7, "2027-04-01", "2026-04-01"), LAKH);
-});
-
-test("a blank receipt box stores the estimate, flagged", () => {
-  assert.deepEqual(chooseMaturity("", LAKH, 107_000_00), { ok: true, paise: 107_000_00, isEstimate: true });
-  assert.deepEqual(chooseMaturity("   ", LAKH, 107_000_00), { ok: true, paise: 107_000_00, isEstimate: true });
-});
-
-test("a typed receipt amount is stored as typed, not flagged, with grouping and the rupee sign tolerated", () => {
-  assert.deepEqual(chooseMaturity("1,07,186.50", LAKH, 107_000_00), { ok: true, paise: 107_186_50, isEstimate: false });
-  assert.deepEqual(chooseMaturity("₹ 107186", LAKH, 107_000_00), { ok: true, paise: 107_186_00, isEstimate: false });
+test("a typed receipt amount is sent as typed, with grouping and the rupee sign tolerated", () => {
+  assert.deepEqual(receiptAmount("1,07,186.50", LAKH), { ok: true, paise: 107_186_50 });
+  assert.deepEqual(receiptAmount("₹ 107186", LAKH), { ok: true, paise: 107_186_00 });
 });
 
 test("a typed amount that is not an amount, is zero or is below the principal is refused in words", () => {
-  for (const bad of ["abc", "1e5", "0", "-5", "1.2.3"]) {
-    const r = chooseMaturity(bad, LAKH, 107_000_00);
-    assert.equal(r.ok, false, bad);
-  }
-  const below = chooseMaturity("99000", LAKH, 107_000_00);
+  for (const bad of ["abc", "1e5", "0", "-5", "1.2.3"]) assert.equal(receiptAmount(bad, LAKH).ok, false, bad);
+  const below = receiptAmount("99000", LAKH);
   assert.equal(below.ok, false);
   assert.match((below as { error: string }).error, /below the principal/);
-  // exactly the principal is allowed (a zero-interest deposit)
-  assert.equal(chooseMaturity("100000", LAKH, 107_000_00).ok, true);
+  assert.equal(receiptAmount("100000", LAKH).ok, true, "exactly the principal is allowed (the interest is paid out)");
 });
 
-test("a row without the flag is an estimate", () => {
-  assert.equal(isEstimate({}), true);
-  assert.equal(isEstimate({ maturity_amount_is_estimate: null }), true);
-  assert.equal(isEstimate({ maturity_amount_is_estimate: true }), true);
-  assert.equal(isEstimate({ maturity_amount_is_estimate: false }), false);
+test("a term the choice above it makes meaningless is sent as null", () => {
+  const picked = { compounding_months: "3", days_left_terms: "simple_365" };
+  assert.deepEqual(termsToSend({ interest_terms: "", ...picked }), { interest_terms: null, compounding_months: null, days_left_terms: null });
+  assert.deepEqual(termsToSend({ interest_terms: "paid_out", ...picked }), { interest_terms: "paid_out", compounding_months: null, days_left_terms: null });
+  assert.deepEqual(termsToSend({ interest_terms: "at_maturity", ...picked }), { interest_terms: "at_maturity", compounding_months: null, days_left_terms: "simple_365" });
+  assert.deepEqual(termsToSend({ interest_terms: "compounded", ...picked }), { interest_terms: "compounded", compounding_months: 3, days_left_terms: "simple_365" });
+});
+
+test("only a row typed from the receipt is called the receipt's, and one with no amount is unknown", () => {
+  assert.equal(maturityBasis({ maturity_amount_paise: LAKH, maturity_amount_is_estimate: false }), "receipt");
+  for (const flag of [true, null, undefined]) assert.equal(maturityBasis({ maturity_amount_paise: LAKH, maturity_amount_is_estimate: flag }), "terms");
+  assert.equal(maturityBasis({ maturity_amount_paise: null, maturity_amount_is_estimate: true }), "unknown");
+  assert.equal(maturityBasis({}), "unknown");
 });

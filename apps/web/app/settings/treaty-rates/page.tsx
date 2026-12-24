@@ -181,7 +181,7 @@ export default function TreatyRatesPage() {
           <div className="border border-ps-border rounded-xl p-4 space-y-3 bg-white shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-ps-ink">Record a reading</p>
-              <button onClick={() => setShowForm(false)} className="text-ps-hint hover:text-ps-ink"><X size={16} /></button>
+              <button aria-label="Close the form" onClick={() => setShowForm(false)} className="text-ps-hint hover:text-ps-ink"><X size={16} /></button>
             </div>
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div>

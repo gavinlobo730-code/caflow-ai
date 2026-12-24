@@ -458,7 +458,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
         <span className="font-mono text-state-attention" title={`Section ${p.tds_section ?? ""} — deducted on the advance, IT Act §194/§195 (credit or payment, whichever is earlier)`}>
           {fmt(Number(p.tds_paise))}
         </span>
-      ) : <span className="text-ps-disabled">—</span> },
+      ) : <span className="text-ps-hint">—</span> },
     // WHAT IS STILL LOOSE. A vendor advance — left by a bank-match settlement
     // that exceeded the bills it was told about, or a payment recorded before
     // its bill existed — sat here unnamed and unfixable: the screen showed an
@@ -471,7 +471,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
               title="Not yet applied to any bill — an advance. Use Apply to put it against one.">
           {fmt(unallocatedOf(p))}
         </span>
-      ) : <span className="text-ps-disabled">—</span> },
+      ) : <span className="text-ps-hint">—</span> },
     { key: "payment_mode", header: "Mode", accessor: (p) => p.payment_mode, searchable: true,
       // D14 — the vendor-payment side of the same disclosure the Sales tab's
       // receipt rows carry. This read is `select("*")`, so `bank_account_id`
@@ -516,7 +516,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
-          <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
         </div>
       )}
 
@@ -539,7 +539,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
         <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-ps-ink">Record Payment</h3>
-            <button onClick={() => closePaymentForm()}><X size={16} className="text-ps-hint" /></button>
+            <button aria-label="Close the form" onClick={() => closePaymentForm()}><X size={16} className="text-ps-hint" /></button>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">

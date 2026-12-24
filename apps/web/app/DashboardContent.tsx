@@ -524,7 +524,7 @@ export default function DashboardContent() {
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {t.client_name && <span className="text-2xs text-ps-hint truncate">{t.client_name}</span>}
                       {t.due_date && (
-                        <span className="text-2xs text-ps-disabled">
+                        <span className="text-2xs text-ps-hint">
                           · {formatDate(t.due_date)}
                         </span>
                       )}

@@ -240,7 +240,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
             ariaLabel="Period"
           />
           <ReportBasisSwitch value={reportBasis} />
-          <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load the profit and loss again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Profit and Loss for the whole period, from the same function the columns call (POST-B-171). */}
           <ReportExportButtons report="profit-loss" clientId={clientId} formats={["pdf", "xlsx"]}
             params={{ start_date: overall.start, end_date: overall.end, basis }} disabled={plExportDisabled || overall.start > overall.end} />

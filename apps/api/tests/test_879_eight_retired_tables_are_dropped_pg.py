@@ -25,7 +25,8 @@ from tests._tables_before_879 import DROPPED, put_the_dropped_tables_back
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parent / "web"
 MIGRATION = next(p for p in (API_ROOT / "migrations").glob("879_*.sql") if "rollback" not in p.name)
-SNAPSHOT = API_ROOT / "tests" / "fixtures" / "production_schema_2026-09-03.json"
+#: The eight as production held them, kept when the snapshot moved past the migration (24-12-2026).
+HELD = API_ROOT / "tests" / "fixtures" / "tables_dropped_by_879.json"
 _ADMIN = os.environ.get("HARNESS_PG")
 _NEEDS_PG = pytest.mark.skipif(not _ADMIN or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
 FIRM, CLIENT = "87900000-0000-0000-0000-0000000000f1", "87900000-0000-0000-0000-0000000000c1"
@@ -77,8 +78,7 @@ def test_the_rollback_brings_them_back_empty_and_closed_and_the_migration_drops_
     put_the_dropped_tables_back(dsn)
     assert _present(dsn) == set(DROPPED)
     put_the_dropped_tables_back(dsn)                     # a second run changes nothing
-    recorded = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    recorded = recorded.get("tables", recorded)
+    recorded = json.loads(HELD.read_text(encoding="utf-8"))
     for table in DROPPED:
         assert _lines(dsn, f"SELECT count(*) FROM {table}") == ["0"]
         assert _lines(dsn, f"SELECT relrowsecurity FROM pg_class WHERE oid = 'public.{table}'::regclass") == ["t"], table

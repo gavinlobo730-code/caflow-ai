@@ -34,6 +34,7 @@ import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/states";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { statusWords } from "@/lib/text/statusWords";
 type PortalTab = "requests" | "shared" | "reports" | "filings" | "dues" | "messages";
 
 const PORTAL_TABS: { id: PortalTab; label: string; icon: React.ElementType }[] = [
@@ -1020,7 +1021,7 @@ export default function ClientPortalPage() {
                                 </td>
                                 <td className="px-3 py-3">
                                   <Badge className={`text-xs ${FILING_STATUS_COLORS[c.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
-                                    {c.filing_status}
+                                    {statusWords(c.filing_status)}
                                   </Badge>
                                 </td>
                                 <td className="px-3 py-3 text-xs text-ps-label whitespace-nowrap">

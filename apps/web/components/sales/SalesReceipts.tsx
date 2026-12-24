@@ -45,6 +45,7 @@ import { DocumentRegistrationField, useDocumentRegistrations } from "@/component
 import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 import { useSaveKey } from "@/lib/api/saveKey";
 import { Toast, fyRange, Receipt } from "@/components/sales/salesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** A receipt in a currency other than the rupee (POST-A-752). A receipt with no currency recorded is a rupee one, as the server writes it. */
 function isForeignReceipt(r: Receipt): boolean {
@@ -272,7 +273,7 @@ export default function Receipts({
       align: "right" as const, card: "more" as const,
       exportValue: (r: Receipt) => !isForeignReceipt(r) ? "" : fx.failed && !fx.byReceipt.has(r.id) ? "not read" : formatPaise(fx.byReceipt.get(r.id) ?? 0),
       render: (r: Receipt) => {
-        if (!isForeignReceipt(r)) return <span className="text-ps-disabled">—</span>;
+        if (!isForeignReceipt(r)) return <span className="text-ps-hint">—</span>;
         const delta = fx.byReceipt.get(r.id);
         if (delta === undefined) {
           return fx.failed
@@ -747,7 +748,7 @@ function ReceiptForm({
     <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ps-ink">Record Receipt</h3>
-        <button onClick={onCancel} className="text-ps-hint hover:text-ps-label"><X size={16} /></button>
+        <button aria-label="Close the form" onClick={onCancel} className="text-ps-hint hover:text-ps-label"><X size={16} /></button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
@@ -1020,7 +1021,7 @@ function ReceiptForm({
                     <span className="ml-1 text-3xs text-ps-hint">(booked @ {inv.exchange_rate})</span>
                   )}
                   <span className={`ml-2 px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[inv.status]}`}>
-                    {inv.status}
+                    {statusWords(inv.status)}
                   </span>
                 </span>
                 <input aria-label={`Amount to apply to ${inv.invoice_no}`}

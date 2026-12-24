@@ -356,7 +356,7 @@ function RatioRow({
               >
                 {busy ? "…" : <Check size={12} />}
               </button>
-              <button
+              <button aria-label="Cancel"
                 onClick={onCancel}
                 className="text-3xs border border-ps-border rounded-md px-2 py-1 text-ps-hint hover:bg-ps-muted"
               >

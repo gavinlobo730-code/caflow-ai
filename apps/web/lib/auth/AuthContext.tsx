@@ -72,9 +72,7 @@ async function resolveUserContext(user: User | null): Promise<ResolvedContext> {
  *
  * `"/portal"` is deliberately not imported from `PUBLIC_PREFIXES`
  * (public-paths.ts): that list also covers `/login`, `/signup`, `/join`,
- * `/auth`, `/platform` and `/sign`, none of which is this question, and an
- * authenticated `/platform` session is a different principal this function
- * is not the place to decide about.
+ * `/auth` and `/sign`, neither of which is this question.
  */
 function isPortalPrincipalPath(): boolean {
   if (typeof window === "undefined") return false;

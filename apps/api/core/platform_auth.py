@@ -22,6 +22,7 @@ THE LOCKS ON A PLATFORM PAGE (POST-B-351, the owner's decision of 25-11-2026), i
 A read that cannot answer lock 3 refuses (503): a check that fails open is not a check.
 """
 import logging
+import threading
 import time
 from dataclasses import dataclass
 from fastapi import Depends, HTTPException, Request, status
@@ -29,6 +30,9 @@ from core import auth_time
 from core.auth import get_jwt_user
 
 _logger = logging.getLogger("caflow.platform")
+
+#: Held while the firm-less rule is being turned on, so three first requests arriving together record it once.
+_rule_lock = threading.Lock()
 
 
 def _is_platform_admin(auth_user_id: str) -> bool:
@@ -106,15 +110,36 @@ def _firm_standing(auth_user_id: str) -> Standing:
     from core.supabase_client import get_service_supabase
     db = get_service_supabase()
     mine = _tables_holding(auth_user_id)
-    turned_on = bool(db.table("platform_audit").select("id").eq("action", FIRMLESS_RULE_ON).limit(1).execute().data)
-    if turned_on:
+    if _firmless_rule_is_on(db):
         return Standing(belongs_to=mine, firmless_admin_on_list=True)
-    listed = [r.get("auth_user_id") for r in (db.table("platform_admins").select("auth_user_id").execute().data or [])]
-    firmless = [str(uid) for uid in listed if uid and not _tables_holding(str(uid))]
-    if firmless:
-        db.table("platform_audit").insert({"action": FIRMLESS_RULE_ON, "actor_auth_user_id": firmless[0],
-                                           "metadata": {"firmless_accounts": len(firmless)}}).execute()
+    # The page reads its lists at once, so its first requests arrive together: each used to find the rule off and record it, three rows
+    # for one event (POST-B-351, the owner's test of 7-12-2026). One of them records it; the others find it recorded.
+    with _rule_lock:
+        if _firmless_rule_is_on(db):
+            return Standing(belongs_to=mine, firmless_admin_on_list=True)
+        firmless = [uid for uid in _listed(db) if not _tables_holding(uid)]
+        if firmless:
+            db.table("platform_audit").insert({"action": FIRMLESS_RULE_ON, "actor_auth_user_id": firmless[0],
+                                               "metadata": {"firmless_accounts": len(firmless)}}).execute()
     return Standing(belongs_to=mine, firmless_admin_on_list=bool(firmless))
+
+
+def _firmless_rule_is_on(db) -> bool:
+    return bool(db.table("platform_audit").select("id").eq("action", FIRMLESS_RULE_ON).limit(1).execute().data)
+
+
+def _listed(db) -> list[str]:
+    return [str(r["auth_user_id"]) for r in (db.table("platform_admins").select("auth_user_id").execute().data or [])
+            if r.get("auth_user_id")]
+
+
+def administrators_who_can_act(db) -> int:
+    """How many accounts on the platform list the gate below would let in. Once a firm-less account has been listed, one that belongs to a
+    firm is refused, so counting it would ask for a second administrator who does not exist. Raises on a failed read."""
+    listed = _listed(db)
+    if not _firmless_rule_is_on(db):
+        return len(listed)
+    return sum(1 for uid in listed if not _tables_holding(uid))
 
 
 def require_platform_admin(request: Request, jwt_user: dict = Depends(get_jwt_user)) -> dict:

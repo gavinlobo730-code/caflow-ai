@@ -325,7 +325,7 @@ export default function YearEndDashboardPage() {
         <StatusIcon size={28} />
         <div className="flex-1">
           <p className="text-sm font-semibold">{STATUS_LABEL[engagement.status]}</p>
-          <p className="text-xs opacity-70 mt-0.5">
+          <p className="text-xs mt-0.5">
             FY {engagement.financial_year} · Version {engagement.version} · Last updated {timeAgo(engagement.updated_at)}
           </p>
         </div>

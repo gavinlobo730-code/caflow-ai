@@ -56,6 +56,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import { statusWords } from "@/lib/text/statusWords";
 
 type PayrollRun = { id: string; month: string; status: string };
 
@@ -398,7 +399,7 @@ function MappedIpCheck({ runId }: { runId: string }) {
                   In the file, not mapped: {result.not_mapped_at_esic.join(", ")}
                 </p>
               )}
-              <p className="mt-1.5 text-3xs opacity-80">
+              <p className="mt-1.5 text-3xs">
                 {result.mapped_count} mapped at ESIC · {result.file_count} in the file
               </p>
             </div>
@@ -957,7 +958,7 @@ export default function StatutoryHandoff({ clientId }: { clientId: string }) {
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm
                      outline-none focus:border-brand">
           {runs.map((r) => (
-            <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {r.status}</option>
+            <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {statusWords(r.status)}</option>
           ))}
         </select>
       </div>

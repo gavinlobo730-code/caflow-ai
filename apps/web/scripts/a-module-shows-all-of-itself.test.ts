@@ -85,10 +85,6 @@ const NO_BROWSE_SURFACE: Record<string, string> = {
   "/search":
     "the command palette's own results page. It is REACHED by ⌘K, so listing " +
     "it in a sidebar would be a link to the thing the reader just used",
-  "/platform":
-    "the super-admin console. workspaceConfig's own comment says it 'sits above " +
-    "the firm workspace model entirely and is never linked from any panel' — " +
-    "it is self-gated server-side and is not firm navigation",
   "/onboarding":
     "the firm SIGNUP wizard, which runs before a firm exists and so renders " +
     "with no shell at all (AppShell's NO_SHELL_EXACT). It has no sub-route: " +

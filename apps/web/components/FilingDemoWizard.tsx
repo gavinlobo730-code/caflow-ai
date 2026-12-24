@@ -451,7 +451,7 @@ export default function FilingDemoWizard({
                   <ul className="space-y-2">
                     {(stage.steps ?? []).map((st, i) => (
                       <li key={st.key} className="flex items-center gap-2 text-sm">
-                        <span className={`w-4 text-center ${i <= done ? "text-state-ready" : "text-ps-disabled"}`}>
+                        <span className={`w-4 text-center ${i <= done ? "text-state-ready" : "text-ps-hint"}`}>
                           {i <= done ? "✓" : "○"}
                         </span>
                         <span className={i <= done ? "text-ps-body" : "text-ps-hint"}>{st.label}</span>

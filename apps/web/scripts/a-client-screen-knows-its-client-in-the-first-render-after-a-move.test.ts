@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
-import { PLACEHOLDER_CLIENT_ID, clientIdFromRouter, startingResolution } from "../lib/workspace/clientGate.ts";
+import { FIRM_PAGES_UNDER_CLIENTS, PLACEHOLDER_CLIENT_ID, clientIdFromRouter, startingResolution } from "../lib/workspace/clientGate.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
@@ -40,6 +40,12 @@ test("the router's address names the client being drawn, and a placeholder or an
   assert.equal(clientIdFromRouter("/copilot/"), "", "a page outside any client names none");
   assert.equal(clientIdFromRouter("/clients"), "");
   assert.equal(clientIdFromRouter("/clients/"), "");
+});
+
+test("the firm's own pages under /clients name no client, and the list is the folders", () => {
+  const folders = fs.readdirSync(path.join(WEB, "app/clients"), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "[id]").map((e) => e.name).sort();
+  assert.deepEqual([...FIRM_PAGES_UNDER_CLIENTS].sort(), folders);
+  for (const name of folders) assert.equal(clientIdFromRouter(`/clients/${name}/`), "", `${name} was looked up as a client, and the refusal logged, on every visit`);
 });
 
 test("an id starts as the provider's effect starts it: none is off-route, the placeholder unnamed, a real one resolving", () => {

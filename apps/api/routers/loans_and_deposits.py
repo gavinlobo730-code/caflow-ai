@@ -12,12 +12,13 @@ from decimal import Decimal
 from typing import Annotated, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core import db_provider
 from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
+from domain.loans import deposit_maturity
 from models.common import api_response
 from services import loans_and_deposits_service as records
 from services.internal_client_service import assert_partner_for_internal_id
@@ -26,6 +27,12 @@ router = APIRouter(prefix="/api/accounting", tags=["accounting"])
 
 #: NUMERIC(5,2): a rate above nil with at most two decimals, under 1000.
 Rate = Annotated[Decimal, Field(gt=Decimal("0"), lt=Decimal("1000"), max_digits=5, decimal_places=2)]
+
+
+#: The deposit's own terms, off its receipt (`domain/loans/deposit_maturity.py`).
+InterestTerms = Literal["paid_out", "at_maturity", "compounded"]
+CompoundingMonths = Literal[1, 3, 6, 12]
+DaysLeft = Literal["simple_365", "simple_actual", "none"]
 
 
 class LoanIn(BaseModel):
@@ -50,10 +57,14 @@ class DepositIn(BaseModel):
     interest_rate_percent: Rate
     start_date: date
     maturity_date: date
-    maturity_amount_paise: int = Field(gt=0)
-    #: Whether the amount is the screen's estimate rather than the bank's receipt (migration 521). Required: an absent flag would
-    #: read as a receipt figure.
-    maturity_amount_is_estimate: bool
+    #: The amount printed on the deposit receipt, and nothing else: an amount the terms give is worked out by the server (POST-A-266).
+    maturity_amount_paise: Optional[int] = Field(default=None, gt=0)
+    #: Sent by a page opened before that change, with an amount it had worked out itself. True means the amount is not the receipt's, so it
+    #: is not kept.
+    maturity_amount_is_estimate: Optional[bool] = None
+    interest_terms: Optional[InterestTerms] = None
+    compounding_months: Optional[CompoundingMonths] = None
+    days_left_terms: Optional[DaysLeft] = None
     is_auto_renewed: bool = False
     tds_applicable: bool = True
     notes: Optional[str] = Field(default=None, max_length=2000)
@@ -90,6 +101,27 @@ def list_fixed_deposits(current_user: dict = Depends(rbac("accounting", "read"))
     """The firm's fixed deposits the caller reaches, newest first."""
     rows = records.list_deposits(_reader(), current_user["firm_id"], allowed_client_ids=None)
     return api_response(True, {"deposits": filter_by_client(current_user, rows)})
+
+
+@router.get("/fixed-deposits/maturity")
+def fixed_deposit_maturity(
+    principal_paise: Annotated[int, Query(gt=0, le=10**15)],
+    annual_rate_bps: Annotated[int, Query(gt=0, lt=100_000)],
+    start_date: date,
+    maturity_date: date,
+    interest_terms: InterestTerms,
+    compounding_months: Annotated[Optional[int], Query()] = None,
+    days_left_terms: Optional[DaysLeft] = None,
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """What the terms typed on the form give, by the rule the record is made with. Refused in words where a term is still needed."""
+    try:
+        out = deposit_maturity.work_out(principal_paise, Decimal(annual_rate_bps) / 100, start_date, maturity_date, interest_terms=interest_terms,
+                                        compounding_months=compounding_months, days_left=days_left_terms)
+    except deposit_maturity.TermNeeded as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    return api_response(True, {"maturity_amount_paise": out.amount_paise, "whole_periods": out.whole_periods, "days_left": out.days_left,
+                               "worked": out.worked})
 
 
 @router.post("/fixed-deposits")
