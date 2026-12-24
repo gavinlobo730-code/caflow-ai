@@ -37,10 +37,12 @@ WHAT THE STATUTE ACTUALLY GIVES
 
 THREE REFUSALS, EACH FOR A REASON
 
-    * §197 REACHES A LISTED SET OF SECTIONS and no others. §194Q is not among
-      them, and neither is §194B. A certificate recorded against a section the
-      section does not reach is not a certificate, and applying it would
-      under-deduct with nothing behind it.
+    * §197 REACHES A LISTED SET OF SECTIONS and no others. §194B is not among
+      them. A certificate recorded against a section the section does not
+      reach is not a certificate, and applying it would under-deduct with
+      nothing behind it. §194Q IS among them since 1-10-2024, and from FY
+      2026-27 the Income-tax Act 2025's s.395(1) names no list at all: see
+      `SECTIONS_197` and `reaches` (POST-A-732).
 
     * TWO CERTIFICATES IN FORCE ON ONE DATE for one vendor and section is a
       real situation — a fresh certificate issued before the old one expires —
@@ -113,24 +115,114 @@ def amount_problem(ceiling_paise: int, *, fy_label: str) -> Optional[str]:
             "their own; the record keeps the certificate's figure as the most the certified rate reaches.")
 
 
-#: The provisions §197(1) actually names. Transcribed from the sub-section, in
-#: this codebase's own section vocabulary. NOT a rate table and nothing here
-#: depends on a Finance Act — §197's list changes only when §197 itself is
+#: The provisions §197(1) of the 1961 Act names, in this codebase's own section
+#: vocabulary. NOT a rate table: §197's list changes only when §197 itself is
 #: amended, which is why it can be held as a literal where a rate could not.
 #:
-#: §194Q is deliberately absent and so is §194B: §197 does not reach either, so
-#: a certificate against them is refused rather than applied. §195 IS reached —
-#: a non-resident may hold one, and it displaces the Act rate the same way a
-#: treaty does, though not the DTAA comparison itself.
+#: READ 24-12-2026 (POST-A-732) in the stored Act
+#: (docs/compliance/sources/income-tax/ita-1961-pages-0801-0900.txt): "at the
+#: rates in force under the provisions of sections 192, 193, 194, 194A, 194C,
+#: 194D, 194G, 194H, 194-I, 194J, 194K, 194LA, 194LBA, 194LBB, 194LBC, 194M,
+#: 194-O, 194Q and 195", where ", 194Q" was "Ins. by Act No. 15 of 2024, w.e.f.
+#: 1-10-2024". Until that day this set was written from memory: it held §194DA,
+#: which the sub-section does not name, and left out §192, §194LBA and §194Q, so
+#: a certificate a supplier of goods holds under §194Q was refused with "§197(1)
+#: does not reach §194Q" and the purchase was deducted at the full rate.
+#:
+#: §194B is absent: §197 does not reach it, so a certificate against it is
+#: refused rather than applied. §195 IS reached — a non-resident may hold one,
+#: and it displaces the Act rate the same way a treaty does, though not the DTAA
+#: comparison itself. §192 is named and is not recorded HERE (`_NOT_ON_A_SUPPLIER`).
 SECTIONS_197 = frozenset({
-    "193", "194", "194A", "194C", "194D", "194DA", "194G", "194H",
-    "194I", "194J", "194K", "194LA", "194LBB", "194LBC", "194M", "194O",
-    "195",
+    "192", "193", "194", "194A", "194C", "194D", "194G", "194H",
+    "194I", "194J", "194K", "194LA", "194LBA", "194LBB", "194LBC", "194M",
+    "194O", "194Q", "195",
 })
+
+#: The day ", 194Q" took effect in §197(1) (Act No. 15 of 2024). A financial
+#: year that ended before it is not reached for §194Q.
+SECTION_194Q_IN_197_FROM = date(2024, 10, 1)
+
+#: Sections a certificate is never recorded against on this screen, whichever
+#: Act governs, and why. Salary tax is deducted in payroll, which holds no
+#: certificate; §206C is a COLLECTION, whose lower-rate certificate is a
+#: different one (§206C(9); s.395(3) of the 2025 Act) that this product does
+#: not hold.
+_NOT_ON_A_SUPPLIER = {
+    "192": ("{provision} reaches §192, but salary tax is deducted in payroll, which takes no certificate here, so one "
+            "cannot be recorded against it."),
+    "206C": ("§206C is a collection of tax, not a deduction. A certificate for collection at a lower rate is a separate "
+             "one ({collection}) that this product does not hold, so one cannot be recorded against it."),
+}
+
+
+#: REACHED BY THE ACT AND NOT APPLIED HERE, with the sentence that says so (POST-A-732). §194Q charges only "the sum exceeding
+#: fifty lakh rupees" of the year's purchases, and a certificate is valid "to the extent of the amount specified in the
+#: certificate" (Rule 213(8)(a) of the 2026 Rules; the figure printed on a 1962 certificate). No text read says whether that
+#: amount is counted on the purchase value or on the part the section taxes, and the two give different tax, so the certificate
+#: is not applied and the bill keeps the section's rate, which cannot under-deduct. The question is on the owner's list.
+_REACHED_AND_NOT_APPLIED = {
+    "194Q": ("{provision} reaches §194Q{since}, but this product does not apply a certificate to it. §194Q taxes only the "
+             "purchases above its yearly limit, and whether a certificate's amount counts the whole purchase value or only "
+             "that taxed part is not confirmed from a text that has been read. Tax is deducted at the section's rate; "
+             "compare it with the certificate before the tax is deposited."),
+}
+
+
+def not_applied_reason(section: str, fy: Optional[str] = None) -> Optional[str]:
+    """The sentence for a section the Act lets a certificate reach and this product does not apply one to, or None."""
+    from domain.tds.section_rates import parent_of
+    year = _year(fy)
+    key = (section or "").upper().strip()
+    text = _REACHED_AND_NOT_APPLIED.get(key) or _REACHED_AND_NOT_APPLIED.get((parent_of(key, year) or "").upper().strip())
+    if not text or not reaches(key, year):
+        return None
+    since = "" if _act(year) == "2025" else " since 1 October 2024"
+    return text.format(provision=provision(year), since=since)
+
+
+def offered(section: str, fy: Optional[str] = None) -> bool:
+    """Whether the certificate screen offers this section: one the Act reaches and this product applies a certificate to."""
+    return reaches(section, fy) and not_applied_reason(section, fy) is None
+
+
+def _year(fy: Optional[str]) -> str:
+    from domain.tds.section_rates import current_fy
+    return fy or current_fy()
+
+
+def provision(fy: Optional[str] = None) -> str:
+    """The provision a certificate is issued under in this financial year: §197(1) of the 1961 Act, and s.395(1) of the
+    Income-tax Act 2025 from FY 2026-27."""
+    return "s.395(1) of the Income-tax Act 2025" if _act(_year(fy)) == "2025" else "§197(1)"
+
+
+def reaches(section: str, fy: Optional[str] = None) -> bool:
+    """Whether a certificate can lower the deduction under this section in this financial year.
+
+    A clause key such as "194I(A)" is judged by the section it belongs to, because the Acts name sections.
+
+    UNDER THE 1961 ACT the answer is §197(1)'s list. UNDER THE 2025 ACT there is no list: s.395(1) reads "Where tax is required
+    to be deducted on any income or sum under this Chapter ... the payee may make an application before the Assessing Officer for
+    deduction of income-tax at a lower rate or no deduction of income-tax" (read 24-12-2026), so every deduction is reached.
+    """
+    from core.ist_clock import fy_bounds
+    from domain.tds.section_rates import parent_of
+    year = _year(fy)
+    key = (section or "").upper().strip()
+    parent = (parent_of(key, year) or key).upper().strip()
+    if not key or parent in _NOT_ON_A_SUPPLIER or key in _NOT_ON_A_SUPPLIER:
+        return False
+    if _act(year) == "2025":
+        return True
+    if parent == "194Q" or key == "194Q":
+        return fy_bounds(year)[1] >= SECTION_194Q_IN_197_FROM.isoformat()
+    return key in SECTIONS_197 or parent in SECTIONS_197
 
 REFUSED_SECTION_NOT_COVERED = "section_197_does_not_reach_this_section"
 REFUSED_TWO_IN_FORCE = "two_certificates_in_force"
 REFUSED_NO_PAN = "certificate_without_a_pan"
+REFUSED_REACHED_NOT_APPLIED = "certificate_reached_and_not_applied"
 
 
 def section_refusal(section: str, fy: Optional[str] = None) -> Optional[str]:
@@ -144,7 +236,8 @@ def section_refusal(section: str, fy: Optional[str] = None) -> Optional[str]:
     Two different reasons, which are not interchangeable (`position_for` names the second at read time):
       * the registry holds no rate for the section, so a certificate could never be applied to a bill (§195 is the standing case:
         §197(1) reaches it and the §195 figure is a comparison the statute already defines, which this engine does not price);
-      * the registry holds it and §197(1) does not reach it (§194Q, §194B).
+      * the registry holds it and §197(1) does not reach it (§194B). From FY 2026-27 the second reason does not arise for a
+        deduction: s.395(1) of the 2025 Act reaches every one (`reaches`).
     A clause key such as "194I(a)" is judged by the section it belongs to (`parent_of`), because §197(1) names sections.
     """
     from domain.tds.section_rates import parent_of, tds_rates_for
@@ -152,15 +245,20 @@ def section_refusal(section: str, fy: Optional[str] = None) -> Optional[str]:
     if not key:
         return "Choose the section the certificate was issued under."
     rates = tds_rates_for(fy)
+    named = provision(fy)
+    elsewhere = _NOT_ON_A_SUPPLIER.get(key.upper()) or _NOT_ON_A_SUPPLIER.get((parent_of(key, fy) or "").upper())
+    if elsewhere:
+        collection = "s.395(3) of the Income-tax Act 2025" if _act(_year(fy)) == "2025" else "§206C(9)"
+        return elsewhere.format(provision=named, collection=collection)
     if key not in rates.sections:
-        if key in SECTIONS_197:
-            return (f"§{key} is one that §197(1) reaches, but this product holds no withholding rate for it, so a certificate "
+        if key.upper() in SECTIONS_197:
+            return (f"§{key} is one that {named} reaches, but this product holds no withholding rate for it, so a certificate "
                     f"recorded against it could never be applied to a bill.")
         return f"§{key} is not a TDS section this product holds, so a certificate cannot be recorded against it."
-    if key not in SECTIONS_197 and parent_of(key, fy) not in SECTIONS_197:
-        return (f"§197(1) does not reach §{key}, so a certificate recorded against it could not lower the deduction. "
+    if not reaches(key, fy):
+        return (f"{named} does not reach §{key}, so a certificate recorded against it could not lower the deduction. "
                 f"The sections it reaches are the ones the section list marks as eligible.")
-    return None
+    return not_applied_reason(key, fy)
 
 
 @dataclass(frozen=True)
@@ -243,26 +341,44 @@ def position_for(
     if start is None or end is None or not key:
         return CertificatePosition()
 
+    # THE SECTION, NOT THE CLAUSE (POST-A-732). The Acts name sections, so a certificate recorded against "194J" governs a
+    # supplier recorded under "194J(A)", and one recorded against the clause governs that clause. Until 24-12-2026 this matched
+    # the key alone and then asked `key not in SECTIONS_197`, so a certificate recorded against a clause (which the section list
+    # offers) was refused on the bill as "§197(1) does not reach that section", and one recorded against the section was not
+    # found for a supplier recorded under a clause: both deducted at the full rate.
+    from core.ist_clock import ist_fy_label
+    from domain.tds.section_rates import parent_of
+    fy = ist_fy_label(start)
+    parent = (parent_of(key, fy) or key).upper().strip()
     live = [c for c in (certificate_from_row(r) for r in rows)
-            if c is not None and c.section == key
+            if c is not None and c.section in (key, parent)
             and c.valid_from <= end and c.valid_to >= start]
     if not live:
         return CertificatePosition()
 
-    if key not in SECTIONS_197:
+    unapplied = not_applied_reason(key, fy)
+    if unapplied:
+        return CertificatePosition(refusal=REFUSED_REACHED_NOT_APPLIED, detail=unapplied)
+
+    if not reaches(key, fy):
         return CertificatePosition(
             refusal=REFUSED_SECTION_NOT_COVERED,
-            detail=(f"A certificate is recorded against §{key}, and §197(1) does "
+            detail=(f"A certificate is recorded against §{key}, and {provision(fy)} does "
                     f"not reach that section — so it cannot lower the deduction. "
                     f"Withheld at the section rate."))
 
     if not has_pan:
+        is_2025 = _act(fy) == "2025"
         return CertificatePosition(
             refusal=REFUSED_NO_PAN,
-            detail=("A §197 certificate is recorded but this payee has no PAN on "
-                    "file. §206AA(4) bars a certificate where the application "
-                    "does not contain the PAN, so it was not applied and §206AA's "
-                    "20% floor stands."))
+            detail=((f"A certificate under {provision(fy)} is recorded but this payee has no PAN on "
+                     "file. s.397(2)(f)(ii) bars a certificate where the application "
+                     "does not contain the PAN, so it was not applied and the 20% rate of "
+                     "s.397(2)(b)(i) stands.") if is_2025 else
+                    ("A §197 certificate is recorded but this payee has no PAN on "
+                     "file. §206AA(4) bars a certificate where the application "
+                     "does not contain the PAN, so it was not applied and §206AA's "
+                     "20% floor stands.")))
 
     if len(live) > 1:
         numbers = ", ".join(sorted(c.certificate_no for c in live))

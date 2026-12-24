@@ -206,9 +206,9 @@ export default function TreatyRatesPage() {
             <label className="flex items-start gap-2 text-xs text-ps-label">
               <input type="checkbox" checked={noArticle} onChange={(e) => setNoArticle(e.target.checked)} className="rounded mt-0.5" />
               <span>
-                The agreement has <strong>no article</strong> for this nature. Several — the UAE and
-                Singapore among them — have no fees-for-technical-services article, which makes the
-                income Article 7 business profits and not taxable in India without a permanent
+                The agreement has <strong>no article</strong> for this nature. Some have no
+                fees-for-technical-services article: read the agreement and its protocols before you tick this. Without one the
+                income is Article 7 business profits and not taxable in India without a permanent
                 establishment. That is an answer, not a missing rate.
               </span>
             </label>

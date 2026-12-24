@@ -149,9 +149,9 @@ quote applies to, and if you cannot confirm it for the year being asked about,
 say so rather than presenting it as current.
 
 Key compliance dates (statutory, stable across years):
-- GSTR-1: 11th of following month (Section 37 CGST Act)
+- GSTR-1: 11th of following month (Section 37 CGST Act with Notification 83/2020-Central Tax)
 - GSTR-3B: 20th of following month (Rule 61 CGST Rules)
-- GSTR-9: 31st December (Section 44 CGST Act)
+- GSTR-9: 31st December (Section 44 CGST Act with Rule 80)
 - TDS 26Q/24Q: Q1 31 July, Q2 31 October, Q3 31 January, Q4 31 MAY (Rule 31A IT
   Rules). Q4 is the exception — it is NOT the end of the month following quarter
   end, which would be 30 April.
@@ -587,8 +587,8 @@ class AICopilotService:
         if "gst" in q or "gstr" in q:
             return (
                 "GSTR-3B is due on the 20th of each following month (Rule 61 CGST Rules). "
-                "GSTR-1 is due on the 11th (Section 37 CGST Act). "
-                "For annual reconciliation, GSTR-9 is due December 31st (Section 44 CGST Act)."
+                "GSTR-1 is due on the 11th (Section 37 CGST Act with Notification 83/2020-Central Tax). "
+                "For annual reconciliation, GSTR-9 is due December 31st (Section 44 CGST Act with Rule 80)."
             )
         if "tds" in q:
             return (

@@ -59,7 +59,7 @@ _TILES = (
     ("17", "HSN wise summary of outward supplies", "hsn"),
     ("18", "HSN wise summary of inward supplies", None),
 )
-#: Two tiles total a value, not a tax: 5N is turnover and 9a is one figure.
+#: Two tiles total a value, not a tax: 5N is the form's total turnover (4N + 5M - 4G) and 9a is one figure.
 _BY_VALUE = ("5N", "9a")
 
 
@@ -84,7 +84,7 @@ def _tile_figure(payload: dict, row_code) -> dict:
 def _screens(rec: dict) -> list[dict]:
     """What the portal shows between the nil question and Compute Liabilities, and the offline utility's route to the same place (POST-A-630)."""
     payload = rec.get("payload_json") or {}
-    total = {"4N": "tax", "6O": "tax", "7I": "tax", "8B": "tax", "5N": "turnover", "9a": "tax payable"}
+    total = {"4N": "tax", "6O": "tax", "7I": "tax", "8B": "tax", "5N": "total turnover, Table 4's included", "9a": "tax payable"}
     tiles = common.table_stage(
         "The dashboard, tile by tile",
         "Each tile opens a page: enter or change its figures, SAVE, and go back to the GSTR-9 dashboard (GSTN's GSTR-9 manual, part C). The portal "
@@ -406,7 +406,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ]),
         common.result_stage(
             "GSTN",
-            "Acknowledgement Reference Number (ARN)",
+            "Application Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
             # The manual, step 29 and after: the success message and the ARN are displayed, the status changes to Filed, and "an SMS
             # and an email is sent to the taxpayer"; it does not say they carry the ARN (POST-A-733 (16)).

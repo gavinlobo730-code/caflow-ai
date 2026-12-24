@@ -305,3 +305,120 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   145 of `records.md` were settled by POST-A-729 and are marked. **One trace of 19-12-2026 was wrong and was not followed:** a partner's
   salary or interest is Sl. No. 7 of the 2025 Act's table "FOR PAYMENTS TO ANY PERSON" (s.393(3)), not of the residents' table
   (s.393(1)), so whether it or Sl. No. 17 of s.393(2) governs a non-resident partner is still open and the product still refuses it.
+- **24-12-2026, the rule sentences, GST area 1 (POST-A-732):** the full pass of the sentences a person is shown began; its
+  record is `sentences-gst.md`. Area 1 (late fees, interest, due dates, the three-year bar, the correction windows,
+  composition, GSTR-4, GSTR-8, quarterly returns and the IFF): 100 sentences that state a rule, 88 right, 4 corrected, 8 that
+  already say the point is unsettled. A figure was wrong: a GSTR-8 due before 1 October 2022 was priced at section 47(1)'s
+  fee, and the sub-section named section 52 only from that day (Finance Act 2022 s.108). A date in a file was wrong: a
+  quarterly GSTR-1 and GSTR-3B file carried the quarter's first month, and GSTN's offline tool manual and the portal's
+  GSTR-3B manual say the last (this settles POST-C-027). And every quarterly GSTR-1 now states rule 59(3): what was
+  furnished through the IFF is not furnished again in the quarterly return.
+- **24-12-2026, the rule sentences, GST areas 2 and 3 (POST-A-732):** GSTR-1 and the documents behind it (101 sentences that
+  state a rule: 90 right, 6 corrected, 4 waiting on a document, 1 held for the correction below) and GSTR-3B with input tax
+  credit (51: 43 right, 8 corrected). No figure or date was wrong in these two areas' sentences; the corrections are to
+  what a sentence says the law is (FORM GSTR-1A left out, section 39(9) for a filed GSTR-3B, rule 43's provisos as
+  substituted, the reasons GSTR-2B marks a credit unavailable, reverse charge and GSTR-2B). One figure WAS found beside
+  them and is corrected next: the row of GSTR-3B Table 4(A) a blocked credit on an import or a reverse-charge supply is
+  shown in (Circular 170/02/2022-GST, paragraph 4.3(A)). One question goes to the owner's list for a practising CA: whether
+  a reverse-charge invoice from a registered supplier is held to GSTR-2B. The golden fingerprints of the GSTR-3B computer
+  were regenerated because they hash the rule 36(4) sentences: 90 of 300 cases carry one of the reworded sentences.
+- **24-12-2026, a figure corrected (POST-A-732):** GSTR-3B Table 4(A)(1) now shows the whole of an import's IGST and cess,
+  the part blocked under section 17(5) included, as Circular 170/02/2022-GST paragraph 4.3(A) says each field of Table
+  4(A) does; the blocked part used to fall into row 4(A)(5). The totals, the credit and the tax payable were never wrong.
+- **24-12-2026, the rule sentences, GST area 4 (POST-A-732):** e-invoice, e-way bill, delivery challans and FORM GST ITC-04:
+  135 sentences that state a rule, 121 right, 11 corrected, 1 that says it is unconfirmed, 2 waiting on a document
+  (Notification 70/2019-Central Tax). No figure was wrong. One point is open and worth settling: which midnight ends an
+  e-way bill's day (Explanation 1 to rule 138(10)); the product's served date and NIC's sample agree, its walk-through
+  said a day earlier and was corrected, and the portal's FAQ would settle it.
+- **24-12-2026, the rule sentences, GST area 5, and a date corrected (POST-A-732):** the filing walk-throughs for GSTR-1,
+  GSTR-3B, GSTR-9 and the IRN: 122 sentences that state a rule, 107 right, 13 corrected, 2 waiting on a document (that a
+  filed GSTR-3B is given an ARN). **A date was wrong:** the annual return and the GSTR-9C for FY 2020-21 are due on
+  28 February 2022 (rule 80(1A) and (3A)), and the product gave 31 December 2021; the late fee for that year, the
+  calendar and the day GST records of that year may be released (now 28 February 2028, was 31 December 2027) follow the
+  rule's date. **The line above that the three-year bar "applies on the portal from the July 2025 period (advisory
+  607)" is half of what GSTN said:** advisory 633 of 29 October 2025, stored today from the portal's own feed, says
+  "from November 2025 Tax period" in the same sentence, and neither advisory says the other was put off, so the product
+  now names both and no longer says a barred return cannot be filed at all (GSTN's FAQs give an application to unbar it,
+  and 30 days once approved). Also corrected: imports and the Invoice Management System (GSTN's page gives two answers),
+  the day Table 4's layout changed (the August 2022 tax period, not a day), rule 88A's citation, the other modes of
+  signing with a code, the e-invoice schema version from 1 January 2027, and the name of the ARN.
+- **24-12-2026, the rule sentences, GST area 6, and six figures corrected (POST-A-732):** the annual return (GSTR-9) and the
+  reconciliation statement (GSTR-9C): 117 sentences that state a rule, 85 right, 23 corrected, 1 that says it is
+  unconfirmed, 8 waiting on a document (the base FORM GSTR-9 and a complete FORM GSTR-9C). **Figures:** GSTR-9's total
+  turnover, row 5N, is the form's 4N + 5M - 4G and was 5M + 4H, so a client's reverse-charge purchases were in its
+  turnover and its credit notes were not taken off; for a year before FY 2024-25 a reclaimed credit was in both 6B and
+  6H, so 8B counted it twice; 6J ran the wrong way; GSTR-9C's 7F is 4N less 4G and was 4N; 5R and 7G run "Q - P" and
+  "F - E" and ran the other way; and the annual return's late fee takes its daily rate from the turnover of the year the
+  return is for (Notification 7/2023-Central Tax, "in the relevant financial year"), where the product had used a rate
+  only when two years agreed and otherwise the lowest. **The entry above for area 5 overstated one effect:** no rupee
+  late fee moved with the FY 2020-21 due date, only the count of days late, the calendar and the retention date; the
+  fee for a year before FY 2022-23 is not worked out except at the 2023 amnesty's ceiling. Also read: the signs FORM
+  GSTR-9C prints against Table 5's rows, so the sentence that called them unread is corrected and the module's
+  unverified flag is lifted; working 5P and 7E out by those signs is not built and goes to the ledger at the end.
+- **24-12-2026, the GST sentence pass, a figure found while reading the services.** GSTR-3B Table 3.1(a) now carries the
+  value of a client's own sales on which the customer pays the tax, with no tax, as FORM GSTR-3B's row (a) and GSTN's
+  GSTR-3B FAQs (3.1(a) is filled from GSTR-1 Table 4B too) have it; the product had put that value in no row of Table
+  3.1. No tax, credit or turnover figure moved. The entry is in `sentences-gst.md` under "Figures corrected"; the
+  sentences of that area are counted when the area is written up.
+- **24-12-2026, the GST sentence pass, area 7: the GSTR-2B reconciliation, the IMS worksheet and the server's other GST
+  sentences.** 55 sentences that state a rule, 47 right, 5 corrected, 3 that say they are unconfirmed, none waiting on a
+  document. **Readings the product acted on that were wrong:** a filing date before the end of the period was refused
+  outright, where GSTN's GSTR-1 FAQ 41 lets a casual taxable person and a registration being cancelled file earlier and
+  its GSTR-3B FAQs have a cancelled quarterly filer file the month after; a non-resident taxable person was treated as
+  filing GSTR-1 and GSTR-3B, where sections 37(1) and 39(1) leave one out and rule 63 gives FORM GSTR-5; and the calendar
+  generated GSTR-1, GSTR-3B and GSTR-9 deadlines for registration types those sections and section 44 leave out. Also:
+  the IMS worksheet now says a credit note can be kept pending for one tax period only (GSTN's advisory of 23 September
+  2025), and the refusals of CMP-08 and GSTR-4 no longer tell an Input Service Distributor that it files GSTR-1 and
+  GSTR-3B. For the ledger at the end: the first registration of a client has no end date to record; the filing-date
+  refusal does not yet name the exception; the annual return is still offered for a casual taxable person; GSTR-5, 6, 7
+  and 8 have no dates on the calendar.
+- **24-12-2026, the GST sentence pass, area 8: the GST screens' own sentences.** 78 sentences that state a rule, 66
+  right, 6 corrected, 6 that say they are unconfirmed (each a screen's telling of a point already listed). Corrected: a
+  zero-rated supply on payment of tax is IGST section 16(4), not "CGST s.16(3)(b)"; Table 3.1's netting of credit notes
+  is the form's instruction, not section 37; Table 3.2 is filled by the portal and locked from November 2025, not
+  "checked"; FORM GSTR-4 is section 39(2) with rule 62(1)(ii), not section 44 with rule 80(3); an unregistered seller's
+  number in GSTR-8 is the form's "Enrolment no.", not "Rule 12(1A)"; and the Amendments tab now names FORM GSTR-1A. No
+  figure changed. Left for the end: the two "ARN (Acknowledgment Reference Number)" labels, which the nightly browser
+  check reads.
+- **24-12-2026, the GST sentence pass, area 9: the GST sentences on the document screens.** 106 sentences that state a
+  rule, 89 right, 15 corrected, 2 waiting on a document. **A figure the product worked out that was wrong:** the row of
+  GSTR-3B Table 3.1 was chosen from an invoice's supply type alone, while GSTR-1's table is chosen from the supply type,
+  the invoice type and the place of supply, so a deemed export also marked zero-rated went to row (b) and, inside the
+  State, lost its central and State tax from the return, and an SEZ supply or an export left at "Taxable" went to row
+  (a). GSTN's GSTR-3B FAQs give row (a) Table 6C and row (b) Tables 6A and 6B; the row now follows the GSTR-1 table.
+  Corrected sentences: the blocked-credit clauses for insurance and travel benefits (section 17(5)(b)(i) and (iii), not
+  the numbering before 1 February 2019) and the thirteen-seat limit for a motor vehicle; "(CGST Act §8)" beside the
+  inter-State choice on five screens (IGST Act sections 7 and 8); an import of services under IGST section 5(3); the
+  zero-rated routes under IGST section 16(1), (3) and (4); and a deemed export, which is not zero-rated. For the ledger
+  at the end: the cess on a zero-rated supply made on payment of tax, and the reach of the proviso closing section
+  17(5)(b).
+- **24-12-2026, the GST sentence pass, area 10: the GST sentences the server says outside its GST modules.** 102
+  sentences that state a rule, 72 right, 21 corrected, 1 that says it is unconfirmed, 8 waiting on a document. No figure
+  changed. Corrected: the invoice PDF cited the supplier's particulars to rule 46(b) (the serial number) for rule 46(a),
+  and put an unregistered supplier on section 31(3)(c), which is a registered person's bill of supply; "bill to ship to"
+  is the Explanation to section 16(2)(b), not the first proviso; the signature is dispensed with for an electronic
+  invoice issued under the Information Technology Act, not by "the first proviso" and not only for a digital signature;
+  rule 34 takes the Customs rate for goods and the accounting rate for services; the assistant's brief gave the 22nd and
+  24th to "small taxpayers" where they are a quarterly filer's; the two assistants' briefs, the built-in answer and the
+  seeded GST engagement letter now cite the 11th to Notification 83/2020-Central Tax, the 20th to rule 61 and 31
+  December to rule 80; a State code is rule 10(1)'s, not "CGST s.25 and the IGST Act's own list"; rule 46(n) is the
+  inter-State invoice; and a ledger narration for integrated tax cites the IGST Act. Waiting: the length of a port code,
+  and the compensation cess narrations (the Compensation Act is not stored). **This closes the GST pass: 967 sentences
+  in ten areas, 808 right, 113 corrected, 20 that say they are unconfirmed, 26 waiting on a document.**
+- **24-12-2026, the TDS sentence pass, area 1: the TDS engine (`sentences-tds.md`).** 209 sentences that state a rule, 169
+  right, 24 corrected, 13 that say they are unconfirmed, 3 waiting on a document. Figures and readings corrected: the 2%
+  limb of section 194J holds a film royalty and a call-centre operator for FY 2025-26 as well (section 194J(1) and its last
+  proviso); a dividend is among the natures relieved from the no-PAN rate (Rule 37BC(1); rule 217(1)); Form 27Q asks for a
+  tax identification number only below 20% and for the country of every deductee (the file format); and the sections a
+  lower-deduction certificate reaches are the ones section 197(1) names, and every deduction from tax year 2026-27 (section
+  395(1) of the 2025 Act). Section 194G charges "any person" and not a resident alone; Forms 145, 146 and 41 are named
+  beside 15CA, 15CB and 10F. A certificate against section 194Q is reached and not applied, in words: how its amount counts
+  against a section that taxes only the excess over Rs 50 lakh is a question for a practising CA.
+- **24-12-2026, the TDS sentence pass, area 2: the TDS services and routes (`sentences-tds.md`).** 58 sentences that state a
+  rule, 37 right, 14 corrected, 5 that say they are unconfirmed, 2 waiting on a document. No amount of tax was wrong; the
+  explanations beside it were. A purchase of goods from a payee with no PAN was deducted at 5% and described as "20%"; a
+  purchase past Rs 50 lakh was described as charged on the whole; a landlord with an inoperative PAN was told there was no PAN;
+  the credit for tax already withheld was cited to section 200, and "credit or payment" to section 194; a non-resident's payment
+  was sent to Form 27Q in a year whose form is 144. The treaty-rates screen named the UAE and Singapore as having no article on
+  fees for technical services, which no stored text supports and a search extract of Notification 185/2005 contradicts for
+  Singapore; it names no country now.

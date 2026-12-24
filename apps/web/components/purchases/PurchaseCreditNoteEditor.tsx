@@ -456,7 +456,7 @@ export function PurchaseCreditNoteEditor({
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
       {totals.cess_paise > 0 && <Row label="Compensation cess" value={fmt(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
-        {isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"} (CGST Act §8)
+        {isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"} (IGST Act §7 and §8)
       </p>
       {isReverseCharge && (
         <p className="text-3xs text-state-attention">

@@ -222,7 +222,8 @@ JOB_WORK_INTER_STATE = (
     "Rule 138(1)). The principal generates it, or the job worker if registered.")
 EXEMPT_GOODS_NOT_SAID = (
     "A challan for a movement that is not a supply charges no tax, so it does not say whether the goods are exempt. Rule 138(14) needs no "
-    "e-way bill for goods exempt under Notification 2/2017-Central Tax (Rate) or listed in its Annexure, whatever the value.")
+    "e-way bill for goods listed in the Annexure to Rule 138, or for goods, other than de-oiled cake, specified in the Schedule to "
+    "Notification 2/2017-Central Tax (Rate), whatever the value.")
 WEIGHBRIDGE = ("A movement of up to 20 km from the consignor's place of business to a weighbridge, or back, on a delivery challan needs "
                "none (Rule 138(14)(n)).")
 STATE_AREAS = ("A State may notify areas within which a movement needs none (Rule 138(14)(d)). Those notifications are not held here.")

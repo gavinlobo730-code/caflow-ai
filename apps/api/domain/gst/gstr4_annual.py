@@ -1,6 +1,6 @@
 """GSTR-4 Annual — a composition dealer's annual return (GST-25, part 3).
 
-CGST Act s.44 with Rule 80(3): FORM GSTR-4 consolidates a composition
+CGST Act s.39(2) with Rule 62(1)(ii): FORM GSTR-4 consolidates a composition
 registration's YEAR — the one return this product builds that is annual
 rather than monthly or quarterly by grain. `domain/gst/composition.py`
 computes the QUARTERLY CMP-08 statement this return's own Table 5

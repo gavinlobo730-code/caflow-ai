@@ -699,6 +699,13 @@ LATE_FEE_RATES: dict[tuple[str, str], LateFeeRate] = {
 #     and the whole fee for a month in which the central tax deducted is nil. April and May 2021 are not covered.
 #   GSTR-8 (tax collected at source under s.52): no waiver was found, so s.47(1)'s own Rs 100 a day under each Act
 #     capped at Rs 5,000 under each Act applies (read on India Code on 30-11-2026). Collection began on 01-10-2018.
+#     BUT s.47(1) NAMED SECTION 52 ONLY FROM 01-10-2022 (POST-A-732, read 24-12-2026): the Finance Act 2022 s.108(c)
+#     inserted "or section 52" after "section 39 or section 45", and CBIC's consolidated Act dates it "w.e.f. 1st
+#     October, 2022 vide Notification No. 18/2022 - CT" (docs/compliance/sources/gst-acts/ and
+#     gst-notifications/finance-act-2022-gazette.txt). Until then the sub-section charged a fee on the details under
+#     s.37 and the returns under ss.39 and 45, and on no statement under s.52. This table held the Rs 200 a day for
+#     FY 2018-19 onwards, so a statement due before that day was charged a fee the Act did not then levy. It is held
+#     from FY 2022-23 now and `late_fee` refuses a statement whose due date is before `SECTION_47_NAMES_SECTION_52_FROM`.
 _SOURCE_GSTR4 = (
     "Notifications 73/2017-Central Tax (Rs 25 a day central tax, Rs 10 where the central tax payable is nil) and "
     "21/2021-Central Tax (from FY 2021-22, the total capped at Rs 1,000 central tax, Rs 250 where nil), read off the "
@@ -709,12 +716,22 @@ _SOURCE_GSTR7 = (
     "capped at Rs 1,000, and no fee for a month in which the central tax deducted is nil, read off the notification."
 )
 _SOURCE_GSTR8 = (
-    "CGST Act s.47(1): Rs 100 a day under each Act capped at Rs 5,000 under each Act. No notification reducing it "
+    "CGST Act s.47(1), which names the statement under section 52 from 1 October 2022 (Finance Act 2022 s.108): "
+    "Rs 100 a day under each Act capped at Rs 5,000 under each Act. No notification reducing it "
     "for GSTR-8 was found; one issued later would lower this."
+)
+#: The day s.47(1) began to name section 52 (Finance Act 2022 s.108(c), in force by Notification 18/2022-Central Tax).
+SECTION_47_NAMES_SECTION_52_FROM = date(2022, 10, 1)
+GAP_SECTION_47_DID_NOT_NAME_SECTION_52 = "gst_section_47_did_not_name_section_52"
+GSTR8_DUE_BEFORE_SECTION_47_NAMED_IT = (
+    "No late fee is worked out for this GSTR-8. Section 47(1) of the CGST Act charges a late fee on the statement under "
+    "section 52 only from 1 October 2022, when the Finance Act 2022 (s.108) added it to the sub-section, and this statement "
+    "was due before that day. Whether a fee runs from 1 October 2022 on a statement that was already late then is not settled "
+    "by any text held here, so none is assumed."
 )
 _FY_GSTR4 = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27")
 _FY_GSTR7 = _FY_2021
-_FY_GSTR8 = ("2018-19", "2019-20", "2020-21") + _FY_2021
+_FY_GSTR8 = _FY_2021[1:]  # from FY 2022-23: the first year holding a statement due on or after 1 October 2022
 LATE_FEE_RATES.update({
     **{("gstr4", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=20_00, nil_cap_paise=500_00,
                                   turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=2_000_00),),
@@ -1113,6 +1130,15 @@ def late_fee(
         elif notes and isinstance(out, dict):
             out = {**out, "notes": notes}
         return out
+    if kind == "gstr8" and due_date < SECTION_47_NAMES_SECTION_52_FROM:
+        return {
+            "refused": True,
+            "code": GAP_SECTION_47_DID_NOT_NAME_SECTION_52,
+            "return_type": return_type,
+            "financial_year": financial_year,
+            "days": days,
+            "reason": GSTR8_DUE_BEFORE_SECTION_47_NAMED_IT,
+        }
     key = (kind, fy)
     rate = LATE_FEE_RATES.get(key)
     # APRIL AND MAY 2021 ARE IN FY 2021-22 AND OUTSIDE 19/2021 AND 20/2021.
@@ -1156,8 +1182,8 @@ def late_fee(
                 f"for {return_type.upper()} in FY {financial_year} is not "
                 f"recorded. This product holds the GSTR-1 and GSTR-3B fee for "
                 f"FY {held_years[0]} to FY {held_years[-1]}, GSTR-4 from FY "
-                f"{_FY_GSTR4[0]}, GSTR-7 from June 2021, GSTR-8 from FY "
-                f"{_FY_GSTR8[0]} and the GSTR-9 fee from FY {GSTR9_FEE_FIRST_HELD_FY}; "
+                f"{_FY_GSTR4[0]}, GSTR-7 from June 2021, GSTR-8 where it was due on or after "
+                f"1 October 2022 and the GSTR-9 fee from FY {GSTR9_FEE_FIRST_HELD_FY}; "
                 f"any other return, or a period outside those, has not been "
                 f"entered, and its own notification has to be read. "
                 f"The statutory figure is ₹100 a day under each Act capped at "

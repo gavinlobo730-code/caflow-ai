@@ -691,6 +691,16 @@ def _credit_moved_gaps(db, firm_id: str, events: list[dict], mapping: challan_ma
     return sorted(out)
 
 
+def _reported_on_the_non_resident_statement(fy: str) -> str:
+    """Why a non-resident's payments are not in the residents' statement, by the form and rule of the statement's own year:
+    Form 27Q under rule 31A(1) of the 1962 Rules, Form 144 under rule 219(1) of the 2026 Rules from FY 2026-27."""
+    form = _vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy)
+    return (f"Payments to a non-resident are reported on Form {form} under "
+            f"{_vocabulary.statement_rule(_vocabulary.NON_RESIDENT, fy_label=fy)}, not on Form "
+            f"{_vocabulary.statement_form(_vocabulary.RESIDENT_NON_SALARY, fy_label=fy)}. Build the 27Q statement for the same "
+            f"quarter to file them.")
+
+
 def tds_26q_from_books(
     db, firm_id: str, client_id: str, fy: str, quarter: str,
     tan: str, deductor_name: str, deductor_pan: str, deductor_address: str,
@@ -901,9 +911,7 @@ def tds_26q_from_books(
         "excluded_non_resident": {
             "bill_count": len(excluded_non_resident),
             "tds_paise": sum(int(e.get("tds_paise") or 0) for e in excluded_non_resident),
-            "reason": "Payments to a non-resident are reported on Form 27Q "
-                      "under Rule 31A(1)(b)(i), not on 26Q. Build 27Q for the same "
-                      "quarter to file them.",
+            "reason": _reported_on_the_non_resident_statement(fy),
             "bills": [
                 {"id": e.get("id"), "bill_no": e.get("doc_no"), "kind": e.get("kind"),
                  "vendor_name": (vendors.get(e.get("vendor_id")) or {}).get("name"),
@@ -1235,10 +1243,10 @@ def tds_24q_from_books(
             challan_date=str((matching_challan or {}).get("payment_date") or ""),
             # DELIBERATELY NOT is_lower_deduction / lower_deduction_cert.
             # A 24Q row is an EMPLOYEE, built from payroll slips, and this
-            # product holds no §197 certificate against §192 — the section is
-            # absent from domain/tds/lower_deduction.SECTIONS_197, so a
-            # certificate recorded against it would be refused rather than
-            # applied. Setting the pair here would emit a hard False on every
+            # product holds no §197 certificate against §192 — §197(1) names
+            # the section, and domain/tds/lower_deduction refuses to record
+            # one against it because salary tax is deducted in payroll, so
+            # none is ever applied. Setting the pair here would emit a hard False on every
             # salary row, which asserts "no certificate" where the truth is
             # "nobody asked". The fields keep their dataclass defaults and the
             # 24Q payload below does not carry them.

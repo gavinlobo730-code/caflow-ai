@@ -139,8 +139,8 @@ def test_the_lookup_reads_one_row_not_a_country_s_worth():
 # ── "No article" is an answer, not a missing rate ───────────────────────────
 
 def test_a_treaty_with_no_article_for_this_nature_withholds_nil():
-    """The UAE and Singapore have no fees-for-technical-services article, so
-    what the Act would tax as FTS is Article 7 business profits and not taxable
+    """An agreement with no fees-for-technical-services article: what the Act
+    would tax as FTS is Article 7 business profits and not taxable
     in India without a permanent establishment."""
     pos = treaty_position(_DB([AE_FTS]), "f1", {"country_of_residence": "AE"},
                           "fees_for_technical_services")

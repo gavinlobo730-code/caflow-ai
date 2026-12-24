@@ -25,8 +25,8 @@ WHAT THIS DOES NOT DO
 
 "NO ARTICLE" IS AN ANSWER
 
-    Several agreements — the UAE and Singapore among them — have no fees for
-    technical services article at all. That is not an unknown rate: the income
+    Some agreements have no fees for technical services article at all (which
+    ones is read off the agreement: no treaty text is stored here). That is not an unknown rate: the income
     is business profits under Article 7 and is not taxable in India without a
     permanent establishment. The row says so, and the caller turns it into the
     nil it means (still on the payee's no-PE declaration, because that is the

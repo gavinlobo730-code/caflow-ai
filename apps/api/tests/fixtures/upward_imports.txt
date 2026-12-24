@@ -50,7 +50,7 @@ a router must not import another router | routers.year_end_statements | routers.
 domain must not import services | domain.ai_copilot_service | services.collections_service | 1
 domain must not import services | domain.compliance_record_service | services.audit_service | 3
 domain must not import services | domain.compliance_record_service | services.compliance_obligation_service | 2
-domain must not import services | domain.compliance_record_service | services.gst_filing_record_service | 2
+domain must not import services | domain.compliance_record_service | services.gst_filing_record_service | 1
 domain must not import services | domain.compliance_record_service | services.timeline_service | 3
 domain must not import services | domain.currency.document_currency | services.phase2_journal_service | 1
 domain must not import services | domain.currency.fx_revaluation_service | services.period_validation_service | 1

@@ -980,7 +980,8 @@ class Phase2JournalService:
                             "account_id": out_id,
                             "debit_paise": 0,
                             "credit_paise": amt,
-                            "narration": f"{head} payable under reverse charge — CGST Act §9(3)/(4)",
+                            "narration": (f"{head} payable under reverse charge — "
+                                          f"{'IGST Act §5(3)/(4)' if head == 'IGST' else 'CGST Act §9(3)/(4)'}"),
                         })
                 # The cess on a reverse-charge inward supply is self-assessed
                 # the same way, and to its own ledger — see the creditable-cess
@@ -2186,7 +2187,8 @@ class Phase2JournalService:
                         db, firm_id, client_id, "%GST Output%",
                         system_key=f"gst_{head.lower()}"),
                     "debit_paise": 0, "credit_paise": amount,
-                    "narration": f"Output {head} on asset disposal (CGST Act s.9)",
+                    "narration": (f"Output {head} on asset disposal "
+                                  f"({'IGST Act s.5' if head == 'IGST' else 'CGST Act s.9'})"),
                 })
 
             if gain_loss > 0:

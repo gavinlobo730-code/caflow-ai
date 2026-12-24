@@ -62,12 +62,17 @@ THE KEY IS THE QUARTER'S FIRST MONTH, AND THAT WAS ALREADY DECIDED
 
 WHAT IS REFUSED RATHER THAN GUESSED
 
-    * The FORM's own `fp` / `ret_period` field for a quarterly return. The
-      payload carries the canonical key, and whether the GSTN offline utility
-      wants the quarter's first or last month there could not be checked —
-      every `.gov.in` is refused at this environment's egress proxy. So the
-      return NAMES it (`period_window.payload_caveat`) instead of a guess
-      being filed. [S]
+    * (SETTLED 24-12-2026, POST-A-732; it stood here as refused.) The FORM's
+      own `fp` / `ret_period` field for a quarterly return carries the
+      quarter's LAST month (`ReturnPeriod.payload_period`), not the key the
+      return is stored under. GSTN's Returns Offline Tool manual: "You need to
+      select the quarter ending month and include the invoices of the three
+      months"; the portal's GSTR-3B manual: "you are required to file Form
+      GSTR-3B for the last month of the quarter, example June, September"
+      (docs/compliance/sources/gst-offline-utilities/ and gstn-faqs/). Until
+      then the payload carried the FIRST month, which is the month a
+      quarterly filer's Invoice Furnishing Facility for month 1 is filed
+      under, and the return said it had not been checked.
     * The INVOICE FURNISHING FACILITY (Rule 59(2)) — months 1 and 2 of a
       quarter, B2B only. It is a different return with a different due date
       and no storage of its own, and building it is not making a period mean
@@ -118,6 +123,12 @@ class ReturnPeriod:
     @property
     def is_quarter(self) -> bool:
         return self.frequency == QUARTERLY
+
+    @property
+    def payload_period(self) -> str:
+        """The MMYYYY the GSTN file carries in `fp` / `ret_period`: the month itself, or the quarter's LAST month, which is the
+        period the portal and its offline tool file a quarterly GSTR-1 and GSTR-3B under (see the header). Never the storage key."""
+        return self.months[-1]
 
     def as_dict(self) -> dict:
         return {
@@ -282,16 +293,17 @@ def bounds(period: str, frequency: Optional[str] = MONTHLY) -> tuple[str, str]:
     return window.start, window.end
 
 
-#: What a quarterly return cannot say about its own `fp` / `ret_period`. [S] —
-#: see the header. Emitted on the return rather than resolved, because filing
-#: under a field the portal rejects costs the CA the return and saying so
-#: costs them a glance.
+#: What a quarterly return says about its own `fp` / `ret_period`, read off GSTN's
+#: offline tool manual and the portal's GSTR-3B manual (see the header). Emitted
+#: on the return because the period in the file differs from the key it is
+#: stored under, and a CA comparing the two should not have to guess why.
 PAYLOAD_PERIOD_CAVEAT = (
-    "This return covers a QRMP quarter (Rule 61A) and its GSTN payload carries "
-    "the quarter's FIRST month, {key}, in `fp` / `ret_period` — the same key it "
-    "is stored and locked under. Whether the offline utility expects the "
-    "quarter's first or last month there has not been verified against the "
-    "utility; check it there before uploading."
+    "This return covers a QRMP quarter (Rule 61A) and its GSTN file carries "
+    "the quarter's LAST month, {filed_under}, in `fp` / `ret_period`: GSTN's "
+    "offline tool manual says to select the quarter ending month for a "
+    "quarterly GSTR-1, and the portal's manual that a quarterly filer files "
+    "Form GSTR-3B for the last month of the quarter. Here it is stored and "
+    "locked under the quarter's first month, {key}."
 )
 
 #: Rule 59(2). Named on every quarterly GSTR-1 rather than silently absent —
@@ -302,7 +314,12 @@ IFF_AVAILABLE = (
     "quarter (CGST Rule 59(2) — documents to a registered person only, between "
     "the 1st and the 13th of the following month). Nothing is owed if it is "
     "not used, but without it the recipient's input tax credit waits for this "
-    "quarterly return. Prepare it per month from the IFF panel."
+    "quarterly return. Prepare it per month from the IFF panel. What was "
+    "furnished through the facility is not furnished again in the quarterly "
+    "return (Rule 59(3)). This return carries every document of the three "
+    "months, because what was furnished through the facility is not recorded "
+    "here, so if the facility was used, leave those documents out of what is "
+    "uploaded."
 )
 
 # `IFF_NOT_BUILT` stood here and said the facility "is not produced by this

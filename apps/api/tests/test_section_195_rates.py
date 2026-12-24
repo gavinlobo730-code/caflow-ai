@@ -284,9 +284,15 @@ def test_a_missing_form_10f_is_reported_but_does_not_change_the_rate():
     and a missing document is something to chase rather than a reason to
     withhold at a different number."""
     r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", payee_class=PAYEE_FOREIGN_COMPANY,
-                            trc_on_file=True, treaty_rate_bps=1000)
+                            trc_on_file=True, treaty_rate_bps=1000, fy="2025-26")
     assert r.applies and r.rate_bps == 1000
-    assert "Form 10F NOT on file" in r.citation
+    assert "s.90(2) treaty rate — Form 10F NOT on file (Rule 21AB)" in r.citation
+    # From tax year 2026-27 the form and its rule are the 2025 Act's (POST-A-732): Form No. 41 under rule 75, s.159(4).
+    later = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", payee_class=PAYEE_FOREIGN_COMPANY,
+                                trc_on_file=True, treaty_rate_bps=1000, fy="2026-27")
+    assert later.rate_bps == 1000
+    assert "s.159(4) of the Income-tax Act 2025 treaty rate — Form No. 41 NOT on file (rule 75 of the Income-tax Rules 2026)" in later.citation
+    assert "10F" not in later.citation and "21AB" not in later.citation
 
 
 # ── 4. s.206AA and Rule 37BC ─────────────────────────────────────────────────

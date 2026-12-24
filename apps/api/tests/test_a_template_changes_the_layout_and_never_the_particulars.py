@@ -80,12 +80,15 @@ def test_the_signature_goes_where_the_template_says(placement, expected):
 
 def test_omitting_the_signature_names_rule_46_q_and_its_proviso():
     """Rule 46(q) is a PARTICULAR, so the one layout that removes it has to say
-    what makes that lawful — the first proviso, for a digitally signed
-    invoice — where the CA is choosing, not on the customer's paper."""
+    what makes that lawful — the proviso for an electronic invoice issued in
+    accordance with the Information Technology Act (it is not the first
+    proviso, which is the HSN digits; POST-A-732) — where the CA is choosing,
+    not on the customer's paper."""
     notes = il.layout_from_row({"signature_placement": "none"}).statutory_notes()
     assert "Rule 46(q)" in notes[0]
-    assert "FIRST PROVISO" in notes[0]
-    assert "Information Technology Act 2000" in notes[0]
+    assert "a proviso to Rule 46" in notes[0]
+    assert "FIRST PROVISO" not in notes[0]
+    assert "electronic invoice issued in accordance with the Information Technology Act 2000" in notes[0]
 
 
 def test_every_layout_says_it_changes_no_particular():

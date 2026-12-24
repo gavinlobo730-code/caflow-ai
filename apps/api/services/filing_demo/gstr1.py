@@ -88,7 +88,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "one missed month stops the next in both directions. A NIL "
             "statement (no entry in any table) may instead be furnished by "
             "SMS from the registered mobile number and verified by an OTP to "
-            "it (CGST Rule 67A); the portal's Returns Dashboard says so too.",
+            "it (CGST Rule 67A).",
             [
                 {"label": "Taxable value", "paise": taxable},
                 {"label": "IGST", "paise": igst},
@@ -141,8 +141,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
-             "note": "OTP to the authorised signatory's registered mobile and email. The portal also takes a code from Aadhaar or "
-                     "from a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
+             "note": "OTP to the authorised signatory's registered mobile and email. The notified modes also include an Aadhaar-based code and one "
+                     "generated through a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
             # GSTN's GSTR-1 manual (part J 2.1): PROCEED, select the certificate, SIGN. The "Class 3 via emSigner" and the "companies
             # and LLPs are generally expected to use DSC" sentences rested on no source read; Notification 32/2021-Central Tax omitted
             # every proviso to Rule 26 from 01-11-2021, the company-DSC one included (POST-A-733 (2), POST-A-728 (4)).
@@ -168,7 +168,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ]),
         common.result_stage(
             "GSTN",
-            "Acknowledgement Reference Number (ARN)",
+            "Application Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
             # The manual: "The success message is displayed and ARN is displayed. Status of the GSTR-1 return changes to 'Filed'", and
             # "notification through e-mail and SMS is sent to the Authorized Signatory". It does not say that notice carries the ARN

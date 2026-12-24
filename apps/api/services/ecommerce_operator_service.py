@@ -124,7 +124,7 @@ def delete_supply(db, firm_id: str, client_id: str, supply_id: str) -> dict:
     return rows[0]
 
 
-# ── Table 3.1 — sellers holding only a Rule 12(1A) Enrolment ID ─────────────
+# ── Table 3.1 — sellers holding only an Enrolment number ────────────────────
 
 def list_unregistered_supplies(db, firm_id: str, client_id: str, gstin: str,
                                period: str) -> list[dict]:

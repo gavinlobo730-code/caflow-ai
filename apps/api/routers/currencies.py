@@ -284,8 +284,10 @@ _RATE_TYPES = ("booking", "gst_notified", "customs", "closing")
 #: The four are NOT interchangeable and a screen must never let one figure be
 #: typed for all of them —
 #:   booking       the rate a transaction is recorded at (AS 11 paragraph 9);
-#:   gst_notified  CGST Rule 34 fixes the rate for GST at the one notified under
-#:                 s.14 of the Customs Act, which is NOT the day's market rate;
+#:   gst_notified  CGST Rule 34(1) fixes the rate for the value of GOODS at the
+#:                 one notified under s.14 of the Customs Act, which is NOT the
+#:                 day's market rate; Rule 34(2) gives SERVICES the rate under
+#:                 generally accepted accounting principles;
 #:   customs       the rate the Bill of Entry was assessed at;
 #:   closing       AS 11 paragraph 11's closing rate, which the year-end
 #:                 revaluation retranslates monetary items at.
@@ -293,10 +295,13 @@ _RATE_TYPE_MEANINGS = {
     "booking": "The rate a transaction is recorded at (AS 11 paragraph 9). "
                "This is the one every foreign invoice, bill, receipt and "
                "payment resolves through.",
-    "gst_notified": "CGST Rule 34: the rate of exchange for GST is the one "
-                    "notified under s.14 of the Customs Act, not the day's "
-                    "market rate. Recording the market rate here declares a "
-                    "different taxable value from the one the Act fixes.",
+    "gst_notified": "CGST Rule 34(1): the rate of exchange for the value of "
+                    "goods is the one notified under s.14 of the Customs Act "
+                    "for the date of the time of supply, not the day's market "
+                    "rate. For services, Rule 34(2) takes the rate under "
+                    "generally accepted accounting principles for that date. "
+                    "Recording a market rate here for goods declares a "
+                    "different taxable value from the one the rule fixes.",
     "customs": "The rate a Bill of Entry was assessed at.",
     "closing": "AS 11 paragraph 11's closing rate, at which monetary items are "
                "retranslated on a balance sheet date. Used by the year-end FX "

@@ -126,9 +126,10 @@ def test_the_rate_types_match_the_database_check():
 
 def test_each_rate_type_means_something_different():
     """Not interchangeable, and the one that matters most is gst_notified:
-    CGST Rule 34 fixes the GST rate at the one notified under s.14 of the
-    Customs Act, so recording the market rate there declares a different
-    taxable value from the one the Act fixes."""
+    CGST Rule 34(1) fixes the rate for GOODS at the one notified under s.14 of
+    the Customs Act, so recording the market rate there declares a different
+    taxable value from the one the rule fixes; Rule 34(2) gives services the
+    rate under generally accepted accounting principles."""
     meanings = [R._RATE_TYPE_MEANINGS[c] for c in R._RATE_TYPES]
     assert len(set(meanings)) == len(meanings), "two types share a sentence"
     assert "Rule 34" in R._RATE_TYPE_MEANINGS["gst_notified"]

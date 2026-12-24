@@ -11,7 +11,7 @@ WHAT WAS WRONG
 WHAT IS HELD (no database; the browser half is `apps/web/scripts/the-tds-tab-reads-through-the-api.test.ts`)
     * ONE QUESTION, TWO ASKERS: `section_refusal` says a section is refused exactly when `GET /api/tds/sections` marks it not
       eligible, for every section the registry holds in every year it holds, so the dropdown and the door cannot disagree; §195 is
-      refused in its own words (reached by §197(1) and not priced), §194Q in its own (not reached), garbage in a third;
+      refused in its own words (reached by §197(1) and not priced), §194Q in its own (reached and not applied), garbage in a third;
     * the record refuses, in sentences, a rate outside 0-100%, a ceiling that is not positive, an end before the start and a blank
       number, and says every reason at once;
     * the supplier must be this client's (404 in the missing row's words), a second certificate number for the same supplier and
@@ -81,7 +81,9 @@ def test_the_save_and_the_section_list_ask_the_same_question_in_every_year_the_r
 
 
 @pytest.mark.parametrize("section, fragment", [
-    ("194Q", "does not reach"),                  # priced by the registry, and §197(1) does not name it
+    ("194Q", "does not apply a certificate to it"),  # reached (s.197(1) since 1-10-2024; s.395(1)) and not applied, in words
+    ("192", "salary tax is deducted in payroll"),
+    ("206C", "is a collection of tax, not a deduction"),
     ("195", "holds no withholding rate"),        # §197(1) names it, and the engine does not price it
     ("999Z", "not a TDS section"),
     ("", "Choose the section"),
@@ -112,7 +114,7 @@ def test_every_reason_is_said_at_once():
 
 @pytest.mark.parametrize("over, fragment", [
     ({"rate_bps": -1}, "reduction"), ({"rate_bps": 10001}, "reduction"), ({"ceiling_paise": 0}, "amount specified in it"),
-    ({"valid_to": date(2026, 3, 31)}, "cannot end before"), ({"certificate_no": "   "}, "Form 26Q"), ({"section": "194Q"}, "does not reach"),
+    ({"valid_to": date(2026, 3, 31)}, "cannot end before"), ({"certificate_no": "   "}, "Form 26Q"), ({"section": "194Q"}, "does not apply a certificate to it"),
 ])
 def test_a_refused_certificate_is_a_422_with_the_sentence_and_nothing_is_written(database, over, fragment):
     with pytest.raises(HTTPException) as refused:

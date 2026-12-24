@@ -117,8 +117,6 @@ RESIDENT_ONLY_SECTIONS: dict[str, str] = {
     "194C":  "s.194C(1) — 'to any resident ... for carrying out any work'",
     "194D":  "s.194D — 'to a resident any income by way of remuneration or reward "
              "... for soliciting or procuring insurance business'",
-    "194G":  "s.194G(1) — 'to any person, who is or has been stocking, distributing "
-             "... lottery tickets' read with the resident limitation",
     "194H":  "s.194H — 'to a resident any income by way of commission or brokerage'",
     "194I":  "s.194I — 'to a resident any income by way of rent'",
     # The clauses of s.194I and s.194J. KEYS UPPER-CASED because every lookup
@@ -140,10 +138,11 @@ RESIDENT_ONLY_SECTIONS: dict[str, str] = {
                "by way of rent': land, building, furniture or fittings",
     "194J":  "s.194J(1) — 'to a resident any sum by way of fees for professional services'",
     "194J(A)": "s.194J(a) — clause (a) of 's.194J(1): to a resident any sum by "
-               "way of fees for professional services': technical services",
+               "way of fees for professional services': technical services, a "
+               "film royalty or a call-centre operator",
     "194J(B)": "s.194J(b) — clause (b) of 's.194J(1): to a resident any sum by "
                "way of fees for professional services': professional fees or "
-               "royalty",
+               "other royalty",
     "194J(BA)": "s.194J(ba) — clause (ba) of 's.194J(1): to a resident any sum "
                 "by way of ... any remuneration or fees or commission by "
                 "whatever name called ... to a director of a company'",
@@ -202,8 +201,31 @@ SECTIONS_UNSETTLED_FOR_A_NON_RESIDENT: dict[str, str] = {
         "393(3), Table Sl. No. 7, payments to any person; section 393(2), Table "
         "Sl. No. 17, payments to a non-resident) and does not say which governs. "
         "10% flat is the smaller figure and an under-deduction disallows the "
-        "whole payment under s.40(a)(i), so this software will not compute it: "
+        "whole payment under s.40(a)(i) (section 35(b)(ii) of the 2025 Act from "
+        "FY 2026-27), so this software will not compute it: "
         "work out s.195 on this payment and deduct outside the bill."
+    ),
+    # READ 24-12-2026 (POST-A-732). This entry stood in RESIDENT_ONLY_SECTIONS as
+    # "'to any person ...' read with the resident limitation", and s.194G(1)
+    # carries no such limitation: its words are "to any person, who is or has
+    # been stocking, distributing, purchasing or selling lottery tickets", and
+    # the 2025 Act keeps the entry in the table FOR PAYMENTS TO ANY PERSON
+    # (s.393(3), Sl. No. 4). The refusal stays, for the reason s.194T's does,
+    # and for one more: Annexure 2 of Protean's Form 27Q format (version 7.5)
+    # lists the sections that statement takes and s.194G is not among them,
+    # while the 26Q format lists it (code 94G).
+    "194G": (
+        "s.194G charges a payment 'to any person, who is or has been stocking, "
+        "distributing, purchasing or selling lottery tickets' and carries no "
+        "resident limitation (the Income-tax Act 2025 keeps it among the payments "
+        "to any person, section 393(3), Table Sl. No. 4), so it is not simply "
+        "inapplicable to a non-resident — but s.195 charges a payment to a "
+        "non-resident at the rates in force with surcharge and cess and no "
+        "threshold, and Form 27Q's list of sections has no code for s.194G. 2% "
+        "flat is the smaller figure and an under-deduction disallows the whole "
+        "payment under s.40(a)(i) (section 35(b)(ii) of the 2025 Act from FY "
+        "2026-27), so this software will not compute it: work out s.195 on this "
+        "payment and deduct outside the bill."
     ),
 }
 
@@ -290,8 +312,8 @@ GAP_MESSAGES: dict[str, str] = {
         "does withhold.",
     GAP_27Q_IDENTIFIERS_MISSING:
         "This deduction belongs on Form 27Q, which reports the payee's country "
-        "and — where there is no PAN — its tax identification number. Add them "
-        "to the vendor before the quarter is filed.",
+        "and — where there is no PAN and the tax was deducted below 20% — its tax "
+        "identification number. Add them to the vendor before the quarter is filed.",
     GAP_TDS_IS_A_FY_CATCH_UP:
         "The tax deducted on this bill is the whole financial year's liability "
         "on the aggregate paid to this payee, less what earlier bills already "
@@ -338,10 +360,13 @@ GAP_MESSAGES: dict[str, str] = {
         "quarter needs a correction statement. If the date is wrong, take the "
         "entry back and record it with the right one.",
     GAP_FORM_15CA_NOT_RECORDED:
-        "No Form 15CA acknowledgement is recorded against this remittance. "
-        "Rule 37BB with s.195(6) wants it before the money leaves, and Part D "
-        "covers a remittance that is not taxable. File it on the portal and "
-        "record the acknowledgement number on the bill.",
+        "No Form 15CA acknowledgement is recorded against this remittance "
+        "(Form No. 145 from tax year 2026-27). Rule 37BB with s.195(6) (rule 220 "
+        "with s.397(3)(d) of the 2025 Act from 2026-27) wants it before the "
+        "money leaves, and Part D covers a remittance that is not taxable, "
+        "unless it is one the rule's own list excuses, such as a payment for "
+        "imports. File it on the portal and record the acknowledgement number "
+        "on the bill.",
 }
 
 

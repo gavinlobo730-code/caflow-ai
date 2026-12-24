@@ -185,8 +185,10 @@ def test_recompute_refuses_to_rewrite_a_filed_return():
     import inspect
     src = inspect.getsource(gw.recompute_gstr3b)
     assert "_DELETABLE_STATUSES" in src
-    assert "amendment tables" in src, (
-        "the refusal should point at the lawful correction route (§37(3), §39(9)), "
+    # POST-A-732: a GSTR-3B has no amendment tables. Section 39(9) rectifies it "in the return to be furnished for the month or
+    # quarter during which such omission or incorrect particulars are noticed", so the refusal names a later period's return.
+    assert "later period's return" in src and "§39(9)" in src and "amendment tables" not in src, (
+        "the refusal should point at the lawful correction route (§39(9)), "
         "not just say no"
     )
 

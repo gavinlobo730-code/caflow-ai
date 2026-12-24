@@ -233,7 +233,7 @@ def test_an_additional_registrations_composition_category_defaults_to_none():
 
 @pytest.mark.parametrize("kind,form", [
     (reg.ISD, "GSTR-6"), (reg.TDS_DEDUCTOR, "GSTR-7"),
-    (reg.TCS_COLLECTOR, "GSTR-8"),
+    (reg.TCS_COLLECTOR, "GSTR-8"), (reg.NON_RESIDENT, "GSTR-5"),
 ])
 def test_each_other_regime_names_the_form_it_actually_owes(kind, form):
     assert kind not in reg.FILES_GSTR1_AND_3B
@@ -241,12 +241,15 @@ def test_each_other_regime_names_the_form_it_actually_owes(kind, form):
 
 
 @pytest.mark.parametrize("kind", [reg.SEZ_UNIT, reg.SEZ_DEVELOPER,
-                                  reg.CASUAL, reg.NON_RESIDENT])
+                                  reg.CASUAL])
 def test_an_sez_or_casual_registration_DOES_file_the_ordinary_pair(kind):
     """An SEZ unit is an ordinary registered person whose supplies are
     zero-rated under IGST s.16, not a different return regime; s.27 shortens a
-    casual or non-resident registration's VALIDITY, not its forms. Withholding
-    the returns from them would be the mirror mistake."""
+    casual registration's VALIDITY, not its forms. Withholding the returns
+    from them would be the mirror mistake. A NON-RESIDENT taxable person was
+    listed here until 24-12-2026: ss.37(1) and 39(1) leave it out and rule 63
+    gives it FORM GSTR-5 (the test of the Act's words is in
+    test_a_registration_that_files_another_return_owes_no_gstr1_gstr3b_or_gstr9)."""
     assert kind in reg.FILES_GSTR1_AND_3B
     assert kind not in reg.OTHER_RETURN_FORMS
 

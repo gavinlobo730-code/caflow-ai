@@ -25,9 +25,9 @@ income under §115A and Part II's surcharge ladders with the DTAA under §90(2),
 and a flat certified rate would be a fourth figure in a comparison the statute
 already defines — so it withholds at the §195 rate, tells the CA the
 certificate was not used, and leaves `tds_certificate_no` NULL. §192 is a
-different reason for the same answer: it is absent from
-`domain/tds/lower_deduction.SECTIONS_197`, so a certificate against it is
-refused rather than applied.
+different reason for the same answer: §197(1) names it, and
+`domain/tds/lower_deduction.section_refusal` refuses to record a certificate
+against it, because salary tax is deducted in payroll.
 
 A hard False on either would assert "no certificate" where the truth is "one
 was refused, on purpose" and "nobody asked". Both refusals are pinned below, so
@@ -193,7 +193,7 @@ def test_both_deduction_event_kinds_carry_the_certificate():
 
 
 def test_24q_deliberately_does_not_report_a_certificate(monkeypatch):
-    """§192 is not in SECTIONS_197, so a hard False would assert a fact.
+    """No certificate is recorded against §192 here (`lower_deduction.section_refusal`), so a hard False would assert a fact.
 
     Asserted on the PAYLOAD rather than on a comment: somebody adding the pair
     to the salary rows for symmetry fails here and has to read why first.
@@ -203,9 +203,9 @@ def test_24q_deliberately_does_not_report_a_certificate(monkeypatch):
     start = src.index("def tds_24q_from_books(")
     body = src[start:]
     assert '"is_lower_deduction": d.is_lower_deduction' not in body, (
-        "the 24Q payload now reports a §197 certificate. §192 is absent from "
-        "domain/tds/lower_deduction.SECTIONS_197, so a certificate against it is "
-        "refused rather than applied, and every salary row would carry a False "
+        "the 24Q payload now reports a §197 certificate. §197(1) names §192, and "
+        "domain/tds/lower_deduction refuses to record one against it (salary tax is "
+        "deducted in payroll), so every salary row would carry a False "
         "that means 'nobody asked' rather than 'no certificate'.")
 
 

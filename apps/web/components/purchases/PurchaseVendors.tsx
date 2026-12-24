@@ -1204,7 +1204,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={form10fOnFile} onChange={(e) => setForm10fOnFile(e.target.checked)} className="rounded" />
-                    Form 10F on file (Rule 21AB)
+                    Form 10F on file (Rule 21AB; Form No. 41 under rule 75 from tax year 2026-27)
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={noPeDeclaration} onChange={(e) => setNoPeDeclaration(e.target.checked)} className="rounded" />
@@ -1264,7 +1264,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   </p>
                 )}
                 <p className="text-xs text-state-attention">
-                  Complete Form 15CA/15CB under Rule 37BB before remitting, then record the
+                  Complete Form 15CA/15CB under Rule 37BB (Form No. 145/146 under rule 220 from tax year 2026-27) before remitting, then record the
                   acknowledgement on the BILL — 15CA is per remittance, so a vendor paid four
                   times in a year needs four of them, and the field is in the bill editor rather
                   than here. Rates here are the

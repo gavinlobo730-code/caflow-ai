@@ -41,11 +41,14 @@ different days:
 
     Companies Act s. 128(5)   eight FYs preceding      31-03-2029
     Income-tax r. 46(9)/6F(5) 6 yrs from AY end        31-03-2028
-    CGST s. 36                72 mths from GSTR-9 due  31-12-2027
+    CGST s. 36                72 mths from GSTR-9 due  28-02-2028
 
 The GST one is the trap: 72 months runs from the DUE DATE OF THE ANNUAL RETURN
 (31 December following the FY), not from the FY end — 81 months from the FY end,
 not 72. Anchoring it to the FY end would release the record nine months early.
+FY 2020-21 is the one year the Rules themselves date differently: rule 80(1A)
+made its annual return due on 28 February 2022, so its records run to
+28-02-2028 and not 31-12-2027 (which this table showed until 24-12-2026).
 
 So each rule carries its anchor, and the GST anchor calls
 `compliance_engine.gstr9_due_date` rather than restating 31 December: that

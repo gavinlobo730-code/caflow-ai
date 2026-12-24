@@ -444,7 +444,8 @@ def _filed_date_or_refusal(status: str, firm_id: str, filing_type: str,
     try:
         filed = checked_filed_date(
             filing_type, filed_date, period=rec.get("period") or "",
-            frequency=(reg.filing_frequency if reg else None))
+            frequency=(reg.filing_frequency if reg else None),
+            registrations=((reg,) if reg else ()))
     except FiledDateRefused as e:
         return None, e.sentence, reg
     return filed, None, reg
@@ -858,6 +859,7 @@ def update_gstr1_status(
                     tax_payable_paise=rec.get("total_taxable_paise"),
                     summary=rec.get("summary_json"),
                     frequency=(_reg.filing_frequency if _reg else None),
+                    registrations=((_reg,) if _reg else ()),
                 )
             except Exception:
                 # The return IS filed; the CA marked it so. Failing the request
@@ -1276,6 +1278,7 @@ def update_gstr3b_status(
                     filing_type=FILING_TYPE_GSTR3B, period=rec.get("period") or "",
                     filed_date=filed_date, arn=body.arn,
                     frequency=(_reg.filing_frequency if _reg else None),
+                    registrations=((_reg,) if _reg else ()),
                     # WHAT WAS PAID, not what the set-off left. §49(4) with
                     # §2(82) makes reverse-charge tax payable in cash on top of
                     # the residual, so net_tax_paise is smaller than the challan
@@ -1910,7 +1913,7 @@ def compute_gstr4_annual(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     """FORM GSTR-4 Annual for one financial year — a COMPOSITION
-    registration's annual return under CGST s.44/Rule 80(3) (GST-25), built
+    registration's annual return under CGST s.39(2)/Rule 62(1)(ii) (GST-25), built
     from Tables 4A-4D recorded under `/api/gstr4-annual/*` plus Table 5,
     which is four already-computed CMP-08 statements summed.
 
@@ -3071,8 +3074,8 @@ def recompute_gstr3b(return_id: str,
 
     if (rec.get("status") or "draft") not in _DELETABLE_STATUSES:
         raise HTTPException(status_code=409, detail="This return is submitted. A filed return's figures are fixed — a "
-            "correction is declared in a later period's amendment tables "
-            "(CGST §37(3), §39(9)), not by rewriting what was filed.")
+            "correction is declared in a later period's return "
+            "(CGST §39(9)), not by rewriting what was filed.")
     # Written as a literal rather than built into a variable and passed in.
     # tests/_backend_query_parser reads the keys of an inline dict and checks
     # every one against the real schema; `.update(patch)` with a Name hides all

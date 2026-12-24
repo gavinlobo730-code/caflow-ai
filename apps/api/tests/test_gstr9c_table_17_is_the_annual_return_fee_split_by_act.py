@@ -91,20 +91,30 @@ def test_a_return_furnished_on_time_owes_a_genuine_nil():
     assert t.rows[0].payable_paise is None
 
 
-@pytest.mark.parametrize("this_fy,preceding,expected,gap", [
-    (None, None, None, False),                                   # nothing recorded: the fee's own sentence says so
-    (6 * 10**9, 8 * 10**9, 6 * 10**9, False),                    # ₹6 cr and ₹8 cr: both in the ₹5-20 cr band
-    (4 * 10**9, 6 * 10**9, None, True),                          # ₹4 cr and ₹6 cr: different bands, so withheld
-    (6 * 10**9, None, None, True),                               # one year not recorded: withheld, and named
-    (None, 3 * 10**9, None, True),
+@pytest.mark.parametrize("this_fy,preceding,expected", [
+    (None, None, None),                          # nothing recorded: the fee's own sentence says so
+    (6 * 10**9, 8 * 10**9, 6 * 10**9),
+    (4 * 10**9, 6 * 10**9, 4 * 10**9),           # the preceding year is in a higher band and does not enter it
+    (6 * 10**9, 4 * 10**9, 6 * 10**9),           # a client that grew past ₹5 crore: this used to take the lowest band
+    (6 * 10**9, None, 6 * 10**9),                # the preceding year not recorded: this used to be withheld
+    (None, 3 * 10**9, None),                     # the return's own year not recorded: the preceding one is no stand-in
 ])
-def test_a_band_is_used_only_where_both_years_agree_on_it(this_fy, preceding, expected, gap):
+def test_the_band_is_set_by_the_turnover_of_the_returns_own_year(this_fy, preceding, expected):
+    """Notification 7/2023-Central Tax bands the fee by aggregate turnover "in the relevant financial year", and the only
+    financial year it speaks of is the one the return is for (POST-A-732, read 24-12-2026). Until then a band was used only
+    where this year and the preceding one fell in the same one."""
+    import pathlib
+    text = " ".join((pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+                     / "07-2023-central-tax.txt").read_text(encoding="utf-8").split())
+    assert "in respect of the return to be furnished under section 44 of the said Act for the financial year 2022-23 onwards" in text
+    # The table's two columns share each line of the stored copy, so the class of person is read across them.
+    assert "Registered persons having an aggregate turnover Twenty-five rupees per day" in text
+    assert "of up to five crore rupees in the relevant financial maximum of an amount" in text
     got, note = g9c.annual_fee_turnover(this_fy, preceding)
-    assert got == expected
-    assert (note == g9c.GAP_TABLE17_BAND_UNSETTLED) is gap
+    assert got == expected and note is None
 
 
-def test_the_service_reads_the_registrations_own_gstr9_and_both_years_turnover(monkeypatch):
+def test_the_service_reads_the_registrations_own_gstr9_and_the_years_turnover(monkeypatch):
     from services import client_gst_turnover_service as turnover
     from services import gstr9c_service as svc
 
@@ -120,10 +130,9 @@ def test_the_service_reads_the_registrations_own_gstr9_and_both_years_turnover(m
     t, filed = svc.table17_for(None, "f", "c", "27AABCU9603R1ZM", "2024-25",
                                {"gstr9c_required": False, "late_fee_paid_cgst_paise": 1000})
     assert seen == {"gstin": "27AABCU9603R1ZM", "fy": "2024-25"} and filed == date(2026, 1, 10)
-    # ₹6 cr and ₹7 cr agree on the second band: ₹100 a day combined for 10 days.
+    # ₹6 cr in the return's own year is the second band: ₹100 a day combined for 10 days.
     assert t.rows[1].payable_paise == 50_000 and t.rows[2].payable_paise == 50_000
     assert t.rows[1].paid_paise == 1000
-    assert g9c.GAP_TABLE17_BAND_UNSETTLED not in t.gaps
 
 
 def test_the_service_without_a_furnished_gstr9_shows_no_payable(monkeypatch):

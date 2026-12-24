@@ -207,9 +207,9 @@ def test_E_is_exactly_the_untaxed_supply_types_the_rest_of_the_engine_knows():
 # ── the reverse-charge OUTWARD supply, which is turnover and IS counted ─────
 
 def test_an_outward_reverse_charge_supply_is_in_F(books):
-    """POST-A-055. `compute_gstr3b` accumulates a taxable supply into
-    `outward_taxable_value` only `if not s.is_reverse_charge` — correct for
-    Table 3.1(a), where the supplier declares no output tax on it. But §2(112)
+    """POST-A-055. `compute_gstr3b` keeps the value of a taxable supply the
+    recipient pays tax on apart as `outward_reverse_charge_value` (it is in
+    Table 3.1(a)'s value since 24-12-2026, with no tax). §2(112)
     leaves out of turnover in the State only "the value of inward supplies on
     which tax is payable by a person on reverse charge basis", and Rule
     43(1)(g) takes F as "the total turnover in the State". So a GTA's or an

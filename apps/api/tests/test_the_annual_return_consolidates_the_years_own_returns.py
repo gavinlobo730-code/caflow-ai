@@ -1,7 +1,8 @@
 """GST-10 — the annual return, and what it refuses to invent.
 
 CGST Act s.44 with Rule 80(1): GSTR-9 consolidates the financial year's GSTR-1
-and GSTR-3B, and the portal opens it once every one of them is furnished. So
+and GSTR-3B, and it cannot be filed until every one of them is furnished
+(GSTN's GSTR-9 FAQs). So
 the figures were all in this product already and nothing added them up; the tab
 loaded a draft nothing created.
 
@@ -230,9 +231,9 @@ def test_the_6B_TOTAL_is_derived_and_only_its_SPLIT_is_refused():
     """The amount is known — Table 4(A)(5) is exactly 'inward supplies other
     than imports and reverse charge'. What nothing records is whether a supply
     was an input, a capital good or an input service, which is a judgement
-    about USE. (A year before 2024-25: Notification 13/2025's form, which takes a
-    reclaim out of 6B, is held below.)"""
-    out = _build(financial_year="2023-24")
+    about USE. (These months disclose no reclaim; a reclaim is left out of 6B in
+    every year, which is held below.)"""
+    out = _build(financial_year="2023-24", months=_new_form_year(reclaim_camt=0))
     assert _row(out, "6", "6B").camt == 900000
     assert _row(out, "6", "6B").note is None
     for code in ("6B(1)", "6B(2)", "6B(3)"):
@@ -251,7 +252,7 @@ def test_a_stated_6B_split_that_does_not_ADD_UP_is_reported():
 
 
 def test_a_stated_6B_split_that_DOES_add_up_is_not_complained_about():
-    out = _build(financial_year="2023-24", inputs=g9.AnnualInputs(
+    out = _build(financial_year="2023-24", months=_new_form_year(reclaim_camt=0), inputs=g9.AnnualInputs(
         itc_inputs={"cgst_paise": 400000, "sgst_paise": 400000},
         itc_capital_goods={"cgst_paise": 200000, "sgst_paise": 200000},
         itc_input_services={"cgst_paise": 300000, "sgst_paise": 300000}))
@@ -336,7 +337,8 @@ def test_6a1_is_the_cas_input_and_6a2_and_6j_follow_it():
     a, a1, a2 = (_row(stated, "6", c) for c in ("6A", "6A1", "6A2"))
     assert a1.camt == 50000 and a2.camt == a.camt - 50000
     j = _row(stated, "6", "6J")
-    assert j.camt == a2.camt - _row(stated, "6", "6I").camt
+    # The form: "Difference (I-A2 above)". It was 6A2 less I until 24-12-2026 (POST-A-732).
+    assert j.camt == _row(stated, "6", "6I").camt - a2.camt and j.label == "Difference (I less 6A2 above)"
     assert not any("Table 6A1" in g for g in stated.gaps)
 
 
@@ -439,7 +441,7 @@ def test_a_year_with_an_UNFILED_month_is_not_and_names_it():
     out = _build(months=months)
     assert not out.is_complete
     assert any(months[5].period in g and "GSTR-1 outstanding" in g for g in out.gaps)
-    assert any("Rule 80(1)" in g for g in out.gaps)
+    assert any("GSTN's GSTR-9 FAQs" in g for g in out.gaps)
 
 
 def test_a_FILED_month_whose_payload_this_product_never_held_is_NAMED():
@@ -800,3 +802,75 @@ def test_the_HSN_QUANTITY_is_validated_the_same_way():
     out = _build(months=months)
     assert out.hsn[0]["qty"] == 2.5
     assert out.hsn[0]["txval_paise"] == 20000
+
+
+# ── POST-A-732 (24-12-2026): rows held to the stored form ───────────────────
+
+_SOURCES = API.parent.parent / "docs" / "compliance" / "sources"
+
+
+def _stored(*parts: str) -> str:
+    return " ".join(_SOURCES.joinpath(*parts).read_text(encoding="utf-8").split())
+
+
+def test_5N_is_4N_plus_5M_less_4G_as_the_form_prints_it():
+    """It was 5M + 4H, which left the client's reverse-charge INWARD supplies (4G) in its turnover and ignored the credit and
+    debit notes of 4I and 4J. GSTR-9C's 5Q reads this row."""
+    assert "Total Turnover (including advances) (4N + 5M - 4G above)" in _stored("gst-notifications", "12-2024-central-tax.txt")
+    assert ('Msg5N = "Total Turnover (including advances) (4N + 5M - 4G) above"'
+            in _stored("gst-offline-utilities", "gstr9", "Variable_Initialize.bas.txt"))
+    month = _g3b()
+    month["payload_json"]["sup_details"]["isup_rev"] = {"txval": 40000.00, "iamt": 7200.00, "camt": 0, "samt": 0, "csamt": 0}
+    months = [g9.MonthlyReturn(period=p, gstr1_status="submitted", gstr3b_status="submitted",
+                               gstr1_payload=_g1() if i == 0 else None, gstr3b_row=month if i == 0 else None)
+              for i, p in enumerate(PERIODS)]
+    out = _build(months=months)
+    four_n, four_g, five_m, five_n = _row(out, "4", "4N"), _row(out, "4", "4G"), _row(out, "5", "5M"), _row(out, "5", "5N")
+    assert four_g.txval == 40000_00 and _row(out, "4", "4I").txval == 5000_00
+    assert five_n.txval == four_n.txval + five_m.txval - four_g.txval
+    assert five_n.txval == five_m.txval + _row(out, "4", "4H").txval - 40000_00 - 5000_00, "what 5M + 4H overstated it by"
+    assert "(4N + 5M - 4G above)" in five_n.label and "4G1" in (five_n.note or "")
+
+
+def test_before_2024_25_a_reclaim_is_in_6H_and_not_in_6B_so_8B_counts_it_once():
+    """The earlier form's 6H is "other than B above" and its 8B is 6B + 6H. 6B used to keep the reclaim that 6H also showed."""
+    utility = _stored("gst-offline-utilities", "gstr9", "Variable_Initialize.bas.txt")
+    assert 't6Hold = "Amount of ITC reclaimed (other than B above) under the provisions of the Act"' in utility
+    assert 't8Bold = "ITC as per sum total of 6(B) and 6(H) above"' in utility
+    advisory = _stored("gstn-advisories", "advisory-557-gstr-9-table-8a-and-8c-fy-2023-24-2024-12-09.txt")
+    assert "information declared in Table 6H is exclusive of Table 6B" in advisory
+    out = _build(financial_year="2023-24", months=_new_form_year(reclaim_camt=1000))
+    six_b, six_h, eight_b = _row(out, "6", "6B"), _row(out, "6", "6H"), _row(out, "8", "8B")
+    assert six_b.camt == 900000 - 100000 and six_h.camt == 100000
+    assert eight_b.camt == 900000, "4(A)(5), with the reclaim counted once"
+    assert "left out of 6B" in (six_h.note or "") and "one of the two rows only" in (six_b.note or "")
+    assert _row(out, "6", "6A").camt == 900000, "6A is still everything availed"
+
+
+def test_6H_and_6J_on_the_2024_25_form_carry_the_forms_own_words():
+    notified = _stored("gst-notifications", "13-2025-central-tax.txt")
+    assert "“J Difference (I-A2 above)”" in notified
+    assert "the words, brackets and letter “(other than B above)” shall be omitted" in notified
+    utility = _stored("gst-offline-utilities", "gstr9", "Variable_Initialize.bas.txt")
+    assert 't6Hnew = "Amount of ITC reclaimed under the provisions of the Act"' in utility
+    out = _build(months=_new_form_year())
+    assert _row(out, "6", "6H").label == "Amount of ITC reclaimed under the provisions of the Act"
+    assert "other than credit reclaimed under rule 37 or rule 37A" in _row(out, "6", "6A1").label
+
+
+def test_8G_is_entered_on_the_portal_and_the_precondition_is_gstns_faq():
+    manual = _stored("gstn-faqs", "gstr-9-manual.txt")
+    assert "Enter the Integrated Tax, Central Tax, State/UT Tax and Cess details in row C, E, F & G of the table." in manual
+    out = _build(financial_year="2025-26")
+    assert "Entered on the portal" in _row(out, "8", "8G").note and "portal fills" not in _row(out, "8", "8I").note
+    faq = _stored("gstn-faqs", "gstr-9-faqs.txt")
+    assert "You cannot file return in Form GSTR-9 without filing Form GSTR-1 and Form GSTR-3B for all applicable periods" in faq
+    part = _build(months=_year(filed=False))
+    assert any("cannot be filed until every one of them is furnished (GSTN's GSTR-9 FAQs)" in g for g in part.gaps)
+
+
+def test_table_18_says_what_the_stored_notifications_say():
+    assert ("For FY 2021-22, the registered person shall have an option to not fill Table 18."
+            in _stored("gst-notifications", "14-2022-central-tax.txt"))
+    assert "“2023-24, 2024-25 and 2025-26 onwards,”" in _stored("gst-notifications", "05-2026-central-tax.txt")
+    assert "has not been read" not in g9.NOT_BUILT["18"] and "2025-26 onwards" in g9.NOT_BUILT["18"]

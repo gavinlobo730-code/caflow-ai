@@ -68,8 +68,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   §51 deductor GSTR-7 and a §52 operator GSTR-8, and `OTHER_RETURN_FORMS` holds
   the sentence so the refusal names the form that registration actually owes
   rather than saying only that this one is unavailable. An SEZ unit, an SEZ
-  developer, a casual and a non-resident taxable person DO file the ordinary
-  pair. **`state_code` is DERIVED from the GSTIN's first two characters**, never
+  developer and a casual taxable person DO file the ordinary pair. **A
+  non-resident taxable person does not** (corrected 24-12-2026, POST-A-732: it
+  was listed with them): CGST s.37(1) and s.39(1) leave one out, and rule 63
+  gives it FORM GSTR-5. `NO_ANNUAL_RETURN` holds the five types s.44 and rule
+  80(1) leave out of GSTR-9 (an ISD, a s.51 deductor, a s.52 operator, a casual
+  and a non-resident taxable person), and the compliance calendar asks both
+  sets: a type that files another return is given no GSTR-1, GSTR-3B or
+  GSTR-9, a casual taxable person no GSTR-9, and the generation says so in its
+  gaps. **`state_code` is DERIVED from the GSTIN's first two characters**, never
   taken from the caller (the column CHECKs `state_code = left(gstin, 2)`), and
   the prefix is taken rather than `gstin.state_code` for `place_of_supply`'s
   reason — the question is which state, not whether the check digit is right.
@@ -112,9 +119,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   CMP-08s summed; a quarter that fails is named, never read as nil). GSTR-9C
   derives only a table's own total and plain subtractions, reads the declared
   side from the GSTR-9 already built, and never derives Table 5P or 7E (a
-  signed sum whose signs the VBA does not carry), the 26 expense heads or a
-  multi-GSTIN apportionment; its two bindings to GSTR-9 (12E to Table 6O,
-  Table 9 to row 9d) are `[S]`, and `THRESHOLD_TABLE` is display data that never
+  signed sum whose signs the VBA does not carry; the stored FORM GSTR-9C prints
+  them, read 24-12-2026, and working the two out by them is not built), Table
+  14's expense heads or a multi-GSTIN apportionment. **Since 24-12-2026
+  (POST-A-732) the declared side and the directions are the form's own**: 5Q
+  is GSTR-9's 5N, which is 4N + 5M - 4G; 7F is 4N less 4G; 5R is Q - P and 7G
+  is F - E; Tables 10 and 11 of GSTR-9, which both instructions also name,
+  are not built and the statement says so; its two bindings to GSTR-9 (12E to Table 7J,
+  9Q to Table 9's tax payable; they were 6O and 9d until 30-11-2026) are the form's own instructions, in the stored copy, and `THRESHOLD_TABLE` is display data that never
   places a client in a band. **Not built**: GSTR-6 and GSTR-7 (GSTR-8
   Tables 4/4.1 are built, in the next entry), GSTR-4 Table 7 and the outward
   summary, the GSTR-9C Part B certification, and a due date for any of the four
@@ -217,6 +229,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the link mandatory by accident. The picker is READ-ONLY where the server
   decided one, because a screen must never invite a CA to type something the
   server will refuse — the `attachmentsReadOnly` discipline.
+  **THE GSTR-3B ROW FOLLOWS THE GSTR-1 TABLE** (POST-A-732, 24-12-2026). GSTR-1's table is chosen by
+  `classifier.classify_transaction` from the supply type, the invoice type and the place of supply; the row of
+  GSTR-3B Table 3.1 was chosen from the supply type alone, so a deemed export also marked zero-rated went to 3.1(b)
+  (and, inside the State, lost its central and State tax from the return) and an SEZ supply or an export left at
+  "Taxable" went to 3.1(a). GSTN's GSTR-3B FAQs give 3.1(a) Table 6C and 3.1(b) Tables 6A and 6B, and
+  `gst_return_service._supply_type_on_the_gstr3b` now maps every document and note by that list, in the classifier's
+  own order. A deemed export is NOT zero-rated (IGST s.16(1) names an export and an SEZ supply only), so
+  `ZERO_RATED_CATEGORIES` no longer holds it. One document is not moved: typed "Taxable" and carrying central tax,
+  State tax or cess, it stays in 3.1(a), because the zero-rated row declares a value and integrated tax only.
+  `tests/test_the_gstr3b_row_of_a_document_follows_its_gstr1_table.py` compares every combination with the classifier.
 
 - **WHICH SUPPLIES MUST CARRY AN IRN IS `domain/gst/irn_scope.py`, AND THE RULE
   HAS TWO INDEPENDENT LIMBS** (SALES-18). `apps/web/lib/invoices/compliance.
@@ -410,6 +432,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   on 2026-09-14** — migration 389 gave the Bill of Entry a document, see the
   PUR-18 bullet above — and it is still not a reverse-charge row: the tax is
   collected at customs, not self-assessed, so it never touches 3.1(d).
+  **Each row is GROSS of tax blocked under s.17(5), the import row included
+  since 24-12-2026 (POST-A-732).** Circular 170/02/2022-GST, paragraph 4.3(A):
+  "Total ITC (eligible as well as ineligible) is being auto-populated from
+  statement in FORM GSTR-2B in different fields of Table 4A", and (B) takes the
+  s.17(5) part out in Table 4(B)(1). The two reverse-charge rows always were
+  (their heads are the whole tax); the blocked part of a bill of entry's tax
+  used to fall into row 4(A)(5), so 4(A)(1) was short of the portal's figure
+  by exactly that tax while the totals of 4(A), 4(B) and 4(C) were right.
 
 - **A BANK LINE THE CA MARKED AS CARRYING GST IS A DOCUMENT, AND THE
   DOCUMENT IS THE TRANSACTION** (BANK-24). The posting drawer has always let a
@@ -447,8 +477,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **THE ANNUAL RETURN CONSOLIDATES THE YEAR'S OWN RETURNS, AND NOTHING ADDED
   THEM UP** (GST-10). CGST §44 with Rule 80(1): GSTR-9 consolidates the
-  financial year's GSTR-1 and GSTR-3B, and the portal opens it once every one
-  of them is furnished and auto-populates from them. The GSTR-9 tab loaded a
+  financial year's GSTR-1 and GSTR-3B, and it cannot be filed until every one
+  of them is furnished (GSTN's GSTR-9 FAQs); the portal auto-populates from them. The GSTR-9 tab loaded a
   saved draft and **nothing created one** — every figure was already in the
   product and nothing totalled them. `domain/gst/gstr9_builder.py` is the
   authority for Tables 4, 5, 6, 7, 8, 9 and 17; `services/gstr9_service.py`
@@ -518,6 +548,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   are `[S]`, written from knowledge because every `.gov.in` is refused at this
   environment's proxy; the FIGURES are not affected, each being a total of
   figures this product computed and the CA filed.
+  **THAT LAST SENTENCE WAS WRONG IN FOUR PLACES, FOUND WHEN THE FORM'S TEXTS WERE READ** (POST-A-732, 24-12-2026; no migration;
+  the texts are Notifications 12/2024 and 13/2025-Central Tax, GSTN's GSTR-9 offline utility, manual and FAQs, and its advisory
+  of 9 December 2024). **5N** is the form's "(4N + 5M - 4G above)" and was 5M + 4H, which left the reverse-charge inward
+  supplies of 4G in the turnover and ignored the notes of 4I and 4J. **6B leaves a reclaim out in EVERY year**, because the
+  earlier form's 6H is "other than B above" and its 8B is 6B + 6H: a year before 2024-25 kept the reclaim in 6B and showed it
+  in 6H, so 8B counted it twice. **6J** is "I - A2" and was A2 less I. **8G** is entered by the taxpayer and is not filled by
+  the portal. The pre-condition ("cannot file ... without filing Form GSTR-1 and Form GSTR-3B for all applicable periods") is
+  GSTN's FAQ and not Rule 80(1). What still rests on no stored text is named in
+  `docs/compliance/no-assumption-sweep/sentences-gst.md`: the base form's wording for 7J, 8D and 8G.
   **TABLE 9 IS EACH MONTH'S PAYMENT TABLE ADDED UP, WHERE EVERY MONTH KEPT ONE** (POST-A-630, 22-12-2026; no migration). The monthly set-off worked out
   which credit paid which head and kept only totals. `GSTR3BResult.credit_applied` keeps it, the working carries `payment_by_head` (payable, through each
   credit, cash), the save already stores the working, and `gstr9_builder._payment_by_head` adds the kept months into the form's own columns after the four
@@ -561,13 +600,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `domain/gst/registrations.Registration` since GST-20 and thrown away by the
   engine until now; a caller may state it, because `filing_frequency` is the
   position TODAY and a return may be rebuilt for a year the client was on the
-  other regime. Two things are REPORTED, not resolved: the form's own `fp` for
-  a quarter carries the first month and whether the offline utility wants that
-  or the last could not be checked here (`[S]`), and **Rule 59(2)'s Invoice
+  other regime. Two things are REPORTED on the return: the form's own `fp` /
+  `ret_period` for a quarter carries the quarter's LAST month while the return
+  is stored under the first (settled 24-12-2026, POST-A-732: GSTN's Returns
+  Offline Tool manual says "select the quarter ending month" and the portal's
+  GSTR-3B manual "the last month of the quarter"; it carried the first month and
+  said it was unchecked until then), and **Rule 59(2)'s Invoice
   Furnishing Facility is built apart from the return** (`domain/gst/iff.py`,
   `GET /api/gst-workspace/iff/compute`, `IffPanel`) and is NAMED as available
   on every quarterly GSTR-1 (`return_period.IFF_AVAILABLE`), because without it
-  the RECIPIENT's credit waits for the quarter. Rule 43's own working stays
+  the RECIPIENT's credit waits for the quarter. The same sentence states rule
+  59(3) since 24-12-2026: what was furnished through the facility is not
+  furnished again in the quarterly return, and the prepared return carries all
+  three months because nothing records what was furnished. Rule 43's own working stays
   MONTHLY and says why: whether 43(1)(c)'s one-sixtieth tax period is the
   quarter was not settled here.
 
@@ -1280,9 +1325,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   field nobody used to ask for.** Rule 138(10) as amended by Notification
   94/2020-CT: one day per **200 km or part thereof**, or per **20 km** for Over
   Dimensional Cargo "or multimodal shipment in which at least one leg involves
-  transport by ship" (inserted by 31/2019-CT) — and "one day" is **midnight** of the day following
-  generation, per the Explanation, not a rolling 24 hours, so a bill raised at
-  23:55 has five minutes of its first day left. `domain/gst/eway_validity.py`
+  transport by ship" (inserted by 31/2019-CT) — and "one day" expires "at midnight of the day
+  immediately following the date of generation" (Explanation 1), not after a rolling 24 hours.
+  **What is served is the day of generation plus the days granted, valid through that day**,
+  which is how NIC's own sample reads if it was a one-day bill (generated 05-08-2020 15:18,
+  valid till 06-08-2020 23:59). This said "a bill raised at 23:55 has five minutes of its
+  first day left" until 24-12-2026 (POST-A-732): the other reading of the same words, a day
+  shorter than the date the product itself shows, and what the filing walk-through told a CA.
+  No stored text settles which midnight, and the e-way bill portal's FAQ on counting a day is
+  the document that would; the walk-through now quotes the Explanation and defers to the
+  portal's printed date. `domain/gst/eway_validity.py`
   computes it; the Prepare screen now asks for distance, vehicle type and transport
   mode; `GET /api/eway-bill/records/{id}/validity` pre-fills the expiry, which used
   to default to TODAY. **The portal stays authoritative** — every answer carries

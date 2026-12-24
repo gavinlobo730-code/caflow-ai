@@ -3690,7 +3690,7 @@ export type ClientGstRegistration = {
   files_gstr8: boolean;
   /** Same shape again — whether THIS registration owes FORM GSTR-4 Annual,
    *  the same COMPOSITION registrations that file CMP-08 quarterly also
-   *  file this annually (CGST s.44/Rule 80(3), GST-25). */
+   *  file this annually (CGST s.39(2)/Rule 62(1)(ii), GST-25). */
   files_gstr4_annual: boolean;
   /** Set when this registration owes a DIFFERENT form — a composition dealer
    *  files CMP-08 and GSTR-4, an ISD files GSTR-6, and so on. Offering it a
@@ -3820,7 +3820,7 @@ export type Gstr8Supply = {
   notes: string | null;
 };
 
-/** A Rule 12(1A) Enrolment-ID seller's row — GSTR-8 Table 3.1. A different
+/** An Enrolment-number seller's row — GSTR-8 Table 3.1. A different
  *  identifier for a different kind of person, never a nullable GSTIN. */
 export type Gstr8UnregisteredSupply = {
   id: string;
@@ -3981,7 +3981,7 @@ export type Gstr4AnnualTable5 = {
 };
 
 /** FORM GSTR-4 Annual for one financial year — a COMPOSITION registration's
- *  annual return (CGST s.44/Rule 80(3), GST-25). Tables 4A-4D are CHECKED
+ *  annual return (CGST s.39(2)/Rule 62(1)(ii), GST-25). Tables 4A-4D are CHECKED
  *  against what a CA recorded, not derived from the books — see
  *  `domain/gst/gstr4_annual.py`. Prepare-only. */
 export type Gstr4AnnualWorking = {
@@ -4652,8 +4652,8 @@ export interface TreatyRateRow {
   country_code: string;
   nature: string;
   rate_bps: number | null;
-  /** The agreement has no article for this nature — several, including the UAE
-   *  and Singapore, have no fees-for-technical-services article. That makes the
+  /** The agreement has no article for this nature — some have no
+   *  fees-for-technical-services article; it is read off the agreement. That makes the
    *  income Article 7 business profits, not taxable in India without a PE, so
    *  it is an ANSWER rather than a missing rate. */
   no_article: boolean;
@@ -9684,7 +9684,7 @@ export const api = {
   },
 
   /** FORM GSTR-4 Annual for one financial year — a COMPOSITION
-   *  registration's annual return (CGST s.44/Rule 80(3), GST-25), built
+   *  registration's annual return (CGST s.39(2)/Rule 62(1)(ii), GST-25), built
    *  from `gstr4Annual`'s recorded Tables 4A-4D plus Table 5 (four summed
    *  CMP-08 statements). */
   gstr4Annual: {

@@ -566,9 +566,8 @@ class CreateCertificateRequest(BaseModel):
         key = _CERTIFICATE_TYPES.get((v or "").strip().lower())
         if key is None:
             raise ValueError(
-                f"{v!r} is not a TDS certificate. Expected 16 (salary), "
-                "16A (non-salary), 16B or 16C — the values migration 037's "
-                "CHECK accepts. 'Form 16A' and the 2025 Act's 130/131 are "
+                f"{v!r} is not a certificate this register holds. It holds 16 (salary), "
+                "16A (non-salary), 16B and 16C. 'Form 16A' and the 2025 Act's 130/131 are "
                 "accepted too and stored under the 1961-Act key.")
         return key
 

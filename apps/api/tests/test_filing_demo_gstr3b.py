@@ -528,7 +528,9 @@ def test_table_4_names_the_notification_the_circular_and_where_17_5_sits():
     note = _stage(out, "Table 4")["note"]
     assert "Notification 14/2022-Central Tax" in note
     assert "170/02/2022-GST" in note
-    assert "01-09-2022" in note
+    # POST-A-732: the day (01-09-2022) is in no stored text. GSTN's GSTR-3B manual gives the tax period: the old Table 4 "up to 07 2022",
+    # the new "from 08 2022".
+    assert "from the August 2022 tax period" in note and "01-09-2022" not in note
     assert "GROSS" in note and "GSTR-2B" in note
     assert "§17(5)" in note and "4(B)(1)" in note
     assert "NOT repeated in 4(D)" in note, (
@@ -708,7 +710,9 @@ def test_the_result_specimen_never_travels_without_its_note():
     out = _build()
     result = next(s for s in out["stages"] if s["kind"] == "result")
     assert result["authority"] == "GSTN"
-    assert result["reference_label"] == "Acknowledgement Reference Number (ARN)"
+    # POST-A-732: GSTN's own texts expand ARN as "Application Reference Number"; held to them in
+    # test_the_filing_walk_throughs_say_what_the_stored_texts_say.py.
+    assert result["reference_label"] == "Application Reference Number (ARN)"
     specimen = result["specimen"]
     assert len(specimen) == 15, specimen
     assert specimen.startswith("AA27"), "two letters then the GSTIN's state code"
@@ -787,8 +791,8 @@ def test_the_setoff_note_states_the_rule_that_actually_governs():
     wrong with the earlier wording, and each is pinned here.
 
     First the law: §49(5)(a) fixes only that IGST credit goes against IGST
-    first. Rule 88A (Notification 16/2019-Central Tax under §49B, w.e.f.
-    29-03-2019) then allows the balance against CGST and SGST "in any order".
+    first. Rule 88A (Notification 16/2019-Central Tax of 29-03-2019, the date the
+    stored Rules' footnote gives it) then allows the balance against CGST and SGST "in any order".
     The rule's text says nothing of proportion, so the note quotes the order
     and claims no proportion (POST-A-733 (10), POST-A-728 (5)). "Then CGST,
     then SGST" was the pre-2019 rule.

@@ -143,7 +143,7 @@ WASTE_IS_NOT_SUBTRACTED = (
 )
 TAX_ON_DEEMED_SUPPLY_NOT_COMPUTED = (
     "The tax on a deemed supply is not computed. s.143(3) fixes the DAY it is "
-    "deemed made; its value is a s.15 and Rule 28 question. The challan's "
+    "deemed made; its value is a question for s.15 and the valuation rules. The challan's "
     "taxable value is shown as the figure at stake, rounded UP, and is not the "
     "value of the supply."
 )
@@ -405,8 +405,9 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
         if not r.get("job_worker_challan_no"):
             gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_challan",
                          "reason": ("The challan the job worker issued when the goods came "
-                                    "back is not recorded, and the form asks for its number "
-                                    "and date.")})
+                                    "back is not recorded. The form asks for its number "
+                                    "and date where the job worker had to issue a fresh "
+                                    "challan; otherwise the original challan's is enough.")})
         if not (r.get("nature_of_job_work") or "").strip():
             gaps.append({"challan_no": ch.get("document_no"), "kind": "nature_of_job_work",
                          "reason": "The nature of the job work done is not recorded."})

@@ -73,9 +73,11 @@ PORTAL_IS_AUTHORITATIVE = (
     "cross-check and a prompt, never a substitute.")
 
 EXTENSION_IS_THE_ACTION = (
-    "Nothing is filed for an e-way bill. Where a consignment is still in "
-    "transit the proviso to Rule 138(10) allows the validity to be extended on "
-    "the portal; record it here afterwards.")
+    "Nothing is filed for an e-way bill. Where, in circumstances of an "
+    "exceptional nature including trans-shipment, the goods cannot be moved "
+    "within the validity period, the transporter may extend it on the portal, "
+    "within eight hours from the time of its expiry (the second and third "
+    "provisos to Rule 138(10)); record it here afterwards.")
 
 
 @dataclass(frozen=True)

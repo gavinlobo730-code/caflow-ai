@@ -148,9 +148,9 @@ NO_2B_ON_FILE = (
 #: answer a CA can act on, and these two are what the portal emits.
 ITC_UNAVAILABLE_REASONS = {
     "P": ("the place of supply and the supplier's State are the same while "
-          "the recipient is in another State (CGST §16(2)(aa) with IGST §12)"),
-    "C": ("the supplier furnished the return after the §16(4) cut-off for "
-          "this credit"),
+          "the recipient is in another State (the instructions to FORM GSTR-2B)"),
+    "C": ("the recipient is not entitled to this credit under §16(4), the "
+          "time limit for taking it (the instructions to FORM GSTR-2B)"),
 }
 
 #: The five verdicts. Named rather than booleans because the CA's ACTION
@@ -395,10 +395,13 @@ def _assess_one(d: BookDocument, two_b: Optional[TwoBDocument]) -> DocumentVerdi
     if d.is_reverse_charge:
         allow.verdict = SELF_ASSESSED
         allow.reason = (
-            "Reverse charge. §16(2)(aa) conditions the credit on a SUPPLIER's "
-            "furnished invoice; this tax is self-assessed by the recipient and "
-            "discharged in cash under §49(4) with §2(82), so GSTR-2B cannot "
-            "carry it and Rule 36(4) does not reach it.")
+            "Reverse charge. This tax is self-assessed by the recipient and "
+            "discharged in cash under §49(4) with §2(82), so its credit is not "
+            "withheld here. GSTR-2B carries a reverse-charge supply only where "
+            "a registered supplier declared it (its Table 3, Part A, Section "
+            "III), never an import of services or a supply from an unregistered "
+            "supplier, and this check does not compare a reverse-charge bill "
+            "with GSTR-2B.")
         return allow
 
     # NO CREDIT LEFT TO AVAIL, so the section has nothing to say about it.

@@ -39,9 +39,10 @@ IMMUTABILITY
 """
 from __future__ import annotations
 
+import calendar
 import logging
 from datetime import date
-from typing import Callable, Optional
+from typing import Callable, Iterable, Optional
 
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
@@ -59,6 +60,9 @@ FILING_TYPE_GSTR3B = "GSTR-3B"
 
 # filings.status is CHECK-constrained to these (migration 001).
 _FILED = "filed"
+
+# `domain.gst.registrations.CASUAL`, kept as its value so this module stays free of that import; a test holds the two equal.
+_CASUAL = "casual_taxable_person"
 
 # Which obligations close a period when they are recorded as filed, and under
 # which `filings.filing_type`. Keyed on the vocabulary BOTH calendars share —
@@ -111,6 +115,60 @@ def not_recorded_reason(obligation_type: str) -> str:
 FILING_TYPES_THAT_LOCK_A_PERIOD = frozenset(FILING_TYPE_FOR_RETURN.values())
 
 
+def earliest_filing_day(filing_type: str, start: str, end: str, registrations: Iterable = ()) -> str:
+    """The first day (YYYY-MM-DD) a GSTR-1 or GSTR-3B for the period `start` to `end` could have been filed on the portal.
+
+    THE RULE AND ITS TWO EXCEPTIONS ARE GSTN'S (read 24-12-2026, POST-A-732)
+        GSTR-1 FAQs, question 41: "A taxpayer cannot file Form GSTR-1 before the end of the current tax period. However,
+        following are the exceptions to this rule: a. Casual Taxpayers after the closure of their business can file Form
+        GSTR-1 before the end of the current tax period b. A taxpayer who has applied for cancellation of registration will
+        be allowed to file Form GSTR-1 after confirmation of receipt of the application before the end of the current tax
+        period." GSTR-3B FAQs, Cancellation and Revocation Scenarios: a quarterly filer whose registration is cancelled in a
+        month of the quarter files "in the same month" and not at the quarter's end ("If your registration gets cancelled
+        or suspended during the month of October, you will be required to file Form GSTR-3B for October in November
+        itself").
+
+    WHAT WAS WRONG
+        Every door refused a date before the period's end outright, so the final GSTR-1 of a registration being cancelled,
+        or of a casual taxable person, and the GSTR-3B of a quarterly registration cancelled in the first or second month
+        of its quarter (whose period here is the whole quarter), could not be recorded on the day they were filed.
+
+    WHAT IS HELD, AND SO WHAT THIS CAN TELL
+        A registration's type and the day it ended (`effective_to`). So: a GSTR-1 of a CASUAL registration, or of one whose
+        recorded end falls inside the period, is judged against the period's START (the texts give no later day that could
+        be worked out here: the application's date is not held); a GSTR-3B of a registration that ended inside the period is
+        judged against the end of the MONTH it ended in, which is the period's own end for a monthly filer. Any other return
+        keeps the period's end. No registration given (mock mode, a read that failed) is the ordinary rule, which refuses
+        more and never less.
+    """
+    start, end = str(start)[:10], str(end)[:10]
+    floor = end
+    for r in registrations or ():
+        ended = str(getattr(r, "effective_to", None) or "")[:10]
+        ended_inside = len(ended) == 10 and start <= ended <= end
+        if filing_type == FILING_TYPE_GSTR1:
+            if ended_inside or getattr(r, "registration_type", None) == _CASUAL:
+                floor = min(floor, start)
+        elif filing_type == FILING_TYPE_GSTR3B and ended_inside:
+            y, m = int(ended[:4]), int(ended[5:7])
+            floor = min(floor, date(y, m, calendar.monthrange(y, m)[1]).isoformat())
+    return floor
+
+
+def registrations_of(db, firm_id: str, client_id: str) -> list:
+    """The client's GST registrations for `earliest_filing_day`, or [] where they cannot be read (no database, no client,
+    a failed read): the ordinary rule then stands. The compliance calendar's obligation is the CLIENT's and names no
+    registration, so every one the client holds is handed over, the way its documents are not split by registration."""
+    if not db or not firm_id or not client_id:
+        return []
+    try:
+        from services import client_gst_registration_service as regs  # lazy: it imports the routers' HTTP types
+        return list(regs.held(db, firm_id, client_id))
+    except Exception as e:  # noqa: BLE001 — an unreadable registration list must not stop a filing being recorded; the ordinary rule applies
+        _logger.warning("registrations for client %s could not be read to judge a filing date: %s", client_id, e)
+        return []
+
+
 class FiledDateRefused(ValidationError):
     """The date a GSTR-1 or GSTR-3B was filed on is missing, malformed, in the
     future or before the period it declares ended.
@@ -129,6 +187,7 @@ class FiledDateRefused(ValidationError):
 def checked_filed_date(
     filing_type: str, filed_date: Optional[str], *, period: str = "",
     bounds: Optional[tuple[str, str]] = None, frequency: Optional[str] = None,
+    registrations: Iterable = (),
 ) -> str:
     """The date a GSTR-1 or GSTR-3B was filed on, as the CA stated it, or a
     `FiledDateRefused` saying what is wrong with it.
@@ -150,7 +209,10 @@ def checked_filed_date(
     been filed in May. The period is the registration's own when `bounds` or
     `frequency` say so, so a QRMP quarter is judged on the QUARTER's end
     (Rule 61A with the proviso to CGST s.39(1)); a period that cannot be read is
-    not judged here, and building the row refuses it as it always did.
+    not judged here, and building the row refuses it as it always did. Where
+    `registrations` shows one of GSTN's exceptions (a casual taxable person, a
+    registration that ended inside the period) the day it is judged against is
+    `earliest_filing_day`'s, which says what was read.
 
     Asked BEFORE any write by every caller: a refusal after the return's status
     has moved leaves it Filed and unlocked, which is the defect this exists to
@@ -169,7 +231,7 @@ def checked_filed_date(
         _start, end = bounds if bounds else period_bounds(period, frequency)
     except ValueError:
         return filed
-    if filed < str(end)[:10]:
+    if filed < str(end)[:10] and filed < earliest_filing_day(filing_type, _start, end, registrations):
         raise FiledDateRefused(
             f"A return cannot have been filed on {day_text(filed)}, before the period it "
             f"declares ended on {day_text(end)}.")
@@ -203,6 +265,7 @@ def record_obligation_filing(
         db, firm_id=record.get("firm_id") or "", client_id=record.get("client_id") or "",
         filing_type=filing_type, period=f"{start[5:7]}{start[0:4]}",
         filed_date=filed_date, arn=arn, bounds=(start, end),
+        registrations=registrations_of(db, record.get("firm_id") or "", record.get("client_id") or ""),
     )
 
 
@@ -303,6 +366,7 @@ def record_filing(
     tax_payable_paise: Optional[int] = None, summary: Optional[dict] = None,
     bounds: Optional[tuple[str, str]] = None,
     frequency: Optional[str] = None,
+    registrations: Iterable = (),
 ) -> dict:
     """Write (or refresh) the `filings` row for a submitted return.
 
@@ -324,7 +388,7 @@ def record_filing(
         # checked_filed_date.
         filed = checked_filed_date(
             filing_type, filed_date, period=period, bounds=bounds,
-            frequency=frequency)
+            frequency=frequency, registrations=registrations)
     else:
         # Any other filing type closes no period and the date is a convenience.
         filed = filed_date or ist_today().isoformat()

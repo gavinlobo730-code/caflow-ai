@@ -75,3 +75,28 @@ def test_the_figures_are_the_notifications_own_words():
     n23 = _text("23-2024-central-tax.txt")
     assert "June, 2021 onwards" in n23 and "twenty-five rupees for every day" in n23 and "one thousand rupees" in n23
     assert "deducted at source in the said month is nil, shall stand waived" in n23
+
+
+def _gstr8(due, fy, days=10):
+    return lf.late_fee(return_type="gstr8", financial_year=fy, due_date=due, filed_on=date.fromordinal(due.toordinal() + days))
+
+
+def test_gstr8_due_before_section_47_named_section_52_is_charged_nothing():
+    """POST-A-732. s.47(1) named the s.52 statement only from 1 October 2022 (Finance Act 2022 s.108(c)), so a GSTR-8 due
+    before that day is refused in words and never priced at Rs 200 a day, which is what the table did from FY 2018-19."""
+    for due, fy in ((date(2018, 11, 10), "2018-19"), (date(2022, 4, 10), "2021-22"), (date(2022, 9, 10), "2022-23")):
+        out = _gstr8(due, fy)
+        assert isinstance(out, dict) and out["refused"] and out["code"] == lf.GAP_SECTION_47_DID_NOT_NAME_SECTION_52, (due, out)
+        assert "1 October 2022" in out["reason"] and "none is assumed" in out["reason"]
+    first = _gstr8(date(2022, 10, 10), "2022-23")  # September 2022's statement, due under s.52(4) after the change
+    assert first.fee_paise == 2_000_00 and "1 October 2022" in first.source
+
+
+def test_the_day_section_47_named_section_52_is_the_acts_own():
+    gazette = _text("finance-act-2022-gazette.txt")
+    assert "108. In section 47 of the Central Goods and Services Tax Act, in sub-section (1)" in gazette
+    assert "“or section 52” shall be inserted" in gazette
+    act = " ".join((SOURCES.parent / "gst-acts" / "cgst-act-2017-consolidated-to-2022-09-28.txt").read_text(encoding="utf-8").split())
+    assert "returns required under section 39 or section 45 2 [or section 52 ] by the due date" in act
+    assert "2. Inserted (w.e.f. 1st October, 2022 vide Notification No. 18/2022 - CT dated 28.09.2022 ) by s. 108" in act
+    assert lf.SECTION_47_NAMES_SECTION_52_FROM == date(2022, 10, 1)

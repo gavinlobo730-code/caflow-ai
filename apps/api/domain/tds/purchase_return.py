@@ -273,8 +273,8 @@ def credit_moved_after_deduction(
     if returned:
         moved.append(f"{_rupees(returned)} has since been returned on a purchase return")
     if increased:
-        moved.append(f"{_rupees(increased)} has since been added by a supplier credit note "
-                     f"(CGST Act §34(3))")
+        moved.append(f"{_rupees(increased)} has since been added by a credit note recorded against the bill "
+                     f"(the supplier's debit note, CGST Act §34(3))")
 
     state = deposit_state(position)
 

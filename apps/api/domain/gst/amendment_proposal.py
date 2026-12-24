@@ -170,7 +170,9 @@ def propose(exception_report: dict, *, original_period: str) -> dict:
             "needs_decision": len(needs_decision),
         },
         "rule": "CGST Act §37 — a filed GSTR-1 is corrected by amending it in a "
-                "later period's return, never by revising it.",
+                "later period's return, never by revising it. FORM GSTR-1A, open until "
+                "the same period's GSTR-3B is filed (the proviso to Rule 59(1)), is not "
+                "prepared here.",
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This proposes; nothing is
         # added to any return until the CA confirms it.
         "ca_review_required": True,

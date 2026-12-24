@@ -479,7 +479,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
 
       {/* ── Table 3.1 — Enrolment-ID sellers ─────────────────────────────── */}
       <div className="space-y-2">
-        <h6 className="text-2xs font-semibold text-ps-body">Unregistered sellers, Rule 12(1A) Enrolment ID (Table 3.1)</h6>
+        <h6 className="text-2xs font-semibold text-ps-body">Unregistered sellers, by Enrolment number (Table 3.1)</h6>
         {unregistered.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-2xs">

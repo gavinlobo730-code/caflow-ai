@@ -154,7 +154,8 @@ BLOCKED_CLAUSES: dict[str, str] = {
     "f": "s.17(5)(f): goods or services received by a non-resident taxable person, except goods imported by him",
     "g": "s.17(5)(g): goods or services used for personal consumption",
     "h": "s.17(5)(h): goods lost, stolen, destroyed, written off or disposed of by way of gift or free samples",
-    "i": "s.17(5)(i): tax paid in accordance with sections 74, 129 and 130",
+    "i": "s.17(5)(i): tax paid in accordance with sections 74, 129 and 130 (the Finance (No. 2) Act 2024, s.119, narrows this to "
+         "section 74 for periods up to FY 2023-24 from a date the Government notifies; that notification is not held here)",
 }
 
 #: GSTR-3B Table 3.2's three recipients, as the form names them: an inter-State supply to one of these is broken out of 3.1(a) by

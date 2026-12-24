@@ -16,6 +16,7 @@ logic is server-side; the pure helpers here are deterministic and unit-tested.
 from domain.day_text import day_text
 from domain.practice.compliance_overdue import SETTLED, is_overdue, is_settled
 from domain.tds import vocabulary
+from domain.gst import registrations as _gst_types
 from domain.income_tax import act_2025
 import os
 import logging
@@ -185,6 +186,15 @@ def _gst_obligations(financial_year: str,
             out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
         return out
 
+    # A REGISTRATION THAT FILES ANOTHER RETURN OWES NONE OF THESE (POST-A-732, 24-12-2026). CGST s.37(1) and s.39(1) each begin
+    # "Every registered person, other than an Input Service Distributor", "a non-resident taxable person" and a person paying
+    # under s.10, s.51 or s.52, and s.44 leaves the same persons out of the annual return. Until then a client recorded as one
+    # of them was given twelve GSTR-1s, twelve GSTR-3Bs and a GSTR-9 it does not owe. The return it does owe (GSTR-5, 6, 7 or
+    # 8) has no date held here, so nothing is generated and `gst_return_profile` says so.
+    kind = (registration_type or "").strip().lower()
+    if kind in _gst_types.OTHER_RETURN_FORMS:
+        return []
+
     if frequency == ce.QUARTERLY:
         for (sy, sm, ey, em) in fy_quarters(financial_year):
             ps = date(sy, sm, 1)
@@ -211,12 +221,16 @@ def _gst_obligations(financial_year: str,
             out.append(_spec("GSTR3B", "GST", f"GSTR-3B {lbl}", ps, pe,
                              ce.gstr3b_due_date(y, m)))
 
-    # Annual GSTR-9, the same either way.
-    out.append(_spec("GSTR9", "GST", f"GSTR-9 FY {financial_year}",
-                     date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
+    # Annual GSTR-9, the same either way, except for a CASUAL taxable person: s.44 and rule 80(1) leave one out of the annual
+    # return ("other than an Input Service Distributor, a person paying tax under section 51 or section 52, a casual taxable
+    # person and a non-resident taxable person"), though it files GSTR-1 and GSTR-3B like anyone else.
+    owes_annual = kind not in _gst_types.NO_ANNUAL_RETURN
+    if owes_annual:
+        out.append(_spec("GSTR9", "GST", f"GSTR-9 FY {financial_year}",
+                         date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
     # GSTR-9C "along with the annual return" where the recorded aggregate turnover exceeds Rs 5 crore (Rule 80(3)); not generated
     # where the turnover is not recorded, and the generation says so (`gstr9c_gap`).
-    if owes_gstr9c:
+    if owes_gstr9c and owes_annual:
         out.append(_spec("GSTR9C", "GST", f"GSTR-9C FY {financial_year}",
                          date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
     # A registered person owes a return for every month or part of one it is registered in, and none before (POST-A-663):
@@ -246,11 +260,22 @@ def gst_profile_for(client_id: str, firm_id: Optional[str] = None) -> tuple[str,
     return freq, c.get("state_code")
 
 
+#: Said by the generation for a client whose primary registration files a return the calendar holds no date for (POST-A-732).
+GST_TYPE_FILES_ANOTHER_RETURN = (
+    "GSTR-1, GSTR-3B and GSTR-9 are not on the calendar: {what}, and CGST sections 37(1), 39(1) and 44 leave such a "
+    "registration out of all three. The calendar holds no dates for the return it does file, so track that one yourself.")
+#: Said for a casual taxable person, who files GSTR-1 and GSTR-3B and no annual return.
+CASUAL_OWES_NO_ANNUAL_RETURN = (
+    "GSTR-9 for FY {fy} is not on the calendar: section 44 of the CGST Act leaves a casual taxable person out of the annual "
+    "return.")
+
+
 def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: str) -> tuple[Optional[str], Optional[bool], Optional[str]]:
     """(the primary registration's type, whether GSTR-9C is owed for the year, the sentence when that cannot be told) (POST-B-099).
 
     The type is the client's own `gst_registration_type` (migration 420), the primary registration's; None reads as regular, as
-    before. GSTR-9C follows the year's recorded aggregate turnover (Rule 80(3), above Rs 5 crore); with none recorded it is not
+    before. A type that files another return (an ISD, a s.51 deductor, a s.52 operator, a non-resident taxable person) or no
+    annual return (a casual taxable person) is answered with the sentence saying what is not on the calendar and why. GSTR-9C follows the year's recorded aggregate turnover (Rule 80(3), above Rs 5 crore); with none recorded it is not
     generated, and for a year that has ended the third value says so for the generation's gaps. A failed read generates as before
     and says nothing it cannot back."""
     try:
@@ -259,6 +284,10 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
         _logger.warning("gst_return_profile: could not read client %s", client_id)
         return None, None, None
     kind = (c.get("gst_registration_type") or "").strip().lower() or None
+    if kind in _gst_types.OTHER_RETURN_FORMS and kind != _gst_types.COMPOSITION:
+        return kind, None, GST_TYPE_FILES_ANOTHER_RETURN.format(what=_gst_types.OTHER_RETURN_FORMS[kind])
+    if kind == _gst_types.CASUAL:
+        return kind, None, CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
     if kind == "composition" or _USE_MOCK or not firm_id:
         return kind, None, None
     try:

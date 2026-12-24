@@ -110,7 +110,7 @@ def place_of_supply_problem(supply_state_code: Optional[str]) -> Optional[tuple[
     """(code, sentence) for a place of supply Rule 46(n) cannot accept on a tax invoice, or None.
 
     The place of supply is checked at ISSUE and not at draft: a draft may be incomplete, and issuing is the moment the document
-    becomes a tax invoice. GSTR-1 is rejected without a valid two-digit state code (`domain/gst/validator`), so a wrong one
+    becomes a tax invoice. GSTR-1 enters each invoice under a place of supply, a two-digit state code (`domain/gst/validator`), so a wrong one
     found on the 10th of the following month is a §34 credit note and not an edit (SALES-29)."""
     pos = (supply_state_code or "").strip()
     if pos in VALID_STATE_CODES:
@@ -118,8 +118,8 @@ def place_of_supply_problem(supply_state_code: Optional[str]) -> Optional[tuple[
     code = PLACE_OF_SUPPLY_MISSING if not pos else PLACE_OF_SUPPLY_INVALID
     return code, (
         f"Cannot issue — place of supply is {'missing' if not pos else f'invalid ({pos})'}. CGST Rule 46(n) "
-        f"requires it on a tax invoice, and GSTR-1 is rejected without a "
-        f"valid 2-digit state code. Set the Supply State on the invoice, "
+        f"requires it on an inter-State tax invoice, and GSTR-1 enters each invoice under a "
+        f"place of supply, a 2-digit state code. Set the Supply State on the invoice, "
         f"or record the customer's state or GSTIN and re-open the draft."
     )
 

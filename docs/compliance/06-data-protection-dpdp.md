@@ -453,11 +453,15 @@ that end on three different days:
 |---|---|---|
 | Companies Act s. 128(5) | the eight FYs immediately preceding | **31-03-2029** |
 | Income-tax r. 46(9) of the 2026 Rules (r. 6F(5) of the 1962 Rules before tax year 2026-27) | seven tax years from the end of the tax year; six years from the end of the **assessment** year (the same day) | **31-03-2028** |
-| CGST s. 36 | 72 months from the **annual-return due date** | **31-12-2027** |
+| CGST s. 36 | 72 months from the **annual-return due date** | **28-02-2028** |
 
 **GST is the trap.** Seventy-two months runs from the GSTR-9 due date
 (31 December following the FY) — *81 months* from the FY end, not 72. Anchoring
-it to 31 March releases the record **nine months early**. The rule calls
+it to 31 March releases the record **nine months early**. FY 2020-21 is the one
+year the Rules date differently: rule 80(1A) made its annual return due on
+28 February 2022, so its GST records run to 28-02-2028 (this table said
+31-12-2027 until 24-12-2026; an ordinary year such as FY 2021-22 runs to
+31 December, 31-12-2028). The rule calls
 `compliance_engine.gstr9_due_date` rather than restating 31 December, so an
 extension moves it; a test pins that it asks rather than copies.
 

@@ -492,12 +492,22 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # names the confirmed lower rate so a CA can record the clause and get it
     # directly.
     #
-    # FOR FY 2025-26, NOT MODELLED, and named rather than guessed: s.194J's
-    # proviso also cuts the rate to 2% (from 10%) for a payee whose business is
-    # ONLY operating a call centre, a fact about the PAYEE'S BUSINESS rather
-    # than a clause of the bill. From FY 2026-27 the 2025 Act puts that payee in
-    # limb (a) of the same row, so it is recorded under 194J(a) (POST-A-613; see
-    # the FY 2026-27 entry).
+    # THE 2% LIMB HOLDS THREE CASES IN FY 2025-26 TOO (POST-A-732, read
+    # 24-12-2026). s.194J(1) of the 1961 Act charges "two per cent of such sum in
+    # case of fees for technical services (not being a professional services), or
+    # royalty where such royalty is in the nature of consideration for sale,
+    # distribution or exhibition of cinematographic films and ten per cent of such
+    # sum in other cases", and its last proviso reads "two per cent" for "ten per
+    # cent" "in the case of a payee, engaged only in the business of operation of
+    # call centre". Protean's 26Q file format (version 7.8) reports all three
+    # under one code: "194J(a) - Fees for Technical Services(not being
+    # professional services), royalty for sale, distribution or exhibition of
+    # cinematographic films and call centre (@2%) - Applicable from FY 2020-21
+    # onwards | 4JA". The bare section's sentence said until that day that 194J(a)
+    # was technical services alone, put every royalty in 194J(b) at 10% and called
+    # the call-centre proviso "not modelled", so a CA who followed it withheld 10%
+    # on a film royalty or a call-centre fee. From FY 2026-27 the 2025 Act says the
+    # same in one row (POST-A-613; see the FY 2026-27 entry).
     # RENT IS TESTED A MONTH AT A TIME (POST-A-723): the proviso's ₹50,000 is the rent "for a month or part of a month" to the payee,
     # so it is the single-payment limit AND the month's aggregate, and the month is charged in full once it is crossed.
     "194I":  TDSSectionRule(
@@ -519,19 +529,19 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # not exceed fifty thousand rupees" — one amount, both limbs.
     "194J":  TDSSectionRule(
         50_000_00, 1000, 1000, aggregate_threshold_paise=50_000_00,
-        rate_gap="Section 194J charges fees for TECHNICAL services at 2%, "
-                 "lower than the 10% professional-fee rate — and the bare "
+        rate_gap="Section 194J charges fees for TECHNICAL services, royalty "
+                 "for films and any fee to a payee engaged ONLY in operating "
+                 "a call centre at 2%, lower than the 10% professional-fee "
+                 "rate (its sub-section (1) and last proviso) — and the bare "
                  "section withholds at 10% by default because it does not "
-                 "know which one this payment is. If this is a "
-                 "technical-services fee it has OVER-deducted; the excess is "
-                 "the payee's to reclaim, so nothing is blocked — but record "
-                 "WHICH limb by choosing 194J(a) (technical services, 2%) or "
-                 "194J(b) (professional fees, royalty or a s.28(va) sum, "
-                 "10%) instead of the bare section, and the correct rate "
-                 "applies directly with no gap. A payee whose business is "
-                 "only operating a call centre is charged 2% instead of 10% "
-                 "under a separate proviso, not modelled here — that is a "
-                 "fact about the payee, not the clause."),
+                 "know which one this payment is. If this is one of the 2% "
+                 "cases it has OVER-deducted; the excess is the payee's to "
+                 "reclaim, so nothing is blocked — but record WHICH limb by "
+                 "choosing 194J(a) (technical services, film royalty or a "
+                 "call-centre operator, 2%) or 194J(b) (professional fees, "
+                 "other royalty or a s.28(va) sum, 10%) instead of the bare "
+                 "section, and the correct rate applies directly with no "
+                 "gap."),
     # Mutual-fund income — ₹5,000 → ₹10,000 (FA 2025). Proviso: "where the
     # amount of such income or, as the case may be, the AGGREGATE OF THE
     # AMOUNTS of such income ... during the financial year does not exceed ten
@@ -747,9 +757,9 @@ _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26
 # described the same way. So the fact the 1961 Act's proviso hung on the payee
 # is, under the 2025 Act, one more case of the (a) limb: a supplier engaged only
 # in operating a call centre is recorded on 194J(a) and takes 2% and code 1026,
-# with no new field. The bare section's sentence says so from this year. FY
-# 2025-26 keeps its own sentence: the 1961 proviso's text, and the statement
-# code a call-centre payment carried under it, are not among the sources read.
+# with no new field. The bare section's sentence says so from this year, citing
+# the 2025 Act; FY 2025-26's says the same under the 1961 Act's own words, read
+# on 24-12-2026 with the statement code Protean's format gives it (POST-A-732).
 _194J_RATE_GAP_FROM_2026_27 = (
     "Section 194J charges fees for TECHNICAL services, royalty for films and "
     "any fee to a payee engaged ONLY in operating a call centre at 2%, lower "
@@ -796,9 +806,13 @@ _SECTIONS_2026_27: dict[str, TDSSectionRule] = {
 }
 
 #: The first financial year a payee engaged only in operating a call centre is
-#: recorded under 194J(a) (Income-tax Act 2025 s. 393(1) Table Sl. No.
-#: 6(iii).D(a)(iii)). Before it the 1961 Act's proviso governs and is not read.
-CALL_CENTRE_IN_194J_A_FROM_FY = "2026-27"
+#: recorded under 194J(a). Protean's 26Q file format gives the 2% code 4JA to
+#: "Fees for Technical Services ..., royalty for sale, distribution or exhibition
+#: of cinematographic films and call centre (@2%) - Applicable from FY 2020-21
+#: onwards"; the 1961 Act's last proviso to s. 194J(1) is the rule, and the
+#: Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii).D(a)(iii) from FY 2026-27.
+#: This said "2026-27" until 24-12-2026, when the 1961 text was read (POST-A-732).
+CALL_CENTRE_IN_194J_A_FROM_FY = "2020-21"
 
 
 def call_centre_is_in_the_2_percent_limb(fy: str | None = None) -> bool:

@@ -372,7 +372,7 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
     """List all TDS sections with thresholds and rates for the given FY
     (defaults to the current FY)."""
     from domain.tds import payment_kind
-    from domain.tds.lower_deduction import SECTIONS_197
+    from domain.tds.lower_deduction import SECTIONS_197, offered as _certificate_offered
     from domain.tds.residency import deduction_section_refusal
     from domain.tds.section_labels import challan_sections, label_of
     from domain.tds.section_rates import parent_of, threshold_classes_for
@@ -402,8 +402,11 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
             # defect created by adding the limb. parent_of() is the one place
             # that answers this, and the registry's own rule is that nothing
             # may decide it by testing a name.
-            "section_197_eligible": (sec in SECTIONS_197
-                                     or parent_of(sec, fy) in SECTIONS_197),
+            # `offered` is that question, by the year's own Act: s.197(1)'s
+            # list under the 1961 Act, and every deduction from FY 2026-27,
+            # where s.395(1) of the 2025 Act names no list; less s.194Q,
+            # which is reached and not applied, in words (POST-A-732).
+            "section_197_eligible": _certificate_offered(sec, rates.fy),
             # The clause this key belongs to, and — where the limb's own rate
             # is not held — the sentence saying so. A dropdown that offers
             # "194J(a) — technical services" without saying the concessional
@@ -568,8 +571,8 @@ class TreatyRateIn(BaseModel):
                           "agreement has no article for this nature.")
     no_article: bool = Field(
         False, description="The agreement has no article for this nature at all "
-                           "— several, including the UAE and Singapore, have no "
-                           "fees-for-technical-services article. That makes the "
+                           "— some have no fees-for-technical-services "
+                           "article; read the agreement. That makes the "
                            "income Article 7 business profits, not taxable in "
                            "India without a permanent establishment.")
     article_ref: Optional[str] = None

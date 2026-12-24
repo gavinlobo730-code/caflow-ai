@@ -193,7 +193,9 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
     <div className="space-y-5">
       <div className="rounded-xl border border-ps-border bg-ps-bg p-3">
         <p className="text-xs text-ps-body">
-          A filed GSTR-1 can never be revised (CGST Act §37). A correction is
+          A filed GSTR-1 can never be revised (CGST Act §37). Before that period&apos;s
+          GSTR-3B is filed it may be amended in FORM GSTR-1A (the proviso to Rule 59(1)),
+          which is not prepared here; after that, a correction is
           declared in a later return&apos;s amendment tables — <b>9A</b> invoices,
           {" "}<b>9C</b> credit and debit notes, <b>10</b> B2C-others.
         </p>

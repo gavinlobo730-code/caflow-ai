@@ -318,3 +318,21 @@ def test_the_valid_uses_are_the_three_the_check_constraint_allows():
     database, which is a 500 rather than a 422."""
     assert rule_43.VALID_USES == ("common", "exclusively_exempt",
                                   "exclusively_taxable")
+
+
+def test_the_two_caveats_say_what_the_stored_rule_says():
+    """POST-A-732. The caveat on an asset that changed use described the provisos as they stood before the rule was substituted
+    (both reducing the input tax before it joins Tc), and the other glossed the constitutional entries in words no stored text gives.
+    Both are held to the consolidated Rules now."""
+    from pathlib import Path
+    rules = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+                      / "cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text(encoding="utf-8").split())
+    assert ("shall be calculated at the rate of five percentage points for every quarter or part thereof and added to the output tax "
+            "liability of the tax period in which such credit is claimed") in rules
+    assert ("Provided that where any capital goods earlier covered under clause (b) are subsequently covered under clause(c), the input "
+            "tax credit claimed in respect of such capital good(s) shall be added to arrive at the aggregate value 'T c '") in rules
+    said = rule_43.TRANSITION_NOT_MODELLED
+    assert "to the output tax of the period the credit is claimed in" in said and "adds the credit claimed on it to Tc" in said
+    assert "before it joins Tc" not in said
+    assert "entry 51 and 54 of List II of the said Schedule" in rules
+    assert "excise" not in rule_43.EXCISE_EXCLUSION_NOT_MODELLED

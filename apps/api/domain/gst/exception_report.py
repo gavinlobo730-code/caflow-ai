@@ -376,7 +376,9 @@ def compare_payloads(filed: Optional[dict], books: Optional[dict]) -> dict:
             "books": books_totals,
             "delta": _delta(books_totals, filed_totals),
         },
-        "rule": "CGST Act §37 — a filed GSTR-1 cannot be revised; corrections are "
+        "rule": "CGST Act §37 — a filed GSTR-1 cannot be revised. Before that period's "
+                "GSTR-3B is filed it may be amended in FORM GSTR-1A (the proviso to Rule "
+                "59(1)); after that, corrections are "
                 "declared in a later period's amendment tables.",
         # CA REVIEW REQUIRED — this reports drift. It drafts no amendment and
         # changes nothing.

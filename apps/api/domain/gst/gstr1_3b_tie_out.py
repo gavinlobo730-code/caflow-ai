@@ -36,13 +36,14 @@ THE COMPARISON IS DELIBERATELY COARSER THAN THE PORTAL'S OWN ROW SPLIT
         its parent was. The 3B build inherits that from the parent invoice
         (CGST §34), so a note against an SEZ supply is 3.1(b) on one side and
         indistinguishable on the other.
-      * Which of 3.1(a) and 3.1(b) a DEEMED EXPORT lands in on the portal could
-        not be confirmed here (every `.gov.in` is refused at this
-        environment's proxy), and this product's own classifier calls it
-        zero-rated while `gstr9_builder` documents the same supply as part of
-        3.1(a). The two rows together are right whichever it is, and a split
-        that was wrong would put a false difference on the screen of every
-        client with a deemed export.
+      * A DEEMED EXPORT is 3.1(a) on the portal (GSTN's GSTR-3B FAQs, stored,
+        list GSTR-1 Table 6C among the tables 3.1(a) is filled from; read
+        24-12-2026, POST-A-732), and since that day this product's 3B build
+        declares it there whatever supply type was typed, and an SEZ supply
+        or an export in 3.1(b) (`gst_return_service._supply_type_on_the_gstr3b`). Before it, the
+        classifier called it zero-rated while `gstr9_builder` documented it as
+        part of 3.1(a). The two rows together were right whichever it was,
+        which is why the comparison was made that way, and it stays so.
 
     Output tax per head is the figure the CA PAYS, so it is the one that has to
     be right; the row split would add a rupee-for-rupee error source and no
@@ -50,11 +51,14 @@ THE COMPARISON IS DELIBERATELY COARSER THAN THE PORTAL'S OWN ROW SPLIT
 
 WHAT IS HELD OUT, AND NAMED
 
-      * OUTWARD SUPPLIES THE RECIPIENT PAYS TAX ON (`rchrg` = "Y"). The 3B
-        build leaves them out of 3.1(a) (`compute_gstr3b` accumulates a taxable
-        supply only where it is not reverse charge) and whether the portal does
-        the same could not be confirmed. They are reported in `held_out`, never
-        folded into either side, so a difference they cause is visible as such.
+      * OUTWARD SUPPLIES THE RECIPIENT PAYS TAX ON (`rchrg` = "Y"). The
+        comparison is of the supplies that bear the supplier's tax, so these
+        are left out of BOTH sides and reported in `held_out`. Since 24-12-2026
+        (POST-A-732) the 3B build does declare their VALUE in 3.1(a), as the
+        portal does (GSTN's GSTR-3B FAQs list GSTR-1 Table 4B among the tables
+        3.1(a) is filled from); `read_gstr3b_outward` takes it back off here.
+        Until then the build left them out of Table 3.1 altogether and this
+        said the portal's side "could not be confirmed".
       * AMENDMENTS. A GSTR-1 saved with its amendment tables (9A, 9C, 10)
         carries corrections to EARLIER periods, which the portal nets into 3.1
         and the books-built 3B does not. The sections are NAMED where the filed
@@ -311,7 +315,9 @@ def read_gstr3b_outward(result: Any) -> Gstr3bOutward:
     """
     return Gstr3bOutward(
         taxable_and_zero_rated={
+            # Less the client's own reverse-charge supplies: held out of both sides (the module docstring).
             "taxable_value_paise": (int(result.outward_taxable_value)
+                                    - int(getattr(result, "outward_reverse_charge_value", 0) or 0)
                                     + int(result.outward_zero_rated)),
             "igst_paise": (int(result.outward_taxable_igst)
                            + int(result.outward_zero_rated_igst)),

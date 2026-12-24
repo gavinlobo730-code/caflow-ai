@@ -166,7 +166,11 @@ def test_validity_is_the_products_rule_138_10_arithmetic_and_shows_no_date():
     from domain.gst import eway_validity
     rows = {r[0]["text"]: r[1]["text"] for r in _stage(_ewb(), "How long it stays valid")["rows"]}
     assert rows["Days of validity"].startswith(f"{eway_validity.days_for(450)}:")
-    assert "Midnight ending day 3" in rows["Valid until"]
+    # POST-A-732: the day the product serves (the day of generation plus the days granted, valid through that day), in the
+    # Explanation's own words, and the portal's printed date over it. It said "midnight ending day 3, counting the day it is
+    # generated as day 1", a day earlier than the product's own lapsing list.
+    assert "the day that is 3 days after the day it is generated" in rows["Valid until"]
+    assert "Explanation 1 to Rule 138(10)" in rows["Valid until"] and "portal prints" in rows["Valid until"]
     assert _ewb() == _ewb(), "a walk-through replays without a clock"
     no_distance = {r[0]["text"]: r[1]["text"]
                    for r in _stage(_ewb(_db(ewb={"distance_km": None})), "How long it stays valid")["rows"]}

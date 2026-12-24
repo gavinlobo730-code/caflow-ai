@@ -3,7 +3,7 @@
 /**
  * FORM GSTR-4 Annual — a composition dealer's annual return (GST-25, part 3).
  *
- * CGST Act s.44 with Rule 80(3): the annual return under s.10, distinct from
+ * CGST Act s.39(2) with Rule 62(1)(ii): the annual return under s.10, distinct from
  * the quarterly CMP-08 (`Cmp08Panel`) the same registration also files.
  * Tables 4A-4D are the dealer's own INWARD supplies for the year — a CA
  * records each counterparty's figures below (the same posture `Gstr8Panel`
@@ -312,7 +312,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
       <div>
         <h5 className="text-xs font-semibold text-ps-ink">Prepare FORM GSTR-4 Annual</h5>
         <p className="text-3xs text-ps-hint mt-0.5">
-          CGST Act s.44, Rule 80(3) — the annual return a COMPOSITION
+          CGST Act s.39(2), Rule 62(1)(ii) — the annual return a COMPOSITION
           registration files, alongside CMP-08 filed quarterly. Tables 4A-4D
           are the dealer&apos;s own inward supplies for the year; Table 5 is
           the year&apos;s four CMP-08 statements, summed automatically.
