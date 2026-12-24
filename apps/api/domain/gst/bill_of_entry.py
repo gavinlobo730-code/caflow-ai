@@ -192,8 +192,9 @@ def readiness(row: dict[str, Any], assessment: Optional[Assessment] = None) -> R
     if a.ineligible_igst_paise or a.ineligible_cess_paise:
         caveats.append(
             "Part of the tax is marked blocked under CGST Act s.17(5), so it "
-            "is treated as cost rather than credit and does not reach GSTR-3B "
-            f"Table {TABLE_4A_ROW}.")
+            f"is treated as cost rather than credit. GSTR-3B shows it in Table {TABLE_4A_ROW} "
+            "with the rest of the import's tax and takes it out again in Table 4(B)(1) "
+            "(Circular 170/02/2022-GST).")
 
     return Readiness(ok=not refusals, refusals=refusals, caveats=caveats)
 

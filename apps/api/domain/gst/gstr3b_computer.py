@@ -393,6 +393,12 @@ class GSTR3BResult:
     # no Table 3.1(d) liability, and is added to the credit in its own right.
     impg_igst: int = 0
     impg_cess: int = 0
+    # The part of that tax blocked under s.17(5). It is not credit (`impg_*` above leaves it out), and it is still shown in row
+    # 4(A)(1) before Table 4(B)(1) takes it out: Circular 170/02/2022-GST, paragraph 4.3(A), "Total ITC (eligible as well as
+    # ineligible) is being auto-populated from statement in FORM GSTR-2B in different fields of Table 4A" (POST-A-732). It used to
+    # fall into row 4(A)(5), so 4(A)(1) was short of the portal's own figure by exactly the blocked tax.
+    impg_ineligible_igst: int = 0
+    impg_ineligible_cess: int = 0
 
     # Table 4: ITC available
     itc_igst: int = 0
@@ -596,8 +602,10 @@ class GSTR3BResult:
         imps_c, isrc_c = _split(self.imps_cgst, self.rcm_cgst, self.itc_avail_cgst)
         imps_s, isrc_s = _split(self.imps_sgst, self.rcm_sgst, self.itc_avail_sgst)
         imps_x, isrc_x = _split(self.imps_cess, self.rcm_cess, self.itc_avail_cess)
-        impg_i = min(self.impg_igst, max(self.itc_avail_igst - imps_i - isrc_i, 0))
-        impg_x = min(self.impg_cess, max(self.itc_avail_cess - imps_x - isrc_x, 0))
+        # Gross of the s.17(5) part, like the two reverse-charge rows (whose heads are the whole tax): each field of Table 4(A)
+        # carries eligible and ineligible credit together, and Table 4(B)(1) takes the blocked part out (Circular 170, 4.3(A), (B)).
+        impg_i = min(self.impg_igst + self.impg_ineligible_igst, max(self.itc_avail_igst - imps_i - isrc_i, 0))
+        impg_x = min(self.impg_cess + self.impg_ineligible_cess, max(self.itc_avail_cess - imps_x - isrc_x, 0))
         return [
             # IGST Act s.5(1) proviso with Customs Tariff Act s.3(7): assessed
             # and collected by customs on a Bill of Entry. Integrated tax and
@@ -1233,6 +1241,8 @@ def _credit_available(result: GSTR3BResult, purchases: Sequence[PurchaseTransact
                            for b in imports_of_goods)
     result.impg_cess = sum(b.cess_paise - b.ineligible_cess_paise
                            for b in imports_of_goods)
+    result.impg_ineligible_igst = sum(b.ineligible_igst_paise for b in imports_of_goods)
+    result.impg_ineligible_cess = sum(b.ineligible_cess_paise for b in imports_of_goods)
     book_igst += result.impg_igst
     book_cess += result.impg_cess
 

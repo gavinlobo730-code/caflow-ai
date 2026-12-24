@@ -134,7 +134,11 @@ def _plain(value):
 #: `credit_applied` (POST-A-630): tests/test_the_year_adds_up_how_each_months_tax_was_paid.py.
 #: `inward_untaxed`, `itc_barred_*` (POST-A-059, 064): tests/test_a_purchase_that_bears_no_gst_says_why_and_reaches_table_5.py.
 #: `rcm_by_supplier` (POST-B-103): tests/test_the_annual_return_splits_reverse_charge_by_supplier.py.
-ADDED_SINCE = ("credit_applied", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess")
+#: `impg_ineligible_*` (POST-A-732): tests/test_a_bill_of_entry_is_where_import_igst_enters_the_books.py. That change also moved the
+#: blocked part of an import's tax from row 4(A)(5) to row 4(A)(1) (Circular 170/02/2022-GST, 4.3(A)), so the pins of the cases that
+#: carry a bill of entry with blocked tax were taken again on 24-12-2026; the pins of every other case are as they were.
+ADDED_SINCE = ("credit_applied", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
+               "impg_ineligible_igst", "impg_ineligible_cess")
 
 
 def answer(case: dict) -> dict:

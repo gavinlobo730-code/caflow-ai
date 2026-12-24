@@ -410,6 +410,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   on 2026-09-14** — migration 389 gave the Bill of Entry a document, see the
   PUR-18 bullet above — and it is still not a reverse-charge row: the tax is
   collected at customs, not self-assessed, so it never touches 3.1(d).
+  **Each row is GROSS of tax blocked under s.17(5), the import row included
+  since 24-12-2026 (POST-A-732).** Circular 170/02/2022-GST, paragraph 4.3(A):
+  "Total ITC (eligible as well as ineligible) is being auto-populated from
+  statement in FORM GSTR-2B in different fields of Table 4A", and (B) takes the
+  s.17(5) part out in Table 4(B)(1). The two reverse-charge rows always were
+  (their heads are the whole tax); the blocked part of a bill of entry's tax
+  used to fall into row 4(A)(5), so 4(A)(1) was short of the portal's figure
+  by exactly that tax while the totals of 4(A), 4(B) and 4(C) were right.
 
 - **A BANK LINE THE CA MARKED AS CARRYING GST IS A DOCUMENT, AND THE
   DOCUMENT IS THE TRANSACTION** (BANK-24). The posting drawer has always let a

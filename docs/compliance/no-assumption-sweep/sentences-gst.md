@@ -27,12 +27,11 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
 |---|---|---|---|---|---|
 | 1. Late fees, interest, due dates, the three-year bar, correction windows, composition, GSTR-4, GSTR-8, quarterly returns and the IFF | 100 | 88 | 4 | 8 | 0 |
-| 2. GSTR-1 and the documents behind it: invoice particulars and series, HSN and units, advances, amendments, reverse-charge documents, registrations, inter-State supply, rule 28, cess, the bill of entry and GST on a bank line | 101 | 90 | 6 | 0 | 4 |
+| 2. GSTR-1 and the documents behind it: invoice particulars and series, HSN and units, advances, amendments, reverse-charge documents, registrations, inter-State supply, rule 28, cess, the bill of entry and GST on a bank line | 101 | 90 | 7 | 0 | 4 |
 | 3. GSTR-3B and input tax credit: the credit ledger, the GSTR-1 tie-out, rules 36(4), 37A, 42 and 43, section 18(6) and the reversal entry | 51 | 43 | 8 | 0 | 0 |
 
-One sentence of area 2 is not in its columns yet: the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)".
-It describes what the product does, and what the product does differs from Circular 170/02/2022-GST (see "Found and
-being corrected" below).
+The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
+with the figure it described (see "Figures corrected" below).
 
 The due dates the calendar works out were read with area 1 and are all right: GSTR-1 on the 11th and, for a quarterly
 filer, the 13th (Notification 83/2020-Central Tax as amended); GSTR-3B on the 20th, and the 22nd or 24th by the State in
@@ -123,14 +122,20 @@ FY 2024-25 (rule 62(1) with Notification 12/2024-Central Tax); and the 30 Novemb
     **What the product does was not changed**, because it is a legal reading and not arithmetic: see the question for a
     practising CA below.
 
-## Found and being corrected: figures
+## Figures corrected
 
-- **GSTR-3B Table 4(A), the row a blocked credit is shown in.** Circular 170/02/2022-GST, paragraph 4.3(A): "Total ITC
-  (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different fields of Table 4A".
-  The product's total of Table 4(A), Table 4(B)(1) and Table 4(C) follow the circular. Its rows do not: tax blocked under
-  section 17(5) on an import of goods, an import of services or a reverse-charge supply is shown in row 4(A)(5) "All other
-  ITC" and not in the row the supply belongs to (4(A)(1), (2) or (3)). Corrected in the commit after this one, with a
-  test.
+- **GSTR-3B Table 4(A): the row that shows blocked tax on an import of goods.** Circular 170/02/2022-GST, paragraph
+  4.3(A): "Total ITC (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different
+  fields of Table 4A", and (B): the section 17(5) part is reported in Table 4(B)(1). The product's totals of Table 4(A),
+  4(B)(1) and 4(C) followed the circular, and so did its two reverse-charge rows. The import row did not: the part of a
+  bill of entry's IGST or cess that the CA marked blocked was shown in row 4(A)(5) "All other ITC", so row 4(A)(1) was
+  lower than the portal's own figure (which comes from GSTR-2B's bill-of-entry section) by exactly the blocked tax, and
+  row 4(A)(5) higher by the same. The tax payable and the credit were never wrong. Who it could have reached: a client
+  that imports goods on which part of the tax is blocked (a car, say), whose CA compares the prepared GSTR-3B row by row
+  with the portal; the annual return's row 6E, which adds up the year's 4(A)(1), moved with it. The row is now gross,
+  like the others, and the bill of entry says where the return shows the blocked part.
+  Tests: `test_blocked_import_tax_is_shown_in_the_import_row_and_taken_out_in_4b1`, with the circular's words held by
+  `test_the_circular_says_each_field_of_4a_carries_the_ineligible_credit_too`.
 
 ## A question for a practising CA (to go on the owner's list)
 

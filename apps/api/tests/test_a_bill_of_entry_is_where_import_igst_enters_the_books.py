@@ -148,9 +148,11 @@ def test_the_duty_says_it_is_not_apportioned_into_stock():
     assert any("apportioned" in x for x in r.caveats)
 
 
-def test_blocked_credit_says_it_does_not_reach_the_return():
+def test_blocked_credit_says_where_the_return_shows_it():
     r = boe.readiness(_row(ineligible_igst_paise=1_000_00))
-    assert any("17(5)" in x for x in r.caveats)
+    said = [x for x in r.caveats if "17(5)" in x]
+    assert said and "Table 4(A)(1)" in said[0] and "Table 4(B)(1)" in said[0]
+    assert "does not reach" not in said[0]
 
 
 # ── The return ───────────────────────────────────────────────────────────────
@@ -190,7 +192,34 @@ def test_blocked_import_credit_is_excluded_and_reported():
         ImportOfGoods(igst_paise=1_98_000_00, ineligible_igst_paise=48_000_00)])
     assert r.itc_igst == 1_50_000_00
     assert r.itc_ineligible_igst == 48_000_00
-    assert _rows(r)["IMPG"][0] == 1_50_000_00
+
+
+def test_blocked_import_tax_is_shown_in_the_import_row_and_taken_out_in_4b1():
+    """POST-A-732. Circular 170/02/2022-GST, paragraph 4.3(A): every field of Table 4(A) carries "Total ITC (eligible as well as
+    ineligible)", as GSTR-2B fills it, and (B) reports the s.17(5) part in Table 4(B)(1). The blocked part of a bill of entry's tax
+    used to fall into row 4(A)(5), so row 4(A)(1) was short of the portal's own figure by exactly that tax."""
+    r = compute_gstr3b([], [], [], imports_of_goods=[
+        ImportOfGoods(igst_paise=1_98_000_00, ineligible_igst_paise=48_000_00,
+                      cess_paise=20_000_00, ineligible_cess_paise=5_000_00)])
+    rows = _rows(r)
+    assert rows["IMPG"] == (1_98_000_00, 0, 0, 20_000_00)
+    assert rows["OTH"] == (0, 0, 0, 0)
+    assert r.itc_avail_igst == 1_98_000_00 and r.itc_avail_cess == 20_000_00          # 4(A), unchanged
+    assert r.itc_ineligible_igst == 48_000_00 and r.itc_ineligible_cess == 5_000_00    # 4(B)(1)
+    assert r.itc_igst == 1_50_000_00 and r.itc_cess == 15_000_00                        # the credit itself, unchanged
+    payload = r.as_gstn_payload("27ABCDE1234F1Z5", "082026")["itc_elg"]
+    by_ty = {row["ty"]: row for row in payload["itc_avl"]}
+    assert by_ty["IMPG"]["iamt"] == 198000 and by_ty["OTH"]["iamt"] == 0
+    assert payload["itc_rev"][0]["ty"] == "RUL" and payload["itc_rev"][0]["iamt"] == 48000
+
+
+def test_the_circular_says_each_field_of_4a_carries_the_ineligible_credit_too():
+    from pathlib import Path
+    text = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+                     / "circular-170-02-2022-gst.txt").read_text(encoding="utf-8").split())
+    assert ("Total ITC (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different "
+            "fields of Table 4A of FORM GSTR-3B") in text
+    assert "for reporting ineligible ITC under section 17(5) of the CGST Act in Table 4 (B) (1)" in text
 
 
 def test_the_five_rows_still_sum_to_4a():
