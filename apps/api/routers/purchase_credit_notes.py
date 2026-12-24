@@ -365,7 +365,7 @@ def get_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("acc
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
         d = resp.data[0]
-        d["lines"] = db.table("purchase_credit_note_lines").select("*").eq("credit_note_id", pcn_id).execute().data or []
+        d["lines"] = db.table("purchase_credit_note_lines").select("*").eq("credit_note_id", pcn_id).order("sort_order").execute().data or []
         return api_response(True, d)
     except HTTPException:
         raise
@@ -477,7 +477,7 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
             )
         else:
             updated = d
-        lines = (db.table("purchase_credit_note_lines").select("*").eq("credit_note_id", pcn_id).execute().data or [])
+        lines = (db.table("purchase_credit_note_lines").select("*").eq("credit_note_id", pcn_id).order("sort_order").execute().data or [])
         return api_response(True, {**updated, "lines": lines})
     except HTTPException:
         raise

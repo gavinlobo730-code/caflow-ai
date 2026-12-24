@@ -625,7 +625,7 @@ def list_invoices(
         lines_by_inv: dict[str, list] = {}
         if inv_ids:
             lr = (db.table("client_sales_invoice_lines").select("*")
-                  .in_("sales_invoice_id", inv_ids).execute().data) or []
+                  .in_("sales_invoice_id", inv_ids).order("sort_order").execute().data) or []
             for l in lr:
                 lines_by_inv.setdefault(l.get("sales_invoice_id"), []).append(l)
         for inv in invoices:

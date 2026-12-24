@@ -74,6 +74,8 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # 87430ea0d1fd14861e2fb9b7678383f9 over 5,735 columns in 367 tables, production working out the same hash over its own rows (the fixtures'
     # README has the steps). The entries for migrations 866 to 880 that were here are in the snapshot now. An entry belongs here only for a
     # migration added after the snapshot.
+    ("debit_note_lines", "sort_order"): "migration 884 (POST-A-801): where a line stands on its document",
+    ("purchase_credit_note_lines", "sort_order"): "migration 884 (POST-A-801): where a line stands on its document",
     ("fixed_deposits", "interest_terms"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
     ("fixed_deposits", "compounding_months"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
     ("fixed_deposits", "days_left_terms"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",

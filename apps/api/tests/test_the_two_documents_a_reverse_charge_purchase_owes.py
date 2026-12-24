@@ -218,9 +218,9 @@ def test_an_interstate_document_with_no_client_state_names_rule_46_n():
     assert any("Rule 46(n)" in g for g in p.gaps)
 
 
-def test_a_bill_with_no_lines_names_rule_46_g():
+def test_a_bill_with_no_lines_names_rule_46_h():
     p = _self_invoice(lines=[])
-    assert any("Rule 46(g)" in g for g in p.gaps)
+    assert any("Rule 46(h)" in g for g in p.gaps)
 
 
 def test_a_self_invoice_supplier_block_never_carries_a_gstin():
@@ -277,7 +277,7 @@ def test_a_mixed_payment_states_the_whole_amount_and_NAMES_the_rest():
 
 
 def test_a_voucher_has_no_line_table():
-    """Rule 52 asks for a description, not the line table Rule 46(g) wants."""
+    """Rule 52 asks for a description, not the line table Rule 46(g) to (k) wants."""
     assert _voucher().lines == []
 
 
@@ -414,9 +414,10 @@ def test_a_bills_lines_are_read_under_the_name_the_schema_gives_them(monkeypatch
     from services import rcm_document_service as svc
     db = _fake_db(monkeypatch, {"purchase_bill_lines": [
         {"id": "L1", "bill_id": "B1", "description": "Freight",
-         "hsn_sac": "996511", "quantity": 1, "taxable_amount_paise": 10_000_00},
+         "hsn_sac": "996511", "quantity": 1, "unit": "TON", "taxable_amount_paise": 10_000_00},
     ]})
     lines = svc._bill_lines(db, "F1", "B1")
+    assert lines[0]["unit"] == "TON", "Rule 46(i) asks for the unit and the bill records it"
     assert [l["id"] for l in lines] == ["L1"], (
         "a self-invoice with no lines states no supply at all")
     assert lines[0]["taxable_amount_paise"] == 10_000_00

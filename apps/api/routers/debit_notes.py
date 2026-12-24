@@ -367,7 +367,7 @@ def get_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting", "
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
         dn = resp.data[0]
-        lines = (db.table("debit_note_lines").select("*").eq("debit_note_id", dn_id).execute().data or [])
+        lines = (db.table("debit_note_lines").select("*").eq("debit_note_id", dn_id).order("sort_order").execute().data or [])
         return api_response(True, {**dn, "lines": lines})
     except HTTPException:
         raise
@@ -479,7 +479,7 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
             )
         else:
             updated = dn
-        lines = (db.table("debit_note_lines").select("*").eq("debit_note_id", dn_id).execute().data or [])
+        lines = (db.table("debit_note_lines").select("*").eq("debit_note_id", dn_id).order("sort_order").execute().data or [])
         return api_response(True, {**updated, "lines": lines})
     except HTTPException:
         raise
