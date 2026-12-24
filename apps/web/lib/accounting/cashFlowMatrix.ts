@@ -27,6 +27,8 @@ export interface CFRecon {
   non_operating_adjust_paise: number;
   depreciation_addback_paise: number;
   working_capital_change_paise: number;
+  /** A fixed asset, a loan or interest that moved without cash. Absent from an API older than migration 881. */
+  other_items_paise?: number;
   net_cash_operating_paise: number;
   ties_out: boolean;
 }
@@ -36,6 +38,12 @@ export interface CFData {
   operating: CFSection;
   investing: CFSection;
   financing: CFSection;
+  /** What a foreign-currency bank balance gained or lost by the rate: in the net change, and in none of the three activities. */
+  exchange_effect_paise?: number;
+  /** Inside the operating figure: income tax paid, less refunds. Negative when paid. */
+  income_tax_paid_paise?: number;
+  /** The server's own sentences on how it sorts cash. */
+  how_sorted?: string[];
   net_change_paise: number;
   opening_cash_paise: number;
   closing_cash_paise: number;
@@ -81,6 +89,8 @@ export interface CFAggregate {
   investing: number;
   financing: number;
   netChange: number;
+  /** Σ of the exchange effect; what makes operating + investing + financing differ from the net change. */
+  exchange: number;
   opening: number;
   closing: number;
   reconciles: boolean;
@@ -117,6 +127,7 @@ export function opReconciliationDiff(r: CFRecon): number {
   return r.net_cash_operating_paise - (
     r.net_profit_paise + r.non_operating_adjust_paise
     + r.depreciation_addback_paise + r.working_capital_change_paise
+    + (r.other_items_paise ?? 0)
   );
 }
 
@@ -136,6 +147,7 @@ export function aggregateCashFlow(columns: CFColumn[]): CFAggregate | null {
     investing: sum((d) => d.investing.total_paise),
     financing: sum((d) => d.financing.total_paise),
     netChange: sum((d) => d.net_change_paise),
+    exchange: sum((d) => d.exchange_effect_paise ?? 0),
     // NOT summed. See the header note.
     opening: withData[0].data.opening_cash_paise,
     closing: withData[withData.length - 1].data.closing_cash_paise,

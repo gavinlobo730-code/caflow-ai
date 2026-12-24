@@ -13,9 +13,16 @@ const fmtSigned = formatPaise;
 export const CF_RECON_ROWS: { label: string; of: (r: NonNullable<CFData["operating_reconciliation"]>) => number }[] = [
   { label: "Net Profit for the Period", of: (r) => r.net_profit_paise },
   { label: "Add: Depreciation & Non-cash Items", of: (r) => r.depreciation_addback_paise },
-  { label: "Non-operating Adjustments (Gain/Loss on Disposal)", of: (r) => r.non_operating_adjust_paise },
+  { label: "Gains, Losses and Interest shown under Investing or Financing", of: (r) => r.non_operating_adjust_paise },
   { label: "Changes in Working Capital", of: (r) => r.working_capital_change_paise },
+  { label: "Fixed Assets, Loans and Interest not settled in Cash", of: (r) => r.other_items_paise ?? 0 },
 ];
+
+/** The two figures the statement shows beside its three sections, and only where a period has one. Shared by both layouts. */
+export const CF_EXTRA_ROWS = {
+  tax: { label: "of which income tax paid, less refunds", of: (d: CFData) => d.income_tax_paid_paise ?? 0 },
+  exchange: { label: "Effect of exchange rates on foreign-currency bank balances", of: (d: CFData) => d.exchange_effect_paise ?? 0 },
+};
 
 /** Money cell shared by every matrix row — the sign colouring is the whole point
  *  of a cash flow statement, so it must not be applied in some rows only. */
@@ -45,6 +52,9 @@ export function CFMatrix({ columns }: { columns: CFColumn[] }) {
   ];
   const reconRows = CF_RECON_ROWS.filter(({ of }) =>
     columns.some((c) => c.data?.operating_reconciliation && of(c.data.operating_reconciliation) !== 0));
+
+  const taxRow = columns.some((c) => c.data && CF_EXTRA_ROWS.tax.of(c.data) !== 0);
+  const exchangeRow = columns.some((c) => c.data && CF_EXTRA_ROWS.exchange.of(c.data) !== 0);
 
   return (
     // The table scrolls inside its own box: twelve monthly columns is wider than
@@ -89,10 +99,22 @@ export function CFMatrix({ columns }: { columns: CFColumn[] }) {
                   <td className="px-5 py-2 font-semibold text-ps-body sticky left-0 bg-ps-bg z-10">Net Cash</td>
                   {columns.map((c) => <CFCell key={c.label} paise={c.data ? pick(c.data).total_paise : 0} bold />)}
                 </tr>
+                {taxRow && title.startsWith("A.") && (
+                  <tr>
+                    <td className="px-5 py-2 pl-8 text-ps-label sticky left-0 bg-white z-10">{CF_EXTRA_ROWS.tax.label}</td>
+                    {columns.map((c) => <CFCell key={c.label} paise={c.data ? CF_EXTRA_ROWS.tax.of(c.data) : 0} />)}
+                  </tr>
+                )}
               </Fragment>
             );
           })}
 
+          {exchangeRow && (
+            <tr className="border-t-2 border-ps-border">
+              <td className="px-5 py-2 text-ps-body sticky left-0 bg-white z-10">{CF_EXTRA_ROWS.exchange.label}</td>
+              {columns.map((c) => <CFCell key={c.label} paise={c.data ? CF_EXTRA_ROWS.exchange.of(c.data) : 0} />)}
+            </tr>
+          )}
           <tr className="border-t-2 border-ps-border">
             <td className="px-5 py-2 text-ps-body sticky left-0 bg-white z-10">Opening Cash</td>
             {columns.map((c) => <CFCell key={c.label} paise={c.data?.opening_cash_paise ?? 0} />)}

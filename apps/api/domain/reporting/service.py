@@ -867,6 +867,7 @@ class ReportingService:
             return builders.cash_flow(
                 period_snap.entries_in_range, period_snap.accounts, bank_ids,
                 start, end, opening_cash, closing_cash, basis,
+                self.source.cash_flow_facts(firm_id, client_id, period_snap.accounts, bank_ids),
             )
 
         # "accrual" is passed literally, not `basis`: this statement computes the
@@ -913,23 +914,25 @@ class ReportingService:
                 opening_cash = cash_as_of(_day_before(start))
             with _timed(t, "closing"):
                 closing_cash = cash_as_of(end)
+            with _timed(t, "facts"):
+                facts = self.source.cash_flow_facts(firm_id, client_id, accounts, bank_ids)
             with _timed(t, "build"):
                 out = builders.cash_flow(
                     entries, accounts, bank_ids, start, end,
-                    opening_cash, closing_cash, basis,
+                    opening_cash, closing_cash, basis, facts,
                 )
 
             _logger.info(
                 "reporting.cash_flow firm=%s client=%s window=%s..%s took=%.2fs — "
                 "accounts=%.2fs(%d) buckets=%.2fs(%d rows/%d pages) "
                 "entries=%.2fs(%d entries/%d lines/%d pages) "
-                "opening=%.2fs closing=%.2fs build=%.2fs",
+                "opening=%.2fs closing=%.2fs facts=%.2fs build=%.2fs",
                 firm_id, client_id, start, end, time.monotonic() - overall,
                 t["accounts"], len(accounts),
                 t["buckets"], bucket_stats.get("rows", 0), bucket_stats.get("pages", 0),
                 t["entries"], entry_stats.get("rows", 0), entry_stats.get("lines", 0),
                 entry_stats.get("pages", 0),
-                t["opening"], t["closing"], t["build"],
+                t["opening"], t["closing"], t["facts"], t["build"],
             )
             return out
 

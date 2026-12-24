@@ -16,7 +16,7 @@ import { splitPeriodColumns, periodSplitNotice, type PeriodMode, type PeriodColu
 import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
 import { StatementShapePanel, StatementShapeButton } from "@/components/reports/StatementShapePanel";
 import { cfUnion, cfAmount, aggregateCashFlow, cashFlowTiesOut, mapWithLimit, type CFData, type CFColumn } from "@/lib/accounting/cashFlowMatrix";
-import { CF_RECON_ROWS, CFMatrix } from "@/components/accounting/CashFlowMatrixTable";
+import { CF_EXTRA_ROWS, CF_RECON_ROWS, CFMatrix } from "@/components/accounting/CashFlowMatrixTable";
 import { StatementSkeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { unreadColumnsSentence } from "@/lib/export/unread";
@@ -177,7 +177,11 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
     ]).forEach(({ label, pick }) => {
       cfUnion(columns, pick).forEach((a) => push(label, a.name, (c) => cfAmount(c.data, pick, a.id)));
       push(label, "Net Cash", (c) => (c.data ? pick(c.data).total_paise : 0));
+      if (label === "Operating Activities" && columns.some((c) => c.data && CF_EXTRA_ROWS.tax.of(c.data) !== 0)) {
+        push(label, CF_EXTRA_ROWS.tax.label, (c) => (c.data ? CF_EXTRA_ROWS.tax.of(c.data) : 0));
+      }
     });
+    if (agg?.exchange) push("", CF_EXTRA_ROWS.exchange.label, (c) => (c.data ? CF_EXTRA_ROWS.exchange.of(c.data) : 0));
     push("", "Opening Cash", (c) => c.data?.opening_cash_paise ?? 0);
     push("", "Net Change", (c) => c.data?.net_change_paise ?? 0);
     push("", "Closing Cash", (c) => c.data?.closing_cash_paise ?? 0);
@@ -284,7 +288,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
             <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
               {!agg.opReconciles ? (
                 <>
-                  The operating-activities reconciliation does not tie out for this period — net profit, depreciation and working-capital movements do not add up to the operating cash actually posted.{" "}
+                  The operating-activities reconciliation does not tie out for this period — net profit, depreciation, working-capital movements and what moved without cash do not add up to the operating cash actually posted.{" "}
                   <span className="font-semibold">Unreconciled difference: {fmtSigned(agg.opReconciliationDiffPaise)}.</span>{" "}
                   Please review the ledger.
                 </>
@@ -333,9 +337,16 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
 
           {single ? (
             <>
-              <CashFlowSectionBlock title="A. Cash from Operating Activities" section={single.operating} />
+              <CashFlowSectionBlock title="A. Cash from Operating Activities" section={single.operating}
+                ofWhich={{ label: CF_EXTRA_ROWS.tax.label, paise: CF_EXTRA_ROWS.tax.of(single) }} />
               <CashFlowSectionBlock title="B. Cash from Investing Activities" section={single.investing} />
               <CashFlowSectionBlock title="C. Cash from Financing Activities" section={single.financing} />
+              {agg.exchange !== 0 && (
+                <div className="bg-white rounded-xl border border-ps-border px-5 py-3 flex items-center justify-between gap-3 text-xs shadow-sm">
+                  <span className="text-ps-body">{CF_EXTRA_ROWS.exchange.label}</span>
+                  <span className={`font-mono font-medium whitespace-nowrap ${agg.exchange > 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(agg.exchange)}</span>
+                </div>
+              )}
 
               {/* Operating reconciliation (indirect method) */}
               {r && (
@@ -350,7 +361,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
                         return paise !== 0 ? (
                           <tr key={label} className="hover:bg-ps-bg">
                             <td className="px-5 py-2 pl-8 text-ps-body">{label}</td>
-                            <td className={`px-5 py-2 text-right font-mono font-medium ${paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(paise)}</td>
+                            <td className={`px-5 py-2 text-right font-mono font-medium max-lg:whitespace-nowrap ${paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(paise)}</td>
                           </tr>
                         ) : null;
                       })}
@@ -358,7 +369,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
                     <tfoot>
                       <tr className="border-t border-ps-border bg-ps-bg">
                         <td className="px-5 py-2 text-xs font-semibold text-ps-body">Net Cash from Operations</td>
-                        <td className={`px-5 py-2 text-right font-mono text-sm font-bold ${r.net_cash_operating_paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(r.net_cash_operating_paise)}</td>
+                        <td className={`px-5 py-2 text-right font-mono text-sm font-bold max-lg:whitespace-nowrap ${r.net_cash_operating_paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(r.net_cash_operating_paise)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -367,6 +378,15 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
             </>
           ) : (
             <CFMatrix columns={columns} />
+          )}
+
+          {!!withData[0]?.data?.how_sorted?.length && (
+            <div className="text-xs text-ps-label space-y-1.5">
+              <p className="font-semibold text-ps-body">How this statement sorts cash</p>
+              <ul className="list-disc pl-5 space-y-1">
+                {withData[0].data.how_sorted.map((sentence) => <li key={sentence}>{sentence}</li>)}
+              </ul>
+            </div>
           )}
 
           <p className="text-3xs text-ps-hint text-center">

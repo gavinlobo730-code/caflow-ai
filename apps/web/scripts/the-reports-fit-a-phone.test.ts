@@ -84,8 +84,9 @@ test("the trial balance scrolls rather than cutting off, and drops Code and Type
 
 test("a cash flow figure keeps its minus sign on its own line on a phone", () => {
   const block = read(CF_SECTION);
-  assert.equal((block.match(/max-lg:whitespace-nowrap/g) ?? []).length, 3, "the section total, each line's figure and the net cash");
+  assert.equal((block.match(/max-lg:whitespace-nowrap/g) ?? []).length, 4, "the section total, each line's figure, the net cash and the figure inside it");
   // The accounting screen draws its three sections with this block and keeps no copy of its own.
+  assert.equal((read(ACCOUNTING_FILES[1]).match(/font-mono[^`]*max-lg:whitespace-nowrap \$\{/g) ?? []).length, 2, "the reconciliation's lines and its total: a minus sign was left on a line of its own");
   const page = ACCOUNTING_FILES.map(read).join("\n");
   assert.equal((page.match(/<CashFlowSectionBlock title="[ABC]\. Cash from /g) ?? []).length, 3);
   assert.doesNotMatch(page, /function CFSectionBlock\(/);

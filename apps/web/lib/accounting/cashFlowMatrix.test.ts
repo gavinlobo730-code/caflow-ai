@@ -257,3 +257,28 @@ test("a limit of zero still makes progress rather than hanging", async () => {
   const { mapWithLimit } = await import("./cashFlowMatrix.ts");
   assert.deepEqual(await mapWithLimit([1, 2, 3], 0, async (n) => n * 10), [10, 20, 30]);
 });
+
+// ── What migration 881 added ─────────────────────────────────────────────────
+
+test("what moved without cash is part of the working, and an answer from before it still adds up", () => {
+  // The made-up company's November: a machine and a laptop bought on credit and paid for, and interest added to a director's loan.
+  const nov = {
+    net_profit_paise: 21245635, non_operating_adjust_paise: 0, depreciation_addback_paise: 592870,
+    working_capital_change_paise: -70521091, other_items_paise: 1656986, net_cash_operating_paise: -47025600, ties_out: true,
+  };
+  assert.equal(opReconciliationDiff(nov), 0);
+  assert.equal(opReconciliationDiff({ ...nov, other_items_paise: undefined }), 1656986, "an older answer leaves exactly the amount it does not name");
+});
+
+test("the exchange effect is summed across periods and is inside the net change", () => {
+  const cols = [
+    col("Mar", data({ exchange_effect_paise: 1500, net_change_paise: 1500, closing_cash_paise: 1500 })),
+    col("Apr", data({ opening_cash_paise: 1500, exchange_effect_paise: -1500, net_change_paise: -1500 })),
+    col("May", data()),
+  ];
+  const agg = aggregateCashFlow(cols);
+  assert.ok(agg);
+  assert.equal(agg.exchange, 0);
+  assert.equal(aggregateCashFlow(cols.slice(0, 1))?.exchange, 1500);
+  assert.equal(cashFlowTiesOut(agg), true);
+});

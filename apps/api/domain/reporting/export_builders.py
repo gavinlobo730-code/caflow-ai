@@ -37,6 +37,7 @@ from typing import Iterable, Optional
 
 from domain.accounting.voucher_numbers import cited_as
 from domain.money_sentence import rupee_text
+from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.export_document import (
     BALANCE, EMPHASIS, INT, MONEY, SECTION, TEXT,
     Column, ExportRefused, ReportDocument, Row, Table,
@@ -367,6 +368,14 @@ def cash_flow_document(cf: dict, *, basis: str = "accrual") -> ReportDocument:
             rows.append(Row((_flow_label(line), int(line.get("amount_paise") or 0))))
         rows.append(Row((f"Net {label[0].lower()}{label[1:]}",
                          int(sec.get("total_paise") or 0)), EMPHASIS))
+        tax = int(cf.get("income_tax_paid_paise") or 0)
+        if key == "operating" and tax:
+            # AS 3 paragraph 34: taxes on income are disclosed separately, inside operating.
+            rows.append(Row(("  of which income tax paid, less refunds", tax)))
+    exchange = int(cf.get("exchange_effect_paise") or 0)
+    if exchange:
+        # AS 3 paragraph 27: apart from the three activities.
+        rows.append(Row(("Effect of exchange rates on foreign-currency bank balances", exchange)))
     net = int(cf.get("net_change_paise") or 0)
     opening = int(cf.get("opening_cash_paise") or 0)
     closing = int(cf.get("closing_cash_paise") or 0)
@@ -377,8 +386,9 @@ def cash_flow_document(cf: dict, *, basis: str = "accrual") -> ReportDocument:
     notes = [
         "Prepared under AS-3 (indirect method) as presented in Schedule III to "
         "the Companies Act 2013. Investing and financing follow the actual cash "
-        "legs of posted entries; operating cash is presented as the indirect "
+        "in posted entries; operating cash is presented as the indirect "
         "reconciliation. Non-cash entries are left out of every section.",
+        *HOW_THE_CASH_IS_SORTED,
     ]
     if cf.get("reconciles"):
         notes.append(

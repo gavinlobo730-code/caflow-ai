@@ -27,6 +27,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
@@ -74,6 +75,26 @@ ACCOUNTS = [
     Account("obe",    "3050", "Opening Balance Equity",  "Equity",    "Capital"),
     Account("intang", "1506", "Intangible Assets",       "Asset",     "Intangible Asset"),
     Account("cwip",   "1507", "Capital Work-in-Progress", "Asset",    "Capital Work-in-Progress"),
+    # What the product really gives a client beside the shared, keyed "Bank Account": a bank ledger of its own, and cash in hand, neither
+    # carrying a key (POST-A-784). The GST electronic cash ledger is named for cash and is a tax balance.
+    Account("ownbank", "1102", "Demo Co-operative Bank — 4821", "Asset", "Bank"),
+    Account("cash",    "1001", "Cash in Hand",            "Asset",     "Cash"),
+    Account("gstcash", "1310", "Electronic Cash Ledger",  "Asset",     "Tax"),
+    # What AS 3 sorts by what it is and not by the entry it sits in (POST-A-786, POST-A-787).
+    Account("gstin",   "1300", "GST Input Credit",        "Asset",     "Tax",             system_key="gst_input"),
+    Account("tdspay",  "2300", "TDS Payable",             "Liability", "Tax",             system_key="tds_payable"),
+    Account("tdsrec",  "1320", "TDS Receivable",          "Asset",     "Tax",             system_key="tds_receivable"),
+    Account("interest", "5600", "Interest on Unsecured Loans", "Expense", "Finance Costs"),
+    Account("taxint",  "5610", "Interest on late GST",    "Expense",   "Finance Costs"),
+    Account("charges", "5620", "Bank Charges",            "Expense",   "Finance Costs"),
+    Account("intowed", "2560", "Interest Payable",        "Liability", "Current Liabilities"),
+    Account("intinc",  "4100", "Interest Income",         "Revenue",   "Other Income"),
+    Account("divinc",  "4110", "Dividend Received",       "Revenue",   "Other Income"),
+    Account("intdue",  "1330", "Interest accrued on fixed deposits", "Asset", "Current Assets"),
+    Account("fxgain",  "4200", "Exchange Gain",           "Revenue",   "Other Income"),
+    Account("advtax",  "1340", "Advance Income Tax",      "Asset",     "Current Assets"),
+    Account("purch",   "5100", "Purchases",               "Expense",   "Purchases"),
+    Account("plant",   "1510", "Plant & Machinery",       "Asset",     "Fixed Asset"),
 ]
 
 # Stable UUID per short id, so a failure names the same account every run.
@@ -97,6 +118,13 @@ SCENARIOS: list[tuple[str, list]] = [
     ("empty ledger", []),
     ("credit sale only", [je("s1", [("ar", 10000, 0), ("rev", 0, 10000)])]),
     ("cash sale", [je("s2", [("bank", 10000, 0), ("rev", 0, 10000)])]),
+    ("the client's own bank ledger and cash in hand, beside the keyed one", [
+        je("b0", [("ownbank", 700000, 0), ("cap", 0, 700000)], PRE),
+        je("b1", [("ownbank", 118000, 0), ("rev", 0, 118000)]),
+        je("b2", [("cash", 20000, 0), ("ownbank", 0, 20000)]),
+        je("b3", [("exp", 5000, 0), ("cash", 0, 5000)]),
+        je("b4", [("gstcash", 9000, 0), ("ownbank", 0, 9000)]),
+    ]),
     ("receipt against a receivable", [
         je("s3", [("ar", 10000, 0), ("rev", 0, 10000)]),
         je("s4", [("bank", 10000, 0), ("ar", 0, 10000)], "2026-07-01"),
@@ -187,6 +215,43 @@ SCENARIOS: list[tuple[str, list]] = [
         je("m6", [("loan", 50000, 0), ("bank", 0, 50000)], "2026-11-01"),
         je("m7", [("depexp", 8000, 0), ("accdep", 0, 8000)], "2027-03-31"),
         je("m8", [("rev", 100000, 0), ("retd", 0, 100000)], "2027-03-31"),
+    ]),
+]
+
+
+# ── Entries whose cash belongs to more than one activity ─────────────────────
+SCENARIOS += [
+    ("a machine paid for at once with GST, and one part owed", [
+        je("g10", [("plant", 100000, 0), ("gstin", 18000, 0), ("bank", 0, 118000)]),
+        je("g11", [("plant", 90000, 0), ("bank", 0, 40000), ("ap", 0, 50000)]),
+    ]),
+    ("a machine sold with GST, the buyer paying it", [
+        je("g12", [("bank", 118000, 0), ("accdep", 40000, 0), ("fa", 0, 120000), ("gain", 0, 20000), ("gstout", 0, 18000)]),
+    ]),
+    ("a machine bought partly on a lender's money", [je("g13", [("plant", 100000, 0), ("loan", 0, 80000), ("bank", 0, 20000)])]),
+    ("interest paid: alone, with tax withheld, with an instalment, and with a bank's charge", [
+        je("n1", [("interest", 5000, 0), ("bank", 0, 5000)]),
+        je("n2", [("interest", 10000, 0), ("tdspay", 0, 1000), ("bank", 0, 9000)]),
+        je("n3", [("loan", 50000, 0), ("interest", 6000, 0), ("tdspay", 0, 600), ("bank", 0, 55400)]),
+        je("n4", [("interest", 3000, 0), ("charges", 118, 0), ("bank", 0, 3118)]),
+        je("n5", [("taxint", 700, 0), ("bank", 0, 700)]),
+    ]),
+    ("interest added to the loan, then the loan repaid", [
+        je("n6", [("interest", 16570, 0), ("loan", 0, 14913), ("tdspay", 0, 1657)]),
+        je("n7", [("loan", 14913, 0), ("bank", 0, 14913)], "2026-12-01"),
+        je("n8", [("interest", 900, 0), ("intowed", 0, 900)]),
+        je("n9", [("intowed", 900, 0), ("bank", 0, 900)], "2026-12-02"),
+    ]),
+    ("interest and dividends received, the bank withholding tax", [
+        je("r1", [("bank", 9000, 0), ("tdsrec", 1000, 0), ("intinc", 0, 10000)]),
+        je("r2", [("bank", 2500, 0), ("divinc", 0, 2500)]),
+        je("r3", [("intdue", 4000, 0), ("intinc", 0, 4000)]),
+        je("r4", [("bank", 4000, 0), ("intdue", 0, 4000)], "2026-12-01"),
+        je("r5", [("bank", 11900, 0), ("ar", 0, 11800), ("intinc", 0, 100)]),
+    ]),
+    ("income tax paid, and refunded", [
+        je("t10", [("advtax", 45000, 0), ("bank", 0, 45000)]),
+        je("t11", [("bank", 5200, 0), ("advtax", 0, 5000), ("rev", 0, 200)], "2026-11-01"),
     ]),
 ]
 
@@ -372,6 +437,171 @@ def test_a_cash_bearing_opening_entry_still_reconciles(db):
     assert doc["operating"]["total_paise"] == 0
     assert doc["investing"]["total_paise"] == 0
     assert _normalise(doc) == _python_report(entries)
+
+
+# ── What the ledger's own entries cannot say (migration 881, POST-A-786) ─────
+
+VENDOR = "d7000000-0000-0000-0000-000000000001"
+
+
+def _uid(what: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"cfparity.{what}"))
+
+
+def _entry_id(jid: str) -> str:
+    return _uid(f"entry.{jid}")
+
+
+# Three bills. b1 is wholly a machine, recorded from the bill; b2 is one third a machine, its cost charged straight to the asset ledger on
+# the bill itself; b3 is a quarter's work on a building site; b4 is goods and nothing else.
+CREDIT_PURCHASES = [
+    je("b1", [("purch", 100000, 0), ("gstin", 18000, 0), ("ap", 0, 118000)]),
+    je("b1cap", [("plant", 100000, 0), ("purch", 0, 100000)]),
+    je("b2", [("plant", 30000, 0), ("purch", 60001, 0), ("gstin", 16200, 0), ("tdspay", 0, 900), ("ap", 0, 105301)]),
+    je("b3", [("purch", 50000, 0), ("ap", 0, 50000)]),
+    je("b3cap", [("cwip", 50000, 0), ("purch", 0, 50000)]),
+    je("b4", [("purch", 7000, 0), ("ap", 0, 7000)]),
+    je("p1", [("ap", 118000, 0), ("bank", 0, 118000)], "2026-07-01"),                      # b1, named on the payment
+    je("p2", [("ap", 60000, 0), ("tdspay", 0, 1000), ("bank", 0, 59000)], "2026-08-01"),    # b2 in part, b4 whole, the rest on account
+    je("p3", [("ap", 50000, 0), ("bank", 0, 50000)], "2026-09-01"),                        # b3, a cheque later cancelled
+    je("p3x", [("bank", 50000, 0), ("ap", 0, 50000)], "2026-09-10"),
+    je("p4", [("ap", 20000, 0), ("bank", 0, 20000)], "2027-04-15"),                        # after the year
+    je("dep", [("depexp", 4000, 0), ("accdep", 0, 4000)], "2027-03-31"),
+    je("fx1", [("ownbank", 1500, 0), ("fxgain", 0, 1500)], "2027-03-31"),                   # a dollar account restated at the year's rate
+    je("fx2", [("ar", 700, 0), ("fxgain", 0, 700)], "2027-03-31"),
+]
+BILLS = {"b1": 118000, "b2": 106201, "b3": 50000, "b4": 7000}
+
+
+def _facts():
+    from domain.reporting.cash_flow import CapitalPayment, CashFlowFacts
+    return CashFlowFacts(
+        capital_cost={"b1": {"plant": 100000}, "b2": {"plant": 30000}, "b3": {"cwip": 50000}},
+        bill_price={k: BILLS[k] for k in ("b1", "b2", "b3")},
+        payments=(CapitalPayment("p1", 1, (("b1", 1),)), CapitalPayment("p2", 60000, (("b2", 40000), ("b4", 7000)))),
+        revaluations=frozenset({"fx1"}))
+
+
+def _documents_sql() -> str:
+    def row(table: str, **values) -> str:
+        return (f"INSERT INTO {table} (firm_id, client_id, {', '.join(values)}) VALUES ('{FIRM}', '{CLIENT}', "
+                + ", ".join("NULL" if v is None else f"'{v}'" for v in values.values()) + ");")
+    out = ["SET session_replication_role = replica;", row("vendors", id=VENDOR, name="Machine maker")]
+    for bill, total in BILLS.items():
+        out.append(row("purchase_bills", id=_uid(bill), vendor_id=VENDOR, bill_no=bill, bill_date="2026-06-01", total_paise=total,
+                       net_payable_paise=total, status="received", journal_entry_id=_entry_id(bill)))
+    for pid, bill, amount, tds, reversed_ in (("p1", "b1", 118000, 0, False), ("p2", None, 60000, 1000, False),
+                                              ("p3", "b3", 50000, 0, True), ("p4", "b2", 20000, 0, False)):
+        out.append(row("purchase_payments", id=_uid(pid), vendor_id=VENDOR, payment_no=pid, payment_date="2026-07-01", amount_paise=amount,
+                       tds_paise=tds, tds_base_paise=tds * 10, tds_section="194J" if tds else None, tds_rate_bps=1000 if tds else 0,
+                       purchase_bill_id=_uid(bill) if bill else None, journal_entry_id=_entry_id(pid), is_reversed=reversed_))
+    for pid, bill, paise, voided in (("p2", "b2", 40000, False), ("p2", "b4", 7000, False), ("p2", "b1", 9000, True)):
+        out.append("INSERT INTO purchase_payment_allocations (purchase_payment_id, purchase_bill_id, allocated_paise, is_voided) "
+                   f"VALUES ('{_uid(pid)}', '{_uid(bill)}', {paise}, {str(voided).lower()});")
+    out.append(row("fixed_assets", asset_name="Cutter", asset_category="Plant & Machinery", purchase_date="2026-06-01",
+                   purchase_cost_paise=100000, acquisition_mode="from_bill", purchase_bill_id=_uid("b1"), journal_entry_id=_entry_id("b1cap")))
+    out.append(row("fixed_assets", asset_name="A press deleted since", asset_category="Plant & Machinery", purchase_date="2026-06-01",
+                   purchase_cost_paise=7000, acquisition_mode="from_bill", purchase_bill_id=_uid("b4"), journal_entry_id=_entry_id("b1cap"),
+                   deleted_at="2026-07-01"))
+    out.append(row("capital_work_in_progress", id=_uid("site"), project_name="Shed", started_on="2026-05-01"))
+    out.append(row("cwip_additions", cwip_id=_uid("site"), incurred_on="2026-06-01", description="Civil work", amount_paise=50000,
+                   acquisition_mode="from_bill", purchase_bill_id=_uid("b3"), journal_entry_id=_entry_id("b3cap")))
+    for kind, entry in (("bank", "fx1"), ("receivable", "fx2")):
+        out.append(row("fx_revaluations", period_end="2027-03-31", currency="USD", item_type=kind, closing_rate=84,
+                       target_adjustment_paise=1500, delta_paise=1500, journal_entry_id=_entry_id(entry)))
+    return "\n".join(out)
+
+
+def _seed_credit_purchases(db) -> None:
+    for sql in (_seed_sql(CREDIT_PURCHASES), _documents_sql()):
+        r = _psql(db, sql)
+        assert r.returncode == 0, r.stderr
+
+
+def _python_with(facts, start: str = START, end: str = END) -> dict:
+    svc = ReportingService(InMemoryLedgerSource(accounts=ACCOUNTS, entries=list(CREDIT_PURCHASES), facts=facts))
+    return svc.cash_flow_statement(FIRM, CLIENT, start, end)
+
+
+def test_paying_for_a_machine_bought_on_credit_is_investing(db):
+    """AS 3 paragraph 15(a). Every figure worked by hand: b1 paid whole is its 1,00,000 of machine and not its GST; of p2's 59,000, forty
+    sixtieths went to b2, and 30,000 of b2's 1,06,201 was a machine; the cancelled cheque bought nothing, either way."""
+    _seed_credit_purchases(db)
+    doc = _normalise(_sql_report(db))
+    machine = 100000 * 118000 // 118000 + (59000 * 40000 * 30000) // (60000 * 106201)
+    assert machine == 111111
+    assert {ln["account_id"]: ln["amount_paise"] for ln in doc["investing"]["lines"]} == {"plant": -machine}
+    assert doc["operating"]["total_paise"] == -(118000 + 59000) + machine
+    assert doc["exchange_effect_paise"] == 1500
+    assert doc["net_change_paise"] == -(118000 + 59000) + 1500 == doc["closing_cash_paise"]
+    assert doc["reconciles"] is True, doc["operating_reconciliation"]
+    assert doc == _python_with(_facts())
+
+
+@pytest.mark.parametrize("start,end", [("2026-06-01", "2026-06-30"), ("2026-07-01", "2026-07-31"), ("2026-08-01", "2026-09-05"),
+                                       ("2027-04-01", "2027-04-30")])
+def test_the_month_a_bill_was_booked_and_the_month_it_was_paid_each_reconcile(db, start, end):
+    """The asset is in June's ledger and the cash is in July's, so each month alone is where the old statement was out."""
+    from dataclasses import replace
+
+    from domain.reporting.cash_flow import CapitalPayment
+    _seed_credit_purchases(db)
+    doc = _normalise(_sql_report(db, start, end))
+    facts = _facts()
+    assert doc == _python_with(replace(facts, payments=facts.payments + (CapitalPayment("p4", 1, (("b2", 1),)),)), start, end)
+    assert doc["reconciles"] is True, doc["operating_reconciliation"]
+
+
+def test_the_fallback_reads_the_same_facts_the_function_reads(db):
+    """`SupabaseLedgerSource.cash_flow_facts` over the same rows, so the Python statement is right when it is the one served."""
+    from dataclasses import replace
+
+    from domain.reporting import SupabaseLedgerSource
+    from domain.reporting.cash_flow import CapitalPayment
+    from tests._signed_in_postgrest import SignedInDb
+    _seed_credit_purchases(db)
+    accounts = {AID[a.id]: replace(a, id=AID[a.id]) for a in ACCOUNTS}
+    got = SupabaseLedgerSource(SignedInDb(db, role="service_role")).cash_flow_facts(FIRM, CLIENT, accounts, frozenset({AID["bank"]}))
+    want = _facts()
+    assert got.capital_cost == {_uid(b): {AID[a]: p for a, p in cost.items()} for b, cost in want.capital_cost.items()}
+    assert got.bill_price == {_uid(b): p for b, p in want.bill_price.items()}
+    assert got.revaluations == {_entry_id("fx1")}
+    paid = want.payments + (CapitalPayment("p4", 1, (("b2", 1),)),)
+    assert {p.entry_id: (p.whole_paise, dict(p.bills)) for p in got.payments} == {
+        _entry_id(p.entry_id): (p.whole_paise, {_uid(b): n for b, n in p.bills}) for p in paid}
+
+
+# Ledgers as firms name them, and the section a payment into each belongs to (AS 3 paragraphs 15, 17, 30 to 32 and 34).
+LEDGERS_BY_NAME = [
+    ("Interest on Term Loan", "Expense", "Indirect Expenses", "financing"), ("Loan Processing Fee", "Expense", "Finance Costs", "financing"),
+    ("Borrowing costs written off", "Expense", "Borrowing Cost", "financing"), ("Bank Charges", "Expense", "Finance Costs", "operating"),
+    ("Interest on TDS", "Expense", "Finance Costs", "operating"), ("Interest on Income-tax", "Expense", "Finance Costs", "operating"),
+    ("Interest on process machinery loan", "Expense", "Other Expenses", "financing"), ("Pinterest advertising", "Expense", "Marketing", "operating"),
+    ("Interest accrued but not due", "Liability", "Other Current Liabilities", "financing"), ("Unpaid Dividends", "Liability", "Current Liabilities", "financing"),
+    ("GST Interest Payable", "Liability", "Duties & Taxes", "operating"), ("Interest Receivable", "Asset", "Current Assets", "investing"),
+    ("DIVIDEND INCOME", "Revenue", "Other Income", "investing"), ("Interest Received on FD", "Revenue", "Indirect Income", "investing"),
+    ("Interest on Income Tax Refund", "Revenue", "Other Income", "operating"), ("Sales", "Revenue", "Sales", "operating"),
+    ("Provision for Tax", "Liability", "Current Liabilities", "operating"), ("Self-assessment Tax", "Asset", "Current Assets", "operating"),
+    ("Deferred Tax Liability", "Liability", "Non-current Liabilities", "financing"),
+]
+
+
+def test_a_ledger_is_sorted_by_its_name_the_same_way_on_both_sides(db, monkeypatch):
+    accounts = [Account("bank", "1000", "Bank", "Asset", "Bank", system_key="bank")] + [
+        Account(f"n{i:02}", f"9{i:03}", name, kind, subtype) for i, (name, kind, subtype, _) in enumerate(LEDGERS_BY_NAME)]
+    ids = {a.id: _uid(a.id) for a in accounts}
+    me = sys.modules[__name__]
+    for name, value in (("ACCOUNTS", accounts), ("AID", ids), ("BY_UUID", {v: k for k, v in ids.items()})):
+        monkeypatch.setattr(me, name, value)
+    entries = [je(f"e{i}", [(f"n{i:02}", 100 + i, 0), ("bank", 0, 100 + i)]) for i in range(len(LEDGERS_BY_NAME))]
+    assert _psql(db, _seed_sql(entries)).returncode == 0
+    doc = _normalise(_sql_report(db))
+    assert doc == _python_report(entries)
+    shown = {ln["account_id"]: sec for sec in ("investing", "financing") for ln in doc[sec]["lines"]}
+    assert {n: shown.get(f"n{i:02}", "operating") for i, (n, *_) in enumerate(LEDGERS_BY_NAME)} == {n: s for n, _, _, s in LEDGERS_BY_NAME}
+    # Paragraph 34: the two payments of income tax itself, not the interest on it and not the deferred tax.
+    tax = [100 + i for i, (n, *_) in enumerate(LEDGERS_BY_NAME) if n in ("Provision for Tax", "Self-assessment Tax", "Interest on Income-tax", "Interest on Income Tax Refund")]
+    assert doc["income_tax_paid_paise"] == -sum(tax)
 
 
 # ── Scope ────────────────────────────────────────────────────────────────────
@@ -591,3 +821,30 @@ def test_the_function_goes_over_the_periods_lines_twice_and_no_more(db):
     body = re.sub(r"--[^\n]*", "", r.stdout)
     assert len(re.findall(r"\b(?:FROM|JOIN)\s+ln\b", body)) == 2
     assert len(re.findall(r"\b(?:FROM|JOIN)\s+public\.journal_entries\b", body)) == 2
+
+
+# ── Which ledgers are cash (migration 881, POST-A-784) ───────────────────────
+
+OWN_BANK = dict(SCENARIOS)["the client's own bank ledger and cash in hand, beside the keyed one"]
+
+
+def test_a_clients_own_bank_ledger_is_cash_when_the_shared_one_carries_the_key(db):
+    """What a firm that signs up gets: "Bank Account" keyed on the shared chart, and the client's money in a ledger of its own. Before 881 this
+    statement showed nil cash and said of itself that it did not reconcile."""
+    assert _psql(db, _seed_sql(OWN_BANK)).returncode == 0
+    doc = _sql_report(db)
+    assert (doc["opening_cash_paise"], doc["closing_cash_paise"], doc["reconciles"]) == (700000, 804000, True)
+    # Money put into the GST electronic cash ledger has left the bank: a tax balance is not cash, whatever its name says.
+    assert doc["net_change_paise"] == 118000 - 5000 - 9000
+    # Drawing cash from the bank is no movement of cash and cash equivalents (AS 3 paragraph 7): both sides are cash.
+    assert doc["non_cash_excluded_count"] == 1
+
+
+def test_a_chart_nobody_has_keyed_reads_as_it_did_and_the_two_still_agree(db, monkeypatch):
+    unkeyed = [Account(a.id, a.code, a.name, a.type, a.subtype) for a in ACCOUNTS]
+    monkeypatch.setattr(sys.modules[__name__], "ACCOUNTS", unkeyed)
+    assert _psql(db, _seed_sql(OWN_BANK)).returncode == 0
+    sql = _normalise(_sql_report(db))
+    assert sql == _python_report(OWN_BANK)
+    # With no key anywhere a NAME decides too, so the GST electronic cash ledger is counted, as it was before 881.
+    assert sql["closing_cash_paise"] == 700000 + 118000 - 5000

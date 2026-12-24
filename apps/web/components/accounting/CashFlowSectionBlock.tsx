@@ -8,7 +8,9 @@ import type { CFSection } from "@/lib/accounting/cashFlowMatrix";
  *  cash flow is the point of the statement. Below laptop width an amount never
  *  wraps, so a minus sign cannot be left on a line of its own. An inflow and an outflow are money
  *  DIRECTION, so they wear the money tokens and never the ready green or the problem red. */
-export default function CashFlowSectionBlock({ title, section }: { title: string; section: CFSection }) {
+export default function CashFlowSectionBlock({ title, section, ofWhich }: {
+  title: string; section: CFSection; /** One figure inside the total, said under it. */ ofWhich?: { label: string; paise: number };
+}) {
   const pos = section.total_paise >= 0;
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
@@ -33,6 +35,12 @@ export default function CashFlowSectionBlock({ title, section }: { title: string
               <td className="px-5 py-2 text-xs font-semibold text-ps-body">Net Cash</td>
               <td className={`px-5 py-2 text-right font-mono text-sm font-bold max-lg:whitespace-nowrap ${pos ? "text-money-in" : "text-money-out"}`}>{formatPaise(section.total_paise)}</td>
             </tr>
+            {ofWhich && ofWhich.paise !== 0 && (
+              <tr className="bg-ps-bg">
+                <td className="px-5 pb-2 pl-8 text-ps-label">{ofWhich.label}</td>
+                <td className={`px-5 pb-2 text-right font-mono max-lg:whitespace-nowrap ${ofWhich.paise >= 0 ? "text-money-in" : "text-money-out"}`}>{formatPaise(ofWhich.paise)}</td>
+              </tr>
+            )}
           </tfoot>
         </table>
       )}
