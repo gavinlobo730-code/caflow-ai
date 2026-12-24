@@ -72,11 +72,19 @@ destruction and destruction is not reversible:
   * an UNKNOWN category refuses. The registry is closed; a category nobody has
     classified is not silently erasable.
   * a rule whose PERIOD is not established refuses, and names itself as a gap.
-    EPF and ESI are both in that state: the duty plainly exists, the period is
-    fixed by scheme and regulation rather than by a section anyone here has
-    read, and writing "75 years" from a secondary HR source would put a number
-    into a refusal sentence that a CA would then rely on. Adding one is a human
-    step, like the state PT slabs and the s. 393 payment codes.
+    EPF and ESI are both in that state, and since 25-12-2026 (POST-C-139,
+    POST-C-140) the reason is known. Section 123(a) of the Code on Social
+    Security has the employer keep the records "in the form prescribed by the
+    APPROPRIATE Government", and the 2026 PF, pension and insurance schemes
+    point at the same clause and set no period of their own. The Central Rules'
+    period is read: rule 53(1)(e), "five calendar years from the date of last
+    entry made therein". But section 2(3) makes the Central Government the
+    appropriate one only for its own sphere and for "an establishment having
+    departments or branches in more than one State"; for any other private
+    employer it is the State, whose rules are not read. The product does not
+    know which a client is, so the Central five years is named and never
+    applied. A record from before those Rules (08-05-2026) is under the repealed
+    Acts' schemes and regulations, which are not read either.
 
 A category with NO rule is a different thing from a category with an unread one,
 and only the first is erasable. Support correspondence and product telemetry are
@@ -140,10 +148,10 @@ docs/compliance/06-data-protection-dpdp.md.
 TODO(compliance): docs/compliance/06-data-protection-dpdp.md
     EPF and ESI hold payroll records under periods that are NOT established
     here, so every payroll erasure is refused on that ground whatever the dates
-    say. Closing it needs somebody to read the EPF Scheme's record-keeping
-    paragraph and the ESI regulation covering the register of employees, and add
-    the periods to `_RULES`. Until then the refusal names the gap — which is the
-    point, but it is a gap. See §5b.
+    say. Closing it needs each State's rules under section 123(a) of the Code on
+    Social Security (the record-keeping rule), and for records from before the
+    Code the 1952 Scheme and the ESI (General) Regulations 1950. Until then the
+    refusal names the gap — which is the point, but it is a gap. See §5b.
 """
 from __future__ import annotations
 
@@ -348,35 +356,40 @@ _RULES: tuple[Rule, ...] = (
     ),
     Rule(
         key="epf_records",
-        statute="EPF & MP Act 1952 (now the Code on Social Security 2020)",
-        provision="the Scheme's record-keeping obligation",
+        statute="Code on Social Security 2020 (the EPF & MP Act 1952 before it)",
+        provision="s. 123(a), provident fund records",
         duty_holder=DUTY_CLIENT,
         anchor=Anchor.FY_END,
         years=None,
         period_words="not established here",
         confidence=NOT_ESTABLISHED,
-        note=("The duty is certain and the period is not. The figure that comes "
-              "back from search is 75 years from the date of entry, sourced to "
-              "HR commentary rather than to a paragraph of the Scheme. A "
-              "provident-fund entitlement is lifelong, so a very long period is "
-              "plausible — which is exactly why guessing it is unsafe: it would "
-              "put a specific date into a refusal a CA then relies on. Read the "
-              "Scheme, add the paragraph and the period."),
+        note=("Where the Central Government is the appropriate Government (its own "
+              "sphere, and an establishment with branches in more than one State) "
+              "the period is five calendar years from the last entry, for "
+              "registers kept since 08-05-2026: Social Security (Central) Rules "
+              "2026, rule 53(1)(e). For any other private employer the State's "
+              "own rules set it, and none has been read. The Employees' Provident "
+              "Funds Scheme 2026 sets no period of its own (para 24(1)(x) sends the "
+              "employer to section 123). Records from before those Rules are under "
+              "the 1952 Scheme, whose period has not been read."),
     ),
     Rule(
         key="esi_records",
-        statute="Employees' State Insurance Act 1948",
-        provision="the General Regulations 1950",
+        statute="Code on Social Security 2020 (the ESI Act 1948 before it)",
+        provision="s. 123(a), the register of employees",
         duty_holder=DUTY_CLIENT,
         anchor=Anchor.FY_END,
         years=None,
         period_words="not established here",
         confidence=NOT_ESTABLISHED,
-        note=("Regulation 66 gives five years from the last entry for the "
-              "ACCIDENT BOOK specifically. Whether the same period governs the "
-              "register of employees is asserted by secondary sources and was "
-              "not confirmed against the regulation that covers it. A period "
-              "read off the wrong regulation is worse than none."),
+        note=("The same section 123(a) and the same answer: five calendar years "
+              "from the last entry under rule 53(1)(e) of the Social Security "
+              "(Central) Rules 2026 where the Central Government is the "
+              "appropriate Government, the State's own rules (not read) for any "
+              "other private employer. For records from before those Rules, "
+              "regulation 66 of the ESI (General) Regulations 1950 gives five "
+              "years for the ACCIDENT BOOK specifically, and whether the same "
+              "governs the register of employees has not been confirmed."),
     ),
     Rule(
         key="dpdp_access_logs",

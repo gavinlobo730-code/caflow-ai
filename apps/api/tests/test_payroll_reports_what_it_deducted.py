@@ -21,8 +21,6 @@ wrong:
 """
 from __future__ import annotations
 
-from datetime import date
-
 import pytest
 
 import routers.payroll as pr
@@ -141,16 +139,15 @@ def test_a_month_before_commencement_still_projects_the_old_base(monkeypatch):
     assert row["pf_employee_paise"] == 1_200_00
 
 
-def test_gratuity_is_deliberately_left_on_basic_plus_da(monkeypatch):
-    """The Code redefines "wages" for gratuity too, and CLAUDE.md records that
-    as unverified and deliberately not changed. Pinned here so a later change
-    is a decision rather than something that rides along with the PF base."""
+def test_gratuity_follows_the_codes_wages_as_the_pf_base_does(monkeypatch):
+    """It was pinned to basic and DA until somebody decided otherwise; the Ministry's answers decided it (POST-C-132). Basic 10,000 and
+    house rent 18,000: half of 28,000 is 14,000, so 4,000 of the house rent is wages. Eleven years and nine months count as twelve."""
     row = _position_rows(LOW_BASIC, "2026-12", monkeypatch)[0]
-    expected = pr.gratuity_domain.compute(
-        basic_plus_da_paise=10_000_00,
-        joining=date(2015, 4, 1), leaving=date(2026, 12, 31),
-        covered_by_the_act=True).payable_paise
-    assert row["gratuity_payable_paise"] == expected
+    assert row["gratuity_wages_paise"] == 14_000_00 and row["gratuity_basis"] == pr.gratuity_domain.BASIS_CODE
+    assert row["gratuity_payable_paise"] == 14_000_00 * 15 * 12 // 26
+    before = _position_rows(LOW_BASIC, "2025-10", monkeypatch)[0]
+    assert before["gratuity_wages_paise"] == 10_000_00 and before["gratuity_basis"] == pr.gratuity_domain.BASIS_REPEALED_ACT
+    assert before["gratuity_payable_paise"] == 10_000_00 * 15 * 11 // 26
 
 
 # ═════════════════════════════════════════════════════════════════════════════

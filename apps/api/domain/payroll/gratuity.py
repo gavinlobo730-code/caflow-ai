@@ -1,22 +1,28 @@
 """
-Gratuity — section 53 of the Code on Social Security, 2020, and its tax under IT Act §10(10).
+Gratuity — section 53 of the Code on Social Security, 2020, and its tax under the Income-tax Act of the year.
 
-SECTION 53 REPLACED THE PAYMENT OF GRATUITY ACT, 1972 FROM 21-11-2025, AND THE CEILING AND THE BASE BELOW ARE THE ACT'S (POST-A-526)
+THE DATE THE EMPLOYEE LEAVES DECIDES THE WAGE IT IS WORKED ON (POST-C-132, 25-12-2026; POST-A-526 before it)
 
     The Code repealed the Payment of Gratuity Act, 1972 from 21-11-2025 (section 164(1)) and the Social Security (Central) Rules, 2026
-    (G.S.R. 344(E), rules 31 to 34) took the place of the Act's Central Rules. The formula this module computes (fifteen days' wages for
-    every completed year of service or part of a year over six months, a daily wage of the monthly wage over twenty-six, five years'
-    continuous service) is the same in section 53. What section 53 does NOT state, and this module therefore carries over from the
-    repealed Act and says so on every settlement that includes a gratuity (`CARRIED_OVER_FROM_THE_REPEALED_ACT`):
+    (G.S.R. 344(E), rules 31 to 34) took the place of the Act's Central Rules. The formula is the same in section 53 (fifteen days'
+    wages for every completed year of service or part of a year over six months, a daily wage of the monthly wage over twenty-six, five
+    years' continuous service). The WAGE is not:
 
-      * the CEILING. Section 53(3) leaves it to "such amount as may be notified". Rs 20,00,000 is S.O. 1420(E) of 29-03-2018 under
-        the Act and continues only if section 164(2)(a) keeps it; no notification under section 53 has been read. The number of days
-        in section 53(2) may likewise be notified.
-      * the BASE. It is basic plus dearness allowance, the Act's "wages"; the Code speaks of "wages" defined once, in section 2(88),
-        whose one-half rule may enlarge the base for a termination after 21-11-2025. That is a legal reading for a CA (owner list S50),
-        and nothing here applies it.
+      * leaving before 21-11-2025: basic pay plus dearness allowance, the repealed Act's "wages" (its section 2(s));
+      * leaving on or after 21-11-2025: the Code's wages, defined once in section 2(88): everything paid except the listed exclusions
+        (house rent allowance and travelling concession are the two a salary here carries), and the part of those exclusions above
+        one-half of all pay counts as wages too. `domain/payroll/wage_base` is that arithmetic and the caller passes its answer in. It
+        is worked on the RATE of pay in force ("based on the rate of wages last drawn", 53(2)), never on a month cut by loss of pay.
 
-    A FIXED-TERM EMPLOYEE'S FIVE YEARS ARE WAIVED ON THE EXPIRY OF THE TERM, AND THE ONE-YEAR LINE IS THE RULES' (POST-A-526, migration 770)
+    That the new wage governs the whole service of anyone leaving from that day is the Ministry of Labour's published answer
+    (compilation of FAQs of 25-10-2026, questions 102, 106, 107 and 128, stored). It is the Ministry's view and not law, so every
+    settlement with a gratuity says so and gives the figure on basic pay and dearness allowance beside it.
+
+    THE CEILING of Rs 20,00,000 is S.O. 1420(E) of 29-03-2018 under the repealed Act. Section 53(3) leaves the amount to a notification;
+    section 164(2)(a) of the Code keeps the old Act's notifications in force, and question 129 answers "Yes" to whether the cap remains.
+    THE NUMBER OF DAYS stays fifteen: section 53(2)'s own figure, which question 71 repeats; no notification of another has been read.
+
+    A FIXED-TERM EMPLOYEE'S FIVE YEARS ARE WAIVED ON THE EXPIRY OF THE TERM, AND WHAT LEAVING EARLY DOES HAS TWO READINGS
 
         Section 53(1)(d) makes gratuity payable "on termination of his contract period under fixed term employment", and its second
         proviso says "the completion of continuous service of five years shall not be necessary where the termination of the employment
@@ -27,16 +33,16 @@ SECTION 53 REPLACED THE PAYMENT OF GRATUITY ACT, 1972 FROM 21-11-2025, AND THE C
         gratuity pro rata, which is the same formula over the service rendered. So an employee RECORDED AS ON FIXED-TERM EMPLOYMENT
         whose employment ENDS BY THE EXPIRY OF THE TERM needs ONE completed year, not five (`fixed_term=True, fixed_term_expired=True`).
 
-        What the text read does NOT settle is a fixed-term employee who resigns or is dismissed BEFORE the term ends: section 53(1)(b)
-        makes a resignation payable only after five years, the Rule's sentence names one year under the contract without naming expiry,
-        and nothing read says how the two fit. The module therefore does for that case what it did before, five years, and says why in
-        the reason it returns (owner list S50). Both inputs are facts and neither is inferred: `fixed_term` is recorded on the employee,
-        and `fixed_term_expired` is stated by whoever records the settlement or read from the contract's recorded end date having been
-        reached (`fixed_term_has_expired`). A short service never decides either. Service is counted from the joining date, so it is
-        taken as service under the one contract.
+        One who resigns or is dismissed BEFORE the term ends is where the texts part. The section's words waive the five years only on
+        the expiry. The Ministry, asked "Is gratuity payable where a fixed-term employee exits before completion of the contracted
+        tenure?" (question 76), answers that such an employee is eligible after one year under the contract. This module does not pick:
+        it applies the section's words and names the amount on the other reading in the reason, and `one_year_before_expiry=True` is the
+        CA's own recorded choice to pay on the Ministry's reading (section 53(5) lets an employer give better terms than the section).
+        Every input is a fact somebody states and none is inferred: `fixed_term` is recorded on the employee, and `fixed_term_expired`
+        is stated by whoever records the settlement or read from the contract's recorded end date having been reached
+        (`fixed_term_has_expired`). Service is counted from the joining date, so it is taken as service under the one contract.
 
-    Everything below that quotes "§4" or "§2(s)" quotes the repealed Act, which is where the figures came from; "§10(10)" is the Income-tax
-    Act, 1961, whose replacement from 01-04-2026 is a separate reading (owner list D8 and D9).
+    Everything below that quotes "§4" or "§2(s)" quotes the repealed Act, where the formula came from.
 
 TWO DIFFERENT QUESTIONS, AND THEY HAVE DIFFERENT ANSWERS
 
@@ -44,8 +50,8 @@ TWO DIFFERENT QUESTIONS, AND THEY HAVE DIFFERENT ANSWERS
     fifteen days' wages for every completed year of service, on the wages last
     drawn, subject to the ceiling (the repealed Act's §4(3), section 53(3) now).
 
-    What is TAXABLE — IT Act §10(10). An exemption computed separately, with its
-    own limit and its own lifetime aggregation across employers.
+    What is TAXABLE — IT Act 1961 §10(10), and section 19(1) of the Income-tax Act,
+    2025 from FY 2026-27. A relief computed separately, with its own limit.
 
 They are routinely conflated, and the conflation is invisible because both
 numbers look like "the gratuity". An employer who pays more than the Act
@@ -72,7 +78,8 @@ WHAT THE REPEALED ACT'S §4 SAID, WHICH SECTION 53 REPEATS (the ceiling and the 
   §2(s)  "Wages" means all emoluments earned in accordance with the terms of
          employment — basic and dearness allowance — and expressly EXCLUDES
          bonus, commission, house rent allowance, overtime and any other
-         allowance. So gratuity is on Basic + DA, never on gross.
+         allowance. So a gratuity under the repealed Act is on Basic + DA. This
+         is the part section 53 does NOT repeat (top of this file).
 
 WHAT §10(10) SAYS
 
@@ -84,11 +91,26 @@ WHAT §10(10) SAYS
                the different divisor and that part years are DROPPED, not
                rounded up.
 
-  The ₹20,00,000 is a LIFETIME limit aggregated across employers (the proviso to
-  §10(10)(iii)), so an employee who has already used part of it at a previous
-  employer has less left. This module takes that as an input and says so when it
-  is not supplied, rather than assuming the full limit is available — assuming
-  it is the dangerous direction, since it under-taxes.
+  THE LIFETIME LIMIT REACHES A COVERED EMPLOYEE UNDER ONE ACT AND NOT THE OTHER
+
+  Under the 1961 Act the second proviso takes what an earlier employer's gratuity
+  used off the limit for "any such gratuity" of the clause, so both limbs. From FY
+  2026-27 the relief is section 19(1) of the 2025 Act: Sl. No. 5 (a gratuity under
+  the Payment of Gratuity Act) is "restricted to the amount calculated as per the
+  provisions of section 4(2) and (3) of the said Act" and nothing else, and the
+  aggregation, section 19(2)(a), is "in respect of the entries against serial
+  number 6", any OTHER gratuity. So what an earlier employer's gratuity used
+  reduces nothing for a covered employee leaving from 01-04-2026. Where it does
+  matter this module takes it as an input and says so when it is not supplied:
+  assuming the full limit is available is the direction that under-taxes.
+
+  WHICH WAGE THE RELIEF IS WORKED ON after 21-11-2025: the same one. Both Acts
+  still point at section 4(2) and (3) of the repealed Act. Section 8(1) of the
+  General Clauses Act, 1897 (stored, central-acts/) construes a reference to a
+  provision repealed and re-enacted "with or without modification" as a reference
+  to the provision re-enacted, "unless a different intention appears", which is
+  section 53(2) and (3) of the Code. No circular of the tax department on it has
+  been read, and the settlement says that where the two figures differ.
 
 WHY COVERAGE IS AN INPUT
 
@@ -104,20 +126,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from domain.money_sentence import rupee_text
 
-# The repealed Payment of Gratuity Act's §4(3), as raised by S.O. 1420(E) of 29-03-2018. Section 53(3) of the Code leaves the amount to a
-# notification (POST-A-526); none has been read, so this figure is carried over and every settlement says so.
+from domain.money_sentence import rupee_text
+from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
+from domain.tds.vocabulary import COMMENCEMENT as INCOME_TAX_ACT_2025_FROM
+
+# The repealed Payment of Gratuity Act's §4(3), as raised by S.O. 1420(E) of 29-03-2018; section 164(2)(a) of the Code keeps the repealed
+# Act's notifications in force and the Ministry's answer to question 129 says the cap remains (top of this file).
 GRATUITY_CEILING_PAISE: int = 20_00_000 * 100
 
-#: Said on every settlement that includes a gratuity, because the two figures it names move money and nothing in the Code's text read
-#: settles either (owner list S50). It states what is carried over; it does not decide it.
-CARRIED_OVER_FROM_THE_REPEALED_ACT = (
-    "Gratuity is computed under section 53 of the Code on Social Security, 2020, which replaced the Payment of Gratuity Act, 1972 on "
-    "21-11-2025. Two figures are carried over from the repealed Act because the Code leaves them to a notification or a definition "
-    "that has not been applied here: the ceiling of Rs 20,00,000 (section 53(3) says \"such amount as may be notified\", and no "
-    "notification under it has been read) and the base of basic pay plus dearness allowance (the Code defines wages in section 2(88), "
-    "which may give a larger base for a termination after 21-11-2025). A CA should confirm both before the amount is paid."
+#: A leaving date from this day takes the Code's wages (section 2(88)); an earlier one, basic pay plus dearness allowance.
+CODE_WAGES_FROM: date = WAGE_RULE_EFFECTIVE_FROM
+
+#: Which wage a gratuity was worked on: the answer to "why is this figure not on basic and DA", for a screen and for a test.
+BASIS_CODE = "code_wages"                       # section 2(88), a leaving date from 21-11-2025
+BASIS_REPEALED_ACT = "basic_and_da"             # the repealed Act's section 2(s), an earlier leaving date
+BASIS_NOT_COVERED = "not_covered"               # recorded as not covered by gratuity: no Act fixes the wage, so basic and DA stand
+
+#: Where the ceiling comes from, said once on a settlement whose gratuity reached it.
+CEILING_SOURCE = (
+    "The gratuity is held at the ceiling of Rs 20,00,000. Section 53(3) of the Code leaves the amount to a notification; the figure is "
+    "the one notified on 29-03-2018 under the repealed Payment of Gratuity Act, 1972, which section 164(2)(a) of the Code keeps in "
+    "force, and the Ministry of Labour's answers of 25-10-2026 (question 129) say it remains."
 )
 
 # §4(1) — five years of continuous service, except on death or disablement.
@@ -134,6 +164,14 @@ FIXED_TERM_BASIS = (
     "proviso to section 53(2) of the Code on Social Security, 2020, and rule 33(1)(a) of the Social Security (Central) Rules, 2026). "
     "Service is counted from the joining date and taken as service under the one contract. The amount is the same formula over the "
     "years of the contract; whether the contract gives more is not considered."
+)
+
+#: Said on a settlement that pays a fixed-term employee who left before the term ended, by the CA's recorded choice (POST-C-132).
+FIXED_TERM_EARLY_BASIS = (
+    "This fixed-term employee left before the term ended, and gratuity is paid on one year of service under the contract because the "
+    "employer follows the Ministry of Labour's reading (its answers of 25-10-2026, questions 76 and 99). Section 53(1) of the Code, in "
+    "its own words, waives the five years only where the fixed term expires; section 53(5) lets an employer give better terms than the "
+    "section."
 )
 
 # §4(2)'s explanation: for a monthly-rated employee the daily wage is the
@@ -157,10 +195,19 @@ class GratuityResult:
     daily_wage_paise: int = 0
 
     eligible: bool = False
+    #: The monthly wage the figure was worked on, and which of the three it is (BASIS_*); nil and "" where the inputs were missing.
+    wages_paise: int = 0
+    basis: str = ""
+    #: The provisions the entitlement and its tax relief rest on, for the settlement's line.
+    statute: str = ""
+    #: What the same service would give on basic pay plus dearness allowance, so the two can be read side by side.
+    payable_on_basic_and_da_paise: int = 0
     #: The employee is recorded as being on fixed-term employment (POST-A-526). Whether it changed the service the entitlement needs
     #: depends on `fixed_term_expired`: only the expiry of the term waives the five years.
     fixed_term: bool = False
     fixed_term_expired: bool = False
+    #: A fixed-term employee who left before the term ended, paid on one year of service by the CA's recorded choice (POST-C-132).
+    one_year_before_expiry: bool = False
     reasons: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
 
@@ -213,6 +260,127 @@ def fixed_term_has_expired(end_date: date | None, on: date | None) -> bool:
     return bool(end_date and on and on >= end_date)
 
 
+def _formula(wage_paise: int, years: int) -> int:
+    """Fifteen days' wages a year on a twenty-six day month, as ONE division (section 53(2) and Explanation 3; the old §4(2)).
+
+    Flooring the daily wage first and then multiplying by 15 x years loses up to 15 x years paise, always downwards: an under-payment of a
+    statutory entitlement that grows with length of service. The section speaks of "fifteen days' wages ... based on the rate of wages last
+    drawn", which is one computation, not fifteen rounded ones.
+    """
+    return wage_paise * DAYS_PER_YEAR_OF_SERVICE * years // DAYS_IN_MONTH_FOR_GRATUITY
+
+
+def _entitlement(wage_paise: int, years: int) -> int:
+    """The formula, held at the ceiling."""
+    return min(_formula(wage_paise, years), GRATUITY_CEILING_PAISE)
+
+
+def _years_text(years: int) -> str:
+    return f"{years} completed year{'' if years == 1 else 's'} of service"
+
+
+def _basis_note(out: GratuityResult, basic_plus_da_paise: int, on_the_other_reading_paise: int | None) -> str:
+    """Which wage the figure is on and what rests on whose word, for the CA who approves it."""
+    if out.basis == BASIS_REPEALED_ACT:
+        return ("Gratuity is worked on basic pay and dearness allowance, the wages of the Payment of Gratuity Act, 1972, which governed "
+                "an employment that ended before 21-11-2025.")
+    note = (f"Gratuity is worked on the Code's wages, {rupee_text(out.wages_paise)} a month, because the employment ended on or after "
+            f"21-11-2025. They are everything paid except house rent allowance and travel concession, and whatever part of those two is "
+            f"above one-half of all pay counts as well (Code on Social Security, 2020, section 2(88)). That this covers the whole of the "
+            f"service is the Ministry of Labour's published answer of 25-10-2026 (questions 106 and 107), not the law's own words.")
+    if out.wages_paise != basic_plus_da_paise:
+        note += (f" On basic pay and dearness allowance alone, {rupee_text(basic_plus_da_paise)} a month, it would be "
+                 f"{rupee_text(out.payable_on_basic_and_da_paise)}. The tax relief is worked on the Code's wages too: the income-tax law "
+                 f"still names the repealed Gratuity Act's section, and section 8(1) of the General Clauses Act, 1897 reads that as the "
+                 f"Code's. No circular of the tax department on it has been read.")
+    if on_the_other_reading_paise is not None:
+        note += (f" It would be {rupee_text(on_the_other_reading_paise)} if the employer's own PF contribution counts toward that one-half, "
+                 f"which is the Ministry's answer of 16-03-2026. Which of the two this employer follows is not recorded: record it under Setup.")
+    return note
+
+
+def _wage_basis(covered: bool, under_the_code: bool, basic_plus_da_paise: int, code_wages_paise: int | None) -> tuple[str, int]:
+    """Which wage the leaving date takes, and how much it is. Raises where a covered employee's Code wage was not passed."""
+    if not covered:
+        return BASIS_NOT_COVERED, basic_plus_da_paise
+    if not under_the_code:
+        return BASIS_REPEALED_ACT, basic_plus_da_paise
+    if code_wages_paise is None:
+        raise ValueError("gratuity for an employment that ends on or after 21-11-2025 is worked on section 2(88)'s wages, and the caller "
+                         "passed none: basic pay plus dearness allowance is not a substitute for them")
+    return BASIS_CODE, code_wages_paise
+
+
+def _not_eligible_reason(out: GratuityResult, *, under_the_code: bool, waived: bool) -> str:
+    """Why nothing is payable to somebody short of the qualifying service."""
+    served = _years_text(out.completed_years)
+    if out.fixed_term and not under_the_code:
+        return (f"{served}. The rule that lets a fixed-term employee qualify on one year is the Code on Social Security, "
+                f"2020's, in force from 21-11-2025; an employment that ended before that day needed five years.")
+    if waived:
+        return (f"{served} under the contract. "
+                + ("The fixed term has expired, and a" if out.fixed_term_expired else "A")
+                + " fixed-term employee is eligible once service under the contract is at least one year (the second proviso to section "
+                  "53(1) of the Code on Social Security, 2020; rule 33(1)(a) of the Social Security (Central) Rules, 2026), which this is "
+                  "not.")
+    if out.fixed_term and not out.fixed_term_expired:
+        on_that_reading = (
+            "One year has not been served either." if out.completed_years < FIXED_TERM_QUALIFYING_YEARS else
+            f"On that reading the gratuity would be {rupee_text(_entitlement(out.wages_paise, out.service_years_counted))}. If the employer "
+            f"follows it, say so when the settlement is recorded.")
+        return (f"{served}. This employee is recorded as on fixed-term employment, and nothing here says the term has expired. "
+                f"Section 53(1) of the Code on Social Security, 2020 waives the five years only where the employment ends by the expiry of "
+                f"the fixed term (its second proviso), so nothing is shown as payable. If the term has expired, say so when the settlement "
+                f"is recorded. The Ministry of Labour reads it differently: its answers of 25-10-2026 (questions 76 and 99) say one year "
+                f"under the contract is enough, though the employee leaves before the term ends. {on_that_reading}")
+    return (f"{served}. Section 53(1) of the Code on Social Security, 2020 requires five, and the "
+            f"exception for death or disablement does not apply here.")
+
+
+def _limit_left(out: GratuityResult, act_2025: bool, covered: bool, already_used_paise: int | None) -> int:
+    """What is left of the ₹20 lakh after earlier employers, saying on `out` where that question does not arise or was not answered."""
+    if covered and act_2025:
+        # Sl. No. 5: the amount the Gratuity Act's own formula and ceiling give. Section 19(2)(a) aggregates across employers for Sl. No. 6
+        # alone, so an earlier employer's gratuity takes nothing off this one.
+        if already_used_paise:
+            out.gaps.append(
+                "The relief used on an earlier employer's gratuity is not taken off here. From 1 April 2026 section 19(2)(a) of the "
+                "Income-tax Act, 2025 adds employers together only for a gratuity paid outside the gratuity law (Table Sl. No. 6); this one "
+                "is under it (Sl. No. 5)."
+            )
+        return GRATUITY_CEILING_PAISE
+    if already_used_paise is not None:
+        return max(0, GRATUITY_CEILING_PAISE - max(0, already_used_paise))
+    out.gaps.append(
+        f"The ₹20,00,000 under {'section 19(2)(a) of the Income-tax Act, 2025' if act_2025 else '§10(10)'} is a LIFETIME limit "
+        "aggregated across "
+        "employers. Nothing is recorded about gratuity exempted at a previous "
+        "employer, so the full limit is assumed available. Where the employee "
+        "has had gratuity before, the exemption here is smaller and the "
+        "taxable amount larger."
+    )
+    return GRATUITY_CEILING_PAISE
+
+
+def _uncovered_formula(out: GratuityResult, act_2025: bool, basic_plus_da_paise: int, average_paise: int | None) -> int:
+    """§10(10)(iii), or Sl. No. 6: half a month's AVERAGE salary of the last ten months, per COMPLETED year. Part years are dropped here,
+    not rounded up."""
+    if average_paise is None:
+        clause = "section 19(1), Table Sl. No. 6 of the Income-tax Act, 2025" if act_2025 else "IT Act §10(10)(iii)"
+        out.gaps.append(
+            "This employee is recorded as not covered by gratuity (the "
+            "repealed Payment of Gratuity Act, 1972, now section 53 of the "
+            f"Code on Social Security, 2020), so {clause} applies: "
+            "the exemption is half a month's AVERAGE "
+            "salary of the last ten months, per completed year. That average "
+            "is not supplied, so the last drawn wage is used instead. Where "
+            "pay changed in the final ten months the two differ, and the "
+            "average is the one the section asks for."
+        )
+        average_paise = basic_plus_da_paise
+    return (max(0, average_paise) * UNCOVERED_DAYS_PER_YEAR // UNCOVERED_DIVISOR) * out.completed_years
+
+
 def compute(
     *,
     basic_plus_da_paise: int,
@@ -225,8 +393,16 @@ def compute(
     average_last_ten_months_paise: int | None = None,
     fixed_term: bool = False,
     fixed_term_expired: bool = False,
+    code_wages_paise: int | None = None,
+    code_wages_other_reading_paise: int | None = None,
+    one_year_before_expiry: bool = False,
 ) -> GratuityResult:
-    """What is payable under §4, and how much of it §10(10) exempts.
+    """What is payable under section 53 (the repealed Act's §4 before 21-11-2025), and how much of it the Income-tax Act relieves.
+
+    `code_wages_paise` is section 2(88)'s monthly wage at the rate of pay in force. It is REQUIRED for a covered employee who leaves on or
+    after 21-11-2025: a caller that forgot it would be answered on basic and DA, which is the wrong figure this module was changed for, so
+    it raises. `code_wages_other_reading_paise` is the wage on the reading of the one-half test nobody has recorded for the client, given
+    only where it differs (POST-A-768). `one_year_before_expiry` is the CA's recorded choice for a fixed-term employee who left early.
 
     `amount_actually_paid_paise` of None means the employer is paying exactly
     the statutory amount, which is the common case. Where an employer pays more
@@ -248,108 +424,69 @@ def compute(
     out.completed_years = years
     out.service_years_counted = counted
 
-    if basic_plus_da_paise <= 0:
+    under_the_code = leaving >= CODE_WAGES_FROM
+    out.basis, out.wages_paise = _wage_basis(covered_by_the_act, under_the_code, basic_plus_da_paise, code_wages_paise)
+    wages = out.wages_paise
+
+    if wages <= 0:
         out.reasons.append(
-            "Gratuity is computed here on basic and dearness allowance, the "
-            "wages of the repealed Payment of Gratuity Act, 1972 (the Code's own "
-            "definition of wages, section 2(88), is not applied: owner list S50), "
-            "excluding bonus, commission, HRA and overtime. No basic or DA is "
-            "recorded for this employee."
+            "Gratuity is worked on the rate of wages last drawn, and no pay is recorded for this employee."
+            if out.basis == BASIS_CODE else
+            "Gratuity is worked here on basic pay and dearness allowance, excluding bonus, commission, house rent allowance and overtime. "
+            "No basic or DA is recorded for this employee."
         )
         return out
 
-    # §4(1): five years, unless death or disablement; where a fixed term EXPIRES, one year under the contract (POST-A-526).
+    # Section 53(1): five years, unless death or disablement; where a fixed term EXPIRES, one year under the contract (POST-A-526). The
+    # waiver is the Code's, so an employment that ended before the Code commenced does not have it.
     out.fixed_term = bool(fixed_term)
     out.fixed_term_expired = bool(fixed_term and fixed_term_expired)
-    needed = FIXED_TERM_QUALIFYING_YEARS if out.fixed_term_expired else QUALIFYING_YEARS
+    left_early = out.fixed_term and not out.fixed_term_expired
+    waived = under_the_code and (out.fixed_term_expired or (left_early and one_year_before_expiry))
+    needed = FIXED_TERM_QUALIFYING_YEARS if waived else QUALIFYING_YEARS
     if years < needed and not on_death_or_disablement:
-        if out.fixed_term_expired:
-            out.reasons.append(
-                f"{years} completed year{'' if years == 1 else 's'} of service under the contract. The fixed term has expired, "
-                f"and a fixed-term employee is eligible once service under the contract is at least one year (the second "
-                f"proviso to section 53(1) of the Code on Social Security, 2020; rule 33(1)(a) of the Social Security (Central) "
-                f"Rules, 2026), which this is not."
-            )
-        elif fixed_term:
-            out.reasons.append(
-                f"{years} completed year{'' if years == 1 else 's'} of service. This employee is recorded as on fixed-term "
-                f"employment, but section 53(1) waives the five years only where the employment ends by the expiry of the "
-                f"fixed term (its second proviso), and nothing here says the term has expired. A fixed-term employee who "
-                f"resigns or is dismissed before the term ends is not shown as eligible on one year: rule 33(1)(a) names one "
-                f"year under the contract without naming expiry, and the text read does not say how the two fit (owner list "
-                f"S50). If the term has expired, say so when the settlement is recorded."
-            )
-        else:
-            out.reasons.append(
-                f"{years} completed year{'' if years == 1 else 's'} of service. Section "
-                f"53(1) of the Code on Social Security, 2020 requires five, and the "
-                f"exception for death or disablement does not apply here."
-            )
+        out.reasons.append(_not_eligible_reason(out, under_the_code=under_the_code, waived=waived))
         return out
 
     out.eligible = True
-    if out.fixed_term_expired and years < QUALIFYING_YEARS and not on_death_or_disablement:
+    if years < QUALIFYING_YEARS and not on_death_or_disablement:
         # payable only by the fixed-term provisions: say so, because a CA reading five years in the module would otherwise refuse it
-        out.gaps.append(FIXED_TERM_BASIS)
+        out.one_year_before_expiry = left_early
+        out.gaps.append(FIXED_TERM_EARLY_BASIS if left_early else FIXED_TERM_BASIS)
 
-    # §4(2), as ONE division rather than a rounded daily rate multiplied out.
-    # Flooring the daily wage first and then multiplying by 15 × years loses up
-    # to 15 × years paise, always downwards — an under-payment of a statutory
-    # entitlement that grows with length of service. The Act speaks of "fifteen
-    # days' wages based on the rate of wages last drawn", which is one
-    # computation, not fifteen rounded ones.
-    out.daily_wage_paise = basic_plus_da_paise // DAYS_IN_MONTH_FOR_GRATUITY
-    formula = (basic_plus_da_paise * DAYS_PER_YEAR_OF_SERVICE * counted
-               // DAYS_IN_MONTH_FOR_GRATUITY)
-    statutory = min(formula, GRATUITY_CEILING_PAISE)
+    out.daily_wage_paise = wages // DAYS_IN_MONTH_FOR_GRATUITY
+    formula = _formula(wages, counted)
+    statutory = _entitlement(wages, counted)
+    out.payable_on_basic_and_da_paise = _entitlement(basic_plus_da_paise, counted)
+    if out.basis != BASIS_NOT_COVERED:
+        other = None if code_wages_other_reading_paise is None else _entitlement(code_wages_other_reading_paise, counted)
+        out.gaps.append(_basis_note(out, basic_plus_da_paise, None if other == statutory else other))
+        if formula > GRATUITY_CEILING_PAISE:
+            out.gaps.append(CEILING_SOURCE)
 
     paid = statutory if amount_actually_paid_paise is None else max(0, amount_actually_paid_paise)
     out.payable_paise = paid
 
-    # ── §10(10) ──────────────────────────────────────────────────────────────
-    limit = GRATUITY_CEILING_PAISE
-    if exemption_already_used_paise is None:
-        out.gaps.append(
-            "The ₹20,00,000 under §10(10) is a LIFETIME limit aggregated across "
-            "employers. Nothing is recorded about gratuity exempted at a previous "
-            "employer, so the full limit is assumed available. Where the employee "
-            "has had gratuity before, the exemption here is smaller and the "
-            "taxable amount larger."
-        )
-    else:
-        limit = max(0, GRATUITY_CEILING_PAISE - max(0, exemption_already_used_paise))
-
+    # ── The tax relief: §10(10) of the 1961 Act, section 19(1) of the 2025 Act from FY 2026-27 ───────────────────────────────────────
+    act_2025 = leaving >= INCOME_TAX_ACT_2025_FROM
+    relief = "section 19(1) of the Income-tax Act, 2025" if act_2025 else "§10(10)"
+    limit = _limit_left(out, act_2025, covered_by_the_act, exemption_already_used_paise)
     if covered_by_the_act:
-        # §10(10)(ii): least of actual, the §4 formula, and the limit.
-        out.exempt_paise = min(paid, formula, limit)
+        # §10(10)(ii), or Sl. No. 5: least of actual, the formula with its own ceiling, and (1961 Act) what is left of the limit.
+        out.exempt_paise = min(paid, statutory, limit)
     else:
-        # §10(10)(iii): half a month's AVERAGE salary of the last ten months,
-        # per COMPLETED year — part years are dropped here, not rounded up.
-        if average_last_ten_months_paise is None:
-            out.gaps.append(
-                "This employee is recorded as not covered by gratuity (the "
-                "repealed Payment of Gratuity Act, 1972, now section 53 of the "
-                "Code on Social Security, 2020), so IT Act §10(10)(iii) applies: "
-                "the exemption is half a month's AVERAGE "
-                "salary of the last ten months, per completed year. That average "
-                "is not supplied, so the last drawn wage is used instead. Where "
-                "pay changed in the final ten months the two differ, and the "
-                "average is the one the section asks for."
-            )
-            average = basic_plus_da_paise
-        else:
-            average = max(0, average_last_ten_months_paise)
-        uncovered_formula = (average * UNCOVERED_DAYS_PER_YEAR // UNCOVERED_DIVISOR) * years
-        out.exempt_paise = min(paid, uncovered_formula, limit)
+        out.exempt_paise = min(paid, _uncovered_formula(out, act_2025, basic_plus_da_paise, average_last_ten_months_paise), limit)
 
     out.taxable_paise = max(0, paid - out.exempt_paise)
+    out.statute = (("Code on Social Security, 2020 section 53" if under_the_code else "Payment of Gratuity Act, 1972 section 4")
+                   + ("; Income-tax Act, 2025 section 19(1)" if act_2025 else "; IT Act §10(10)"))
 
     if amount_actually_paid_paise is not None and paid > statutory:
         out.gaps.append(
             f"{rupee_text(paid)} is being paid against a statutory entitlement of "
-            f"{rupee_text(statutory)}. §10(10) exempts the FORMULA amount, not "
+            f"{rupee_text(statutory)}. {relief[0].upper() + relief[1:]} exempts the FORMULA amount, not "
             f"whatever was paid, so the excess is taxable salary and belongs in "
-            f"the year's §17(1) figure."
+            f"the year's salary figure."
         )
 
     return out

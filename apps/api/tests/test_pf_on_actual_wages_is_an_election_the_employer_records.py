@@ -12,7 +12,7 @@ WHAT WAS WRONG
     Egress is refused in this environment. Para 26(6), the EPS and EDLI ceilings
     and the base of the administrative charge are written from knowledge and
     pinned here so a later change is deliberate. `domain/payroll/
-    pf_wage_election.VERIFIED` is False and the screen says so. Nothing is filed.
+    pf_wage_election.VERIFIED` was False until 25-12-2026 (POST-C-125) and the screen says what is still not read. Nothing is filed.
 
 THE VERIFY LINE
     Basic Rs 40,000 with the election on: the employee share is Rs 4,800, the EPS
@@ -1015,13 +1015,29 @@ def test_the_not_modelled_list_names_the_higher_pension_option():
     text = " ".join(election.NOT_MODELLED)
     assert "higher-pension" in text and "para 11(3)" in text
     assert "all or nothing" in text
-    assert election.VERIFIED is False
 
 
-def test_every_statute_figure_here_is_graded_secondary_in_the_module():
-    src = (API / "domain" / "payroll" / "pf_wage_election.py").read_text()
-    assert "[S]" in src and "VERIFIED = False" in src
-    assert "9(4)" in src, "the paragraph the election rests on, read on 19-11-2026"
+def test_the_employees_own_contribution_is_named_as_the_other_route():
+    """Para 19: no joint option, no duty on the employer to match. Ticking the election for such an employee would charge the employer
+    twelve per cent they do not owe, so both the list and the sentence under the tick say it is something else."""
+    text = " ".join(election.NOT_MODELLED)
+    assert "paragraph 19 of the 2026 scheme" in text and "need not match" in text
+    assert "Do not tick this for an employee who contributes more on their own" in election.SCREEN_NOTICE
+
+
+def test_the_figures_rest_on_texts_that_are_stored_and_say_what_the_module_says():
+    """`VERIFIED` is True of the figures only. This reads the texts it rests on, so the flag cannot outlive them."""
+    assert election.VERIFIED is True
+    held = API.parents[1] / "docs" / "compliance" / "sources" / "labour-codes"
+    scheme = " ".join((held / "epf-scheme-2026-gazette-473-2026-06-29.txt").read_text().split())
+    assert "may jointly opt in writing, to enrol such employee as a member or allow him to contribute on such wages exceeding" in scheme
+    assert "the employer shall pay the administrative charges and comply with all statutory provisions" in scheme
+    assert "the employer shall be under no obligation to match the additional voluntary contributions" in scheme
+    faqs = " ".join((held / "epfo-revamped-ecr-faqs-2025-10-08.txt").read_text().split())
+    assert "Administrative charges are linked to Wages and not Contributions" in faqs
+    # what is in no document read is said on the screen, not assumed
+    assert "does not know what form it takes or whether EPFO has to accept it first" in election.SCREEN_NOTICE
+    assert "portal has to accept it" in election.NOT_READ
 
 
 # ═════════════════════════════════════════════════════════════════════════════
