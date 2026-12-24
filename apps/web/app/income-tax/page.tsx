@@ -410,6 +410,7 @@ type Tab = (typeof TABS)[number];
 
 export default function IncomeTaxPage() {
   const { can } = usePermissions();
+  const mayMarkFiled = can("compliance_record", "write");
   const [activeTab, setActiveTab] = useState<Tab>("ITR Status");
   const [entries, setEntries] = useState<ITREntry[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -820,7 +821,7 @@ export default function IncomeTaxPage() {
 
   // Bulk actions — "Mark Filed" just opens the batch reference-entry modal;
   // the modal (not this action) performs the actual Supabase writes.
-  const itrBulkActions: BulkAction<ITREntry>[] = [
+  const itrBulkActions: BulkAction<ITREntry>[] = !mayMarkFiled ? [] : [
     {
       id: "mark-filed",
       label: "Mark Filed",
@@ -990,16 +991,20 @@ export default function IncomeTaxPage() {
                 }
                 rowActions={(entry) =>
                   entry.filing_status !== "filed" ? (
-                    <button
-                      onClick={() => {
-                        setFiledModal({ entry });
-                        setFiledForm({ arn: "", filed_date: "" });
-                        setFiledError(null);
-                      }}
-                      className="text-xs px-2.5 py-1 bg-state-ready-surface text-state-ready font-medium rounded hover:bg-state-ready-hover transition-colors"
-                    >
-                      Mark Filed
-                    </button>
+                    <>
+                      {mayMarkFiled && (
+                        <button
+                          onClick={() => {
+                            setFiledModal({ entry });
+                            setFiledForm({ arn: "", filed_date: "" });
+                            setFiledError(null);
+                          }}
+                          className="text-xs px-2.5 py-1 bg-state-ready-surface text-state-ready font-medium rounded hover:bg-state-ready-hover transition-colors"
+                        >
+                          Mark Filed
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <span className="text-xs text-ps-hint">
                       Filed {entry.filed_date ? formatDate(entry.filed_date) : ""}

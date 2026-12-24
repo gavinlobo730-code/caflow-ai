@@ -34,7 +34,7 @@
 // is "no click or key handler in this component names `onClose`".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { loadModuleWithReact } from "./tsxHarness.ts";
@@ -318,6 +318,8 @@ function miniReact() {
   let slots: Slot[] = [];
   let i = 0;
   let queue: { k: number; fn: () => void | (() => void); deps?: unknown[] }[] = [];
+  /** Which kind of effect is running, for a caller that has to be told before the next key and not after the paint. */
+  const running = { layout: false };
   let again = false;
   const depsChanged = (a?: unknown[], b?: unknown[]) =>
     !a || !b || a.length !== b.length || a.some((x, j) => !Object.is(x, b[j]));
@@ -336,6 +338,9 @@ function miniReact() {
       const slot = (slots[k] ??= {});
       if (slot.fn === undefined || depsChanged(slot.deps, deps)) queue.push({ k, fn, deps });
       slot.fn = true;
+    },
+    useLayoutEffect(fn: () => void | (() => void), deps?: unknown[]) {
+      react.useEffect(() => { running.layout = true; try { return fn(); } finally { running.layout = false; } }, deps);
     },
     useCallback<T>(fn: T, deps: unknown[]): T {
       const k = i++;
@@ -374,7 +379,7 @@ function miniReact() {
       },
     };
   }
-  return { react, mount };
+  return { react, mount, running };
 }
 
 type Mod = {
@@ -456,4 +461,21 @@ test("useReportDirty tells the drawer, and says clean when the section goes away
   h.unmount();
   assert.equal(told[told.length - 1], false,
     "switching section unmounts one; leaving 'dirty' behind would make the next section ask about it");
+});
+
+test("the drawer is told before the next key is read, by every form that reports to one", () => {
+  // An ordinary effect runs a moment after the keystroke, and an Escape waiting behind it on a slow machine was heard first: the drawer closed
+  // without asking and lost what was typed. The weekly browser check drives it; this holds the kind of effect.
+  const { mount, useReportDirty, running } = load();
+  const inLayout: boolean[] = [];
+  const report = () => { inLayout.push(running.layout); };
+  const h = mount((p: { dirty: boolean }) => useReportDirty(report, p.dirty), { dirty: false });
+  h.rerender({ dirty: true });
+  assert.ok(inLayout.length >= 2 && inLayout.every(Boolean), "the drawer is told after the paint");
+  const files = ["components", "app"].flatMap((dir) => (readdirSync(join(WEB, dir), { recursive: true }) as string[])
+    .filter((f) => f.endsWith(".tsx")).map((f) => join(dir, f)));
+  assert.ok(files.length > 300, `only ${files.length} files were read`);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(join(WEB, file), "utf8"), /useEffect\(\(\) => \{\s*on\w*Dirty\w*\??\.?\(/, `${file} reports unsaved typing with an effect of its own: use useReportDirty`);
+  }
 });

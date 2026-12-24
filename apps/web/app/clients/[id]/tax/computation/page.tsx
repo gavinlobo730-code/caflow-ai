@@ -1198,7 +1198,7 @@ export default function TaxComputationPage() {
         </div>
       )}
 
-      {/* Computation Input Section */}
+      {can("income_tax", "compute") && (  /* the boxes a computation is run from; the saved ones below are read by anybody (POST-A-447) */
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggle("compute")} aria-expanded={activeSection === "compute"}
@@ -2226,7 +2226,7 @@ export default function TaxComputationPage() {
             )}
           </div>
         )}
-      </div>
+      </div>)}
 
       {/* THE WORKING PAPERS THAT FEED THE BOXES ABOVE (TDS-INCOME-TAX-10, -14,
           -15). Salary, house property and other income were each ONE typed

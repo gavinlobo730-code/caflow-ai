@@ -8,7 +8,8 @@
 # WHAT IT RUNS
 #     The product whole, on this runner: a database from every migration, PostgREST as the live project runs it, the API, a stand-in sign-in service, and ONE company of
 #     the demo firm written through the API's own doors (apps/api/scripts/local_stack.py), the next in the list each week, because writing all eight takes over an
-#     hour. Then apps/web/scripts/smoke-walk.mjs --stack opens every screen as a signed-in Partner. Nothing here reaches the live product, and it needs no secret.
+#     hour. Then apps/web/scripts/smoke-walk.mjs --stack opens every screen as a signed-in Partner, at a laptop's and a phone's width, and once more as a Manager, an
+#     Executive and a Reviewer. Nothing here reaches the live product, and it needs no secret.
 #
 # NOT A REQUIRED CHECK, and it must not become one: it has no pull_request trigger, so a required check named here would be "pending forever" (CLAUDE.md, CI). A red run is
 # named by scripts/scheduled_checks.py, which the open-items ledger tells every session to run.
@@ -118,7 +119,7 @@ jobs:
         working-directory: apps/api
         run: |
           set -euo pipefail
-          nohup python3 -m scripts.local_stack --postgrest "${RUNNER_TEMP}/postgrest" --seed --one-company \
+          nohup python3 -m scripts.local_stack --postgrest "${RUNNER_TEMP}/postgrest" --seed --one-company --team \
             --ready-file "${RUNNER_TEMP}/stack.json" > "${RUNNER_TEMP}/stack.log" 2>&1 &
           running=$!
           for _ in $(seq 1 270); do
@@ -139,6 +140,18 @@ jobs:
         if: ${{ !cancelled() && steps.product.outcome == 'success' }}
         working-directory: apps/web
         run: node scripts/smoke-walk.mjs --stack "${RUNNER_TEMP}/stack.json" --phone --no-axe --shots
+
+      # As a Manager, an Executive and a Reviewer who may open some of the firm's clients and not others (POST-A-447): a screen that is not theirs says so, one that is
+      # theirs asks for nothing it is refused, and no screen names the client nobody on the team is assigned to.
+      - name: Walk every screen as each member of the team
+        if: ${{ !cancelled() && steps.product.outcome == 'success' }}
+        working-directory: apps/web
+        run: |
+          failed=0
+          for role in Manager Executive Reviewer; do
+            node scripts/smoke-walk.mjs --stack "${RUNNER_TEMP}/stack.json" --as "$role" --no-axe || failed=1
+          done
+          exit "$failed"
 
       - name: Keep the pictures
         if: always()

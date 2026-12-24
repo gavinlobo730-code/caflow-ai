@@ -872,7 +872,7 @@ function DocumentList({ kind, rows, saving, onClassify, clientId }: {
         header: "Date",
         sortable: true,
         accessor: (d) => (isAr ? d.invoice_date : d.bill_date) ?? "",
-        render: (d) => (isAr ? d.invoice_date : d.bill_date) || "—",
+        render: (d) => formatDate(isAr ? d.invoice_date : d.bill_date),
       },
       {
         key: "outstanding_paise",

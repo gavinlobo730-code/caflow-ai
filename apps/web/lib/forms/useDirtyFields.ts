@@ -22,7 +22,7 @@
  * arrives from the server and pre-selects a row — do not belong in `fields`,
  * or the form is dirty the moment it loads. Pass what the person types or picks.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { hasChanges } from "@/lib/invoices/dirtyState";
 
 export function useDirtyFields<T>(fields: T): { dirty: boolean; markSaved: () => void } {
@@ -54,8 +54,12 @@ export function omitKeys<T extends object, K extends keyof T>(obj: T, keys: read
  * one mounted at a time) whether the section on screen has unsaved typing. It
  * says "clean" when the section unmounts, so switching sections or closing
  * leaves nothing stuck on.
+ *
+ * BEFORE THE NEXT KEY IS READ, so a layout effect and not an ordinary one. An ordinary effect tells the parent a moment after the keystroke,
+ * and an Escape already waiting behind it on a slow machine was heard first: the drawer thought nothing was typed, closed without asking and
+ * lost it (the weekly browser check, 24-12-2026, on a slower machine than the one it was written on).
  */
 export function useReportDirty(report: (dirty: boolean) => void, dirty: boolean): void {
-  useEffect(() => { report(dirty); }, [report, dirty]);
+  useLayoutEffect(() => { report(dirty); }, [report, dirty]);
   useEffect(() => () => report(false), [report]);
 }

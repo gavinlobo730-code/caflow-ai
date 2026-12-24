@@ -175,6 +175,7 @@ export function RcmDocumentPanel({
                       <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                         <th className="py-1.5 text-left font-semibold">Description</th>
                         <th className="py-1.5 text-left font-semibold">HSN/SAC</th>
+                        <th className="py-1.5 pr-3 text-right font-semibold">Quantity</th>
                         <th className="py-1.5 text-right font-semibold">Taxable</th>
                       </tr>
                     </thead>
@@ -183,6 +184,7 @@ export function RcmDocumentPanel({
                         <tr key={i}>
                           <td className="py-1.5 text-ps-ink">{l.description}</td>
                           <td className="py-1.5 font-mono text-ps-label">{l.hsn_sac ?? "—"}</td>
+                          <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums">{l.quantity == null ? "—" : `${l.quantity} ${l.unit ?? ""}`.trim()}</td>
                           <td className="py-1.5 text-right tabular-nums">
                             {formatPaise(l.taxable_paise)}
                           </td>

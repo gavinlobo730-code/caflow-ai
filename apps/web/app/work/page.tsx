@@ -215,6 +215,7 @@ export default function WorkPage() {
   const [isManager, setIsManager] = useState(false);
   const { can, resolved } = usePermissions();
   const mayReadObligations = resolved && can("compliance", "read");
+  const mayReadWorkload = resolved && can("workload", "read");
   const [myObligations, setMyObligations] = useState<MyObligations | null>(null);
   const [obligationsError, setObligationsError] = useState<string | null>(null);
 
@@ -235,8 +236,8 @@ export default function WorkPage() {
 
     const t0 = Date.now();
 
-    // Workload fires immediately — runs in parallel, may 403 for non-managers.
-    const workloadPromise = getTeamWorkload()
+    // The team's workload is asked for beside the tasks, and only for somebody who may read it.
+    const workloadPromise = !mayReadWorkload ? Promise.resolve(setLoadingWorkload(false)) : getTeamWorkload()
       .then((wl) => { setWorkload(wl); setIsManager(true); })
       .catch(() => { setIsManager(false); })
       .finally(() => setLoadingWorkload(false));
@@ -266,7 +267,7 @@ export default function WorkPage() {
       setLoadingTasks(false);
       void workloadPromise;
     }
-  }, []);
+  }, [mayReadWorkload]);
 
   useEffect(() => { load(); }, [load]);
 

@@ -1,7 +1,8 @@
 import { ClientResolutionGate } from "@/components/client/ClientResolutionGate";
+import { ClientSectionGate } from "@/components/client/ClientSectionGate";
 
 /**
- * The client workspace's layout is its static param and one gate.
+ * The client workspace's layout is its static param and two gates: whether the address names a client, and whether the section is the person's to open.
  *
  * It used to render `ClientWorkspaceShell`, which rendered `ClientHeader`.
  * Both are gone: the header became `ClientTopBar` and moved up into
@@ -25,5 +26,5 @@ export function generateStaticParams() {
 }
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
-  return <ClientResolutionGate>{children}</ClientResolutionGate>;
+  return <ClientResolutionGate><ClientSectionGate>{children}</ClientSectionGate></ClientResolutionGate>;
 }

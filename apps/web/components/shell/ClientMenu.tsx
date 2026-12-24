@@ -13,7 +13,8 @@ import { ClientModuleGrid } from "@/components/client/ClientModuleGrid";
 import { PracticeModuleGrid } from "@/components/client/PracticeModuleGrid";
 import { practiceSectionAt } from "@/lib/workspace/practiceWorkspace";
 import { usePracticeClient, type PracticeLookup } from "@/lib/workspace/usePracticeClient";
-import { usePermissions } from "@/lib/auth/AuthContext";
+import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
+import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
 import { restoreClient } from "@/lib/data/clients";
 import { Button } from "@/components/ui/button";
 
@@ -45,7 +46,9 @@ export function ClientMenu({ practicePath = false, onNavigate }: { practicePath?
   const { clientId, client, resolution, reloadClient } = useClientNav();
   const inPractice = practicePath || client?.is_internal === true;
   // On a fixed address the practice's client id is the server's to give; inside its workspace the address already has it.
-  const lookedUp = usePracticeClient(practicePath);
+  // Asked only once the person is known to be a Partner: the route is a Partner's, and until the role was read a Manager on the benchmark had it refused.
+  const { userRole } = useAuth();
+  const lookedUp = usePracticeClient(practicePath && isPartnerOnlyAllowed(userRole));
   const practice: PracticeLookup = client?.is_internal === true ? { state: "ready", practiceId: clientId } : lookedUp;
   const { can } = usePermissions();
   const pathname = usePathname();

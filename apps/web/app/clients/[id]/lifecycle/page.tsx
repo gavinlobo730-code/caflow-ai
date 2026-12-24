@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useCallback } from "react";
@@ -103,6 +104,7 @@ function paiseToCurrency(p: number) {
 }
 
 export default function ClientLifecyclePage() {
+  const mayRun = usePermissions().can("client", "write");
   const { clientId } = useClientNav();
   const [workflows, setWorkflows] = useState<OnboardingWorkflow[]>([]);
   const [renewals, setRenewals] = useState<Renewal[]>([]);
@@ -307,7 +309,7 @@ export default function ClientLifecyclePage() {
       <PageHeader
         title="Lifecycle"
         subtitle="Onboarding workflows and renewals"
-        actions={
+        actions={mayRun && (
           <Button variant="plain" size="none" spinner={false}
             onClick={handleCreateWorkflow}
             disabled={actionInFlight}
@@ -315,7 +317,7 @@ export default function ClientLifecyclePage() {
           >
             <Plus size={12} /> New Onboarding
           </Button>
-        }
+        )}
       />
 
       {error && <Callout tone="problem">{error}</Callout>}
@@ -367,7 +369,7 @@ export default function ClientLifecyclePage() {
                       <div className="w-24 h-1.5 bg-ps-border rounded-full overflow-hidden">
                         <div className="h-full bg-state-ready-solid rounded-full" style={{ width: `${pct}%` }} />
                       </div>
-                      {wf.status === "in_progress" && (
+                      {mayRun && wf.status === "in_progress" && (
                         <Button variant="plain" size="none" spinner={false}
                           onClick={() => handleCancelWorkflow(wf.id)}
                           disabled={actionInFlight}
@@ -387,7 +389,7 @@ export default function ClientLifecyclePage() {
                             <span className={`text-xs ${task.status === "done" || task.status === "skipped" ? "text-ps-hint line-through" : "text-ps-body"}`}>
                               {task.task_name}
                             </span>
-                            {task.status !== "done" && task.status !== "skipped" ? (
+                            {mayRun && task.status !== "done" && task.status !== "skipped" ? (
                               <Button variant="plain" size="none" spinner={false}
                                 onClick={() => handleUpdateTask(wf.id, task.id, "done")}
                                 className="text-3xs text-brand hover:text-ps-ink ml-2 shrink-0"
@@ -418,12 +420,14 @@ export default function ClientLifecyclePage() {
             Renewals
             <span className="ml-2 text-xs text-ps-hint font-normal">({renewals.length})</span>
           </h2>
-          <button
-            onClick={() => { renewalRefusal.clear(); setRenewalModal(true); }}
-            className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
-          >
-            <Plus size={12} /> Add Renewal
-          </button>
+          {mayRun && (
+            <button
+              onClick={() => { renewalRefusal.clear(); setRenewalModal(true); }}
+              className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
+            >
+              <Plus size={12} /> Add Renewal
+            </button>
+          )}
         </div>
         <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">

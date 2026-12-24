@@ -28,6 +28,10 @@ WHO_MAY = re.compile(r"\b(only|Only|can|may|must|needs?|Requires?|requires?|ask|
 
 #: file -> (how many such sentences it holds, why each is true). Equality, both directions.
 BY_DESIGN: dict[str, tuple[int, str]] = {
+    "core/permission_words.py": (2, "a refusal tells the reader whom to ask: a Partner changes what a member may do, on the Team screen; and the practice's own records and "
+                                    "fee billing are read by the role in the code (`practice`, `billing`: Partner only, which no tick opens)"),
+    "domain/ai/client_brief.py": (1, "the AI is told whom a person without the books may ask: a Partner decides who may read them, on the Team screen"),
+    "services/ai_book_lookups.py": (1, "the note beside a lookup the person may not read: a Partner decides who may see it, on the Team screen"),
     "domain/ai/budget.py": (1, "says what a Partner CAN do (raise or remove the AI limit); the route asks `firm:admin`, which a Partner holds, and the sentence does not say only"),
     "domain/ai_copilot_service.py": (1, "the practice's own fee receivables are My practice's, a Partner's alone by role (guardrail G1), which no tick opens"),
     "domain/onboarding/first_run.py": (1, "says a Partner invites staff from the Team screen; `team:write` is a Partner's and is not given through a request"),

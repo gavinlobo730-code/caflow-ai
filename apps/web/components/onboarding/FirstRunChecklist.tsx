@@ -37,6 +37,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, HelpCircle } from "lucide-react";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { api } from "@/lib/api";
 import { objectOrNull } from "@/lib/api/shape";
 import {
@@ -106,7 +107,11 @@ export function FirstRunChecklist() {
   const [refused, setRefused] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
 
+  const { can, resolved } = usePermissions();
+  const mayRead = resolved && can("firm", "read");
   useEffect(() => {
+    // The checklist is a Partner's or a Manager's: nobody else is asked for it.
+    if (!mayRead) return;
     let live = true;
     (async () => {
       try {
@@ -119,7 +124,7 @@ export function FirstRunChecklist() {
       }
     })();
     return () => { live = false; };
-  }, []);
+  }, [mayRead]);
 
   useEffect(() => {
     try {

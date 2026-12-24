@@ -159,6 +159,7 @@ function DeadlinesContent() {
   // obligation types the SERVER says it will reopen, so the browser holds no list of them.
   const { can } = usePermissions();
   const canReopen = can("compliance", "approve");
+  const mayMarkFiled = can("compliance", "write");
   const [reopenRule, setReopenRule] = useState<ReopenRule>({ types: [], maxReasonChars: 500, notRequirableTypes: [] });
   // Recording an obligation as NOT REQUIRED of the client, or taking that back (POST-A-267, item 4): the same person
   // (`compliance.approve`) and the server's own list of types.
@@ -490,12 +491,12 @@ function DeadlinesContent() {
 
   // ── DataTable bulk actions — mark filed (skips rows already filed/na) + export ─
   const bulkActions: BulkAction<ComplianceEntry>[] = useMemo(() => [
-    {
+    ...(mayMarkFiled ? [{
       id: "bulk-mark-filed", label: "Mark Filed", icon: <CheckCircle size={13} />,
       run: askForBulkDate,
-    },
+    }] : []),
     exportSelectedAction<ComplianceEntry>("deadlines-selected.csv", columns),
-  ], [askForBulkDate, columns]);
+  ], [askForBulkDate, columns, mayMarkFiled]);
 
   const pageTitle = urlType && TYPE_LABELS[urlType]
     ? `Deadlines — ${TYPE_LABELS[urlType]}`
@@ -659,7 +660,7 @@ function DeadlinesContent() {
         emptyAction={emptyAction}
         rowActions={(r) => (
           <div className="flex items-center gap-3 flex-wrap justify-end">
-            {r.filing_status !== "filed" && r.filing_status !== "na" && (
+            {mayMarkFiled && r.filing_status !== "filed" && r.filing_status !== "na" && (
               <button
                 onClick={() => { setFilingError(null); setMarkFiled({ id: r.id, arn: r.arn_number ?? "", label: obligationLabel(r, clientMap, names) }); }}
                 className="text-xs text-link hover:underline flex items-center gap-1"

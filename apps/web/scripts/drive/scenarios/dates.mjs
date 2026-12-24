@@ -49,10 +49,17 @@ export const DRIVE_REFUSAL = "The server refused this save on purpose, for the n
 const FEB_SENTENCE = "Feb 2026 has only 28 days.";
 
 /** Type into a date box the way a person does, and leave it: the value is committed on blur. */
+/** Tab out of a box. Where nothing on the page can take the keyboard next, a person's Tab goes on to the browser's own bar and the box is
+ *  left; Firefox under automation has no such place and keeps the keyboard in the box, so the box is told it was left. */
+export async function tabOut(box) {
+  await box.press("Tab");
+  if (await box.evaluate((el) => el.isConnected && el === document.activeElement)) await box.blur();
+}
+
 export async function typeAndLeave(box, text) {
   await box.fill("");
   await box.pressSequentially(text);
-  await box.press("Tab");
+  await tabOut(box);
   // A committed date can make its parent work out another field (an invoice date re-derives the due date and
   // asks the server for the next number), and that lands after the blur. Typing into the next box before it
   // has landed races it: the derived value is written over, or under, what is being typed. A person is slower
@@ -707,7 +714,7 @@ const goodsBackRow = (page, no) => page.getByLabel(`Date the goods came back, ch
 export function openItrTracker(how) {
   return async (env) => {
     const { page, stub } = env;
-    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { compliance_record: ["read", "write", "approve"], income_tax: ["read", "write"] } }) });
+    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { compliance_record: ["read", "write", "approve"], income_tax: ["read", "write", "compute"] } }) });
     stub.route({ method: "GET", re: /income-tax\/financial-years$/, reply: () => ok({ financial_years: [{ fy: "2026-27", verified: true }, { fy: "2025-26", verified: true }], current_fy: "2026-27", current_fy_advance_tax: [] }) });
     const dueDateAsks = { n: 0 };
     stub.route({ method: "GET", re: /compliance\/itr-due-date\?/, reply: () => { dueDateAsks.n += 1; return ok({
@@ -1171,7 +1178,7 @@ async function openChequeToConvert(env) {
 /** A client's Income Tax > Filing screen with one ITR-3 ready for filing, selected, and "Record Acknowledgement" open with the acknowledgement number typed, so only the date is left. */
 async function openRecordItrAcknowledgement(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.route({ method: "POST", re: /api\/itr\/filings\/itr-f1\/acknowledge$/, reply: () => ok({
     id: "itr-f1", client_id: CLIENT_ID, status: "filed", brought_forward_losses: { losses: [] },
     compliance_obligation: { state: "closed", closed: true, obligation_id: "ob-itr", message: "The compliance calendar's ITR obligation for FY 2025-26 is closed." } }) });
@@ -1188,7 +1195,7 @@ async function openRecordItrAcknowledgement(env) {
 /** Income Tax > Tax Audit with "Add Audit" open on a client, so only the audit and filing dates are left. */
 export async function openAddTaxAudit(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.setTable("tax_audits", []);
   await page.goto(`${env.base}/income-tax/tax-audit/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Audit", exact: true }).first().click();
@@ -1200,7 +1207,7 @@ export async function openAddTaxAudit(env) {
 /** The same screen with TWO returns ready for filing (an ITR-3 and an ITR-4), the first selected and its acknowledgement panel open. */
 async function openAcknowledgementOfTwoReturns(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.route({ method: "POST", re: /api\/itr\/filings\/itr-f[12]\/acknowledge$/, reply: () => ok({ id: "itr-f1", client_id: CLIENT_ID, status: "filed", brought_forward_losses: { losses: [] } }) });
   const row = (id, form) => ({ id, client_id: CLIENT_ID, itr_form: form, financial_year: "2025-26", assessment_year: "2026-27", status: "ready_for_filing",
     acknowledgement_number: null, filing_date: null, created_at: "2026-10-01T00:00:00Z", return_type: "original", original_acknowledgement_number: null,
@@ -1224,7 +1231,7 @@ async function openNewRevisedReturn(env) {
 /** Income Tax > Notices with "Add Notice" open on a client, so only the date received and the response due date are left. */
 export async function openAddIncomeTaxNotice(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.setTable("it_notices", []);
   await page.goto(`${env.base}/income-tax/notices/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Notice", exact: true }).first().click();
@@ -2489,12 +2496,13 @@ const EDITORS = [
     id: "employee-form", title: "employee form (payroll Inputs)", saveInView: true,
     // The box for a fixed-term contract's end (POST-A-526) is shown only for an employee ticked as fixed-term, so the row ticks it: a row of its
     // own would add a run to every night's drive, which has no room for one (scripts/the-nightly-drive-fits-its-allowance-...).
-    // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee, so the row ticks ESI as well, for the
-    // same reason.
+    // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee recorded as a person with a disability
+    // (POST-B-145), so the row ticks both, for the same reason.
     open: onAShortScreen(async (env) => {
       await openEmployeeForm(env);
       await env.page.locator("#fixed-term").check();
       await env.page.locator("#esi").check();
+      await env.page.locator("#person-with-disability").check();
     }),
     fields: [
       { box: (p) => p.locator("#employee-joining-date"), label: "Joining date", key: "joining_date", full: "15/07/2025", iso: "2025-07-15" },
@@ -3972,6 +3980,7 @@ export const scenarios = [
       await page.goto(`${env.base}/income-tax/advance-tax/?client_id=${CLIENT_ID}`, { waitUntil: "networkidle" });
       assert.equal(await page.locator('input[type="date"]').count(), 0, "a native <input type=\"date\"> is on the screen");
       await page.getByPlaceholder("Enter tax amount").fill("100000");
+      await page.getByRole("button", { name: "Interest", exact: true }).click();   // the panel is in the screen's second part
       await page.getByRole("button", { name: "Add an income", exact: true }).click();
       await page.getByLabel("Tax on the income (₹)").fill("109375");
       const box = page.getByLabel("Date the income arose");
@@ -6030,11 +6039,13 @@ export const scenarios = [
       for (const day of ["30/09/2026", "30/06/2026"]) {
         await to.fill("");
         await to.pressSequentially(day);
-        await to.press("Tab");
+        await tabOut(to);
       }
       await page.getByText("WINDOW 2026-04-01 to 2026-06-30").first().waitFor({ timeout: 5000 }).catch(async () => {
         // What the boxes hold and what was asked, because this failed in one browser alone and "was not shown" could not say which half did.
-        throw new Error(`the answer to the window on the boxes was not shown: they hold ${await from.inputValue()} to ${await to.inputValue()}, and the windows asked for were ${asked.profit.join(" ")}`);
+        const seen = await page.evaluate(() => ({ focus: document.hasFocus(), on: document.activeElement?.id || document.activeElement?.tagName, main: (document.querySelector("main") ?? document.body).innerText.replace(/\s+/g, " ").slice(0, 700) }));
+        throw new Error(`the answer to the window on the boxes was not shown: they hold ${await from.inputValue()} to ${await to.inputValue()}, and the windows asked for were ${asked.profit.join(" ")}. `
+          + `The page has the keyboard: ${seen.focus}, on ${seen.on}. It says: ${seen.main}`);
       });
       await page.waitForTimeout(2600);   // the slow answer to the first window lands now
       assert.equal(await page.getByText("OLD-WINDOW").count(), 0, "a slow answer to an earlier window was shown over the window the boxes hold now");

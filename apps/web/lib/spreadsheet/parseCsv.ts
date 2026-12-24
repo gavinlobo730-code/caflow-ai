@@ -60,6 +60,26 @@ export function parseCsvLine(line: string): string[] {
   return result;
 }
 
+const fold = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, "");
+
+/**
+ * Which column each heading of a file is. The template writes the column's own name (`voucher_no`), and the preview draws the
+ * words a person reads ("Voucher number"); a file headed with those words had every row refused for a voucher number it had
+ * (24-12-2026). Either is read, and so is either with other spacing or capitals. The column's own name wins; a heading that
+ * could be two columns, or that names one the file already has, is left as it was typed and read as nothing.
+ */
+export function columnKeysOf(headings: string[], columns: CsvColumnShape[]): string[] {
+  const typed = headings.map((h) => h.toLowerCase().trim());
+  const exact = new Set(columns.map((c) => c.key.toLowerCase()));
+  const taken = new Set(typed.filter((h) => exact.has(h)));
+  const guessed = typed.map((h) => {
+    if (exact.has(h) || !fold(h)) return h;
+    const named = columns.filter((c) => fold(c.key) === fold(h) || fold(c.label) === fold(h));
+    return named.length === 1 && !taken.has(named[0].key.toLowerCase()) ? named[0].key.toLowerCase() : h;
+  });
+  return guessed.map((k, i) => (k !== typed[i] && guessed.filter((g) => g === k).length > 1 ? typed[i] : k));
+}
+
 export function parseCsv(text: string, columns: CsvColumnShape[]): ParsedCsvRow[] {
   // Strip a leading UTF-8 BOM: our own downloadCsvTemplate() now prepends one
   // (so Excel doesn't mangle non-ASCII chars), and Excel's own "CSV UTF-8"
@@ -72,7 +92,7 @@ export function parseCsv(text: string, columns: CsvColumnShape[]): ParsedCsvRow[
   // First non-note line is the header
   const headerLine = lines.find(l => !isNoteLine(l)) ?? lines[0];
   const headerIdx = lines.indexOf(headerLine);
-  const headers = parseCsvLine(headerLine).map(h => h.toLowerCase().trim());
+  const headers = columnKeysOf(parseCsvLine(headerLine), columns);
 
   const rows: ParsedCsvRow[] = [];
   for (let i = headerIdx + 1; i < lines.length; i++) {

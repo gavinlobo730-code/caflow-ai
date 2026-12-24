@@ -46,6 +46,7 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 type Tab = "mine" | "unbilled" | "rates";
 
 export default function TimeTrackingPage() {
+  const mayDeleteTime = usePermissions().can("time_entry", "delete");
   const { can } = usePermissions();
   // The unbilled-work total and the billing rates are fee economics: Partner-only
   // on the server (`billing:read` / `billing:write`), and the tabs are offered only
@@ -580,12 +581,14 @@ export default function TimeTrackingPage() {
                         )
                       )}
                     </div>
-                    <Button aria-label="Delete this time entry" variant="plain" size="none"
-                      onClick={() => handleDelete(e.id)}
-                      className="p-1.5 rounded text-ps-hint hover:text-state-problem hover:bg-state-problem-hover transition-colors"
-                    >
-                      <Trash2 size={13} />
-                    </Button>
+                    {mayDeleteTime && (
+                      <Button aria-label="Delete this time entry" variant="plain" size="none"
+                        onClick={() => handleDelete(e.id)}
+                        className="p-1.5 rounded text-ps-hint hover:text-state-problem hover:bg-state-problem-hover transition-colors"
+                      >
+                        <Trash2 size={13} />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

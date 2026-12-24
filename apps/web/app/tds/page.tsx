@@ -1549,14 +1549,18 @@ export default function TDSPage() {
                   setYearFilter(v); setDeductionTotals(null); setCut((c) => ({ ...c, deductions: false }));
                   void loadLists(selectedClientId, false, v);
                 }} />
-              <button onClick={() => setShowImport(true)}
-                className="flex items-center gap-1.5 border border-ps-border text-ps-label text-xs px-3 py-1.5 rounded-lg hover:bg-ps-bg">
-                <Upload className="w-3.5 h-3.5" /> Import CSV
-              </button>
-              <button onClick={() => setShowAddDeduction(true)}
-                className="flex items-center gap-1.5 bg-gold text-brand-dark text-xs px-3 py-1.5 rounded-lg hover:bg-gold-hover">
-                <Plus className="w-3.5 h-3.5" /> Add Deduction
-              </button>
+              {canTie && (
+                <button onClick={() => setShowImport(true)}
+                  className="flex items-center gap-1.5 border border-ps-border text-ps-label text-xs px-3 py-1.5 rounded-lg hover:bg-ps-bg">
+                  <Upload className="w-3.5 h-3.5" /> Import CSV
+                </button>
+              )}
+              {canTie && (
+                <button onClick={() => setShowAddDeduction(true)}
+                  className="flex items-center gap-1.5 bg-gold text-brand-dark text-xs px-3 py-1.5 rounded-lg hover:bg-gold-hover">
+                  <Plus className="w-3.5 h-3.5" /> Add Deduction
+                </button>
+              )}
             </div>
           </div>
 

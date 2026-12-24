@@ -13,16 +13,34 @@ import http from "node:http";
 import path from "node:path";
 import { servedFrom } from "./servedFile.mjs";
 
-/** The stack's ready file, with the client the walk is for: the named one, or the one with the most kinds of record. Refuses a file with no client in it. */
-export function readStack(file, name) {
-  const stack = JSON.parse(fs.readFileSync(file, "utf8"));
+/** The stack's ready file, with the client the walk is for: the named one, or the one with the most kinds of record. Refuses a file with no client in it.
+ *  `role` walks as that member of the team (`--team`) instead of the Partner, and only on a client they are assigned to. */
+export function readStack(file, name, role) {
+  const whole = JSON.parse(fs.readFileSync(file, "utf8"));
+  const member = role ? Object.entries(whole.team ?? {}).find(([r]) => r.toLowerCase() === role.toLowerCase()) : null;
+  if (role && !member) throw new Error(`the local copy has no ${role}: start it with --team`);
+  const stack = member ? { ...whole, role: member[0], session: member[1].session, strangers: strangersTo(whole.clients, member[1].clients) } : whole;
+  const reach = member ? stack.clients.filter((c) => member[1].clients.includes(c.id)) : stack.clients;
   const kinds = (c) => Object.keys(c.records ?? {}).length;
   const client = name
-    ? stack.clients.find((c) => c.name.toLowerCase().startsWith(name.toLowerCase()))
-    : [...stack.clients].sort((a, b) => kinds(b) - kinds(a))[0];
-  if (!client) throw new Error(name ? `the local copy has no client called ${name}` : "the local copy has no client: start it with --seed");
+    ? reach.find((c) => c.name.toLowerCase().startsWith(name.toLowerCase()))
+    : [...reach].sort((a, b) => kinds(b) - kinds(a))[0];
+  if (!client) throw new Error(name ? `the local copy has no client called ${name}${member ? ` that the ${member[0]} is assigned to` : ""}` : "the local copy has no client: start it with --seed");
   return { ...stack, client };
 }
+
+/** The clients a member of the team is NOT assigned to, by name: none of them may be named on any screen that member opens. */
+export const strangersTo = (clients, assigned) => clients.filter((c) => !assigned.includes(c.id)).map((c) => c.name);
+
+/** The words a screen says when it is not the person's to open: the firm's gate, the practice's own guard, and the notices a client's sections and the fee pages carry. */
+const CLOSED = /is not part of your access|You do not have access to|Partner access only/;
+/** Whether the screen told the person it is not theirs. What it asked the server for before it knew was refused, and nothing of it was shown. */
+export const isClosedTo = (main) => CLOSED.test(main);
+/** The server's own sentence for a refused permission (`core/permission_words.refused_sentence`). On a screen the person was let into it means that the screen asked for something that is not theirs. */
+export const refusalShownBy = (main) => (main.match(/Your access does not include this\.[^\n]*/) ?? [])[0] ?? null;
+
+/** What a walk as one member of the team sees that they should not: the name of a client they are not assigned to. A longer name is looked for whole. */
+export const namesOfStrangers = (strangers, text) => (strangers ?? []).filter((name) => text.includes(name));
 
 /**
  * The addresses a walk with real rows opens: every route with its client's id and, where it is about one record, that record's id. A route about a record this

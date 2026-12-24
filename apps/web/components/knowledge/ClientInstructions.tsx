@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { StickyNote, Plus, Pin, Archive, RefreshCw } from "lucide-react";
 import { api, type ApiResp } from "@/lib/api";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -24,8 +25,10 @@ export interface Instruction {
  * "Client Instructions" it read as though it listed every client's.
  */
 export function ClientInstructions({
-  clientId, pinnedOnly = false, canWrite = true, title = "Client Instructions",
-}: { clientId: string; pinnedOnly?: boolean; canWrite?: boolean; title?: string }) {
+  clientId, pinnedOnly = false, title = "Client Instructions",
+}: { clientId: string; pinnedOnly?: boolean; title?: string }) {
+  // The pair the server asks to add, pin or archive one. A Reviewer reads them and was offered Add (POST-A-447).
+  const canWrite = usePermissions().can("client_instruction", "write");
   const [items, setItems] = useState<Instruction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

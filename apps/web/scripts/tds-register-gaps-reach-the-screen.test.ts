@@ -146,3 +146,13 @@ test("one sentence per vendor per gap, however many bills raised it", () => {
     "same gap twenty times, and twenty copies of one sentence is how a real " +
     "warning gets scrolled past");
 });
+
+test("a supplier payment made from the bank or by a post-dated cheque shows what the register said, in the server's sentences", () => {
+  // POST-B-170: both doors run the payment engine the Payments screen does and dropped its notes.
+  const bank = code("components/banking/SettleDocumentsModal.tsx");
+  const save = bank.slice(bank.indexOf("async function save()"), bank.indexOf("if (recordedNotes)"));
+  assert.match(save, /topLevelNotesFrom\(res\.data\?\.purchase_payment\)/, "the bank's settlement reads the notes with a reader of its own, or not at all");
+  assert.ok(save.indexOf("setRecordedNotes(notes); return;") < save.lastIndexOf("onDone()"), "the dialog closes over the notes");
+  const cheque = code("components/banking/PostDatedChequesPanel.tsx");
+  assert.match(cheque, /converted\.document\.tds_notes \?\? \[\]/, "a presented cheque does not show the register's notes");
+});

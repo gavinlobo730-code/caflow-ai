@@ -17,6 +17,8 @@ import { TransactionListSkeleton } from "@/components/ui/skeleton";
 import { fmt, rsToP, QueueTxn } from "@/components/banking/shared";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Callout } from "@/components/ui/callout";
+import { topLevelNotesFrom } from "@/lib/purchases/registerNotes";
 import { formatDate } from "@/lib/dates/format";
 
 // ── Bank settlement modal ───────────────────────────────────────────────────
@@ -79,6 +81,7 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
     prefill?.tdsPaise ? (prefill.tdsPaise / 100).toFixed(2) : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recordedNotes, setRecordedNotes] = useState<string[] | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -231,8 +234,12 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
         tds_paise: tdsPaise > 0 ? tdsPaise : undefined,
         currency: isForeign ? currency! : undefined,
         exchange_rate: isForeign ? exchangeRate : undefined,
-      }) as { success: boolean; error?: string | null };
+      }) as { success: boolean; error?: string | null; data?: { purchase_payment?: unknown } | null };
       if (!res.success) { setError(res.error ?? `Could not settle these ${docLabel}s.`); return; }
+      // What the TDS register said about an advance this payment left (POST-B-170), in the sentences the Payments screen shows. The dialog
+      // stays with them until it is closed; with none it closes as before.
+      const notes = topLevelNotesFrom(res.data?.purchase_payment).map((n) => n.text);
+      if (notes.length > 0) { setRecordedNotes(notes); return; }
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Could not settle these ${docLabel}s.`);
@@ -242,6 +249,17 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
       // modal — a fact this function should not have to rely on.
       setSaving(false);
     }
+  }
+
+  if (recordedNotes) {
+    return (
+      <Modal title="Payment recorded" note={<>{txn.description} · {fmt(txnAmount)} debit</>} onClose={onDone} maxWidthClass="max-w-lg"
+        footer={<Button variant="plain" size="none" onClick={onDone} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">Close</Button>}>
+        <Callout tone="note" title="The payment is recorded. About the tax withheld on it:">
+          {recordedNotes.map((n) => <p key={n} className="mt-1">{n}</p>)}
+        </Callout>
+      </Modal>
+    );
   }
 
   return (

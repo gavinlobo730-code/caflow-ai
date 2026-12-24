@@ -284,8 +284,10 @@ export default function StatutoryPage() {
                     </tbody></table>
                   </div>
                   <p className="text-xs text-ps-hint mt-2">
-                    Someone whose wages cross ₹21,000 part way through a contribution
-                    period stays in the scheme until that period ends (Rule 50).
+                    ESI covers wages up to ₹21,000 a month, and ₹25,000 for an employee
+                    recorded as a person with a disability. Someone whose wages cross the
+                    limit part way through a contribution period stays in the scheme until
+                    that period ends (Rule 50).
                   </p>
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-ps-border">

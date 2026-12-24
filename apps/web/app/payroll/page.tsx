@@ -90,7 +90,7 @@ function getStatutoryDeadlines(today: Date): {
   deadlines.push({
     id: "esi-return",
     label: `ESI Return — ${esiPeriod}`,
-    description: "Half-yearly return — ESIC Portal (employees ≤ ₹21,000/month)",
+    description: "Half-yearly return — ESIC Portal (employees covered by ESI)",
     dueDate: esiDue,
     status: getDueDateStatus(esiDue, today),
     portal: "ESIC Portal",

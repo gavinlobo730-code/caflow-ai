@@ -540,7 +540,8 @@ hold (the portal is old), but **verify against a freshly downloaded template**.
 Getting this wrong produces silent upload rejections. `[U]`
 
 **Rates:** employer **3.25%**, employee **0.75%**, ceiling **₹21,000/month**
-(₹25,000 for employees with disability), unchanged since 1 July 2019. `[P/S]`
+(₹25,000 for employees with disability), both from 1 January 2017 on ESIC's own page (reviewed 04-04-2025, stored). `[P]`
+No text under the Code on Social Security that is held states the ₹25,000: the run names each person it keeps in ESI (POST-B-145).
 ⚠️ Proposals to raise the ceiling to ₹25,000–₹30,000 have been reported
 repeatedly; **₹21,000 still stands** as at the 2026 sources seen, but this is
 exactly the figure that moves by notification.

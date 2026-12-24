@@ -125,6 +125,9 @@ COLUMNS: list[tuple[str, bool]] = [
     # formula instead of clause (iii)'s, which is money paid.
     ("eps_eligible", False),
     ("gratuity_act_covered", False),
+    # POST-B-145, migration 883: recorded by the CA, so the ESI wage limit asked of this employee is Rs 25,000 a month. Defaults FALSE,
+    # which is "not recorded", as the column does.
+    ("person_with_disability", False),
     ("bank_account_no", False),
     ("bank_ifsc", False),
     ("bank_name", False),
@@ -141,7 +144,8 @@ COLUMN_FIELDS: dict[str, tuple[str, ...]] = {
     "special_allowance": ("special_allowance_paise",), "uan": ("uan",), "esi_number": ("esi_number",),
     "aadhaar": ("aadhaar_last4",), "pf_applicable": ("pf_applicable",), "esi_applicable": ("esi_applicable",),
     "pt_applicable": ("pt_applicable",), "pt_state": ("pt_state",), "eps_eligible": ("eps_eligible",),
-    "gratuity_act_covered": ("gratuity_act_covered",), "bank_account_no": ("bank_account_no",),
+    "gratuity_act_covered": ("gratuity_act_covered",), "person_with_disability": ("person_with_disability",),
+    "bank_account_no": ("bank_account_no",),
     "bank_ifsc": ("bank_ifsc",), "bank_name": ("bank_name",),
 }
 
@@ -426,7 +430,8 @@ def validate(rows: list[dict], *, existing_by_code: dict) -> ImportResult:
                                             # what it has always meant.
                                             ("eps_eligible", "eps_eligible", True),
                                             ("gratuity_act_covered",
-                                             "gratuity_act_covered", True)):
+                                             "gratuity_act_covered", True),
+                                            ("person_with_disability", "person_with_disability", False)):
             value, err = _bool(row, column, default)
             if err:
                 problems.append(f"Row {n}: {err}")

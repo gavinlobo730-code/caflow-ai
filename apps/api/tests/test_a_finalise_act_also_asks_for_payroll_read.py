@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 import core.permissions as permissions
 from core.auth import get_current_user
+from core.permission_words import pair_words, refused_sentence
 from routers.payroll import router as payroll_router
 
 PARTNER = {"id": "p", "auth_user_id": "a", "firm_id": "F1", "role": "Partner", "email": "p@f.in"}
@@ -63,7 +64,7 @@ def test_a_partner_blocked_from_reading_payroll_is_told_so_at_the_door(monkeypat
     client = _client(monkeypatch, allowed={("payroll", "finalize")})
     r = client.request(method, path, json=body)
     assert r.status_code == 403, r.text
-    assert "'read' on 'payroll'" in r.json()["detail"], r.json()
+    assert r.json()["detail"] == refused_sentence("payroll", "read"), r.json()
 
 
 @pytest.mark.parametrize("method, path, body", FINALISE_TIER, ids=[p.rsplit("/", 1)[-1] for _, p, _ in FINALISE_TIER])
@@ -71,4 +72,4 @@ def test_negative_control_with_both_allowed_the_request_is_not_refused_at_the_do
     client = _client(monkeypatch, allowed={("payroll", "finalize"), ("payroll", "read")})
     r = client.request(method, path, json=body)
     detail = r.json().get("detail", "") if r.headers.get("content-type", "").startswith("application/json") else ""
-    assert "'read' on 'payroll'" not in str(detail) and "'finalize' on 'payroll'" not in str(detail), r.text
+    assert pair_words("payroll", "read") not in str(detail) and pair_words("payroll", "finalize") not in str(detail), r.text

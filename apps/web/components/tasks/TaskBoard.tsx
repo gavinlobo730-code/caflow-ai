@@ -8,12 +8,14 @@ import { formatDate } from "@/lib/dates/format";
  *  is not allowed is never offered; the server asks the rule again on the save and the screen says its answer if it refuses. A
  *  choice rather than dragging, so a card moves by keyboard and on a phone. The tasks are the list's own, so the board shows what
  *  the list's filters and window hold. */
-export function TaskBoard({ tasks, statuses, statusLabel, transitions, clientName, onMove, onOpen }: {
+export function TaskBoard({ tasks, statuses, statusLabel, transitions, clientName, mayMove, onMove, onOpen }: {
   tasks: Task[];
   statuses: TaskStatus[];
   statusLabel: Record<TaskStatus, string>;
   transitions: Record<string, string[]> | null;
   clientName: (clientId: string | null | undefined) => string;
+  /** Moving a task asks `task` `write`; the board is read by everybody who may read tasks. */
+  mayMove: boolean;
   onMove: (id: string, status: TaskStatus) => void;
   onOpen: (task: Task) => void;
 }) {
@@ -39,7 +41,7 @@ export function TaskBoard({ tasks, statuses, statusLabel, transitions, clientNam
                     <p className="mt-1 text-3xs text-ps-label">
                       {clientName(t.client_id)}{t.due_date ? ` · due ${formatDate(t.due_date)}` : ""}
                     </p>
-                    {moves.length > 0 && (
+                    {mayMove && moves.length > 0 && (
                       <select aria-label={`Move ${t.title} to`} value=""
                         onChange={(e) => { if (e.target.value) onMove(t.id, e.target.value as TaskStatus); }}
                         className="mt-2 w-full rounded border border-ps-border px-2 py-1 text-3xs text-ps-body">

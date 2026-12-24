@@ -102,7 +102,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     if not inv:
         raise ValueError("The invoice this IRN record was prepared for was not found")
     lines = (db.table("client_sales_invoice_lines").select("*")
-             .eq("sales_invoice_id", inv["id"]).execute().data) or []
+             .eq("sales_invoice_id", inv["id"]).order("sort_order").execute().data) or []
     customer = (next(iter(db.table("customers").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                           .eq("id", inv["customer_id"]).limit(1).execute().data or []), {})
                 if inv.get("customer_id") else {})

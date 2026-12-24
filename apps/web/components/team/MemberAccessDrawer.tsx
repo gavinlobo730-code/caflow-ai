@@ -399,13 +399,13 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
                   </summary>
                   <p className="text-3xs text-ps-hint mt-1 mb-3">
                     These put nothing on a menu. They decide what a person may add, change, approve or delete on a screen
-                    they can already open, and are listed by the name the server gives each.
+                    they can already open, in the words a person is shown when they are refused.
                   </p>
                   <div className="space-y-5">
                     {insideScreens.map(([resource, pairs]) => (
                       <div key={resource}>
                         <h4 className="text-xs font-medium text-ps-ink mb-2">{humanise(resource)}</h4>
-                        <div className="space-y-1">{pairs.map((p: Pair) => row(p, humanise(p.action)))}</div>
+                        <div className="space-y-1">{pairs.map((p: Pair) => row(p, pairWords(p.resource, p.action)))}</div>
                       </div>
                     ))}
                   </div>

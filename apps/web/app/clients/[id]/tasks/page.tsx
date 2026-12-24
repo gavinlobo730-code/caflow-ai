@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Loader2, Check } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +50,7 @@ const NEXT_STATUS: Record<string, { to: string; label: string }> = {
 
 export default function TasksPage() {
   const { clientId } = useClientNav();
+  const mayWriteTasks = usePermissions().can("task", "write");
   const [tasks, setTasks] = useState<Task[]>([]);
   // The list is a WINDOW (soonest due first); `hasMore` is read from the
   // database, and "Show more" widens the window.
@@ -109,12 +111,14 @@ export default function TasksPage() {
           <CardTitle className="text-sm">
             Tasks {loading ? "…" : hasMore ? `(${open} open among the first ${tasks.length})` : `(${open} open of ${tasks.length})`}
           </CardTitle>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover"
-          >
-            <Plus size={13} /> New task
-          </button>
+          {mayWriteTasks && (
+            <button
+              onClick={() => setModalOpen(true)}
+              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover"
+            >
+              <Plus size={13} /> New task
+            </button>
+          )}
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -159,7 +163,7 @@ export default function TasksPage() {
                         >
                           {t.status.replace(/_/g, " ")}
                         </Badge>
-                        {next && (
+                        {next && mayWriteTasks && (
                           <Button variant="plain" size="none"
                             onClick={() => advance(t)}
                             disabled={busy === t.id}

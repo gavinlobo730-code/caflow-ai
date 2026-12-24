@@ -392,7 +392,7 @@ def self_invoice_particulars(
     ]
     if not lines:
         gaps.append(
-            "The bill has no lines, so CGST Rule 46(g) — the description of the "
+            "The bill has no lines, so CGST Rule 46(h) — the description of the "
             "goods or services — cannot be stated."
         )
 

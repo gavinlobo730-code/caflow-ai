@@ -9,6 +9,7 @@
  * All amounts in integer paise arithmetic.
  */
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { useState, useEffect, useCallback, useRef, ChangeEvent } from "react";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
@@ -236,12 +237,14 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
 
 // ─── Upload Document Button ───────────────────────────────────────────────────
 
-function UploadDocButton({ noticeId, field, label, currentPath, onUploaded }: {
+function UploadDocButton({ noticeId, field, label, currentPath, onUploaded, mayUpload }: {
   noticeId: string;
   field: "notice_storage_path" | "response_storage_path";
   label: string;
   currentPath: string | null;
   onUploaded: () => void;
+  /** `POST /api/income-tax/notices/{id}/attachment` asks `income_tax` `compute`; whoever may read the notice may still download what is there. */
+  mayUpload: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState<BytesSent | null>(null);
@@ -288,6 +291,8 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded }: {
         <button onClick={handleDownload} disabled={opening} className="flex items-center gap-1 text-xs text-link hover:underline disabled:opacity-50">
           <Download size={11} /> {label}
         </button>
+      ) : !mayUpload ? (
+        <span className="text-xs text-ps-label">No {label.toLowerCase()}</span>
       ) : (
         <>
           <input aria-label="Notice file to upload" ref={fileRef} type="file" className="hidden" onChange={handleFile} accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" />
@@ -309,6 +314,10 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded }: {
  *  client's are read, counted and offered, with the page's own heading not drawn (the owner's rule of 11-12-2026, IST: a
  *  tool opens where the client is). */
 export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId?: string }) {
+  // The table's own write policy: adding a notice and moving it on is for someone who may work on income tax, deleting one for its approver's tier (261).
+  const { can } = usePermissions();
+  const mayWork = can("income_tax", "compute");
+  const mayDelete = can("income_tax", "approve");
   const [notices, setNotices] = useState<ITNotice[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientFilter, setClientFilter] = useState("all");
@@ -389,7 +398,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
   const urgentCount = notices.filter(n => isOverdue(n)).length;
   const totalDemand = filtered.reduce((s, n) => s + n.amount_demanded_paise, 0);
 
-  const addNotice = (
+  const addNotice = mayWork && (
     <Button size="sm" onClick={() => setShowAdd(true)}>
       <Plus size={14} className="mr-1" /> Add Notice
     </Button>
@@ -503,12 +512,12 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                           <UploadDocButton
                             noticeId={n.id}
                             field="notice_storage_path" label="Notice doc"
-                            currentPath={n.notice_storage_path} onUploaded={loadData}
+                            currentPath={n.notice_storage_path} onUploaded={loadData} mayUpload={mayWork}
                           />
                           <UploadDocButton
                             noticeId={n.id}
                             field="response_storage_path" label="Response doc"
-                            currentPath={n.response_storage_path} onUploaded={loadData}
+                            currentPath={n.response_storage_path} onUploaded={loadData} mayUpload={mayWork}
                           />
                         </div>
                       </td>
@@ -519,28 +528,30 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-1.5">
-                          {n.status === "pending" && (
+                          {mayWork && n.status === "pending" && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "responded")}
                               className="text-xs px-2 py-1 bg-state-attention-surface text-state-attention rounded hover:bg-state-attention-hover">
                               Responded
                             </Button>
                           )}
-                          {n.status === "responded" && (
+                          {mayWork && n.status === "responded" && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "closed")}
                               className="text-xs px-2 py-1 bg-state-ready-surface text-state-ready rounded hover:bg-state-ready-hover">
                               Close
                             </Button>
                           )}
-                          {(n.status === "pending" || n.status === "responded") && (
+                          {mayWork && (n.status === "pending" || n.status === "responded") && (
                             <Button variant="plain" size="none" spinner={false} onClick={() => updateStatus(n.id, "appeal")}
                               className="text-xs px-2 py-1 bg-brand-surface text-brand rounded hover:bg-brand-light">
                               Appeal
                             </Button>
                           )}
-                          <Button aria-label="Delete this notice" variant="plain" size="none" onClick={() => deleteNotice(n.id)}
-                            className="p-1 text-ps-hint hover:text-state-problem">
-                            <Trash2 size={13} />
-                          </Button>
+                          {mayDelete && (
+                            <Button aria-label="Delete this notice" variant="plain" size="none" onClick={() => deleteNotice(n.id)}
+                              className="p-1 text-ps-hint hover:text-state-problem">
+                              <Trash2 size={13} />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>

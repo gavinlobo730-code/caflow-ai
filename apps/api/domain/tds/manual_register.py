@@ -32,7 +32,8 @@ import re
 from datetime import date
 from typing import Optional
 
-from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED
+from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED, GAP_STATEMENT_ALREADY_FILED
+from domain.tds import residency
 from domain.tds.tds_computer import has_pan
 
 # A PAN is five letters, four digits and a letter. Nothing else is a key for a payee (see usable_pan_key).
@@ -193,6 +194,8 @@ GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN = "tds_aggregate_not_read_without_a_pan"
 #: Its sentence carries figures, so it is `same_name_sentence` and not in `GAP_MESSAGES`.
 GAP_SAME_NAME_WITHOUT_A_PAN = "tds_same_name_payments_without_a_pan"
 GAP_MESSAGES = {
+    # One sentence at every door that records a deduction (POST-B-170): the bill's, the payment's and this one.
+    GAP_STATEMENT_ALREADY_FILED: residency.GAP_MESSAGES[GAP_STATEMENT_ALREADY_FILED],
     # The bill and advance paths raise this gap too (domain/tds/residency.py has their sentence, which says "bill"); this door's is the same sentence about a deduction.
     GAP_RESIDENT_RATES_UNVERIFIED: (
         "The TDS rates and thresholds for this deduction's financial year have not been confirmed against that year's Finance Act — for a year the registry does not "
