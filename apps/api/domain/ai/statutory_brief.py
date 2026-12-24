@@ -43,9 +43,10 @@ WHAT IS DELIBERATELY NOT GENERATED, AND SAID SO IN THE PROMPT
       send the CA to confirm. Adding a verified registry is a human step, like the
       PT slabs and the DTAA rates.
     * **2025-Act section numbers for anything but TDS/TCS.** The vocabulary maps
-      TDS, TCS and the statements and certificates. It does not map §87A,
-      §115BAC, §44AB or the rest, so the brief says the 2025 Act renumbers them
-      and the application does not hold how, rather than letting the model guess.
+      TDS, TCS and the statements and certificates. The three sections behind the
+      rate block (§115BAC, §87A, §16(ia)) are given their 2025-Act numbers, read
+      from the Act (s.202(1), s.156, s.19(1)) on 25-12-2026; for any other the
+      brief tells the model to say it has not been given one, rather than guess.
 
 Pure: no database, no model call. `today` is injectable for the tests.
 """
@@ -139,13 +140,18 @@ def income_tax_block(today: Optional[date] = None) -> str:
     ay = ist_clock.assessment_year_for(verified_fy)
     act_year = verified_fy[:4]
     current = _fy_of(today)
+    # The Income-tax Act 2025 defines a tax year (s.3) and has no assessment year, so a year under it is not headed with one.
+    under_2025_act = verified_fy >= _first_fy_under_2025_act()
+    year_words = (f"tax year {verified_fy}, the Income-tax Act 2025's name (s.3) for FY {verified_fy}; that Act has no assessment year"
+                  if under_2025_act else f"FY {verified_fy} / AY {ay}")
 
     lines = [
-        f"INCOME TAX RATES (Finance Act {act_year}, verified for FY {verified_fy} / AY {ay}):",
+        f"INCOME TAX RATES (Finance Act {act_year}, verified for {year_words}):",
         f"- New Tax Regime (default): {_slab_line(r.new_regime_slabs)}",
-        (f"- Rebate u/s 87A, new regime: no tax payable if total income <= "
+        (f"- Rebate u/s 87A (a resident individual only), new regime: no tax payable at the slab rates if total income <= "
          f"{_rupees(r.new_regime_rebate.threshold_paise)}, capped at "
-         f"{_rupees(r.new_regime_rebate.max_rebate_paise)}"
+         f"{_rupees(r.new_regime_rebate.max_rebate_paise)} and at the tax at the new regime's own slab rates, so tax charged "
+         f"at a special rate is not rebated"
          + ("; marginal relief applies just above the limit"
             if r.new_regime_rebate.marginal_relief else "")),
         (f"- Rebate u/s 87A, old regime: up to {_rupees(r.old_regime_rebate.threshold_paise)} "
@@ -174,11 +180,18 @@ def income_tax_block(today: Optional[date] = None) -> str:
     else:
         lines.append(f"STATUS OF THE CURRENT YEAR (FY {current}): the registry holds "
                      f"this year's rates and has verified them against its Finance Act.")
-    lines.append(
-        "These slab and rebate figures are cited under the Income-tax Act 1961's "
-        "sections (s. 115BAC, s. 87A, s. 16(ia)). The Income-tax Act 2025 renumbers "
-        "them for tax years from 2026-27 and this application does not hold how — "
-        "say so rather than citing a 2025-Act section you have not been given.")
+    if under_2025_act:
+        lines.append(
+            f"For tax year {verified_fy} these figures stand in the Income-tax Act 2025: s.202(1) the new regime (1961: s.115BAC), "
+            "s.156 the rebate (1961: s.87A) and s.19(1), Table serial 2, the standard deduction (1961: s.16(ia)). For income of a "
+            "year before it, cite the 1961 sections. No other 2025-Act section for these rates is given here — say so rather than "
+            "citing a 2025-Act section you have not been given.")
+    else:
+        lines.append(
+            "These slab and rebate figures are cited under the Income-tax Act 1961's "
+            "sections (s. 115BAC, s. 87A, s. 16(ia)). The Income-tax Act 2025 renumbers "
+            "them for tax years from 2026-27 (s.202(1), s.156 and s.19(1) Table serial 2) — "
+            "say so rather than citing a 2025-Act section you have not been given.")
     return "\n".join(lines)
 
 

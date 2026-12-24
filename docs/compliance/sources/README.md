@@ -756,6 +756,8 @@ sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has 
 - `companies-act/companies-act-2013-s2-definitions-extract.txt` (section 2, whole) and
   `companies-act/companies-act-2013-ss64-73-129-134-143-185-188.txt` (sections 64, 73 to 74, 129 to 130, 134 to 135, 143 to 144
   and 185 to 188), from the Act as on 01-09-2026.
+- `companies-act/companies-act-2013-ss152-155.txt` (sections 152 to 155, the Director Identification Number), from the same file,
+  for the DIN refusal (`../no-assumption-sweep/sentences-banking-privacy-assistant.md`).
 - `companies-act/auditors-report-order-2020-so-849e.txt`: the Companies (Auditor's Report) Order 2020.
 - `companies-act/msme-form-i-order-2019-so-368e.txt`: the Order of 22-01-2019 under section 405 (MSME Form I, by 31 October and
   30 April).

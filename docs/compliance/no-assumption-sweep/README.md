@@ -495,3 +495,13 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   and not section 64; a borrowings note no longer asserts hypothecation for every client; an LLP's prescribed statement is
   named; Form MGT-7 is not the private company's alone; a society and a trust are told what their Acts say. Texts fetched
   from India Code that day are listed in the record; two asks are new (POST-A-743 items (62) and (63)). No figure changed.
+- **25-12-2026 (IST), the banking, privacy, assistant and practice sentence pass (`sentences-banking-privacy-assistant.md`).**
+  Four smaller areas and a last scan of every file no area's list had held, in one record: 741 strings read, 100 state a rule
+  that no earlier record counted. 81 right, 15 corrected, 2 say what is not settled, 2 wait on a document. Corrected: the stale-cheque note and the breach register each said a stored text
+  "is not read here" (RBI's three other circulars on the three months; CERT-In's Directions and their six hours); the
+  money-laundering identity record runs from the end of the relationship (PMLA s.12(4)), not from "the completion of the
+  transaction"; the assistant's rate block is headed with a tax year for 2026-27, gives the 2025 Act's own sections (s.202(1),
+  s.156, s.19(1)) and says the rebate is a resident individual's and stops at the slab tax; the seeded income-tax and tax-audit
+  engagement letters name the 2025 Act's sections and Form No. 26 beside the 1961 Act's; the DIN refusal cites s.152(3), the bar
+  on appointing a director without one, and not s.153. One ask is new (POST-A-743 item (64))
+  and one finding (POST-A-870, the assessment-year wording from 1 April 2027). No figure changed.
