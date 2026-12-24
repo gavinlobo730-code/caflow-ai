@@ -12,7 +12,7 @@ ReportingService.multi_year_trend — set it to "year to date to <last posted
 date>" exactly when the FY in question is today's FY, using
 services/ledger_span_service.ledger_span for the date. A CLOSED year (any FY
 other than the current one) gets no label, because comparing two full years
-is the comparison clause (Q) already asks for.
+is the comparison item (xii) already asks for.
 
 Also: `moved_count` (ratios that moved by more than 25%, whether or not
 explained) is now served alongside `needs_explanation_count` (moved AND

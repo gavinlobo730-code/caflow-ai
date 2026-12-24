@@ -157,8 +157,8 @@ _db = db_provider.service_db_or_none
 #:   A  no GL and no statutory consequence — write it and log it.
 #:   B  the acquisition JOURNAL is wrong too, so the correction is a reversal
 #:      and a re-post through the one kernel, never an in-place rewrite.
-#:   C  a revision of an accounting ESTIMATE (Companies Act 2013 Schedule II
-#:      Part C Note 7, AS 10 / Ind AS 16 §51): it applies to the remaining
+#:   C  a revision of an accounting ESTIMATE (AS 10 paragraphs 53 and 63 with
+#:      AS 5 paragraph 23; Ind AS 16 §51): it applies to the remaining
 #:      carrying amount over the remaining life, PROSPECTIVELY. Rewriting
 #:      months already posted at the old basis would restate periods a return
 #:      may already cover.
@@ -2343,7 +2343,7 @@ def correct_asset(
                 detail=(f"{asset.get('depreciation_fy')} already carries depreciation "
                         f"posted through {posted_month} on the current basis. A revised "
                         f"life, rate, method or salvage value applies prospectively "
-                        f"(Schedule II Part C Note 7), and this engine holds one annual "
+                        f"(AS 10 paragraphs 53 and 63 with AS 5 paragraph 23), and this engine holds one annual "
                         f"charge per financial year — so change it from the start of the "
                         f"next year, or reverse {posted_month} back to the start of "
                         f"{asset.get('depreciation_fy')} first."))

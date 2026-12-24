@@ -167,7 +167,7 @@ def build(years: list[tuple[str, dict, dict]], requested_fys: list[str],
     components = [components_of(pl, bs) for _fy, pl, bs in years]
 
     # The ratios, per year, from ratios.build itself — so a ratio here cannot be
-    # defined differently from the same ratio on the clause (Q) note. Each year
+    # defined differently from the same ratio on the item (xii) note. Each year
     # is built with no preceding year: the 25% test belongs to that note, and a
     # trend shows the movement across the whole window instead.
     per_year_ratios = [ratio_rules.build(c) for c in components]

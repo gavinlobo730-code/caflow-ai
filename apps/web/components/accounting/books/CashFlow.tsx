@@ -390,7 +390,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
           )}
 
           <p className="text-3xs text-ps-hint text-center">
-            AS-3 (Accounting Standard on Cash Flow Statements) · Companies Act 2013 Schedule III · Indirect Method
+            AS 3 (Cash Flow Statements) · Companies Act 2013 section 2(40) · Indirect Method
           </p>
         </>
       )}

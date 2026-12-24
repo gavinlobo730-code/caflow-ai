@@ -15,8 +15,8 @@ The three tiers are the point, and they are three MECHANISMS:
   B  cost, category, purchase date the acquisition JOURNAL is wrong too, so
                                    the correction is a reversal and a re-post
                                    through the one kernel
-  C  life, rate, method, salvage   a revision of an ESTIMATE (Schedule II Part
-                                   C Note 7, AS 10) — prospective, never a
+  C  life, rate, method, salvage   a revision of an ESTIMATE (AS 10 paragraphs
+                                   53 and 63, AS 5 paragraph 23) — prospective, never a
                                    rewrite of a month already posted
 
 Every test here fails against the previous code: there was no endpoint to call.

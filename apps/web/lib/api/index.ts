@@ -3138,8 +3138,8 @@ export type AgeingParty = {
 };
 
 // ── The Schedule III ratios ──────────────────────────────────────────────────
-// Division I, General Instructions, Additional Regulatory Information clause
-// (Q) — MCA G.S.R. 207(E) of 24-03-2021. Amounts are integer paise; a ratio is
+// Division I, General Instructions, Additional Regulatory Information item
+// (xii) — MCA G.S.R. 207(E) of 24-03-2021. Amounts are integer paise; a ratio is
 // basis points, 10,000 bps = 1.00, and `unit` says whether to read it as
 // "x times" or as a percentage.
 
@@ -3150,7 +3150,7 @@ export type ScheduleIiiRatio = {
   clause: string;                       // (a) … (k), as Schedule III lists them
   label: string;
   unit: "times" | "percent";
-  /** Both sides are disclosed with the ratio — clause (Q) requires explaining
+  /** Both sides are disclosed with the ratio — item (xii) requires explaining
    *  what went into each, so the labels are part of the filing, not commentary.
    *  Absent where the ratio could not be computed. */
   numerator: RatioComponent | null;
@@ -3160,7 +3160,7 @@ export type ScheduleIiiRatio = {
   /** Signed change against the preceding year, in bps of the prior magnitude.
    *  null where there is no prior year, or where the prior year was zero. */
   variance_bps: number | null;
-  /** Clause (Q): a change of MORE than 25% needs its own explanation. */
+  /** Item (xii): a change of MORE than 25% needs its own explanation. */
   needs_explanation: boolean;
   unavailable_reason: string | null;
   explanation: string | null;
@@ -6579,7 +6579,7 @@ export const api = {
         "/api/accounting/schedule-iii/ageing/unbilled-review",
         { method: "PUT", body: JSON.stringify(body) }),
     /**
-     * The eleven Schedule III ratios (Division I clause (Q)). Both years are
+     * The eleven Schedule III ratios (Division I item (xii)). Both years are
      * computed server-side, so the 25% variance test the statute requires is a
      * fact rather than something the CA re-derives.
      */
@@ -6628,7 +6628,7 @@ export const api = {
       "/api/accounting/schedule-iii/ratios/inputs",
       { method: "PUT", body: JSON.stringify(body) }),
     /**
-     * Several financial years of Schedule III captions and clause (Q) ratios
+     * Several financial years of Schedule III captions and item (xii) ratios
      * side by side. One backend call for the whole window: the service reads
      * the client's buckets once and projects every year from them, so ten years
      * costs what one costs. Asking for the years one at a time would undo that.

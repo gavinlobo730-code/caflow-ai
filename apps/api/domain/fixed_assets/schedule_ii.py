@@ -84,8 +84,8 @@ PART_C: dict[str, tuple[tuple[str, Optional[int]], ...]] = {
     ),
 }
 
-# Land has no useful life to spread a cost over, so Schedule II never
-# depreciates it. That is a different statement from "we do not have a rate for
+# Land has an unlimited useful life and is not depreciated (AS 10 paragraph 60, quarries and landfill sites excepted), and
+# Schedule II Part C lists no life for it. That is a different statement from "we do not have a rate for
 # it": the rate is a definite 0.00, and the SL path must honour it too.
 NOT_DEPRECIABLE = frozenset({"Land"})
 

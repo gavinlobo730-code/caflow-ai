@@ -1,0 +1,8 @@
+# SHA-256 and size of the ORIGINAL file each stored text was taken from (25-12-2026, IST)
+5786935b5fa67608ccfafc313e58b5be59cf7744351f7b1089cc78610c234785    5387830  companies-act-2013-s2-definitions-extract.txt  (from A2013-18.pdf; indiacode.gov.in, the Act as on 01-09-2026)
+5786935b5fa67608ccfafc313e58b5be59cf7744351f7b1089cc78610c234785    5387830  companies-act-2013-ss64-73-129-134-143-185-188.txt  (from A2013-18.pdf; indiacode.gov.in, the Act as on 01-09-2026)
+a80e8c771483c1160eaadb68cb8ab1974456e66de2ff8f8cfad5279e0d9adcfa    1191007  auditors-report-order-2020-so-849e.txt  (from the PDF attached to India Code's record "CARO 2020 dated 25.02.2020")
+4b24c5f26e7c99fe387cd429c24cfe9bbe560715781580d5bffc718a3198d9fb    448897  msme-form-i-order-2019-so-368e.txt  (from the PDF attached to India Code's record "Companies (Furnishing of information about payment to micro and small enterprise suppliers) Order,2019")
+f79f206b21163ccbd8e40787fa5388aa1b6ea81c3caa484c6cf8e6ad353a5fbf    758050  registration-of-charges-rules-2014-rule-3.txt  (from NCARules_Chapter6.pdf; India Code's record "Chapter VI - The Companies (Registration of Charges) Rules, 2014.")
+15cb1041cc95784d92225a84388c15f607a260890d3edcb038dbf0d92d3580a2    371295  audit-and-auditors-rules-2014-rule-4.txt  (from NCARules_Chapter10.pdf; India Code's record "Chapter X - The Companies (Audit and Auditors) Rules, 2014.")
+25c6337c4c0ddc8ba8f436d3f6d364278d8e373f5b22f3dd5c93d98f18249c0e    1067976  incorporation-fourth-amendment-rules-2018-gsr-1219e.txt  (from the PDF attached to India Code's record "Companies (Incorporation) 4th Amendment Rules,2018"; a second record of that name carries the National Company Law Tribunal (Amendment) Rules, 2019 instead)

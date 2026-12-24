@@ -156,7 +156,9 @@ def test_land_needs_no_method_and_is_never_depreciated():
     assert v.status == reg.NEW
     assert v.planned.wdv_rate_percent == 0.0
     bad = one(R(asset_category="Land", depreciation_method="", accumulated_depreciation_paise=5))
-    assert bad.status == reg.REJECTED and "never depreciated" in bad.sentence
+    # The reason is AS 10's (paragraph 60), not Schedule II's: the Schedule lists no class for land at all (POST-A-732).
+    assert bad.status == reg.REJECTED and "not depreciated (AS 10 paragraph 60" in bad.sentence
+    assert "is never depreciated (Schedule II)" not in bad.sentence
 
 
 def test_a_category_with_no_prescribed_life_is_refused_in_the_single_forms_own_words():

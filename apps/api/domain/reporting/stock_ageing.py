@@ -113,7 +113,8 @@ BAND_LABELS = {
 BANDS_ARE_A_CONVENTION = (
     "These bands are a reporting convention, not a prescribed disclosure. "
     "Schedule III's ageing schedules (MCA G.S.R. 207(E) of 24-03-2021) cover "
-    "trade receivables and trade payables only, and AS-2 requires the "
+    "trade receivables, trade payables, capital work-in-progress and intangible "
+    "assets under development, not inventories, and AS-2 requires the "
     "net-realisable-value assessment without setting bands for it."
 )
 

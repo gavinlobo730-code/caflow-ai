@@ -486,3 +486,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   already say what is not settled, 2 wait on a document (item (61), new, and items (53) and (54)). The payroll pass stands at 207
   sentences: 159 right, 11 corrected, 21 unconfirmed, 16 waiting. ESI and the employee form were left; one ESI inconsistency seen
   on the way is written down in the record and not touched. No figure changed.
+- **25-12-2026 (IST), the company-law sentence pass (`sentences-company-law.md`).** The engine, the routes and services and the
+  screens of the annual MCA forms, the year end and its notes, Schedule III's statements, ageing schedules and ratios, and the
+  fixed-asset register: 613 strings read, 164 state a rule. 129 right, 28 corrected, 7 already say or now say what is not
+  settled, none waits on a document. The corrections are citations and statements, not figures: the ratios are item (xii) of
+  the Additional Regulatory Information and not "clause (Q)"; Division I sets no form for a cash flow statement; land's rule
+  is AS 10 paragraph 60 and not Schedule II; a revised life is AS 10 with AS 5 and not Note 7; the share capital note is 6.A
+  and not section 64; a borrowings note no longer asserts hypothecation for every client; an LLP's prescribed statement is
+  named; Form MGT-7 is not the private company's alone; a society and a trust are told what their Acts say. Texts fetched
+  from India Code that day are listed in the record; two asks are new (POST-A-743 items (62) and (63)). No figure changed.

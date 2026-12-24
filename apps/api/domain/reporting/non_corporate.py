@@ -193,8 +193,9 @@ def build_layout(kind: LayoutKind, accounts: list[dict], names: dict[str, str], 
     owner_accounts.sort(key=lambda r: (r["name"].lower(), r["account_id"]))
 
     notes: list[str] = [
-        "This is a practice layout, not a form the law prescribes: a partnership firm, an LLP and a proprietorship have no "
-        "statutory format for their final accounts. A CA checks it before it is relied on.",
+        "This is a practice layout, not a form the law prescribes: the Partnership Act sets no format for a firm's accounts, no "
+        "text held here sets one for a proprietorship, and an LLP's prescribed statement is its Statement of Account and Solvency "
+        "(s.34(2) of the LLP Act), which this is not. A CA checks it before it is relied on.",
         "It rearranges the figures of the Schedule III statements for the same year and adds nothing to them: the profit is the "
         "same figure.",
     ]
@@ -208,7 +209,8 @@ def build_layout(kind: LayoutKind, accounts: list[dict], names: dict[str, str], 
             "what the books posted to it.")
         notes.append("Remuneration and interest are not tested against s.40(b) of the Income-tax Act: that belongs to the return.")
     if kind == "llp":
-        notes.append("It is not the LLP's Statement of Account and Solvency (Form 8 under s.34(2) of the LLP Act), which is not produced.")
+        notes.append("It is not the LLP's Statement of Account and Solvency (s.34(2) of the LLP Act; Form 8 under rule 24(4) of the "
+                     "LLP Rules 2009), which is not produced.")
     notes.append(
         "Until a journal transfers it, the year's profit is carried in the surplus on the balance sheet; each owner's or "
         "partner's account below shows only what the books posted to it.")

@@ -749,3 +749,23 @@ of the Code on Social Security, 2020 (POST-C-132).
 Section 3 of the Finance Act 2016 and of the Finance Act 2017, as far as each amends section 2(42A) (the twenty-four months of an unlisted
 share, and of land or building), taken by Claude from the Acts on India Code (indiacode.gov.in); hashes in `SHA256SUMS-2026-12-25.txt`.
 Used by `domain/income_tax/capital_gains_engine.py`.
+
+### Added to `companies-act/`, `accounting-standards/`, `partnership-and-llp/` and `central-acts/` on 25-12-2026
+Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in) for the company-law sentence pass of the no-assumption
+sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has its line in the `SHA256SUMS-2026-12-25.txt` beside it.
+- `companies-act/companies-act-2013-s2-definitions-extract.txt` (section 2, whole) and
+  `companies-act/companies-act-2013-ss64-73-129-134-143-185-188.txt` (sections 64, 73 to 74, 129 to 130, 134 to 135, 143 to 144
+  and 185 to 188), from the Act as on 01-09-2026.
+- `companies-act/auditors-report-order-2020-so-849e.txt`: the Companies (Auditor's Report) Order 2020.
+- `companies-act/msme-form-i-order-2019-so-368e.txt`: the Order of 22-01-2019 under section 405 (MSME Form I, by 31 October and
+  30 April).
+- `companies-act/registration-of-charges-rules-2014-rule-3.txt` (Form CHG-1),
+  `companies-act/audit-and-auditors-rules-2014-rule-4.txt` (Form ADT-1) and
+  `companies-act/incorporation-fourth-amendment-rules-2018-gsr-1219e.txt` (rule 23A, Form INC-20A). India Code holds two records
+  named for that amendment and one carries another notification; the sums file says which was used.
+- `accounting-standards/as-5-10-11-26-from-the-2021-rules.txt`: AS 5, AS 10, AS 11 and AS 26 from the same Rules PDF as before
+  (identical SHA-256).
+- `partnership-and-llp/llp-rules-2009-rules-24-25-as-notified.txt`: rule 3 and rules 24 to 26 of the LLP Rules 2009 as notified
+  (a scanned Gazette, so the print is poor; amendments not checked).
+- `central-acts/indian-trusts-act-1882-sections-1-3.txt` and `central-acts/societies-registration-act-1860-sections-1-3.txt`:
+  what the client's MCA tab tells a trust and a society. India Code prints State amendments inside the 1860 Act's sections.
