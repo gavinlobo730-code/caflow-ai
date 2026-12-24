@@ -52,7 +52,9 @@ BASELINE = REPO / "apps" / "api" / "tests" / "fixtures" / "ledger_backlog_baseli
 #: with no one's help). Its id keeps the letter it was born with because ids are never renumbered, so the B files accept A ids and the A files accept nothing else.
 BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A",),
                # and the mirror image, 30-11-2026: a line born B that the owner decided to build, with nothing more needed from anyone, is in the A file
-               "pre-demo-A-mine.md": ("PRE-B",), "post-demo-A-mine.md": ("POST-B",)}
+               # and, 24-12-2026, a line born C that turned out to need no one: the owner agreed to have every "only you" item re-checked, and one whose text is now
+               # stored, or that never needed a person, comes to Claude's list with its id (`a_file_problems` still refuses one that waits on someone)
+               "pre-demo-A-mine.md": ("PRE-B", "PRE-C"), "post-demo-A-mine.md": ("POST-B", "POST-C")}
 
 #: The owner's two set-aside groups (30-11-2026): money and marketing and website. They hold a line of ANY letter and phase, with its id unchanged, and are not counted as open.
 LATER_FILES = ("money-later.md", "marketing-website-later.md", "lawyer-later.md")
