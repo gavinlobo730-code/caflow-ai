@@ -1,6 +1,7 @@
 "use client";
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import { GoodsCarriagesEditor, type Carriage } from "@/components/tax/GoodsCarriagesEditor";
 import { MatCreditRows, MinimumTaxAnswer, matCreditPayload, matCreditProblem, type MatCreditRow, type MinimumTaxAnswerData } from "@/components/tax/MinimumTaxAnswer";
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
@@ -438,7 +439,7 @@ export default function TaxComputationPage() {
   // IT-16. §44AD / §44ADA / §44AE. The figure is COMPUTED by the server from
   // the turnover — 8%, 6% on the banked part, 50%, or the per-tonne rate — and
   // it REPLACES business income and every disallowance in the computation
-  // (§44AD(2), §44ADA(3), §44AE(6) each deem the deductions already allowed).
+  // (§44AD(2), §44ADA(2), §44AE(3) each deem the deductions already allowed).
   // So it is not a box a CA types into: they give the turnover, the server
   // says what the section deems, and the working comes back with it.
   const [presumptiveScheme, setPresumptiveScheme] = useState("");
@@ -447,7 +448,8 @@ export default function TaxComputationPage() {
   const [presCash, setPresCash] = useState("");
   const [presGross, setPresGross] = useState("");
   const [presDeclared, setPresDeclared] = useState("");
-  const [presVehicles, setPresVehicles] = useState<{ weight: string; months: string }[]>([]);
+  const [presVehicles, setPresVehicles] = useState<Carriage[]>([]);
+  const [presMostOwned, setPresMostOwned] = useState("");
   const [presResult, setPresResult] = useState<PresumptiveResult | null>(null);
   const [presError, setPresError] = useState<string | null>(null);
   const [presComputing, setPresComputing] = useState(false);
@@ -785,6 +787,7 @@ export default function TaxComputationPage() {
               gross_vehicle_weight_kg: Number(v.weight),
               months_owned: Number(v.months),
             })),
+            most_owned_at_once: presVehicles.length > 10 && Number(presMostOwned) > 0 ? Number(presMostOwned) : null,
             declared_income_paise: declared };
     try {
       const r = await apiFetch(`/api/income-tax/presumptive/${presumptiveScheme}`, {
@@ -969,7 +972,7 @@ export default function TaxComputationPage() {
           // clears the deeming with it.
           presumptive_income_paise:
             presumptiveScheme && presResult?.eligible
-              ? presResult.presumptive_income_paise
+              ? presResult.declared_income_paise
               : null,
 
           losses_against_gains: lossMayMeetAGain
@@ -1472,8 +1475,8 @@ export default function TaxComputationPage() {
                 <>
                   <p className="text-3xs text-ps-hint">
                     A presumptive figure REPLACES the business income above and
-                    every accepted disallowance — §44AD(2), §44ADA(3) and
-                    §44AE(6) each deem the deductions already allowed.
+                    every accepted disallowance — §44AD(2), §44ADA(2) and
+                    §44AE(3) each deem the deductions already allowed.
                   </p>
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {(presumptiveScheme === "44ad"
@@ -1511,51 +1514,15 @@ export default function TaxComputationPage() {
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="Blank uses the deemed figure" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        Declaring LESS is refused — §44AD(5) then requires books
-                        under §44AA and an audit under §44AB.
+                        A lower figure is not taken under the scheme; the answer
+                        says when it needs books and an audit.
                       </p>
                     </div>
                   </div>
 
                   {presumptiveScheme === "44ae" && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-2xs font-semibold text-ps-body">
-                          Goods carriages
-                          <span className="font-normal text-ps-hint">
-                            {" "}— §44AE charges per vehicle per month
-                          </span>
-                        </p>
-                        <button type="button"
-                          onClick={() => setPresVehicles(v => [...v, { weight: "", months: "12" }])}
-                          className="text-2xs text-link hover:text-link-hover flex items-center gap-1">
-                          <Plus className="w-3 h-3" /> Add carriage
-                        </button>
-                      </div>
-                      {presVehicles.map((v, i) => (
-                        <div key={i} className="grid grid-cols-12 gap-2">
-                          <input aria-label={`Gross vehicle weight (kg), carriage ${i + 1}`} type="text" inputMode="numeric" value={v.weight}
-                            placeholder="Gross vehicle weight (kg)"
-                            onChange={e => setPresVehicles(rows => rows.map((r, j) =>
-                              j === i ? { ...r, weight: e.target.value } : r))}
-                            className="col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
-                          <input aria-label={`Months owned in the year, carriage ${i + 1}`} type="text" inputMode="numeric" value={v.months}
-                            placeholder="Months owned"
-                            onChange={e => setPresVehicles(rows => rows.map((r, j) =>
-                              j === i ? { ...r, months: e.target.value } : r))}
-                            className="col-span-5 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
-                          <button type="button" aria-label="Remove carriage"
-                            onClick={() => setPresVehicles(rows => rows.filter((_, j) => j !== i))}
-                            className="col-span-1 text-2xs text-ps-hint hover:text-state-problem">
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                      <p className="text-3xs text-ps-hint">
-                        A part of a month counts as a whole one. Over 12,000 kg is
-                        charged per tonne of gross weight; at or under, a flat rate.
-                      </p>
-                    </div>
+                    <GoodsCarriagesEditor vehicles={presVehicles} setVehicles={setPresVehicles}
+                      mostOwned={presMostOwned} setMostOwned={setPresMostOwned} />
                   )}
 
                   <Button variant="plain" size="none" type="button" onClick={handlePresumptive}
@@ -1795,7 +1762,7 @@ export default function TaxComputationPage() {
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        Subtracted from the spend before the ceiling, not after.
+                        Taken off the deduction after the ceiling, not off the spend.
                       </p>
                     </div>
                     <div hidden={!offers("s80gg")}>
@@ -1958,7 +1925,7 @@ export default function TaxComputationPage() {
                             j === i ? { ...r, subjectToLimit: e.target.checked } : r))} />
                         Subject to the §80G(4) qualifying limit
                         <span className="text-ps-hint">
-                          — clear it only for a fund listed in §80G(1)(i), such as the
+                          — clear it only for a donee §80G(4) does not name, such as the
                           PM National Relief Fund
                         </span>
                       </label>

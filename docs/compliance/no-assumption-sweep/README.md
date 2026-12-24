@@ -432,3 +432,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   440, 446, 454, 466, 467, 470, 471 and 473 to 477; it omits 443 and 447. Of the 1961 Act it amends 92CA, 139, 140B, 144B, 144C, 147, 148, 150,
   153, 153B, 220, 222, 234H, 245, 245MA, 254, 270A, 270AA, 274 to 278A, 280, 292B and 292BB, and nothing in 192 to 206. The next areas:
   income tax, payroll, company law, and the rest.
+- **25-12-2026, the income-tax sentence pass, area 1: the tax engine (`sentences-income-tax.md`).** 172 sentences that state a rule, 144
+  right, 19 corrected, 9 that say they are unconfirmed. Seven figures were wrong: the surcharge just above a limit, the surcharge on other
+  income beside a large gain, a higher presumptive income shown and not taxed, a loss set off against a presumptive income from tax year
+  2026-27, a transporter who replaced a lorry, the insurer's refund under s.80DDB, and an uninsured parent beside an insured one under s.80D.
+  Nobody live is affected.

@@ -89,7 +89,8 @@ class S80DInput(BaseModel):
     #: §80D that may be paid in cash.
     self_family_preventive_paise: int = 0
     parents_preventive_paise: int = 0
-    #: MEDICAL EXPENDITURE on an UNINSURED senior citizen, against the same
+    #: MEDICAL EXPENDITURE on a senior citizen who has no policy (another
+    #: person's premium on the same side does not shut it out), against the same
     #: ceiling. The route a CA needs most often — an eighty-year-old parent no
     #: insurer will cover — and there was no field for it, so the spend went
     #: into the unlabelled "other deductions" figure with no cap at all.
@@ -180,7 +181,7 @@ class Donation80GInput(BaseModel):
     #
     # Default True, matching the engine: §80G(4) caps donations in the residual
     # category at 10% of adjusted gross total income, and an unlisted donee IS
-    # the residual category. A fund listed in §80G(1)(i) — the PM National
+    # the residual category. A donee §80G(4) does not name — the PM National
     # Relief Fund and its neighbours — has to be marked, because the direction
     # that guesses wrong here under-claims rather than over-claims.
     subject_to_qualifying_limit: bool = True
@@ -1949,6 +1950,8 @@ class Compute44AERequest(BaseModel):
     fy: OptionalFYLabel = None
     vehicles: list[GoodsCarriageInput] = Field(default_factory=list)
     declared_income_paise: Optional[int] = Field(default=None, ge=0)
+    #: The most goods carriages owned at any one time, asked for where more than ten are listed because some were replaced.
+    most_owned_at_once: Optional[int] = Field(default=None, ge=1)
 
 
 def _presumptive_payload(r, fy: Optional[str]) -> dict:
@@ -2018,6 +2021,7 @@ def compute_presumptive_44ae(
                                 months_owned=v.months_owned)
                   for v in req.vehicles],
         declared_income_paise=req.declared_income_paise,
+        most_owned_at_once=req.most_owned_at_once,
         fy=req.fy,
     ), req.fy))
 
