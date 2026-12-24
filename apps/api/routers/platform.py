@@ -7,9 +7,11 @@ service-role DB client (intentionally bypassing firm RLS), and audits every
 mutation. This router is intentionally NOT part of firm RBAC.
 
 Scope: list firms + stats, view a firm + its users, suspend / unsuspend, SOFT delete,
-and a PERMANENT delete (`DELETE /firms/{id}/permanent`, irreversible, behind a typed
-firm name and a fresh authenticator code). No billing, impersonation, or cross-firm
-data editing. (This docstring said "no hard delete" for as long as the purge existed.)
+and a PERMANENT delete, which is asked for, waits 24 hours and is carried out only when an
+administrator confirms it (POST-B-350): irreversible, behind a typed firm name and a fresh
+authenticator code each time. No billing, impersonation, or cross-firm data editing. Its one
+caller is the separate administration site (apps/platform-admin): the product's own platform
+page left it on 24-12-2026 (POST-B-351).
 
 CLOSING A FIRM SIGNS ITS PEOPLE OUT (POST-A-482, POST-A-499). Suspend and soft delete change
 `firms.is_active` / `deleted_at`, which the API reads (`core/auth`: "Firm suspended",
@@ -32,7 +34,6 @@ from core.platform_auth import require_platform_admin, require_platform_admin_mf
 from core.supabase_client import get_service_supabase
 from services.audit_service import log_event
 from services import platform_notice
-from services import due_date_extension_service
 from services import platform_purge_request_service as purge_requests
 from services import firm_closure_notice
 
@@ -125,16 +126,20 @@ def me(ctx: dict = Depends(is_platform_admin)):
 # ─── Stats ───────────────────────────────────────────────────────────────────
 @router.get("/stats")
 def stats(_admin: dict = Depends(require_platform_admin)):
+    """The figures at the top of the platform page. A deleted firm (its records are kept) is counted on its own and in nothing else: the
+    total, the people and the clients are those of the firms that are there."""
     db = get_service_supabase()
     firms = db.table("firms").select("id, is_active, deleted_at").execute().data or []
-    active = sum(1 for f in firms if not f.get("deleted_at") and f.get("is_active", True))
-    suspended = sum(1 for f in firms if not f.get("deleted_at") and not f.get("is_active", True))
+    here = [f for f in firms if not f.get("deleted_at")]
+    gone = [f["id"] for f in firms if f.get("deleted_at")]
+    active = sum(1 for f in here if f.get("is_active", True))
     return api_response(True, {
-        "total_firms": len(firms),
+        "total_firms": len(here),
         "active_firms": active,
-        "suspended_firms": suspended,
-        "total_users": _count(db, "users"),
-        "total_clients": _count(db, "clients", is_internal=False),
+        "suspended_firms": len(here) - active,
+        "deleted_firms": len(gone),
+        "total_users": _count(db, "users") - sum(_count(db, "users", firm_id=i) for i in gone),
+        "total_clients": _count(db, "clients", is_internal=False) - sum(_count(db, "clients", is_internal=False, firm_id=i) for i in gone),
     })
 
 
@@ -223,12 +228,14 @@ def suspend_firm(firm_id: str, body: SuspendBody,
               actor_id=admin.get("auth_user_id"), actor_email=admin.get("email"),
               metadata={"reason": body.reason.strip(), "sessions_ended": signed_out})
     platform_notice.later(platform_notice.note_action, admin, "platform_suspend", firm_id, firm.get("name"),
-                              f"Reason given: {body.reason.strip()}. {signed_out} people were signed out.")
+                              f"Reason given: {body.reason.strip()}. {platform_notice.signed_out_words(signed_out)}")
     return api_response(True, {"firm_id": firm_id, "status": "suspended", "sessions_ended": signed_out})
 
 
 @router.post("/firms/{firm_id}/unsuspend")
-def unsuspend_firm(firm_id: str, admin: dict = Depends(require_platform_admin)):
+def unsuspend_firm(firm_id: str, admin: dict = Depends(require_platform_admin_mfa)):
+    """Open a suspended firm again. It asks for a fresh authenticator code like the suspension it undoes: letting a firm's people back in is
+    as much a decision as shutting them out."""
     db = get_service_supabase()
     firm = db.table("firms").select("id, name, deleted_at").eq("id", firm_id).maybe_single().execute().data
     if not firm:
@@ -258,7 +265,7 @@ def soft_delete_firm(firm_id: str, admin: dict = Depends(require_platform_admin_
               actor_id=admin.get("auth_user_id"), actor_email=admin.get("email"),
               metadata={"sessions_ended": signed_out})
     platform_notice.later(platform_notice.note_action, admin, "platform_delete", firm_id, firm.get("name"),
-                              f"{signed_out} people were signed out.")
+                              platform_notice.signed_out_words(signed_out))
     return api_response(True, {"firm_id": firm_id, "status": "deleted", "sessions_ended": signed_out})
 
 
@@ -560,17 +567,3 @@ def confirm_purge_request(request_id: str, body: PurgeNameBody, admin: dict = De
     except purge_requests.PurgeRefused as e:
         raise _purge_refused(e) from None
     return api_response(True, out)
-
-
-# ── the central list of due-date extensions (POST-B-324, migration 803) ─────────────────────────────────────────────────
-
-@router.get("/due-date-extensions")
-def list_extensions(_admin: dict = Depends(require_platform_admin)):
-    """Every extension recorded, withdrawn ones included, newest first."""
-    rows = due_date_extension_service.listing(include_withdrawn=True)
-    return api_response(True, {"rows": rows, "total": len(rows),
-                               "obligation_types": sorted(due_date_extension_service.EXTENDABLE_OBLIGATION_TYPES)})
-
-
-# Recording and withdrawing an extension were platform routes with a form; since 7-12-2026 an extension is recorded in the
-# repository from its notification (domain/compliance/due_date_extensions.py, POST-A-653), so the platform only reads the list.

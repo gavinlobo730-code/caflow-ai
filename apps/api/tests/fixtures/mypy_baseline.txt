@@ -142,7 +142,6 @@ domain/reporting/report_schedule.py | index | 1
 domain/reporting/report_schedule.py | union-attr | 1
 domain/reporting/service.py | assignment | 2
 domain/reporting/service.py | attr-defined | 3
-domain/risk/register.py | union-attr | 4
 domain/sales/late_interest.py | arg-type | 9
 domain/sales/late_interest.py | operator | 1
 domain/tally/migration_service.py | index | 2

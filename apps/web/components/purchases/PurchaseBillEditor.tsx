@@ -1717,7 +1717,7 @@ export function PurchaseBillEditor({
                           </div>
                         )}
                         {line.hsnMatches && line.hsnMatches.length === 0 && line.hsn_sac.trim() && !line.service_catalogue_id && (
-                          <p className="mt-1 text-3xs text-ps-disabled">No catalogue match for HSN {line.hsn_sac}</p>
+                          <p className="mt-1 text-3xs text-ps-hint">No catalogue match for HSN {line.hsn_sac}</p>
                         )}
                         {line.hsnMatches?.length === 1 && line.service_catalogue_id === line.hsnMatches[0].id && (
                           <p className="mt-1 text-3xs text-state-ready">✓ Auto-linked from catalogue</p>
@@ -1881,7 +1881,7 @@ export function PurchaseBillEditor({
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmtAmt(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
-                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
+                          <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
                           </button>
                         )}

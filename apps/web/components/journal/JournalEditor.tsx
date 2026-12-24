@@ -582,7 +582,7 @@ export function JournalEditor({
                       {!readOnly && lines.length > 2 && (
                         <button onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
                                 aria-label="Remove line"
-                                className="text-ps-disabled hover:text-state-problem font-bold">×</button>
+                                className="text-ps-hint hover:text-state-problem font-bold">×</button>
                       )}
                     </td>
                   </tr>

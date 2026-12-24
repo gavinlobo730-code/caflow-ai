@@ -45,6 +45,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { removedDateProblem } from "@/lib/dates/removedDate";
 import { editedText } from "@/lib/forms/editedValue";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { statusWords } from "@/lib/text/statusWords";
 
 export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: string; ledgers: AccountLike[]; onChanged?: () => void }) {
   const [statements, setStatements] = useState<BankStatement[]>([]);
@@ -198,7 +199,7 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <X size={14} />}
           {msg.text}
-          <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
         </div>
       )}
 
@@ -230,10 +231,10 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
             <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className="px-4 py-2.5 text-left font-semibold">Bank</th><th className="px-3 py-2.5 text-left font-semibold">Account No.</th><th className="px-3 py-2.5 text-left font-semibold">Type</th><th className="px-3 py-2.5 text-left font-semibold">Ledger Account</th><th className="px-3 py-2.5 text-right font-semibold">Opening Bal.</th><th className="px-4 py-2.5 text-right font-semibold">Actions</th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {accounts.map((a) => (
-                <tr key={a.id} className={`hover:bg-ps-bg ${a.is_active ? "" : "opacity-50"}`}>
+                <tr key={a.id} className={`hover:bg-ps-bg ${a.is_active ? "" : "bg-ps-bg"}`}>
                   <td className="px-4 py-2.5 font-medium text-ps-ink">
                     {a.bank_name}
-                    {!a.is_active && <span className="ml-1.5 text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-hint">inactive</span>}
+                    {!a.is_active && <span className="ml-1.5 text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">inactive</span>}
                     {a.ifsc && <div className="text-3xs text-ps-hint font-mono">{a.ifsc}</div>}
                   </td>
                   <td className="px-3 py-2.5 font-mono text-ps-label text-3xs">{a.account_no}</td>
@@ -274,11 +275,11 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
                     {deletability[a.id]?.deletable ? (
                       <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deleteAccount(a)} className="ml-3 text-state-problem hover:text-state-problem/80">Delete</Button>
                     ) : deletability[a.id] ? (
-                      <span className="ml-3 text-ps-disabled cursor-not-allowed"
+                      <span className="ml-3 text-ps-hint cursor-not-allowed"
                             title={deletability[a.id].reason
                               || `Cannot be deleted because ${deletability[a.id].blocked_by.join("; ")}. Deactivate it instead — that keeps its history.`}>Delete</span>
                     ) : deletabilityUnread ? (
-                      <span className="ml-3 text-ps-disabled cursor-not-allowed"
+                      <span className="ml-3 text-ps-hint cursor-not-allowed"
                             title="Whether this account can be deleted could not be read. Reload this page to try again.">Delete</span>
                     ) : null}
                   </td>
@@ -292,7 +293,7 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-ps-body">{statements.length} bank statement{statements.length !== 1 ? "s" : ""} imported</p>
         <div className="flex gap-2">
-          <button onClick={loadStatements} className="p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load the statements again" onClick={loadStatements} className="p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           <button
             onClick={() => activeAccounts.length === 0 ? setAccountModal("new") : setShowImport(true)}
             className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
@@ -386,7 +387,7 @@ export function BankAccounts({ clientId, ledgers, onChanged }: { clientId: strin
                       <td className="px-3 py-2 text-right font-mono text-money-out">{t.debit_paise > 0 ? fmt(t.debit_paise) : "—"}</td>
                       <td className="px-3 py-2 text-right font-mono text-money-in">{t.credit_paise > 0 ? fmt(t.credit_paise) : "—"}</td>
                       <td className="px-3 py-2">
-                        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${t.match_status === "posted" ? "bg-state-ready-surface text-state-ready" : t.match_status === "matched" ? "bg-state-working-surface text-state-working" : t.match_status === "ignored" ? "bg-ps-muted text-ps-hint" : "bg-state-attention-surface text-state-attention"}`}>{t.match_status}</span>
+                        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${t.match_status === "posted" ? "bg-state-ready-surface text-state-ready" : t.match_status === "matched" ? "bg-state-working-surface text-state-working" : t.match_status === "ignored" ? "bg-ps-muted text-ps-label" : "bg-state-attention-surface text-state-attention"}`}>{statusWords(t.match_status)}</span>
                       </td>
                     </tr>
                   ))}

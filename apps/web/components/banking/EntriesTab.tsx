@@ -848,7 +848,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             <button key={c.id} role="tab" aria-selected={filter === c.id}
               onClick={() => { setState(c.id); setPage(0); }}
               className={`px-2.5 py-1 text-xs rounded-md whitespace-nowrap ${filter === c.id ? "bg-white text-ps-ink shadow-sm font-medium" : "text-ps-label hover:text-ps-body"}`}>
-              {c.label} <span className={`ml-1 tabular-nums ${filter === c.id ? "text-ps-body" : "text-ps-hint"}`}>{c.count(counts)}</span>
+              {c.label} <span className={`ml-1 tabular-nums ${filter === c.id ? "text-ps-body" : "text-ps-label"}`}>{c.count(counts)}</span>
             </button>
           ))}
         </div>

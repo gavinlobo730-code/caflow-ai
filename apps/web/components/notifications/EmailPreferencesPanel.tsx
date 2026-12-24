@@ -117,7 +117,7 @@ export function EmailPreferencesPanel() {
                 <p className="text-sm text-ps-ink">{ev.label}</p>
                 <p className="text-xs text-ps-hint mt-0.5">
                   {ev.description}{" "}
-                  <span className="text-ps-disabled">
+                  <span className="text-ps-hint">
                     {ev.is_default ? "(the default)" : "(your choice)"}
                   </span>
                 </p>

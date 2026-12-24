@@ -15,6 +15,7 @@ import { formatRelativeTime } from "@/lib/services/formatting";
 import { pageFrameClass } from "@/components/ui/page-frame";
 import { ACCESS_REQUEST } from "@/lib/access/accessRequest";
 import { pairWords } from "@/lib/access/permissionGroups";
+import { statusWords } from "@/lib/text/statusWords";
 
 // Module 9.0 M4 — Governance Approval Inbox (maker-checker).
 // Partners approve/reject; everyone with access sees pending + history.
@@ -217,7 +218,7 @@ export default function ApprovalsPage() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className={`text-2xs px-2 py-0.5 rounded-full font-medium capitalize ${STATUS_STYLE[r.status] ?? ""}`}>
-                  {r.status}
+                  {statusWords(r.status)}
                 </span>
                 {r.status === "pending" && canApprove && (
                   <>

@@ -13,6 +13,8 @@ import { describeFilingOutcome } from "@/lib/compliance/filingOutcome";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
+import { statusWords } from "@/lib/text/statusWords";
+import { getObligationNames, obligationName } from "@/lib/data/compliance";
 // Compliance lifecycle (mirrors the server-side VALID_TRANSITIONS — presentation
 // only; the backend is the source of truth and rejects invalid transitions).
 const NEXT_STATUS: Record<string, string[]> = {
@@ -56,13 +58,16 @@ interface Obligation {
 }
 /** The queue filter that means "late", as distinct from a stored status. */
 const OVERDUE_FILTER = "__overdue";
+/** What an obligation is called: its period's own label, or its kind by name. The stored kind is a key ("GSTR3B"), never what a person is told. */
+const calledBy = (names: Record<string, string>, o: Obligation) => o.period_label ?? obligationName(names, o.obligation_type ?? o.compliance_type);
+
 // Mirrors the visible "Compliance queue" table columns (see the <td> cells below).
 // The file falls back to the client ID where the name is absent: a blank cell
 // in an exported file cannot be looked up, an ID can.
-const QUEUE_EXPORT_COLUMNS: { key: string; header: string; accessor: (row: Obligation) => unknown }[] = [
+const queueExportColumns = (names: Record<string, string>): { key: string; header: string; accessor: (row: Obligation) => unknown }[] => [
   { key: "client",      header: "Client",      accessor: (o) => o.client_name ?? o.client_id },
-  { key: "obligation",  header: "Obligation",  accessor: (o) => o.period_label ?? o.obligation_type ?? o.compliance_type },
-  { key: "type",        header: "Type",        accessor: (o) => o.compliance_type },
+  { key: "obligation",  header: "Obligation",  accessor: (o) => calledBy(names, o) },
+  { key: "type",        header: "Type",        accessor: (o) => obligationName(names, o.compliance_type) },
   { key: "due_date",    header: "Due Date",    accessor: (o) => o.due_date },
   { key: "status",      header: "Status",      accessor: (o) => o.status },
   { key: "risk_score",  header: "Risk Score",  accessor: (o) => o.risk_score ?? "" },
@@ -92,6 +97,8 @@ function ComplianceDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => { let live = true; getObligationNames().then((n) => { if (live) setNames(n); }); return () => { live = false; }; }, []);
   const [busy, setBusy] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -122,7 +129,7 @@ function ComplianceDashboard() {
   async function transition(o: Obligation, status: string) {
     if (status === "Filed") { setFilingError(null); setFiling(o); return; }
     await act(() => api.complianceOps.transition(o.id, status),
-      () => `${o.obligation_type ?? o.compliance_type} → ${status}`);
+      () => `${obligationName(names, o.obligation_type ?? o.compliance_type)} → ${status}`);
   }
 
   async function markFiled(v: { filedDate: string; arn: string }) {
@@ -133,7 +140,7 @@ function ComplianceDashboard() {
       const res = await api.complianceOps.markFiled(o.id, {
         acknowledgementNo: v.arn || undefined, filedDate: v.filedDate,
       });
-      const outcome = describeFilingOutcome(res.data, o.period_label ?? o.obligation_type ?? o.compliance_type);
+      const outcome = describeFilingOutcome(res.data, calledBy(names, o));
       setFiling(null);
       setMsg(`${outcome.title}. ${outcome.description}`);
       await load();
@@ -236,9 +243,9 @@ function ComplianceDashboard() {
             <select aria-label="Filter by type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
               className="text-xs border border-ps-border rounded-lg px-2 py-1 text-ps-label">
               <option value="all">All types</option>
-              {types.map((t) => <option key={t} value={t}>{t}</option>)}
+              {types.map((t) => <option key={t} value={t}>{obligationName(names, t)}</option>)}
             </select>
-            <button onClick={() => downloadCsv("compliance-queue.csv", toCsv(queue, QUEUE_EXPORT_COLUMNS))}
+            <button onClick={() => downloadCsv("compliance-queue.csv", toCsv(queue, queueExportColumns(names)))}
               disabled={queue.length === 0}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-ps-border text-brand hover:bg-ps-bg disabled:opacity-50">
               <Download size={13} /> Export
@@ -268,20 +275,20 @@ function ComplianceDashboard() {
                     <td className="px-4 py-2.5 text-ps-body truncate max-w-[200px]" title={o.client_name ?? o.client_id}>
                       {o.client_name ?? "—"}
                     </td>
-                    <td className="px-3 py-2.5 font-medium text-ps-ink">{o.period_label ?? o.obligation_type ?? "—"}</td>
-                    <td className="px-3 py-2.5 text-ps-hint">{o.compliance_type}</td>
+                    <td className="px-3 py-2.5 font-medium text-ps-ink">{calledBy(names, o)}</td>
+                    <td className="px-3 py-2.5 text-ps-hint">{obligationName(names, o.compliance_type)}</td>
                     <td className={`px-3 py-2.5 whitespace-nowrap ${overdue ? "text-state-problem font-medium" : "text-ps-label"}`}>
                       {overdue && <AlertTriangle size={11} className="inline mr-1 -mt-0.5" />}{formatDate(o.due_date)}
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[o.status] ?? "bg-ps-muted text-ps-label"}`}>{o.status}</span>
+                      <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[o.status] ?? "bg-ps-muted text-ps-label"}`}>{statusWords(o.status)}</span>
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums text-ps-hint">{o.risk_score ?? "—"}</td>
                     <td className="px-4 py-2.5 text-right">
                       {(NEXT_STATUS[o.status] ?? []).length === 0 ? (
                         <span className="text-ps-hint">—</span>
                       ) : (
-                        <select aria-label={`Move ${o.client_name ?? "this client"}: ${o.period_label ?? o.obligation_type ?? "obligation"} to another status`} disabled={busy} defaultValue=""
+                        <select aria-label={`Move ${o.client_name ?? "this client"}: ${calledBy(names, o)} to another status`} disabled={busy} defaultValue=""
                           onChange={(e) => { if (e.target.value) transition(o, e.target.value); }}
                           className="text-2xs border border-ps-border rounded px-1.5 py-1 text-brand">
                           <option value="">→ move to…</option>
@@ -299,7 +306,7 @@ function ComplianceDashboard() {
 
       {filing && (
         <MarkFiledModal
-          intro={`${filing.client_name ?? "Client"} — ${filing.period_label ?? filing.obligation_type ?? filing.compliance_type}`}
+          intro={`${filing.client_name ?? "Client"} — ${calledBy(names, filing)}`}
           busy={busy}
           error={filingError}
           onConfirm={markFiled}

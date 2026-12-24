@@ -14,6 +14,7 @@
 //
 //     attendance_gaps (migration 324) joins it: the employees for whom nobody
 //     entered anything, who were paid a full month on the 26-day default.
+import { gapsNamedBy } from "../lib/payroll/runGaps.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,10 +25,11 @@ const page = () => fs.readFileSync(PAGE, "utf8");
 
 test("the run's response is read, not discarded", () => {
   const s = page();
-  assert.match(s, /data\?: \{ statutory_gaps\?: string\[\]; attendance_gaps\?: string\[\] \}/,
-    "createRun must type the data it now reads");
-  assert.match(s, /setRunGaps\(\[\.\.\.\(res\.data\?\.attendance_gaps \?\? \[\]\), \.\.\.\(res\.data\?\.statutory_gaps \?\? \[\]\)\]\)/,
-    "both lists must be captured; attendance first, because it is the one that changes pay");
+  assert.match(s, /data\?: RunGaps \}/, "createRun must type the data it now reads");
+  assert.equal(s.split("setRunGaps(gapsNamedBy(res))").length - 1, 2, "a run made and a run rebuilt each say what THEY could not establish");
+  // Both lists, the attendance first because it is the one that changes pay; an answer without them names none.
+  assert.deepEqual(gapsNamedBy({ data: { statutory_gaps: ["PT"], attendance_gaps: ["two days"] } }), ["two days", "PT"]);
+  assert.deepEqual([gapsNamedBy({ data: {} }), gapsNamedBy(null)], [[], []]);
 });
 
 test("the gaps are rendered", () => {
@@ -53,6 +55,20 @@ test("a draft run is not presented as a failure", () => {
   // nothing paid — so the copy must not read like a rejection, or a CA will
   // think the run did not happen.
   const s = page();
-  assert.match(s, /The run is a draft — nothing is posted or paid/,
+  assert.match(s, /The run is a draft: nothing is posted or paid/,
     "the CA must be told the run exists and what state it is in");
+  assert.match(s, /press Recompute on the run/, "a month that has a draft cannot be created again, so the note must not send a CA to do that");
+});
+
+test("the note goes when it stops being true", () => {
+  // Found by the browser robot's pictures (24 December 2026): after the run was released the note still said nothing was posted or paid.
+  const s = page();
+  const body = (name: string) => s.slice(s.indexOf(`async function ${name}(`), s.indexOf("\n  }\n", s.indexOf(`async function ${name}(`)));
+  for (const name of ["finalizeRun", "deleteRun"]) {
+    assert.match(body(name), /setRunGaps\(\[\]\);\s*await load\(\);/, `${name} leaves the note about the draft on the screen`);
+  }
+});
+
+test("the month's state is spelt one way", () => {
+  assert.match(page(), /status === "finalized" \? "finalised" : status/);
 });

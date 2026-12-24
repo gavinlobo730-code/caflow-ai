@@ -16,8 +16,7 @@
  *
  * Returns null for routes NO workspace owns — /settings (the rail's own gear
  * icon lights instead, and `ContextPanel` renders `SettingsPanel` off the path
- * rather than off a workspace), /platform (the super-admin console, which sits
- * above the firm workspace model entirely), /search (the palette's results
+ * rather than off a workspace), /search (the palette's results
  * page, a cross-cutting utility) and /onboarding (the firm signup wizard,
  * which deliberately renders with no shell at all). null must NEVER be coerced
  * to "home" here; the "home" panel is a separate, deliberate CONTENT fallback
@@ -129,7 +128,7 @@ export function getActiveWorkspaceForPathname(pathname: string): WorkspaceId | n
   )
     return "ai";
 
-  // /settings, /platform, /search, /onboarding, and anything else
+  // /settings, /search, /onboarding, and anything else
   // unrecognized: no workspace owns this route.
   return null;
 }

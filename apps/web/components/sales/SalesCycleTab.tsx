@@ -557,7 +557,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               New {tab === "quotations" ? "quotation or proforma"
                 : tab === "orders" ? "sales order" : "delivery challan"}
             </h3>
-            <button onClick={() => setShowForm(false)}><X size={16} /></button>
+            <button aria-label="Close the form" onClick={() => setShowForm(false)}><X size={16} /></button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

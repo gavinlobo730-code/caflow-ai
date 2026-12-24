@@ -267,7 +267,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-3 border-b border-ps-border">
             <h3 className="text-sm font-semibold text-ps-ink">CWIP ageing schedule</h3>
-            <p className="text-2xs text-ps-hint mt-0.5">Schedule III, as at {ag.as_of}</p>
+            <p className="text-2xs text-ps-hint mt-0.5">Schedule III, as at {formatDate(ag.as_of)}</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">

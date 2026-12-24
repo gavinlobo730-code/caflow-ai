@@ -689,7 +689,7 @@ export function PurchaseCreditNoteEditor({
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmt(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
-                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
+                          <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
                           </button>
                         )}

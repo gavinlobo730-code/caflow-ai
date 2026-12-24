@@ -58,6 +58,7 @@ from datetime import date
 from typing import Any, Iterable, Optional
 
 from core.ist_clock import ist_today
+from domain.compliance_names import name_of
 from domain.gst.gstin import problem_with as gstin_problem
 
 # ── Vocabulary ─────────────────────────────────────────────────────────────
@@ -166,6 +167,11 @@ class RiskRegister:
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
+def _day(d: Optional[date]) -> str:
+    """A day as a screen writes it: 07 May 2025. The register's own `on_date` stays the ISO day, which is what a list sorts on."""
+    return d.strftime("%d %b %Y") if d else "a day not read"
+
+
 def _as_date(value: Any) -> Optional[date]:
     """A date column may come back as a date or as an ISO string, and a
     TIMESTAMPTZ string carries a time. Only the first ten characters are the
@@ -231,12 +237,12 @@ def overdue_filings(
         if due is None or due >= as_at:
             continue
         days = (as_at - due).days
-        kind = entry.get("compliance_type") or "Filing"
+        kind = name_of(entry.get("compliance_type")) or "Filing"
         rows.append(RiskRow(
             client_id=entry.get("client_id") or "",
             client_name=_name(client_map, entry.get("client_id") or ""),
             risk_type="Overdue Filing",
-            description=f"{kind} overdue by {days} days (due {due.isoformat()})",
+            description=f"{kind} overdue by {days} days (due {_day(due)})",
             severity=overdue_severity(days),
             action="File and pay the late fee. CGST Act §47 for a GST return; "
                    "the fee and interest depend on which return it is.",
@@ -244,7 +250,7 @@ def overdue_filings(
             on_date=due.isoformat(),
             particulars={
                 "Filing Type": str(kind),
-                "Due Date": due.isoformat(),
+                "Due Date": _day(due),
                 "Days Overdue": str(days),
             },
         ))
@@ -277,7 +283,7 @@ def tds_defaults(
             client_id=entry.get("client_id") or "",
             client_name=_name(client_map, entry.get("client_id") or ""),
             risk_type="TDS Default",
-            description=f"{entry.get('compliance_type')} overdue by {days} days",
+            description=f"{name_of(entry.get('compliance_type'))} overdue by {days} days",
             severity="high",
             action="File the statement. §234E charges ₹200 a day from the due "
                    "date, capped at the statement's own tax and payable before "
@@ -286,8 +292,8 @@ def tds_defaults(
             days_overdue=days,
             on_date=due.isoformat(),
             particulars={
-                "Return Type": str(entry.get("compliance_type")),
-                "Due Date": due.isoformat(),
+                "Return Type": name_of(entry.get("compliance_type")),
+                "Due Date": _day(due),
                 "Days Overdue": str(days),
             },
         ))
@@ -355,13 +361,13 @@ def notices_awaiting_review(
             severity, timing = "high", "No response date could be read from it."
         elif days_left < 0:
             severity = "critical"
-            timing = f"The response date read from it, {due.isoformat()}, passed {-days_left} day(s) ago."
+            timing = f"The response date read from it, {_day(due)}, passed {-days_left} day(s) ago."
         elif days_left <= NOTICE_URGENT_DAYS:
-            severity, timing = "critical", f"The response date read from it is {due.isoformat()} ({days_left} day(s) away)."
+            severity, timing = "critical", f"The response date read from it is {_day(due)} ({days_left} day(s) away)."
         elif days_left <= NOTICE_SOON_DAYS:
-            severity, timing = "high", f"The response date read from it is {due.isoformat()} ({days_left} days away)."
+            severity, timing = "high", f"The response date read from it is {_day(due)} ({days_left} days away)."
         else:
-            severity, timing = "medium", f"The response date read from it is {due.isoformat()} ({days_left} days away)."
+            severity, timing = "medium", f"The response date read from it is {_day(due)} ({days_left} days away)."
         cid = n.get("client_id") or ""
         rows.append(RiskRow(
             client_id=cid,
@@ -377,8 +383,8 @@ def notices_awaiting_review(
             particulars={
                 "Authority": authority,
                 "Reference": reference or "not read",
-                "Issued": issued.isoformat() if issued else "not read",
-                "Response Due": due.isoformat() if due else "not read",
+                "Issued": _day(issued) if issued else "not read",
+                "Response Due": _day(due) if due else "not read",
             },
         ))
     return sorted(rows, key=lambda r: (r.on_date is None, r.on_date or ""))
@@ -460,7 +466,7 @@ def advance_tax_defaults(
                 risk_type="Advance Tax Default",
                 description=(
                     f"{inst.get('installment')} not recorded as paid — due "
-                    f"{due.isoformat()}, {days} days ago"
+                    f"{_day(due)}, {days} days ago"
                 ),
                 severity="high",
                 action="Pay with interest. IT Act §234C charges on a shortfall "
@@ -470,7 +476,7 @@ def advance_tax_defaults(
                 on_date=due.isoformat(),
                 particulars={
                     "Installment": str(inst.get("installment")),
-                    "Due Date": due.isoformat(),
+                    "Due Date": _day(due),
                     "Days Overdue": str(days),
                 },
             ))
@@ -497,7 +503,7 @@ def expiring_dscs(dsc_rows: Iterable[dict], *, as_at: date) -> list[RiskRow]:
             client_id="",
             client_name="Firm-wide",
             risk_type="DSC Expiry",
-            description=f"DSC of {holder} expires on {expiry.isoformat()} "
+            description=f"DSC of {holder} expires on {_day(expiry)} "
                         f"({days_left} days left)",
             severity="high" if days_left <= DSC_URGENT_DAYS else "medium",
             action="Renew before it expires. Every e-filing this firm signs "
@@ -506,7 +512,7 @@ def expiring_dscs(dsc_rows: Iterable[dict], *, as_at: date) -> list[RiskRow]:
             on_date=expiry.isoformat(),
             particulars={
                 "DSC Holder": str(holder),
-                "Expiry Date": expiry.isoformat(),
+                "Expiry Date": _day(expiry),
                 "Days Left": str(days_left),
             },
         ))
@@ -564,13 +570,14 @@ def maturing_deposits(
         if days_left < 0 or days_left > FD_NOTICE_DAYS:
             continue
         cid = fd.get("client_id") or ""
+        amount = fd.get("maturity_amount_paise")
         rows.append(RiskRow(
             client_id=cid,
             client_name=_name(client_map, cid),
             risk_type="FD Maturing Soon",
             description=(
                 f"Deposit at {fd.get('bank_name') or 'an unnamed bank'} matures "
-                f"on {maturity.isoformat()} ({days_left} days)"
+                f"on {_day(maturity)} ({days_left} days)"
             ),
             severity="low",
             action=(
@@ -580,16 +587,17 @@ def maturing_deposits(
                 "(§194A(3)(i)), and this product holds only the general one — "
                 "so no figure is quoted here."
             ),
-            amount_paise=int(fd.get("maturity_amount_paise") or 0),
+            amount_paise=None if amount is None else int(amount),
             on_date=maturity.isoformat(),
             particulars={
                 "Bank": str(fd.get("bank_name") or "—"),
-                "Maturity Date": maturity.isoformat(),
+                "Maturity Date": _day(maturity),
                 "Days Left": str(days_left),
-                # Migration 521. A row that does not carry the flag (an older database, a test double) is an estimate:
-                # the register computed this amount itself until a CA could type the receipt's.
-                "Maturity Amount": ("Per the deposit receipt" if fd.get("maturity_amount_is_estimate") is False
-                                    else "Estimated (annual compounding); the receipt governs"),
+                # Migrations 521 and 882: the receipt's, or worked out from the deposit's own terms, or not known. A row that does not
+                # carry the flag is never called the receipt's.
+                "Maturity Amount": ("Not recorded" if amount is None
+                                    else "Per the deposit receipt" if fd.get("maturity_amount_is_estimate") is False
+                                    else "Worked out from the terms recorded; the receipt governs"),
             },
         ))
     return sorted(rows, key=lambda r: r.on_date or "")

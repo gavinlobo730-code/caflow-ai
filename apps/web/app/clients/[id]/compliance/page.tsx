@@ -36,6 +36,7 @@ import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
+import { statusWords } from "@/lib/text/statusWords";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -900,7 +901,7 @@ export default function CompliancePage() {
                         </span>
                       ) : (
                         <Badge className={`text-xs ${FILING_STATUS_COLORS[c.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
-                          {c.filing_status}
+                          {statusWords(c.filing_status)}
                         </Badge>
                       )}
                     </td>

@@ -51,6 +51,7 @@ import { formatDate } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import dynamic from "next/dynamic";
 import { fmt, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** The Vendors, Payments and two note tabs load when they are opened (POST-A-133): their code is not part of the page's first load,
  * and a tab whose code is on its way says so. */
@@ -802,7 +803,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       render: (b) => <span className="font-mono font-semibold text-ps-ink">{fmt(b.net_payable_paise)}</span> },
     { key: "status", header: "Status", accessor: (b) => b.status, sortable: true,
       render: (b) => (
-        <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_COLORS[b.status] ?? "bg-ps-muted text-ps-label"}`}>{b.status}</span>
+        <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_COLORS[b.status] ?? "bg-ps-muted text-ps-label"}`}>{statusWords(b.status)}</span>
       ) },
     // PUR-11. §16(2)(aa): the credit on this bill is available only where the
     // supplier has furnished the invoice and it has been communicated through
@@ -830,7 +831,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
         if (r.match_status === "amount_mismatch") {
           return <span className="text-3xs text-state-attention" title={`Books claim ${fmt(Math.abs(r.match_difference_paise))} ${r.match_difference_paise > 0 ? "more" : "less"} tax than 2B carries`}>amount mismatch</span>;
         }
-        return <span className="text-3xs text-ps-label">{r.match_status}</span>;
+        return <span className="text-3xs text-ps-label">{statusWords(r.match_status)}</span>;
       } },
     // `reconciledPeriods` is read at two accessors above and loads ASYNC — it
     // starts as an empty Set. Omitting it here built the columns once against
@@ -842,7 +843,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
 
   const billFilters: FilterDef<PurchaseBillRow>[] = useMemo(() => [
     { key: "status", label: "Status", type: "select", accessor: (b) => b.status,
-      options: Object.keys(STATUS_COLORS).map((s) => ({ value: s, label: s })) },
+      options: Object.keys(STATUS_COLORS).map((s) => ({ value: s, label: statusWords(s) })) },
     { key: "vendor", label: "Vendor", type: "select", accessor: (b) => b.vendors?.name ?? "",
       options: vendors.map((v) => ({ value: v.name, label: v.name })) },
     { key: "bill_date", label: "Bill date", type: "dateRange", accessor: (b) => b.bill_date },
@@ -920,7 +921,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
-          <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
         </div>
       )}
 
@@ -961,7 +962,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
                 are cheaper to settle now than at the quarter end.
               </p>
             </div>
-            <button onClick={() => setRegisterNotes([])} className="text-state-attention"><X size={13} /></button>
+            <button aria-label="Dismiss these notes" onClick={() => setRegisterNotes([])} className="text-state-attention"><X size={13} /></button>
           </div>
         </div>
       )}

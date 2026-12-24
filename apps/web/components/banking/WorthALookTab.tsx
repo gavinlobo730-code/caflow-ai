@@ -197,7 +197,7 @@ function Row({ row }: { row: WorthALookRow }) {
             className={`rounded border px-2 py-1 text-2xs ${SEVERITY_STYLE[e.severity] ?? SEVERITY_STYLE.low}`}>
             {e.message}
             {e.blocking && (
-              <span className="ml-1 opacity-75">
+              <span className="ml-1">
                 (a firm that wanted a hard stop would stop here — this one does not)
               </span>
             )}

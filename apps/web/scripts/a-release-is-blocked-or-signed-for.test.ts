@@ -69,7 +69,7 @@ test("the CA is offered the way out that is not an override", () => {
 });
 
 test("a successful finalise clears the block", () => {
-  assert.match(code, /setBlockedRun\(null\);\s*\n\s*setOverrideReason\(""\);\s*\n\s*await load\(\)/);
+  assert.match(code, /setBlockedRun\(null\);\s*\n\s*setOverrideReason\(""\);\s*\n(?:\s*\/\/.*\n)*\s*setRunGaps\(\[\]\);\s*\n\s*await load\(\)/);
 });
 
 /** The Register tab's own button read "Finalize"/"Finalized"/"Finalizing…"

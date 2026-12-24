@@ -21,6 +21,7 @@ from core import db_provider
 from services import client_document_store
 from services.internal_client_service import get_internal_client_id
 from core.observability import capture_soft_failure
+from core.search_text import typed
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 
@@ -92,7 +93,7 @@ def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
             from routers.lifecycle import _MOCK_LEADS
             leads = [l for l in _MOCK_LEADS if l.get("firm_id") == firm_id]
         else:
-            like = f"%{query}%"
+            like = f"%{typed(query)}%"
             lr = (scope_query_to_leads(_db().table("leads")
                                        .select("id, company_name, contact_name, email, phone, stage, converted_client_id, assigned_to, created_by")
                                        .eq("firm_id", firm_id), current_user)
@@ -132,7 +133,7 @@ def _letters_found(current_user: dict, query: str, eff) -> list[dict]:
             from routers.engagement_letters import _MOCK_ENGAGEMENTS
             engagements = [e for e in _MOCK_ENGAGEMENTS if e.get("firm_id") == firm_id]
         else:
-            like = f"%{query}%"
+            like = f"%{typed(query)}%"
             er = (_db().table("engagements")
                   .select("id, title, engagement_number, recipient_name, status, client_id, lead_id")
                   .eq("firm_id", firm_id)
@@ -210,7 +211,7 @@ def global_search(
 
     # ── Accounts + journals (real DB only; scoped to authorized clients) ──────
     if not _USE_MOCK and firm_id:
-        like = f"%{query}%"
+        like = f"%{typed(query)}%"
         try:
             acc_q = (_db().table("chart_of_accounts")
                      .select("id, account_code, account_name, client_id")

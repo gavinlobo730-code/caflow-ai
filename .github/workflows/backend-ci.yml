@@ -863,9 +863,9 @@ jobs:
   # auto-deploy keeps working. The hook address is a credential: it is read from the
   # secret into an environment variable, never echoed, and curl's output is discarded.
   #
-  # IT DEPLOYS ONLY WHEN NO NEWER COMMIT ON MAIN CHANGES THE BACKEND (3-12-2026). The hook
-  # names no commit, so Render builds whatever main holds WHEN IT IS CALLED, not the
-  # commit this run tested and migrated. On 3 December #1343 (migration 791) merged while
+  # IT DEPLOYS ONLY WHEN NO NEWER COMMIT ON MAIN CHANGES THE BACKEND (3-12-2026), AND IT NAMES
+  # THE COMMIT IT DEPLOYS (24-12-2026). A request that names none has Render build whatever
+  # main holds WHEN IT IS CALLED, not the commit this run tested and migrated. On 3 December #1343 (migration 791) merged while
   # #1342's run was still in its tests; #1342's deploy fired five minutes later and Render
   # shipped #1343's code an hour before #1343's run applied 791, so the new daily-run step
   # failed on a missing column and /health reported drift. A run on main that has started
@@ -879,10 +879,11 @@ jobs:
   # image holds, so this run deploys. If the newer run fails its tests, nothing deploys
   # until main is green again: the API keeps the code before, on a database already ahead
   # of it, which is the order the database-first rule is built for, and shipping code
-  # whose tests failed and whose migrations have not run would be worse. What is left: the
-  # seconds between this check and the request (a merge landing in them is deployed
-  # early); naming the commit in the request would close them, and how Render takes that
-  # is not confirmed from here (its site is not reachable from this container).
+  # whose tests failed and whose migrations have not run would be worse. A merge that lands
+  # between this check and the request is not deployed early either: the request carries
+  # `ref`, the commit this run tested and migrated (Render's documentation, "Deploying a
+  # specific Git commit": a full or short SHA appended to the hook as the `ref` parameter;
+  # it answers 404 for one it cannot find, which fails this step).
   # `tests/test_the_api_is_deployed_only_from_the_newest_backend_commit.py` runs this
   # step's script against real git histories with a stand-in for curl.
   deploy-api:
@@ -927,7 +928,8 @@ jobs:
             fi
             echo "Main has moved on to ${newest:0:9} only in the two frontends, which the API image does not hold: deploying."
           fi
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$RENDER_DEPLOY_HOOK") || {
+          case "$RENDER_DEPLOY_HOOK" in *\?*) named="${RENDER_DEPLOY_HOOK}&ref=${GITHUB_SHA}" ;; *) named="${RENDER_DEPLOY_HOOK}?ref=${GITHUB_SHA}" ;; esac
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$named") || {
             echo "::error::The deploy request to Render could not be sent."
             exit 1
           }
@@ -935,4 +937,4 @@ jobs:
             echo "::error::Render answered HTTP $status to the deploy request."
             exit 1
           fi
-          echo "Render accepted the deploy request (HTTP $status)."
+          echo "Render accepted the request to deploy ${GITHUB_SHA:0:9} (HTTP $status)."

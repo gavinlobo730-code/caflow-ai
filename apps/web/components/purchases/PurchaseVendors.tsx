@@ -804,7 +804,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
         <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
-          <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
+          <button aria-label="Dismiss this message" onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
         </div>
       )}
 

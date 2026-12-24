@@ -36,6 +36,7 @@ import { describeRecord, documentNamed } from "@/lib/einvoice/recordRow";
 import { treatmentLabel } from "@/lib/invoices/compliance";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { pageFrameClass } from "@/components/ui/page-frame";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** The window the screen first asks for; "Show more" widens it by the shared step up to the server's ceiling. */
 const DEFAULT_WINDOW = 100;
@@ -208,7 +209,7 @@ export default function EInvoicePage() {
                   <p className={`text-3xs mt-0.5 ${row.linked ? "text-ps-hint" : "text-state-attention"}`}>{row.line}</p>
                 </div>
                 <span className={`text-3xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLOR[r.status] ?? STATUS_COLOR.draft}`}>
-                  {r.status}
+                  {statusWords(r.status)}
                 </span>
                 {target && row.openLabel && (
                   <Link href={target.href} className="text-3xs text-brand hover:underline flex-shrink-0">{row.openLabel}</Link>

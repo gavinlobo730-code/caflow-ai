@@ -1,0 +1,154 @@
+# Opens every screen of the product in a real browser WITH REAL ROWS, weekly and on demand (POST-A-036).
+#
+# WHY IT EXISTS
+#     The nightly walk (smoke-walk.yml) answers every list with nothing, on purpose, and so it could never see what a screen does once there is something on it. The
+#     first walk with real rows, on 24 December 2026, found on 173 screens what every other check had passed: thirty-seven delete buttons with no name, two pages that
+#     asked for a client called "documents" on every visit, words drawn too pale to read. This is that walk, by itself.
+#
+# WHAT IT RUNS
+#     The product whole, on this runner: a database from every migration, PostgREST as the live project runs it, the API, a stand-in sign-in service, and ONE company of
+#     the demo firm written through the API's own doors (apps/api/scripts/local_stack.py), the next in the list each week, because writing all eight takes over an
+#     hour. Then apps/web/scripts/smoke-walk.mjs --stack opens every screen as a signed-in Partner. Nothing here reaches the live product, and it needs no secret.
+#
+# NOT A REQUIRED CHECK, and it must not become one: it has no pull_request trigger, so a required check named here would be "pending forever" (CLAUDE.md, CI). A red run is
+# named by scripts/scheduled_checks.py, which the open-items ledger tells every session to run.
+name: Walk with real rows
+
+on:
+  schedule:
+    # 22:20 UTC on Saturday = 03:50 IST on Sunday, after the week's other two browser jobs. A cron line is evaluated in UTC.
+    - cron: "20 22 * * 6"
+  workflow_dispatch:
+
+concurrency:
+  group: walk-real-rows-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PLAYWRIGHT_VERSION: "1.63.0"
+  AXE_PLAYWRIGHT_VERSION: "4.13.0"
+  # postgrest/postgrest:v12.2.3, by the digest of its linux/amd64 manifest: the program is one file in it.
+  POSTGREST_IMAGE: "postgrest/postgrest@sha256:bd918a7d03c801d03802e27c19e589b53fd71ab181a5ec942705551c7dbc3d53"
+  HARNESS_PG: "host=127.0.0.1 port=5432 user=postgres password=postgres"
+  PGPASSWORD: postgres
+
+jobs:
+  walk:
+    name: every screen, with real rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:16.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: apps/api/requirements.txt
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: "10"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install the API
+        working-directory: apps/api
+        run: pip install --require-hashes -r requirements.txt
+
+      - name: Install the web app
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+
+      # In this job only, as the nightly walk does: neither is a dependency of the product.
+      - name: Add Playwright and the axe scanner to THIS job
+        working-directory: apps/web
+        run: >-
+          pnpm add --save-dev
+          "@playwright/test@${PLAYWRIGHT_VERSION}"
+          "playwright-core@${PLAYWRIGHT_VERSION}"
+          "@axe-core/playwright@${AXE_PLAYWRIGHT_VERSION}"
+
+      - name: Drop third-party apt sources
+        run: |
+          sudo grep -rlE 'dl\.google\.com' /etc/apt/sources.list.d/ 2>/dev/null \
+            | sudo xargs -r rm -f
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Take PostgREST out of its image
+        run: |
+          set -euo pipefail
+          docker create --name postgrest "${POSTGREST_IMAGE}"
+          docker cp -L postgrest:/bin/postgrest "${RUNNER_TEMP}/postgrest"
+          "${RUNNER_TEMP}/postgrest" --version
+
+      - name: Build the static export for the walk
+        working-directory: apps/web
+        run: pnpm smoke:build
+
+      # It answers on this runner until the job ends. The file is written when everything answers and the week's company is in.
+      - name: Start the product and write one company into it
+        id: product
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          nohup python3 -m scripts.local_stack --postgrest "${RUNNER_TEMP}/postgrest" --seed --one-company \
+            --ready-file "${RUNNER_TEMP}/stack.json" > "${RUNNER_TEMP}/stack.log" 2>&1 &
+          running=$!
+          for _ in $(seq 1 270); do
+            [ -s "${RUNNER_TEMP}/stack.json" ] && exit 0
+            if ! kill -0 "$running" 2>/dev/null; then break; fi
+            sleep 10
+          done
+          echo "the local copy did not come up; its last lines:"
+          tail -40 "${RUNNER_TEMP}/stack.log"
+          exit 1
+
+      - name: Walk every screen
+        working-directory: apps/web
+        run: node scripts/smoke-walk.mjs --stack "${RUNNER_TEMP}/stack.json" --shots --report .smoke/stack/report.json
+
+      # The same screens at a phone's width: a figure or a name that does not fit its box is a broken screen. The accessibility scan has just read them all.
+      - name: Walk every screen as a phone sees it
+        if: ${{ !cancelled() && steps.product.outcome == 'success' }}
+        working-directory: apps/web
+        run: node scripts/smoke-walk.mjs --stack "${RUNNER_TEMP}/stack.json" --phone --no-axe --shots
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: walk-real-rows
+          path: |
+            apps/web/.smoke/stack
+            apps/web/.smoke/stack-phone
+            ${{ runner.temp }}/stack.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

@@ -19,6 +19,7 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatDate } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { statusWords } from "@/lib/text/statusWords";
 
 const STATUS_CLASS: Record<Proposal["status"], string> = {
   Draft: "bg-ps-muted text-ps-label",
@@ -111,7 +112,7 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
                     p.valid_until ? `valid until ${formatDate(p.valid_until)}` : null].filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-3xs font-semibold ${STATUS_CLASS[p.status] ?? STATUS_CLASS.Draft}`}>{p.status}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-3xs font-semibold ${STATUS_CLASS[p.status] ?? STATUS_CLASS.Draft}`}>{statusWords(p.status)}</span>
                   {p.status === "Sent" && <span className="text-3xs text-ps-hint">{p.viewed_at ? "Opened by the client" : "Not opened yet"}</span>}
                   {p.status === "Accepted" && p.accepted_by_name && <span className="text-3xs text-ps-hint">Accepted by {p.accepted_by_name}</span>}
                 </div>

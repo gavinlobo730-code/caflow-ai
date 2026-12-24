@@ -49,6 +49,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import dynamic from "next/dynamic";
 import { Toast, type SalesTab } from "@/components/sales/salesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** Every tab but the first two loads when it is opened (POST-A-133): their code is not part of the page's first load, and a
  * tab whose code is on its way says so, as every other read here does. */
@@ -1277,7 +1278,7 @@ const PAY_STATUS_BADGE: Record<string, string> = {
   created: "bg-ps-muted text-ps-label", active: "bg-state-working-surface text-state-working",
   paid: "bg-state-ready-surface text-state-ready", captured: "bg-state-ready-surface text-state-ready",
   authorized: "bg-state-attention-surface text-state-attention", failed: "bg-state-problem-surface text-state-problem",
-  refunded: "bg-state-done-surface text-state-done", expired: "bg-ps-muted text-ps-hint",
+  refunded: "bg-state-done-surface text-state-done", expired: "bg-ps-muted text-ps-label",
   cancelled: "bg-state-done-surface text-state-done",
 };
 
@@ -1417,7 +1418,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
                   <div className="font-mono text-ps-body">{fmt(p.amount_paise)}</div>
                   <div className="text-3xs text-ps-hint">{p.provider}{p.receipt_id ? " · receipt posted" : ""}{p.created_at ? ` · ${fmtDateTime(p.created_at)}` : ""}</div>
                 </div>
-                <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${PAY_STATUS_BADGE[p.status] ?? "bg-ps-muted text-ps-label"}`}>{p.status}</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${PAY_STATUS_BADGE[p.status] ?? "bg-ps-muted text-ps-label"}`}>{statusWords(p.status)}</span>
               </div>
             ))}
           </div>

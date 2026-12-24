@@ -35,7 +35,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 const STATUS_CHIP: Record<string, string> = {
   attention: "bg-sev-high-surface text-sev-high border-sev-high-border",
   clear: "bg-sev-ok-surface text-sev-ok border-sev-ok-border",
-  unknown: "bg-ps-muted text-ps-hint border-ps-border",
+  unknown: "bg-ps-muted text-ps-label border-ps-border",
 };
 
 const STATUS_WORD: Record<string, string> = {

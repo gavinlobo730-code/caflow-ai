@@ -115,23 +115,24 @@ const GRADE_RANK: Record<Grade, number> = {
 // ─── Mini dimension dots ─────────────────────────────────────────────────────
 
 function DimensionDots({ dimensions }: { dimensions: HealthDimensions }) {
-  const scores = [
-    dimensions.compliance_health,
-    dimensions.accounting_quality,
-    dimensions.work_progress,
-    dimensions.document_health,
-    dimensions.ai_risk_signals,
-    dimensions.open_notices,
-    dimensions.client_responsiveness,
+  const scores: [string, number][] = [
+    ["Compliance", dimensions.compliance_health],
+    ["Accounting", dimensions.accounting_quality],
+    ["Work", dimensions.work_progress],
+    ["Documents", dimensions.document_health],
+    ["Risk signals", dimensions.ai_risk_signals],
+    ["Notices", dimensions.open_notices],
+    ["Responsiveness", dimensions.client_responsiveness],
   ];
 
+  // Seven colours in a row say nothing to whoever cannot tell them apart, so the row says its scores in words and each dot says which one it is.
   return (
-    <div className="flex items-center gap-1">
-      {scores.map((score, i) => (
+    <div className="flex items-center gap-1" role="img" aria-label={scores.map(([name, score]) => `${name} ${score}`).join(", ")}>
+      {scores.map(([name, score]) => (
         <div
-          key={i}
+          key={name}
           className={`w-2.5 h-2.5 rounded-full ${scoreBarClass(score)}`}
-          title={`${score}/100`}
+          title={`${name}: ${score}/100`}
         />
       ))}
     </div>

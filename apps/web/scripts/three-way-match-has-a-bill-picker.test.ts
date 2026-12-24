@@ -45,9 +45,9 @@ test("searchPurchaseBills searches by bill number, our_reference, vendor name an
   const m = /async function searchPurchaseBills\([\s\S]*?\n\}/.exec(TAB_SRC);
   assert.ok(m, "searchPurchaseBills not found");
   const body = m[0];
-  assert.match(body, /bill_no\.ilike\.%\$\{query\}%,our_reference\.ilike\.%\$\{query\}%/);
+  assert.match(body, /bill_no\.ilike\.%\$\{like\}%,our_reference\.ilike\.%\$\{like\}%/);
   assert.match(body, /\.from\("vendors"\)\.select\("id"\)/);
-  assert.match(body, /\.ilike\("name", `%\$\{query\}%`\)/);
+  assert.match(body, /\.ilike\("name", `%\$\{like\}%`\)/);
   assert.match(body, /dateMatch/);
   assert.match(body, /\.gte\("bill_date", dateRange\.gte\)\.lte\("bill_date", dateRange\.lte\)/);
   // Bounded, per CLAUDE.md's reporting-performance rule — no unpaged read of

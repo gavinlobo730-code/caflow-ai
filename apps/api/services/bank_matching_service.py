@@ -28,6 +28,7 @@ from services import bank_tie_service
 from services.bank_payee_service import bank_payee_service
 from services.timeline_service import timeline_service
 from core.observability import capture_soft_failure
+from core.search_text import typed
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.bank_matching")
@@ -77,6 +78,8 @@ _MATCH_ENTITY_TABLES = {
 # B.3). A receipt, a payment and a journal entry are ALREADY in the books: the line is tied to
 # their entry and nothing is posted, so they take no category (one would let the line post by
 # itself if it were later unlinked). manual has no safe default and stays NULL.
+_KIND_IN_WORDS = {"sales_invoice": "an invoice", "purchase_bill": "a bill", "receipt": "a receipt", "purchase_payment": "a payment",
+                  "journal_entry": "a journal entry", "manual": "an entry"}
 _MATCH_DEFAULT_CATEGORY = {
     "sales_invoice": "Customer Payment",
     "purchase_bill": "Vendor Payment",
@@ -518,12 +521,12 @@ class BankMatchingService:
         1,00,000 or 100000 or 1 lakh for the same figure and none of them is
         the stored paise, so an amount box is a separate control, not this one.
         `%` and `_` are escaped: a description search for "50%" must look for
-        the character, not match everything."""
+        the character, not match everything. A comma or a bracket is one
+        character of the search too (core.search_text)."""
         term = (term or "").strip()
         if not term:
             return q
-        safe = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pat = f"*{safe}*"
+        pat = f"*{typed(term)}*"
         return q.or_(",".join([
             f"description.ilike.{pat}",
             f"reference_no.ilike.{pat}",
@@ -829,7 +832,7 @@ class BankMatchingService:
             capture_soft_failure(swallowed, operation="bank_match.audit_log", firm_id=firm_id, txn_id=txn_id)
         try:
             timeline_service.log(txn["client_id"], "accounting", "Bank Transaction Matched",
-                                 f"Matched to {entity_type} (CA reviewed)", "info",
+                                 f"Matched to {_KIND_IN_WORDS.get(entity_type, 'an entry')} by a person", "info",
                                  firm_id=firm_id, entity_type="bank_transaction",
                                  entity_id=txn_id, actor_id=actor_auth_id)
         except Exception as swallowed:

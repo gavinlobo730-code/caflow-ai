@@ -31,6 +31,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { Toast } from "@/components/sales/salesShared";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ── Recurring Invoices (Phase 4.3) — draft generation from templates ─────────
 // Templates generate DRAFT invoices via the existing invoice engine. Never
@@ -212,7 +213,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={load} className="p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label">
+          <button aria-label="Load the recurring invoices again" onClick={load} className="p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label">
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
           <button onClick={() => setEditor("new")}
@@ -305,12 +306,12 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                       <td className="px-3 py-2.5 text-ps-body">{custName(t.customer_id)}</td>
                       <td className="px-3 py-2.5 text-ps-label">{FREQ_LABEL[t.frequency] ?? t.frequency}</td>
                       <td className="px-3 py-2.5 text-ps-label whitespace-nowrap">
-                        {t.status === "active" ? (t.next_run_date ?? "—") : <span className="text-ps-disabled">—</span>}
+                        {t.status === "active" ? (t.next_run_date ?? "—") : <span className="text-ps-hint">—</span>}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-ps-body">{fmt(recBase(t.lines ?? []))}</td>
                       <td className="px-3 py-2.5">
                         <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${REC_STATUS_BADGE[t.status] ?? "bg-ps-muted text-ps-label"}`}>
-                          {t.status}
+                          {statusWords(t.status)}
                         </span>
                       </td>
                       <td className="px-4 py-2.5">
@@ -331,7 +332,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                             <Button variant="plain" size="none" onClick={() => changeStatus(t, "resume")} className="text-xs text-state-ready hover:underline">Resume</Button>
                           )}
                           {t.status !== "archived" && (
-                            <Button variant="plain" size="none" spinner={false} onClick={() => changeStatus(t, "archive")} className="text-ps-disabled hover:text-state-problem" title="Archive"><Trash2 size={13} /></Button>
+                            <Button variant="plain" size="none" spinner={false} onClick={() => changeStatus(t, "archive")} className="text-ps-hint hover:text-state-problem" title="Archive"><Trash2 size={13} /></Button>
                           )}
                         </div>
                       </td>
@@ -560,7 +561,7 @@ function RecurringEditor({
                       className="col-span-2 max-sm:col-span-1 px-1 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand">
                       {gstRateOptions(l.gst).map((g) => <option key={g} value={g}>{g}%</option>)}
                     </select>
-                    <button type="button" onClick={() => removeLine(i)} className="col-span-1 max-sm:col-span-2 max-sm:justify-end text-ps-disabled hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
+                    <button aria-label={`Remove line ${i + 1}`} type="button" onClick={() => removeLine(i)} className="col-span-1 max-sm:col-span-2 max-sm:justify-end text-ps-hint hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
                   </div>
                 </div>
               ))}
@@ -699,7 +700,7 @@ function RecurringHistoryDrawer({
                       <div className="flex items-center gap-2">
                         {r.invoice?.total_paise != null && <span className="font-mono text-ps-body">{fmt(r.invoice.total_paise)}</span>}
                         <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${r.status === "generated" ? "bg-state-ready-surface text-state-ready" : r.status === "failed" ? "bg-state-problem-surface text-state-problem" : "bg-ps-muted text-ps-label"}`}>
-                          {r.status}
+                          {statusWords(r.status)}
                         </span>
                       </div>
                     </div>

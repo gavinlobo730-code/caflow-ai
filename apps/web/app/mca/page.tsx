@@ -45,6 +45,7 @@ import { useFilingChoices } from "@/lib/mca/useFilingChoices";
 import { chosenCompany, preselectedYear } from "@/lib/mca/filingChoices";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -936,7 +937,7 @@ export default function MCAPage() {
           {f.status === "Filed" && <CheckCircle className="w-3 h-3" />}
           {f.status === "Overdue" && <AlertTriangle className="w-3 h-3" />}
           {f.status === "Pending" && <Clock className="w-3 h-3" />}
-          {f.status}
+          {statusWords(f.status)}
         </span>
       ),
     },

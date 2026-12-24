@@ -20,6 +20,7 @@ import { formatDate } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { statusWords } from "@/lib/text/statusWords";
 
 // ── Bank Reconciliation ────────────────────────────────────────────────────
 
@@ -435,7 +436,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
           ) : (
             <select aria-label="Reconciliation session" value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
               <option value="">— Select a reconciliation —</option>
-              {sessions.map((s) => <option key={s.id} value={s.id}>{formatDate(s.statement_start_date)} → {formatDate(s.statement_end_date)} · {s.account_no ?? "account"} · {s.status}</option>)}
+              {sessions.map((s) => <option key={s.id} value={s.id}>{formatDate(s.statement_start_date)} → {formatDate(s.statement_end_date)} · {s.account_no ?? "account"} · {statusWords(s.status)}</option>)}
             </select>
           )}
         </div>
@@ -747,7 +748,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                       <div className="min-w-0">
                         <p className="text-2xs font-medium text-ps-label">
                           Superseded certification
-                          <span className="ml-2 text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-hint">replaced</span>
+                          <span className="ml-2 text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label">replaced</span>
                         </p>
                         <p className="text-3xs text-ps-hint mt-0.5">
                           Completed {formatDate(String(h.completed_at ?? ""))} · reopened{" "}

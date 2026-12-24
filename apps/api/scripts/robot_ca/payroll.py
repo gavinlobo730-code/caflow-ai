@@ -40,6 +40,7 @@ from scripts.robot_ca import company as co
 from scripts.robot_ca.reference import honest_reference
 from scripts.robot_ca import world
 from scripts.robot_ca.api import Refused, free_account_code, id_of, rows
+from scripts.robot_ca.share import Share
 
 
 def _day(value) -> Optional[date]:
@@ -94,6 +95,8 @@ class Payroll:
         self.certified: set[tuple[str, str]] = set()
         self.salary_certified: set[str] = set()
         self.gaps_released = 0
+        #: What the browser robot does by clicking instead (share.py): nothing, unless the night says so.
+        self.share = Share()
         self.done = {"payroll_runs": 0, "salaries_paid": 0, "challans": 0, "pf_returns": 0, "esi_payments": 0,
                      "interest_months": 0, "tds_statements": 0, "certificates": 0}
 
@@ -200,6 +203,10 @@ class Payroll:
             self.api.doing = f"recording {month}'s attendance"
             self.api.put("/api/payroll/attendance", {"client_id": self.client, "month": month, "rows": [
                 {"employee_id": eid, "working_days": working, "days_present": working} for eid in self.employees.values()]})
+            if self.share.takes_the_payroll(d):
+                self.share.leave("payroll", month=month, employees=len(self.employees))
+                self.say(f"{d}: {month}'s payroll is left for the browser robot")
+                return
             self.api.doing = f"running {month}'s payroll"
             run = self.api.post("/api/payroll/runs", {"client_id": self.client, "month": month})
             self.runs[month] = run

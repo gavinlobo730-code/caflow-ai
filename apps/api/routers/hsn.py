@@ -16,7 +16,6 @@ override the code, rate, description and unit.
 """
 import asyncio
 import os
-import re
 import logging
 from datetime import date
 from typing import Annotated, Literal, Optional
@@ -25,6 +24,7 @@ from fastapi import APIRouter, Depends, Query
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access
+from core.search_text import typed
 from domain.gst import cess_in_force
 from domain.gst.goods_or_services import kind_word
 
@@ -32,12 +32,6 @@ _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.hsn")
 
 router = APIRouter(prefix="/api/hsn", tags=["hsn"])
-
-# Keep only characters that are safe inside a PostgREST or()/ilike filter. HSN
-# codes are digits; descriptions are words — so alphanumerics + space cover every
-# real query while stripping commas/parens/dots that would break the or() string.
-_SAFE_Q = re.compile(r"[^A-Za-z0-9 ]+")
-
 
 def _pct_to_bps(pct) -> Optional[int]:
     """Convert a NUMERIC gst_rate_pct (e.g. 18.00) to integer basis points (1800).
@@ -136,7 +130,8 @@ async def search_hsn(
         assert_client_access(current_user, client_id)
 
     try:
-        term = _SAFE_Q.sub(" ", (q or "").strip()).strip()
+        term = (q or "").strip()
+        like = typed(term)
         if _USE_MOCK:
             return api_response(True, [])
 
@@ -164,7 +159,7 @@ async def search_hsn(
                 .limit(limit * 2)
             )
             if term:
-                hq = hq.or_(f"hsn_sac.ilike.{term}*,description_key.ilike.*{term}*")
+                hq = hq.or_(f"hsn_sac.ilike.{like}*,description_key.ilike.*{like}*")
             return hq.execute().data or []
 
         def _fetch_library_rows() -> list[dict]:
@@ -175,7 +170,7 @@ async def search_hsn(
                 .select("hsn_code,description,gst_rate_pct,hsn_type,uqc")
                 .eq("firm_id", firm_id)
                 .eq("is_active", True)
-                .or_(f"hsn_code.ilike.{term}*,description.ilike.*{term}*")
+                .or_(f"hsn_code.ilike.{like}*,description.ilike.*{like}*")
                 .order("hsn_code")
                 .limit(limit * 3)
             )

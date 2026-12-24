@@ -14,6 +14,7 @@ What each case pins:
   * main has moved on only in apps/web or apps/marketing: the step deploys (that newer commit never runs the migration or
     deploy jobs, so holding back would leave this commit undeployed);
   * main cannot be read, or this run's commit is no longer in its history: nothing is deployed and the step fails;
+  * the request names this run's commit (24-12-2026), so a merge that lands after main was asked is not deployed early;
   * the hook address is never printed, in any case.
 """
 from __future__ import annotations
@@ -79,7 +80,7 @@ class Repo:
         self.first = _commit(self.dev, "apps/api/main.py", "v1\n")
         self.bin.mkdir()
         curl = self.bin / "curl"
-        curl.write_text(f'#!/bin/sh\necho called >> "{self.calls}"\nprintf 200\n', encoding="utf-8")
+        curl.write_text(f'#!/bin/sh\nfor last; do :; done\necho "$last" >> "{self.calls}"\nprintf 200\n', encoding="utf-8")
         curl.chmod(curl.stat().st_mode | stat.S_IEXEC)
 
     def merge(self, path: str, content: str) -> str:
@@ -101,7 +102,12 @@ class Repo:
 
     @property
     def deployed(self) -> bool:
-        return self.calls.exists() and self.calls.read_text().strip() != ""
+        return bool(self.asked)
+
+    @property
+    def asked(self) -> list[str]:
+        """The addresses the step asked, in order."""
+        return self.calls.read_text().split() if self.calls.exists() else []
 
 
 @pytest.fixture
@@ -119,8 +125,16 @@ def test_when_main_has_not_moved_the_api_is_deployed(repo: Repo):
     r = repo.run_for(sha)
     assert r.returncode == 0, r.stdout + r.stderr
     assert repo.deployed
-    assert "Render accepted the deploy request (HTTP 200)" in r.stdout
+    assert f"Render accepted the request to deploy {sha[:9]} (HTTP 200)" in r.stdout
+    assert repo.asked == [f"{HOOK}&ref={sha}"], "the request does not name the commit whose migrations have run"
     _never_prints_the_hook(r)
+
+
+def test_a_hook_address_with_no_question_mark_still_names_the_commit(repo: Repo):
+    sha = repo.merge("apps/api/routers/x.py", "x\n")
+    r = repo.run_for(sha, hook="https://hook.invalid/deploy/srv-secret")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert repo.asked == [f"https://hook.invalid/deploy/srv-secret?ref={sha}"]
 
 
 @pytest.mark.parametrize("later_path", [
@@ -156,6 +170,7 @@ def test_when_main_has_moved_on_only_in_the_frontends_the_api_is_deployed(repo: 
     r = repo.run_for(sha)
     assert r.returncode == 0, r.stdout + r.stderr
     assert repo.deployed, "a frontend-only commit never deploys the API, so holding back here would leave it undeployed"
+    assert repo.asked == [f"{HOOK}&ref={sha}"]
     _never_prints_the_hook(r)
 
 

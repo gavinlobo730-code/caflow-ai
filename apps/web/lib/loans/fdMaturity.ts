@@ -1,42 +1,22 @@
 /**
- * What a fixed-deposit row stores as its maturity amount, and whether that is an estimate.
+ * What the fixed-deposit form sends about the maturity amount.
  *
- * THE RECEIPT IS THE DOCUMENT OF RECORD. A bank states the maturity amount on the deposit receipt, and it depends on how that
- * bank compounds (usually quarterly for a cumulative deposit, not at all for a payout one). The register used to compute the
- * figure here as annual compounding and store it as though it were the bank's; it now stores either the amount a CA typed from
- * the receipt (`isEstimate` false) or this estimate, flagged (`isEstimate` true), and every screen that shows the figure says
- * which. The estimate stays a browser calculation, labelled as one; moving it to the server is what is left of POST-A-266, and it
- * waits on how a bank compounds a cumulative deposit and treats a broken period, which nothing here records.
+ * THE RECEIPT IS THE DOCUMENT OF RECORD: an amount typed from it is stored as typed. Where the receipt gives the terms and not the amount, the
+ * SERVER works it out from the terms the person states (`domain/loans/deposit_maturity.py`). Where neither is given the amount is not known, and
+ * the register says so. This file held a browser estimate by annual compounding, which is no bank's rule, until 24-12-2026 (POST-A-266).
  */
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
-import { daysBetweenLocalISO } from "../dateMath.ts";
 
-/** P x (1 + r/100)^(days/365), annual compounding, in whole paise. A missing or reversed date range is the principal. */
-export function estimateFDMaturityPaise(
-  principalPaise: number,
-  annualRatePercent: number,
-  startDate: string,
-  maturityDate: string,
-): number {
-  if (!startDate || !maturityDate) return principalPaise;
-  const days = daysBetweenLocalISO(startDate, maturityDate) ?? 0;
-  if (days <= 0) return principalPaise;
-  const factor = Math.pow(1 + annualRatePercent / 100, days / 365);
-  return Math.round(principalPaise * factor);
-}
+export type InterestTerms = "paid_out" | "at_maturity" | "compounded";
+export type DaysLeft = "simple_365" | "simple_actual" | "none";
 
-export type MaturityChoice =
-  | { ok: true; paise: number; isEstimate: boolean }
-  | { ok: false; error: string };
+export type ReceiptAmount = { ok: true; paise: number | null } | { ok: false; error: string };
 
-/**
- * The amount to store. Blank receipt box -> the estimate, flagged. A typed amount -> that amount, not flagged, provided it
- * is an amount and is not below the principal (a deposit that returns less than was placed was closed early or is a mistake,
- * and is not a maturity amount).
- */
-export function chooseMaturity(receiptText: string, principalPaise: number, estimatePaise: number): MaturityChoice {
-  const typed = receiptText.replace(/[\s₹]/g, "");
-  if (typed === "") return { ok: true, paise: estimatePaise, isEstimate: true };
+/** The amount typed off the receipt: null where the box is blank; refused in words where it is not an amount or is below the principal (a
+ *  deposit that returns less than was placed was closed early or is a mistake, and is not a maturity amount). */
+export function receiptAmount(text: string, principalPaise: number): ReceiptAmount {
+  const typed = text.replace(/[\s₹]/g, "");
+  if (typed === "") return { ok: true, paise: null };
   const paise = paiseFromRupeeInput(typed);
   if (paise === null || paise <= 0) {
     return { ok: false, error: "The maturity amount on the receipt must be an amount in rupees, e.g. 107186.50." };
@@ -44,13 +24,26 @@ export function chooseMaturity(receiptText: string, principalPaise: number, esti
   if (paise < principalPaise) {
     return {
       ok: false,
-      error: "The maturity amount is below the principal. If the deposit was closed early, leave this box blank and mark it broken.",
+      error: "The maturity amount is below the principal. If the deposit was closed early, leave this box blank and say so in the notes.",
     };
   }
-  return { ok: true, paise, isEstimate: false };
+  return { ok: true, paise };
 }
 
-/** A stored row whose flag is absent (a read from an API or database that predates it) is an estimate, never a receipt figure. */
-export function isEstimate(row: { maturity_amount_is_estimate?: boolean | null }): boolean {
-  return row.maturity_amount_is_estimate !== false;
+/** The terms as the server takes them. A term the choice above it makes meaningless is sent as null, not as what was picked before. */
+export function termsToSend(form: { interest_terms: string; compounding_months: string; days_left_terms: string }): {
+  interest_terms: InterestTerms | null; compounding_months: number | null; days_left_terms: DaysLeft | null;
+} {
+  const terms = (form.interest_terms || null) as InterestTerms | null;
+  return {
+    interest_terms: terms,
+    compounding_months: terms === "compounded" && form.compounding_months ? Number(form.compounding_months) : null,
+    days_left_terms: terms === null || terms === "paid_out" ? null : ((form.days_left_terms || null) as DaysLeft | null),
+  };
+}
+
+/** Whose figure a stored maturity amount is, in the register's words. A row that does not say is never called the receipt's. */
+export function maturityBasis(row: { maturity_amount_paise?: number | null; maturity_amount_is_estimate?: boolean | null }): "receipt" | "terms" | "unknown" {
+  if (row.maturity_amount_paise === null || row.maturity_amount_paise === undefined) return "unknown";
+  return row.maturity_amount_is_estimate === false ? "receipt" : "terms";
 }

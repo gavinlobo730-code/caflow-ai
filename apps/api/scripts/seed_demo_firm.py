@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import json
 import sys
 import time
@@ -42,6 +43,7 @@ from typing import Any, Optional
 sys.path.insert(0, __file__.rsplit("/scripts/", 1)[0])
 
 from domain.demo import fixture  # noqa: E402
+from domain.tds.challan_mapping import GAP_CHALLAN_ROUNDED_UP  # noqa: E402
 
 
 class ApiRefusal(SystemExit):
@@ -695,21 +697,23 @@ def _promoters(api: Api, client_ids: dict[str, str], written: dict) -> None:
     cross-client scan the Relationships hub offers (which finds the same person at two clients by PAN). Written once for the firm,
     after the clients, because a role names a client."""
     entity_ids: dict[str, str] = {}
-    for person in fixture.promoters():
+    # Of a firm written with `--only`, the people behind the companies that were written, and their roles there.
+    people = [p for p in fixture.promoters() if any(r.client_name in client_ids for r in p.roles)]
+    for person in people:
         entity = api.post("/api/relationships/entities", {
             "full_name": person.full_name, "entity_type": "Individual", "pan": person.pan, "email": person.email,
         })
         entity_ids[person.full_name] = _id(entity)
         written["entities"] += 1
-        for role in person.roles:
+        for role in (r for r in person.roles if r.client_name in client_ids):
             api.post(f"/api/relationships/entities/{entity_ids[person.full_name]}/roles", {
                 "client_id": client_ids[role.client_name], "role_type": role.role_type,
                 "ownership_percent": role.ownership_percent,
             })
             written["entity_roles"] += 1
-    for person in fixture.promoters():
+    for person in people:
         # one edge per couple: written from the alphabetically first, so the pair is not stored twice
-        if person.spouse_of and person.full_name < person.spouse_of:
+        if person.spouse_of in entity_ids and person.full_name < person.spouse_of:
             api.post("/api/relationships/relationships", {
                 "from_entity_id": entity_ids[person.full_name], "to_entity_id": entity_ids[person.spouse_of],
                 "relationship_type": "Spouse",
@@ -1579,8 +1583,11 @@ def _tds_statement(api: Api, c, client_id: str, financial_year: str, quarter: st
         return
     if data.get("validation_errors"):
         raise _NotFiled(f"the engine reports validation errors: {str(data['validation_errors'])[:200]}")
-    if data.get("challan_gaps"):
-        raise _NotFiled(f"the challans do not cover the deductions: {str(data['challan_gaps'])[:200]}")
+    # A challan is paid in whole rupees and so may carry some paise more than its deductions: the server names that rounding and says nothing is
+    # missing. Read as a refusal, it left every quarter of all six demo companies that deduct tax unfiled (found on 24-12-2026).
+    gaps = [g for g in data.get("challan_gaps") or [] if g.get("code") != GAP_CHALLAN_ROUNDED_UP]
+    if gaps:
+        raise _NotFiled(f"the challans do not cover the deductions: {str(gaps)[:200]}")
     if not (data.get("reconciliation") or {}).get("matched"):
         raise _NotFiled(f"the statement does not tie to the ledger: {str(data.get('reconciliation'))[:200]}")
     left_out = int((data.get("excluded_non_resident") or {}).get("bill_count") or 0)
@@ -2161,9 +2168,16 @@ def main() -> int:
                     help="write into a firm that already has clients")
     ap.add_argument("--pause", type=float, default=0.0,
                     help="seconds between calls, for a rate-limited host")
+    ap.add_argument("--only", metavar="COMPANY",
+                    help="write this one company of the practice and no other")
     args = ap.parse_args()
 
     firm = fixture.build(args.financial_year)
+    if args.only:
+        one = [c for c in firm.clients if c.name == args.only]
+        if not one:
+            ap.error(f"the demo practice has no company called {args.only}: {', '.join(c.name for c in firm.clients)}")
+        firm = dataclasses.replace(firm, clients=type(firm.clients)(one))
     plan = fixture.summary(firm)
 
     print(f"\n{firm.name} — FY {firm.financial_year}")

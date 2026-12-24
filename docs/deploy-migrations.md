@@ -55,7 +55,7 @@ Since 1 December 2026 (the owner's decision, POST-B-059) Render's own automatic 
 `RENDER_DEPLOY_HOOK` repository secret. The hook address is a credential: it goes into that secret and
 nowhere else, and the job never prints it. With the secret empty the job deploys nothing and says so.
 
-**The hook names no commit, so Render builds whatever `main` holds when it is called** — not the commit the
+**A request that names no commit has Render build whatever `main` holds when it is called** — not the commit the
 run tested and migrated. On 3 December 2026 a run whose commit was no longer the newest called it, Render
 shipped a newer commit's code an hour before that commit's migration ran, and a daily step failed on a
 missing column. So the job asks `main` first: when a newer commit changes anything outside `apps/web/` and
@@ -63,7 +63,8 @@ missing column. So the job asks `main` first: when a newer commit changes anythi
 the newer commits touch only the two frontends, it deploys, because those commits never run either job. A
 run whose commit has left `main`'s history, or that cannot read `main`, deploys nothing and fails.
 `apps/api/tests/test_the_api_is_deployed_only_from_the_newest_backend_commit.py` runs the step's own script
-against real git histories. What is left is the few seconds between that check and the call.
+against real git histories. Since 24 December 2026 the request also names the commit (`ref`, Render's own
+parameter for it), so a merge that lands in the seconds between that check and the call is not deployed early.
 
 **For whoever merges:** a pull request carrying a migration still merges alone, and is better merged when no
 other run on `main` is still on its way to a deploy.

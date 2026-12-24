@@ -29,7 +29,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="mb-3 text-ps-disabled">{icon ?? <Inbox size={32} />}</div>
+      <div className="mb-3 text-ps-hint">{icon ?? <Inbox size={32} />}</div>
       <p className="text-sm font-semibold text-ps-body">{title}</p>
       {description && <p className="mt-1 max-w-sm text-xs text-ps-hint">{description}</p>}
       {/* `empty:hidden`: an action that renders nothing (EmptyStateActions for a

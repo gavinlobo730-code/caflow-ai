@@ -220,7 +220,7 @@ function DimensionCard({ dimKey, value, clientId }: DimensionCardProps) {
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
               <p className="text-xs text-ps-body font-medium">{meta.label}</p>
-              <span className="text-3xs text-ps-hint bg-ps-muted px-1.5 py-0.5 rounded">
+              <span className="text-3xs text-ps-label bg-ps-muted px-1.5 py-0.5 rounded">
                 {weightLabel}
               </span>
             </div>
@@ -750,7 +750,7 @@ export default function ClientHealthDetailPage() {
                         <td className="px-5 py-3">
                           <Badge className={live
                             ? "bg-state-ready-surface text-state-ready text-2xs"
-                            : "bg-ps-muted text-ps-hint text-2xs"}>
+                            : "bg-ps-muted text-ps-label text-2xs"}>
                             {DIMENSION_META[override.dimension as DimensionKey]?.label ?? override.dimension}
                           </Badge>
                           {!live && (

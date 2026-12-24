@@ -364,28 +364,28 @@ export default function StatutoryPage() {
                         <td className="py-3 px-3 text-right font-mono text-xs">{formatPaise(r.basic_paise + r.da_paise)}</td>
                         <td className="py-3 px-3 text-right font-mono text-xs">{formatPaise(r.gross_paise)}</td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-money-out">
-                          {r.pf_employee_paise > 0 ? formatPaise(r.pf_employee_paise) : <span className="text-ps-disabled">—</span>}
+                          {r.pf_employee_paise > 0 ? formatPaise(r.pf_employee_paise) : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
-                          {r.pf_employer_paise > 0 ? formatPaise(r.pf_employer_paise) : <span className="text-ps-disabled">—</span>}
+                          {r.pf_employer_paise > 0 ? formatPaise(r.pf_employer_paise) : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-money-out">
-                          {r.esi_employee_paise > 0 ? formatPaise(r.esi_employee_paise) : <span className="text-ps-disabled">—</span>}
+                          {r.esi_employee_paise > 0 ? formatPaise(r.esi_employee_paise) : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
-                          {r.esi_employer_paise > 0 ? formatPaise(r.esi_employer_paise) : <span className="text-ps-disabled">—</span>}
+                          {r.esi_employer_paise > 0 ? formatPaise(r.esi_employer_paise) : <span className="text-ps-hint">—</span>}
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
                           {r.gratuity_payable_paise > 0
                             ? formatPaise(r.gratuity_payable_paise)
-                            : <span className="text-ps-disabled" title={r.gratuity_reasons[0] ?? ""}>—</span>}
+                            : <span className="text-ps-hint" title={r.gratuity_reasons[0] ?? ""}>—</span>}
                         </td>
                         <td className="py-3 px-3 text-center text-xs">
                           {r.joining_date
                             ? <span className={r.gratuity_eligible ? "text-state-ready font-medium" : "text-ps-label"}>
                                 {r.gratuity_years}y
                               </span>
-                            : <span className="text-ps-disabled" title="No joining date on record">—</span>}
+                            : <span className="text-ps-hint" title="No joining date on record">—</span>}
                         </td>
                       </tr>
                     ))}

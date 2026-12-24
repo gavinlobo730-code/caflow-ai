@@ -33,6 +33,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { journalEntryHref } from "@/lib/accounting/sourceDocument";
+import { statusWords } from "@/lib/text/statusWords";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "End date: it is before the start date.";
@@ -525,7 +526,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                         {formatDate(t.next_run_date)}
                       </span>
                       {t.status !== "active" && (
-                        <Badge className="ml-2 bg-ps-muted text-ps-label">{t.status}</Badge>
+                        <Badge className="ml-2 bg-ps-muted text-ps-label">{statusWords(t.status)}</Badge>
                       )}
                     </td>
                     <td className="px-5 py-2.5">
@@ -557,7 +558,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                         >
                           <History size={12} /> History
                         </button>
-                        <Button variant="plain" size="none" spinner={false}
+                        <Button aria-label="Delete this recurring journal" variant="plain" size="none" spinner={false}
                           onClick={() => remove(t)}
                           disabled={busy}
                           className="text-xs text-state-problem hover:underline disabled:opacity-40"
@@ -580,7 +581,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
             <h2 className="text-sm font-semibold text-ps-ink">
               History — {templates.find(t => t.id === historyFor)?.name}
             </h2>
-            <button onClick={() => setHistoryFor(null)} className="text-ps-hint hover:text-ps-label">
+            <button aria-label="Close the history" onClick={() => setHistoryFor(null)} className="text-ps-hint hover:text-ps-label">
               <X size={14} />
             </button>
           </div>
@@ -594,7 +595,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
             <div className="px-5 py-3 border-b border-ps-border">
               <p className="text-xs text-ps-hint mb-1">Next occurrences</p>
               {upcoming.length === 0 ? (
-                <p className="text-xs text-ps-disabled">
+                <p className="text-xs text-ps-hint">
                   None — the template is paused, ended, or has no further dates.
                 </p>
               ) : (
@@ -632,7 +633,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                           {r.status === "generated"
                             ? <span className="text-state-ready">Draft created</span>
                             : <span className="text-state-problem">
-                                {r.status}
+                                {statusWords(r.status)}
                                 {r.detail && typeof r.detail.error === "string" ? ` — ${r.detail.error}` : ""}
                               </span>}
                         </td>
@@ -642,7 +643,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                             ? <Link href={journalEntryHref(historyClientId, r.journal_entry_id)} className="text-link hover:underline inline-flex items-center gap-1">
                                 Open <ExternalLink size={11} />
                               </Link>
-                            : <span className="text-ps-disabled">—</span>}
+                            : <span className="text-ps-hint">—</span>}
                         </td>
                       </tr>
                     ))}

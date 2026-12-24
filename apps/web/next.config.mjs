@@ -42,7 +42,7 @@ const nextConfig = {
     // INLINED at build time (a static export can't read runtime env), so a
     // production build that somehow lacks the env var must NOT silently fall
     // back to the localhost dev default — that would make every FastAPI call
-    // (e.g. /platform's admin check) fail in the browser. An explicit
+    // fail in the browser. An explicit
     // NEXT_PUBLIC_API_URL (Cloudflare build var / wrangler [vars]) always wins;
     // otherwise production gets the real backend and dev keeps localhost.
     //

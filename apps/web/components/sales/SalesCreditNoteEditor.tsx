@@ -633,13 +633,13 @@ export function SalesCreditNoteEditor({
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" />
                       </td>
                       <td data-label="Qty" className="py-1.5 px-1">
-                        {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
+                        {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           className="figure-box w-full min-w-[4.25rem] px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                         )}
                       </td>
                       <td data-label="Unit" className="py-1.5 px-1">
-                        {line.chargeKind ? <span className="text-ps-disabled">—</span> : (
+                        {line.chargeKind ? <span className="text-ps-hint">—</span> : (
                         <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
                           <option value="">— no unit —</option>
@@ -671,7 +671,7 @@ export function SalesCreditNoteEditor({
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                           </td>
                           <td data-label="Cess/unit" className="py-1.5 px-1">
-                            {line.chargeKind ? <span className="block text-right text-ps-disabled">—</span> : (
+                            {line.chargeKind ? <span className="block text-right text-ps-hint">—</span> : (
                             <input type="number" min="0" step="0.01" value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
@@ -683,7 +683,7 @@ export function SalesCreditNoteEditor({
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmt(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
-                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
+                          <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
                           </button>
                         )}

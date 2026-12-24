@@ -16,6 +16,7 @@ from typing import Optional
 
 from repositories.base import BaseRepository
 from core import db_provider
+from core.db_order import newest_first
 
 
 def _configured_text_model() -> str:
@@ -119,7 +120,7 @@ class AICopilotRepository(BaseRepository):
         )
         if context_id is not None:
             q = q.eq("context_id", context_id)
-        result = q.order("last_message_at", desc=True, nullsfirst=False).limit(limit).execute()
+        result = newest_first(q, "last_message_at").limit(limit).execute()
         return result.data or []
 
     def get_conversation(

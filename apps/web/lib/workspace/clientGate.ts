@@ -29,6 +29,14 @@
 export const PLACEHOLDER_CLIENT_ID = "_placeholder";
 
 /**
+ * THE FIRM'S OWN PAGES THAT LIVE UNDER /clients, AND ARE NOT CLIENTS: every folder beside `app/clients/[id]`.
+ *
+ * Without this `/clients/documents` was read as a client called "documents": the lookup asked the database for it, was refused (a client's id is not a word), and the
+ * refusal was logged on every visit to two of the firm's pages. A test holds the list equal to the folders.
+ */
+export const FIRM_PAGES_UNDER_CLIENTS: readonly string[] = ["documents", "onboarding"];
+
+/**
  * WHETHER THE ADDRESS NAMES A CLIENT THIS FIRM HAS — SIX ANSWERS, AND THE
  * DIFFERENCES BETWEEN THEM ARE THE WHOLE POINT.
  *
@@ -157,6 +165,7 @@ export function clientIdFromRouter(pathname: string | null | undefined): string 
   } catch {
     return null;
   }
+  if (FIRM_PAGES_UNDER_CLIENTS.includes(id)) return "";
   return id === PLACEHOLDER_CLIENT_ID ? null : id;
 }
 

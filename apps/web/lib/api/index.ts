@@ -79,32 +79,6 @@ export type FirmProfile = {
 export type ApiResp<T = unknown> = { success: boolean; data: T; error: string | null };
 
 /** One report kind a schedule may hold (`report_schedule.REPORT_KINDS`); `reason` says why one cannot be scheduled. */
-/** One request to delete a firm permanently, as `platform_purge_request_service._view` serves it (POST-B-350). */
-export interface PurgeRequestRow {
-  id: string;
-  firm_id: string;
-  firm_name: string;
-  status: "waiting" | "scheduled" | "running" | "cancelled" | "wiped" | "failed";
-  requested_by: string | null;
-  requested_at: string;
-  wipe_after: string;
-  wipe_after_words: string | null;
-  can_confirm_now: boolean;
-  /** POST-A-701: a confirmed delete waits thirty minutes (`scheduled`, with `erase_after`), may be cancelled in them, and once due
-   * with nothing begun (a restart) is begun by the same confirmation. */
-  erase_after: string | null;
-  erase_after_words: string | null;
-  can_cancel: boolean;
-  can_begin_now: boolean;
-  /** POST-A-700: the delete runs in steps; whether it is under way, may be carried on, and its state in the server's words. */
-  under_way: boolean;
-  can_carry_on: boolean;
-  state_words: string;
-  failure: string | null;
-  progress: { steps_done: number | null; steps_total: number | null; rows_deleted: number | null };
-  cancelled_by: string | null;
-  confirmed_by: string | null;
-}
 export interface ScheduledReportKind { id: string; label: string; shape: string; available: boolean; reason: string | null }
 export interface ScheduledReportKinds {
   kinds: ScheduledReportKind[];
@@ -884,6 +858,22 @@ export interface RelatedPartyDisclosure {
   entity_relationships: Record<string, unknown>[];
   gaps: string[];
   notes: string[];
+}
+
+/** One person (or company) at two of the firm's clients, as the server describes it. A name is null when it could not be read, and the screen says so. */
+export interface CrossClientMatch {
+  id: string;
+  entity_id: string;
+  entity_name: string | null;
+  client_id_a: string;
+  client_id_b: string;
+  client_a_name: string | null;
+  client_b_name: string | null;
+  match_type: string;
+  match_value: string;
+  status: "pending" | "confirmed" | "rejected";
+  notes: string | null;
+  created_at: string;
 }
 
 export interface ClientEntityRole {
@@ -5738,6 +5728,14 @@ export const api = {
     removeRole: (roleId: string) =>
       request<ApiResp<unknown>>(
         `/api/relationships/roles/${encodeURIComponent(roleId)}`, { method: "DELETE" }),
+    /** The people who appear at two clients: one person's, or the firm's, reviewed and not (`status` says which). */
+    crossClientMatches: (entityId?: string) =>
+      request<ApiResp<CrossClientMatch[]>>(
+        `/api/relationships/cross-client-matches${entityId ? `?entity_id=${encodeURIComponent(entityId)}` : "?every=true"}`),
+    reviewCrossClientMatch: (matchId: string, isConfirmed: boolean) =>
+      request<ApiResp<CrossClientMatch>>(
+        `/api/relationships/cross-client-matches/${encodeURIComponent(matchId)}/review`,
+        { method: "PATCH", body: JSON.stringify({ is_confirmed: isConfirmed }) }),
     detectMatches: () =>
       request<ApiResp<unknown>>("/api/relationships/cross-client-matches/detect",
         { method: "POST", body: JSON.stringify({}) }),
@@ -6198,6 +6196,14 @@ export const api = {
     deposits: () => request<ApiResp<{ deposits: unknown[] }>>("/api/accounting/fixed-deposits"),
     recordLoan: (body: Record<string, unknown>) =>
       request<ApiResp<{ loan: unknown }>>("/api/accounting/loans", { method: "POST", body: JSON.stringify(body) }),
+    /** What the deposit's own terms give, by the rule the record is made with; a 422 names the term still needed. */
+    depositMaturity: (p: { principal_paise: number; annual_rate_bps: number; start_date: string; maturity_date: string; interest_terms: string;
+      compounding_months: number | null; days_left_terms: string | null }) => {
+      const q = new URLSearchParams();
+      for (const [k, v] of Object.entries(p)) if (v !== null) q.set(k, String(v));
+      return request<ApiResp<{ maturity_amount_paise: number; whole_periods: number; days_left: number; worked: string }>>(
+        `/api/accounting/fixed-deposits/maturity?${q.toString()}`);
+    },
     recordDeposit: (body: Record<string, unknown>) =>
       request<ApiResp<{ deposit: unknown }>>("/api/accounting/fixed-deposits", { method: "POST", body: JSON.stringify(body) }),
   },
@@ -8714,34 +8720,6 @@ export const api = {
     /** Partner-only maintenance of the practice client's tax identity (PAN/GSTIN/state) and legal form. */
     updateIdentity: (body: { pan?: string; gstin?: string; state?: string; state_code?: string; entity_type?: string }) =>
       request("/api/practice/identity", { method: "PATCH", body: JSON.stringify(body) }),
-  },
-  // Platform Admin (Super Admin) — cross-firm; gated server-side by the
-  // platform_admins allowlist, completely separate from firm RBAC.
-  platform: {
-    me: () => request<ApiResp<{ is_platform_admin: boolean }>>("/api/platform/me"),
-    stats: () => request<ApiResp<{ total_firms: number; active_firms: number; suspended_firms: number; total_users: number; total_clients: number }>>("/api/platform/stats"),
-    firms: () => request<ApiResp<Array<{ id: string; name: string; created_at: string; users: number; clients: number; status: string }>>>("/api/platform/firms"),
-    firm: (id: string) => request<ApiResp<{ id: string; name: string; email: string; created_at: string; status: string; users: number; clients: number }>>(`/api/platform/firms/${id}`),
-    firmUsers: (id: string) => request<ApiResp<Array<{ name: string; email: string; role: string; status: string }>>>(`/api/platform/firms/${id}/users`),
-    suspend: (id: string, reason: string) => request(`/api/platform/firms/${id}/suspend`, { method: "POST", body: JSON.stringify({ reason }) }),
-    unsuspend: (id: string) => request(`/api/platform/firms/${id}/unsuspend`, { method: "POST" }),
-    softDelete: (id: string) => request(`/api/platform/firms/${id}`, { method: "DELETE" }),
-    /** PERMANENT hard delete — requires a fresh aal2 (MFA) token. Irreversible. */
-    // A permanent delete is ASKED for, waits 24 hours, and is carried out only when an administrator confirms it after the wait
-    // (POST-B-350); the server checks a fresh code and the firm's name typed, at the request and again at the confirmation.
-    requestPurge: (firmId: string, firmName: string) =>
-      request<ApiResp<PurgeRequestRow>>(`/api/platform/firms/${encodeURIComponent(firmId)}/purge-requests`,
-        { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
-    listPurgeRequests: () => request<ApiResp<{ open: PurgeRequestRow[]; ended: PurgeRequestRow[] }>>("/api/platform/purge-requests"),
-    cancelPurge: (requestId: string) =>
-      request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/cancel`, { method: "POST" }),
-    confirmPurge: (requestId: string, firmName: string) =>
-      request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/confirm`,
-        { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
-    /** POST-B-324: the central list of due-date extensions, every entry recorded from a notification that was read. */
-    dueDateExtensions: () =>
-      request<ApiResp<{ rows: DueDateExtension[]; total: number; obligation_types: string[] }>>("/api/platform/due-date-extensions"),
-    // Recording and withdrawing are no longer platform routes: an extension is recorded in the product's code (POST-A-653).
   },
   account: {
     /**

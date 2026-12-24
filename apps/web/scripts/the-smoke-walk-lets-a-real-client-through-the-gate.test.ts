@@ -79,7 +79,7 @@ test("the nightly walks the client workspace too, with the digest limit unchange
 // screens instead of the walk that failed. And the pass sat between the walk and the drive, where the drive's arithmetic had no room for it.
 test("the client-workspace pass keeps its pictures and its contact sheet in a folder of its own", () => {
   const walk = read("smoke-walk.mjs");
-  assert.match(walk, /const shotDir = realClient \? path\.join\(SHOT_DIR, "client"\) : SHOT_DIR;/, "the pass with a real client does not choose its own folder");
+  assert.match(walk, /const shotDir = stack \? path\.join\(SHOT_DIR, args\.includes\("--phone"\) \? "stack-phone" : "stack", [^\n]+\) : realClient \? path\.join\(SHOT_DIR, "client"\) : SHOT_DIR;/, "the pass with a real client does not choose its own folder");
   // The rule, not a list of today's writes: nothing but that choice reads SHOT_DIR, so every picture and the sheet go where the pass chose.
   const readers = walk.split("\n").filter((l) => /\bSHOT_DIR\b/.test(l) && !/^const SHOT_DIR = /.test(l) && !/^const shotDir = /.test(l));
   assert.deepEqual(readers, [], "a write goes straight into .smoke/ and a second pass would overwrite the first walk's");

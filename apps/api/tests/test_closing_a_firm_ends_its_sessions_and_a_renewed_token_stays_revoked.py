@@ -224,6 +224,7 @@ def test_unsuspending_does_not_touch_anybody_s_sessions(monkeypatch):
 # ask for a fresh code, as the immediate delete they replaced did. The cancel and the confirmation name a request the double does not
 # hold, so they are in the two refusal tests only.
 _ACTIONS = [("post", "/api/platform/firms/FIRM-1/suspend", {"reason": "x"}),
+            ("post", "/api/platform/firms/FIRM-1/unsuspend", None),
             ("delete", "/api/platform/firms/FIRM-1", None),
             ("post", "/api/platform/firms/FIRM-1/purge-requests", {"firm_name": "Acme & Co"})]
 _REFUSED_ONLY = [("post", "/api/platform/purge-requests/REQ-1/cancel", None),

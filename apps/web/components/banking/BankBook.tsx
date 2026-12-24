@@ -407,7 +407,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
                       ) : l.cleared === "C" ? (
                         <span title="Cleared — claimed by a reconciliation still in progress"
                               className="text-3xs font-semibold text-state-attention">C</span>
-                      ) : <span className="text-ps-disabled">—</span>}
+                      ) : <span className="text-ps-hint">—</span>}
                     </td>
                     <td className="px-3 py-1.5 text-right font-mono text-money-out whitespace-nowrap">
                       {l.debit_paise ? fmt(l.debit_paise) : ""}

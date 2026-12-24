@@ -1163,7 +1163,7 @@ export default function TeamPage() {
                     const badge = memberBadge(member, formatDate);
 
                     return (
-                      <tr key={member.id} className={`hover:bg-ps-bg/50 ${!isActive ? "opacity-60" : ""}`}>
+                      <tr key={member.id} className={`hover:bg-ps-bg/50 ${!isActive ? "bg-ps-bg" : ""}`}>
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2.5">
                             <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-xs font-semibold shrink-0">

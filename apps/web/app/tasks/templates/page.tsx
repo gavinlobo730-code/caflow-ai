@@ -254,19 +254,19 @@ export default function TaskTemplatesPage() {
                     >
                       <Copy size={14} />
                     </button>
-                    <button
+                    <button aria-label={`Edit ${t.name}`}
                       onClick={() => openEdit(t)}
                       className="p-1.5 rounded text-ps-hint hover:text-ps-body hover:bg-ps-muted transition-colors"
                     >
                       <Edit2 size={14} />
                     </button>
                     {!t.firm_id && (
-                      <span title="System template — cannot delete" className="p-1.5 text-ps-disabled">
+                      <span title="System template — cannot delete" className="p-1.5 text-ps-hint">
                         <Trash2 size={14} />
                       </span>
                     )}
                     {t.firm_id && (
-                      <Button variant="plain" size="none"
+                      <Button aria-label={`Delete ${t.name}`} variant="plain" size="none"
                         onClick={() => handleDelete(t.id)}
                         className="p-1.5 rounded text-ps-hint hover:text-state-problem hover:bg-state-problem-hover transition-colors"
                       >

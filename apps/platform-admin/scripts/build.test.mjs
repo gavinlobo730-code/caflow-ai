@@ -245,3 +245,13 @@ test("a confirmed permanent delete is shown under way, refreshed while it runs, 
   const html = src("index.html");
   assert.match(html, /<th scope="col">State<\/th>/);
 });
+
+test("reopening a firm asks for the authenticator code like the suspension it undoes, and one person is not one people (POST-B-351)", () => {
+  const app = code(src("app.js"));
+  const reopen = app.slice(app.indexOf("async function reopen("), app.indexOf("async function softDelete("));
+  assert.match(reopen, /await confirmAction\(/);
+  assert.match(reopen, /withCode\(answer, \(\) => api\(`[^`]*\/unsuspend`/, "Reopen calls the server without a fresh code");
+  assert.match(app, /n === 1 \? "1 person was"/);
+  assert.doesNotMatch(app, /sessions_ended\} people/, "a count of people is worded without asking whether it is one");
+  assert.match(app, /\["Deleted", "deleted_firms"\]/, "the totals have no figure for the deleted firms");
+});

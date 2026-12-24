@@ -284,7 +284,7 @@ export function ProductServiceManagerPanel({
     // "—", never 0, since a service was never stock-tracked to begin with.
     { key: "stock_qty_units", header: "Stock", accessor: (s) => (s.kind === "good" ? s.stock_qty_units ?? 0 : 0), sortable: true, align: "right",
       render: (s) => {
-        if (s.kind !== "good") return <span className="text-ps-disabled">—</span>;
+        if (s.kind !== "good") return <span className="text-ps-hint">—</span>;
         const qty = s.stock_qty_units ?? 0;
         const label = Number.isInteger(qty) ? String(qty) : qty.toFixed(3).replace(/\.?0+$/, "");
         return <span className={`font-mono ${qty < 0 ? "text-state-problem" : "text-ps-body"}`}>{label}</span>;

@@ -44,7 +44,7 @@
   --muted-foreground:      215 16% 40%;
   --accent:                212 90% 83%;   /* #AFD2FA */
   --accent-foreground:     228 54% 20%;
-  --destructive:           0 84% 60%;
+  --destructive:           0 74% 42%;   /* state.problem, #B91C1C: white on the old 0 84% 60% was 3.78 to 1 */
   --destructive-foreground: 0 0% 100%;
   --border:                214 32% 91%;   /* #E2E8F0 */
   --input:                 214 32% 91%;

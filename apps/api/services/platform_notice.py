@@ -83,6 +83,19 @@ def _recipients(db) -> list[str]:
     return out
 
 
+def people(n: int) -> str:
+    """"1 person", "4 people"."""
+    return f"{n} person" if n == 1 else f"{n} people"
+
+
+def signed_out_words(n: int) -> str:
+    return f"{people(n)} {'was' if n == 1 else 'were'} signed out."
+
+
+#: The name these mails come under. Without one they carried the product's ordinary sender, which on this deployment is the demo's address.
+SENDER_NAME = f"{PRODUCT_NAME} platform administration"
+
+
 def _when() -> str:
     return ist_now().strftime("%d %b %Y, %H:%M IST")
 
@@ -95,7 +108,7 @@ def _send_to_all(db, subject: str, body_html: str) -> bool:
         return False
     sent = True
     for to in recipients:
-        if not email_service._send(to, subject, body_html):
+        if not email_service._send(to, subject, body_html, sender_name=SENDER_NAME):
             sent = False
             _logger.error("platform notice could not be mailed to a platform administrator: %s", subject)
     return sent

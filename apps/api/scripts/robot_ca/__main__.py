@@ -11,6 +11,7 @@ import argparse
 import os
 import sys
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -26,6 +27,7 @@ from scripts.robot_ca.books import Books
 from scripts.robot_ca.company import COMPANY_NAME, START
 from scripts.robot_ca.gst import Gst
 from scripts.robot_ca.payroll import Payroll
+from scripts.robot_ca.share import Share
 
 #: THE LAST DAY THE ROBOT MAY WORK ON. It kept to October 2025 while its stages were built, because a month has to be complete
 #: in every stage that feeds its returns before its GST is recorded as filed (CLAUDE.md, "Closed is TWO different things").
@@ -44,10 +46,10 @@ def _range(last_worked, until: date, max_days: int, works_up_to: Optional[date] 
 
 
 def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works_up_to: Optional[date] = WORKS_UP_TO,
-                  tax=None, year_end=None) -> None:
+                  tax=None, year_end=None, leave: Optional[Path] = None) -> None:
     """The stages in the order a day needs them: the books, then payroll and TDS, then the fixed assets, then advance tax, then
     the year end, then GST, whose filing locks a month and so comes after everything that month holds. The engagements are recorded before the GST stage generates
-    the calendar."""
+    the calendar. With `leave`, a share of the last day is written there for the browser robot and not done here (share.py)."""
     books.setup()
     payroll.setup(books.ids.client, books.ids.bank_account)
     assets.setup(books.ids.client)
@@ -61,6 +63,8 @@ def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works
     payroll.read_deadlines()
     tax.read_deadlines(last)
     print(f"robot: {COMPANY_NAME}, working {first} to {last}")
+    if leave:
+        books.share = payroll.share = gst.share = Share(last)
     books.make_the_bank_agree(first)
     for d in world.days(first, last):
         books.day(d)
@@ -69,12 +73,15 @@ def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works
         tax.day(d)
         year_end.day(d)
         gst.day(d)
+    if leave:
+        books.share.write(leave, books.ids.client, COMPANY_NAME)
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="robot_ca")
     parser.add_argument("--until", type=date.fromisoformat, default=None)
     parser.add_argument("--max-days", type=int, default=45)
+    parser.add_argument("--leave-for-the-screens", type=Path, default=None, help="leave a share of the last day for the browser robot, written here")
     parser.add_argument("--pause", type=float, default=0.0, help="seconds between requests")
     args = parser.parse_args(argv)
 
@@ -96,7 +103,7 @@ def main(argv=None) -> int:
         tax = Tax(api, payroll)
         year_end = YearEnd(api, books, assets, tax)
         try:
-            run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax, year_end=year_end)
+            run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax, year_end=year_end, leave=args.leave_for_the_screens)
         except Refused as e:
             print(f"robot: STOPPED {e}")
             print(f"robot: done before stopping: {books.done} {gst.done} {payroll.done} {assets.done} {tax.done} {year_end.done}; {api.calls} requests")

@@ -38,7 +38,9 @@ from models.common import api_response
 from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateIn
 from models.clearable import patch_dict
 from core import db_provider
+from core.db_order import newest_first
 from core.permissions import rbac
+from core.search_text import typed
 from services import income_ledger
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
@@ -56,8 +58,6 @@ router = APIRouter(prefix="/api/service-catalogue", tags=["service_catalogue"])
 
 # Mock store (used when SUPABASE_URL is not configured), mirrors customers.py.
 MOCK_SERVICES: list[dict] = []
-
-_SAFE_Q = re.compile(r"[^A-Za-z0-9 ]+")
 
 
 def _hsn_in_library(firm_id: str, hsn_code: str) -> bool:
@@ -356,7 +356,7 @@ def list_services(
     presets (the picker's before-you-type list)."""
     assert_client_access(current_user, client_id)
     try:
-        term = _SAFE_Q.sub(" ", (q or "").strip()).strip()
+        term = (q or "").strip()
         firm_id = current_user.get("firm_id")
 
         if _USE_MOCK:
@@ -374,11 +374,10 @@ def list_services(
         if not include_archived:
             query = query.eq("is_active", True)
         if term:
-            query = query.or_(
-                f"name.ilike.*{term}*,description.ilike.*{term}*,hsn_sac.ilike.{term}*"
-            )
+            like = typed(term)
+            query = query.or_(f"name.ilike.*{like}*,description.ilike.*{like}*,hsn_sac.ilike.{like}*")
         rows = (
-            query.order("last_used_at", desc=True)
+            newest_first(query, "last_used_at")
             .order("use_count", desc=True)
             .order("name")
             .limit(limit * 2)

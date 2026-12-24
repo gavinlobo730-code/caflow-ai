@@ -105,6 +105,12 @@
  *                  placeholder, so the CLIENT WORKSPACE renders its own shell.
  *                  Without it every client screen wears the firm chrome and
  *                  this walk cannot see the workspace at all — see `realClient`
+ * --stack <file>   walk with REAL ROWS (POST-A-036): signed in to a full local copy of the product (apps/api/scripts/local_stack.py, whose
+ *                  `--ready-file` this is), every request passed to it, every client screen opened for a seeded client and every screen
+ *                  about one record for a record that exists. Nothing is stubbed, so a request the server refuses is a broken screen too.
+ *                  Always `--real-client`. `--client <name>` walks another of its clients, and `--clients-only` that client's screens alone.
+ * --phone          walk at a phone's width, and call a screen broken when words run out of their box, past the edge, or are cut to nothing
+ *                  (scripts/phoneFit.mjs). It says something only of a screen with values in it, so it goes with --stack.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -121,6 +127,10 @@ import {
 import {
   auditNamedScreens, frameBaselineFrom, judgeFrame, layoutVerdict, measureFrame, slowServerScenario, waitingVerdict,
 } from "./walkAudits.mjs";
+import { LEAST_READABLE, PHONE, outOfTheirBox } from "./phoneFit.mjs";
+import { notInWords } from "./plainWords.mjs";
+import { servedFrom } from "./servedFile.mjs";
+import { KEEP_AWAKE, isThePortalsRefusal, passTo, readStack, screensOf, stayAwake } from "./walkStack.mjs";
 import { CLIENT_UUID, knownRead } from "./walkStub.mjs";
 
 // The product's name, read from lib/brand.ts, which this plain-JavaScript walk cannot import (POST-A-508).
@@ -291,6 +301,11 @@ function serve(root, headerRules = []) {
       // response and not to the two stub prefixes (they stand in for other hosts, not for assets).
       const siteHeaders = headersFor(headerRules, url);
 
+      // --stack: the product itself answers.
+      if (stack && url.startsWith("/__supabase/")) return passTo(stack.supabase_url, "/__supabase", req, res);
+      if (stack && url === KEEP_AWAKE) return stayAwake(res);
+      if (stack && url.startsWith("/__api/")) return passTo(stack.api_url, "/__api", req, res);
+
       if (url.startsWith("/__supabase/auth/v1/")) {
         if (url.endsWith("/user")) return sendJson(res, FAKE_USER);
         if (url.endsWith("/logout")) return sendJson(res, {});
@@ -344,7 +359,7 @@ function serve(root, headerRules = []) {
       // static export builds one page per route SHAPE, and the Pages Functions
       // answer any real id with it. The named-screen scan asks for `/journal/new/edit`, the
       // create-mode sentinel, and that has to land on the one built page.
-      const file = resolveBuiltFile(root, url);
+      const file = resolveBuiltFile(url);
       if (!file) {
         res.writeHead(404, { ...siteHeaders, "content-type": "text/plain" });
         return res.end("not found");
@@ -385,7 +400,7 @@ function sessionScript() {
   if (m) refs.push(m[1]);
   return `(() => { try {
     for (const ref of ${JSON.stringify(refs)})
-      localStorage.setItem("sb-" + ref + "-auth-token", ${JSON.stringify(JSON.stringify(FAKE_SESSION))});
+      localStorage.setItem("sb-" + ref + "-auth-token", ${JSON.stringify(JSON.stringify(stack ? stack.session : FAKE_SESSION))});
     // The browser-session rule (POST-A-483) signs a stored session out at page start unless this browser session is the one the person
     // signed in during; a tab says so with this marker. Without it every route of the walk is the sign-in screen.
     sessionStorage.setItem("practicesync_session_marker", "1");
@@ -445,9 +460,6 @@ const EXPECTED_LANDINGS = {
   "/login/forgot-password": "/",
   // …nor in the wizard, once their user row carries a firm.
   "/onboarding": "/",
-  // Self-gated above the firm: not on the platform_admins allowlist, so it
-  // sends you back to the product. See app/platform/page.tsx.
-  "/platform": "/",
   // An index that has no page of its own.
   "/portal": "/portal/dashboard",
   // Three more that were deliberate before this walk ran by itself and that the list had not
@@ -527,7 +539,10 @@ const anon = args.includes("--anon");
  * `_placeholder`, because those are record ids (an invoice, a journal entry)
  * and the build has one page per shape, not per record.
  */
-const realClient = args.includes("--real-client");
+const stack = args.includes("--stack") ? readStack(args[args.indexOf("--stack") + 1], args.includes("--client") ? args[args.indexOf("--client") + 1] : null) : null;
+const realClient = args.includes("--real-client") || Boolean(stack);
+/** The client every client screen is opened for: the stub's one, or the seeded one. */
+const clientId = stack ? stack.client.id : CLIENT_UUID;
 
 /**
  * Where `--shots` writes. The client-workspace pass writes into a folder of its own, `.smoke/client/`, because the
@@ -535,7 +550,7 @@ const realClient = args.includes("--real-client");
  * firm-level /clients screens under the same file names): in one folder the second pass overwrote the first walk's
  * sheet, and the failed-run artifact then showed 44 client screens and not the walk that failed.
  */
-const shotDir = realClient ? path.join(SHOT_DIR, "client") : SHOT_DIR;
+const shotDir = stack ? path.join(SHOT_DIR, args.includes("--phone") ? "stack-phone" : "stack", stack.client.name.replace(/[^A-Za-z0-9]+/g, "-")) : realClient ? path.join(SHOT_DIR, "client") : SHOT_DIR;
 
 /**
  * ⚠️ THE ROUTE LIST IS THE LIVE `app/` TREE, AND IT USED TO BE
@@ -580,16 +595,22 @@ const at = args.reduce(
   [],
 );
 
+const opened = stack ? screensOf(allRoutes, stack.client, args.includes("--clients-only")) : null;
+if (opened) {
+  console.log(`--stack: ${stack.client.name}, ${opened.routes.length} screens` +
+    (opened.without.length ? `; not opened, because it has no such record: ${opened.without.join(", ")}` : "") + ".");
+}
 const routes = at.length
   ? at
+  : opened ? opened.routes.filter((r) => (only ? r.startsWith(only.replace("/clients/:id", `/clients/${clientId}`)) : true))
   : allRoutes
-      .map((r) => (realClient ? r.replace("/clients/:id", `/clients/${CLIENT_UUID}`) : r))
+      .map((r) => (realClient ? r.replace("/clients/:id", `/clients/${clientId}`) : r))
       .map((r) => r.replace(/:[^/]+/g, "_placeholder"))
       .filter((r) => (only ? r.startsWith(only) : true));
 
 /** A walk of part of the product: nothing that needs the whole set (the floor, the duplicate-body check, the
  *  baseline's writes) is judged on it. */
-const partial = Boolean(only) || at.length > 0;
+const partial = Boolean(only) || at.length > 0 || Boolean(stack);
 if ((axeInit || axeShrink) && (partial || anon)) {
   console.error("--axe-init and --axe-shrink rewrite the baseline from what was found, so they need a full signed-in " +
     "walk: no --only, no --at, no --anon.");
@@ -609,30 +630,8 @@ if (!only && !at.length && allRoutes.length < 120) {
   process.exit(1);
 }
 
-/** Any /clients/<uuid>/ prefix, which the server rewrites to the one built
- *  _placeholder page exactly as Cloudflare does. */
-const CLIENT_UUID_SEG =
-  /^\/clients\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//i;
-
-/** Each dynamic route shape and the one page the export built for it (`:id` -> `_placeholder`). */
-const DYNAMIC_ROUTES = allRoutes.filter((r) => r.includes(":")).map((r) => ({
-  shape: new RegExp(`^${r.replace(/:[^/]+/g, "[^/]+")}/?$`),
-  built: r.replace(/:[^/]+/g, "_placeholder"),
-}));
-
-/** The file the export serves for `url`, as Cloudflare would: the page as asked, then the client-uuid rewrite,
- *  then any dynamic route's placeholder page. null is a 404. */
-function resolveBuiltFile(root, url) {
-  const attempts = [url.replace(CLIENT_UUID_SEG, "/clients/_placeholder/")];
-  const shaped = DYNAMIC_ROUTES.find((d) => d.shape.test(url));
-  if (shaped) attempts.push(shaped.built);
-  for (const attempt of attempts) {
-    let file = path.join(root, attempt);
-    if (!path.extname(file)) file = path.join(file, "index.html");
-    if (file.startsWith(root) && fs.existsSync(file)) return file;
-  }
-  return null;
-}
+/** The file the export serves for an address, by the live site's own rule (scripts/servedFile.mjs). null is a 404. */
+const resolveBuiltFile = await servedFrom(OUT);
 
 const escaped = new Set();
 const captured = [];
@@ -690,7 +689,8 @@ if (args.includes("--no-headers")) {
 const server = await serve(OUT, headerRules);
 const chromium = await loadChromium();
 const browser = await chromium.launch({ executablePath: installedChromium() });
-const VIEWPORT = { width: 1440, height: 900 };
+const phone = args.includes("--phone");
+const VIEWPORT = phone ? PHONE : { width: 1440, height: 900 };
 const context = await browser.newContext({ viewport: VIEWPORT });
 
 // The accessibility scan (frontend_ux-03; scripts/axeAudit.mjs has the rules). Decided BEFORE the walk so a run
@@ -733,6 +733,8 @@ if (anon) {
 if (shots) fs.mkdirSync(shotDir, { recursive: true });
 
 const broken = [];
+// The screens are worth opening on a company that was not written whole, and the run still says so: something the seeder asked for was refused.
+if (stack?.seeded_whole === false) broken.push({ route: "the demo company", errors: ["was not written whole: the seeder's refusals are in the local copy's log"] });
 const timings = [];            // how long each screen took to settle, for --report
 const walkStarted = Date.now();
 let walked = 0;
@@ -743,7 +745,13 @@ for (const route of frameOnly ? [] : routes) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(`threw: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console.error: ${m.text().slice(0, 200)}`);
+    if (m.type() !== "error") return;
+    // The browser's own sentence for a file it could not load does not name the file. Without it two screens failed every night for nineteen nights
+    // with nothing to look for (POST-A-755), so the address is added.
+    const missing = /^Failed to load resource/.test(m.text()) ? ` (${(m.location().url || "no address given").replace(`http://127.0.0.1:${PORT}`, "")})` : "";
+    const said = `${m.text().slice(0, 200)}${missing}`;
+    if (stack && isThePortalsRefusal(route, said)) return;
+    errors.push(`console.error: ${said}`);
   });
   await sealOff(page, escaped);
   // ⚠️ THE TRAILING SLASH GOES ON THE PATH, NOT AFTER THE QUERY. The static
@@ -765,6 +773,11 @@ for (const route of frameOnly ? [] : routes) {
     if (!text) errors.push("rendered an empty body");
     const violations = await page.evaluate(() => /** @type {any} */ (window).__cspViolations || []);
     for (const v of violations) errors.push(`CSP violation: ${String(v).slice(0, 200)}`);
+    if (phone) errors.push(...await page.evaluate(outOfTheirBox, LEAST_READABLE));
+    if (stack) {
+      const odd = notInWords(route, await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("main") ?? document.body).innerText));
+      if (odd.length) errors.push(`shows a person what was written for a program: ${odd.slice(0, 6).join(", ")}`);
+    }
 
     // WHERE IT LANDED, not whether something rendered. AuthGuard, an
     // onboarding gate or a module index that bounces elsewhere all leave a
@@ -791,7 +804,7 @@ for (const route of frameOnly ? [] : routes) {
       // destination's page, scanned under its own route) and not on a route a named screen covers (that scan is
       // stricter and its own).
       // A real client's screen is keyed `/clients/{client}/…` (POST-A-036), so the baseline names the screen and not the stub's id.
-      const axeKey = axeRouteKey(trim(routePath), realClient ? CLIENT_UUID : null);
+      const axeKey = axeRouteKey(trim(routePath), realClient ? clientId : null);
       if (scanRoutes && text && !NAMED_ROUTE_PATHS.has(trim(routePath)) && !NAMED_ROUTE_KEYS.has(axeKey)) {
         const scan = await auditPage(axeLoaded.AxeBuilder, page);
         if (scan.error) axeUnaudited.push({ route: axeKey, error: scan.error });
@@ -859,7 +872,7 @@ if (frame) {
     // …and so did a route pinned as a redirect, even when the measurement caught it before it left (the platform gate's spinner).
     const moved = EXPECTED_LANDINGS[route] !== undefined || (m.landed && trim(m.landed) !== trim(new URL(url).pathname));
     frameRows.push({
-      route, key: axeRouteKey(trim(routePath), realClient ? CLIENT_UUID : null),
+      route, key: axeRouteKey(trim(routePath), realClient ? clientId : null),
       waiting: moved ? "redirected" : waitingVerdict(m.waiting), layout: moved ? "redirected" : layoutVerdict(m.layout), detail: m,
     });
     process.stdout.write(m.error ? "X" : ".");

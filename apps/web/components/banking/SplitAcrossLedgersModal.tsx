@@ -299,7 +299,7 @@ export function SplitAcrossLedgersModal({
                   disabled={!editable || saving || legs.length <= 2}
                   aria-label={`Remove line ${i + 1}`}
                   title={legs.length <= 2 ? "A split needs at least two ledgers" : "Remove this line"}
-                  className="mt-1.5 text-ps-disabled hover:text-state-problem disabled:opacity-30 shrink-0">
+                  className="mt-1.5 text-ps-hint hover:text-state-problem disabled:opacity-30 shrink-0">
                   <Trash2 size={14} />
                 </button>
               </div>

@@ -151,7 +151,7 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
               {currencyOptions.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
-          <button disabled={loading} onClick={load} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          <button aria-label="Load this report again" disabled={loading} onClick={load} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
         </div>
       </div>
 

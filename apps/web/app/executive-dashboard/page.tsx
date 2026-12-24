@@ -107,13 +107,14 @@ function KPICard({ label, value, sub, icon, trend, color = BRAND }: {
 }) {
   return (
     <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className="text-xs text-ps-label font-medium uppercase tracking-wide mb-1">{label}</p>
-          <p className="text-2xl font-bold" style={{ color }}>{value}</p>
+          {/* The gold is a fill and an icon colour: as a figure on white it is 2.88 to 1, below what large type needs, so a gold card's figure is ink. */}
+          <p className="text-2xl font-bold text-ps-ink" style={color === GOLD ? undefined : { color }}>{value}</p>
           {sub && <p className="text-xs text-ps-hint mt-1">{sub}</p>}
         </div>
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${color}15` }}>
+        <div className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${color}15` }}>
           {icon}
         </div>
       </div>
@@ -532,7 +533,7 @@ export default function ExecutiveDashboardPage() {
                 <p key={i} className="mb-2">{para}</p>
               ))}
             </div>
-            <p className="text-3xs text-ps-disabled mt-3">
+            <p className="text-3xs text-ps-hint mt-3">
               {summaryIsModel
                 ? "Worded by an AI model from the figures above; every figure in it is one of them. Verify against source records before decisions."
                 : "Written by the application from the figures above — no AI model was used for this sentence."}

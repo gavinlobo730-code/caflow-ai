@@ -972,6 +972,8 @@ EXEMPT: dict[str, str] = {
         "a statutory vocabulary, not data: no table, no client_id, and the same "
         "captions for every firm. The PATCH that stores one is guarded.",
     # ── /api/accounting: the loans screen's EMI calculator (POST-A-266) ──────
+    "/api/accounting/fixed-deposits/maturity":
+        "arithmetic on the terms typed on the form (POST-A-266): it takes no client, reads no row and stores nothing",
     "/api/accounting/emi":
         "arithmetic on three numbers the caller typed (principal, rate, months): it reads no table, takes no "
         "client_id and stores nothing, so there is no client to check. domain/loans/emi.py.",
@@ -1299,9 +1301,6 @@ EXEMPT: dict[str, str] = {
     # The central list of due-date extensions (POST-B-324, migration 803): one list for every firm, written from the repository when
     # the API starts (POST-A-653) and only read here. An entry names an obligation type, the periods and the states it covers, never
     # a client; the obligations it moves are every firm's, moved by the database function, not by this route.
-    "/api/platform/due-date-extensions":
-        "the central list of due-date extensions (migration 803), read only: rows name an obligation type, periods and states, "
-        "never a client, and are the same for every firm.",
     "/api/platform/purge-requests/{request_id}/confirm":
         "carries out a request after its wait via platform_purge_firm: the firm IS the unit being removed, there is no narrower "
         "client to scope this to.",

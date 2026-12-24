@@ -1,0 +1,553 @@
+{
+ "client_health_scores": {
+  "accounting_score": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "client_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "compliance_score": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "computed_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "delta": {
+   "default": "",
+   "nullable": "YES",
+   "type": "smallint"
+  },
+  "document_score": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "financial_score": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "financial_year": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "gen_random_uuid()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "overall_score": {
+   "default": "",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "responsiveness_score": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "smallint"
+  },
+  "signals": {
+   "default": "'[]'::jsonb",
+   "nullable": "NO",
+   "type": "jsonb"
+  },
+  "snapshot_period": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "trend": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  }
+ },
+ "demo_filings": {
+  "client_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "compliance_entry_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "compliance_type": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "demo_reference": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "demo_status": {
+   "default": "'demo_filed'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "gen_random_uuid()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "period_end": {
+   "default": "",
+   "nullable": "YES",
+   "type": "date"
+  },
+  "period_start": {
+   "default": "",
+   "nullable": "YES",
+   "type": "date"
+  },
+  "simulated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "simulated_by": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  }
+ },
+ "document_extractions": {
+  "confidence_score": {
+   "default": "",
+   "nullable": "YES",
+   "type": "numeric"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "document_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "error_message": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "extracted_data": {
+   "default": "",
+   "nullable": "YES",
+   "type": "jsonb"
+  },
+  "extraction_status": {
+   "default": "'pending'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "provider": {
+   "default": "'mock'::text",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "updated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "validation_results": {
+   "default": "",
+   "nullable": "YES",
+   "type": "jsonb"
+  }
+ },
+ "document_risks": {
+  "category": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "client_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "description": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "document_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "resolution_status": {
+   "default": "'open'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "resolved_at": {
+   "default": "",
+   "nullable": "YES",
+   "type": "timestamp with time zone"
+  },
+  "severity": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "title": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  }
+ },
+ "documents": {
+  "client_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "confidence_score": {
+   "default": "",
+   "nullable": "YES",
+   "type": "numeric"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "deleted_at": {
+   "default": "",
+   "nullable": "YES",
+   "type": "timestamp with time zone"
+  },
+  "deleted_by": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "document_type": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "extracted_json": {
+   "default": "",
+   "nullable": "YES",
+   "type": "jsonb"
+  },
+  "file_name": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "file_path": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "file_size_bytes": {
+   "default": "",
+   "nullable": "YES",
+   "type": "integer"
+  },
+  "financial_year": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "mime_type": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "review_status": {
+   "default": "'pending_review'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "reviewed_at": {
+   "default": "",
+   "nullable": "YES",
+   "type": "timestamp with time zone"
+  },
+  "reviewed_by": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "storage_bucket": {
+   "default": "'Documents'::text",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "storage_path": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "updated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "upload_date": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "uploaded_by": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  }
+ },
+ "ledger_balances": {
+  "account_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "as_of_date": {
+   "default": "",
+   "nullable": "NO",
+   "type": "date"
+  },
+  "balance_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "client_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "updated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  }
+ },
+ "reminders": {
+  "client_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "message": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "reminder_type": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "scheduled_for": {
+   "default": "",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "sent_at": {
+   "default": "",
+   "nullable": "YES",
+   "type": "timestamp with time zone"
+  },
+  "status": {
+   "default": "'pending'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "task_id": {
+   "default": "",
+   "nullable": "YES",
+   "type": "uuid"
+  },
+  "updated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  }
+ },
+ "sales_invoices": {
+  "cgst_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "client_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "created_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  },
+  "firm_id": {
+   "default": "",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "id": {
+   "default": "uuid_generate_v4()",
+   "nullable": "NO",
+   "type": "uuid"
+  },
+  "igst_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "invoice_date": {
+   "default": "CURRENT_DATE",
+   "nullable": "NO",
+   "type": "date"
+  },
+  "invoice_no": {
+   "default": "",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "invoice_type": {
+   "default": "'Tax Invoice'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "is_igst": {
+   "default": "false",
+   "nullable": "NO",
+   "type": "boolean"
+  },
+  "notes": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "place_of_supply": {
+   "default": "",
+   "nullable": "YES",
+   "type": "text"
+  },
+  "sgst_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "status": {
+   "default": "'draft'::text",
+   "nullable": "NO",
+   "type": "text"
+  },
+  "subtotal_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "total_paise": {
+   "default": "0",
+   "nullable": "NO",
+   "type": "bigint"
+  },
+  "updated_at": {
+   "default": "now()",
+   "nullable": "NO",
+   "type": "timestamp with time zone"
+  }
+ }
+}

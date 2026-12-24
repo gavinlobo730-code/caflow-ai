@@ -245,7 +245,7 @@ function BulkMessageCard({
         </div>
         <button
           onClick={onRemove}
-          className="text-ps-disabled hover:text-state-problem transition-colors"
+          className="text-ps-hint hover:text-state-problem transition-colors"
           aria-label="Remove"
         >
           <X size={14} />

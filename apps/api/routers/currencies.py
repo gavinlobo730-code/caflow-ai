@@ -108,9 +108,7 @@ def _gates(firm: dict | None, client: dict | None) -> dict:
         "platform": {
             "on": multi_currency_platform_enabled(),
             "settable": False,
-            "why": ("MULTI_CURRENCY_ENABLED is an environment kill switch, not "
-                    "a setting — it is read with no database dependency so it "
-                    "can be turned off without one."),
+            "why": "Set for the whole product by whoever runs it, so it cannot be changed here.",
         },
         "firm": {
             "on": bool((firm or {}).get("multi_currency_entitled")),

@@ -303,7 +303,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
             </thead>
             <tbody>
               {rows.map((d) => (
-                <tr key={d.id} className={`border-b align-top ${d.withdrawn_at ? "opacity-70" : ""}`}>
+                <tr key={d.id} className={`border-b align-top ${d.withdrawn_at ? "bg-ps-bg" : ""}`}>
                   <td className="py-2 px-3">
                     <div className="font-medium">{d.declarant_name}</div>
                     <div className="text-2xs text-ps-label">{d.declarant_pan}{d.withdrawn_at ? " · withdrawn" : ""}</div>

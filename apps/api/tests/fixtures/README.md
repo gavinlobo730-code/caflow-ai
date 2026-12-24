@@ -733,6 +733,25 @@ The same assembly less migration 865's one column also hashed equal to productio
 only what the migrations changed was added, the drift recorded in `docs/schema-drift.md` on 17 December stands as it was.
 `ADDED_AFTER_THE_SNAPSHOT` is empty again, and so is the list of clearable columns the snapshot could not vouch for.
 
+## Both refreshed 24 December 2026 (08:46 IST), after migration 881
+
+`ADDED_AFTER_THE_SNAPSHOT` had reached 39 and migration 882 adds three. Assembled the way the refresh of the day before was, with one difference: what was put into
+the captured files is the DIFFERENCE between two builds, one of every migration to 865 and one of every migration to 881 (142 columns added, one redefined and 107
+taken away; 177 guards added, eight redefined and 96 taken away), so a dropped table leaves as a new one arrives. No key the later migrations touched stood
+differently in the captured files.
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows (read-only, through the SQL console):
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,546 (363 rls, 1,851 policies, 2,332 constraints) | `eb03ffae5f77d07263b3e0f31f171b83` |
+| schema | 5,735 columns in 367 tables | `87430ea0d1fd14861e2fb9b7678383f9` |
+
+The guards were equal at the first attempt. The schema was one column over: `brought_forward_losses.max_carry_forward_years`, which only production ever had, so it is in
+neither build and the difference could not see migration 871 drop it (`DROP COLUMN IF EXISTS`). It was taken out by hand and the hashes then agreed. **A refresh made from
+two builds misses a drop of something only production holds**; the hash is what says so. Eight tables left (migration 879) and nine arrived. `ADDED_AFTER_THE_SNAPSHOT`
+holds migration 882's three columns, which are not merged yet.
+
 # production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
 
 Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the

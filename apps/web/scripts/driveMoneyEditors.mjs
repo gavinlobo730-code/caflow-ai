@@ -92,6 +92,7 @@ import {
   HALVES, SHARDS, contextsFor, deadlinePassed, inShard, installedChromium, loadBrowserType, matchesOnly, parseArgs, resolveBrowser, resolveWidth, viewportFor, partOfTheNight, reportOf, resolveHalf, resolveNow, resolveShard, resolveStopAfter, resolveZone,
 } from "./drive/kit.mjs";
 import { createStub, ok } from "./drive/stub.mjs";
+import { servedFrom } from "./servedFile.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
@@ -228,23 +229,9 @@ if (noHeaders) {
 }
 
 // ── Serving the export the way Cloudflare Pages does ─────────────────────────────────────────────────────
-// A static export has one page per route SHAPE (`/clients/_placeholder/…`), and in production the Pages Functions
-// answer a real id with that page (functions/<section>/[[path]].js). The drive applies THE FUNCTIONS' OWN RULE
-// (lib/edge/sectionPages.ts) to the same three sections and no others, because a drive follows links: a click that
-// navigates asks for the page AND its `index.txt` page data, and a server that knew only the HTML would send
-// Next's router into a hard navigation and the drive would be testing a path nobody takes. (Until 19-12-2026 it
-// read out/_redirects; that file was retired with POST-A-652.) The rule is loaded here, after `--list` has exited, so
-// listing the runs stays a plain module load with no TypeScript in it.
-const { pageFor, sectionsWithDynamicPages } = await import("../lib/edge/sectionPages.ts");
-const { KNOWN_ROUTE_SHAPES } = await import("../lib/workspace/knownRoutes.generated.ts");
-const FUNCTION_SECTIONS = new Set(sectionsWithDynamicPages(KNOWN_ROUTE_SHAPES));
-function resolveBuilt(url) {
-  const pathname = url.split(/[?#]/)[0];
-  const chosen = FUNCTION_SECTIONS.has(pathname.split("/")[1]) ? pageFor(pathname, KNOWN_ROUTE_SHAPES) : null;
-  let file = path.join(OUT, chosen ?? pathname);
-  if (!path.extname(file)) file = path.join(file, "index.html");
-  return file.startsWith(OUT) && fs.existsSync(file) ? file : null;
-}
+// The page a real id gets, and its page data, by the live site's own rule (scripts/servedFile.mjs). A drive follows links: a server that knew only the HTML
+// would send Next's router into a hard navigation, and the drive would be testing a path nobody takes.
+const resolveBuilt = await servedFrom(OUT);
 
 // ── The tables every scenario starts from ───────────────────────────────────────────────────────────────
 function baseline() {
@@ -364,11 +351,16 @@ for (const run of selected) {
   // The engagement letter's display frame is `sandbox=""` ON PURPOSE (no script may run in it), and the runner's own init scripts (the session and the policy probe) are injected into every frame: Chromium reports
   // each as a blocked script. That is the frame doing what it is for and not a problem on the screen, so exactly that message is let through, and nothing wider than it.
   const SANDBOXED_FRAME_REFUSES_THE_RUNNERS_SCRIPT = /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\.?$/;
+  // WebKit writes two notes about itself as errors, on every page: that it does not know a word of the viewport line (Chrome's own `interactive-widget`), which it says it ignores, and that a
+  // report-only policy names no address to report to, which is so on purpose. Neither is something wrong with the screen, and both together failed all 82 of its scenarios from 22 November
+  // 2026 (POST-A-755). Exactly these two are let through, and in WebKit alone.
+  const WEBKIT_ON_ITSELF = /^Viewport argument key "interactive-widget" not recognized and ignored\.?$|^The Content Security Policy .* was delivered in report-only mode, but does not specify a 'report-uri'/s;
   page.on("console", (m) => {
     if (m.type() !== "error") return;
+    if (browserName === "webkit" && WEBKIT_ON_ITSELF.test(m.text())) return;
     if (/^Failed to load resource: the server responded with a status of [45]\d\d/.test(m.text())) networkErrors.push(m.text().slice(0, 200));
     else if (SANDBOXED_FRAME_REFUSES_THE_RUNNERS_SCRIPT.test(m.text())) return;
-    else problems.push(`console.error: ${m.text().slice(0, 200)}`);
+    else problems.push(`console.error: ${m.text().slice(0, 600)}`);
   });
   page.on("dialog", (d) => {
     // The browser's own leave-site prompt is accepted so a reload does not hang. Any other native dialog is

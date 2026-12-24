@@ -128,7 +128,7 @@ export const scenarios = [
         recipients: [{ address: "owner@acme.example", source: "client", kind: "client", name: "Acme Traders" }], max_recipients: 5,
       }) });
       await page.goto(`${env.base}/settings/scheduled-reports/`, { waitUntil: "networkidle" });
-      await page.getByRole("button", { name: "New Schedule" }).click();
+      await page.getByRole("button", { name: "New Schedule" }).first().click();   // the one in the heading: the empty list offers the same step
       await page.getByRole("dialog").getByLabel("Client").first().click();
       await page.locator("[role=listbox] [role=option]").first().click();
       await page.getByRole("checkbox").first().check();
@@ -224,22 +224,6 @@ export const scenarios = [
       await present.blur();
       await refusedAt(env, /payroll\/attendance$/, page.getByRole("button", { name: /Save Attendance|Save/ }).first(),
         { what: "a month's attendance" });
-    },
-  },
-  {
-    id: "the-platform-page-says-a-refused-action",
-    title: "Platform administration: reactivating a suspended firm, refused by the server, says the server's sentence",
-    async run(env) {
-      const { page, stub } = env;
-      stub.route({ method: "GET", re: /platform\/me$/, reply: () => ok({ is_platform_admin: true }) });
-      stub.route({ method: "GET", re: /platform\/stats$/, reply: () => ok({ total_firms: 1, active_firms: 0, suspended_firms: 1, total_users: 2,
-        total_clients: 3 }) });
-      stub.route({ method: "GET", re: /platform\/firms$/, reply: () => ok([{ id: "firm-9", name: "Kapoor & Co", created_at: "2026-11-01T05:00:00Z",
-        users: 2, clients: 3, status: "suspended" }]) });
-      stub.route({ method: "GET", re: /platform\/purge-requests/, reply: () => ok({ waiting: [], ended: [] }) });
-      await page.goto(`${env.base}/platform/`, { waitUntil: "networkidle" });
-      await refusedAt(env, /platform\/firms\/firm-9\/unsuspend$/, page.getByRole("button", { name: /Unsuspend/ }).first(),
-        { what: "a firm's reactivation" });
     },
   },
 ];

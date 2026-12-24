@@ -153,7 +153,7 @@ function Toast({
       }`}
     >
       <span><RefusalText message={message} /></span>
-      <button onClick={onClose} className="opacity-70 hover:opacity-100 text-lg leading-none">
+      <button onClick={onClose} className="text-lg leading-none">
         ×
       </button>
     </div>

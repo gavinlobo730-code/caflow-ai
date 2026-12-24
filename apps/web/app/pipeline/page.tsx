@@ -688,7 +688,7 @@ function LeadCard({ lead, withWhom, onEdit, onMoveNext, onConvert, onDelete }: L
           </button>
           <button
             onClick={() => onDelete(lead.id)}
-            className="text-ps-disabled hover:text-state-problem transition-colors"
+            className="text-ps-hint hover:text-state-problem transition-colors"
             aria-label="Delete lead"
           >
             <X size={14} />

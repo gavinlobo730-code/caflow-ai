@@ -229,7 +229,7 @@ export default function XBRLPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">XBRL Engine</h2>
-          <p className="text-xs text-ps-hint mt-0.5">Companies Act 2013, Schedule III — MCA_2023 taxonomy (not yet checked against the published MCA taxonomy)</p>
+          <p className="text-xs text-ps-hint mt-0.5">Companies Act 2013, Schedule III — the MCA&apos;s 2023 taxonomy (not yet checked against the published MCA taxonomy)</p>
         </div>
         <button onClick={() => setShowCreate(true)}
           className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">

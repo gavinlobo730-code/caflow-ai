@@ -530,7 +530,7 @@ def test_the_policy_says_which_gate_is_down():
 def test_the_platform_gate_is_shown_and_never_offered():
     g = cur._gates(_firm(), _client())
     assert g["platform"]["settable"] is False
-    assert "MULTI_CURRENCY_ENABLED" in g["platform"]["why"]
+    assert "cannot be changed here" in g["platform"]["why"]
     assert not hasattr(cur, "set_platform_flag")
 
 

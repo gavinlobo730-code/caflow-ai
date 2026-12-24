@@ -34,6 +34,7 @@ import { wantsToAddClient } from "@/lib/clients/addClient";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { statusWords } from "@/lib/text/statusWords";
 const CLIENT_IMPORT_COLUMNS = [
   { key: "client_name",  label: "Client Name",    required: true,  hint: "e.g. ABC Pvt Ltd" },
   { key: "entity_type",  label: "Entity Type",    required: true,  hint: "Proprietorship | Partnership | LLP | Private Limited | Public Limited | Trust | Society | Individual | HUF | AOP | BOI" },
@@ -749,7 +750,7 @@ export default function ClientsPage() {
 
                   {/* Avatar */}
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                    isArchived ? "bg-ps-muted text-ps-hint" : "bg-brand-surface text-brand"
+                    isArchived ? "bg-ps-muted text-ps-label" : "bg-brand-surface text-brand"
                   }`}>
                     {c.client_name[0]}
                   </div>
@@ -785,7 +786,7 @@ export default function ClientsPage() {
                     variant="secondary"
                     className={`text-xs ${isArchived ? "bg-ps-muted text-ps-label" : "bg-state-ready-surface text-state-ready"}`}
                   >
-                    {c.status}
+                    {statusWords(c.status)}
                   </Badge>
 
                   {/* Edit button */}

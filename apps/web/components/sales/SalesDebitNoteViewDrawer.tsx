@@ -23,6 +23,7 @@ import {
 } from "@/lib/documents/activity";
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { NoteIrn } from "@/components/gst/IrnRecordSection";
+import { statusWords } from "@/lib/text/statusWords";
 
 const DN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -185,7 +186,7 @@ export function SalesDebitNoteViewDrawer({
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className={`px-2 py-0.5 rounded-full text-3xs font-medium ${DN_STATUS_BADGE[dn.status] ?? "bg-ps-muted text-ps-label"}`}>
-                {dn.status}
+                {statusWords(dn.status)}
               </span>
             </div>
 
@@ -307,7 +308,7 @@ export function SalesDebitNoteViewDrawer({
                     <span className="absolute -left-[15px] top-1 h-1.5 w-1.5 rounded-full bg-ps-border-strong" />
                     <p className="text-2xs text-ps-body">{a.title}</p>
                     {a.detail && <p className="text-3xs text-ps-hint">{a.detail}</p>}
-                    <p className="text-3xs text-ps-disabled">{formatDateTime(a.at)}</p>
+                    <p className="text-3xs text-ps-hint">{formatDateTime(a.at)}</p>
                   </li>
                 ))}
               </ol>

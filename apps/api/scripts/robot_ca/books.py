@@ -35,6 +35,7 @@ from typing import Optional
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
 from scripts.robot_ca.api import Refused, free_account_code, id_of, rows
+from scripts.robot_ca.share import Share
 
 
 @dataclass
@@ -89,6 +90,8 @@ class Books:
                      "reconciliations": 0}
         #: Later stages that put lines on the bank statement and say which entry each is (`lines(until)`, `settle(t, words)`).
         self.others: list = []
+        #: What the browser robot does by clicking instead (share.py): nothing, unless the night says so.
+        self.share = Share()
 
     # ── once a night ──────────────────────────────────────────────────────────────────────────────────────────────────
     def setup(self) -> None:
@@ -366,11 +369,15 @@ class Books:
                 if not lines:
                     self.say(f"{d}: {order.customer}'s order not invoiced, nothing on hand to send")
                     continue
+                invoice = {"invoice_no": self._next_invoice_no(d), "invoice_date": d.isoformat(), "reference_no": ref,
+                           "place_of_supply": co.customer(order.customer).state, "lines": lines}
+                if self.share.takes_the_sale(d, order.n, len(orders)):
+                    self.share.leave("invoice", customer=co.customer(order.customer).name, **invoice)
+                    self.say(f"{d}: the invoice {ref} is left for the browser robot")
+                    continue
                 self.api.doing = f"raising the invoice {ref} of {d}"
                 found = self.api.post("/api/sales-invoices/", {
-                    "client_id": self.ids.client, "customer_id": self.ids.customers[order.customer],
-                    "invoice_no": self._next_invoice_no(d), "invoice_date": d.isoformat(), "reference_no": ref,
-                    "place_of_supply": co.customer(order.customer).state, "lines": lines,
+                    "client_id": self.ids.client, "customer_id": self.ids.customers[order.customer], **invoice,
                 }, key=safe_key("invoice", ref))
                 self.invoices.append(found)
             if found.get("status") in (None, "draft"):
@@ -534,6 +541,11 @@ class Books:
             self.api.doing = f"matching the bank line {' '.join(words)[:60]}"
             last = words[-1] if words else ""
             if last in by_invoice:
+                if self.share.takes_a_receipt(start, end):
+                    self.share.leave("receipt", narration=" ".join(words), date=str(t.get("transaction_date"))[:10], amount_paise=amount,
+                                     invoice_no=last, customer=" ".join(words[2:-1]))
+                    self.say(f"the bank line {' '.join(words)[:60]} is left for the browser robot")
+                    continue
                 self.api.post(f"/api/banking/transactions/{t['id']}/match-multi", {
                     "entity_type": "sales_invoice", "allocations": [{"entity_id": str(by_invoice[last]["id"]),
                                                                      "allocated_paise": amount}]})

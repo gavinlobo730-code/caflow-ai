@@ -8,6 +8,7 @@ deploy never locks the owner out. A read that cannot answer refuses.
 Lock 6: the first platform request of each sign-in session, and every action, is mailed to every address on the list,
 once per session, after the response; a mail that fails does not stop the page.
 """
+import threading
 import time
 
 from fastapi import Depends, FastAPI
@@ -344,3 +345,70 @@ def test_every_notice_runs_on_its_own_thread_and_not_on_the_response():
     purge = inspect.getsource(plat._purge_steps)        # the steps' last part: files, the mail, then the audit row (POST-A-700)
     assert purge.index("platform_notice.later") < purge.index('db.table("platform_audit").insert'), \
         "the purge is mailed before its own audit row, so a failed row still mails"
+
+
+# ── the faults the owner's live test of 7-12-2026 found (POST-B-351) ──────────────────────────────────────────────────
+def test_three_first_requests_at_once_record_the_rule_once(monkeypatch):
+    """The page reads its lists together: each request found the rule off and recorded it, three rows for one event."""
+    import core.supabase_client as sc
+    db = _DB({"platform_admins": [{"auth_user_id": "new"}], "users": []})
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
+    here = threading.Barrier(3)
+
+    def ask():
+        here.wait()
+        pa._firm_standing("new")
+    threads = [threading.Thread(target=ask) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert [r["action"] for r in db.rows["platform_audit"]] == [pa.FIRMLESS_RULE_ON]
+
+
+def test_the_administrators_counted_are_those_the_pages_would_let_in():
+    rows = {"platform_admins": [{"auth_user_id": "old"}, {"auth_user_id": "new"}], "users": [{"auth_user_id": "old"}]}
+    assert pa.administrators_who_can_act(_DB(dict(rows))) == 2, "before the rule is on, everybody listed is let in"
+
+
+def test_a_listed_account_that_belongs_to_a_firm_is_not_the_second_administrator(monkeypatch):
+    import core.supabase_client as sc
+    from services import platform_purge_request_service as purge
+    db = _DB({"platform_admins": [{"auth_user_id": "old"}, {"auth_user_id": "new"}], "users": [{"auth_user_id": "old"}],
+              "platform_audit": [{"action": pa.FIRMLESS_RULE_ON}]})
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
+    assert purge.admin_count(db) == 1, "the only administrator who can act was told to find a second one, who is refused at the door"
+    db.rows["platform_admins"].append({"auth_user_id": "third"})
+    assert purge.admin_count(db) == 2
+
+
+def test_the_mail_comes_under_the_platforms_own_name(monkeypatch):
+    from services import email_service
+    names = []
+    _mail_db(monkeypatch, {"platform_admins": [{"email": "a@example.com"}]}, [])
+    monkeypatch.setattr(email_service, "_send", lambda to, subject, body, **k: names.append(k.get("sender_name")) or True)
+    platform_notice.note_visit(_ADMIN, "203.0.113.9")
+    platform_notice.note_action(_ADMIN, "platform_suspend", "f1", "Acme & Co")
+    assert names == [platform_notice.SENDER_NAME] * 2 and "platform administration" in platform_notice.SENDER_NAME
+
+
+def test_one_person_is_not_one_people():
+    assert platform_notice.signed_out_words(1) == "1 person was signed out."
+    assert platform_notice.signed_out_words(0) == "0 people were signed out."
+    assert platform_notice.signed_out_words(4) == "4 people were signed out."
+
+
+def test_a_deleted_firm_is_counted_on_its_own_and_in_nothing_else(monkeypatch):
+    from routers import platform as plat
+    from tests._schema_checked_db import SchemaCheckedDB
+    db = SchemaCheckedDB({
+        "firms": [{"id": "live", "is_active": True}, {"id": "shut", "is_active": False},
+                  {"id": "gone", "is_active": False, "deleted_at": "2026-12-07T01:32:59+05:30"}],
+        "users": [{"id": "u1", "firm_id": "live"}, {"id": "u2", "firm_id": "shut"}, {"id": "u3", "firm_id": "gone"}],
+        "clients": [{"id": "c1", "firm_id": "live", "is_internal": False}, {"id": "c2", "firm_id": "gone", "is_internal": False},
+                    {"id": "c3", "firm_id": "live", "is_internal": True}]})
+    monkeypatch.setattr(plat, "get_service_supabase", lambda: db)
+    # The double answers rows and not an exact count, so the one counting helper is stood in for over the same rows.
+    monkeypatch.setattr(plat, "_count", lambda d, table, **eq: sum(all(r.get(k) == v for k, v in eq.items()) for r in d.rows.get(table, [])))
+    assert plat.stats(_admin={})["data"] == {"total_firms": 2, "active_firms": 1, "suspended_firms": 1, "deleted_firms": 1,
+                                             "total_users": 2, "total_clients": 1}

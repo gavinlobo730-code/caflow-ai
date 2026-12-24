@@ -16,7 +16,7 @@ code/description only.
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from routers.hsn import router as hsn_router, _pct_to_bps, _SAFE_Q, _rank_library_rows
+from routers.hsn import router as hsn_router, _pct_to_bps, _rank_library_rows
 from core.auth import get_current_user
 
 USER = {"id": "u-hsn-1", "firm_id": "firm-hsn-0001", "role": "Partner"}
@@ -43,15 +43,6 @@ def test_pct_to_bps_null_rate_stays_none():
     # NULL gst_rate_pct (multiple/again-review rates) must not become 0.
     assert _pct_to_bps(None) is None
     assert _pct_to_bps("nonsense") is None
-
-
-def test_safe_query_strips_filter_breaking_chars():
-    # Commas/parens/dots would break the PostgREST or() string; only
-    # alphanumerics + space survive.
-    assert _SAFE_Q.sub(" ", "998,314(x)").strip() == "998 314 x"
-    # '&' → space; surrounding spaces are kept (harmless collapse not required).
-    assert "," not in _SAFE_Q.sub(" ", "audit & tax, co.")
-    assert "(" not in _SAFE_Q.sub(" ", "leasing (other)")
 
 
 # ── Relevance ranking (pure) ─────────────────────────────────────────────────

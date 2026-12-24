@@ -54,6 +54,8 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { doingOf, errorPageSentence, failureSentence, fetchBounded, looksLikeMarkup, notOursSentence, plainFailure, PlainFailure, type UntypedJson } from "@/lib/api/failureSentence";
 import { istToday } from "@/lib/dateMath";
+import { statusWords } from "@/lib/text/statusWords";
+import { gapsNamedBy, type RunGaps } from "@/lib/payroll/runGaps";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -597,7 +599,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
                 <td data-label="Basic" className="px-4 py-3 font-mono text-ps-ink">{fmt(e.basic_paise)}</td>
                 <td data-label="PF" className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
                 <td data-label="ESI" className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
-                <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem")}>{e.status}</span></td>
+                <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem")}>{statusWords(e.status)}</span></td>
                 <td data-card="actions" className="px-4 py-3 text-right">
                   <button onClick={() => setOpenEmployee(e)}
                     className="text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted">
@@ -715,9 +717,7 @@ function RunsTab({ clientId, firmId, openDoc }:
     let thrown = null as unknown;
     const res = await apiFetch("/api/payroll/runs", { method: "POST", body: JSON.stringify({ client_id: clientId, firm_id: firmId, month }) })
       .catch((e: unknown) => { thrown = e; return null; }) as {
-        success?: boolean; error?: string | null;
-        data?: { statutory_gaps?: string[]; attendance_gaps?: string[] };
-      } | null;
+        success?: boolean; error?: string | null; data?: RunGaps } | null;
     setCreating(false);
     // task #229: previously discarded — a duplicate-run 409 or RBAC/guardrail
     // rejection produced silent no-op with zero explanation of why nothing
@@ -727,14 +727,8 @@ function RunsTab({ clientId, firmId, openDoc }:
       setCreateError(thrown ? failureSentence(thrown, CREATE_FAILED, "write") : refusalText(res) ?? CREATE_FAILED);
       return;
     }
-    // The run has ALWAYS come back with statutory_gaps and this page has always
-    // thrown them away: `res.data` was never read, so a deduction the engine
-    // refused to guess at reached nobody. A named gap that only exists in a
-    // response body is an omitted statutory deduction with extra steps.
-    //
-    // Both lists are sentences composed by apps/api. The page prints them and
-    // decides nothing about them.
-    setRunGaps([...(res.data?.attendance_gaps ?? []), ...(res.data?.statutory_gaps ?? [])]);
+    // Shown and never dropped: a gap that stays in the answer is a deduction left out with nobody told.
+    setRunGaps(gapsNamedBy(res));
     await load();
   }
 
@@ -788,6 +782,8 @@ function RunsTab({ clientId, firmId, openDoc }:
     }
     setBlockedRun(null);
     setOverrideReason("");
+    // The note about the run just made says "the run is a draft: nothing is posted or paid". Once a run is released that is no longer so.
+    setRunGaps([]);
     await load();
   }
 
@@ -805,12 +801,14 @@ function RunsTab({ clientId, firmId, openDoc }:
     setFinalizeError(null);
     let thrown = null as unknown;
     const res = await apiFetch(`/api/payroll/runs/${runId}/recompute`, { method: "POST" })
-      .catch((e: unknown) => { thrown = e; return null; }) as { success?: boolean; error?: string | null; detail?: string } | null;
+      .catch((e: unknown) => { thrown = e; return null; }) as { success?: boolean; error?: string | null; detail?: string; data?: RunGaps } | null;
     setRebuilding(null);
     if (!res || res.success === false) {
       setFinalizeError(thrown ? failureSentence(thrown, RECOMPUTE_FAILED, "write") : (typeof res?.detail === "string" ? res.detail : null) ?? res?.error ?? RECOMPUTE_FAILED);
       return;
     }
+    // What the rebuilt run could not establish, which is not what the first one could not.
+    setRunGaps(gapsNamedBy(res));
     await load();
   }
 
@@ -827,6 +825,7 @@ function RunsTab({ clientId, firmId, openDoc }:
       setFinalizeError(thrown ? failureSentence(thrown, DELETE_FAILED, "write") : (typeof res?.detail === "string" ? res.detail : null) ?? res?.error ?? DELETE_FAILED);
       return;
     }
+    setRunGaps([]);
     await load();
   }
 
@@ -885,7 +884,7 @@ function RunsTab({ clientId, firmId, openDoc }:
               ))}
             </ul>
             <p className="text-2xs text-state-attention mt-1.5">
-              The run is a draft — nothing is posted or paid. Fix these and create it again,
+              The run is a draft: nothing is posted or paid. Fix these and press Recompute on the run,{" "}
               {mayFinalize
                 ? "or finalise it if the figures are right."
                 : "or, if the figures are right, ask someone who may finalise payroll runs to finalise it."}
@@ -1599,7 +1598,7 @@ export function OutputsTab({ clientId }: { clientId: string }) {
         <label className="text-2xs text-ps-label">Month</label>
         <select aria-label="Month" value={runId} onChange={(e) => { setRunId(e.target.value); setMsg(null); }}
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand">
-          {runs.map((r) => <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {r.status}</option>)}
+          {runs.map((r) => <option key={r.id} value={r.id}>{formatMonthYear(r.month)} · {statusWords(r.status)}</option>)}
         </select>
       </div>
 
@@ -2095,7 +2094,7 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
   return (
     <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-center gap-1.5 mb-1">{icon}<span className="text-3xs text-ps-hint">{label}</span></div>
-      <p className="text-2xl font-bold text-ps-ink">{value}</p>
+      <p className="text-2xl max-sm:text-base font-bold tabular-nums text-ps-ink">{value}</p>
     </div>
   );
 }
@@ -2116,7 +2115,7 @@ function StatusBadge({ status }: { status: string }) {
     finalized: "bg-state-working-surface text-state-working",
     paid:      "bg-state-ready-surface text-state-ready",
   };
-  return <span className={cn("text-3xs font-medium px-1.5 py-0.5 rounded capitalize", map[status] || map.draft)}>{status}</span>;
+  return <span className={cn("text-3xs font-medium px-1.5 py-0.5 rounded capitalize", map[status] || map.draft)}>{status === "finalized" ? "finalised" : status}</span>;
 }
 
 function Field({ label, value, onChange, placeholder, type = "text" }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string }) {

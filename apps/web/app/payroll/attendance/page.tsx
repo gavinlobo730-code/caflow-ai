@@ -748,7 +748,7 @@ export default function AttendancePage() {
             <Card className="mb-4">
               <CardContent className="pt-5">
                 <div className="flex flex-wrap gap-4 items-end justify-between">
-                  <div className="flex gap-4 items-end">
+                  <div className="flex flex-wrap gap-4 items-end min-w-0 max-w-full">
                     <div>
                       <label className="block text-xs font-medium text-ps-body mb-1">Month</label>
                       <select aria-label="Month"
@@ -770,10 +770,10 @@ export default function AttendancePage() {
                         max={2099}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0 max-w-full">
                       <label className="block text-xs font-medium text-ps-body mb-1">Client</label>
                       <select aria-label="Client"
-                        className="border rounded-lg px-3 py-2 text-sm"
+                        className="border rounded-lg px-3 py-2 text-sm max-w-full"
                         value={attClient}
                         onChange={e => setAttClient(e.target.value)}
                       >
@@ -786,7 +786,7 @@ export default function AttendancePage() {
                       </select>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" onClick={() => setShowImport(true)} className="flex items-center gap-1.5">
                       <Upload size={14} />Import CSV
                     </Button>
@@ -925,7 +925,7 @@ export default function AttendancePage() {
           <TabsContent value="leave-balance">
             <Card className="mb-4">
               <CardContent className="pt-5">
-                <div className="flex gap-4 items-end">
+                <div className="flex flex-wrap gap-4 items-end">
                   <div>
                     <label className="block text-xs font-medium text-ps-body mb-1">Year</label>
                     <input aria-label="Year"
@@ -1079,15 +1079,15 @@ export default function AttendancePage() {
                             <td className="py-2 px-4">
                               {isEditing ? (
                                 <div className="flex gap-1">
-                                  <Button size="sm" onClick={() => saveLeaveBalance({ ...lb, ...editLeaveForm })} className="h-7 px-2">
+                                  <Button aria-label="Save this leave balance" size="sm" onClick={() => saveLeaveBalance({ ...lb, ...editLeaveForm })} className="h-7 px-2">
                                     <Check size={13} />
                                   </Button>
-                                  <Button size="sm" variant="outline" onClick={() => { setEditingLeave(null); setLeaveSaveError(null); }} className="h-7 px-2">
+                                  <Button aria-label="Cancel the change" size="sm" variant="outline" onClick={() => { setEditingLeave(null); setLeaveSaveError(null); }} className="h-7 px-2">
                                     <X size={13} />
                                   </Button>
                                 </div>
                               ) : (
-                                <Button
+                                <Button aria-label="Edit this leave balance"
                                   size="sm"
                                   variant="outline"
                                   className="h-7 px-2"

@@ -503,11 +503,11 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                       <td className="px-4 py-3 text-right text-ps-label text-xs">
                         {line.tds_deducted_paise > 0
                           ? formatRupees(line.tds_deducted_paise)
-                          : <span className="text-ps-disabled">—</span>}
+                          : <span className="text-ps-hint">—</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
                         {!mayCompute ? (
-                          <span className="text-xs text-ps-ink">{line.books_amount_paise === null ? <span className="text-ps-disabled">Not reviewed</span> : formatRupees(line.books_amount_paise)}</span>
+                          <span className="text-xs text-ps-ink">{line.books_amount_paise === null ? <span className="text-ps-hint">Not reviewed</span> : formatRupees(line.books_amount_paise)}</span>
                         ) : (
                         <input aria-label={`Books figure (₹) — ${line.transaction_type}, ${line.information_label}`}
                           type="text"
@@ -521,7 +521,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                         )}
                       </td>
                       <td className="px-4 py-3 text-right text-xs font-medium">
-                        {diff === null ? <span className="text-ps-disabled">—</span>
+                        {diff === null ? <span className="text-ps-hint">—</span>
                           : diff === 0 ? <span className="text-state-ready">₹0.00</span>
                           : <span className="text-state-attention">{formatRupees(diff)}</span>}
                       </td>
@@ -550,7 +550,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                       </td>
                       <td className="px-4 py-3">
                         {!mayCompute ? (
-                          <span className="text-xs text-ps-label">{line.note || <span className="text-ps-disabled">—</span>}</span>
+                          <span className="text-xs text-ps-label">{line.note || <span className="text-ps-hint">—</span>}</span>
                         ) : (
                         <input aria-label={`Why the difference is acceptable — ${line.transaction_type}, ${line.information_label}`}
                           type="text"
@@ -567,7 +567,7 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
                           <Button variant="plain" size="none" spinner={false}
                             onClick={() => { return removeLine(line); }}
                             disabled={busy}
-                            className="text-ps-disabled hover:text-state-problem transition-colors disabled:opacity-40"
+                            className="text-ps-hint hover:text-state-problem transition-colors disabled:opacity-40"
                             aria-label="Remove this line"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

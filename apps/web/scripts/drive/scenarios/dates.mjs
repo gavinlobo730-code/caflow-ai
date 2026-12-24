@@ -513,7 +513,6 @@ function openNoteEditor({ path, party, write }) {
   };
 }
 
-/** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
 /** The client list's Add Client form with a name, a PAN and a GSTIN typed, which is what shows the GST registration date box (POST-A-663). */
 async function openClientForm(env) {
   const { page, stub } = env;
@@ -527,6 +526,7 @@ async function openClientForm(env) {
   await page.getByLabel("GSTIN", { exact: true }).fill("27AAPFU0939F1ZV");
 }
 
+/** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
 function openLoanOrDeposit(kind) {
   return async (env) => {
     const { page } = env;
@@ -3628,7 +3628,7 @@ export const scenarios = [
   // three zones. (Putting it under all three took the whole matrix to 97.2 minutes of the 97 its deadline leaves; the whole-matrix guard failed on it.)
   {
     id: "a-short-date-is-read-in-the-year-nearest-the-date-beside-it",
-    title: "a notice's response date is read in the year nearest its received date, and a 29/2 a year from it is refused as before",
+    title: "a notice's response date is read in the year nearest its received date, a 29/2 a year from it is refused as before, and a bare day is read beside the date just typed next door",
     async run(env) {
       const { page } = env;
       await openAddIncomeTaxNotice(env);
@@ -3644,6 +3644,16 @@ export const scenarios = [
       assert.equal(await due.getAttribute("aria-invalid"), "true", "29/2 beside a notice of 01/03/2025 was read as a date a year away");
       const alerts = (await page.locator("[role=alert]").allInnerTexts()).join(" | ");
       assert.match(alerts, /Feb 2025 has only 28 days\..*Type the year in full/, `the 29/2 refusal is not the usual sentence: ${alerts.slice(0, 200)}`);
+      // The two boxes are left and entered in ONE movement, as Firefox does it for the Tab key: the script's own focus() raises both events with nothing drawn
+      // between them, in every browser. A box that copied its neighbour's date as it took the focus copied the one before (POST-A-755).
+      await due.fill("");
+      const received = page.locator("#notice-date-received");
+      await received.fill("");
+      await received.pressSequentially("10/07/2025");
+      await due.evaluate((el) => el.focus());
+      await due.pressSequentially("25");
+      await due.press("Tab");
+      await until(async () => (await due.inputValue()) === "25/07/2025", `25 typed beside a notice of 10/07/2025 to be 25/07/2025, not ${await due.inputValue()}`);
     },
   },
   // No `contexts`: this scenario sets no clock and reads no "today", so the browser's zone cannot change what it reads and it runs once, not under the

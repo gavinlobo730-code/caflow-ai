@@ -234,6 +234,9 @@ OUTBOUND_MODULES: dict[str, str] = {
         "a seeder writing rows directly would produce books this product's "
         "own Verify Books would refuse. It is a DRY RUN until --confirm, and "
         "it is not imported by anything that serves a request.",
+    "scripts/local_stack.py":
+        "itself, at 127.0.0.1: PostgREST, the stand-in sign-in service and this product's own API, all three started by it on one machine for the walk with real rows "
+        "and the browser robot (POST-A-036). It is run by hand or by a scheduled job and nothing that serves a request imports it",
     # ── the firm's own operations ────────────────────────────────────────────
     "services/email_service.py":
         "Resend (api.resend.com), for the mail this product sends on the "

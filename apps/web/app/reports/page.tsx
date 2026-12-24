@@ -931,7 +931,7 @@ export default function ReportsPage() {
               </div>
               <ChevronDown
                 size={14}
-                className="text-ps-disabled group-hover:text-link transition-colors mt-1 shrink-0 -rotate-90"
+                className="text-ps-hint group-hover:text-link transition-colors mt-1 shrink-0 -rotate-90"
               />
             </Link>
           </div>
@@ -961,7 +961,7 @@ export default function ReportsPage() {
                   </div>
                   <ChevronDown
                     size={14}
-                    className="text-ps-disabled group-hover:text-link transition-colors mt-1 shrink-0"
+                    className="text-ps-hint group-hover:text-link transition-colors mt-1 shrink-0"
                   />
                 </button>
               );

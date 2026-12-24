@@ -14,10 +14,10 @@ export function DeviceList({ devices }: { devices: LiveDevice[] }) {
   return (
     <ul className="divide-y divide-ps-border" data-device-list="">
       {devices.map((d) => (
-        <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+        <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm max-sm:flex-col max-sm:items-start max-sm:gap-1">
           <span className="flex min-w-0 items-center gap-2 text-ps-body">
             <Monitor size={14} className="shrink-0 text-ps-label" aria-hidden />
-            <span className="truncate">
+            <span className="truncate max-sm:whitespace-normal">
               {d.browser}
               {d.address ? <span className="text-ps-label"> · address {d.address}</span>
                 : d.address_not_known ? <span className="text-ps-label"> · address not known (the server recorded its own network&apos;s, not yours)</span>

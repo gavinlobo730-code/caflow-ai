@@ -136,6 +136,9 @@ EXEMPT: dict[str, str] = {
         "events once the transaction quota is gone, and the events it drops "
         "include the posting failures Sentry is installed to surface. Raising "
         "it should be a deliberate act on a paid plan, not a filled-in blank.",
+    "HARNESS_PG":
+        "The test database's address, on a developer's machine or a CI runner (scripts/local_stack.py, the full local copy the weekly walk opens). "
+        "The deployed service has no such database.",
     "GITHUB_ACTIONS":
         "Set by GitHub Actions itself, to 'true', on a CI runner and nowhere else. "
         "scripts/db/apply_migrations.py reads it to decide whether to print a "

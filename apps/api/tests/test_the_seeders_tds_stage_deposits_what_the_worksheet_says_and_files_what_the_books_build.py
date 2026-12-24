@@ -315,6 +315,17 @@ def test_a_statement_the_engine_reports_a_problem_with_is_a_finding_and_is_never
     assert w["tds_statements_filed"] == 2 and w["tds_statements_prepared"] == 1
 
 
+def test_a_challan_rounded_up_to_whole_rupees_is_no_gap_and_the_statement_is_filed():
+    """A challan is paid in whole rupees, so it can carry some paise more than its deductions, and the server names that as rounding with nothing missing. Read as
+    a refusal it left every quarter of every demo company that deducts tax unfiled."""
+    from domain.tds.challan_mapping import GAP_CHALLAN_ROUNDED_UP, GAP_CHALLAN_EXCEEDS_DEDUCTIONS
+    rounded = {"code": GAP_CHALLAN_ROUNDED_UP, "message": "that rounding, and nothing is missing"}
+    w = _run(FakeApi(statements={("26Q", "Q2"): _statement(challan_gaps=[rounded])}), ANAND)
+    assert w["returns_refused"] == [] and w["tds_statements_filed"] == 3
+    beside = _run(FakeApi(statements={("26Q", "Q2"): _statement(challan_gaps=[rounded, {"code": GAP_CHALLAN_EXCEEDS_DEDUCTIONS}])}), ANAND)
+    assert len(beside["returns_refused"]) == 1 and "exceeds" in beside["returns_refused"][0] and "rounded" not in beside["returns_refused"][0]
+
+
 def test_a_statement_still_to_be_filed_is_left_prepared_and_not_filed(monkeypatch):
     import core.ist_clock
     monkeypatch.setattr(core.ist_clock, "ist_today", lambda: date(2025, 10, 1))

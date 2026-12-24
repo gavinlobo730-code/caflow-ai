@@ -62,7 +62,7 @@ export const scenarios = [
       assert.equal(stub.writesTo(ACCEPT, "POST").length, 1, "the invitation was not accepted exactly once");
       assert.match(String(stub.writesTo(ACCEPT, "POST")[0].body), /the-mailed-token/);
       assert.deepEqual(changes, [], "something on the account was changed");
-      assert.equal(await page.getByRole("button", { name: "View my payslips" }).count(), 1);
+      assert.equal(await page.getByRole("link", { name: "View my payslips" }).count(), 1);
     },
   },
   {

@@ -388,7 +388,7 @@ function TimelineEventRow({
             disabled={pinning}
             className={cn(
               "mt-0.5 transition-colors",
-              event.is_pinned ? "text-state-attention" : "text-ps-disabled hover:text-ps-label"
+              event.is_pinned ? "text-state-attention" : "text-ps-hint hover:text-ps-label"
             )}
             title={event.is_pinned ? "Unpin" : "Pin to top"}
           >

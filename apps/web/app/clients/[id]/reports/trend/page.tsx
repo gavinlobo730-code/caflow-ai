@@ -282,7 +282,7 @@ function AmountTable({ title, note, fys, series }: {
                         movementTone(s.movement_bps[i - 1], s.higher_is_better)}`}>
                         <MovementIcon bps={s.movement_bps[i - 1]} />{" "}
                         {formatMovement(s.movement_bps[i - 1])}
-                        <span className="text-ps-disabled">
+                        <span className="text-ps-hint">
                           {" "}({formatPaise(s.movement_paise[i - 1])})
                         </span>
                       </div>

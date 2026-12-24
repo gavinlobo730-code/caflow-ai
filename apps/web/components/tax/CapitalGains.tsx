@@ -892,13 +892,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <h2 className="text-sm font-semibold text-ps-ink">Cost Inflation Index (CII) Table</h2>
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 48 — Base year FY 2001-02 = 100</p>
             </div>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Cost Inflation Index table" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
               <table className="w-full text-sm">
                 <tbody>
                   <tr>
                     {ciiYears.map(y => (
                       <td key={y} className={`px-3 py-2 text-center border-r border-ps-border ${purchaseFY === y || saleFY === y ? "bg-brand-surface" : ""}`}>
-                        <p className="text-3xs text-ps-hint">FY {y}</p>
+                        <p className="text-3xs text-ps-hint whitespace-nowrap">FY {y}</p>
                         <p className="text-xs font-semibold text-ps-ink">{ciiByFy[y]}</p>
                       </td>
                     ))}
@@ -959,7 +959,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
             {regLoading ? (
               <TableSkeleton cols={11} bare />
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">
@@ -1003,7 +1003,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           <td className="px-4 py-3 text-right">
                             <div className="flex flex-col items-end gap-1">
                               <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
-                              <Button variant="plain" size="none" onClick={() => handleDeleteRecord(r.id)} aria-label={`Delete ${r.asset_description}`} className="text-ps-disabled hover:text-state-problem transition-colors">
+                              <Button variant="plain" size="none" onClick={() => handleDeleteRecord(r.id)} aria-label={`Delete ${r.asset_description}`} className="text-ps-hint hover:text-state-problem transition-colors">
                                 <Trash2 className="w-3 h-3" />
                               </Button>
                             </div>

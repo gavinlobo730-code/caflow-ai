@@ -1152,15 +1152,6 @@
   ]
  },
  {
-  "id": "firm:/platform",
-  "name": "Platform admin",
-  "section": "Setup",
-  "words": [
-   "superadmin",
-   "firms"
-  ]
- },
- {
   "id": "client:overview",
   "name": "Overview",
   "section": "Client",

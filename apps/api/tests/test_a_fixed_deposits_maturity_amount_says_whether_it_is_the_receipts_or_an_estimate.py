@@ -1,4 +1,4 @@
-"""A fixed deposit's maturity amount says whether it is the receipt's figure or an estimate (POST-A-134, second slice).
+"""A fixed deposit's maturity amount says whether it is the receipt's figure or worked out (POST-A-134, second slice; POST-A-266).
 
 WHAT WAS WRONG
     The register screen computed `maturity_amount_paise` in the browser as annual compounding and inserted it as though it were the
@@ -7,8 +7,8 @@ WHAT WAS WRONG
     maturing with nothing to say it was an estimate.
 
 WHAT IS HELD
-    * the risk register names the basis of the amount: an estimate when the row says so or does not say (an older database, a test
-      double), the receipt only when the row says it was typed from one;
+    * the risk register names the basis of the amount: worked out from the deposit's terms when the row says so or does not say, the
+      receipt only when the row says it was typed from one, and not recorded, with no figure, when there is none (migration 882);
     * the service that feeds it selects the flag;
     * migration 521 adds the column NOT NULL DEFAULT true, so a writer that does not know it can only ever produce an estimate;
     * the real-Postgres side is `tests/test_521_*_pg.py`; the browser side is `apps/web/lib/loans/fdMaturity.test.ts` and
@@ -45,13 +45,19 @@ def _row(**over):
 
 
 @pytest.mark.parametrize("flag", [True, None])
-def test_an_estimate_or_a_row_that_does_not_say_is_called_an_estimate(flag):
+def test_an_amount_worked_out_or_a_row_that_does_not_say_is_never_called_the_receipts(flag):
     row = _row(maturity_amount_is_estimate=flag)
-    assert "Estimated" in row.particulars["Maturity Amount"] and "receipt governs" in row.particulars["Maturity Amount"]
+    assert row.particulars["Maturity Amount"] == "Worked out from the terms recorded; the receipt governs"
 
 
-def test_a_row_without_the_key_at_all_is_an_estimate():
-    assert "Estimated" in _row().particulars["Maturity Amount"]
+def test_a_row_without_the_key_at_all_is_never_called_the_receipts():
+    assert "Worked out" in _row().particulars["Maturity Amount"]
+
+
+def test_a_deposit_with_no_amount_is_not_recorded_and_shows_no_figure():
+    row = _row(maturity_amount_paise=None, maturity_amount_is_estimate=True)
+    assert row.particulars["Maturity Amount"] == "Not recorded"
+    assert row.amount_paise is None, "a nil would read as a deposit worth nothing"
 
 
 def test_only_a_row_typed_from_a_receipt_is_called_the_receipts():

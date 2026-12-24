@@ -319,7 +319,7 @@ export default function NotesPage() {
                     </div>
                   )}
 
-                  <p className="text-3xs text-ps-disabled">
+                  <p className="text-3xs text-ps-hint">
                     Updated {formatDate(note.updated_at)}
                   </p>
                 </div>
@@ -453,7 +453,7 @@ function AutoNoteContent({ content, locked }: { content: string | null; locked: 
   }
 
   return (
-    <p className={`text-xs text-ps-label whitespace-pre-wrap bg-ps-bg rounded-lg p-3 ${locked ? "opacity-75" : ""}`}>
+    <p className="text-xs text-ps-label whitespace-pre-wrap bg-ps-bg rounded-lg p-3">
       {content}
     </p>
   );
