@@ -22,6 +22,7 @@ from core.ist_clock import assessment_year_for
 from domain.income_tax.statutory_rates import (
     FYTaxRates, apply_surcharge_with_marginal_relief,
     cess_paise, current_fy, fy_rate_gap, rates_for, resolve_surcharge_bracket, slab_tax_paise,
+    surcharge_where_gains_are_capped,
 )
 from domain.income_tax import aop_boi
 from domain.income_tax.aop_boi import is_aop_or_boi
@@ -1246,35 +1247,15 @@ class ITREngine:
         result.capital_gains_tax_paise = capital_gains_tax
         result.tax_before_cess_paise = ordinary_tax_after_rebate + capital_gains_tax - rebate_on_gains
 
-        # 7. Surcharge (IT Act Section 2(29C)). F17 fixes:
-        #  (a) marginal relief on the slab-tax component, so crossing a
-        #      surcharge threshold by a few rupees costs a few rupees, not a
-        #      jump to the full new rate on the whole tax amount;
-        #  (b) capital-gains surcharge capped at 15% even when the assessee's
-        #      overall bracket is higher — Sections 111A/112A since Finance
-        #      Act 2019, extended to Section 112 LTCG on ANY asset by Finance
-        #      Act 2022. Computed SEPARATELY from ordinary income's
-        #      surcharge, both using the SAME resolved bracket (driven by
-        #      total taxable income).
-        # Marginal relief applies only to the slab-tax component: the
-        # discontinuity it exists to smooth is a slab phenomenon, and the
-        # "tax at threshold income" baseline is well-defined only for tax
-        # that scales with income. Every flat-rate CG component (111A, 112A,
-        # 112) instead gets the flat capped bracket rate — one consistent
-        # treatment for all special-rate tax.
-        new_cap = rates.new_regime_surcharge_cap_percent if req.use_new_regime else None
-        # The marginal-relief baseline is the SAME charge as the tax itself —
-        # the slab ladder normally and the flat top rate under §167B, where
-        # there is no nil band for the "tax at the threshold" to fall back on.
-        slab_tax_at = tax_on
-        ordinary_surcharge = apply_surcharge_with_marginal_relief(
-            taxable_income, ordinary_tax_after_rebate,
-            rates.surcharge_brackets, new_cap, slab_tax_at,
-        )
-        cg_rate, _ = resolve_surcharge_bracket(
-            taxable_income, rates.surcharge_brackets, rates.capital_gains_surcharge_cap_percent)
-        cg_surcharge = (capital_gains_tax - rebate_on_gains) * cg_rate // 100
-        surcharge = ordinary_surcharge + cg_surcharge
+        # 7. Surcharge (the Finance Act's rate schedule: FA 2025 First Schedule Part I Paragraph A for the old regime and s.2(3)'s
+        #    provisos for s.115BAC(1A); FA 2026 Part I-A Paragraph F and s.3(4)(b) Table Sl. No. 10).
+        #  (a) Just above a step the total payable is limited to the income-tax AND SURCHARGE payable at the step plus the income
+        #      above it (`apply_surcharge_with_marginal_relief`). The baseline is the same charge as the tax itself: the slab
+        #      ladder, or the flat top rate under §167B, where there is no nil band to fall back on.
+        #  (b) The surcharge on the tax on s.111A, 112A and 112 gains is capped at 15%, and those gains do not count towards the
+        #      25% and 37% steps.
+        surcharge = self._surcharge(req, rates, result, slabs[-1].rate_percent, tax_on, taxable_income, stcg + ltcg + ltcg_other,
+                                    ordinary_tax_after_rebate, capital_gains_tax - rebate_on_gains)
         result.surcharge_paise = surcharge
 
         # 8. Health and Education Cess @ 4% on (tax + surcharge)
@@ -1356,6 +1337,30 @@ class ITREngine:
             )
 
         return result
+
+    @staticmethod
+    def _surcharge(req: ITRComputeRequest, rates: FYTaxRates, result: "ITRComputeResult", top_rate_percent: int, tax_on,
+                   taxable_income: int, gains: int, ordinary_tax: int, gains_tax: int) -> int:
+        """The surcharge on the slab path, naming on the result what it could not settle (POST-A-732)."""
+        new_cap = rates.new_regime_surcharge_cap_percent if req.use_new_regime else None
+        rate, step = resolve_surcharge_bracket(taxable_income, rates.surcharge_brackets, new_cap, capped_income_paise=gains)
+        capped = rates.capital_gains_surcharge_cap_percent
+        if rate > capped and req.other_income_paise > 0:
+            # Dividend is part of "other income" here and nothing says how much of it there is (POST-A-860).
+            result.warnings.append(
+                f"If any of the other income is dividend, the surcharge on the tax on it is limited to {capped}%, and dividend does "
+                "not count towards the ₹2 crore above which the rate is higher. This computation does not ask how much is "
+                "dividend, so the surcharge shown may be too high.")
+        if not gains:
+            return apply_surcharge_with_marginal_relief(taxable_income, ordinary_tax, rates.surcharge_brackets, new_cap, tax_on)
+        surcharge, may_be_less_by = surcharge_where_gains_are_capped(
+            taxable_income, gains, ordinary_tax, gains_tax, rates.surcharge_brackets, new_cap, capped, top_rate_percent)
+        if may_be_less_by:
+            result.warnings.append(
+                f"Total income is just above {rupee_whole_text(step)}, where the Finance Act limits the surcharge, and it includes "
+                f"capital gains. The Act does not say which of the income makes up the {rupee_whole_text(step)}, so the surcharge "
+                f"shown may be too high by up to {rupee_whole_text(may_be_less_by)}. Check it before filing.")
+        return surcharge
 
     # ── A HUF, an AOP or a BOI on the slab path (TDS-INCOME-TAX-16) ────────────
 

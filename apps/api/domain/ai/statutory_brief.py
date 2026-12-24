@@ -158,7 +158,9 @@ def income_tax_block(today: Optional[date] = None) -> str:
         f"- Old Tax Regime slabs (60 to 79): {_slab_line(r.old_regime_slabs_senior)}",
         f"- Old Tax Regime slabs (80 and above): {_slab_line(r.old_regime_slabs_very_senior)}",
         (f"- Surcharge: {_surcharge_line(r.surcharge_brackets)} — old regime in full; "
-         f"capped at {r.new_regime_surcharge_cap_percent}% under the new regime"),
+         f"capped at {r.new_regime_surcharge_cap_percent}% under the new regime. The rates above 15% are reached only by income "
+         "other than dividend and gains under sections 111A, 112 and 112A, and the surcharge on the tax on those is never more than "
+         f"{r.capital_gains_surcharge_cap_percent}%"),
         f"- Health & Education Cess: {r.cess_percent}% on tax plus surcharge",
         "",
         (f"These rates are as enacted by the Finance Act {act_year}. If the user asks "
