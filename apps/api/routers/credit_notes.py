@@ -578,7 +578,7 @@ def get_credit_note(
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
         cn = resp.data[0]
-        lines_resp = db.table("credit_note_lines").select("*").eq("credit_note_id", cn_id).execute()
+        lines_resp = db.table("credit_note_lines").select("*").eq("credit_note_id", cn_id).order("sort_order").execute()
         cn["lines"] = lines_resp.data or []
         # §34(2), DERIVED ON EVERY READ RATHER THAN STORED. It is a function of
         # three dates the books already hold — the supply's, the note's, and the
@@ -714,7 +714,7 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
             )
         else:
             updated = c
-        lines = (db.table("credit_note_lines").select("*").eq("credit_note_id", cn_id).execute().data or [])
+        lines = (db.table("credit_note_lines").select("*").eq("credit_note_id", cn_id).order("sort_order").execute().data or [])
         return api_response(True, {**updated, "lines": lines})
     except HTTPException:
         raise

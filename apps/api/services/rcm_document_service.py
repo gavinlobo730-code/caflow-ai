@@ -208,8 +208,8 @@ def _bill(db, firm_id: str, client_id: str, bill_id: str) -> dict:
 
 def _bill_lines(db, firm_id: str, bill_id: str) -> list[dict]:
     """Paged: one row per line, and a bill with more lines than one page is a
-    bill whose self-invoice would silently omit the rest."""
-    return fetch_all(
+    bill whose self-invoice would silently omit the rest. In the bill's own order: the pager reads by id, which is no order at all."""
+    lines = fetch_all(
         lambda: db.table("purchase_bill_lines").select(
             # `bill_id`, NOT `purchase_bill_id`: migration 050 created the FK
             # under the longer name and migration 051 RENAMED it to match what
@@ -219,13 +219,12 @@ def _bill_lines(db, firm_id: str, bill_id: str) -> list[dict]:
             # answers a column that does not exist with an error the paged read
             # turns into an empty result, so the self-invoice would have shown
             # no lines at all.
-            "id, bill_id, description, hsn_sac, quantity, "
-            "taxable_amount_paise")
+            "id, bill_id, description, hsn_sac, quantity, unit, "
+            "taxable_amount_paise, sort_order")
         .eq("bill_id", bill_id),
         key="id", label="purchase_bill_lines")
-    # No `unit` column on this table, so Rule 46(i)'s unit of measure is absent
-    # from a self-invoice built off a bill. Not invented: the UQC is a fact
-    # about what was supplied and the bill does not record it.
+    # `unit` is Rule 46(i)'s, as the bill records it (migration 190) and empty where it does not: never invented.
+    return sorted(lines, key=lambda line: line.get("sort_order") or 0)
 
 
 def _vendor(db, firm_id: str, vendor_id: str) -> dict:

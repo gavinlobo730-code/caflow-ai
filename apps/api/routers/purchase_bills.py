@@ -1474,7 +1474,7 @@ def get_purchase_bill(
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
         bill = resp.data[0]
-        lines_resp = db.table("purchase_bill_lines").select("*").eq("bill_id", bill_id).execute()
+        lines_resp = db.table("purchase_bill_lines").select("*").eq("bill_id", bill_id).order("sort_order").execute()
         bill["lines"] = lines_resp.data or []
         bill["cess_notice"] = cess_in_force.for_document(bill.get("bill_date"), bill["lines"], cess_in_force.PURCHASE)
         return api_response(True, bill)

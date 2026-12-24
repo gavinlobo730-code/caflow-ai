@@ -98,4 +98,28 @@ const beforeTheIrpTakesIt = {
   },
 };
 
-export const scenarios = [prepareAndRecord, beforeTheIrpTakesIt];
+const linesInOrder = {
+  id: "a-self-invoice-states-each-lines-quantity-and-unit",
+  title: "Purchases > a bill > Self-invoice: each line states its quantity and the unit the bill records, in the order the server gives, and a line with no unit shows its quantity alone",
+  async run(env) {
+    const { page, stub } = env;
+    atThePanel(env, null);
+    const party = { name: "Ramesh Transport", address: "Pune", gstin: null, state_code: "27" };
+    stub.route({ method: "GET", re: /api\/rcm-documents\/preview\/self-invoice\?/, reply: () => ok({
+      kind: "self_invoice", section: "CGST Act s.31(3)(f)", rule: "CGST Rule 46", due: true, reasons: [], gaps: [], vendor_registration: "unregistered", existing: null,
+      particulars: { kind: "self_invoice", section: "CGST Act s.31(3)(f)", rule: "CGST Rule 46", document_no: "RCM-SI/2026-27/001", document_date: "2026-10-01",
+        supplier: party, recipient: { ...party, name: "Buyer" },
+        lines: [{ description: "Cashew nuts, not shelled", hsn_sac: "0801", quantity: "12.5", unit: "KGS", taxable_paise: 100000 },
+          { description: "Loading", hsn_sac: "996719", quantity: "1", unit: null, taxable_paise: 5000 }],
+        taxable_paise: 105000, amount_paid_paise: 0, taxes: [{ head: "CGST", amount_paise: 2625 }, { head: "SGST", amount_paise: 2625 }], total_tax_paise: 5250,
+        place_of_supply: ["27", "Maharashtra"], tax_payable_on_reverse_charge: true, gaps: [], caveats: [] } }) });
+    await page.goto(env.at("/purchases/"), { waitUntil: "networkidle" });
+    await openSelfInvoice(page);
+    const rows = page.getByRole("row").filter({ hasText: /Cashew|Loading/ });
+    await rows.first().waitFor();
+    const read = (await rows.allInnerTexts()).map((t) => t.split(/\s*\t\s*/).map((c) => c.trim()));
+    assert.deepEqual(read.map((r) => r.slice(0, 3)), [["Cashew nuts, not shelled", "0801", "12.5 KGS"], ["Loading", "996719", "1"]]);
+  },
+};
+
+export const scenarios = [prepareAndRecord, beforeTheIrpTakesIt, linesInOrder];
