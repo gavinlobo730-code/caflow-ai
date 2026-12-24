@@ -10,9 +10,13 @@ same scoping decision about section numbers (read "How it is made" there). Every
 |---|---|---|---|---|---|
 | 1. The tax engine: rates and surcharge, minimum tax, presumptive income, the deductions of Chapter VI-A, who is charged and how, the choice of regime | 172 | 143 | 20 | 9 | 0 |
 | 2. Capital gains, the reinvestment exemptions, house property, the salary schedule, losses of the year and brought forward | 157 | 141 | 12 | 3 | 1 |
-| **So far** | **329** | **284** | **32** | **12** | **1** |
+| 3. The tax audit and its report, Form 3CD and Form No. 26, the new-employee deduction, the 45-day rule for small suppliers and its interest, depreciation, the books laid out as the return's schedules | 307 | 265 | 27 | 14 | 1 |
+| **So far** | **636** | **549** | **59** | **26** | **2** |
 
 One sentence of area 1 counted right on 24-12-2026 was corrected while area 2 was read (the house-property loss under the new regime).
+Four figures of area 2 were corrected on 25-12-2026 after its sentences were tallied (the bond and pre-2001 indexation, the gain the
+reinvestment sections exempt and the section 112 surcharge, under "Figures corrected"); they changed computations and are not counted
+again as sentences. Area 3's 307 are 303 sentences of the server and four of the tax-audit screen.
 
 ## Figures corrected
 
@@ -97,6 +101,23 @@ these claims), read on 24 and 25-12-2026.
   for s.80EEA, and no other house on the date of sanction.
 - The AI's brief said a surcharge rate above 15% is reached by any income; it is reached by income other than dividend and those gains.
 
+- **For tax year 2026-27 the tax-audit answer named the wrong report** (25-12-2026). It said Form 3CA or 3CB with 3CD for every year.
+  Rule 47 of the Income-tax Rules 2026 makes the report Part A of Form No. 26 where another law requires the accounts audited, Part B
+  otherwise, with the particulars in Parts C and D. Affected: every client whose audit is for FY 2026-27 onwards.
+- **A missed audit from tax year 2026-27 is a fee, not the section 271B penalty.** The Finance Act 2026 (s.96) substitutes s.428 of the
+  2025 Act: ₹75,000 for a delay up to one month and ₹1,50,000 after; its s.101 replaces s.446, which had carried the old half-per-cent
+  penalty. The answer named s.271B for every year.
+- **"Form 3CB" was said of every assessee that is not a company.** Rule 6G gives Form 3CA to anyone "required by or under any other law
+  to get his accounts audited" (an LLP above its limits, a co-operative society), and the answer now says when the other applies.
+- **The Form 3CD register had no clause 29A or 29B.** The stored form prints both (an advance forfeited, s.56(2)(ix); receipts without
+  consideration, s.56(2)(x)); the register said clause 29 covered them, and clauses 28 and 29 were omitted by the rules of 2025. A CA
+  working from the register was not asked two questions the form asks.
+- **Interest owed to a small supplier leaves out the days after the last whole month, and said the Act charges nothing for them.**
+  MSMED s.16 runs compound interest "with monthly rests ... from the appointed day" and has no word for part of a month. A bill paid
+  29 days late shows no interest; 59 days shows one month's. The figure is NOT changed: each row and a caveat now say those days are
+  left out and that the figure is the least the charge could be. Affected: any client who pays a micro or small supplier late.
+  Settled by: a practising CA's or counsel's reading, or a ruling (POST-A-865).
+
 ### Area 2
 
 - **The unused part of a Capital Gains Accounts Scheme deposit** was said to be charged "in the year the window closes". Under s.54(2) and
@@ -120,7 +141,40 @@ these claims), read on 24 and 25-12-2026.
 - On the capital-gains screen: "Debt MF / Bonds" is a debt mutual fund only; the register's "Equity Shares" and "Mutual Funds" are taxed as
   listed shares and equity funds, and now say so; the hints on listing and on zero coupon bonds name s.50AA.
 
+### Area 3
+
+- **The headings of nine clauses of Form 3CD** said things the stored form does not: clause 8A now names s.115BAE and asks nothing of an
+  earlier year; 16 and 21 list the form's own limbs; 19 drops the four sections omitted on 1-4-2025; 22 names section 23 of the MSMED
+  Act (it said 16) and the amounts under its s.15; 26 keeps s.43B(h) apart; 31 gave ₹20,000 for s.269ST, whose limit is ₹2 lakh, and now
+  speaks of each section's own limit; 36 says which rules omitted it (2021); 41 no longer calls the Wealth-tax Act repealed. Four
+  reasons for a clause the CA fills in were corrected with them.
+- **Form No. 26's two items 20 and 21** are numbered one way where Part D asks and the other way in the schedule where the particulars
+  are entered. The register uses the schedule's numbers and now says so; clauses 29A and 29B are mapped to them.
+- **The 15 days with no written agreement** were described as the appointed day being "15 days from acceptance". s.15 asks for payment
+  "before the appointed day", which s.2(b) makes the day after the fifteen days. The limit computed was right.
+- **Section 23 of the MSMED Act** was quoted with words it does not have; the quotation is the Act's now, and a test holds it.
+- **Section 22's disclosure** is of "any buyer ... required to get his annual accounts audited under any law", not of every buyer.
+- **The preceding year's ratios in clause 40**: the Guidance Note (paragraph 78.9) also allows figures restated to compare.
+- **The profit-to-tax bridge** said nothing in the product works out the Act's depreciation. It does; the figure is withheld where the
+  block register is incomplete, and the sentence says that.
+- **Two rows of the return's balance sheet were misquoted**: "Unsecured loans (including deposits)", and "Deposits, loans and advances
+  to corporates and others" on ITR-3, which ITR-5 prints as "corporate". A test now holds every quoted row to the printed form.
+- On the tax-audit screen: the two choices of report, the due-date line and the heading name Form No. 26 from FY 2026-27.
+
 ## What says it is unconfirmed
+
+- **Whether a person declaring under section 44AD was outside section 44AB before FY 2023-24.** The Finance Act 2017 (s.20, read
+  25-12-2026 and stored) put that proviso in, for turnover up to ₹2 crore, and did not name s.44ADA. The Finance Acts of 2018, 2019
+  (No. 2), 2020, 2021 and 2022 do not touch it. The Finance Act 2019 (7 of 2019) and the Taxation Laws Acts of 2019 to 2021 are not
+  held, so the answer states the 2017 wording and does not apply it. Waiting on: those Acts, or section 44AB as it stood for
+  AY 2020-21 to AY 2023-24 (POST-A-866).
+- **How MSMED s.16 charges the days short of a monthly rest** (above; POST-A-865).
+- In the new-employee deduction: which of the qualifying employees "increase the number", whether "per month" is read month by month,
+  how far the nil rule for emoluments paid in cash reaches, the first-year proviso read with the exclusions, and whether a year under
+  the 1961 Act carries into the three years of the 2025 Act. Each is put to the CA with both figures.
+- In depreciation: what becomes of the carried half of additional depreciation when the block closes or its written-down value runs
+  out. In the book schedules: whether an exchange difference in finance costs is interest, which row of ITR-3 and ITR-5 takes an
+  intangible asset under development, and which row of ITR-6 takes a lease liability.
 
 - **Whether section 54F reaches a gain charged under section 115BBH.** s.115BBH(1) charges a crypto gain "notwithstanding anything
   contained in any other provision of this Act" and (2)(a) allows no "deduction ... or allowance"; s.54F(1)(a) says the gain "shall not

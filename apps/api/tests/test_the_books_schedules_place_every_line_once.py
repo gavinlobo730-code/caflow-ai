@@ -338,9 +338,17 @@ def test_what_the_form_leaves_open_names_the_rows_it_could_be(form):
     for line in ("share_warrants", "share_application_money"):
         assert "ITR-6" in asked[line]
         assert "share application money" not in _printed(form).casefold() and "share warrants" not in _printed(form).casefold()
-    assert "Unsecured loan (including deposits)" in asked["other_long_term_liabilities"]
     assert ("Other payables" in asked["other_long_term_liabilities"]) is (form == "ITR-5")
-    assert "Miscellaneous expenditure not written off or adjusted" in asked["other_non_current_assets"]
+    # every row named in quotation marks is a row the printed form of that return has, in the form's own spelling: the plural
+    # "Unsecured loans", and "corporates" on ITR-3 where ITR-5 prints "corporate" (POST-A-732)
+    import re
+    printed = _printed(form)
+    quoted = [q for line in ("other_long_term_liabilities", "other_non_current_assets") for q in re.findall(r'"([^"]+)"', asked[line])]
+    assert "Unsecured loans (including deposits)" in quoted and "Miscellaneous expenditure not written off or adjusted" in quoted
+    assert f"Deposits, loans and advances to {'corporate' if form == 'ITR-5' else 'corporates'} and others" in quoted
+    for row in quoted:
+        words = r"\W+(?:\w{1,4}\W+){0,3}?".join(re.escape(w) for w in row.split())   # the Gazette's box numbers sit inside a row's name
+        assert re.search(words, printed), (form, row)
 
 
 # ── the fixed-asset register fills the gross block only where it ties to the ledger ─────────────────────────────────────────────

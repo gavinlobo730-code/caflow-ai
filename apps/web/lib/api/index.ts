@@ -1386,6 +1386,8 @@ export interface TaxAuditApplicability {
   caveats: string[];
   limbs_not_tested: string[];
   form_type: string | null;
+  /** What the report is called for the year: Form 3CA or 3CB with Form 3CD, or Form No. 26 (Part A or B) from FY 2026-27. */
+  form_name?: string | null;
   report_due_date: string | null;
   return_due_date: string | null;
   /** Which of the two dates a recorded CBDT extension moved, from what and by which notification; null where neither moved. */

@@ -228,8 +228,8 @@ def limit_days(agreed_days: Optional[int]) -> tuple:
     """
     if agreed_days is None:
         return APPOINTED_DAY_DAYS, (
-            f"MSMED §2(b) — no written agreement recorded, so the appointed day "
-            f"is {APPOINTED_DAY_DAYS} days from acceptance.")
+            f"MSMED §15 with §2(b) — no written agreement recorded, so payment is "
+            f"due within {APPOINTED_DAY_DAYS} days of acceptance, before the appointed day.")
     d = int(agreed_days)
     if d <= 0:
         return APPOINTED_DAY_DAYS, (

@@ -444,3 +444,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   an asset from before April 2001 not indexed at all, and the gain the reinvestment sections were given. Nobody live is affected: the
   register is empty. **Where a Finance Act is not stored, India Code (`indiacode.gov.in`) answers from this container and holds 2016 to
   2026.**
+- **25-12-2026, the income-tax sentence pass, area 3 (`sentences-income-tax.md`).** 307 sentences: the tax audit and its report, Form
+  3CD and Form No. 26, section 80JJAA, section 43B(h) with the MSMED interest, depreciation and the books laid out as the return's
+  schedules. 265 right, 27 corrected, 14 say they are unconfirmed, 1 waits on a document. For tax year 2026-27 the answer named Forms
+  3CA/3CB-3CD where rule 47 gives Form No. 26, and section 271B where the Finance Act 2026 gives a fee under section 428; the Form 3CD
+  register had no clause 29A or 29B and nine headings said what the form does not. The interest under MSMED s.16 leaves out the days
+  after the last whole month and now says so (POST-A-865, a reading nobody here can give). Read for it and stored: the Finance Act
+  2017, s.20. The ICAI Guidance Note was fetched again (same checksum) and paragraphs 72.2 and 78.9 read.

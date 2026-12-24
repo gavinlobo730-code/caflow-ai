@@ -371,3 +371,20 @@ def test_to_dict_carries_both_directions():
     assert d["financial_year"] == FY
     assert d["bills"][0]["limit_days"] == 15
     assert d["bills"][0]["due_by"] == "2025-05-16"
+
+
+def test_the_two_msmed_sentences_say_what_the_stored_act_says():
+    """POST-A-732: section 15 puts payment "before the appointed day" where nothing is agreed in writing, and the appointed day is
+    the day after the fifteen days, so the sentence says payment is due within them; and section 23 is quoted in its own words."""
+    from pathlib import Path
+    from domain.income_tax import msmed_interest
+    act = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/msmed-act/msmed-act-2006.txt")
+                   .read_text(encoding="utf-8").split())
+    assert "where there is no agreement in this behalf, before the appointed day" in act
+    assert ("“appointed day” means the day following immediately after the expiry of the period of fifteen days from the day of "
+            "acceptance or the day of deemed acceptance") in act
+    days, why = rule.limit_days(None)
+    assert days == 15 and "payment is due within 15 days of acceptance, before the appointed day" in why
+    assert "the appointed day is 15 days" not in why
+    quoted = msmed_interest.SECTION_23_DISALLOWS_IT.split('"')[1]
+    assert quoted in act and quoted.endswith("be allowed as deduction")

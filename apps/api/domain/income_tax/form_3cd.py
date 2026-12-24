@@ -41,9 +41,13 @@ THE CLAUSE TEXT IS TRANSCRIBED FROM THE FORM ITSELF
 1962, Form 3CD (as reproduced in Taxmann's Income-tax Rules, the copy fetched
 for this work on 25-09-2026), including the numbering the 2018, 2021, 2024 and
 2025 amendment rules left it in — clauses 28 and 29 are OMITTED rather than
-renumbered (the Eighth Amendment Rules, 2025 dropped the §56(2)(viib)/(vii)
-share-premium clauses outright), and 36A/36B are letter-suffixed insertions
-rather than renumbers of the clauses around them. A CA reading this register
+renumbered (by the Eighth Amendment Rules, 2025; 29A and 29B, inserted in 2018,
+stand), clause 36 was omitted by the Eighth Amendment Rules, 2021, and 36A/36B
+are letter-suffixed insertions rather than renumbers of the clauses around them.
+The headings were read again on 25-12-2026 against the stored copy
+(docs/compliance/sources/income-tax/form-3cd.txt, POST-A-732): 29A and 29B were
+missing from this list and are added, and what a heading said that the form does
+not (clauses 8A, 16, 19, 21, 22, 26, 31, 36, 41) is corrected. A CA reading this register
 against a printed 3CD form must see the same clause numbers in the same order,
 or the register is worse than useless — it looks authoritative and points the
 CA at the wrong box.
@@ -109,10 +113,9 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                      "with §3) but not worth a clause of its own machinery."),
     ClauseDefinition("8", "Indicate the relevant clause of section 44AB under "
                           "which the audit has been conducted", True),
-    ClauseDefinition("8A", "Whether the assessee has opted for the taxation "
-                           "under §115BA/115BAA/115BAB/115BAC/115BAD, and "
-                           "whether the option was exercised in an earlier "
-                           "year", False,
+    ClauseDefinition("8A", "Whether the assessee has opted for taxation "
+                           "under §115BA/115BAA/115BAB/115BAC/115BAD/115BAE",
+                     False,
                      "A regime election is recorded on the ITR computation "
                      "workspace, not on this register — see "
                      "domain/income_tax/regime_election.py."),
@@ -147,9 +150,10 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                            "stock-in-trade", False,
                       "Such a conversion is not tracked as its own event — a "
                       "fact the CA records, if it happened."),
-    ClauseDefinition("16", "Amounts not credited to the P&L (§28 receipts, "
-                           "escalation claims, subsidy/grant, export "
-                           "incentives, etc.)", False,
+    ClauseDefinition("16", "Amounts not credited to the P&L (§28 items; "
+                           "proforma credits, drawbacks and refunds of duty or "
+                           "tax admitted as due; escalation claims accepted; "
+                           "any other income; capital receipts)", False,
                       "These are, by definition, amounts NOT in the books this "
                       "product holds, and so cannot be derived from them."),
     ClauseDefinition("17", "Land or building transferred for a consideration "
@@ -158,10 +162,10 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                       "not hold against any disposal."),
     ClauseDefinition("18", "Depreciation allowable as per the Income-tax Act, "
                            "block-of-assets particulars", True),
-    ClauseDefinition("19", "Amounts admissible under §§32AC, 32AD, 33AB, "
-                           "33ABA, 35(1)(i)-(iii), 35(2AA), 35(2AB), 35ABA, "
-                           "35ABB, 35AC, 35CCA, 35CCB, 35CCC, 35CCD, 35D, "
-                           "35DD, 35DDA, 35E", False,
+    ClauseDefinition("19", "Amounts admissible under §§33AB, 33ABA, "
+                           "35(1)(i)-(iv), 35(2AA), 35(2AB), 35ABA, 35ABB, "
+                           "35AD, 35CCA, 35CCC, 35CCD, 35D, 35DD, 35DDA, 35E "
+                           "or any other relevant section", False,
                       "These are specific investment/expenditure incentives "
                       "this product does not track by section."),
     ClauseDefinition("20", "Bonus/commission to employees not allowable under "
@@ -178,14 +182,17 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                            "— capital expenditure, personal expenditure, "
                            "§40(a) TDS shortfall, §40A(3) cash payments over "
                            "the limit, §40A(7) gratuity provision, §40A(9), "
-                           "§269SS/269T contraventions, etc.", False,
+                           "contingent liabilities, §14A, the proviso to "
+                           "§36(1)(iii), etc.", False,
                       "A comprehensive disallowance sweep across every one of "
                       "these limbs is not built. The TDS-shortfall limb "
                       "(§40(a)(ia)) is answerable from the TDS register on "
                       "request, but is not assembled into this clause "
                       "automatically."),
-    ClauseDefinition("22", "Amount of interest inadmissible under §16 of the "
-                           "MSMED Act, 2006", True),
+    ClauseDefinition("22", "Amount of interest inadmissible under §23 of the "
+                           "MSMED Act, 2006; amounts payable to micro and "
+                           "small enterprises under its §15, paid in time and "
+                           "not paid in time and inadmissible", True),
     ClauseDefinition("23", "Payments to persons specified under §40A(2)(b) "
                            "(related-party payments)", False,
                       "§40A(2)(b)'s 'specified person' test (directors, "
@@ -203,8 +210,10 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                            "employer PF/superannuation/gratuity/other welfare "
                            "fund contribution, bonus/commission, interest on "
                            "specified loans, leave encashment, MSME dues) — "
-                           "incurred and paid, incurred and unpaid by the due "
-                           "date of furnishing the return", True),
+                           "a liability from before the year, paid or not paid "
+                           "in the year; one incurred in the year, paid or not "
+                           "paid by the due date of furnishing the return "
+                           "(§43B(h), MSME dues, apart)", True),
     ClauseDefinition("27", "CENVAT credits availed/utilised and treatment in "
                            "the P&L; prior-period income/expenditure", False,
                       "CENVAT does not exist post-GST for most assessees; "
@@ -212,15 +221,28 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                       "the CA's to state."),
     ClauseDefinition("28", "[Omitted — Eighth Amendment Rules, 2025, w.e.f. "
                            "1-4-2025]", False,
-                      "Formerly §56(2)(viib) consideration for shares issued "
-                      "above fair market value. Dropped from the form; kept "
-                      "here only so the numbering is not silently missing a "
-                      "clause."),
+                      "Omitted from the form; kept here only so the "
+                      "numbering is not silently missing a clause."),
     ClauseDefinition("29", "[Omitted — Eighth Amendment Rules, 2025, w.e.f. "
                            "1-4-2025]", False,
-                      "Formerly §56(2)(ix)/(x) — advance forfeited, or "
-                      "property received without/for inadequate "
-                      "consideration. Dropped from the form."),
+                      "Omitted from the form; kept here only so the "
+                      "numbering is not silently missing a clause. Clauses 29A "
+                      "and 29B below are separate clauses and stand."),
+    ClauseDefinition("29A", "Whether any amount is to be included as income "
+                            "from other sources under §56(2)(ix) (an advance "
+                            "forfeited where the negotiations for a capital "
+                            "asset's transfer fell through), its nature and "
+                            "amount", False,
+                      "A forfeited advance is not tracked as its own event — "
+                      "a fact the CA records, if it happened."),
+    ClauseDefinition("29B", "Whether any amount is to be included as income "
+                            "from other sources under §56(2)(x) (money or "
+                            "property received without consideration or for "
+                            "less than its value), its nature and amount",
+                     False,
+                      "Whether a receipt is one §56(2)(x) reaches turns on "
+                      "the giver and on a fair or stamp-duty value this "
+                      "product does not hold."),
     ClauseDefinition("30", "Amount borrowed on hundi, or repaid, otherwise "
                            "than through an account payee cheque (§69D)",
                      False, "Hundi transactions are not a document type this "
@@ -237,10 +259,12 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                             "avoidance arrangement under Chapter X-A (GAAR)",
                      False, "A judgement call for the CA, not a derivable "
                             "fact."),
-    ClauseDefinition("31", "Particulars of each loan/deposit/specified sum "
-                           "taken, accepted or repaid otherwise than through "
-                           "an account payee cheque/bank draft/ECS, ₹20,000 "
-                           "or more (§269SS/269T/269ST)", False,
+    ClauseDefinition("31", "Particulars of each loan, deposit or specified "
+                           "sum taken or accepted and each repayment over the "
+                           "limits of §269SS and §269T, with the mode; and "
+                           "each receipt and payment over the §269ST limit "
+                           "made otherwise than by account payee cheque, bank "
+                           "draft or ECS", False,
                       "This product does not classify a receipt or payment "
                       "by MODE (cash vs account-payee instrument) against "
                       "these three sections."),
@@ -257,16 +281,18 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                            "(opening/purchases/sales/closing/shortage) or, "
                            "for a manufacturer, of raw materials and "
                            "finished/by-products", True, None, True),
-    ClauseDefinition("36", "[Omitted from this position — deemed-dividend "
-                           "particulars moved to clause 36A]", False,
-                      "Superseded by 36A below."),
+    ClauseDefinition("36", "[Omitted — Eighth Amendment Rules, 2021, w.e.f. "
+                           "1-4-2021]", False,
+                      "Omitted from the form; kept here only so the "
+                      "numbering is not silently missing a clause."),
     ClauseDefinition("36A", "Deemed dividend received under §2(22)(e) — "
                             "amount and date", False,
                       "Not tracked as a distinct receipt type."),
     ClauseDefinition("36B", "Amount received for buyback of shares under "
                             "§2(22)(f), and cost of acquisition of the shares "
                             "bought back", False,
-                      "Not tracked — a new clause from FY 2025-26."),
+                      "Not tracked. The clause was inserted with effect "
+                      "from 1-4-2025."),
     ClauseDefinition("37", "Cost audit conducted; disqualification or "
                            "disagreement reported by the cost auditor", False,
                       "An external audit outcome; not tracked here."),
@@ -285,8 +311,8 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
                            "the preceding year", True),
     ClauseDefinition("41", "Demand raised or refund issued during the year "
                            "under any tax law other than the Income-tax Act "
-                           "and the (repealed) Wealth-tax Act, with "
-                           "particulars of the proceedings", False,
+                           "and the Wealth-tax Act, 1957, with particulars of "
+                           "the proceedings", False,
                       "Demands/refunds under other tax laws (GST included) "
                       "are not tracked as a distinct fact against a "
                       "proceeding."),

@@ -1152,6 +1152,8 @@ def _entry_gain(row: dict) -> Optional[int]:
     try:
         return section_48_gain_paise(compute_register_entry(row), date.fromisoformat(str(row["sale_date"])[:10]))
     except (KeyError, TypeError, ValueError):
+        # A row with no readable date or cost has no gain to state: the screen shows None as a dash, never as nil, and the row
+        # itself is still listed so the CA can see it.
         return None
 
 

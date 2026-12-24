@@ -34,7 +34,8 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
   manufacturing expenses excluding depreciation, plus opening and less closing stock in process (78.6); ratio 5 need not be given by
   a trading concern, and a service provider gives only ratios 1 and 3 (78.1). Read again on 23-12-2026 from the same file for POST-A-750:
   net profit is taken before tax (78.3), stock-in-trade is the closing stock of finished goods, without raw materials, stores or work in
-  progress (78.4), and the working is to be stated (78.7). Clause 40 is computed on all of these (`domain/income_tax/form_3cd_clause_40`); the
+  progress (78.4), and the working is to be stated (78.7). Fetched again on 25-12-2026 (checksum matched) for POST-A-732: the preceding year's figures come from that year's audit
+  report "or the reinstated figures to make the ratios comparable with current year", and nothing is given where it was not audited (78.9). Clause 40 is computed on all of these (`domain/income_tax/form_3cd_clause_40`); the
   yield in clause 35 stays the CA's, the CA choosing on screen (no CA to ask, the owner, 14-12-2026).
 - **The two Ind AS files** (read 23-12-2026 IST, for POST-B-342): the Institute's teaching material, which is a secondary source and not the
   standards. Nothing in the build rests on them: every line, order and caption is from Schedule III Division II itself, which is stored in
