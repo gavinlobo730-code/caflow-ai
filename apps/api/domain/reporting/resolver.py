@@ -50,17 +50,16 @@ class AccountResolver:
         )
 
     def _resolve_bank(self) -> frozenset[str]:
-        ids = {a.id for a in self._accounts.values() if a.system_key == "bank"}
-        if ids:
-            return frozenset(ids)
-        out = set()
-        for a in self._accounts.values():
-            if a.type != "Asset":
-                continue
-            hay = f"{a.name or ''} {a.subtype or ''}".lower()
-            if any(p in hay for p in _BANK_NAME):
-                out.add(a.id)
-        return frozenset(out)
+        """The ledgers that are cash: the keyed one, and every Asset whose SUBTYPE says bank or cash, which is the balance sheet's own rule
+        for "Cash and cash equivalents". The key is stamped on ONE account of a firm, the shared "Bank Account", while the product gives each
+        client's bank account a ledger of its own with no key; when the key won outright, a new firm's clients had no cash at all on their
+        cash flow statement (POST-A-784). A NAME alone decides only on a chart nobody has keyed. `public.cash_flow_report` says the same
+        (migration 881), and tests/test_cash_flow_sql_parity_pg.py holds the two together."""
+        keyed = {a.id for a in self._accounts.values() if a.system_key == "bank"}
+        assets = [a for a in self._accounts.values() if a.type == "Asset"]
+        by_subtype = {a.id for a in assets if any(p in (a.subtype or "").lower() for p in _BANK_NAME)}
+        by_name = set() if keyed else {a.id for a in assets if any(p in (a.name or "").lower() for p in _BANK_NAME)}
+        return frozenset(keyed | by_subtype | by_name)
 
     def _first(self, kind: str, key: str) -> str | None:
         ids = self._by_key_or_name(kind)

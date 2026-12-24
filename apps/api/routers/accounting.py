@@ -13,6 +13,7 @@ from domain.accounting import journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
 from domain.accounting_service import accounting_service
 from domain.reporting import ReportingService
+from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.cash_book import (
     explain_negative, first_negative_day, is_cash_account,
 )
@@ -2075,7 +2076,7 @@ def get_cash_flow(
     cf = _reporting_service(current_user).cash_flow_statement(
         current_user["firm_id"], client_id, start_date, end_date, basis=basis
     )
-    return api_response(True, cf)
+    return api_response(True, {**cf, "how_sorted": list(HOW_THE_CASH_IS_SORTED)})
 
 
 @router.get("/statement-analysis")

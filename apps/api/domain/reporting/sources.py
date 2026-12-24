@@ -16,8 +16,9 @@ import time
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 
+from .cash_flow import NO_FACTS, CapitalPayment, CashFlowFacts, _classify_activity, _funds_kind
 from .model import (
     Account, Bill, CreditNote, Invoice, JournalEntry, JournalLine,
     LedgerSnapshot, Payment, Receipt, ReceiptAllocation,
@@ -84,14 +85,21 @@ class LedgerSource(ABC):
                  start_date: Optional[str], end_date: Optional[str]) -> LedgerSnapshot:
         ...
 
+    def cash_flow_facts(self, firm_id: str, client_id: Optional[str], accounts: dict[str, Account],
+                        bank_ids: frozenset[str]) -> CashFlowFacts:
+        """What the cash flow statement needs besides the entries: which bills became fixed assets, the payments against them, and the
+        entries that restated a foreign-currency bank balance."""
+        return NO_FACTS
+
 
 class InMemoryLedgerSource(LedgerSource):
     """Builds a snapshot from in-memory fixtures (tests / mock)."""
 
     def __init__(self, *, accounts, entries, invoices=None, receipts=None,
                  allocations=None, credit_notes=None, bills=None, payments=None,
-                 allowed_client_ids: Optional[set] = None):
+                 allowed_client_ids: Optional[set] = None, facts: CashFlowFacts = NO_FACTS):
         self.allowed_client_ids = allowed_client_ids
+        self._facts = facts
         self._accounts = {a.id: a for a in accounts}
         self._entries = list(entries)
         self._invoices = list(invoices or [])
@@ -100,6 +108,9 @@ class InMemoryLedgerSource(LedgerSource):
         self._credit_notes = list(credit_notes or [])
         self._bills = list(bills or [])
         self._payments = list(payments or [])
+
+    def cash_flow_facts(self, firm_id, client_id, accounts, bank_ids) -> CashFlowFacts:
+        return self._facts
 
     def snapshot(self, firm_id, client_id, start_date, end_date) -> LedgerSnapshot:
         def scoped(e: JournalEntry) -> bool:
@@ -492,6 +503,83 @@ class SupabaseLedgerSource(LedgerSource):
             # same as one with many entries, and only this number shows it.
             stats["lines"] = sum(len(e.lines) for e in out.values())
         return out
+
+    # ── The cash flow statement's own facts (the fallback's; the SQL function reads them itself) ──
+
+    def _capital_entries(self, firm_id, client_id) -> dict[str, str]:
+        """The entries that moved a bill's cost to a fixed asset or to work in progress, each with its bill."""
+        rows = self._fetch_all(lambda: self._scope(
+            self.db.table("fixed_assets").select("id, purchase_bill_id, journal_entry_id")
+                .eq("firm_id", firm_id).eq("acquisition_mode", "from_bill").is_("deleted_at", "null"), client_id))
+        rows += self._fetch_all(lambda: self._scope(
+            self.db.table("cwip_additions").select("id, purchase_bill_id, journal_entry_id")
+                .eq("firm_id", firm_id).eq("acquisition_mode", "from_bill").is_("deleted_at", "null"), client_id))
+        return {r["journal_entry_id"]: r["purchase_bill_id"] for r in rows if r.get("journal_entry_id") and r.get("purchase_bill_id")}
+
+    def _capital_cost(self, firm_id, client_id, accounts, bank_ids) -> dict[str, dict[str, int]]:
+        """By bill, then by the asset's ledger: how much of the bill became a fixed asset, read from the ledger."""
+        asset_ledgers = [aid for aid, a in accounts.items()
+                         if aid not in bank_ids and _classify_activity(a) == "investing" and _funds_kind(a) is None]
+        # The ledgers are this firm's own, and only this client's bills are looked up below, so a line of another client on a shared ledger
+        # is read and belongs to no bill here.
+        lines = fetch_all_in(
+            lambda: self.db.table("journal_lines").select("id, journal_entry_id, account_id, debit_paise, credit_paise"),
+            "account_id", asset_ledgers, label="reporting.cash_flow.asset_lines")
+        bill_of = self._capital_entries(firm_id, client_id)
+        own = fetch_all_in(
+            lambda: self._scope(self.db.table("purchase_bills").select("id, journal_entry_id").eq("firm_id", firm_id), client_id),
+            "journal_entry_id", {ln["journal_entry_id"] for ln in lines}, label="reporting.cash_flow.bills_by_entry")
+        bill_of.update({b["journal_entry_id"]: b["id"] for b in own})
+        cost: dict[str, dict[str, int]] = {}
+        for ln in lines:
+            bill = bill_of.get(ln["journal_entry_id"])
+            if bill:
+                held = cost.setdefault(bill, {})
+                held[ln["account_id"]] = held.get(ln["account_id"], 0) + int(ln.get("debit_paise") or 0) - int(ln.get("credit_paise") or 0)
+        kept = {bill: {a: p for a, p in held.items() if p > 0} for bill, held in cost.items()}
+        return {bill: held for bill, held in kept.items() if held}
+
+    def _capital_payments(self, firm_id, client_id, bill_ids) -> tuple[CapitalPayment, ...]:
+        """The live payments against those bills, in both shapes a payment records its bills in."""
+        shared = fetch_all_in(lambda: self.db.table("purchase_payment_allocations").select("id, purchase_payment_id"),
+                              "purchase_bill_id", bill_ids, label="reporting.cash_flow.shares_of_bills")
+
+        def payments_where(column: str, values) -> list[dict]:
+            return fetch_all_in(
+                lambda: self._scope(self.db.table("purchase_payments").select(
+                    "id, journal_entry_id, purchase_bill_id, amount_paise, discount_paise, is_reversed").eq("firm_id", firm_id), client_id),
+                column, values, label="reporting.cash_flow.payments")
+
+        rows = payments_where("purchase_bill_id", bill_ids) + payments_where("id", {a["purchase_payment_id"] for a in shared})
+        payments = {p["id"]: p for p in rows if p.get("journal_entry_id") and not p.get("is_reversed")}
+        split: dict[str, list[tuple[str, int]]] = {}
+        for a in fetch_all_in(
+                lambda: self.db.table("purchase_payment_allocations")
+                    .select("id, purchase_payment_id, purchase_bill_id, allocated_paise, is_voided"),
+                "purchase_payment_id", payments, label="reporting.cash_flow.shares_of_payments"):
+            if not a.get("is_voided"):
+                split.setdefault(a["purchase_payment_id"], []).append((a["purchase_bill_id"], int(a["allocated_paise"] or 0)))
+        out = []
+        for pid, p in payments.items():
+            if pid in split:
+                whole = int(p.get("amount_paise") or 0) + int(p.get("discount_paise") or 0)
+                out.append(CapitalPayment(p["journal_entry_id"], whole, tuple(split[pid])))
+            elif p.get("purchase_bill_id"):
+                out.append(CapitalPayment(p["journal_entry_id"], 1, ((p["purchase_bill_id"], 1),)))
+        return tuple(out)
+
+    def cash_flow_facts(self, firm_id, client_id, accounts, bank_ids) -> CashFlowFacts:
+        cost = self._capital_cost(firm_id, client_id, accounts, bank_ids)
+        bills = fetch_all_in(
+            lambda: self._scope(self.db.table("purchase_bills").select("id, total_paise").eq("firm_id", firm_id), client_id),
+            "id", cost, label="reporting.cash_flow.bill_prices")
+        restated = self._fetch_all(lambda: self._scope(
+            self.db.table("fx_revaluations").select("id, journal_entry_id, reversal_entry_id")
+                .eq("firm_id", firm_id).eq("item_type", "bank"), client_id))
+        return CashFlowFacts(
+            capital_cost=cost, bill_price={b["id"]: int(b.get("total_paise") or 0) for b in bills},
+            payments=self._capital_payments(firm_id, client_id, cost),
+            revaluations=frozenset(r[k] for r in restated for k in ("journal_entry_id", "reversal_entry_id") if r.get(k)))
 
     # ── Passbook read path (reporting perf) ────────────────────────────────────
     def fetch_buckets(self, firm_id, client_id,

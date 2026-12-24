@@ -127,9 +127,9 @@ domain/practice_notices.py | operator | 1
 domain/quantity.py | operator | 2
 domain/reporting/ageing.py | assignment | 1
 domain/reporting/ageing.py | union-attr | 1
-domain/reporting/builders.py | arg-type | 3
+domain/reporting/builders.py | arg-type | 2
 domain/reporting/builders.py | assignment | 1
-domain/reporting/builders.py | return-value | 3
+domain/reporting/builders.py | return-value | 2
 domain/reporting/export_builders.py | arg-type | 1
 domain/reporting/export_builders.py | assignment | 1
 domain/reporting/export_builders.py | operator | 1

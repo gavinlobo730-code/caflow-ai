@@ -223,6 +223,21 @@ def test_a_cash_flow_pdf_and_sheet_carry_the_screens_figures():
     assert xlsx.filename == "cash-flow-2026-04-01-to-2027-03-31.xlsx"
 
 
+def test_a_cash_flow_file_names_the_income_tax_and_the_exchange_effect_only_where_there_is_one():
+    from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
+    from domain.reporting.export_builders import cash_flow_document
+    base = {"operating": {"label": "Cash from Operating Activities", "lines": [], "total_paise": -45_000_00}, "net_change_paise": -44_985_00,
+            "opening_cash_paise": 45_000_00, "closing_cash_paise": 15_00, "reconciles": True}
+    plain = cash_flow_document(base)
+    labels = [r.cells[0] for r in plain.tables[0].rows]
+    assert not any("income tax" in x or "exchange" in x for x in labels)
+    assert set(HOW_THE_CASH_IS_SORTED) <= set(plain.notes)
+    rows = {r.cells[0].strip(): r.cells[1] for r in cash_flow_document(
+        {**base, "income_tax_paid_paise": -45_000_00, "exchange_effect_paise": 15_00}).tables[0].rows}
+    assert rows["of which income tax paid, less refunds"] == -45_000_00
+    assert rows["Effect of exchange rates on foreign-currency bank balances"] == 15_00
+
+
 def test_an_ageing_pdf_is_the_screens_report():
     from services import customer_statement_service as css
 

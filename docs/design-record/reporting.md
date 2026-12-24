@@ -41,6 +41,28 @@ year-end statements draw the two share captions only where a year holds a balanc
 issued is financing whichever side its ledger is typed on (AS 3 paragraph 17(a)); `builders.FINANCING_LIABILITY_WORDS` and the SQL hold one list
 and a test holds the two together.
 
+THE CASH FLOW STATEMENT SORTS THE CASH OF AN ENTRY BY ITS LEGS, FINDS A PAYMENT'S ASSET THROUGH THE BILL IT PAID, AND SAYS WHAT MOVED WITHOUT
+CASH (POST-A-784, 786 and 787, migration 881, 24-12-2026). **WHAT WAS WRONG**, all found by running the made-up company on a firm opened through
+sign-up and reading its statement in a browser. (1) The account carrying the system key `bank` was the only cash, and the key sits on the
+shared "Bank Account" while each client's bank has a ledger of its own with no key, so a new firm's client had nil cash. (2) A machine bought
+on credit was never investing: its bill, the entry that moves its cost to the asset and the supplier's payment are three entries, and the
+payment names Trade Payables only. (3) Interest and dividends were operating, against AS 3 paragraph 30. (4) The indirect working left out
+whatever moved without cash (paragraph 40), the tax inside an investing entry and the tax withheld from interest, so the statement said it did
+not reconcile on ordinary books; the live company's 2025-26 and 2026-27 both said so.
+**WHAT IT DOES.** `domain/reporting/cash_flow.py` is the Python twin (its own module now; `builders.cash_flow` is the same function) and
+`public.cash_flow_report` the one production runs. Cash is a keyed account or an Asset whose SUBTYPE says bank or cash. The part of a bill that
+became an asset is read from the ledger (the investing legs of the bill's own entry and of the entry recorded from that bill in the register or
+in work in progress), and the same part of each payment against it is investing, shown against the asset's ledger; `CashFlowFacts` carries that
+to the Python side. One entry's cash goes first to its operating legs, as far as they moved the way the cash did, then to interest, and the rest
+is its main part, investing beating financing. `other_items_paise` is the line for what moved without cash. It is added up from the legs that are
+NOT operating, so the tie-out still compares two sums and an entry that does not balance still fails it. `income_tax_paid_paise` (paragraph 34) and
+`exchange_effect_paise` (paragraphs 25 and 27) are shown only where a period has one.
+**WHAT IS A READING, SAID ON THE SCREEN** (`HOW_THE_CASH_IS_SORTED`, served and printed): the Standard is silent on the GST paid with an asset,
+which stays operating; interest and dividends have no field on the chart and are told by the ledger's name or a finance-cost type; interest on a
+late tax and bank charges are not interest; an asset recorded on credit without its bill has no payment tied to it. **NOT DONE:** a financial
+enterprise's interest (operating, paragraph 30) is not told apart, and a payment since reversed paid for nothing and stays operating with its
+reversal. A statement over about 13,000 entries took 0.30 seconds against 0.18 before, on one machine.
+
 Trade payables carry the Schedule's two parts, (A) micro and small enterprises and (B) the rest. (A) is what those suppliers' bills were still
 owed at the end of the day, from `public.trade_payables_by_supplier_class`: a bill's balance today with every later dated movement taken out
 again, so last year's column is last year's. (B) is the rest of the LEDGER's caption, so the parts always add up to the figure above them, and a
