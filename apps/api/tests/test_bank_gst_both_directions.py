@@ -390,7 +390,11 @@ def test_the_flag_matches_what_the_engine_would_accept(category, settles, is_spl
     ("Expense",          "purchase_bill",  False),
     ("Customer Payment", "purchase_bill",  False),
     ("Vendor Payment",   "sales_invoice",  False),
-    ("Customer Payment", "receipt",        False),
+    # A receipt, a payment or a journal is money ALREADY in the books: the line is tied to its entry and posts nothing, so whatever the
+    # category says it can carry no rate of its own.
+    ("Customer Payment", "receipt",        True),
+    ("Rent",             "purchase_payment", True),
+    (None,               "journal_entry",  True),
 ])
 def test_settling_needs_the_right_kind_of_document_not_merely_a_match(category, mtype, expected):
     from domain.banking import posting_map as pmap

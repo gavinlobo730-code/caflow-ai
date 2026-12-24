@@ -106,7 +106,7 @@ and its reason:
 | source | what it proposes | grade |
 |---|---|---|
 | `rule` | the ledger (and GST treatment) a rule the CA wrote names | **ready** — a human wrote it |
-| `document` | one open invoice/bill/receipt/payment with the same amount, unambiguously | **ready** when exact and alone; **proposed** when short (TDS?) or when several could fit |
+| `document` | one open invoice or bill with the same amount, or money already in the books that moved this bank by it (a receipt, a payment, a journal: the line is TIED to its entry and posts nothing) | **ready** when exact and alone, or when the bank printed that document's own number and the others are open documents it did not name; **proposed** when short (TDS?) or when several could fit |
 | `history` | how this payee was coded before, with the evidence | **ready** when unanimous over ≥ 3 postings; **proposed** otherwise |
 | `transfer` | the counterpart line on another own account | **ready** when high-confidence and unambiguous; **proposed** otherwise |
 | `challan` | a debit equal to the total of exactly one recorded TDS challan not yet tied to the ledger, paid within a week of the line (POST-A-272, migration 578) | **proposed**, never ready |

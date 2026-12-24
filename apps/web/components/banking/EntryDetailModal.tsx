@@ -85,6 +85,9 @@ function fromRow(row: Entry): EntryDetail {
   return { ...row, suggestions: [], history: null, suggested_payee: null, transfer_candidate: null };
 }
 
+/** What a line can be linked to that its own screen has already put in the books (`domain.banking.tie.IN_THE_BOOKS_TYPES`). */
+const IN_THE_BOOKS = new Set(["receipt", "purchase_payment", "journal_entry"]);
+
 export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, onChanged }: {
   clientId: string; txnId: string; initial?: Entry | null; accounts: Account[];
   onClose: () => void; onChanged: () => Promise<void> | void;
@@ -304,6 +307,10 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
   /** A short match goes to the settlement modal with the party, the document
    *  and the shortfall already filled — linking it whole would under-settle
    *  the document by whatever the customer withheld. */
+  /** The line is that entry's money: nothing is posted, and Undo unties it. */
+  const tieTo = (journalEntryId: string) =>
+    act("Couldn't tie this line to that entry", () => api.banking.tie(t.id, { journal_entry_id: journalEntryId }));
+
   const openSettle = (from?: MatchSuggestion | CandidateResult) => {
     setPrefill(from && from.party_id
       ? { partyId: from.party_id, docId: from.matched_entity_id, tdsPaise: from.difference_paise }
@@ -428,10 +435,11 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
         <section className="space-y-1.5">
           <p className="text-2xs font-medium text-ps-label">{t.credit_paise > 0 ? "Invoice" : "Bill"} this settles</p>
           {t.matched_entity_id ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <p className="text-xs text-ps-body">
                 Linked to {t.matched_entity_type?.replace("_", " ")}
                 {t.matched_document_no ? <span className="font-medium"> {t.matched_document_no}</span> : null}.
+                {IN_THE_BOOKS.has(t.matched_entity_type ?? "") && " It is already in the books, so passing this line ties it to that entry and posts nothing."}
               </p>
               <button onClick={() => act("Couldn't unlink", () => api.banking.unmatch(t.id))} disabled={busy}
                 className="text-2xs px-2.5 py-1 border border-state-problem-border text-state-problem rounded-lg hover:bg-state-problem-hover">Unlink</button>
@@ -452,7 +460,10 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
                           {sg.difference_paise > 0 && <span className="text-state-attention"> · short by {fmt(sg.difference_paise)}{sg.tds_rate_bps ? ` (TDS ${sg.tds_rate_bps / 100}%?)` : ""}</span>}
                         </p>
                       </div>
-                      {sg.difference_paise > 0 ? (
+                      {sg.journal_entry_id ? (
+                        <button onClick={() => tieTo(sg.journal_entry_id!)} title="Already in the books: tying posts nothing"
+                          disabled={busy} className="text-2xs px-2.5 py-1 border border-state-ready-border bg-state-ready-surface text-state-ready rounded-lg hover:bg-state-ready-hover shrink-0">Tie</button>
+                      ) : sg.difference_paise > 0 ? (
                         <button onClick={() => openSettle(sg)} disabled={busy} className="text-2xs px-2.5 py-1 border border-state-attention-border bg-state-attention-surface text-state-attention rounded-lg hover:bg-state-attention-hover shrink-0">Settle…</button>
                       ) : (
                         <button onClick={() => act("Couldn't link", () => api.banking.matchEntity(t.id, { matched_entity_type: sg.matched_entity_type, matched_entity_id: sg.matched_entity_id }))}
@@ -655,10 +666,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
             if (ok) setFinding(false);
           }}
           onSettle={(r) => { setFinding(false); openSettle(r); }}
-          onTie={async (journalEntryId) => {
-            const ok = await act("Couldn't tie this line to that entry", () => api.banking.tie(t.id, { journal_entry_id: journalEntryId }));
-            if (ok) setFinding(false);
-          }} />
+          onTie={async (journalEntryId) => { if (await tieTo(journalEntryId)) setFinding(false); }} />
       )}
     </Shell>
   );

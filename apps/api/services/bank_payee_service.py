@@ -28,6 +28,7 @@ from domain.banking.history import (
     KEY_PAYEE_ID,
 )
 from domain.banking.narration import parse_narration, party_matches
+from domain.banking.posting_map import settles_document
 from core.observability import capture_soft_failure
 from core.db_provider import privileged_for
 from services.named_row_ownership import rows_of
@@ -212,6 +213,17 @@ class BankPayeeService:
         unposted rows would let one mistaken suggestion, accepted once, become
         the evidence for suggesting itself forever.
 
+        A line that SETTLED a document, or was tied to money already in the
+        books, teaches nothing either (POST-A-785). What was decided there was
+        WHICH invoice, and the category on it (Customer Payment, Vendor
+        Payment) came with the invoice. Read as a habit, three settled
+        receipts from one customer made the fourth READY by itself, ahead of
+        the question which of two invoices it paid; and "Pass N ready" then
+        credited Trade Receivables with no customer, no receipt and no invoice
+        settled, so the invoice stayed open beside a ledger that said it was
+        paid. A category somebody chose on a line with no document is still a
+        habit.
+
         Note what is NOT excluded here: rows currently on screen. A posted
         transaction sitting in the queue is a real past decision and should
         absolutely teach the unposted one below it. Only a transaction's OWN row
@@ -221,7 +233,7 @@ class BankPayeeService:
         try:
             rows = (privileged_for(db).table("bank_transactions")
                     .select("id, description, payee_id, payee_name, account_id, category, "
-                            "posted_at, transaction_date, posted_journal_id")
+                            "posted_at, transaction_date, posted_journal_id, matched_entity_type, matched_entity_id")
                     .eq("firm_id", firm_id).eq("client_id", client_id)
                     .order("transaction_date", desc=True)
                     .limit(HISTORY_WINDOW).execute().data) or []
@@ -233,6 +245,8 @@ class BankPayeeService:
             if not r.get("posted_journal_id"):
                 continue
             if not (r.get("account_id") or r.get("category")):
+                continue
+            if settles_document(r.get("category"), r.get("matched_entity_type"), r.get("matched_entity_id")):
                 continue
             key = learning_key(r)
             if key is None:

@@ -158,41 +158,58 @@ class CountingDB(FakeDB):
         return super().table(name)
 
 
+def _seed_line(db, i):
+    """A money-in line of a statement whose bank has a ledger, and a receipt of its amount already in the books, so every read of
+    `bank_tie_service.money_in_the_books` has something to do."""
+    if not db.store.get("bank_accounts"):
+        _seed(db, "bank_accounts", "ba-1", coa_account_id="acc-bank")
+        _seed(db, "bank_statements", "st-1", bank_account_id="ba-1")
+    amount = 100_000 + i
+    _seed(db, "journal_entries", f"je-{i}", entry_date="2026-04-10", source_type="receipt", source_id=f"r-{i}", reference_no=f"RCPT-{i}",
+          voucher_no=None, narration="", is_posted=True, is_reversed=False, reversal_of=None, deleted_at=None)
+    db.store.setdefault("journal_lines", []).append(
+        {"id": f"jl-{i}", "journal_entry_id": f"je-{i}", "account_id": "acc-bank", "debit_paise": amount, "credit_paise": 0})
+    return _seed_txn(db, id=f"t{i}", credit_paise=amount, debit_paise=0, description="ACME", statement_id="st-1", posted_journal_id=None)
+
+
+def _seed(db, table, row_id, **kw):
+    db.store.setdefault(table, []).append({"id": row_id, "firm_id": FIRM, "client_id": CLIENT, **kw})
+
+
 def test_the_page_reads_each_pool_once_however_many_rows():
     db = CountingDB()
     for i in range(12):
         _seed_invoice(db, f"INV-{i}", 100_000 + i)
-    rows = [_seed_txn(db, id=f"t{i}", credit_paise=100_000 + i, debit_paise=0,
-                      description="ACME") for i in range(12)]
+    rows = [_seed_line(db, i) for i in range(12)]
     db.reads.clear()
     svc.suggestions_for_many(db, FIRM, CLIENT, rows)
 
-    # journals + invoices + customers + receipts. Four, for twelve rows.
-    assert db.reads == ["journal_entries", "client_sales_invoices", "customers", "receipts"], \
-        f"expected one read per pool, got {db.reads}"
+    # The money already in the books (the lines' statements, their accounts, the journal lines of these amounts on those ledgers, and,
+    # where there are any, their entries and the lines already tied to them), then invoices and customers. For twelve rows.
+    assert db.reads == ["bank_statements", "bank_accounts", "journal_lines", "journal_entries", "bank_transactions",
+                        "client_sales_invoices", "customers"], f"expected one read per pool, got {db.reads}"
 
 
-def test_the_same_page_row_by_row_costs_five_reads_each():
+def test_the_same_page_row_by_row_costs_them_all_again_for_each_row():
     """The negative control for the count above, and the arithmetic behind the
-    complaint: 12 rows x 5 = 60 round trips, against 4."""
+    complaint: 12 rows x 8 = 96 round trips, against 7."""
     db = CountingDB()
     for i in range(12):
         _seed_invoice(db, f"INV-{i}", 100_000 + i)
-    rows = [_seed_txn(db, id=f"t{i}", credit_paise=100_000 + i, debit_paise=0,
-                      description="ACME") for i in range(12)]
+    rows = [_seed_line(db, i) for i in range(12)]
     db.reads.clear()
     for t in rows:
         svc.suggestions(db, FIRM, t["id"])
-    assert len(db.reads) == 60, f"expected 5 reads x 12 rows, got {len(db.reads)}"
+    assert len(db.reads) == 96, f"expected 8 reads x 12 rows, got {len(db.reads)}"
 
 
-def test_a_page_of_one_still_reads_no_more_than_before():
+def test_a_page_of_one_reads_no_more_than_a_page_of_twelve():
     db = CountingDB()
     _seed_invoice(db, "INV-1", 100_000)
-    rows = [_seed_txn(db, id="t1", credit_paise=100_000, debit_paise=0, description="ACME")]
+    rows = [_seed_line(db, 0)]
     db.reads.clear()
     svc.suggestions_for_many(db, FIRM, CLIENT, rows)
-    assert len(db.reads) == 4, f"a single-row page should cost 4 reads, got {db.reads}"
+    assert len(db.reads) == 7, f"a single-row page should cost what a page of any size costs, got {db.reads}"
 
 
 # ── 3. The banded OR ──────────────────────────────────────────────────────────

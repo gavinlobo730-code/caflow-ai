@@ -12,8 +12,9 @@ WHAT MAKES AN ENTRY THE ONE THE LINE IS. All four, each refused in its own words
     `domain.payroll.remittance_match.entry_state`, so the two links cannot disagree about which entries are payments);
   * it moved THIS bank account's ledger by exactly the line's amount, in the line's direction (money in debits the bank, money
     out credits it), counted over all its lines on that ledger;
-  * it is dated within WINDOW_DAYS of the line, the product tolerance the challan candidates already use between a payment's
-    day and the day the bank shows it;
+  * the bank could have shown it when it did: the entry is dated no more than WINDOW_DAYS after the line, the product tolerance the
+    challan candidates already use, and no more than CLEARS_WITHIN_DAYS before it, because a cheque recorded on the day it was
+    written is debited on the day it is presented;
   * no other bank line is tied or posted to it: one entry is one movement of money.
 
 THE ONE EXCEPTION TO THE FIRST, a cheque the bank returned (POST-B-234). Its receipt's entry is reversed and the entry that reversed it is a
@@ -36,6 +37,23 @@ from domain.payroll.remittance_match import (
 )
 
 WINDOW_DAYS = DEFAULT_WINDOW_DAYS
+
+#: How long after an entry the bank may show its money. A product tolerance between the day a payment is recorded and the day it clears,
+#: and not a statement of how long a cheque is valid. It was WINDOW_DAYS both ways, so a cheque presented on the eighth day could be tied
+#: to nothing, and the only way left to put its line in the books was to post the same money again.
+CLEARS_WITHIN_DAYS = 180
+
+#: What a bank line can be linked to that is ALREADY in the books: recording a receipt, a payment or a journal posted its own entry, which
+#: moved the bank. Such a line is tied to that entry and never posted, because posting it would move the bank twice for one movement of money.
+IN_THE_BOOKS_TYPES = ("receipt", "purchase_payment", "journal_entry")
+
+
+def is_already_in_the_books(matched_entity_type: Optional[str], matched_entity_id: Optional[str]) -> bool:
+    return bool(matched_entity_id) and matched_entity_type in IN_THE_BOOKS_TYPES
+
+
+def could_be_the_day(*, line_day: date, entry_day: date) -> bool:
+    return -WINDOW_DAYS <= (line_day - entry_day).days <= CLEARS_WITHIN_DAYS
 
 NOT_IN_THE_BOOKS = {
     ENTRY_DELETED: "That journal entry was deleted, so the bank line cannot be tied to it.",
@@ -78,10 +96,13 @@ def refusal(*, line_status: Optional[str], entry_state: str, line_paise: int, en
         return (f"That journal entry moves this bank account by {_amount(entry_paise)} "
                 f"{'in' if entry_paise > 0 else 'out'}, and the bank line is {_amount(line_paise)} "
                 f"{'in' if line_paise > 0 else 'out'}, so they are not the same money.")
-    apart = abs((entry_day - line_day).days)
-    if apart > WINDOW_DAYS:
-        return (f"That journal entry is dated {apart} days from the bank line, more than the {WINDOW_DAYS} days a payment takes to "
-                "reach the statement, so it is not taken for the same money.")
+    if not could_be_the_day(line_day=line_day, entry_day=entry_day):
+        after = (entry_day - line_day).days
+        if after > 0:
+            return (f"That journal entry is dated {after} days after the bank line, more than the {WINDOW_DAYS} days allowed for an entry "
+                    "recorded late, so it is not taken for the same money.")
+        return (f"That journal entry is dated {-after} days before the bank line, more than the {CLEARS_WITHIN_DAYS} days allowed for a "
+                "payment to clear, so it is not taken for the same money.")
     if tied_elsewhere:
         return "That journal entry is already the entry of another bank line. One entry is one movement of money."
     return None

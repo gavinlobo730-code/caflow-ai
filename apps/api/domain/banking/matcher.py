@@ -13,6 +13,7 @@ Confidence methodology (0–100):
     band): base = 25, and the shortfall is reported. See below.
   • Date proximity:  same day +30, ≤3d +20, ≤7d +10, ≤30d +5.
   • Same customer/vendor (party name appears in the narration): +15.
+  • The document's own number is printed in the narration: +25.
   • Candidate's outstanding balance equals the amount (open invoice/bill): +15.
   • Settlement entities (invoice/bill) rank above a bare journal candidate: +5.
   • Shortfall that is exactly a common TDS rate on the candidate: +20.
@@ -45,7 +46,7 @@ from datetime import date
 from typing import Optional
 from domain.money_sentence import rupee_text
 
-from .narration import parse_narration, party_matches
+from .narration import parse_narration, party_matches, prints_number
 
 # How far below a candidate's amount a bank line may fall and still be offered.
 # 25% comfortably covers the highest routine withholding (20% under s.206AA)
@@ -90,6 +91,9 @@ class Candidate:
     party_name: Optional[str] = None
     party_id: Optional[str] = None         # customer / vendor id, for deep-linking
     outstanding_paise: Optional[int] = None
+    document_no: Optional[str] = None      # the invoice's or bill's own number, looked for in the narration
+    # The ledger entry, for money ALREADY in the books (a receipt, a payment, a journal). The line is tied to it and posts nothing.
+    journal_entry_id: Optional[str] = None
 
 
 # ── What a document still has open ───────────────────────────────────────────
@@ -189,6 +193,9 @@ class Suggestion:
     # The TDS rate the shortfall is consistent with, in basis points (None if it
     # doesn't look like TDS). A LABEL, never an instruction to deduct.
     tds_rate_bps: Optional[int] = None
+    # The bank printed this document's own number on the line.
+    number_in_narration: bool = False
+    journal_entry_id: Optional[str] = None
 
 
 def _days_between(a: Optional[str], b: Optional[str]) -> Optional[int]:
@@ -278,6 +285,16 @@ def detect_tds_rate_bps(candidate_amount_paise: int, shortfall_paise: int) -> Op
     return best
 
 
+def _the_offers(ranked: list[Suggestion], max_results: int) -> list[Suggestion]:
+    """The best few. Money already in the books at exactly this amount is never the one that is cut: it is what turns "this invoice" into a
+    question (entry.from_documents), and it ranks below open documents, which carry a party and a number for the narration to agree with."""
+    top = ranked[:max_results]
+    booked = next((s for s in ranked if s.journal_entry_id and s.difference_paise == 0), None)
+    if booked is not None and top and booked not in top:
+        top[-1] = booked
+    return top
+
+
 def rank_suggestions(
     txn_amount_paise: int,
     txn_date: Optional[str],
@@ -347,6 +364,13 @@ def rank_suggestions(
             score += 15
             reasons.append("party in narration")
 
+        named = prints_number(narration, c.document_no)
+        if named:
+            score += 25
+            reasons.append("its number is in the narration")
+        if c.journal_entry_id:
+            reasons.append("already in the books")
+
         # NO "matches outstanding balance" TERM ANY MORE. It existed because the
         # difference was measured on the face value, so agreeing with the open
         # figure was a separate fact worth rewarding. It is now exactly
@@ -367,10 +391,11 @@ def rank_suggestions(
             confidence_label=_confidence_label(score), reasons=reasons,
             party_id=c.party_id, outstanding_paise=c.outstanding_paise,
             difference_paise=difference, tds_rate_bps=tds_rate_bps,
+            number_in_narration=named, journal_entry_id=c.journal_entry_id,
         ))
 
     # Highest confidence first; exact amounts ahead of short ones at equal
     # confidence; settlement docs tie-break ahead of journals.
     _tier = {"sales_invoice": 0, "purchase_bill": 0, "receipt": 1, "purchase_payment": 1, "journal_entry": 2}
     out.sort(key=lambda s: (-s.confidence, s.difference_paise != 0, _tier.get(s.entity_type, 3)))
-    return out[:max_results]
+    return _the_offers(out, max_results)

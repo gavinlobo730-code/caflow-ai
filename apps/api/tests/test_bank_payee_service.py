@@ -379,3 +379,33 @@ def test_the_endpoint_sets_a_payee(monkeypatch):
         current_user=PARTNER)
     assert res["success"] is True
     assert db.store["bank_transactions"][0]["payee_id"] == "vend-1"
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# A line that settled a document teaches no habit (POST-A-785)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _receipt_line(db, id_, **kw):
+    return _txn(db, id_, description="NEFT CR ACME ENGINEERING WORKS", debit_paise=0, credit_paise=50000_00, **kw)
+
+
+@pytest.mark.parametrize("kind, category", [("sales_invoice", "Customer Payment"), ("receipt", "Customer Payment"), ("journal_entry", None),
+                                            ("purchase_bill", "Vendor Payment")])
+def test_three_receipts_settled_against_documents_do_not_make_the_next_line_ready_by_itself(kind, category):
+    """Each of them was "this invoice". Read as "always Customer Payment", the fourth line was READY ahead of the question which invoice it paid, and passing it
+    credited Trade Receivables with no invoice settled."""
+    db = _db()
+    for n in range(3):
+        _receipt_line(db, f"p{n}", posted=True, category=category, matched_entity_type=kind, matched_entity_id=f"d{n}", date=f"2026-04-0{n + 1}")
+    index = bank_payee_service.history_index(db, FIRM, CLIENT)
+    assert bank_payee_service.suggest_for(_receipt_line(db, "new"), index) is None
+
+
+def test_a_category_somebody_chose_with_no_document_is_still_a_habit():
+    db = _db()
+    for n in range(3):
+        _receipt_line(db, f"p{n}", posted=True, category="Customer Payment", date=f"2026-04-0{n + 1}")
+    _receipt_line(db, "settled", posted=True, category="Customer Payment", matched_entity_type="sales_invoice", matched_entity_id="d1")
+    learned = bank_payee_service.suggest_for(_receipt_line(db, "new"), bank_payee_service.history_index(db, FIRM, CLIENT))
+    assert (learned.category, learned.total_seen) == ("Customer Payment", 3)
+

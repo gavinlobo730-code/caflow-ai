@@ -135,6 +135,9 @@ export interface MatchSuggestion {
   // so the UI routes it to the settlement modal instead of a plain Accept.
   difference_paise: number;
   tds_rate_bps: number | null;
+  /** Set for money ALREADY in the books (a receipt, a payment, a journal recorded on its own screen): the line is tied to this entry and
+   *  nothing is posted. Linking and passing such a line used to post the same money a second time. */
+  journal_entry_id?: string | null;
   party_id: string | null;
   outstanding_paise: number | null;
 }
