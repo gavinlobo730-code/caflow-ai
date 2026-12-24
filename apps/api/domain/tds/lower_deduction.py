@@ -206,6 +206,7 @@ def reaches(section: str, fy: Optional[str] = None) -> bool:
     to be deducted on any income or sum under this Chapter ... the payee may make an application before the Assessing Officer for
     deduction of income-tax at a lower rate or no deduction of income-tax" (read 24-12-2026), so every deduction is reached.
     """
+    from core.ist_clock import fy_bounds
     from domain.tds.section_rates import parent_of
     year = _year(fy)
     key = (section or "").upper().strip()
@@ -215,11 +216,7 @@ def reaches(section: str, fy: Optional[str] = None) -> bool:
     if _act(year) == "2025":
         return True
     if parent == "194Q" or key == "194Q":
-        try:
-            ends = int(year.split("-")[0]) + 1
-        except (ValueError, IndexError):
-            return False
-        return date(ends, 3, 31) >= SECTION_194Q_IN_197_FROM
+        return fy_bounds(year)[1] >= SECTION_194Q_IN_197_FROM.isoformat()
     return key in SECTIONS_197 or parent in SECTIONS_197
 
 REFUSED_SECTION_NOT_COVERED = "section_197_does_not_reach_this_section"
@@ -349,8 +346,9 @@ def position_for(
     # the key alone and then asked `key not in SECTIONS_197`, so a certificate recorded against a clause (which the section list
     # offers) was refused on the bill as "§197(1) does not reach that section", and one recorded against the section was not
     # found for a supplier recorded under a clause: both deducted at the full rate.
+    from core.ist_clock import ist_fy_label
     from domain.tds.section_rates import parent_of
-    fy = f"{start.year}-{(start.year + 1) % 100:02d}" if start.month >= 4 else f"{start.year - 1}-{start.year % 100:02d}"
+    fy = ist_fy_label(start)
     parent = (parent_of(key, fy) or key).upper().strip()
     live = [c for c in (certificate_from_row(r) for r in rows)
             if c is not None and c.section in (key, parent)

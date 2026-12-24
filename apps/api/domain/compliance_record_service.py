@@ -136,19 +136,25 @@ def _assert_return_period_has_ended(record: dict) -> None:
         )
 
 
+def _gst_filings():
+    """The service that owns the GST filing rows: its map of which obligation closes which return, its earliest day and its writer."""
+    from services import gst_filing_record_service
+    return gst_filing_record_service
+
+
 def _earliest_filing_day(record: dict) -> str:
     """The first day this obligation's return could have been filed: its period's end, or earlier for a GSTR-1 or GSTR-3B
     where the client's registrations show one of GSTN's exceptions (a casual taxable person, a registration that ended
     inside the period). `gst_filing_record_service.earliest_filing_day` is the rule and says what was read; asked only
     once the period's end has already refused, so an ordinary filing reads no registration."""
-    from services.gst_filing_record_service import FILING_TYPE_FOR_RETURN, earliest_filing_day, registrations_of
+    filings = _gst_filings()
     end = str(record.get("period_end") or "")[:10]
     start = str(record.get("period_start") or "")[:10]
-    filing_type = FILING_TYPE_FOR_RETURN.get(str(record.get("obligation_type") or ""))
+    filing_type = filings.FILING_TYPE_FOR_RETURN.get(str(record.get("obligation_type") or ""))
     if not filing_type or len(start) != 10 or len(end) != 10:
         return end
-    held = registrations_of(_filing_db(), record.get("firm_id") or "", record.get("client_id") or "")
-    return earliest_filing_day(filing_type, start, end, held)
+    held = filings.registrations_of(_filing_db(), record.get("firm_id") or "", record.get("client_id") or "")
+    return filings.earliest_filing_day(filing_type, start, end, held)
 
 
 def clean_filed_date(v: object, what: str = "The date filed") -> str:
@@ -198,8 +204,7 @@ def _closes_a_gst_period(record: dict) -> bool:
     """Whether recording this obligation as filed closes a GST period — the
     two returns of supplies, GSTR-1 and GSTR-3B. Asked of the service that owns
     the map, never restated here."""
-    from services.gst_filing_record_service import FILING_TYPE_FOR_RETURN
-    return str(record.get("obligation_type") or "") in FILING_TYPE_FOR_RETURN
+    return str(record.get("obligation_type") or "") in _gst_filings().FILING_TYPE_FOR_RETURN
 
 
 def _filed_date_for(record: dict, data: dict) -> Optional[str]:
@@ -276,7 +281,7 @@ def _close_the_period(record: dict, filed_date: Optional[str], arn: Optional[str
     where it was, because "Filed but unlocked" is the defect and an open
     obligation the CA can retry is not.
     """
-    from services import gst_filing_record_service as filings
+    filings = _gst_filings()
     otype = str(record.get("obligation_type") or "")
     if not _closes_a_gst_period(record):
         return {"recorded": False, "reason": filings.not_recorded_reason(otype),
