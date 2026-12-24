@@ -59,7 +59,8 @@ def annual_fee(db, firm_id: str, client_id: str, gstin: str, financial_year: str
     """(CGST Act s.47(2)'s fee for an annual return furnished on a day, what must be said beside it), from `late_filing.late_fee` alone.
 
     The due date is `dates_in_force.gstr9`'s on the late fee's own clock, which an extension moves only where its notification says so
-    (POST-A-624), and an aggregate turnover is used only where the band cannot depend on which year's turnover sets it."""
+    (POST-A-624), and the fee's band is set by the aggregate turnover of the return's own year (Notification 7/2023-Central Tax: "in
+    the relevant financial year")."""
     from domain.compliance import dates_in_force
     from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
     from domain.gst import gstr9c as g9c
@@ -68,9 +69,7 @@ def annual_fee(db, firm_id: str, client_id: str, gstin: str, financial_year: str
 
     start = int(financial_year[:4])
     said: list[str] = []
-    aggregate, band_gap = g9c.annual_fee_turnover(
-        turnover.turnover_for_fy(db, firm_id, client_id, financial_year),
-        turnover.turnover_for_fy(db, firm_id, client_id, f"{start - 1}-{str(start)[2:]}"))
+    aggregate, band_gap = g9c.annual_fee_turnover(turnover.turnover_for_fy(db, firm_id, client_id, financial_year))
     if band_gap:
         said.append(band_gap)
     state_code = gstin[:2] if gstin and gstin[:2].isdigit() else None

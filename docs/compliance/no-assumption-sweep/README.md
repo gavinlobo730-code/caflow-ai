@@ -342,3 +342,16 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   and 30 days once approved). Also corrected: imports and the Invoice Management System (GSTN's page gives two answers),
   the day Table 4's layout changed (the August 2022 tax period, not a day), rule 88A's citation, the other modes of
   signing with a code, the e-invoice schema version from 1 January 2027, and the name of the ARN.
+- **24-12-2026, the rule sentences, GST area 6, and six figures corrected (POST-A-732):** the annual return (GSTR-9) and the
+  reconciliation statement (GSTR-9C): 117 sentences that state a rule, 85 right, 23 corrected, 1 that says it is
+  unconfirmed, 8 waiting on a document (the base FORM GSTR-9 and a complete FORM GSTR-9C). **Figures:** GSTR-9's total
+  turnover, row 5N, is the form's 4N + 5M - 4G and was 5M + 4H, so a client's reverse-charge purchases were in its
+  turnover and its credit notes were not taken off; for a year before FY 2024-25 a reclaimed credit was in both 6B and
+  6H, so 8B counted it twice; 6J ran the wrong way; GSTR-9C's 7F is 4N less 4G and was 4N; 5R and 7G run "Q - P" and
+  "F - E" and ran the other way; and the annual return's late fee takes its daily rate from the turnover of the year the
+  return is for (Notification 7/2023-Central Tax, "in the relevant financial year"), where the product had used a rate
+  only when two years agreed and otherwise the lowest. **The entry above for area 5 overstated one effect:** no rupee
+  late fee moved with the FY 2020-21 due date, only the count of days late, the calendar and the retention date; the
+  fee for a year before FY 2022-23 is not worked out except at the 2023 amnesty's ceiling. Also read: the signs FORM
+  GSTR-9C prints against Table 5's rows, so the sentence that called them unread is corrected and the module's
+  unverified flag is lifted; working 5P and 7E out by those signs is not built and goes to the ledger at the end.

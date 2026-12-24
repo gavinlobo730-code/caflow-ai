@@ -55,8 +55,10 @@ def _compute(**over):
     return g9c.compute_gstr9c(**kwargs)
 
 
-def test_the_module_says_it_is_unverified():
-    assert g9c.VERIFIED is False
+def test_the_module_is_verified_now_that_the_forms_signs_are_read():
+    """It stayed False while the signs of Table 5 and 7 were in no stored text. FORM GSTR-9C is stored and prints them
+    (POST-A-732, 24-12-2026): test_the_signs_of_table_5_are_the_ones_the_stored_form_prints below."""
+    assert g9c.VERIFIED is True
 
 
 def test_threshold_table_is_reference_only_and_never_decides():
@@ -86,7 +88,8 @@ def test_table5_unreconciled_is_none_when_5p_is_not_recorded():
 def test_table5_unreconciled_is_a_plain_subtraction_once_5p_is_recorded():
     stmt = _compute(reconciliation=_recon(turnover_after_adjustments_paise=55_00_000),
                     gstr9_tables={"5": [_gstr9_row("5N", txval=50_00_000)]})
-    assert stmt.table5.unreconciled_paise == 5_00_000
+    # The form prints 5R as "(Q - P)": the return less the books. It was P - Q until 24-12-2026 (POST-A-732).
+    assert stmt.table5.unreconciled_paise == 50_00_000 - 55_00_000
     assert g9c.GAP_5P_NOT_RECORDED not in stmt.gaps
 
 
@@ -111,6 +114,12 @@ def test_table5_adjustments_total_sums_only_the_lines_recorded_so_far():
     assert stmt.table5.adjustments_total_paise == 1_000
 
 
+def test_table5_adjustments_total_takes_each_line_with_the_sign_the_form_prints():
+    stmt = _compute(reconciliation=_recon(unbilled_revenue_begin_paise=1_000, credit_notes_issued_post_fy_paise=300,
+                                          unbilled_revenue_end_paise=200, forex_adjustment_paise=-50))
+    assert stmt.table5.adjustments_total_paise == 1_000 - 300 - 200 - 50
+
+
 def test_table5_adjustments_total_is_none_when_nothing_at_all_is_recorded():
     stmt = _compute(reconciliation=_recon())
     assert stmt.table5.adjustments_total_paise is None
@@ -118,9 +127,13 @@ def test_table5_adjustments_total_is_none_when_nothing_at_all_is_recorded():
 
 # ── Table 7 ───────────────────────────────────────────────────────────────
 
-def test_table7_declared_reads_gstr9s_own_4n():
+def test_table7_declared_is_gstr9s_own_4n_less_4g():
+    """The form's instruction for 7F: "(4N – 4G) + (10-11)". It read 4N alone until 24-12-2026 (POST-A-732)."""
     stmt = _compute(gstr9_tables={"4": [_gstr9_row("4N", txval=40_00_000)]})
     assert stmt.table7.declared_taxable_turnover_paise == 40_00_000
+    stmt = _compute(gstr9_tables={"4": [_gstr9_row("4N", txval=40_00_000), _gstr9_row("4G", txval=3_00_000)]})
+    assert stmt.table7.declared_taxable_turnover_paise == 37_00_000
+    assert g9c.GAP_DECLARED_TURNOVER_BINDING in stmt.gaps and "Tables 10 and 11" in g9c.GAP_DECLARED_TURNOVER_BINDING
 
 
 def test_table7_unreconciled_is_none_without_7e():
@@ -132,7 +145,8 @@ def test_table7_unreconciled_is_none_without_7e():
 def test_table7_unreconciled_is_a_plain_subtraction_once_7e_is_recorded():
     stmt = _compute(reconciliation=_recon(taxable_turnover_after_adjustments_paise=42_00_000),
                     gstr9_tables={"4": [_gstr9_row("4N", txval=40_00_000)]})
-    assert stmt.table7.unreconciled_paise == 2_00_000
+    # The form prints 7G as "(F-E)". It was E - F until 24-12-2026 (POST-A-732).
+    assert stmt.table7.unreconciled_paise == 40_00_000 - 42_00_000
 
 
 # ── Table 9 ───────────────────────────────────────────────────────────────
@@ -281,3 +295,51 @@ def test_an_empty_statement_answers_zero_rather_than_raising():
     assert stmt.table11.total_paise["igst_paise"] == 0
     assert stmt.part_v.total_paise["cess_paise"] == 0
     assert stmt.table5.declared_turnover_paise == 0
+
+
+# ── POST-A-732 (24-12-2026): the rows held to the stored FORM GSTR-9C ───────────────────────────────────────────────
+
+def _stored_form() -> str:
+    import pathlib
+    path = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+            / "FORM-GSTR-9C-cbic-forms-page-copy.txt")
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def test_the_signs_of_table_5_are_the_ones_the_stored_form_prints():
+    import re
+    form = _stored_form()
+    table = form[form.index("Turnover (includingexports) as per audited"):form.index("P Annual turnover after adjustments as")]
+    printed = re.findall(r"\((\+/-|\+|-)[^()]*\)", table)     # "(+/-" and its ")" sit on two lines of the stored copy
+    assert printed == ["+", "+", "+", "-", "+", "-", "-", "-", "+", "-", "-", "+/-", "+/-", "+/-"], "5B to 5O, 5G included"
+    by_row = dict(zip(("5" + c for c in "BCDEFGHIJKLMNO"), printed))
+    for _name, code, sign in g9c.TABLE5_SIGNS:
+        assert by_row[code] in (("+", "+/-") if sign > 0 else ("-",)), code
+    assert [code for _n, code, _s in g9c.TABLE5_SIGNS] == ["5" + c for c in "BCDEFHIJKLMNO"], "5G is FY 2017-18's alone"
+    for said in ("5B, 5C, 5D, 5F and 5J", "less 5E, 5G, 5H, 5I, 5K and 5L", "5M, 5N and 5O taken by the sign entered"):
+        assert said in g9c.GAP_5P_NOT_RECORDED
+    assert "not confirmed" not in g9c.GAP_5P_NOT_RECORDED and ".py" not in g9c.GAP_5P_NOT_RECORDED
+
+
+def test_the_directions_and_bindings_are_the_stored_forms():
+    form = _stored_form()
+    assert "R Un-Reconciled turnover (Q - P)" in form
+    assert "G Unreconciled taxable turnover (F-E)" in form
+    assert "(A-BC-D)" in form or "(A-B-C-D)" in form
+    assert "Taxable turnover as declared in Table (4N – 4G) + (10-11) of the Annual Return (GSTR9)" in form
+    assert "may be derived from Sr. No. 5N, 10 and 11 of Annual Return (GSTR 9)" in form
+    assert "14R Total ITC declared in Table 14A to 14Q above" in form
+    assert "7A less 7B, 7C and 7D" in g9c.GAP_7E_NOT_RECORDED and "26 expense" not in g9c.GAP_TABLE_14_NOT_BUILT
+
+
+def test_the_12e_instruction_and_the_integrated_tax_fee_are_stored_words():
+    import pathlib
+    form = _stored_form()
+    assert "Net ITC available for utilization as declared in Table 7J of Annual Return (GSTR9) shall be declared here." in form
+    assert "Net ITC available for utilization as declared in Table 7J of Annual Return (GSTR9)" in g9c.GAP_ITC_CLAIM_BINDING
+    assert "18-05-2021" not in g9c.GAP_ITC_CLAIM_BINDING, "that consolidation is not a stored text"
+    igst = " ".join((pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-acts"
+                     / "igst-act-2017-as-on-2026-09-01.txt").read_text(encoding="utf-8").split())
+    assert "(viii) returns, other than late fee;" in igst
+    assert '"other than late fee" (section 20(viii))' in g9c.GAP_TABLE17_IGST_NOT_WORKED_OUT
+    assert "does not hold" not in g9c.GAP_TABLE17_IGST_NOT_WORKED_OUT

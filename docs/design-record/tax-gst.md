@@ -112,9 +112,14 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   CMP-08s summed; a quarter that fails is named, never read as nil). GSTR-9C
   derives only a table's own total and plain subtractions, reads the declared
   side from the GSTR-9 already built, and never derives Table 5P or 7E (a
-  signed sum whose signs the VBA does not carry), the 26 expense heads or a
-  multi-GSTIN apportionment; its two bindings to GSTR-9 (12E to Table 6O,
-  Table 9 to row 9d) are `[S]`, and `THRESHOLD_TABLE` is display data that never
+  signed sum whose signs the VBA does not carry; the stored FORM GSTR-9C prints
+  them, read 24-12-2026, and working the two out by them is not built), Table
+  14's expense heads or a multi-GSTIN apportionment. **Since 24-12-2026
+  (POST-A-732) the declared side and the directions are the form's own**: 5Q
+  is GSTR-9's 5N, which is 4N + 5M - 4G; 7F is 4N less 4G; 5R is Q - P and 7G
+  is F - E; Tables 10 and 11 of GSTR-9, which both instructions also name,
+  are not built and the statement says so; its two bindings to GSTR-9 (12E to Table 7J,
+  9Q to Table 9's tax payable; they were 6O and 9d until 30-11-2026) are the form's own instructions, in the stored copy, and `THRESHOLD_TABLE` is display data that never
   places a client in a band. **Not built**: GSTR-6 and GSTR-7 (GSTR-8
   Tables 4/4.1 are built, in the next entry), GSTR-4 Table 7 and the outward
   summary, the GSTR-9C Part B certification, and a due date for any of the four
@@ -455,8 +460,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **THE ANNUAL RETURN CONSOLIDATES THE YEAR'S OWN RETURNS, AND NOTHING ADDED
   THEM UP** (GST-10). CGST §44 with Rule 80(1): GSTR-9 consolidates the
-  financial year's GSTR-1 and GSTR-3B, and the portal opens it once every one
-  of them is furnished and auto-populates from them. The GSTR-9 tab loaded a
+  financial year's GSTR-1 and GSTR-3B, and it cannot be filed until every one
+  of them is furnished (GSTN's GSTR-9 FAQs); the portal auto-populates from them. The GSTR-9 tab loaded a
   saved draft and **nothing created one** — every figure was already in the
   product and nothing totalled them. `domain/gst/gstr9_builder.py` is the
   authority for Tables 4, 5, 6, 7, 8, 9 and 17; `services/gstr9_service.py`
@@ -526,6 +531,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   are `[S]`, written from knowledge because every `.gov.in` is refused at this
   environment's proxy; the FIGURES are not affected, each being a total of
   figures this product computed and the CA filed.
+  **THAT LAST SENTENCE WAS WRONG IN FOUR PLACES, FOUND WHEN THE FORM'S TEXTS WERE READ** (POST-A-732, 24-12-2026; no migration;
+  the texts are Notifications 12/2024 and 13/2025-Central Tax, GSTN's GSTR-9 offline utility, manual and FAQs, and its advisory
+  of 9 December 2024). **5N** is the form's "(4N + 5M - 4G above)" and was 5M + 4H, which left the reverse-charge inward
+  supplies of 4G in the turnover and ignored the notes of 4I and 4J. **6B leaves a reclaim out in EVERY year**, because the
+  earlier form's 6H is "other than B above" and its 8B is 6B + 6H: a year before 2024-25 kept the reclaim in 6B and showed it
+  in 6H, so 8B counted it twice. **6J** is "I - A2" and was A2 less I. **8G** is entered by the taxpayer and is not filled by
+  the portal. The pre-condition ("cannot file ... without filing Form GSTR-1 and Form GSTR-3B for all applicable periods") is
+  GSTN's FAQ and not Rule 80(1). What still rests on no stored text is named in
+  `docs/compliance/no-assumption-sweep/sentences-gst.md`: the base form's wording for 7J, 8D and 8G.
   **TABLE 9 IS EACH MONTH'S PAYMENT TABLE ADDED UP, WHERE EVERY MONTH KEPT ONE** (POST-A-630, 22-12-2026; no migration). The monthly set-off worked out
   which credit paid which head and kept only totals. `GSTR3BResult.credit_applied` keeps it, the working carries `payment_by_head` (payable, through each
   credit, cash), the save already stores the working, and `gstr9_builder._payment_by_head` adds the kept months into the form's own columns after the four

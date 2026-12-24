@@ -43,16 +43,21 @@ WHAT IS DELIBERATELY NEVER DERIVED, AND REFUSED RATHER THAN GUESSED
     - Table 5P ("turnover after adjustments") and Table 7E (its taxable-
       turnover twin): each is 5A/7A plus a SIGNED sum of up to a dozen
       reconciling lines, and which of 5B-5O add and which subtract is not
-      textual content of the VBA (it reads a cell value). Guessing a sign on
-      money a client reconciles against its own audited accounts is exactly
-      the "never guess a statutory sign" rule INV-05/migration 210's
-      credit-note asymmetry is the precedent for. `turnover_after_
-      adjustments_paise` / `taxable_turnover_after_adjustments_paise` are
-      CA-typed columns for exactly this reason, and 5R/7G are computed ONLY
+      textual content of the VBA (it reads a cell value). `turnover_after_
+      adjustments_paise` / `taxable_turnover_after_adjustments_paise` were
+      made CA-typed columns for that reason, and 5R/7G are computed ONLY
       once the CA has supplied that one summary figure themselves.
+      THE SIGNS ARE READ NOW (24-12-2026, POST-A-732): FORM GSTR-9C as CBIC
+      serves it, stored on 19-12-2026, prints one against every row of
+      Table 5 (`TABLE5_SIGNS`) and gives 7E as "(A-B-C-D)", "(A-B-C-D-D1)"
+      from Notification 13/2025-Central Tax. The two figures are still the
+      CA's entries here; working them out by the form's signs is a build of
+      its own, and the sentence that explains an unrecorded 5P or 7E now
+      gives the form's arithmetic and no longer says the signs are unread.
     - Table 14's per-expense-head figures: this product's chart of accounts
-      classifies for Schedule III captions, not GSTR-9C's 26 expense-head
-      categories, so nothing here maps a purchase bill or a ledger account
+      classifies for Schedule III captions, not Table 14's expense heads
+      (the form prints fifteen, Purchases to Capital goods, and "any other
+      expense"), so nothing here maps a purchase bill or a ledger account
       onto "Power & Fuel" versus "Other Misc. Expenses." `expense_totals`
       sums only what a CA has typed — a safe sum of CA-entered numbers, never
       a classification this module invents.
@@ -84,7 +89,10 @@ THE TWO BINDINGS TO THE DECLARED SIDE, AND HOW FAR EACH IS READ
       of GSTR-9 are not built here, so their differential tax is not added,
       and the statement says so.
     Neither binding changes the underlying GSTR-9 figures; both are pinned
-    exactly by tests so a future correction is a one-line diff.
+    exactly by tests so a future correction is a one-line diff. Both
+    instructions are in the FORM GSTR-9C stored on 19-12-2026, where they
+    were read again on 24-12-2026 (POST-A-732); the sentence a person is
+    shown quotes that copy and no longer names the 2021 consolidation.
 
 THE ONE THING THIS MODULE MUST NEVER DO: DECIDE ELIGIBILITY
     `THRESHOLD_TABLE` is reference data for display only, following exactly
@@ -97,16 +105,19 @@ THE ONE THING THIS MODULE MUST NEVER DO: DECIDE ELIGIBILITY
 
     THE THRESHOLDS AND SELF-CERTIFICATION FROM FY 2020-21 ARE READ (18-12-2026):
     rule 80(3) and (3A) as consolidated to 26-12-2022, with Notification
-    15/2025-CT for the two-crore exemption. `VERIFIED` stays False because
-    the signs of GSTR-9C's Table 5 and 7 adjustment rows are not in any stored
-    text (5P and 7E are therefore the CA's). The self-certification reading is
+    15/2025-CT for the two-crore exemption. `VERIFIED` stayed False until
+    24-12-2026 because the signs of GSTR-9C's Table 5 and 7 adjustment rows
+    were not in any stored text; they are read now (see above), so it is True
+    and the screen no longer says the thresholds beside it are unchecked. What
+    is still not read is named where it is used: the form's own direction for
+    9R, 12F and 14T, and the fee for integrated tax. The self-certification reading is
     corroborated directly from the offline utility's own VBA — its
     `PARTB_RESTRICTED_FY` list omits `isauditor` and the whole Part B/Part V
     signature block from the JSON for exactly FY 2020-21 through 2024-25 —
     but the same workbook's FY list does not extend to FY 2025-26 onward
     either, and this module treats that as the workbook's own list being
     unmaintained rather than as evidence CA/CMA certification is returning
-    (see the module's own test file for both readings). `VERIFIED = False`.
+    (see the module's own test file for both readings).
 """
 from __future__ import annotations
 
@@ -116,7 +127,7 @@ from typing import TYPE_CHECKING, Optional
 if TYPE_CHECKING:
     from domain.gst.late_filing import LateFee
 
-VERIFIED = False
+VERIFIED = True
 
 #: Reference only; never used to place a client in a band. CGST §2(6) aggregate turnover, PAN-level and all-India, is
 #: the figure that actually decides this. THE FIRST ROW IS READ (POST-A-630): Notification 15/2025-Central Tax of
@@ -148,18 +159,48 @@ SELF_CERTIFICATION_FROM_FY = "2020-21"
 ITC_CLAIM_BINDING_ROW = "7J"          # "Net ITC available for utilisation" — Table 12E
 #: Served beside it for comparison: Table 6, row 6O.
 ITC_CLAIM_COMPARISON_ROW = "6O"       # "Total ITC availed"
-#: [S]-graded — see the module docstring's "two bindings" section.
+#: Read in the stored form's instruction for 9Q — see the module docstring's "two bindings" section.
 DECLARED_TAX_PAID_BINDING_ROW = "9a"  # "Tax payable" — the form's instruction for 9Q
 
 GAP_5P_NOT_RECORDED = (
     "Turnover after adjustments (5P) is not recorded, so the un-reconciled "
-    "turnover (5R) cannot be computed. 5P is CA-entered because the "
-    "addition/subtraction sign of each of 5B-5O is not confirmed from any "
-    "primary source available here — see domain/gst/gstr9c.py.")
+    "turnover (5R) cannot be computed. 5P is entered here and not worked out. "
+    "On FORM GSTR-9C it is 5A plus 5B, 5C, 5D, 5F and 5J, less 5E, 5G, 5H, 5I, "
+    "5K and 5L, with 5M, 5N and 5O taken by the sign entered.")
 GAP_7E_NOT_RECORDED = (
     "Taxable turnover after adjustments (7E) is not recorded, so the "
-    "un-reconciled taxable turnover (7G) cannot be computed. Same reason "
-    "as 5P.")
+    "un-reconciled taxable turnover (7G) cannot be computed. 7E is entered "
+    "here and not worked out. On FORM GSTR-9C it is 7A less 7B, 7C and 7D, and "
+    "from FY 2024-25 less 7D1 too (Notification 13/2025-Central Tax).")
+#: FORM GSTR-9C's instructions, read 24-12-2026 (POST-A-732): 5Q "may be derived from Sr. No. 5N, 10 and 11 of Annual
+#: Return (GSTR 9)" and 7F is "Taxable turnover as declared in Table (4N – 4G) + (10-11) of the Annual Return (GSTR9)",
+#: "(4N – 4G- 4G1)" from Notification 13/2025-Central Tax. Until then 7F read 4N alone, which left the client's own
+#: reverse-charge inward supplies in its taxable turnover.
+GAP_DECLARED_TURNOVER_BINDING = (
+    "The turnover declared in the Annual Return is read from GSTR-9 as the form's instructions say: 5Q from Table 5N, and "
+    "7F as Table 4N less 4G. Both instructions also bring in GSTR-9 Tables 10 and 11 (this year's supplies declared or "
+    "reduced in the next year's returns), which are not built in this product, so allow for them yourself if any were "
+    "declared. From FY 2024-25 the form also takes 4G1 off 7F (Notification 13/2025-Central Tax); that row is not "
+    "modelled here.")
+
+#: The sign FORM GSTR-9C prints against each adjustment row of Table 5 (the stored copy of the form, read 24-12-2026):
+#: +1 is "(+)", -1 is "(-)". 5M, 5N and 5O are "(+/-)" on the form and are taken with the sign the CA enters. 5G, turnover
+#: from April to June 2017 "(-)", belongs to FY 2017-18 alone and is not recorded here.
+TABLE5_SIGNS: tuple[tuple[str, str, int], ...] = (
+    ("unbilled_revenue_begin_paise", "5B", +1),
+    ("unadjusted_advances_end_paise", "5C", +1),
+    ("deemed_supply_paise", "5D", +1),
+    ("credit_notes_issued_post_fy_paise", "5E", -1),
+    ("trade_discount_not_permissible_paise", "5F", +1),
+    ("unbilled_revenue_end_paise", "5H", -1),
+    ("unadjusted_advances_begin_paise", "5I", -1),
+    ("credit_notes_in_fs_not_permissible_paise", "5J", +1),
+    ("sez_dta_adjustment_paise", "5K", -1),
+    ("composition_period_turnover_paise", "5L", -1),
+    ("section_15_adjustment_paise", "5M", +1),
+    ("forex_adjustment_paise", "5N", +1),
+    ("other_turnover_adjustment_paise", "5O", +1),
+)
 GAP_ECOMMERCE_ROW = (
     "This financial year's schema (FY 2024-25 onward) adds an e-commerce "
     "operator row to Tables 7, 9 and 11 (CGST s.9(5)) that this product "
@@ -169,7 +210,7 @@ GAP_ECOMMERCE_ROW = (
 GAP_TABLE_14_NOT_BUILT = (
     "Table 14's per-expense-head ITC reconciliation has no auto-fill: this "
     "product's chart of accounts classifies for Schedule III captions, not "
-    "GSTR-9C's 26 expense-head categories. Record each expense head "
+    "Table 14's expense heads. Record each expense head "
     "directly; only the totals of what is recorded are summed here.")
 GAP_MULTI_GSTIN_APPORTIONMENT = (
     "This client holds more than one GST registration. The audited "
@@ -181,8 +222,8 @@ GAP_ITC_CLAIM_BINDING = (
     f"{ITC_CLAIM_BINDING_ROW} (\"Net ITC available for utilisation\"), as the "
     f"form's instruction for 12E says; Table {ITC_CLAIM_COMPARISON_ROW} "
     f"(\"Total ITC availed\") is served alongside for comparison. The "
-    f"instruction was read in the consolidation of the forms to 18-05-2021 and "
-    f"GSTN's FAQ for FY 2024-25; check your copy of the form if it differs.")
+    f"instruction: \"Net ITC available for utilization as declared in Table 7J "
+    f"of Annual Return (GSTR9) shall be declared here.\"")
 GAP_DECLARED_PAID_BINDING = (
     f"The amount payable as declared in the Annual Return (9Q) is read from "
     f"GSTR-9 Table 9 row {DECLARED_TAX_PAID_BINDING_ROW} (\"Tax payable\"), as "
@@ -263,20 +304,19 @@ class Reconciliation:
 @dataclass(frozen=True)
 class Table5:
     audited_turnover_paise: Optional[int]      # 5A
-    #: Sum of whichever of 5B-5O the CA has recorded so far, informational
-    #: only — None once nothing at all is recorded. NEVER used to derive 5P;
-    #: that stays refused whatever this partial total shows (see 5P below).
+    #: Whichever of 5B-5O the CA has recorded so far, each with the sign the form prints (`TABLE5_SIGNS`), informational
+    #: only — None once nothing at all is recorded. Not used to derive 5P, which is the CA's entry.
     adjustments_total_paise: Optional[int]
     turnover_after_adjustments_paise: Optional[int]  # 5P, CA-typed
     declared_turnover_paise: int                # 5Q, from GSTR-9's own 5N
-    unreconciled_paise: Optional[int]           # 5R = 5P - 5Q, only if 5P is known
+    unreconciled_paise: Optional[int]           # 5R = 5Q - 5P as the form prints it, only if 5P is known
 
 
 @dataclass(frozen=True)
 class Table7:
     taxable_turnover_after_adjustments_paise: Optional[int]  # 7E, CA-typed
-    declared_taxable_turnover_paise: int         # 7F, from GSTR-9's own 4N
-    unreconciled_paise: Optional[int]            # 7G = 7E - 7F
+    declared_taxable_turnover_paise: int         # 7F, GSTR-9's own 4N less 4G
+    unreconciled_paise: Optional[int]            # 7G = 7F - 7E as the form prints it
 
 
 @dataclass(frozen=True)
@@ -367,16 +407,12 @@ TABLE17_SOURCE = ("Notification 13/2025-Central Tax (17-09-2025): FORM GSTR-9C T
 
 GAP_TABLE17_IGST_NOT_WORKED_OUT = (
     "Table 17A (integrated tax) is not worked out: section 47(2) is charged under the CGST Act and under each State's Act, "
-    "and whether a fee is charged for integrated tax is a reading this product does not hold. Record what the portal shows."
+    "and the IGST Act applies the CGST Act's provisions on returns \"other than late fee\" (section 20(viii)), so no fee is "
+    "worked out here for integrated tax. Record what the portal shows."
 )
 GAP_TABLE17_GSTR9_NOT_FURNISHED = (
     "Table 17's payable fee is not worked out: the GSTR-9 for this registration and year is not recorded as furnished, so "
     "the fee is still running and has no figure yet."
-)
-GAP_TABLE17_BAND_UNSETTLED = (
-    "Which year's aggregate turnover sets the fee band (Notification 7/2023) is not read here, and this year's and the "
-    "preceding year's recorded turnover do not both fall in the same band, so the lowest band was assumed and Table 17B "
-    "and 17C may be understated."
 )
 
 
@@ -397,28 +433,18 @@ class Table17:
     source: str = TABLE17_SOURCE
 
 
-def _fee_band_index(turnover_paise: int) -> int:
-    from domain.gst.late_filing import GSTR9_FEE_BANDS
-    for i, band in enumerate(GSTR9_FEE_BANDS):
-        if band.upto_aggregate_paise is None or turnover_paise <= band.upto_aggregate_paise:
-            return i
-    return len(GSTR9_FEE_BANDS) - 1
+def annual_fee_turnover(this_fy_paise: Optional[int], preceding_fy_paise: Optional[int] = None) -> tuple[Optional[int], Optional[str]]:
+    """The aggregate turnover to hand the s.47(2) fee: the turnover of the year the return is FOR.
 
-
-def annual_fee_turnover(this_fy_paise: Optional[int], preceding_fy_paise: Optional[int]) -> tuple[Optional[int], Optional[str]]:
-    """The aggregate turnover to hand the s.47(2) fee, and what the answer must say about it.
-
-    Notification 7/2023 bands the per-day fee by aggregate turnover, and which financial year's turnover sets the band is not
-    read here. So a band is used only where it cannot depend on that answer: both years are recorded and both fall in the
-    same band. Otherwise the figure is withheld (the fee then takes the lowest band and says so), and where at least one year
-    IS recorded the answer names why it was not used, because "no turnover recorded" would then be untrue.
+    Notification 7/2023-Central Tax waives the fee "in respect of the return to be furnished under section 44 ... for the
+    financial year 2022-23 onwards" and bands it by "an aggregate turnover of up to five crore rupees in the relevant
+    financial year" (read 24-12-2026, POST-A-732). The only financial year the notification speaks of is the return's own,
+    so that year's turnover sets the band. Until then this was treated as unread: a band was used only where this year and
+    the preceding one fell in the same one, and otherwise the lowest band was assumed with a warning, which understated the
+    fee for a client that had grown past a band. The preceding year's figure is no longer asked; where this year's is not
+    recorded the fee takes the lowest band and its own sentence says so.
     """
-    if this_fy_paise is None and preceding_fy_paise is None:
-        return None, None
-    if (this_fy_paise is not None and preceding_fy_paise is not None
-            and _fee_band_index(this_fy_paise) == _fee_band_index(preceding_fy_paise)):
-        return this_fy_paise, None
-    return None, GAP_TABLE17_BAND_UNSETTLED
+    return this_fy_paise, None
 
 
 def table17(*, fee: "LateFee | dict | None", paid_igst_paise: Optional[int], paid_cgst_paise: Optional[int],
@@ -497,6 +523,7 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
         gaps.append(GAP_MULTI_GSTIN_APPORTIONMENT)
     if is_ecommerce_year:
         gaps.append(GAP_ECOMMERCE_ROW)
+    gaps.append(GAP_DECLARED_TURNOVER_BINDING)
     gaps.append(GAP_ITC_CLAIM_BINDING)
     gaps.append(GAP_DECLARED_PAID_BINDING)
     gaps.append(GAP_TABLE_14_NOT_BUILT)
@@ -504,17 +531,12 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     r = reconciliation
 
     # ── Table 5 ──────────────────────────────────────────────────────────
-    adjustments = [r.unbilled_revenue_begin_paise, r.unadjusted_advances_end_paise,
-                  r.deemed_supply_paise, r.credit_notes_issued_post_fy_paise,
-                  r.trade_discount_not_permissible_paise, r.unbilled_revenue_end_paise,
-                  r.unadjusted_advances_begin_paise,
-                  r.credit_notes_in_fs_not_permissible_paise, r.sez_dta_adjustment_paise,
-                  r.composition_period_turnover_paise, r.section_15_adjustment_paise,
-                  r.forex_adjustment_paise, r.other_turnover_adjustment_paise]
-    adjustments_total = sum(a for a in adjustments if a is not None) or None
+    recorded = [(sign, getattr(r, name)) for name, _row_code, sign in TABLE5_SIGNS if getattr(r, name) is not None]
+    adjustments_total = sum(sign * amount for sign, amount in recorded) if recorded else None
     declared_turnover = int(_row(gstr9_tables, "5", "5N").get("txval_paise") or 0)
+    # The form prints 5R as "Un-Reconciled turnover (Q - P)": the return less the books. It was P - Q here until 24-12-2026.
     table5_unrec = (None if r.turnover_after_adjustments_paise is None
-                   else r.turnover_after_adjustments_paise - declared_turnover)
+                   else declared_turnover - r.turnover_after_adjustments_paise)
     if r.turnover_after_adjustments_paise is None:
         gaps.append(GAP_5P_NOT_RECORDED)
     table5 = Table5(
@@ -526,9 +548,11 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
     )
 
     # ── Table 7 ──────────────────────────────────────────────────────────
-    declared_taxable_turnover = int(_row(gstr9_tables, "4", "4N").get("txval_paise") or 0)
+    declared_taxable_turnover = (int(_row(gstr9_tables, "4", "4N").get("txval_paise") or 0)
+                                 - int(_row(gstr9_tables, "4", "4G").get("txval_paise") or 0))
+    # The form prints 7G as "Unreconciled taxable turnover (F-E)". It was E - F here until 24-12-2026.
     table7_unrec = (None if r.taxable_turnover_after_adjustments_paise is None
-                    else r.taxable_turnover_after_adjustments_paise - declared_taxable_turnover)
+                    else declared_taxable_turnover - r.taxable_turnover_after_adjustments_paise)
     if r.taxable_turnover_after_adjustments_paise is None:
         gaps.append(GAP_7E_NOT_RECORDED)
     table7 = Table7(

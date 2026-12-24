@@ -1,9 +1,9 @@
 """The annual return, consolidated from the year's own returns (GST-10).
 
 CGST Act s.44 with Rule 80(1): every registered person other than the excluded
-classes furnishes an annual return for each financial year. The portal opens
-FORM GSTR-9 once the year's GSTR-1s and GSTR-3Bs are furnished, and
-auto-populates it FROM THEM — the annual return consolidates what was
+classes furnishes an annual return for each financial year. FORM GSTR-9 cannot
+be filed until the year's GSTR-1s and GSTR-3Bs are furnished (GSTN's GSTR-9
+FAQs), and the portal auto-populates it FROM THEM — the annual return consolidates what was
 DECLARED, not what the books say. That is the shape this module takes.
 
 WHERE EACH FIGURE COMES FROM, AND WHY
@@ -452,11 +452,17 @@ def _table_4_and_5(months: list[MonthlyReturn], gaps: list[str]
         _add(total_5, {"txval": r.txval, "iamt": r.iamt, "camt": r.camt,
                        "samt": r.samt, "csamt": r.csamt})
     table_5.append(Row("5M", "Turnover on which tax is not to be paid", **total_5))
+    # 5N is "(4N + 5M - 4G above)" on the form (the label Notification 12/2024-Central Tax quotes and GSTN's GSTR-9 offline
+    # utility prints; read 24-12-2026, POST-A-732). Until then this added 5M to 4H, which left the reverse-charge INWARD supplies
+    # of 4G in the client's turnover and ignored the credit and debit notes of 4I and 4J. GSTR-9C's 5Q reads this row.
+    inward_rcm = next(r for r in table_4 if r.code == "4G")
     table_5.append(Row(
-        "5N", "Total turnover (including advances)",
-        txval=total_5["txval"] + gross["txval"],
+        "5N", "Total turnover (including advances) (4N + 5M - 4G above)",
+        txval=(gross["txval"] - cn.txval + dn.txval) + total_5["txval"] - inward_rcm.txval,
         iamt=0, camt=0, samt=0, csamt=0,
-        note="Taxable value only — 5N is a turnover figure, not a tax one."))
+        note=("Taxable value only — 5N is a turnover figure, not a tax one. From FY 2023-24 the form also takes off 4G1, "
+              "the supplies on which an e-commerce operator pays the tax under section 9(5) (Notification 12/2024-Central "
+              "Tax); that row is not modelled here.")))
     return table_4, table_5
 
 
@@ -486,9 +492,15 @@ def _reclaimed(months: list[MonthlyReturn]) -> dict[str, int]:
 
 
 def _first_time_credit(other: dict[str, int], reclaim: dict[str, int], gaps: list[str]) -> dict[str, int]:
-    """From FY 2024-25, 6B holds credit availed for the first time and a reclaim is declared in 6H alone (Notification
-    13/2025-Central Tax, instructions to 6B and 6H). GSTR-3B carries the reclaim inside 4(A)(5) and discloses it in 4(D)(1)
-    (Circular 170/02/2022-GST), so the first-time credit is 4(A)(5) less 4(D)(1)."""
+    """6B holds credit availed for the first time and a reclaim is declared in 6H alone. GSTR-3B carries the reclaim inside
+    4(A)(5) and discloses it in 4(D)(1) (Circular 170/02/2022-GST), so the first-time credit is 4(A)(5) less 4(D)(1).
+
+    From FY 2024-25 that is Notification 13/2025-Central Tax's instruction to 6B and 6H. BEFORE it the form said the same in
+    other words, read 24-12-2026 (POST-A-732): 6H's label was "Amount of ITC reclaimed (other than B above) under the
+    provisions of the Act" (GSTN's GSTR-9 offline utility), 6B's instruction ended "separately under 6(H) below" (quoted by
+    13/2025), and GSTN's advisory of 9 December 2024 says "information declared in Table 6H is exclusive of Table 6B.
+    Therefore, information of such input tax credit is to be declared in one of the rows only". Until then an earlier year
+    kept the reclaim in 6B AND showed it in 6H, so 8B, their sum, counted it twice."""
     first = {k: other[k] - reclaim[k] for k in other}
     if any(v < 0 for v in first.values()):
         gaps.append(
@@ -499,7 +511,7 @@ def _first_time_credit(other: dict[str, int], reclaim: dict[str, int], gaps: lis
 
 
 _SIX_A1 = ("ITC of the preceding financial year availed in this year's GSTR-3B (April to October, filed by 30 November), "
-           "included in 6A")
+           "included in 6A, other than credit reclaimed under rule 37 or rule 37A")
 _SIX_A2 = "Net ITC of the financial year availed through GSTR-3B (6A less 6A1)"
 
 
@@ -531,8 +543,9 @@ def _six_a_split(rows: list[Row], total: dict[str, int], inputs: AnnualInputs,
 
 def _new_form_6h_to_6m(rows: list[Row], reclaim: dict[str, int], own_year: Optional[dict[str, int]]) -> None:
     """6H, 6I, 6J and 6M on Notification 13/2025-Central Tax's form."""
+    # 13/2025 omits "(other than B above)" from 6H's label, and the utility prints the new one.
     rows.append(Row(
-        "6H", "Amount of ITC reclaimed (other than B above)", **reclaim,
+        "6H", "Amount of ITC reclaimed under the provisions of the Act", **reclaim,
         note=("From FY 2024-25 a reclaim is declared here only, and 6B holds the credit availed for the first time "
               "(Notification 13/2025-Central Tax).")))
     sub_total = _blank()
@@ -541,11 +554,13 @@ def _new_form_6h_to_6m(rows: list[Row], reclaim: dict[str, int], own_year: Optio
         _add(sub_total, {"txval": 0, "iamt": r.iamt, "camt": r.camt, "samt": r.samt, "csamt": r.csamt})
     rows.append(Row("6I", "Sub-total (B to H above)", **sub_total,
                     note="6G (ISD) is not modelled, so it adds nothing here."))
+    # The form's 6J is "Difference (I-A2 above)" (13/2025; the utility prints "Difference (I – A2 above)"). This was 6A2 less I
+    # until 24-12-2026 (POST-A-732), the same size with the opposite sign.
     if own_year is None:
-        rows.append(Row("6J", "Difference (6A2 less I above)", note="Follows 6A2, which is not stated."))
+        rows.append(Row("6J", "Difference (I less 6A2 above)", note="Follows 6A2, which is not stated."))
     else:
-        rows.append(Row("6J", "Difference (6A2 less I above)",
-                        **{k: own_year[k] - sub_total[k] for k in sub_total},
+        rows.append(Row("6J", "Difference (I less 6A2 above)",
+                        **{k: sub_total[k] - own_year[k] for k in sub_total},
                         note="Ideally nil (Notification 13/2025-Central Tax, instruction to 6J)."))
     rows.append(Row("6M", "ITC availed through ITC-01, ITC-02 and ITC-02A (other than GSTR-3B and TRAN forms)", note=(
         "Not modelled: no ITC-01, ITC-02 or ITC-02A is recorded in this product, so the row is left blank rather than "
@@ -658,12 +673,12 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
 
     domestic_rcm = isrc
 
-    # 6H's figure is read first: from FY 2024-25 a reclaim is declared in 6H ONLY, and 6B holds the credit availed for the first
-    # time (13/2025, instructions to 6B and 6H). GSTR-3B carries the reclaim inside 4(A)(5) and discloses it in 4(D)(1)
-    # (Circular 170/02/2022-GST), so the first-time credit is 4(A)(5) less 4(D)(1).
+    # 6H's figure is read first: a reclaim is declared in 6H ONLY, and 6B holds the credit availed for the first time (13/2025,
+    # instructions to 6B and 6H, from FY 2024-25; the earlier form said it in other words, see `_first_time_credit`). GSTR-3B
+    # carries the reclaim inside 4(A)(5) and discloses it in 4(D)(1) (Circular 170/02/2022-GST), so the first-time credit is
+    # 4(A)(5) less 4(D)(1).
     reclaim = _reclaimed(months)
-    if new_form:
-        other = _first_time_credit(other, reclaim, gaps)
+    other = _first_time_credit(other, reclaim, gaps)
 
     rows = [Row("6A", "Total ITC availed as per GSTR-3B (auto)", **total)]
     own_year = _six_a_split(rows, total, inputs, gaps) if new_form else total
@@ -676,7 +691,10 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
     rows.append(Row(
         "6B", "Inward supplies other than imports and reverse charge (total)",
         **other, note=("Credit availed for the first time: GSTR-3B Table 4(A)(5) less the reclaim it discloses in "
-                       "4(D)(1), which is declared in 6H alone (Notification 13/2025-Central Tax).") if new_form else None))
+                       "4(D)(1), which is declared in 6H alone (Notification 13/2025-Central Tax).") if new_form else (
+                       "GSTR-3B Table 4(A)(5) less the reclaim it discloses in 4(D)(1), which is declared in 6H: the "
+                       "form's 6H is \"other than B above\", so a reclaim is in one of the two rows only (GSTN's "
+                       "advisory of 9 December 2024).") if any(reclaim.values()) else None))
 
     split_note = (
         "Not derived: no column on a purchase bill or its lines records whether "
@@ -734,12 +752,12 @@ def _table_6(months: list[MonthlyReturn], inputs: AnnualInputs,
         _new_form_6h_to_6m(rows, reclaim, own_year)
     else:
         # Before FY 2024-25: GSTR-3B Table 4(D)(1) is a DISCLOSURE rather than an addition (the credit comes back through
-        # 4(A)(5)), so it is already inside 6A and is shown here for Table 8B.
+        # 4(A)(5)), so it is already inside 6A. It is declared here and left out of 6B, so 8B (6B + 6H) counts it once.
         rows.append(Row(
             "6H", "Amount of ITC reclaimed (other than B above)", **reclaim,
             note=("Already inside 6A: GSTR-3B Table 4(D)(1) is a disclosure of "
                   "where reclaimed credit came from, and the credit itself comes "
-                  "back through 4(A)(5).")))
+                  "back through 4(A)(5). It is left out of 6B above.")))
 
     rows.append(Row("6O", "Total ITC availed", **total))
     return rows
@@ -853,7 +871,7 @@ def _table_8a(year: Optional[YearOf2B], financial_year: str, gaps: list[str]) ->
              "after March is in the next year's GSTR-2B: it is not here and goes in 8C (GSTN's advisory of 9 December 2024)."]
     if any(year.credit_notes.values()):
         notes.append(f"Credit notes of {rupee_text(sum(year.credit_notes.values()))} in tax are taken off. The form names \"table 3(I)\", which "
-                     f"holds invoices and debit notes only; without the credit notes the row is {rupee_text(sum(year.credit.values()))}. "
+                     f"holds invoices, debit notes and e-commerce operator documents with their amendments, and no credit notes; without the credit notes the row is {rupee_text(sum(year.credit.values()))}. "
                      "The portal's own figure shows which it used.")
     if year.documents_left_out:
         notes.append(f"{year.documents_left_out} amended or e-commerce operator document(s) are not in it: the file gives an amended document whole "
@@ -911,7 +929,8 @@ def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
         # (6E's IGST) and the part availed in the next year, and what is left.
         e = row("6E")
         rows.append(Row("8G", "IGST paid on import of goods (including supplies from SEZ)", note=(
-            "Auto-populated by the portal from the customs (ICEGATE) data; the bills of entry are not totalled here.")))
+            "Entered on the portal (GSTN's GSTR-9 manual: rows C, E, F and G of Table 8 are entered, and 8A alone is "
+            "filled for you); the bills of entry are not totalled here.")))
         rows.append(Row("8H", "IGST credit availed on import of goods (as per 6(E) above) in the financial year",
                         txval=0, iamt=e.iamt, camt=0, samt=0, csamt=e.csamt))
         if inputs.igst_imports_availed_next_fy is None:
@@ -923,7 +942,7 @@ def _table_8(table_6: list[Row], two_b: Optional[YearOf2B], financial_year: str,
         else:
             rows.append(_row_of("8H1", "IGST credit availed on import of goods in next financial year",
                                 _heads(inputs.igst_imports_availed_next_fy)))
-        rows.append(Row("8I", "Difference [G less (H + H1)]", note="Follows 8G, which the portal fills from customs data."))
+        rows.append(Row("8I", "Difference [G less (H + H1)]", note="Follows 8G, which is not totalled here."))
     return rows
 
 
@@ -1080,8 +1099,8 @@ def build_gstr9(*, financial_year: str, gstin: str,
             "a consolidation of PART of the year. "
             + (f"GSTR-1 outstanding: {', '.join(unfiled_1)}. " if unfiled_1 else "")
             + (f"GSTR-3B outstanding: {', '.join(unfiled_3b)}. " if unfiled_3b else "")
-            + "The portal opens FORM GSTR-9 once every one of them is furnished "
-              "(CGST Act s.44 with Rule 80(1)).")
+            + "FORM GSTR-9 cannot be filed until every one of them is furnished "
+              "(GSTN's GSTR-9 FAQs).")
 
     new_form = _from_13_2025(financial_year)
     table_4, table_5 = _table_4_and_5(months, gaps)
@@ -1142,8 +1161,9 @@ NOT_BUILT = {
     "15": "Demands and refunds. Neither is recorded in this product.",
     "16": ("Supplies received from composition taxpayers, deemed supply under "
            "section 143 and goods sent on approval. None is modelled."),
-    "18": ("HSN summary of INWARD supplies. Purchase bill lines carry an HSN "
-           "code, but the table's own requirement has moved by notification "
-           "more than once and has not been read against the notifications, "
-           "so the table is not filled here."),
+    "18": ("HSN summary of INWARD supplies. Not filled here. Notification "
+           "14/2022-Central Tax gave the option not to fill Table 18 for FY "
+           "2021-22, and Notifications 12/2024, 13/2025 and 05/2026-Central "
+           "Tax carry the years named against Tables 17 and 18 forward, the "
+           "last to \"2025-26 onwards\"."),
 }

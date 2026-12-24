@@ -31,6 +31,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 3. GSTR-3B and input tax credit: the credit ledger, the GSTR-1 tie-out, rules 36(4), 37A, 42 and 43, section 18(6) and the reversal entry | 51 | 43 | 8 | 0 | 0 |
 | 4. E-invoice, e-way bill, delivery challans and FORM GST ITC-04 | 135 | 121 | 11 | 1 | 2 |
 | 5. The filing walk-throughs for GSTR-1, GSTR-3B, GSTR-9 and the IRN (the e-way bill's is counted in area 4) | 122 | 107 | 13 | 0 | 2 |
+| 6. The annual return (GSTR-9) and the reconciliation statement (GSTR-9C) | 117 | 85 | 23 | 1 | 8 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -214,14 +215,84 @@ The e-way bill's walk-through was read with area 4 and is counted there.
     that label, so the label and the drive change together).
 35. **The annual return's due date for FY 2020-21**, which the GSTR-9 walk-through prints. See "Figures corrected".
 
+### Area 6
+
+First read by a read-only helper against the stored texts, then each finding checked again here before anything was changed.
+The texts: Notifications 14/2022, 7/2023, 12/2024, 13/2025 and 05/2026-Central Tax, FORM GSTR-9C as CBIC serves it, GSTN's
+GSTR-9 manual and FAQs, its advisory of 9 December 2024, the macros of its GSTR-9 and GSTR-9C offline utilities, and
+section 20 of the IGST Act. Six figures were wrong in this area; they are under "Figures corrected" and are numbered here
+only where a sentence changed with them.
+
+36. **GSTR-9 row 5N.** "Total turnover (including advances)". The form's label carries the arithmetic: "Total Turnover
+    (including advances) (4N + 5M - 4G above)" (Notification 12/2024-Central Tax, quoting the label it amends; the
+    offline utility prints the same). The label now carries it, the figure follows it, and the row says that from
+    FY 2023-24 the form also takes off 4G1, which is not modelled.
+37. **GSTR-9 row 6H before FY 2024-25.** "Already inside 6A: ... the credit itself comes back through 4(A)(5)." True, and
+    it left out what the form says next: 6H is "Amount of ITC reclaimed (other than B above)". The row now adds "It is
+    left out of 6B above", and 6B says where the reclaim went.
+38. **GSTR-9 row 6H from FY 2024-25.** "Amount of ITC reclaimed (other than B above)". Notification 13/2025-Central Tax:
+    "the words, brackets and letter "(other than B above)" shall be omitted". Now "Amount of ITC reclaimed under the
+    provisions of the Act", as the utility prints it.
+39. **GSTR-9 row 6J.** "Difference (6A2 less I above)". The notified row: "J Difference (I-A2 above)". Label and figure
+    are now I less 6A2.
+40. **GSTR-9 row 6A1.** The label left out the form's last words: "other than ITC reclaimed under rule 37 and rule 37A".
+    Added.
+41. **GSTR-9 row 8A.** 'The form names "table 3(I)", which holds invoices and debit notes only'. GSTR-2B's Table 3,
+    Part A, row I also holds e-commerce operator documents and the amendments of all three (the form in Notification
+    12/2024-Central Tax). The sentence now lists them. What the row does with credit notes is unchanged and still said.
+42. **GSTR-9 rows 8G and 8I (two sentences).** "Auto-populated by the portal from the customs (ICEGATE) data" and
+    "Follows 8G, which the portal fills from customs data". GSTN's GSTR-9 manual, on Table 8: "Enter the Integrated Tax,
+    Central Tax, State/UT Tax and Cess details in row C, E, F & G of the table"; only 8A is filled for the taxpayer. Both
+    sentences now say the row is entered.
+43. **A month not yet filed.** "The portal opens FORM GSTR-9 once every one of them is furnished (CGST Act s.44 with Rule
+    80(1))". Neither the section nor the rule says it. GSTN's GSTR-9 FAQs do: "You cannot file return in Form GSTR-9
+    without filing Form GSTR-1 and Form GSTR-3B for all applicable periods". The sentence now cites the FAQs.
+44. **The annual return's due date, on the GSTR-9 screen.** "CGST Act §44 — the annual return is due 31 December". The
+    date is rule 80(1)'s; section 44 leaves the time to be prescribed. Now "CGST Act §44 with rule 80(1)".
+45. **GSTR-9 Table 18.** "its own requirement has moved by notification more than once and has not been read against the
+    notifications". They are stored and read: Notification 14/2022-Central Tax ("For FY 2021-22, the registered person
+    shall have an option to not fill Table 18") and 12/2024, 13/2025 and 05/2026-Central Tax, the last carrying the
+    years named against Tables 17 and 18 to "2025-26 onwards". The sentence says so. The table is still not filled.
+46. **GSTR-9C rows 5P and 7E (two sentences).** "5P is CA-entered because the addition/subtraction sign of each of 5B-5O
+    is not confirmed from any primary source available here — see domain/gst/gstr9c.py" (a file name, shown to a
+    person). The stored FORM GSTR-9C prints a sign against every row: B, C, D, F and J "(+)", E, G, H, I, K and L
+    "(-)", M, N and O "(+/-)", and 7E as "(A-B-C-D)", "(A-B-C-D-D1)" from Notification 13/2025-Central Tax. Both
+    sentences now give the form's arithmetic and say the figure is entered here and not worked out. Working the two out
+    by those signs is a build of its own and goes to the ledger at the end.
+47. **GSTR-9C rows 5R and 7G (two labels).** "(5P − 5Q)" and "(7E − 7F)". The form: "Un-Reconciled turnover (Q - P)" and
+    "Unreconciled taxable turnover (F-E)". Labels and figures now run the form's way.
+48. **GSTR-9C row 7F.** "from GSTR-9". The row read Table 4N alone; the form's instruction is "(4N – 4G) + (10-11)". The
+    label now names 4N less 4G, and a new sentence says Tables 10 and 11 are not built (it covers 5Q too, whose
+    instruction names 5N, 10 and 11).
+49. **GSTR-9C Table 14.** "GSTR-9C's 26 expense-head categories". The stored form prints rows 14A to 14Q: fifteen named
+    heads and "any other expense", called "only an indicative list". The number is gone.
+50. **The annual return's late fee, which year sets the band.** "Which year's aggregate turnover sets the fee band
+    (Notification 7/2023) is not read here ... so the lowest band was assumed". It is read: see "Figures corrected".
+    The sentence is gone.
+51. **GSTR-9C row 7D1.** The screen called it "7D(ecom)". Notification 13/2025-Central Tax inserts it as "D1". Now "7D1".
+52. **GSTR-9C Table 15.** "reasons for the un-reconciled ITC (Table 16)". The form: Table 15 gives the reasons for the
+    difference between 14R and 14S; Table 16 is the tax payable on it. Now "(Table 14)".
+53. **Under the GSTR-9C thresholds.** "These figures have not been checked against a primary source." They were, on
+    18 December 2026 (rule 80(3) and (3A), Notification 15/2025-Central Tax); the sentence stayed because the module
+    was held unverified for the Table 5 signs, which are now read. It is no longer shown.
+54. **GSTR-9C row 12E.** "The instruction was read in the consolidation of the forms to 18-05-2021 and GSTN's FAQ for
+    FY 2024-25; check your copy of the form if it differs." Neither is a stored text. The stored form says it: "Net ITC
+    available for utilization as declared in Table 7J of Annual Return (GSTR9) shall be declared here." The sentence now
+    quotes that.
+55. **GSTR-9C Table 17, integrated tax.** "whether a fee is charged for integrated tax is a reading this product does
+    not hold". Section 20 of the IGST Act applies the CGST Act's provisions on "(viii) returns, other than late fee".
+    The sentence now says so; the row is still not worked out and the CA records what the portal shows.
+
 ## Figures corrected
 
 - **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
   80(1A), in the rule itself: "Notwithstanding anything contained in sub-rule (1), for the financial year 2020-2021 the
   said annual return shall be furnished on or before the twenty-eighth day of February, 2022"; rule 80(3A) says the same
-  of the GSTR-9C. The product gave 31 December 2021 for that year, two months early. What it reached: the late fee
-  worked out for a FY 2020-21 annual return furnished late (it counted up to 59 days too many, at up to Rs 200 a day
-  until the cap); the GSTR-9 walk-through's "due" date and the calendar's obligation for that year; and the day the
+  of the GSTR-9C. The product gave 31 December 2021 for that year, two months early. What it reached: the number of
+  days a FY 2020-21 annual return is shown as late (59 too many; no rupee figure moved, because the product works out no
+  annual-return fee for a year before FY 2022-23 except the Rs 10,000-an-Act ceiling of the 2023 amnesty, which is
+  reached under either date; this line said "up to Rs 200 a day" until it was checked against the fee's own code on
+  24-12-2026); the GSTR-9 walk-through's "due" date and the calendar's obligation for that year; and the day the
   product says GST records of FY 2020-21 may be released (72 months from the annual return's due date, CGST Act s.36),
   which read 31 December 2027 where the rule gives 28 February 2028, so it would have allowed those records to be
   released two months early. Who it could have reached: a client whose FY 2020-21 annual return is being priced or
@@ -230,6 +301,59 @@ The e-way bill's walk-through was read with area 4 and is counted there.
   dates moved by a notification outside the Rules (FY 2017-18 to 2019-20 are reported to have been) are not held: their
   notifications are not stored, and the product still gives 31 December for them.
   Test: `test_fy_2020_21_runs_from_the_date_rule_80_1a_gives_its_annual_return`, which also holds the rule's words.
+  (Thirteen of that change's tests fail against the code before it; its commit message says eleven, counted before the
+  ARN label was added.)
+
+- **GSTR-9 row 5N, total turnover, and with it GSTR-9C row 5Q.** The form: "Total Turnover (including advances) (4N + 5M
+  - 4G above)" (Notification 12/2024-Central Tax; GSTN's GSTR-9 offline utility). The product added 5M to 4H. That left
+  in the client's turnover the value of its own reverse-charge PURCHASES (4G, inward supplies on which it pays the tax)
+  and did not take off the year's credit notes or add its debit notes (4I and 4J). Who it could have reached: any client
+  with reverse-charge purchases or credit notes in the year; its annual return's total turnover row was too high by
+  those two, and GSTR-9C's "turnover as declared in the Annual Return" and the un-reconciled turnover carried the same
+  error. No tax figure was affected. From FY 2023-24 the form also takes off 4G1 (supplies on which an e-commerce
+  operator pays the tax under section 9(5)); that row is not modelled and the row says so.
+  Test: `test_5N_is_4N_plus_5M_less_4G_as_the_form_prints_it`.
+
+- **GSTR-9 rows 6B and 8B for a year before FY 2024-25.** The earlier form's 6H is "Amount of ITC reclaimed (other than
+  B above)", its 6B instruction ends "This is to be declared separately under 6(H) below" and its 8B is "ITC as per sum
+  total of 6(B) and 6(H) above"; GSTN's advisory of 9 December 2024: "information declared in Table 6H is exclusive of
+  Table 6B. Therefore, information of such input tax credit is to be declared in one of the rows only". The product
+  took the reclaim out of 6B only from FY 2024-25. For an earlier year it left the whole of GSTR-3B Table 4(A)(5) in
+  6B, reclaim included, and showed the reclaim again in 6H, so 8B counted it twice and the difference in 8D was too
+  low by the reclaim. Who it could have reached: a client preparing an annual return for FY 2022-23 or 2023-24 whose
+  GSTR-3Bs disclose a reclaim in Table 4(D)(1) (credit reversed under rule 37 or 37A and taken again). 6A and 6O were
+  right. Test: `test_before_2024_25_a_reclaim_is_in_6H_and_not_in_6B_so_8B_counts_it_once`.
+
+- **GSTR-9 row 6J, from FY 2024-25.** "J Difference (I-A2 above)" (Notification 13/2025-Central Tax). The product showed
+  A2 less I: the right size with the opposite sign. Who: any annual return for FY 2024-25 onwards where the two differ.
+  Test: `test_6a1_is_the_cas_input_and_6a2_and_6j_follow_it`.
+
+- **GSTR-9C row 7F, taxable turnover as declared in the annual return.** The form's instruction: "Taxable turnover as
+  declared in Table (4N – 4G) + (10-11) of the Annual Return (GSTR9)". The product read 4N alone, so the client's
+  reverse-charge purchases were in its declared taxable turnover and the un-reconciled figure 7G was out by them. Who: a
+  client above five crore rupees (the only ones that furnish GSTR-9C) with reverse-charge purchases. Tables 10 and 11
+  of GSTR-9 are not built, so that part of the instruction is said and left to the CA.
+  Test: `test_table7_declared_is_gstr9s_own_4n_less_4g`.
+
+- **GSTR-9C rows 5R and 7G, which way the difference runs.** The form: "Un-Reconciled turnover (Q - P)" and
+  "Unreconciled taxable turnover (F-E)", the annual return less the books. The product showed the books less the return.
+  Who: every GSTR-9C working; the size was right and the sign was the opposite of the form's.
+  Tests: `test_table5_unreconciled_is_a_plain_subtraction_once_5p_is_recorded` and its Table 7 twin.
+
+- **The annual return's late fee: which year's turnover sets the daily rate.** Notification 7/2023-Central Tax waives the
+  fee "in respect of the return to be furnished under section 44 ... for the financial year 2022-23 onwards" above Rs 25
+  a day (central tax) for "an aggregate turnover of up to five crore rupees in the relevant financial year" and Rs 50 a
+  day above that up to twenty crore rupees. The only financial year the notification speaks of is the one the return is
+  for, so that year's turnover sets the rate. The product treated this as unread: it used a rate only where this year
+  and the year before fell in the same band, and otherwise worked the fee at the lowest rate with a warning that it
+  might be understated. Who it could have reached: a client whose turnover crossed five or twenty crore rupees between
+  the two years, or whose earlier year's turnover is not recorded; the fee shown (GSTR-9 Table 19 and GSTR-9C Table 17)
+  was half or a quarter of the notified one, with the warning beside it. The fee now takes the return's own year, and
+  where that year's turnover is not recorded it still takes the lowest rate and says so.
+  Test: `test_the_band_is_set_by_the_turnover_of_the_returns_own_year`.
+
+  Also in this area, not a figure on the return: the running total of the adjustments typed in Table 5 (kept for a
+  screen that does not show it yet) added every line; it now takes each with the sign the form prints.
 
 - **GSTR-3B Table 4(A): the row that shows blocked tax on an import of goods.** Circular 170/02/2022-GST, paragraph
   4.3(A): "Total ITC (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different
@@ -303,6 +427,19 @@ change and is to be written into the ledger with the notification as what it wai
 |---|---|---|
 | GSTR-3B walk-through, two sentences: once filing is real the product "records the real ARN" for a GSTR-3B, and the CA is told to "record the real ARN against this return" | That a filed GSTR-3B is given an ARN. The stored GSTR-3B manual says only that "the success message is displayed" and the status changes to Filed; the ARN is stated for GSTR-1 (FAQ 35) and GSTR-9 (manual, step 29) | GSTN's GSTR-3B FAQs (the question on what is received after filing), or a filed GSTR-3B's own PDF |
 
+### Area 6
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| GSTR-9 row 7J: "Net ITC available for utilisation (6O less 7I)" | The row's arithmetic. The stored GSTR-9C names the row ("Table 7J of Annual Return") and not its formula | FORM GSTR-9 as notified (the base form is not stored; only the notifications that amend it are) |
+| GSTR-9 row 8D: "Difference (8A − 8B)" | The row's arithmetic; the form may also take off 8C | The same |
+| GSTR-9 row 8G: "IGST paid on import of goods (including supplies from SEZ)" | The row's label | The same |
+| GSTR-9C Table 12, its title on the screen | The table's title | A complete copy of FORM GSTR-9C: the stored copy has the instructions to Table 12 and not the table |
+| GSTR-9C row 12D, worked as 12A + 12B − 12C | The signs. The stored instruction says only that 12D is "derived from values declared in Table 12A, 12B and 12C" | The same |
+| GSTR-9C row 12F, the un-reconciled credit, shown as 12D − 12E | Which way the difference runs | The same |
+| GSTR-9C row 14T, shown as 14R − 14S | Which way the difference runs | The same |
+| GSTR-9C row 9R, the un-reconciled payment, shown as 9P − 9Q | Which way the difference runs | The same |
+
 Not re-read in this pass, and said so: the GSTR-3B walk-through's sentence that none of GSTN's advisories 536 to 694 (to
 1 December 2026) locks the auto-populated credit of Table 4 rests on the reading of 19 December 2026 (POST-A-729). Advisory
 694 was fetched again on 24-12-2026 and is about amending a principal place of business; the range between was not read
@@ -325,3 +462,9 @@ again.
 Also noted and not a sentence on a screen: Notifications 15/2024-Central Tax, 01/2024-Integrated Tax and 01/2024-Union
 Territory Tax are dated 10 July 2024 and come into force "from the date of its publication in official gazette"; the stored
 copies do not print the Gazette date, and the product says "from 10 July 2024".
+
+### Area 6
+
+| Sentence | What is not settled | What would settle it |
+|---|---|---|
+| GSTR-9 row 8A: credit notes are taken off, and the figure without them is given beside it | The form says the row is the credit "as per GSTR-2B (table 3 thereof)" and does not say whether credit notes come off | GSTN's own statement of how the portal fills 8A (its GSTR-9 FAQs and manual, as stored, do not say) |

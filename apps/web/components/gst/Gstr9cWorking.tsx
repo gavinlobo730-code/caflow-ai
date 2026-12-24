@@ -371,7 +371,7 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
           value={form.reverse_charge_turnover_paise}
           onChange={(v) => setForm((f) => ({ ...f, reverse_charge_turnover_paise: v }))} />
         {isEcommerceYear && (
-          <MoneyRow label="7D(ecom) · Supplies through an e-commerce operator, s.9(5)"
+          <MoneyRow label="7D1 · Supplies through an e-commerce operator, s.9(5)"
             value={form.ecommerce_9_5_turnover_paise}
             onChange={(v) => setForm((f) => ({ ...f, ecommerce_9_5_turnover_paise: v }))} />
         )}
@@ -418,7 +418,7 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
             onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
         ))}
         <label className="text-2xs block">
-          <span className="block text-ps-body font-medium mb-1">Table 15 — reasons for the un-reconciled ITC (Table 16)</span>
+          <span className="block text-ps-body font-medium mb-1">Table 15 — reasons for the un-reconciled ITC (Table 14)</span>
           <textarea value={form.itc_reasons_16} rows={2}
             onChange={(e) => setForm((f) => ({ ...f, itc_reasons_16: e.target.value }))}
             placeholder="One reason per line" className="w-full px-2 py-1 border border-ps-border rounded" />
@@ -501,10 +501,10 @@ export default function Gstr9cWorking({ clientId, financialYear, gstin }: {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">5Q · Turnover declared in the Annual Return (from GSTR-9)</td><td className="py-1.5 text-right font-mono">{money(statement.table5.declared_turnover_paise)}</td></tr>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">5R · Un-reconciled turnover (5P − 5Q)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table5.unreconciled_paise)}</td></tr>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">7F · Taxable turnover declared in the Annual Return (from GSTR-9)</td><td className="py-1.5 text-right font-mono">{money(statement.table7.declared_taxable_turnover_paise)}</td></tr>
-                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">7G · Un-reconciled taxable turnover (7E − 7F)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table7.unreconciled_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">5Q · Turnover declared in the Annual Return (GSTR-9 Table 5N)</td><td className="py-1.5 text-right font-mono">{money(statement.table5.declared_turnover_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">5R · Un-reconciled turnover (5Q − 5P)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table5.unreconciled_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">7F · Taxable turnover declared in the Annual Return (GSTR-9 Table 4N less 4G)</td><td className="py-1.5 text-right font-mono">{money(statement.table7.declared_taxable_turnover_paise)}</td></tr>
+                  <tr className="border-b border-ps-border"><td className="py-1.5 pr-3 font-medium">7G · Un-reconciled taxable turnover (7F − 7E)</td><td className="py-1.5 text-right font-mono font-medium">{money(statement.table7.unreconciled_paise)}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">Table 9 total payable (rate-wise + tail rows)</td><td className="py-1.5 text-right font-mono">{money((statement.table9.total_payable_paise?.igst_paise ?? 0) + (statement.table9.total_payable_paise?.cgst_paise ?? 0) + (statement.table9.total_payable_paise?.sgst_paise ?? 0) + (statement.table9.total_payable_paise?.cess_paise ?? 0))}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">9Q · amount payable, as declared (GSTR-9 Table 9, tax payable)</td><td className="py-1.5 text-right font-mono">{money(statement.table9.declared_tax_paid_paise)}</td></tr>
                   <tr className="border-b border-ps-border"><td className="py-1.5 pr-3">Table 11 total (additional amount payable but not paid)</td><td className="py-1.5 text-right font-mono">{money((statement.table11.total_paise?.igst_paise ?? 0) + (statement.table11.total_paise?.cgst_paise ?? 0) + (statement.table11.total_paise?.sgst_paise ?? 0) + (statement.table11.total_paise?.cess_paise ?? 0))}</td></tr>

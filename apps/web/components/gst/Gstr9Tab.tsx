@@ -134,7 +134,7 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
 
       <div className="rounded border p-4 bg-state-attention-surface text-sm text-state-attention">
         <p className="font-medium">⚠ CA Review Required</p>
-        <p className="mt-1">CGST Act §44 — the annual return is due 31 December following the
+        <p className="mt-1">CGST Act §44 with rule 80(1) — the annual return is due 31 December following the
           financial year, and filing it closes the year&apos;s correction window early
           (§37(3)/§39(9): 30 November or the GSTR-9 filing date, whichever is earlier).</p>
       </div>
