@@ -7,6 +7,7 @@
  * Expiry alerts for certificates expiring within 60 days
  */
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { UploadProgress } from "@/components/ui/upload-progress";
@@ -176,6 +177,7 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
 }
 
 export default function ClientDocumentsPage() {
+  const mayWriteDocument = usePermissions().can("document", "write");
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState("");
   const [activeCategory, setActiveCategory] = useState<DocCategory>("Identity");
@@ -257,10 +259,12 @@ export default function ClientDocumentsPage() {
             <button aria-label="Refresh" onClick={load} className="p-2 rounded-lg border border-ps-border hover:bg-ps-bg text-ps-label">
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
-            <button onClick={() => setShowUpload(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover">
-              <Upload size={15} /> Upload Document
-            </button>
+            {mayWriteDocument && (
+              <button onClick={() => setShowUpload(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover">
+                <Upload size={15} /> Upload Document
+              </button>
+            )}
           </>
         }
       />
@@ -315,8 +319,10 @@ export default function ClientDocumentsPage() {
       {!loading && categoryDocs.length === 0 && (
         <div className="text-center py-12 text-ps-hint">
           <p className="text-sm">No documents in {activeCategory} category</p>
-          <button onClick={() => setShowUpload(true)}
-            className="mt-3 text-xs text-link hover:underline">Upload one now</button>
+          {mayWriteDocument && (
+            <button onClick={() => setShowUpload(true)}
+              className="mt-3 text-xs text-link hover:underline">Upload one now</button>
+          )}
         </div>
       )}
 

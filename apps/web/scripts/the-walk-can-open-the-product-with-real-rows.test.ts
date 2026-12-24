@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { servedFrom } from "./servedFile.mjs";
-import { isThePortalsRefusal, passTo, readStack, screensOf } from "./walkStack.mjs";
+import { isClosedTo, isThePortalsRefusal, namesOfStrangers, passTo, readStack, refusalShownBy, screensOf } from "./walkStack.mjs";
 
 const WEB = join(import.meta.dirname, "..");
 const read = (name: string) => readFileSync(join(WEB, "scripts", name), "utf8");
@@ -41,6 +41,32 @@ test("the client walked is the named one, or the one with the most kinds of reco
     writeFileSync(file, JSON.stringify({ clients: [] }));
     assert.throws(() => readStack(file, null), /start it with --seed/);
   });
+});
+
+test("a walk as one member of the team is of their client, with their sign-in, and knows whose names they may not be shown", async () => {
+  await inATempFolder((dir) => {
+    const file = join(dir, "stack.json");
+    const clients = [CLIENT, { id: "a", name: "Priya Sharma", records: {} }, { id: "x", name: "Malabar Unassigned Traders", records: { invoiceId: "1", engagementId: "2" } }];
+    writeFileSync(file, JSON.stringify({ session: { access_token: "partner" }, clients, team: { Reviewer: { clients: ["c-1", "a"], session: { access_token: "reviewer" } } } }));
+    const theirs = readStack(file, null, "Reviewer");
+    assert.equal(theirs.client.id, "c-1", "the client with the most records is not theirs, so it is not the one opened");
+    assert.equal(theirs.session.access_token, "reviewer");
+    assert.deepEqual(theirs.strangers, ["Malabar Unassigned Traders"]);
+    assert.throws(() => readStack(file, "Malabar", "Reviewer"), /that the Reviewer is assigned to/);
+    assert.equal(readStack(file, null).session.access_token, "partner");
+  });
+  assert.deepEqual(namesOfStrangers(["Malabar Unassigned Traders"], "Clients\nAnand Textiles\nMalabar Unassigned Traders"), ["Malabar Unassigned Traders"]);
+  assert.deepEqual(namesOfStrangers(["Malabar Unassigned Traders"], "Anand Textiles"), []);
+});
+
+test("a screen that is not the person's is told from one that shows them the server's refusal", () => {
+  assert.equal(isClosedTo("Purchases is not part of your access\nYour Partner decides"), true);
+  assert.equal(isClosedTo("Partner access only"), true);
+  assert.equal(isClosedTo("Purchase bills\n12 bills"), false);
+  const refused = "Bank\nYour access does not include this. It needs: See the bank. A Partner can change what you may do, on the Team screen.";
+  assert.equal(isClosedTo(refused), false, "the server's refusal inside a screen they were let into is a fault, not an answer");
+  assert.match(String(refusalShownBy(refused)), /^Your access does not include this\. It needs: See the bank\./);
+  assert.equal(refusalShownBy("Purchases is not part of your access"), null);
 });
 
 test("a request is passed on whole, without the prefix, and a refusal comes back as a refusal", async () => {
@@ -104,7 +130,8 @@ test("the walk with real rows runs by itself, weekly, on one company in turn, an
   const code = readFileSync(join(WEB, "..", "..", ".github/workflows/walk-real-rows.yml"), "utf8").split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
   assert.match(code, /schedule:\s*\n\s*- cron: "20 22 \* \* 6"/);
   assert.doesNotMatch(code, /pull_request|^\s*push:|paths:/m, "a check that does not run on every change is pending forever once it is required");
-  assert.match(code, /python3 -m scripts\.local_stack --postgrest "[^"]+" --seed --one-company/);
+  assert.match(code, /python3 -m scripts\.local_stack --postgrest "[^"]+" --seed --one-company --team/);
+  assert.match(code, /for role in Manager Executive Reviewer; do\s+node scripts\/smoke-walk\.mjs --stack "\$\{RUNNER_TEMP\}\/stack\.json" --as "\$role" --no-axe \|\| failed=1/);
   assert.match(code, /node scripts\/smoke-walk\.mjs --stack "\$\{RUNNER_TEMP\}\/stack\.json" --shots/);
   assert.match(code, /POSTGREST_IMAGE: "postgrest\/postgrest@sha256:[0-9a-f]{64}"/, "another program could answer to the same tag tomorrow");
   assert.doesNotMatch(code, /secrets\./, "it reaches nothing live, so it is given no key");

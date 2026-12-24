@@ -294,15 +294,17 @@ export default function DocumentsPage() {
               Manage types
             </button>
           )}
-          <button
-            onClick={() => {
-              setShowUploadModal(true); setUploadError(null);
-              setUploadFolder(folderFilter !== ALL && folderFilter !== TOP ? folderFilter : "");
-            }}
-            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
-          >
-            <Upload size={13} /> Upload Document
-          </button>
+          {mayWriteDocument && (
+            <button
+              onClick={() => {
+                setShowUploadModal(true); setUploadError(null);
+                setUploadFolder(folderFilter !== ALL && folderFilter !== TOP ? folderFilter : "");
+              }}
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
+            >
+              <Upload size={13} /> Upload Document
+            </button>
+          )}
         </div>
       </div>
 

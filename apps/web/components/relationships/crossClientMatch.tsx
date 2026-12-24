@@ -7,6 +7,7 @@
  * the three was what the server sends: one printed the person's id for their name, one the two clients' ids, one "undefined%", and Confirm and Reject either sent a
  * request the server does not take or never appeared. The type is the server's (`CrossClientMatch`, lib/api) and the words are here.
  */
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { CheckCircle, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,9 @@ interface MatchReviewProps { match: CrossClientMatch; busy: boolean; onReview: (
 
 /** Confirm and Reject, for a match nobody has reviewed. `onReview` sends the answer and says a failure on the screen. */
 export function MatchReview({ match, busy, onReview }: MatchReviewProps) {
-  if (match.status !== "pending") return null;
+  // `PATCH /api/relationships/cross-client-matches/{id}/review` asks `client` `write`.
+  const mayReview = usePermissions().can("client", "write");
+  if (match.status !== "pending" || !mayReview) return null;
   const about = `${personOf(match)}, at ${clientsOf(match)}`;
   return (
     <div className="flex gap-2 shrink-0">

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useCallback } from "react";
@@ -147,6 +148,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 const EMPTY_OVERRIDE = { dimension: "compliance_health", override_score: "", reason: "", expires_at: "" };
 
 export default function ClientHealthPage() {
+  const mayScore = usePermissions().can("client", "write");
   const { clientId } = useClientNav();
   const [score, setScore] = useState<HealthScore | null>(null);
   const [history, setHistory] = useState<HistoryRecord[]>([]);
@@ -369,7 +371,7 @@ export default function ClientHealthPage() {
     <div className="p-4 sm:p-6 space-y-6">
       <PageHeader
         title="Client Health"
-        actions={
+        actions={mayScore && (
           <Button variant="plain" size="none" spinner={false}
             onClick={handleRecalculate}
             disabled={actionInFlight}
@@ -378,7 +380,7 @@ export default function ClientHealthPage() {
             <RefreshCw size={12} className={recalculating ? "animate-spin" : ""} />
             Recalculate
           </Button>
-        }
+        )}
       />
 
       {error && <Callout tone="problem">{error}</Callout>}
@@ -521,12 +523,14 @@ export default function ClientHealthPage() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-brand">Overrides ({overrides.length})</h2>
-          <button
-            onClick={() => { setOverrideForm(EMPTY_OVERRIDE); overrideRefusal.clear(); setOverrideModal(true); }}
-            className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
-          >
-            <Plus size={12} /> Add Override
-          </button>
+          {mayScore && (
+            <button
+              onClick={() => { setOverrideForm(EMPTY_OVERRIDE); overrideRefusal.clear(); setOverrideModal(true); }}
+              className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
+            >
+              <Plus size={12} /> Add Override
+            </button>
+          )}
         </div>
         {removeError && <div className="mb-2"><Callout tone="problem">{removeError}</Callout></div>}
         <Card className="bg-white border border-ps-border">
@@ -588,13 +592,15 @@ export default function ClientHealthPage() {
                         <td className="px-3 py-3 text-ps-body text-xs max-w-xs truncate">{o.reason}</td>
                         <td className="px-3 py-3 text-ps-hint text-xs">{formatDate(o.expires_at)}</td>
                         <td className="px-3 py-3 text-right">
-                          <Button variant="plain" size="none" spinner={false}
-                            onClick={() => handleRemoveOverride(o.id)}
-                            disabled={removingOverride === o.id}
-                            className="text-xs text-state-problem hover:underline disabled:opacity-50"
-                          >
-                            {removingOverride === o.id ? "Removing…" : "Remove"}
-                          </Button>
+                          {mayScore && (
+                            <Button variant="plain" size="none" spinner={false}
+                              onClick={() => handleRemoveOverride(o.id)}
+                              disabled={removingOverride === o.id}
+                              className="text-xs text-state-problem hover:underline disabled:opacity-50"
+                            >
+                              {removingOverride === o.id ? "Removing…" : "Remove"}
+                            </Button>
+                          )}
                         </td>
                       </tr>
                       );

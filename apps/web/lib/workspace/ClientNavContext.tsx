@@ -53,6 +53,8 @@ export interface ClientSectionConfig {
    */
   requires?: readonly [resource: string, action: string];
   requiresAnyOf?: ReadonlyArray<readonly [resource: string, action: string]>;
+  /** What every page INSIDE the section asks, where that is more than the section's own opening page asks. */
+  insideRequires?: readonly [resource: string, action: string];
 }
 
 // "reports" IS BACK, and the reasons it was pulled are worth keeping in view.
@@ -81,7 +83,9 @@ export const CLIENT_SECTIONS: ClientSectionConfig[] = [
   { id: "accounting",   label: "Accounting",    href: (id) => `/clients/${id}/accounting/`, requires: ["accounting", "read"] },
   // The Sales screen opens on Sales Invoices, whose first reads are the unfinished-invoice lists (accounting read).
   { id: "sales",        label: "Sales",         href: (id) => `/clients/${id}/sales/`, requires: ["accounting", "read"] },
-  { id: "purchases",    label: "Purchases",     href: (id) => `/clients/${id}/purchases/` },
+  // As Sales. The bill list is read under row security and asks no pair, but every tab beside it, and a bill opened from it, asks the books: a person whose
+  // access does not take in the books was shown a list whose every row was refused (POST-A-447).
+  { id: "purchases",    label: "Purchases",     href: (id) => `/clients/${id}/purchases/`, requires: ["accounting", "read"] },
   // Banking is its own section rather than an Accounting tab: it is a
   // sequential pipeline (import -> categorize -> post -> reconcile) done in
   // order, where the financial statements next door are jumped to directly.
@@ -100,7 +104,7 @@ export const CLIENT_SECTIONS: ClientSectionConfig[] = [
   { id: "tax",          label: "Tax",           href: (id) => `/clients/${id}/tax/` },
   // An index whose every report reads the books or the bank, so it is offered to someone who may read either.
   { id: "reports",      label: "Reports",       href: (id) => `/clients/${id}/reports/`,
-    requiresAnyOf: [["accounting", "read"], ["banking", "read"]] },
+    requiresAnyOf: [["accounting", "read"], ["banking", "read"]], insideRequires: ["accounting", "read"] },
   { id: "documents",    label: "Documents",     href: (id) => `/clients/${id}/documents/` },
   { id: "tasks",        label: "Tasks",         href: (id) => `/clients/${id}/tasks/` },
   { id: "portal",        label: "Portal",         href: (id) => `/clients/${id}/portal/` },
@@ -151,6 +155,22 @@ export function sectionsOffered(
 
 export function getCurrentFinancialYear(): string {
   return currentFinancialYearLabel();
+}
+
+/** The section an address under `/clients/<id>` is in, and whether it is a page inside that section. No section for the client's front door. */
+export function sectionAsked(pathname: string): { section: ClientSectionConfig | null; inside: boolean } {
+  const [, area, , name, ...rest] = pathname.replace(/\/+$/, "").split("/");
+  const section = area === "clients" ? CLIENT_SECTIONS.find((s) => s.id === name) ?? null : null;
+  return { section, inside: rest.length > 0 };
+}
+
+/** The permission the person lacks for that address, or null when it is theirs: the pair to name and to ask a Partner for. */
+export function missingPairFor(
+  section: ClientSectionConfig, inside: boolean, can: (resource: string, action: string) => boolean,
+): readonly [string, string] | null {
+  if (!workspaceTileOffered(section, can, true)) return section.requires ?? section.requiresAnyOf![0];
+  const more = inside ? section.insideRequires : undefined;
+  return more && !can(more[0], more[1]) ? more : null;
 }
 
 export function getSectionForPathname(pathname: string): ClientSection {

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { useState, useEffect, useCallback, type Dispatch, type SetStateAction } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -266,6 +267,7 @@ function getEntityIdFromLocation(): string {
 }
 
 export default function EntityDetailPage() {
+  const mayChange = usePermissions().can("client", "write");
   // NOT useParams(): apps/web is a static export and the Pages Function
   // serves the pre-rendered "_placeholder" HTML for every real
   // /relationships/{id} URL (see lib/edge/sectionPages.ts), so
@@ -533,24 +535,28 @@ export default function EntityDetailPage() {
         <div className="space-y-3">
           <div className="flex items-center justify-end gap-3">
             {statusSaveError && <span className="text-xs text-destructive">{statusSaveError}</span>}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={openEditModal}
-              disabled={statusSaving}
-              className="h-auto text-xs font-medium px-3 py-1.5"
-            >
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant={isInactive ? "secondary" : "destructive"}
-              onClick={handleToggleActive}
-              disabled={statusSaving}
-              className="h-auto text-xs font-medium px-3 py-1.5"
-            >
-              {statusSaving ? "Saving…" : isInactive ? "Reactivate" : "Deactivate"}
-            </Button>
+            {mayChange && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openEditModal}
+                disabled={statusSaving}
+                className="h-auto text-xs font-medium px-3 py-1.5"
+              >
+                Edit
+              </Button>
+            )}
+            {mayChange && (
+              <Button
+                size="sm"
+                variant={isInactive ? "secondary" : "destructive"}
+                onClick={handleToggleActive}
+                disabled={statusSaving}
+                className="h-auto text-xs font-medium px-3 py-1.5"
+              >
+                {statusSaving ? "Saving…" : isInactive ? "Reactivate" : "Deactivate"}
+              </Button>
+            )}
           </div>
           <Card className="bg-white border-ps-border">
             <CardContent className="p-5">

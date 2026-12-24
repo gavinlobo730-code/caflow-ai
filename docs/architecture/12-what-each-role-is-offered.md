@@ -242,7 +242,7 @@ Drawn for every client the person may open (a Partner every client, everyone els
 | Overview | nothing of its own | yes | yes | yes | yes |
 | Accounting | `accounting` `read` | yes | yes | yes | - |
 | Sales | `accounting` `read` | yes | yes | yes | - |
-| Purchases | nothing of its own | yes | yes | yes | yes |
+| Purchases | `accounting` `read` | yes | yes | yes | - |
 | Bank | `banking` `read` | yes | yes | yes | - |
 | Inventory | `accounting` `read` | yes | yes | yes | - |
 | Compliance | nothing of its own | yes | yes | yes | yes |

@@ -52,12 +52,12 @@ async function preview(env, file) {
   await open.click();
   await page.getByText("Import Employees").first().waitFor({ timeout: 10000 });
   await page.locator('input[aria-label="CSV or Excel file to import"]').setInputFiles(file);
-  await page.getByText(/valid rows/).first().waitFor({ timeout: 30000 });
+  await page.getByText(/valid rows?/).first().waitFor({ timeout: 30000 });
   return page.locator("table").last().locator("tbody tr").evaluateAll((trs) =>
     trs.map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => (td.textContent || "").trim())));
 }
 
-const errorRows = async (page) => page.getByText(/rows with errors/).count();
+const errorRows = async (page) => page.getByText(/rows? with errors/).count();
 
 // 15 March 2025 is serial 45731 in the 1900 system and 44269 in the 1904 system (1,462 days apart); 25 March 2025 is 45741 / 44279.
 const DATE_ROWS_1900 = [
@@ -118,7 +118,7 @@ export const scenarios = [
       const cells = await preview(env, { name: "employees-large.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: workbook(rows) });
       const took = Date.now() - started;
       assert.equal(cells.length, N, `the preview shows ${cells.length} rows of ${N}`);
-      const summary = await env.page.getByText(/valid rows/).first().textContent();
+      const summary = await env.page.getByText(/valid rows?/).first().textContent();
       assert.match(summary ?? "", new RegExp(`^${N} valid rows`), `the count reads ${JSON.stringify(summary)}`);
       assert.ok(cells[0].includes("2025-03-15") && cells[N - 1].includes("2025-03-15"), `a date was misread at either end: ${cells[0].join(" | ")} … ${cells[N - 1].join(" | ")}`);
       assert.ok(cells[N - 1].includes(`E0${N}`), `the last row is not the file's last: ${cells[N - 1].join(" | ")}`);

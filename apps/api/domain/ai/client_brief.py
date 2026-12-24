@@ -170,6 +170,12 @@ __all__ = ["build_client_brief", "NARRATE_ONLY", "WHAT_THIS_IS"]
 # figures the product computed and never works one out. A statement that could not be read is said in words, so the model
 # is never given silence to fill.
 
+def withheld_books_brief() -> str:
+    """The block for a person whose access does not take in the books: that they are withheld, and no figure."""
+    return ("THIS CLIENT'S BOOKS are not part of this person's access, so none of their figures is here. If asked for a profit, a balance, a "
+            "receivable or a payable, say that a Partner decides who may read the books; never guess a figure and never say there is none.")
+
+
 def build_books_brief(fy_label: str, start: str, end: str, pl: Optional[dict], bs: Optional[dict]) -> str:
     """The prompt block with this client's books for the year to date. `pl` is `ReportingService.profit_loss`'s answer and
     `bs` is `balance_sheet`'s, or None where the statement could not be read."""

@@ -49,10 +49,17 @@ export const DRIVE_REFUSAL = "The server refused this save on purpose, for the n
 const FEB_SENTENCE = "Feb 2026 has only 28 days.";
 
 /** Type into a date box the way a person does, and leave it: the value is committed on blur. */
+/** Tab out of a box. Where nothing on the page can take the keyboard next, a person's Tab goes on to the browser's own bar and the box is
+ *  left; Firefox under automation has no such place and keeps the keyboard in the box, so the box is told it was left. */
+export async function tabOut(box) {
+  await box.press("Tab");
+  if (await box.evaluate((el) => el.isConnected && el === document.activeElement)) await box.blur();
+}
+
 export async function typeAndLeave(box, text) {
   await box.fill("");
   await box.pressSequentially(text);
-  await box.press("Tab");
+  await tabOut(box);
   // A committed date can make its parent work out another field (an invoice date re-derives the due date and
   // asks the server for the next number), and that lands after the blur. Typing into the next box before it
   // has landed races it: the derived value is written over, or under, what is being typed. A person is slower
@@ -6031,11 +6038,13 @@ export const scenarios = [
       for (const day of ["30/09/2026", "30/06/2026"]) {
         await to.fill("");
         await to.pressSequentially(day);
-        await to.press("Tab");
+        await tabOut(to);
       }
       await page.getByText("WINDOW 2026-04-01 to 2026-06-30").first().waitFor({ timeout: 5000 }).catch(async () => {
         // What the boxes hold and what was asked, because this failed in one browser alone and "was not shown" could not say which half did.
-        throw new Error(`the answer to the window on the boxes was not shown: they hold ${await from.inputValue()} to ${await to.inputValue()}, and the windows asked for were ${asked.profit.join(" ")}`);
+        const seen = await page.evaluate(() => ({ focus: document.hasFocus(), on: document.activeElement?.id || document.activeElement?.tagName, main: (document.querySelector("main") ?? document.body).innerText.replace(/\s+/g, " ").slice(0, 700) }));
+        throw new Error(`the answer to the window on the boxes was not shown: they hold ${await from.inputValue()} to ${await to.inputValue()}, and the windows asked for were ${asked.profit.join(" ")}. `
+          + `The page has the keyboard: ${seen.focus}, on ${seen.on}. It says: ${seen.main}`);
       });
       await page.waitForTimeout(2600);   // the slow answer to the first window lands now
       assert.equal(await page.getByText("OLD-WINDOW").count(), 0, "a slow answer to an earlier window was shown over the window the boxes hold now");

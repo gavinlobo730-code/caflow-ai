@@ -1,4 +1,5 @@
 "use client";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
@@ -91,6 +92,7 @@ interface ApiResponse<T> {
 }
 
 function DependenciesSection({ taskId, allTasks }: { taskId: string; allTasks: Task[] }) {
+  const mayWriteTasks = usePermissions().can("task", "write");
   const [deps, setDeps] = useState<TaskDependency[]>([]);
   const [loading, setLoading] = useState(true);
   const [addId, setAddId] = useState("");
@@ -160,39 +162,43 @@ function DependenciesSection({ taskId, allTasks }: { taskId: string; allTasks: T
               <span className="text-xs text-ps-body line-clamp-1">
                 {d.depends_on_title ?? titleMap.get(d.depends_on_task_id) ?? d.depends_on_task_id}
               </span>
-              <Button variant="plain" size="none" spinner={false}
-                onClick={() => handleRemove(d.id)}
-                disabled={busy}
-                className="p-0.5 rounded text-ps-hint hover:text-state-problem shrink-0"
-                title="Remove dependency"
-              >
-                <X size={12} />
-              </Button>
+              {mayWriteTasks && (
+                <Button variant="plain" size="none" spinner={false}
+                  onClick={() => handleRemove(d.id)}
+                  disabled={busy}
+                  className="p-0.5 rounded text-ps-hint hover:text-state-problem shrink-0"
+                  title="Remove dependency"
+                >
+                  <X size={12} />
+                </Button>
+              )}
             </div>
           ))}
         </div>
       )}
-      <div className="flex gap-2">
-        <EntityLookup ariaLabel="Add a blocking task"
-          className="flex-1"
-          size="sm"
-          items={candidates}
-          value={addId}
-          onChange={setAddId}
-          getId={t => t.id}
-          getLabel={t => t.title}
-          placeholder="Add a blocking task…"
-          searchPlaceholder="Search tasks…"
-          clearable
-        />
-        <Button variant="plain" size="none" spinner={false}
-          onClick={handleAdd}
-          disabled={!addId || busy}
-          className="px-3 py-1.5 text-xs border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg font-medium disabled:opacity-50"
-        >
-          Add
-        </Button>
-      </div>
+      {mayWriteTasks && (
+        <div className="flex gap-2">
+          <EntityLookup ariaLabel="Add a blocking task"
+            className="flex-1"
+            size="sm"
+            items={candidates}
+            value={addId}
+            onChange={setAddId}
+            getId={t => t.id}
+            getLabel={t => t.title}
+            placeholder="Add a blocking task…"
+            searchPlaceholder="Search tasks…"
+            clearable
+          />
+          <Button variant="plain" size="none" spinner={false}
+            onClick={handleAdd}
+            disabled={!addId || busy}
+            className="px-3 py-1.5 text-xs border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg font-medium disabled:opacity-50"
+          >
+            Add
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -212,6 +218,7 @@ interface DetailPanelProps {
 }
 
 function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClose, onUpdated }: DetailPanelProps) {
+  const mayWriteTasks = usePermissions().can("task", "write");
   const [editing, setEditing] = useState(false);
   // FOCUS FOLLOWS THE SWITCH (found in a browser, 23-11-2026). Edit replaces the view with the form and removes the very button that was
   // pressed; Cancel and Save do the reverse. Focus used to be left on nothing each time, so the next Tab started from the top of the
@@ -276,7 +283,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
     // button does not belong inside a heading.
     <Drawer open widthClass="sm:max-w-sm" ariaLabel="Task Detail" onClose={() => { if (!saving) onClose(); }}
       title={<span className="font-sans">Task Detail</span>}>
-        {!editing && (
+        {!editing && mayWriteTasks && (
           <div className="flex justify-end px-5 pt-3">
             <button ref={editRef}
               onClick={() => setEditing(true)}
@@ -440,6 +447,9 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
 const TASK_FETCH_LIMIT = 1000;
 
 export default function TasksPage() {
+  const { can } = usePermissions();
+  const mayWriteTasks = can("task", "write");
+  const mayDeleteTasks = can("task", "delete");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksCapped, setTasksCapped] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
@@ -695,16 +705,16 @@ export default function TasksPage() {
 
   // ── DataTable bulk actions ───────────────────────────────────────────────────
   const bulkActions: BulkAction<Task>[] = useMemo(() => [
-    {
+    ...(mayWriteTasks ? [{
       id: "complete", label: "Mark complete", icon: <CheckSquare size={13} />,
       run: handleBulkComplete,
-    },
-    {
-      id: "delete", label: "Delete", icon: <Trash2 size={13} />, variant: "danger",
+    }] : []),
+    ...(mayDeleteTasks ? [{
+      id: "delete", label: "Delete", icon: <Trash2 size={13} />, variant: "danger" as const,
       confirm: "Delete the selected tasks? This cannot be undone.",
       run: handleBulkDelete,
-    },
-  ], [handleBulkComplete, handleBulkDelete]);
+    }] : []),
+  ], [handleBulkComplete, handleBulkDelete, mayWriteTasks, mayDeleteTasks]);
 
   return (
     <div className="p-4 sm:p-6 h-full flex flex-col min-h-0">
@@ -721,12 +731,14 @@ export default function TasksPage() {
             >
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
-            <button
-              onClick={() => setModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover transition-colors"
-            >
-              <Plus size={16} /> New Task
-            </button>
+            {mayWriteTasks && (
+              <button
+                onClick={() => setModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover transition-colors"
+              >
+                <Plus size={16} /> New Task
+              </button>
+            )}
           </div>
         }
         className="mb-5"
@@ -767,7 +779,7 @@ export default function TasksPage() {
 
       {view === "board" && (
         <TaskBoard tasks={tasks} statuses={Object.keys(STATUS_LABEL) as TaskStatus[]} statusLabel={STATUS_LABEL}
-          transitions={transitions} onMove={handleMove} onOpen={(t) => setDetailTask(t)}
+          transitions={transitions} mayMove={mayWriteTasks} onMove={handleMove} onOpen={(t) => setDetailTask(t)}
           clientName={(id) => clients.find((c) => c.id === id)?.client_name ?? "—"} />
       )}
 
@@ -806,19 +818,21 @@ export default function TasksPage() {
             >
               <ChevronRight size={14} />
             </button>
-            <Button variant="plain" size="none"
-              onClick={() => handleDelete(t.id)}
-              className="p-1 rounded text-ps-hint hover:text-state-problem"
-              title="Delete"
-            >
-              <Trash2 size={13} />
-            </Button>
+            {mayDeleteTasks && (
+              <Button variant="plain" size="none"
+                onClick={() => handleDelete(t.id)}
+                className="p-1 rounded text-ps-hint hover:text-state-problem"
+                title="Delete"
+              >
+                <Trash2 size={13} />
+              </Button>
+            )}
           </div>
         )}
       />}
 
       {/* Move quick-action row (for the currently-open task) */}
-      {detailTask && (
+      {detailTask && mayWriteTasks && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ps-label">
           <span>Move {detailTask.title.slice(0, 30)}{detailTask.title.length > 30 ? "…" : ""}:</span>
           {(Object.keys(STATUS_LABEL) as TaskStatus[])

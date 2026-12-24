@@ -41,10 +41,10 @@ const SECTION_READS: Array<[string, string, string, string, string]> = [
   // The Bank section opens on its Entries tab, which lists the client's accounts (every /api/banking route asks banking read).
   ["bank", "banking.py", "/accounts", "components/banking/EntriesTab.tsx", "api.banking.listBankAccounts"],
   ["inventory", "inventory.py", "/stock-summary", "app/clients/[id]/inventory/page.tsx", "api.inventory.stockSummary"],
-  // The Sales section opens on Sales Invoices, whose panel reads the two unfinished-invoice lists (both ask accounting read). The Purchases
-  // section is NOT here: its opening tab reads its tables directly under row security and no API route that asks a pair, so there is no
-  // pair to hold it to.
+  // The Sales section opens on Sales Invoices, whose panel reads the two unfinished-invoice lists (both ask accounting read).
   ["sales", "sales_invoices.py", "/maintenance/posted-drafts", "components/invoices/UnfinishedInvoicesPanel.tsx", "api.salesInvoices.postedDrafts"],
+  // The Purchases list itself reads its table under row security; a bill opened from it is read through the route, which asks the books (POST-A-447).
+  ["purchases", "purchase_bills.py", "/{bill_id}", "components/purchases/PurchaseBillViewDrawer.tsx", "apiGet(`/api/purchase-bills/${billId}`"],
   ["fixed-assets", "fixed_assets.py", "", "components/fixed-assets/FixedAssetsWorkspace.tsx", "/api/fixed-assets"],
   ["year-end", "year_end.py", "/engagements", "components/year-end/YearEndEngagements.tsx", "/year-end/engagements"],
   // The Payroll section opens on its dashboard, which lists the client's runs (POST-A-447).
@@ -68,7 +68,7 @@ test("the reports section is offered to someone who may read the books or the ba
 });
 
 test("a section every member of staff can read carries no pair, so it is never hidden from them", () => {
-  for (const id of ["overview", "purchases", "compliance", "tax", "documents", "tasks"]) {
+  for (const id of ["overview", "compliance", "tax", "documents", "tasks"]) {
     assert.deepEqual(sectionPairs(id), { requires: null, anyOf: [] }, `the ${id} section`);
   }
 });
@@ -101,4 +101,20 @@ test("the GSTR-9 tab asks what GSTR-9 and GSTR-9C compute ask", () => {
   assert.match(page, /\{ id: "gstr9", label: "GSTR-9", requires: \["gst", "compute"\] \}/);
   assert.match(page, /TABS\.filter\(\(t\) => !t\.requires \|\| !resolved \|\| can\(t\.requires\[0\], t\.requires\[1\]\)\)/);
   assert.doesNotMatch(page, /\{TABS\.map\(/, "the GST tabs are drawn from the whole list again");
+});
+
+// POST-A-447. The menu hid a section; the address still opened it, and the screen showed what the refusal left behind.
+test("every page of a client is behind the gate that asks the menu's own table", () => {
+  const layout = read(WEB, "app", "clients", "[id]", "layout.tsx");
+  assert.match(layout, /<ClientResolutionGate><ClientSectionGate>\{children\}<\/ClientSectionGate><\/ClientResolutionGate>/);
+  const gate = read(WEB, "components", "client", "ClientSectionGate.tsx");
+  assert.match(gate, /sectionAsked\(usePathname\(\)\)/);
+  assert.match(gate, /resolved && section \? missingPairFor\(section, inside, can\) : null/, "nothing is withheld before the permissions are known");
+  assert.match(gate, /<RequestAccess /, "a person who is told it is not theirs is not left without a way to ask");
+});
+
+test("a report page inside Reports asks the books, which every one of them reads", () => {
+  const src = read(WEB, "lib", "workspace", "ClientNavContext.tsx");
+  assert.match(src, /requiresAnyOf: \[\["accounting", "read"\], \["banking", "read"\]\], insideRequires: \["accounting", "read"\]/);
+  assert.equal(routePair("accounting.py", "/schedule-iii/ageing"), "accounting:read");
 });

@@ -1,4 +1,5 @@
 "use client";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { FigureTile } from "@/components/ui/figure-tile";
 
 import { Button } from "@/components/ui/button";
@@ -142,6 +143,7 @@ function DimensionDots({ dimensions }: { dimensions: HealthDimensions }) {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function HealthPage() {
+  const mayScore = usePermissions().can("client", "write");
   const router = useRouter();
   const [clients, setClients] = useState<ClientHealth[]>([]);
   const [loading, setLoading] = useState(true);
@@ -316,7 +318,7 @@ export default function HealthPage() {
       <PageHeader
         title="Client Health Monitor"
         subtitle={<>{clients.length} clients tracked</>}
-        actions={
+        actions={mayScore && (
           <Button variant="plain" size="none" spinner={false}
             onClick={handleRecalculateAll}
             disabled={recalculating}
@@ -325,7 +327,7 @@ export default function HealthPage() {
             <RefreshCw size={13} className={recalculating ? "animate-spin" : ""} />
             {recalculating ? "Recalculating…" : "Recalculate All"}
           </Button>
-        }
+        )}
       />
 
       {/* Stats */}

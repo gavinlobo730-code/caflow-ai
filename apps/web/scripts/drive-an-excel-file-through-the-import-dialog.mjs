@@ -198,7 +198,7 @@ try {
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: workbook(),
   });
-  await page.getByText(/valid rows/).first().waitFor({ timeout: 15000 });
+  await page.getByText(/valid rows?/).first().waitFor({ timeout: 15000 });
   await shot("preview");
   const cells = await page.locator("table").last().locator("tbody tr").evaluateAll((trs) =>
     trs.map((tr) => Array.from(tr.querySelectorAll("td")).map((td) => (td.textContent || "").trim())));
@@ -229,7 +229,7 @@ try {
   await page.getByText(/No data rows found/).first().waitFor({ timeout: 10000 }).catch(() => {});
   await shot("template-uploaded-untouched");
   check("the Excel template, uploaded untouched, reports no data rows",
-    (await page.getByText(/No data rows found/).count()) > 0 && (await page.getByText(/valid rows/).count()) === 0,
+    (await page.getByText(/No data rows found/).count()) > 0 && (await page.getByText(/valid rows?/).count()) === 0,
     "the template was read as data");
   check("no page error and no console error", problems.length === 0, problems.join("\n        "));
 } catch (e) {

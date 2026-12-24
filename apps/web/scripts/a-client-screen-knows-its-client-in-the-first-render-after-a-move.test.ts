@@ -72,7 +72,8 @@ test("the client's AI asks the server nothing until it knows its client", () => 
   const loadList = src.slice(src.indexOf("const loadList"), src.indexOf("const loadList") + 400);
   assert.match(loadList, /if \(!known\) return;/, "the chat list must not be asked for an unknown client");
   const figures = src.slice(src.indexOf("api.accounting.profitLoss") - 300, src.indexOf("api.accounting.profitLoss"));
-  assert.match(figures, /if \(!known\) return;/, "the figures beside the chat must not be asked for an unknown client");
+  // Nor before the person's access is known, nor for somebody it does not give the books (POST-A-447).
+  assert.match(figures, /if \(!known \|\| !resolved \|\| booksWithheld\) return;/, "the figures beside the chat must not be asked for an unknown client");
   const send = src.slice(src.indexOf("const send = async"), src.indexOf("const send = async") + 200);
   assert.match(send, /!known\) return;/, "a question must not be sent for an unknown client");
   assert.match(src, /forClient\.current !== asked/, "a list answered for a client the page has left must be dropped");

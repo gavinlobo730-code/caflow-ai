@@ -13,6 +13,8 @@
 //     A JSX CHILD EXPRESSION that is a bare property path ending in a date-named field (`…_date`, `…_on`, `…_at`, `date`,
 //     `period_start`, `period_end`), optionally followed by `?? "—"` / `|| "—"`, is a raw render. An attribute value
 //     (`value={form.start_date}`) is not a child and is not read here, and neither is a template literal.
+//     A list column's `render` that hands back the field itself (`render: (d) => d.bill_date || "—"`) is the same thing one step away, and the
+//     ageing detail printed `2025-04-02` through one until 24-12-2026: a render on one line that names a date field and formats nothing is refused.
 //
 // WHAT THIS CANNOT SEE, AND SAYS SO
 //     A date held in a variable first (`const d = row.invoice_date; … {d}`), a date inside a template literal in a toast or an
@@ -45,6 +47,9 @@ const BARE_DATE = new RegExp(
   "g",
 );
 
+/** A list column drawn by handing back a date field: `render: (d) => (a ? d.invoice_date : d.bill_date) || "—"`. */
+const COLUMN_DATE = new RegExp(String.raw`render:\s*\(\w+\)\s*=>\s*[^<\n]*\.(?:${NAME})\b[^\n]*`, "g");
+
 /** Raw renders that are NOT an ISO date. Frozen: it may only shrink, and each says why. */
 const NOT_ISO: Record<string, string> = {
   "app/gst/page.tsx": "{d.date}: keyDeadlines() builds display text such as '11 October 2026' itself",
@@ -52,7 +57,9 @@ const NOT_ISO: Record<string, string> = {
 };
 
 function rawRenders(src: string): string[] {
-  return [...stripComments(src).matchAll(BARE_DATE)].map((m) => m[0]);
+  const code = stripComments(src);
+  return [...[...code.matchAll(BARE_DATE)].map((m) => m[0]),
+    ...[...code.matchAll(COLUMN_DATE)].map((m) => m[0]).filter((line) => !/\bformat\w*\(|\b(?:fmt|dayOf|istDay)\w*\(/.test(line))];
 }
 
 test("no screen prints a date field raw", () => {
@@ -100,4 +107,6 @@ test("the rule finds the raw shapes and passes the written ones (negative contro
   assert.deepEqual(rawRenders("<input value={form.start_date} />"), [], "an attribute value is not read");
   assert.deepEqual(rawRenders("<p>{`on ${rec.receipt_date}`}</p>"), [], "a template literal is not read");
   assert.deepEqual(rawRenders("<td>{i.invoice_no}</td>"), [], "a reference number is not a date");
+  assert.equal(rawRenders('render: (d) => (isAr ? d.invoice_date : d.bill_date) || "—",').length, 1, "a list column hands the date back as it is stored");
+  assert.deepEqual(rawRenders("render: (d) => formatDate(isAr ? d.invoice_date : d.bill_date),"), []);
 });

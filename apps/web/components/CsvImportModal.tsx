@@ -525,7 +525,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-ps-bg rounded-xl px-4 py-3">
                 <div className="flex items-center gap-1.5 text-sm text-state-ready">
                   <CheckCircle className="w-4 h-4" />
-                  {counts ? <span><strong>{counts.new}</strong> to be added</span> : <span><strong>{validCount}</strong> valid rows</span>}
+                  {counts ? <span><strong>{counts.new}</strong> to be added</span> : <span><strong>{validCount}</strong> valid row{validCount !== 1 ? "s" : ""}</span>}
                 </div>
                 {counts && counts.there > 0 && <span className="text-sm text-ps-label"><strong>{counts.there}</strong> already there</span>}
                 {counts && counts.refused > 0 && (
@@ -535,7 +535,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                 {errorCount > 0 && (
                   <div className="flex items-center gap-1.5 text-sm text-state-problem">
                     <AlertCircle className="w-4 h-4" />
-                    <span><strong>{errorCount}</strong> rows with errors (will be skipped)</span>
+                    <span><strong>{errorCount}</strong> row{errorCount !== 1 ? "s" : ""} with errors (will be skipped)</span>
                   </div>
                 )}
               </div>
@@ -604,7 +604,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
               <div className="mx-auto w-fit">
                 <LogoIcon size="lg" spin />
               </div>
-              <p className="text-sm text-ps-label">Importing {validCount} rows…</p>
+              <p className="text-sm text-ps-label">Importing {willAdd} row{willAdd !== 1 ? "s" : ""}…</p>
             </div>
           )}
 

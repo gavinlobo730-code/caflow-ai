@@ -26,10 +26,9 @@ is unit-tested with explicit assignment fixtures (see tests/test_authz_engine.py
 import os
 from typing import Optional
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import HTTPException
 
-from core.auth import get_current_user
-from core.permissions import Role, _to_role, can as _rbac_can
+from core.permissions import Role, _to_role
 from core import db_provider
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -248,15 +247,6 @@ def assert_may_change_client(user: dict, client_id: Optional[str]) -> None:
         raise HTTPException(status_code=403, detail=READ_ONLY_REFUSAL)
 
 
-def authorize(user: dict, resource: str, action: str, *, client_id: Optional[str] = None) -> bool:
-    """Single source of truth: RBAC role check AND (optional) client-assignment scope."""
-    if not _rbac_can(str(user.get("role", "")), resource, action):
-        return False
-    if client_id is not None and not can_access_client(user, client_id):
-        return False
-    return True
-
-
 def within_client_scope(rows: list[dict], allowed_client_ids: Optional[set[str]], key: str = "client_id") -> list[dict]:
     """The rows of a firm-scoped result that fall inside a client set already resolved by `effective_client_ids`.
 
@@ -350,25 +340,3 @@ def assert_lead_access(user: dict, lead_id: Optional[str], db, *, detail: str = 
     visible = visible_lead_ids(user, [lead_id], db)
     if visible is not None and str(lead_id) not in visible:
         raise HTTPException(status_code=404, detail=detail)
-
-
-def require(resource: str, action: str):
-    """FastAPI dependency: RBAC + per-request client-assignment scope.
-
-    Reads client_id from the path or query string (body scope is enforced in the
-    handler). Equivalent to permissions.rbac() but assignment-aware. 403 on role
-    failure; 404 on an unauthorized client (existence not disclosed)."""
-    def _dependency(request: Request, current_user: dict = Depends(get_current_user)) -> dict:
-        role = str(current_user.get("role", ""))
-        if not _rbac_can(role, resource, action):
-            raise HTTPException(
-                status_code=403,
-                detail=f"Role '{role}' cannot perform '{action}' on '{resource}'",
-            )
-        client_id = request.path_params.get("client_id") or request.query_params.get("client_id")
-        if client_id:
-            assert_client_access(current_user, client_id)
-        return current_user
-
-    _dependency.__name__ = f"authz_{resource}_{action}"
-    return _dependency

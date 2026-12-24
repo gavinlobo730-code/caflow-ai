@@ -5,12 +5,12 @@
 #     browser installed where it was written. Until it runs elsewhere, a Safari-only or phone-only fault in a form a CA posts money
 #     through is UNKNOWN, and the browsers of the pilot firms are not known either. This runs the drive's dates, double-click,
 #     keyboard and dialog groups in Firefox and in WebKit at the desktop width, and in Chromium at 390 pixels (the dialogs that
-#     scroll were found at 900 and 720 pixels by the probe PROBE_DIALOG_FIT=1; the other hand-built overlays were never measured).
+#     scroll were found at 900 and 720 pixels by the probe PROBE_DIALOG_FIT=1). The uploads and the printing rules joined them on 24-12-2026.
 #
-# WHAT A RED RUN MEANS, AND WHAT IS NOT BUILT
-#     The first run's triage is LEFT (ledger line POST-A-387): nothing here was run in Firefox or WebKit when it was written, because the
-#     container it was written in cannot install them. A difference in how a browser draws a focus ring or a date is not a defect of the
-#     product; one in what is SENT or SHOWN is. Expect red the first time and read each failure before believing it.
+# WHAT A RED RUN MEANS
+#     A difference in how a browser draws a focus ring or a date is not a defect of the product; one in what is SENT or SHOWN is. The first
+#     runs were read failure by failure on 24-12-2026: one was the product's, in Firefox (a day typed beside an old date), and one was the
+#     drive's. A run by hand may name the scenario to look at (`only`), which takes minutes and not the whole of the week's list.
 #
 # NOT A REQUIRED CHECK, and it must not become one: it has no pull_request trigger, so a required check named here would be
 # "pending forever" (CLAUDE.md, CI). It runs WEEKLY and on demand, and not nightly, because each of its three jobs builds the export and
@@ -23,6 +23,11 @@ on:
   schedule:
     - cron: "30 21 * * 6"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Drive only these groups or scenarios (comma-separated), in every zone. Empty: the week's own list."
+        required: false
+        default: ""
 
 concurrency:
   group: drive-other-browsers-${{ github.ref }}
@@ -89,11 +94,15 @@ jobs:
       - name: Drive the money editors
         if: steps.build.outcome == 'success'
         working-directory: apps/web
-        run: >-
-          node scripts/driveMoneyEditors.mjs
-          --browser "${{ matrix.browser }}" --width "${{ matrix.width }}"
-          --only dates,double-dispatch,keyboard,journal-keys,bill-keys,dialogs
-          --zone rotate --stop-after 24 --report .smoke/drive-report.json --shots
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          # A scenario asked for by hand is driven in every zone it names; the week's own list takes one zone and one quarter in turn.
+          if [ -n "$ONLY" ]; then turn=(); else turn=(--zone rotate); fi
+          node scripts/driveMoneyEditors.mjs \
+            --browser "${{ matrix.browser }}" --width "${{ matrix.width }}" \
+            --only "${ONLY:-dates,double-dispatch,keyboard,journal-keys,bill-keys,dialogs,workbooks,print-scroll-boxes}" \
+            "${turn[@]}" --stop-after 24 --report .smoke/drive-report.json --shots
 
       - name: Keep the drive report
         if: always()

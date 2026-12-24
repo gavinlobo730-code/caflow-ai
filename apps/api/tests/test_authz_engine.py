@@ -111,22 +111,6 @@ def test_assert_client_access_raises_404(enforced):
     assert ei.value.status_code == 404
 
 
-# ── authorize() combines RBAC + scope ──────────────────────────────────────────
-
-def test_authorize_rbac_then_scope(enforced):
-    # Executive may read clients (RBAC) but only assigned ones (scope).
-    assert authz.authorize(EXECUTIVE, "client", "read", client_id="C1") is True
-    assert authz.authorize(EXECUTIVE, "client", "read", client_id="C2") is False
-    # Executive cannot delete a client at all (RBAC denies regardless of scope).
-    assert authz.authorize(EXECUTIVE, "client", "delete", client_id="C1") is False
-    # Partner can delete (RBAC) any client (firm-wide scope).
-    assert authz.authorize(PARTNER, "client", "delete", client_id="C9") is True
-
-
-def test_authorize_denies_unknown_role(enforced):
-    assert authz.authorize({"id": "x", "role": "Wizard"}, "client", "read") is False
-
-
 def test_mock_mode_is_permissive(monkeypatch):
     # In dev/test (mock) mode, assignment checks are permissive (no DB).
     monkeypatch.setattr(authz, "_USE_MOCK", True)

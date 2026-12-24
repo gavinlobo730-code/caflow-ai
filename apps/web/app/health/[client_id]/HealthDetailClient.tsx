@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useCallback } from "react";
@@ -297,6 +298,7 @@ function getClientIdFromLocation(): string {
 }
 
 export default function ClientHealthDetailPage() {
+  const mayScore = usePermissions().can("client", "write");
   // NOT useParams(): apps/web is a static export and the Pages Function
   // serves the pre-rendered "_placeholder" HTML for every real /health/{id}
   // URL (see lib/edge/sectionPages.ts), so useParams().client_id is the
@@ -707,16 +709,18 @@ export default function ClientHealthDetailPage() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-brand">Overrides</h3>
-          <button
-            onClick={() => {
-              setOverrideForm(EMPTY_OVERRIDE_FORM);
-              setOverrideSaveError(null);
-              setOverrideModalOpen(true);
-            }}
-            className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
-          >
-            <Plus size={12} /> Add Override
-          </button>
+          {mayScore && (
+            <button
+              onClick={() => {
+                setOverrideForm(EMPTY_OVERRIDE_FORM);
+                setOverrideSaveError(null);
+                setOverrideModalOpen(true);
+              }}
+              className="flex items-center gap-1 text-xs text-brand border border-brand px-2.5 py-1 rounded hover:bg-brand-light/20"
+            >
+              <Plus size={12} /> Add Override
+            </button>
+          )}
         </div>
         <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">
@@ -783,13 +787,15 @@ export default function ClientHealthDetailPage() {
                         <td className="px-3 py-3 text-ps-hint text-xs">{formatDate(override.expires_at)}</td>
                         <td className="px-3 py-3 text-ps-hint text-xs">{override.created_by}</td>
                         <td className="px-3 py-3 text-right">
-                          <Button variant="plain" size="none" spinner={false}
-                            onClick={() => handleRemoveOverride(override.id)}
-                            disabled={removingOverride === override.id}
-                            className="text-xs text-state-problem hover:underline disabled:opacity-50"
-                          >
-                            {removingOverride === override.id ? "Removing…" : "Remove"}
-                          </Button>
+                          {mayScore && (
+                            <Button variant="plain" size="none" spinner={false}
+                              onClick={() => handleRemoveOverride(override.id)}
+                              disabled={removingOverride === override.id}
+                              className="text-xs text-state-problem hover:underline disabled:opacity-50"
+                            >
+                              {removingOverride === override.id ? "Removing…" : "Remove"}
+                            </Button>
+                          )}
                         </td>
                       </tr>
                       );

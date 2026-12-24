@@ -48,6 +48,13 @@ WORDS: dict[str, tuple[str, ...]] = {
                    "pending returns", "not filed"),
 }
 
+#: What a person must be able to read for each lookup: the pair the screen that shows the same figures asks. The AI is not a way round a tick (POST-A-447).
+ASKS: dict[str, tuple[str, str]] = {
+    "gst": ("gst", "read"), "receivables": ("accounting", "read"), "payables": ("accounting", "read"), "tds": ("tds", "read"), "compliance": ("compliance", "read"),
+}
+#: Read by the person, beside the reply, and by the model, in the prompt.
+NOT_THEIRS = "Not part of your access, so it was not read. A Partner decides who may see it."
+
 
 def enabled_for(firm_id: Optional[str]) -> bool:
     """Whether this firm's client AI reads its books. Mock mode: yes (the data is made up). A database: only a firm named in
@@ -191,9 +198,13 @@ def overdue_obligations(firm_id: str, client_id: str, db, today: date) -> Fact:
     return fact
 
 
-def run(keys: list[str], firm_id: str, client_id: str, db, today: date) -> list[Fact]:
+#: What a lookup that was not run is headed.
+TITLES = {"gst": "GST", "receivables": "What customers owe", "payables": "What is owed to suppliers", "tds": "TDS", "compliance": "Overdue obligations"}
+
+
+def run(keys: list[str], firm_id: str, client_id: str, db, today: date, may: Callable[[str, str], bool] = lambda _r, _a: True) -> list[Fact]:
     """Run the chosen lookups. One that fails is said in words and the others still run. With no database (mock mode) each says
-    the books are not connected here."""
+    the books are not connected here. One the person may not read (`may`, asked with the pair in `ASKS`) is not run, and says so."""
     if db is None:
         return [Fact(key, key, unread="The books are not connected in this mode.") for key in keys]
     table: dict[str, Callable[[], Fact]] = {
@@ -205,6 +216,9 @@ def run(keys: list[str], firm_id: str, client_id: str, db, today: date) -> list[
     }
     facts = []
     for key in keys:
+        if not may(*ASKS[key]):
+            facts.append(Fact(key, TITLES[key], unread=NOT_THEIRS))
+            continue
         try:
             facts.append(table[key]())
         except Exception:                                            # noqa: BLE001
