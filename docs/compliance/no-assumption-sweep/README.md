@@ -322,3 +322,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   shown in (Circular 170/02/2022-GST, paragraph 4.3(A)). One question goes to the owner's list for a practising CA: whether
   a reverse-charge invoice from a registered supplier is held to GSTR-2B. The golden fingerprints of the GSTR-3B computer
   were regenerated because they hash the rule 36(4) sentences: 90 of 300 cases carry one of the reworded sentences.
+- **24-12-2026, a figure corrected (POST-A-732):** GSTR-3B Table 4(A)(1) now shows the whole of an import's IGST and cess,
+  the part blocked under section 17(5) included, as Circular 170/02/2022-GST paragraph 4.3(A) says each field of Table
+  4(A) does; the blocked part used to fall into row 4(A)(5). The totals, the credit and the tax payable were never wrong.
+- **24-12-2026, the rule sentences, GST area 4 (POST-A-732):** e-invoice, e-way bill, delivery challans and FORM GST ITC-04:
+  135 sentences that state a rule, 121 right, 11 corrected, 1 that says it is unconfirmed, 2 waiting on a document
+  (Notification 70/2019-Central Tax). No figure was wrong. One point is open and worth settling: which midnight ends an
+  e-way bill's day (Explanation 1 to rule 138(10)); the product's served date and NIC's sample agree, its walk-through
+  said a day earlier and was corrected, and the portal's FAQ would settle it.

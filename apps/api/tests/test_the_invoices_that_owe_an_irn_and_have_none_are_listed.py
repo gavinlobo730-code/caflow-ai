@@ -386,7 +386,7 @@ def test_every_answer_says_what_it_cannot_see(db):
     assert "advisory of 5 November 2024" in text
     assert "Credit and debit notes to a registered customer or for an export are listed" in text
     # The limits were read (POST-A-632); how far a later change was looked for is said.
-    assert "11/2025" in text
+    assert "04/2026" in text
     assert out["verified"] is True and out["ca_review_required"] is True
 
 

@@ -161,7 +161,7 @@
     },
     {
       "label": "a supply TO an SEZ with no recipient GSTIN — required",
-      "why": "A supply to an SEZ unit or developer is a zero-rated supply under IGST s.16(1)(b) and is in scope on its own footing. This is the direction that must not be confused with the exempted-classes proviso, which exempts an SEZ UNIT as a SUPPLIER — the opposite party.",
+      "why": "A supply to an SEZ unit or developer is made to a registered person, which the notification under Rule 48(4) names, and one with no GSTIN recorded is still listed as owing an IRN, the direction that cannot omit one. Not to be confused with the notification leaving out an SEZ UNIT as a SUPPLIER — the opposite party.",
       "input": {
         "treatment": "sez_without_payment",
         "recipient_gstin": null,

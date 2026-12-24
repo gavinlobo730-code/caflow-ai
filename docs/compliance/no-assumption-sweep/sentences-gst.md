@@ -29,6 +29,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 1. Late fees, interest, due dates, the three-year bar, correction windows, composition, GSTR-4, GSTR-8, quarterly returns and the IFF | 100 | 88 | 4 | 8 | 0 |
 | 2. GSTR-1 and the documents behind it: invoice particulars and series, HSN and units, advances, amendments, reverse-charge documents, registrations, inter-State supply, rule 28, cess, the bill of entry and GST on a bank line | 101 | 90 | 7 | 0 | 4 |
 | 3. GSTR-3B and input tax credit: the credit ledger, the GSTR-1 tie-out, rules 36(4), 37A, 42 and 43, section 18(6) and the reversal entry | 51 | 43 | 8 | 0 | 0 |
+| 4. E-invoice, e-way bill, delivery challans and FORM GST ITC-04 | 135 | 121 | 11 | 1 | 2 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -122,6 +123,49 @@ FY 2024-25 (rule 62(1) with Notification 12/2024-Central Tax); and the 30 Novemb
     **What the product does was not changed**, because it is a legal reading and not arithmetic: see the question for a
     practising CA below.
 
+### Area 4
+
+First read by a read-only helper against the stored texts, then each finding checked again here before anything was changed.
+
+16. **The classes left out of e-invoicing** were put on "the first proviso to Rule 48(4)", on the invoice's own panel and in
+    the browser's copy. Rule 48(4) has one proviso, a power for the Commissioner to exempt for a specified period. The
+    classes (an SEZ unit, a government department, a local authority, and the suppliers of rule 54(2), (3), (4) and (4A))
+    are left out by Notification 13/2020-Central Tax itself, as amended by 61/2020 and 23/2021. The six classes listed
+    were right.
+17. **Why an export, an SEZ supply or a deemed export owes an IRN.** One sentence said of all of them that "the sub-rule
+    names exports ... the recipient's registration does not enter it". It is the notification that names a supply "to a
+    registered person or for exports". An SEZ supply or a deemed export is in the class because its recipient is
+    registered, and NIC's validations take one only with the recipient's GSTIN. Each kind now has its own sentence. The
+    answer did not change: one with no GSTIN recorded is still listed as owing an IRN.
+18. **The ordinary B2C sentence** said rule 48(4) reaches "a supply to a registered person, an export or a supply to an SEZ".
+    It now gives the notification's two limbs.
+19. **The e-invoice screen's heading** cited "CGST Act §31B". There is no section 31B; it is section 31 with rule 48(4).
+20. **Goods that need no e-way bill.** The sentence said "goods exempt under Notification 2/2017-Central Tax (Rate) or
+    listed in its Annexure". Rule 138(14)(a) is the Annexure to rule 138 itself; (e) is goods "other than de-oiled cake"
+    specified in the Schedule to that notification.
+21. **Extending an e-way bill** was said to be allowed "where a consignment is still in transit". The second and third
+    provisos to rule 138(10): only "under circumstances of an exceptional nature, including trans-shipment", by the
+    transporter, and "within eight hours from the time of its expiry".
+22. **How long an e-way bill lasts, in the filing walk-through.** It said "midnight ending day N, counting the day it is
+    generated as day 1", a day EARLIER than the date the product itself shows on the bill and on the lapsing list (the day
+    of generation plus the days granted, valid through that day). It now gives the product's day in the words of
+    Explanation 1 and says the portal's printed date is the one to go by. See "waiting on a document" for the point
+    underneath.
+23. **The job worker's challan on FORM GST ITC-04.** The gap said "the form asks for its number and date". Instruction 2 of
+    the form: those two columns are mandatory "where fresh challan are required to be issued by the job worker", otherwise
+    optional, and GSTN's offline tool takes either challan.
+24. **The value of a deemed supply under section 143** was called "a s.15 and Rule 28 question". Rule 28 is the rule for
+    distinct and related persons; the sentence now says section 15 and the valuation rules.
+25. **A non-numeric HSN** was said to be refused "as error 2176". The stored list gives 2176 as the error for an HSN code
+    the portal does not accept and does not say which error a code that fails the field's pattern returns; the sentence
+    now says the first only.
+26. **"Part A's first four fields"** of an e-way bill, in the walk-through. FORM GST EWB-01 is not stored and the four are
+    NIC's mapping fields, not the form's; it now says "the first four rows".
+
+Brought up to date, not counted as a correction: how far a later change to the e-invoice turnover limit was looked for.
+It named the Council's list as read on 5 December 2026 (ending at 11/2025). Notification 04/2026-Central Tax of 26 October
+2026 (stored) amends 13/2020 and recites 10/2023 as the last amendment before it, so the sentence now rests on that.
+
 ## Figures corrected
 
 - **GSTR-3B Table 4(A): the row that shows blocked tax on an import of goods.** Circular 170/02/2022-GST, paragraph
@@ -157,6 +201,31 @@ FY 2024-25 (rule 62(1) with Notification 12/2024-Central Tax); and the 30 Novemb
 | Bill of entry: deferred payment of duty is not modelled | Customs Act s.47(2) proviso with Notification 134/2016-Customs | The same, and Notification 134/2016-Customs (N.T.) |
 | Bill of entry: a refund of duty is its own event | Customs Act s.27 | The Customs Act 1962, section 27 |
 | Compensation cess: credit of cess is used only against cess | GST (Compensation to States) Act 2017 s.11(2), proviso | The GST (Compensation to States) Act 2017 |
+
+### Area 4
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| An invoice dated before 1 October 2020 owes no IRN whatever the turnover (two sentences) | Notification 13/2020-Central Tax came into force on 1 October 2020 (read) and superseded 70/2019-Central Tax "except as respects things done or omitted to be done before such supersession" | Notification 70/2019-Central Tax, for the day it was to come into force |
+
+**The e-way bill's day, which no stored text settles.** Explanation 1 to rule 138(10): "each day shall be counted as the
+period expiring at midnight of the day immediately following the date of generation". Those words can mean the midnight
+at which the day of generation ends, or the one at which the following day ends, a day apart. The product SERVES the
+second (the day of generation plus the days granted, valid through that day), and NIC's own sample response reads that
+way if it was a one-day bill (generated 5 August 2020 at 15:18, valid till 6 August 2020 at 23:59; the sample does not
+show its distance). The product's own notes and its walk-through described the first. The walk-through now matches what
+is served and defers to the portal's date, the notes say the point is open, and no arithmetic was changed. If the first
+reading were right, the lapsing list would show a bill as live for a day after it lapsed, so this is worth settling:
+the e-way bill portal's FAQ on how a day of validity is counted (the site refuses this container; the owner can save
+the page from a browser).
+
+Says it is unconfirmed (1): the IRN panel's sentence that the 30-day reporting clock is assumed where the turnover is not
+recorded.
+
+Also noted in area 4, and not a sentence a person sees today: the e-invoice schema version the product sends by default is
+"1.1", right today (NIC: "Presently it should be passed as '1.1'"). Notification 05/2026-Central Tax, item 67, substitutes
+version 1.2 in FORM GST INV-01 from 1 January 2027. Nothing is transmitted (prepare-only), so nothing breaks on that day;
+it goes on the list of new items.
 
 Also found in area 2 and not a sentence: the list of blocked-credit clauses a CA can choose on a bank line is the 2022
 consolidation's, and section 139 of the Finance Act 2023 (stored) inserts clause (fa), corporate social responsibility

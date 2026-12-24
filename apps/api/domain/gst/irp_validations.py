@@ -176,8 +176,8 @@ def hsn_finding(code: Optional[str], *, line_no: int) -> Optional[Finding]:
     if not HSN_CODE_RE.match(clean):
         return Finding(field=field, value=clean,
                        reason=(f"is not a code — the e-invoice portal's own field "
-                               f"rule is {HSN_CODE_RE.pattern}, digits only, and it "
-                               f"refuses anything else as error 2176."),
+                               f"rule is {HSN_CODE_RE.pattern}, digits only, and its error "
+                               f"for an HSN code it does not accept is 2176."),
                        source=_SOURCE_REGEX.format(sr="A.1.2.2"))
     if len(clean) < MINIMUM_HSN_DIGITS:
         return Finding(field=field, value=clean,

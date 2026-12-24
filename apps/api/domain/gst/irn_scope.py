@@ -174,9 +174,9 @@ VERIFIED = True
 #: worklist answer, because a lower limit notified after it is not held here.
 LATER_CHANGES_CHECKED_TO = (
     "The e-invoice turnover limits were read off their notifications, up to "
-    "10/2023-Central Tax (Rs 5 crore from 1 August 2023). The GST Council's list "
-    "of Central Tax notifications read on 5 December 2026 ends at 11/2025 and "
-    "shows no later change; a limit notified after that is not held here."
+    "10/2023-Central Tax (Rs 5 crore from 1 August 2023). Notification 04/2026-Central "
+    "Tax of 26 October 2026 names 10/2023 as the last amendment before it and "
+    "changes no limit; a limit notified after that is not held here."
 )
 
 #: The treatments Rule 48(4)'s supply limb reaches whatever the recipient's
@@ -190,7 +190,10 @@ LATER_CHANGES_CHECKED_TO = (
 #: two limbs of `supply_in_scope` cannot be collapsed into one GSTIN test.
 SUPPLY_IN_SCOPE_TREATMENTS = frozenset(_treatment.TREATMENTS - {_treatment.REGULAR})
 
-#: The first proviso to Rule 48(4). Named, never guessed — see the header.
+#: The classes Notification 13/2020-Central Tax leaves out of the class it notifies under Rule 48(4): the SEZ unit (inserted
+#: by 61/2020), the government department and local authority (23/2021), and the suppliers of rule 54(2), (3), (4) and (4A).
+#: Not "the first proviso to Rule 48(4)", as this said until 24-12-2026 (POST-A-732): the sub-rule has one proviso, a power
+#: for the Commissioner to exempt for a specified period, and no notification under it is held. Named, never guessed — see the header.
 EXEMPTED_CLASSES = (
     "a Special Economic Zone UNIT (as the supplier — a supply MADE TO an SEZ "
     "unit or developer is in scope)",
@@ -346,8 +349,8 @@ def threshold_for(invoice_date: str) -> Threshold:
     if day < COMMENCEMENT:
         return Threshold(
             paise=None,
-            citation=("Rule 48(4) — no class of registered person was notified "
-                      f"before {day_text(COMMENCEMENT)}"),
+            citation=("Rule 48(4) — Notification 13/2020-Central Tax came into force "
+                      f"on {day_text(COMMENCEMENT)}"),
         )
     chosen = THRESHOLDS[0]
     for step in THRESHOLDS:
@@ -426,11 +429,22 @@ def supply_scope(*, treatment: Optional[str],
     kind = (treatment or _treatment.REGULAR).strip().lower()
 
     if kind in SUPPLY_IN_SCOPE_TREATMENTS:
+        # POST-A-732. Until 24-12-2026 one sentence said of all five that "the sub-rule names exports ... the recipient's registration
+        # does not enter it". It is the NOTIFICATION under the sub-rule (13/2020-Central Tax, as amended by 70/2020) that names a supply
+        # "to a registered person or for exports". An SEZ supply and a deemed export are not a limb of their own: they are in the class
+        # because their recipient is registered, and NIC's validations take them only with the recipient's GSTIN (SEZWP and SEZWOP only
+        # where it is an SEZ unit's or developer's, a deemed export only where it is a regular or casual taxpayer's). The VERDICT is
+        # unchanged: one with no GSTIN recorded is still listed as owing an IRN, the direction that cannot omit one.
+        if kind in (_treatment.EXPORT_WITH_PAYMENT, _treatment.EXPORT_WITHOUT_PAYMENT):
+            return True, (
+                f"This is a supply for exports ({kind.replace('_', ' ')}), which Notification "
+                "13/2020-Central Tax names in the class it notifies under Rule 48(4). The "
+                "recipient's registration does not enter it."
+            ), gaps
         return True, (
-            f"Rule 48(4) reaches this supply on its own footing "
-            f"({kind.replace('_', ' ')}): the sub-rule names exports, and a "
-            "supply to a Special Economic Zone is a zero-rated supply under "
-            "IGST §16(1)(b). The recipient's registration does not enter it."
+            f"This supply ({kind.replace('_', ' ')}) is made to a registered person, which "
+            "Notification 13/2020-Central Tax names in the class it notifies under Rule 48(4). "
+            "The e-invoice portal takes it only with the recipient's GSTIN."
         ), gaps
 
     state = registration_state(recipient_gstin)
@@ -446,9 +460,9 @@ def supply_scope(*, treatment: Optional[str],
             "B2B supply — the direction that cannot omit a required IRN."
         ), gaps
     return False, (
-        "Rule 48(4) reaches a supply to a registered person, an export or a "
-        "supply to an SEZ. This is an ordinary domestic supply to an "
-        "unregistered recipient (B2C), which the sub-rule does not reach."
+        "Notification 13/2020-Central Tax, made under Rule 48(4), reaches a "
+        "supply to a registered person or for exports. This is an ordinary domestic supply to an "
+        "unregistered recipient (B2C), which it does not reach."
     ), gaps
 
 
@@ -512,8 +526,8 @@ def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise:
     if threshold.paise is None:
         out.verdict = "not_required"
         out.reason = (
-            f"Rule 48(4) notified no class of registered person before "
-            f"{day_text(COMMENCEMENT)}, so an invoice dated {day_text(invoice_date)} owes no IRN "
+            f"Notification 13/2020-Central Tax, which notifies the class under Rule 48(4), "
+            f"came into force on {day_text(COMMENCEMENT)}, so an invoice dated {day_text(invoice_date)} owes no IRN "
             "whatever the turnover.")
         return out
 
@@ -610,9 +624,9 @@ def _exempted_classes_sentence() -> str:
     commonest case and would train a CA to skip it on the case that matters.
     """
     return (
-        "The first proviso to Rule 48(4) exempts some classes of registered "
-        "person from e-invoicing however large their turnover, and this "
-        "product does not record which class a client is in: "
+        "Notification 13/2020-Central Tax, which notifies the class under Rule "
+        "48(4), leaves out some classes of registered person however large "
+        "their turnover, and this product does not record which class a client is in: "
         + "; ".join(EXEMPTED_CLASSES)
         + ". Confirm the client is not one of them."
     )

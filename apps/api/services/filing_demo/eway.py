@@ -81,8 +81,9 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             [{"text": "Days of validity"},
              {"text": f"{days}: one day for each {slab} km or part of it (CGST Rule 138(10))"}],
             [{"text": "Valid until"},
-             {"text": f"Midnight ending day {days}, counting the day it is generated as day 1 (the Explanation to "
-                      "Rule 138(10))"}],
+             {"text": f"To the end of the day that is {days} {'day' if days == 1 else 'days'} after the day it is generated. "
+                      "Explanation 1 to Rule 138(10) counts each day as expiring at midnight of the day immediately following "
+                      "the date of generation. The date the portal prints is the one to go by."}],
         ]
         if (rec.get("transport_mode") or "").strip().lower() == "ship" and slab == eway_validity.ORDINARY_SLAB_KM:
             validity_rows.append([{"text": "Note"}, {"text": eway_validity.SHIP_MULTIMODAL_CAVEAT}])
@@ -98,7 +99,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
         common.table_stage(
             "Part A and Part B",
-            "What the e-way bill is generated from. Part A's first four fields are set by NIC's mapping, not chosen here.",
+            "What the e-way bill is generated from. The first four rows are set by NIC's mapping, not chosen here.",
             ["Field", "This consignment"],
             [
                 [{"text": "Supply type"}, {"text": "O · Outward (always, for an e-way bill generated for an IRN)"}],

@@ -32,6 +32,26 @@ THE RULE
     every bill and understates it on none — the direction that gets a lorry
     detained.
 
+    ⚠️ READ AGAIN ON 24-12-2026 (POST-A-732), AND NOT SETTLED. The paragraph
+    above, and "23:55 leaves five minutes" in `validity_for`, take "midnight of
+    the day immediately following the date of generation" to be the midnight at
+    which the day of generation ENDS. The same words can mean the midnight at
+    which the FOLLOWING day ends, and NIC's own sample response reads that way
+    if it was a one-day bill (EwbDt 2020-08-05 15:18:00, EwbValidTill
+    2020-08-06 23:59:00, docs/compliance/sources/e-invoice/
+    generate-irn-api-and-validations.txt; the sample does not show its
+    distance, so it settles nothing alone). WHAT IS SERVED follows the second
+    reading: every caller takes the DATE of `valid_upto`, which is the day of
+    generation plus the days granted, and treats the bill as valid through that
+    day, as the recorded `ewb_valid_upto` is ("the last day the bill is valid,
+    as the portal printed it"). So the TIME OF DAY of `valid_upto` is not a
+    moment of expiry and must not be read as one. The document that settles it
+    is the e-way bill portal's FAQ on how a day of validity is counted, which is
+    not stored (the site refuses this container). Until then nothing is changed
+    in the arithmetic and the portal's printed date stays the authority.
+    The extension is "within eight hours from the time of its expiry" (the third
+    proviso, as stored), not "eight hours either side" as the header says.
+
 READ ON 30-11-2026 (POST-C-071), in CBIC's own copy of Notification
     94/2020-Central Tax ("in rule 138, in sub-rule (10), with effect from the
     1st day of January, 2021 ... for the figures and letters '100 km.', the

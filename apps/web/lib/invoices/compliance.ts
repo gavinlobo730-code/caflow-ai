@@ -277,7 +277,7 @@ export const IRN_THRESHOLDS: ReadonlyArray<readonly [string, number, string]> = 
   ["2023-08-01",   5_00_00_000_00, "Notification 10/2023-Central Tax"],
 ];
 
-/** The first proviso to Rule 48(4), named rather than guessed either way. */
+/** The classes Notification 13/2020-Central Tax leaves out of the class it notifies under Rule 48(4), named rather than guessed either way. */
 export const IRN_EXEMPTED_CLASSES = [
   "a Special Economic Zone UNIT (as the supplier — a supply MADE TO an SEZ unit or developer is in scope)",
   "an insurer, a banking company or a financial institution including an NBFC",
@@ -394,7 +394,7 @@ export function irnThresholdFor(
   if (day < IRN_COMMENCEMENT) {
     return {
       paise: null,
-      citation: `Rule 48(4) — no class of registered person was notified before ${IRN_COMMENCEMENT}`,
+      citation: `Rule 48(4) — Notification 13/2020-Central Tax came into force on ${IRN_COMMENCEMENT}`,
       dateMissing: false,
     };
   }
@@ -425,9 +425,9 @@ function rupeesGrouped(paise: number): string {
 
 function exemptedClassesSentence(): string {
   return (
-    "The first proviso to Rule 48(4) exempts some classes of registered " +
-    "person from e-invoicing however large their turnover, and this " +
-    "product does not record which class a client is in: " +
+    "Notification 13/2020-Central Tax, which notifies the class under Rule " +
+    "48(4), leaves out some classes of registered person however large " +
+    "their turnover, and this product does not record which class a client is in: " +
     IRN_EXEMPTED_CLASSES.join("; ") +
     ". Confirm the client is not one of them."
   );
@@ -464,11 +464,13 @@ export function assessIrnScope(input: IrnScopeInput): IrnScope {
   const kind = (input.treatment ?? "regular").trim().toLowerCase();
   if (kind !== "regular") {
     out.supplyInScope = true;
-    out.supplyReason =
-      `Rule 48(4) reaches this supply on its own footing (${kind.replace(/_/g, " ")}): ` +
-      "the sub-rule names exports, and a supply to a Special Economic Zone is a " +
-      "zero-rated supply under IGST §16(1)(b). The recipient's registration does " +
-      "not enter it.";
+    out.supplyReason = kind.startsWith("export_")
+      ? `This is a supply for exports (${kind.replace(/_/g, " ")}), which Notification ` +
+        "13/2020-Central Tax names in the class it notifies under Rule 48(4). The " +
+        "recipient's registration does not enter it."
+      : `This supply (${kind.replace(/_/g, " ")}) is made to a registered person, which ` +
+        "Notification 13/2020-Central Tax names in the class it notifies under Rule 48(4). " +
+        "The e-invoice portal takes it only with the recipient's GSTIN.";
   } else {
     const state = irnRegistrationState(input.recipient_gstin);
     if (state === "registered") {
@@ -485,9 +487,9 @@ export function assessIrnScope(input: IrnScopeInput): IrnScope {
     } else {
       out.supplyInScope = false;
       out.supplyReason =
-        "Rule 48(4) reaches a supply to a registered person, an export or a " +
-        "supply to an SEZ. This is an ordinary domestic supply to an " +
-        "unregistered recipient (B2C), which the sub-rule does not reach.";
+        "Notification 13/2020-Central Tax, made under Rule 48(4), reaches a " +
+        "supply to a registered person or for exports. This is an ordinary domestic supply to an " +
+        "unregistered recipient (B2C), which it does not reach.";
     }
   }
 
@@ -514,7 +516,7 @@ export function assessIrnScope(input: IrnScopeInput): IrnScope {
   if (threshold.paise === null) {
     out.verdict = "not_required";
     out.reason =
-      `Rule 48(4) notified no class of registered person before ${IRN_COMMENCEMENT}, ` +
+      `Notification 13/2020-Central Tax, which notifies the class under Rule 48(4), came into force on ${IRN_COMMENCEMENT}, ` +
       `so an invoice dated ${input.invoice_date} owes no IRN whatever the turnover.`;
     return out;
   }

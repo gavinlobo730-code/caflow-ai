@@ -117,7 +117,7 @@ export default function EInvoicePage() {
     <div className={pageFrameClass("data", "space-y-4")}>
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">E-Invoice Integration</h2>
-        <p className="text-xs text-ps-hint mt-0.5">CGST Act §31B, Rule 48(4) — IRN management</p>
+        <p className="text-xs text-ps-hint mt-0.5">CGST Act §31, Rule 48(4) — IRN management</p>
       </div>
 
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">

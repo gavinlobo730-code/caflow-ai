@@ -103,7 +103,9 @@ def test_the_figures_are_read_and_the_check_for_later_changes_says_how_far_it_we
     """POST-A-632: 01/2022, 17/2022 and 10/2023 read on 05-12-2026 (the earlier
     three on 30-11-2026). The steps are looked up in the notifications' own text."""
     assert irn_scope.VERIFIED is True
-    assert "11/2025" in irn_scope.LATER_CHANGES_CHECKED_TO
+    # POST-A-732: how far is no longer a list read on a day. Notification 04/2026-Central Tax (stored) amends 13/2020 and recites the
+    # last amendment before it, so the sentence names that notification and is held to its text.
+    assert "04/2026" in irn_scope.LATER_CHANGES_CHECKED_TO and "11/2025" not in irn_scope.LATER_CHANGES_CHECKED_TO
     from pathlib import Path
     src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
     for name, crore, month in (("01-2022", "twenty crore", "April"),
