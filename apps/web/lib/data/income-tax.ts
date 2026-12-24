@@ -213,7 +213,8 @@ export async function saveTaxPlanningRecord(record: TaxPlanningRecord): Promise<
 // client-side with no server-side validation.
 
 export type CapitalGainsAssetType = "equity" | "debt_mf" | "property" | "unlisted" | "vda" | "gold";
-export type CapitalGainsRegisterAssetType = "equity_shares" | "mutual_funds" | "property" | "bonds" | "other";
+export type CapitalGainsRegisterAssetType =
+  "equity_shares" | "mutual_funds" | "property" | "bonds" | "other" | "debt_mf" | "unlisted" | "vda" | "gold";
 
 /** Who the assessee is. The second proviso to IT Act s.112(1)(a) lets a RESIDENT
  *  INDIVIDUAL OR HUF pay the lower of 12.5% without indexation and 20% with

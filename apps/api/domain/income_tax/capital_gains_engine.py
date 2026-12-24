@@ -205,6 +205,8 @@ CII_BASE_FY = "2001-02"
 #: s.55(2)(b)(i) and (1)(b)(2)(i) (s.90 of the 2025 Act): an asset the assessee owned before this day may take its fair market value on it as the
 #: cost, and only the improvements made from it count.
 ASSET_VALUED_AS_ON = date(2001, 4, 1)
+#: s.28 of the Finance Act 2022 inserted s.115BBH "with effect from the 1st day of April, 2023": AY 2023-24, transfers from here.
+SECTION_115BBH_FROM = date(2022, 4, 1)
 
 
 def cii_year(fy: str) -> str:
@@ -315,7 +317,8 @@ _UNIT_LISTING_COUNTS_FROM = date(2024, 7, 23)
 _ZERO_COUPON_IS_ASKED = frozenset({"bonds", "other"})
 
 ASSET_TYPES = ("equity", "debt_mf", "property", "unlisted", "vda", "gold")
-REGISTER_ASSET_TYPES = ("equity_shares", "mutual_funds", "property", "bonds", "other")
+#: What the register keeps: its own older words and, since migration 900, the calculator's finer four. Its CHECK holds this list.
+REGISTER_ASSET_TYPES = ("equity_shares", "mutual_funds", "property", "bonds", "other", "debt_mf", "unlisted", "vda", "gold")
 
 
 # ── Who the assessee is — the Section 112 grandfathering gate ───────────────
@@ -803,6 +806,14 @@ def _owned_before_2001_gap(asset_type: str, purchase_date: date) -> Optional[str
         "after 1 April 2001 (s.55(1)(b)).")
 
 
+def _vda_before_its_section_gap(asset_type: str, sale_date: date) -> Optional[str]:
+    if asset_type not in _VDA_LIKE or sale_date >= SECTION_115BBH_FROM:
+        return None
+    return (
+        "This crypto asset was sold before 1 April 2022, and section 115BBH applies from assessment year 2023-24. The 30% shown is "
+        "that section's. The tax of the earlier year is not worked out here: compute it under the rules of that year.")
+
+
 def _improvement_not_indexed_gap(result: CapitalGainsResult, improvement_cost_paise: int) -> Optional[str]:
     """Explanation (iv) to s.48 indexes an improvement from "the year in which the improvement to the asset took place", which no
     entry records, so it goes in at its actual cost. Said only where a tax on the indexed gain is part of the answer."""
@@ -856,6 +867,7 @@ def compute_capital_gains(
         asset_type, purchase_date, sale_date, is_listed_security, is_zero_coupon_bond,
         result.gain_paise, result.gain_with_indexation_paise)
     gaps.extend(g for g in (unrecorded_zero_coupon, _owned_before_2001_gap(asset_type, purchase_date),
+                            _vda_before_its_section_gap(asset_type, sale_date),
                             _improvement_not_indexed_gap(result, improvement_cost_paise)) if g)
     result = replace(
         result,
@@ -1080,7 +1092,7 @@ def _compute_capital_gains(
     # Section 115BBH — VDA/cryptocurrency: flat 30%, regardless of holding
     # period (STCG/LTCG classification is computed above only for display).
     # The section runs from AY 2023-24 (transfers from 01-04-2022); an
-    # earlier transfer is not modelled.
+    # earlier transfer is not modelled, and `_vda_before_its_section_gap` says so.
     if is_vda:
         rate = 30.0
         taxable = max(0, gain_paise)
@@ -1092,7 +1104,9 @@ def _compute_capital_gains(
             "(section 393(1) of the 2025 Act from FY 2026-27) is deducted by the payer where the year's "
             "consideration passes its limit, and is a credit against this tax, not a second tax."
             + (" Only the cost of acquisition is allowed (section 115BBH(2)(a)), so the improvement cost was not "
-               "taken off." if improvement_cost_paise else ""), False,
+               "taken off." if improvement_cost_paise else "")
+            + (" This is a loss: it is not set off against any income and is not carried forward "
+               "(section 115BBH(2)(b); section 194 of the 2025 Act from FY 2026-27)." if gain_paise < 0 else ""), False,
         )
 
     # Section 112 — every other asset (immovable property, unlisted shares,

@@ -10,6 +10,7 @@ entry, which s.139(1) due date — is exercised separately.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date
 from typing import Any, Optional
 
@@ -123,6 +124,15 @@ def _due_date(client_id: str, firm_id: Optional[str], transfer_date: date) -> tu
         return None, False
 
 
+#: s.54F(1)(a) says the gain "shall not be charged under section 45"; s.115BBH(1) charges the income from a virtual digital asset
+#: "notwithstanding anything contained in any other provision of this Act", and (2)(a) allows no "deduction ... or allowance". Read
+#: together 25-12-2026, the words do not say which wins, so the working is given and the question is put to the CA.
+_VDA_54F = (
+    "This is a crypto asset. Whether section 54F reaches a gain that section 115BBH charges is not settled by the words of the Act: "
+    "115BBH charges it whatever any other section says, and allows only the cost of acquisition. If 54F does not reach it, nothing "
+    "here is exempt and the whole gain is taxed at 30%. Decide this before relying on the figure.")
+
+
 def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
                         client_id: str, firm_id: Optional[str] = None) -> rex.ExemptionResult:
     """The s.54-family working for one register entry and its recorded claims.
@@ -186,11 +196,12 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
         return_due_date_is_decided=decided,
         net_consideration_is_gross=True,
     )
+    if entry.get("asset_type") == "vda" and any(r.get("section") == "54F" for r in claim_rows):
+        result = replace(result, caveats=[*result.caveats, _VDA_54F])
     # The deposit is tied to "the due date ... under sub-section (1) of section 139", and a recorded extension of this year's
     # RETURN date (CBDT Circular No. 07/2026) does not say whether it moves too, so the rule's date stays and the answer says
     # why (POST-A-718).
     if due_date is not None:
-        from dataclasses import replace
         from domain.compliance.due_date_extensions import return_date_extended_note
         fy = fy_for_date(transfer_date)
         note = return_date_extended_note(int(fy[:4]) + 1, due_date,

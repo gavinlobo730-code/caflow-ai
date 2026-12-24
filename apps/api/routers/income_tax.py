@@ -1176,9 +1176,8 @@ class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
     @field_validator("asset_type")
     @classmethod
     def register_asset_type(cls, v: str) -> str:
-        # The persisted table's CHECK constraint only accepts the register's
-        # (coarser) vocabulary, not the calculator's finer "equity"/"unlisted"/
-        # "vda"/"gold"/"debt_mf" -- validate against that narrower set here.
+        # The table's CHECK takes the register's own list: its older words and, since migration 900, the calculator's
+        # "debt_mf", "unlisted", "vda" and "gold". The calculator's "equity" is the register's "equity_shares".
         if v not in REGISTER_ASSET_TYPES:
             raise ValueError(f"asset_type must be one of {sorted(REGISTER_ASSET_TYPES)} for a register entry")
         return v

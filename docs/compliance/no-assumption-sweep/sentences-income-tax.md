@@ -122,6 +122,9 @@ these claims), read on 24 and 25-12-2026.
 
 ## What says it is unconfirmed
 
+- **Whether section 54F reaches a gain charged under section 115BBH.** s.115BBH(1) charges a crypto gain "notwithstanding anything
+  contained in any other provision of this Act" and (2)(a) allows no "deduction ... or allowance"; s.54F(1)(a) says the gain "shall not
+  be charged under section 45". The working is given and the question is put to the CA. Settled by: a practising CA's reading or a ruling.
 - The cost inflation index of a year not notified in this build, and the tax on a register entry of a year whose rates are not held.
 - Whether depreciation carried forward survives a year taxed on a presumptive basis: the Act does not say.
 

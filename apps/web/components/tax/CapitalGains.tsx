@@ -107,6 +107,10 @@ const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[]
   { value: "mutual_funds",  label: "Equity mutual funds" },
   { value: "property",      label: "Immovable Property" },
   { value: "bonds",         label: "Bonds" },
+  { value: "debt_mf",       label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
+  { value: "unlisted",      label: "Unlisted Shares" },
+  { value: "vda",           label: "Cryptocurrency / VDA" },
+  { value: "gold",          label: "Gold / Jewellery" },
   { value: "other",         label: "Other" },
 ];
 
