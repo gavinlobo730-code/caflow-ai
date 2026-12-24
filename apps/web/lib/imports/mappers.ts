@@ -655,6 +655,7 @@ export const EMPLOYEE_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "pt_state", label: "PT State", required: false, hint: "Two-letter state code, e.g. MH" },
   { key: "eps_eligible", label: "Pension Scheme Member", required: false, hint: "yes / no (default yes for a new employee) — no only where the Employees' Pension Scheme, 2026 does not reach them: wages above the wage ceiling on the day they joined the provident fund and still above it on 17-09-2026 (G.S.R. 847(E) brings in anyone whose wages that day were at or below it). It decides whether 8.33% is diverted to the pension fund on the ECR" },
   { key: "gratuity_act_covered", label: "Gratuity Applies", required: false, hint: "yes / no (default yes for a new employee) — gratuity under section 53 of the Code on Social Security, 2020 (the repealed Payment of Gratuity Act, 1972 tested headcount: §1(3)). It decides which limb of IT Act §10(10) exempts a leaver's gratuity" },
+  { key: "person_with_disability", label: "Person With A Disability", required: false, hint: "yes / no (default no, which means not recorded) — yes asks the ESI wage limit of Rs 25,000 a month of this employee, not Rs 21,000" },
   { key: "bank_account_no", label: "Bank Account No", required: false, hint: "For the salary advice" },
   { key: "bank_ifsc", label: "Bank IFSC", required: false, hint: "e.g. HDFC0001234" },
   { key: "bank_name", label: "Bank Name", required: false },

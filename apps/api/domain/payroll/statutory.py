@@ -103,6 +103,7 @@ class PFRates:
 class ESIRates:
     """ESI Act 1948 §2(9); rates from Notification of 13-06-2019."""
     wage_ceiling_paise: int          # 21,000 — gross ABOVE this is out of ESI
+    disability_wage_ceiling_paise: int  # 25,000 — the same limit for an employee recorded as a person with disability (POST-B-145)
     employee_rate_bps: int           # 0.75%
     employer_rate_bps: int           # 3.25%
 
@@ -219,6 +220,9 @@ _FY_2025_26 = PayrollRates(
     ),
     esi=ESIRates(
         wage_ceiling_paise=21_000_00,
+        # ESIC's Coverage page, reviewed 04-04-2025 (stored): "Rs.21,000/- per month (Rs.25,000/- per month in the case of Persons with
+        # Disability)", both from 01-01-2017.
+        disability_wage_ceiling_paise=25_000_00,
         employee_rate_bps=75,
         employer_rate_bps=325,
     ),
@@ -236,7 +240,9 @@ _FY_2025_26 = PayrollRates(
 # 3581(E), one-half per cent from 29-06-2026). NOT read, and so not claimed: the
 # administrative charge under the EPF Scheme 2026 (para 29(1); the 2018 figures
 # are confirmed to 28-06-2026: POST-A-523, POST-A-726, owner list S49) and ESI's
-# Rs 21,000 coverage limit (not in the Central Rules read). It is a SEPARATE
+# Rs 21,000 and Rs 25,000 coverage limits (in neither the Code nor the Central
+# Rules read; the Ministry's answers of 25-10-2026 name Rs 21,000 as notified
+# under section 2(26), and `esi_disability` says what that leaves open). It is a SEPARATE
 # entry rather than a fallback so that the coverage command reports the year as
 # present, and so that changing one year cannot silently move another.
 _FY_2026_27 = PayrollRates(

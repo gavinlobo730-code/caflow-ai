@@ -87,6 +87,8 @@ export function AddEmployeeModal({
     // ordinary case.
     eps_eligible: employee?.eps_eligible ?? true,
     eps_deferred_to_60: employee?.eps_deferred_to_60 ?? false,
+    // A date of relief recorded before the tick existed says the same thing (POST-B-145): the server reads it as recorded.
+    person_with_disability: employee?.person_with_disability === true || !!employee?.esi_disability_relief_from,
     esi_disability_relief_from: employee?.esi_disability_relief_from ?? "",
     gratuity_act_covered: employee?.gratuity_act_covered ?? true,
     // FIXED-TERM EMPLOYMENT (POST-A-526, migration 770). Unticked is "never recorded" or "withdrawn": `save()` sends nothing for the first
@@ -244,7 +246,9 @@ export function AddEmployeeModal({
         eps_eligible: form.eps_eligible,
         eps_deferred_to_60: form.eps_deferred_to_60,
         // Rule 19(2), POST-A-746: sent empty as null, which clears a date recorded by mistake (the server lists it as clearable).
-        esi_disability_relief_from: form.esi_applicable ? (form.esi_disability_relief_from || null) : null,
+        // It belongs to an employee with a disability, so it goes when that is unticked.
+        esi_disability_relief_from: form.esi_applicable && form.person_with_disability ? (form.esi_disability_relief_from || null) : null,
+        person_with_disability: form.person_with_disability,
         gratuity_act_covered: form.gratuity_act_covered,
         uan: form.uan.trim() || null,
         esi_number: form.esi_number.trim() || null,
@@ -391,22 +395,35 @@ export function AddEmployeeModal({
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="esi" checked={form.esi_applicable} onChange={e => setForm(f => ({ ...f, esi_applicable: e.target.checked }))} />
-            <label htmlFor="esi" className="text-sm text-ps-body">ESI Applicable (if &le; Rs 21,000)</label>
+            <label htmlFor="esi" className="text-sm text-ps-body">ESI Applicable (wages up to Rs 21,000 a month)</label>
           </div>
           {form.esi_applicable && (
+            <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
+              <input type="checkbox" id="person-with-disability" className="mt-0.5"
+                checked={form.person_with_disability}
+                onChange={e => setForm(f => ({ ...f, person_with_disability: e.target.checked }))} />
+              <label htmlFor="person-with-disability" className="text-sm text-ps-body">
+                A person with a disability
+                <span className="block text-2xs text-ps-hint">
+                  Under the Rights of Persons with Disabilities Act 2016 or the National Trust Act 1999. ESI then covers wages up to
+                  Rs 25,000 a month, from ESIC&apos;s own page as reviewed in April 2025. That page is older than the Code on Social
+                  Security, so the run names each person the higher limit keeps in ESI.
+                </span>
+              </label>
+            </div>
+          )}
+          {form.esi_applicable && form.person_with_disability && (
             <div className="col-span-2 max-sm:col-span-1">
               <label htmlFor="esi-disability-relief-from" className="block text-xs font-medium text-ps-body mb-1">
-                Employer&apos;s ESI share not payable from (an employee with a disability, optional)
+                Employer&apos;s ESI share not payable from (optional)
               </label>
               <DateInput id="esi-disability-relief-from" className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.esi_disability_relief_from}
                 onChange={v => setForm(f => ({ ...f, esi_disability_relief_from: v }))}
                 onStateChange={dates.watch("esiDisabilityFrom", "Employer's ESI share not payable from")} />
               <span className="block text-3xs text-ps-hint mt-1 leading-tight">
-                For a person with disability under the Rights of Persons with Disabilities Act 2016 or the National Trust Act 1999,
-                rule 19(2) of the Code on Social Security (Central) Rules 2026 relieves the employer&apos;s share for up to three years
-                from the start of the contribution period you enter. The employee&apos;s own share is unchanged. Leave it empty for
-                anyone else.
+                Rule 19(2) of the Code on Social Security (Central) Rules 2026 relieves the employer&apos;s share for such a person for
+                up to three years from the start of the contribution period you enter. The employee&apos;s own share is unchanged.
               </span>
             </div>
           )}

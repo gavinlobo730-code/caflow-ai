@@ -1526,7 +1526,8 @@ def _pension_age_gaps(emps: list, month: str) -> list[str]:
 
 
 def _compute_esi(gross_paise: int, fy: Optional[str] = None,
-                 covered_at_period_start: bool = False, *, coverage_wages_paise: Optional[int] = None) -> dict:
+                 covered_at_period_start: bool = False, *, coverage_wages_paise: Optional[int] = None,
+                 wage_limit_paise: Optional[int] = None) -> dict:
     """
     ESI on the month's ESI wages: s.2(88) of the Code on Social Security for a
     month from 21-11-2025 and ESI Act s.2(22) before it (`_esi_wage_base`).
@@ -1560,6 +1561,9 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     commission that is not itself wages can lift one month's wage past the ceiling through the one-half test, and
     `_esi_one_off_gap` says why that alone does not end cover. None tests the wage charged.
 
+    `wage_limit_paise` is the limit asked of THIS employee: Rs 25,000 for one recorded as a person with disability
+    (`esi_disability.wage_limit_paise`, POST-B-145). None is the ordinary limit.
+
     BOTH SHARES ROUND UP TO THE NEXT WHOLE RUPEE — NOT TO THE PAISE
 
     ESIC's own manual for filing the monthly contribution says of the figure the
@@ -1586,7 +1590,8 @@ def _compute_esi(gross_paise: int, fy: Optional[str] = None,
     """
     r = payroll_rates_for(fy).esi
     tested = gross_paise if coverage_wages_paise is None else coverage_wages_paise
-    if tested > r.wage_ceiling_paise and not covered_at_period_start:
+    limit = r.wage_ceiling_paise if wage_limit_paise is None else wage_limit_paise
+    if tested > limit and not covered_at_period_start:
         return {"employee": 0, "employer": 0}
     return {"employee": _esi_share_paise(gross_paise, r.employee_rate_bps),
             "employer": _esi_share_paise(gross_paise, r.employer_rate_bps)}
@@ -1621,6 +1626,26 @@ def _esi_wage_base(wb, recurring_paise: int, fy: Optional[str], month: Optional[
     return int(recurring_paise)
 
 
+def _esi_wage_limit(emp: dict, fy: Optional[str]) -> int:
+    """The month's wage up to which this employee is within ESI: Rs 21,000, or Rs 25,000 for a person with disability (POST-B-145)."""
+    from domain.payroll import esi_disability
+    return esi_disability.wage_limit_paise(emp, payroll_rates_for(fy).esi)
+
+
+def _esi_higher_limit_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[str], month: Optional[int]) -> list[str]:
+    """The run's gap where only the Rs 25,000 limit for a person with disability keeps the employee in ESI (POST-B-145).
+
+    Asked of a month under the Code alone: ESIC's page states the limit for the Act before it. Not asked of somebody who contributed
+    earlier in the contribution period, who stays covered either way, so it is said once a period and not every month. Read off the
+    slip, so the draft and the release ask one question."""
+    from domain.payroll import esi_disability
+    if covered_earlier or not int(slip.get("esi_employee_paise") or 0) or not wage_base.rule_in_force(fy, month):
+        return []
+    charged = int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_esi_wages_paise") or 0)
+    sentence = esi_disability.higher_limit_gap(emp, charged, payroll_rates_for(fy).esi)
+    return [sentence] if sentence else []
+
+
 def _esi_one_off_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[str]) -> list[str]:
     """The run's gap where a one-off payment, and nothing else, lifts the month's ESI wage past the ceiling (POST-A-524).
 
@@ -1637,7 +1662,7 @@ def _esi_one_off_gap(emp: dict, slip: dict, covered_earlier: bool, fy: Optional[
     if covered_earlier or not slip.get("pf_wages_rule_applied") or not int(slip.get("esi_employee_paise") or 0):
         return []
     charged = int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_esi_wages_paise") or 0)
-    ceiling = payroll_rates_for(fy).esi.wage_ceiling_paise
+    ceiling = _esi_wage_limit(emp, fy)
     if charged <= ceiling:
         return []
     return [f"{emp.get('name') or 'An employee'}: a one-off payment this month counts toward the one-half test and lifts the ESI wage to "
@@ -1901,7 +1926,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # `_esi_one_off_gap`, which names each person this decides.
     _coverage_wb = _pf_wage_base(**components, employer_pf_paise=_pw.share_paise) if ot.esi_excluded_paise else _esi_wb
     coverage_wages = _esi_wage_base(_coverage_wb, recurring, fy, pt_month) + ot.esi_wages_paise
-    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start, coverage_wages_paise=coverage_wages)
+    esi  = (_compute_esi(esi_wages, fy, covered_at_period_start=esi_covered_at_period_start, coverage_wages_paise=coverage_wages,
+                         wage_limit_paise=_esi_wage_limit(emp, fy))
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
     esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
@@ -3089,6 +3115,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
             _age_gap(emp, declarations.get(emp["id"]), fy))
         statutory_gaps.extend(_opening_position_gap(emp, month, fy, tds_ytd))
         statutory_gaps.extend(_esi_one_off_gap(emp, slip, emp["id"] in esi_covered_earlier, fy))
+        statutory_gaps.extend(_esi_higher_limit_gap(emp, slip, emp["id"] in esi_covered_earlier, fy, m))
         attendance_gaps.extend(_attendance_gap(emp, attendance is not None))
         slip["run_id"]      = run_id
         slip["employee_id"] = emp["id"]
@@ -3872,7 +3899,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
 
     emps = (db.table("payroll_employees")
             .select("id, name, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
-                    "esi_applicable, esi_disability_relief_from")
+                    "esi_applicable, esi_disability_relief_from, person_with_disability")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
 
@@ -3919,7 +3946,9 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
         entered = slip.get("attendance_entered")
         emp = by_id.get(str(slip.get("employee_id")))
         who = (emp or {}).get("name") or slip.get("employee_id") or "employee"
-        gaps.extend(_esi_one_off_gap(emp or {"name": who}, slip, str(slip.get("employee_id")) in contributed_earlier, current_fy(on)))
+        earlier = str(slip.get("employee_id")) in contributed_earlier
+        gaps.extend(_esi_one_off_gap(emp or {"name": who}, slip, earlier, current_fy(on)))
+        gaps.extend(_esi_higher_limit_gap(emp or {"name": who}, slip, earlier, current_fy(on), on.month))
         if entered is False:
             gaps.extend(_attendance_gap(emp or {"name": who}, False))
         elif entered is None:
@@ -8927,7 +8956,7 @@ def statutory_position(
             wb_counted = None if wb_other is None else bool(employer_pf_reading)
             # The run's own ESI wage (POST-A-751): s.2(88) for a month the Code governs, gross before it.
             esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
-                                covered_at_period_start=emp["id"] in esi_covered_earlier)
+                                covered_at_period_start=emp["id"] in esi_covered_earlier, wage_limit_paise=_esi_wage_limit(emp, fy))
                    if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
             esi = _esi_with_disability_relief(emp, esi, fy, m)
             wb_wages_paise = _wb.wages_paise
