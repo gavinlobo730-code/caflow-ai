@@ -31,11 +31,15 @@ const ENTRY = {
 };
 const COUNTS = { needs_you: 1, proposed: 0, ready: 0, covered: 0, passed: 0, set_aside: 0, to_do: 1, undrafted: 0, trusted_pending: 0, tds_decision_pending: 0 };
 
-export async function atTheEntry(env) {
+/** What the server says of tax withheld in a quarter whose TDS statement is recorded as filed (POST-B-170). The sentence is the server's. */
+const FILED_QUARTER = "The TDS statement for this quarter is already recorded as filed, and this deduction belongs on it. Recording it here does not change what was filed: unless the filed statement already included it, the quarter needs a correction statement. If the date is wrong, take the entry back and record it with the right one.";
+
+export async function atTheEntry(env, over = {}) {
   const { page, stub } = env;
+  const entryRow = { ...ENTRY, ...over };
   stub.route({ method: "GET", re: /api\/banking\/entries\/counts/, reply: () => ok(COUNTS) });
-  stub.route({ method: "GET", re: /api\/banking\/entries\/e-1/, reply: () => ok({ ...ENTRY, suggestions: [], history: null, suggested_payee: null, transfer_candidate: null }) });
-  stub.route({ method: "GET", re: /api\/banking\/entries\?/, reply: () => ok({ rows: [ENTRY], total: 1, ledger_order: [] }) });
+  stub.route({ method: "GET", re: /api\/banking\/entries\/e-1/, reply: () => ok({ ...entryRow, suggestions: [], history: null, suggested_payee: null, transfer_candidate: null }) });
+  stub.route({ method: "GET", re: /api\/banking\/entries\?/, reply: () => ok({ rows: [entryRow], total: 1, ledger_order: [] }) });
   stub.route({ method: "GET", re: /api\/banking\/transactions\/e-1\/splits/, reply: () => ok([]) });
   stub.route({ method: "GET", re: /api\/banking\/candidates|api\/banking\/.*search/, reply: () => ok({ results: [], total: 0, allowed_types: [], truncated: false }) });
   await page.goto(env.at("/bank/"), { waitUntil: "networkidle" });
@@ -119,6 +123,42 @@ export const scenarios = [
       await entry.waitFor({ state: "detached" });
       assert.equal(await page.evaluate(() => document.body.style.overflow), "", "the page is still locked after the last dialog closed");
       assert.equal(await row.evaluate((el) => el === document.activeElement), true, "focus did not return to the row that opened the entry");
+    },
+  },
+  {
+    id: "a-supplier-payment-from-the-bank-shows-what-the-tds-register-said-before-it-closes",
+    title: "a line that pays a bill and leaves an advance: the dialog stays with the server's sentence about the filed TDS quarter, and Close closes both dialogs; with nothing to say it closes by itself",
+    async run(env) {
+      const { page, stub } = env;
+      const debit = { debit_paise: 50070000, credit_paise: 0, kind: "payment", description: "NEFT BHARAT CONSTRUCTIONS 77" };
+      let gaps = [{ code: "tds_statement_already_filed", message: FILED_QUARTER }];
+      stub.setTable("vendors", [{ id: "v-1", name: "Bharat Constructions", gstin: null, is_active: true }]);
+      stub.setTable("purchase_bills", [{ id: "b-1", bill_no: "BC/41", bill_date: "2026-05-01", net_payable_paise: 70000, total_paise: 70000, paid_paise: 0, debited_paise: 0, credit_note_paise: 0, status: "received", txn_currency: null }]);
+      stub.route({ method: "POST", re: /transactions\/e-1\/match-multi$/, reply: () => ok({
+        id: "e-1", match_status: "posted", matched_entity_type: "purchase_payment", matched_entity_id: "p-1", journal_entry_id: "j-1", allocations_count: 1,
+        purchase_payment: { id: "p-1", payment_no: "VPMT-2627-0001", tds_paise: 1000000, statutory_gaps: gaps.map((g) => g.code), gap_details: gaps } }) });
+      const settle = async () => {
+        await atTheEntry(env, debit);
+        await page.getByRole("button", { name: /Split across several/ }).first().click();
+        await page.getByRole("tab", { name: "Across bills" }).click();
+        const dialog = page.getByRole("dialog", { name: "Settle bills" });
+        await dialog.waitFor();
+        await dialog.getByRole("button", { name: "Vendor" }).click();
+        await page.getByRole("option", { name: /Bharat Constructions/ }).click();
+        await dialog.getByRole("checkbox", { name: "Settle BC/41" }).check();
+        await dialog.getByRole("button", { name: "Confirm allocation" }).click();
+      };
+      await settle();
+      const recorded = page.getByRole("dialog", { name: "Payment recorded" });
+      await recorded.waitFor();
+      assert.ok(await recorded.getByText(FILED_QUARTER).isVisible(), "the sentence about the filed quarter is not shown");
+      await recorded.getByRole("button", { name: "Close", exact: true }).last().click();
+      await until(async () => (await page.getByRole("dialog").count()) === 0, "both dialogs to close");
+
+      gaps = [];
+      await settle();
+      await until(async () => (await page.getByRole("dialog").count()) === 0, "a settlement with nothing to say to close by itself");
+      assert.equal(stub.allWrites().filter((w) => /match-multi$/.test(w.path)).length, 2, "each settlement is sent once");
     },
   },
 ];

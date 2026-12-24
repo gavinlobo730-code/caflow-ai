@@ -714,7 +714,7 @@ const goodsBackRow = (page, no) => page.getByLabel(`Date the goods came back, ch
 export function openItrTracker(how) {
   return async (env) => {
     const { page, stub } = env;
-    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { compliance_record: ["read", "write", "approve"], income_tax: ["read", "write"] } }) });
+    stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { compliance_record: ["read", "write", "approve"], income_tax: ["read", "write", "compute"] } }) });
     stub.route({ method: "GET", re: /income-tax\/financial-years$/, reply: () => ok({ financial_years: [{ fy: "2026-27", verified: true }, { fy: "2025-26", verified: true }], current_fy: "2026-27", current_fy_advance_tax: [] }) });
     const dueDateAsks = { n: 0 };
     stub.route({ method: "GET", re: /compliance\/itr-due-date\?/, reply: () => { dueDateAsks.n += 1; return ok({
@@ -1178,7 +1178,7 @@ async function openChequeToConvert(env) {
 /** A client's Income Tax > Filing screen with one ITR-3 ready for filing, selected, and "Record Acknowledgement" open with the acknowledgement number typed, so only the date is left. */
 async function openRecordItrAcknowledgement(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.route({ method: "POST", re: /api\/itr\/filings\/itr-f1\/acknowledge$/, reply: () => ok({
     id: "itr-f1", client_id: CLIENT_ID, status: "filed", brought_forward_losses: { losses: [] },
     compliance_obligation: { state: "closed", closed: true, obligation_id: "ob-itr", message: "The compliance calendar's ITR obligation for FY 2025-26 is closed." } }) });
@@ -1195,7 +1195,7 @@ async function openRecordItrAcknowledgement(env) {
 /** Income Tax > Tax Audit with "Add Audit" open on a client, so only the audit and filing dates are left. */
 export async function openAddTaxAudit(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.setTable("tax_audits", []);
   await page.goto(`${env.base}/income-tax/tax-audit/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Audit", exact: true }).first().click();
@@ -1207,7 +1207,7 @@ export async function openAddTaxAudit(env) {
 /** The same screen with TWO returns ready for filing (an ITR-3 and an ITR-4), the first selected and its acknowledgement panel open. */
 async function openAcknowledgementOfTwoReturns(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.route({ method: "POST", re: /api\/itr\/filings\/itr-f[12]\/acknowledge$/, reply: () => ok({ id: "itr-f1", client_id: CLIENT_ID, status: "filed", brought_forward_losses: { losses: [] } }) });
   const row = (id, form) => ({ id, client_id: CLIENT_ID, itr_form: form, financial_year: "2025-26", assessment_year: "2026-27", status: "ready_for_filing",
     acknowledgement_number: null, filing_date: null, created_at: "2026-10-01T00:00:00Z", return_type: "original", original_acknowledgement_number: null,
@@ -1231,7 +1231,7 @@ async function openNewRevisedReturn(env) {
 /** Income Tax > Notices with "Add Notice" open on a client, so only the date received and the response due date are left. */
 export async function openAddIncomeTaxNotice(env) {
   const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
   stub.setTable("it_notices", []);
   await page.goto(`${env.base}/income-tax/notices/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Notice", exact: true }).first().click();

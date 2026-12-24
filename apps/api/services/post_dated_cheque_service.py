@@ -551,6 +551,9 @@ def convert(db, firm_id: str, client_id: str, cheque_id: str, *, presented_on=No
             "journal_entry_id": document.get("journal_entry_id"),
             "unallocated_paise": document.get("unallocated_paise"),
             payment_account.NOTICE_KEY: stamped.get(payment_account.NOTICE_KEY),
+            # What the TDS register had to say about the tax this payment withheld, in its own sentences (POST-B-170): the Payments
+            # screen shows them and this door dropped them.
+            "tds_notes": [g["message"] for g in (document.get("gap_details") or []) if g.get("message")],
         },
         "stale_note": stale_note,
     }

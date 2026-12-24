@@ -48,6 +48,7 @@ from core.db_provider import privileged_for
 from domain.tds import deposit_due
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_deposit_closes_obligation as deposit_closer
+from services.tds_filed_statement import FILED_STATEMENT_STATUSES
 from domain.practice.compliance_overdue import is_filed
 
 _logger = logging.getLogger("caflow.tds.challan_retraction")
@@ -223,9 +224,6 @@ def calendar_note(*, firm_id: str, client_id: str, challan: dict) -> Optional[st
     the older callers ask; `retract` asks `calendar_effect` with the caller so the months can be reopened."""
     return calendar_effect(firm_id=firm_id, client_id=client_id, challan=challan)["note"]
 
-
-#: A statement the CA has recorded as sent to the portal. `revised` is a later version of one that was.
-FILED_STATEMENT_STATUSES = ("filed", "revised")
 
 #: The salary statement. Every other form reports a non-salary deposit (resident, non-resident or tax collected at source).
 SALARY_STATEMENT = "24Q"

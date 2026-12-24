@@ -37,6 +37,7 @@ from domain.tds import deductor_26as as D26
 from services import tds_register_lists_service as lists
 from services import tds_challan_retraction_service as challan_retraction
 from services import tds_challan_ledger_service as challan_ledger
+from services import tds_filed_statement
 from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
 from services import buyer_turnover_service
@@ -842,6 +843,13 @@ def _mirrors_a_document(db, firm_id: str, client_id: str, vendor_id: str, when: 
                for a in advances)
 
 
+def _filed_quarter_gaps(db, *, ask: bool, firm_id: str, client_id: str, fy: str, quarter: str) -> list[str]:
+    """A new deduction in a quarter whose 26Q is recorded as filed (POST-B-170): said before it is saved, and refused nowhere. A typed row
+    is always a resident section's, so its statement is the 26Q."""
+    filed = ask and tds_filed_statement.is_filed(db, firm_id=firm_id, client_id=client_id, financial_year=fy, quarter=quarter, return_type="26Q")
+    return [manual_register.GAP_STATEMENT_ALREADY_FILED] if filed else []
+
+
 def _rate_gaps(rates_confirmed: bool, section_rule) -> list[str]:
     """What the typed deduction's charge does not know about the year's rates and the section. An unconfirmed year is said, and so is
     what the engine does not know about who pays or who is paid under the section (POST-A-591: 194R's specified person, 194O's small
@@ -998,7 +1006,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     # THE RATES OF A YEAR NOBODY HAS CONFIRMED. The bill and advance paths raise this gap (services/tds_register_service.py) and this door never did: the registry
     # substitutes its latest verified year for one it does not hold, and Finance Act 2025 raised most thresholds, so s.194J at Rs 40,000 typed for FY 2024-25 comes
     # back nil where Rs 4,000 was due (domain/tds/residency.py). The typed form answered it as confidently as any other.
-    gaps.extend(_rate_gaps(rates_confirmed, section_rule))
+    gaps.extend(_rate_gaps(rates_confirmed, section_rule) + _filed_quarter_gaps(
+        db, ask=register_asked and exclude_id is None and tds_paise > 0, firm_id=firm_id, client_id=client_id, fy=fy, quarter=fy_quarter(when)))
     # `aggregate_tested` is the one fact the screen's sentence "…and with the payments already counted for this payee in the year it is below the section's yearly
     # threshold too" rests on: the register WAS asked and the read ran, for a payee who HAS a key (a supplier, or a usable PAN), in a year whose rates are
     # confirmed, and the section HAS an aggregate limb to add them up against: a year's, or for s.194I a month's (POST-A-723, said by `aggregate_period`).
@@ -1877,7 +1886,7 @@ _KIND_BY_ROUTING_KEY = {"24Q": "salary", "26Q": "resident_non_salary",
 #: overwrite the figures a filed statement was accepted on; the only lawful
 #: change after filing is a correction statement, which is a TRACES process
 #: this product does not prepare.
-_TDS_RETURN_FURNISHED = ("filed", "revised")
+_TDS_RETURN_FURNISHED = tds_filed_statement.FILED_STATEMENT_STATUSES
 
 
 def _statement_label(return_type: str, financial_year: str) -> str:

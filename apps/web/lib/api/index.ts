@@ -5051,6 +5051,8 @@ export interface PostDatedChequeConversion {
     kind: "receipt" | "payment"; id: string; number: string | null; date: string;
     amount_paise: number; journal_entry_id: string | null; unallocated_paise: number | null;
     posting_account_notice: string | null;
+    /** What the TDS register said about the tax a payment withheld. Absent from an older server. */
+    tds_notes?: string[];
   };
   stale_note: string | null;
 }

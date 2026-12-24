@@ -68,7 +68,7 @@ from domain.tds.residency import (
     GAP_195_RATES_UNVERIFIED, GAP_RESIDENT_RATES_UNVERIFIED,
     GAP_27Q_IDENTIFIERS_MISSING,
     GAP_FORM_15CA_NOT_RECORDED, GAP_NO_PE_DECLARATION_UNDATED,
-    GAP_TDS_IS_A_FY_CATCH_UP,
+    GAP_TDS_IS_A_FY_CATCH_UP, GAP_STATEMENT_ALREADY_FILED,
     GAP_RESIDENCY_NOT_CLASSIFIED, FORM_27Q,
     describe_gaps, is_classified, missing_27q_identifiers, return_type_for,
 )
@@ -79,6 +79,8 @@ from domain.tds.section_195_rates import rates_are_verified
 from domain.tds.section_rates import rates_are_verified as resident_rates_are_verified
 from core.ist_clock import ist_today
 from core.db_provider import privileged_for
+from core.observability import capture_soft_failure
+from services import tds_filed_statement
 
 _logger = logging.getLogger("caflow.tds_register")
 
@@ -192,6 +194,24 @@ def notes_against_bill(db, firm_id: str, bill: dict) -> tuple[int, int]:
         _logger.error("could not read the notes against bill %s: %s", bill_id, e)
         return 0, 0
     return returned, increased
+
+
+def _filed_statement_gaps(db, *, firm_id: str, client_id: str, when: date, return_type: str, document: str, document_id: str) -> list[str]:
+    """The gap where the row about to be written is NEW to a quarter whose statement is recorded as filed (POST-B-170). A document already on the
+    register is not: its deduction was there when the statement was prepared, and a later sync of it (a note issued, a repair) is not news.
+    `document` is the column that names it. A register that cannot be read is treated as new: the sentence itself says "unless"."""
+    if not tds_filed_statement.is_filed(db, firm_id=firm_id, client_id=client_id, financial_year=fy_label(when),
+                                        quarter=fy_quarter(when), return_type=return_type):
+        return []
+    try:
+        held = (privileged_for(db).table("tds_deductions").select("id, financial_year, quarter, return_type")
+                .eq(document, document_id).eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
+    except Exception as exc:                                # noqa: BLE001
+        capture_soft_failure(exc, operation="tds.register.joins_a_filed_statement", firm_id=firm_id, client_id=client_id)
+        return [GAP_STATEMENT_ALREADY_FILED]
+    quarter = (fy_label(when), fy_quarter(when), return_type)
+    known = any((r.get("financial_year"), r.get("quarter"), r.get("return_type")) == quarter for r in held)
+    return [] if known else [GAP_STATEMENT_ALREADY_FILED]
 
 
 def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
@@ -339,6 +359,8 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
         if credit_has_moved(tds_paise=deducted, returned_taxable_paise=_returned,
                             increased_taxable_paise=_increased):
             gaps.append(GAP_CREDIT_MOVED_AFTER_DEDUCTION)
+        gaps.extend(_filed_statement_gaps(db, firm_id=firm_id, client_id=client_id, when=when, return_type=return_type,
+                                          document="purchase_bill_id", document_id=bill_id))
         # Payload written INLINE with literal keys — tests/test_backend_columns_
         # exist_pg.py can only read a query whose table name and payload keys
         # are both string constants.
@@ -509,6 +531,8 @@ def sync_for_payment(db, firm_id: str, client_id: str, payment: dict,
         # close would put a figure in the return that is not what happened.
         if deducted != charged_base * int(payment.get("tds_rate_bps") or 0) // 10000:
             gaps.append(GAP_TDS_IS_A_FY_CATCH_UP)
+        gaps.extend(_filed_statement_gaps(db, firm_id=firm_id, client_id=client_id, when=when, return_type=return_type,
+                                          document="purchase_payment_id", document_id=payment_id))
         # Payload written INLINE with literal keys — tests/test_backend_columns_
         # exist_pg.py can only read a query whose table name and payload keys
         # are both string constants.

@@ -153,7 +153,7 @@ NOT_YET: dict[str, str] = {
         "do. The locks that do belong (the firm's locked year, the client's finalised year-end) are the kernel's. The "
         "route takes any debit and credit account, GST Output or Input included, which is the free-form power that locks "
         "manual journals (ACC-12); a year-end true-up of the GST ledgers to the filed returns is the accepted case here, "
-        "and whether to carve the tax ledgers out of it is undecided (POST-B-170).",
+        "and the tax ledgers are not carved out of it (the refusals the owner settled under POST-B-170 do not name them).",
     "routers/gst_workspace.py:save_gstr1":
         "Writes the RETURN row rather than the ledger; whether saving a draft "
         "return for a filed period should be refused is its own question.",

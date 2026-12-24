@@ -24,7 +24,7 @@ export const scenarios = [
     async run(env) {
       const { page, stub } = env;
       const asked = [];
-      stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "approve"] } }) });
+      stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { income_tax: ["read", "write", "compute", "approve"] } }) });
       stub.route({ method: "GET", re: /income-tax\/tax-audits\?/, reply: () => ok({ audits: [] }) });
       stub.route({ method: "GET", re: /income-tax\/tax-audits\/existing\?/, reply: () => ok({ audit: null }) });
       stub.route({ method: "GET", re: /income-tax\/tax-audit\/applicability\?/, reply: (req) => { asked.push(req.url); return ok(ANSWER); } });
