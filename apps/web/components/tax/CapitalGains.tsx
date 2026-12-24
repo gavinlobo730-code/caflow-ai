@@ -1242,11 +1242,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </div>
 
                   <p className="text-2xs text-ps-hint border-t pt-3">
-                    Every figure and window here is written from knowledge and has not been
-                    read against the Act itself.
-                    Check s. 54EC&apos;s ₹50 lakh, the six-month and two- and three-year
-                    windows and the Finance Act 2023 ₹10 crore cap against the section
-                    before relying on them.
+                    The limits and windows here are those of sections 54, 54B, 54EC and 54F of
+                    the Income-tax Act 1961 (sections 82, 83, 85 and 86 of the Income-tax Act 2025
+                    for a transfer from 1 April 2026): ₹50 lakh of bonds under s. 54EC within six months,
+                    across the year of the transfer and the next; a house bought within one year
+                    before or two years after the transfer, or built within three years; land
+                    bought within two years under s. 54B; and ₹10 crore as the most of a new
+                    house&apos;s cost that ss. 54 and 54F count.
                   </p>
                 </div>
             </Modal>

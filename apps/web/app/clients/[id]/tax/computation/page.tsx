@@ -1572,7 +1572,7 @@ export default function TaxComputationPage() {
                     Resident in India
                     <span className="block text-3xs text-ps-hint">
                       Unused basic exemption may be set against a capital gain only
-                      for a RESIDENT individual — the provisos to §111A(1),
+                      for a RESIDENT individual or HUF — the provisos to §111A(1),
                       §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.
                     </span>
                   </span>
@@ -1588,8 +1588,8 @@ export default function TaxComputationPage() {
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Allowed under the new regime too — §115BAC(2) withdraws the
-                      rest of Chapter VI-A and leaves this.
+                      Allowed under the new regime too — §115BAC(2) leaves this,
+                      §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A.
                     </p>
                   </div>
                   <div>
@@ -1843,7 +1843,7 @@ export default function TaxComputationPage() {
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {[
                       { label: "Basic salary + DA (₹)", value: hraBasic, set: setHraBasic,
-                        hint: "Rule 2A reads 'salary' as basic plus dearness allowance" },
+                        hint: "Rule 2A reads 'salary' as basic pay, with dearness allowance where the terms of employment count it" },
                       { label: "HRA received (₹)", value: hraReceived, set: setHraReceived },
                       { label: "Rent actually paid (₹)", value: hraRent, set: setHraRent },
                     ].map(({ label, value, set, hint }) => (
@@ -1950,7 +1950,7 @@ export default function TaxComputationPage() {
                         BACK, not the year being taxed. Left blank, the higher
                         rate is used: a concession has to be established. */}
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Two years back — not this year. Under ₹400 crore gives 25%.
+                      Two years back — not this year. Up to ₹400 crore gives 25%.
                     </p>
                   </div>
                 )}

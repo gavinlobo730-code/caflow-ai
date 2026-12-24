@@ -12,14 +12,18 @@ same scoping decision about section numbers (read "How it is made" there). Every
 | 2. Capital gains, the reinvestment exemptions, house property, the salary schedule, losses of the year and brought forward | 157 | 141 | 12 | 3 | 1 |
 | 3. The tax audit and its report, Form 3CD and Form No. 26, the new-employee deduction, the 45-day rule for small suppliers and its interest, depreciation, the books laid out as the return's schedules | 307 | 265 | 27 | 14 | 1 |
 | 4. Interest on advance tax (sections 234A, 234B and 234C), self-assessment, the kinds of return, the filing's steps, the keying sheet and what each form has no box for, the annual information statement and the credit Form 26AS gives | 99 | 84 | 13 | 2 | 0 |
-| 5. The income-tax routes and services: what a request may carry, the regime record, the loss records, the Form 3CD checklist's sources, the 45-day and depreciation services, the annual information statement | 173 | 167 | 1 | 4 | 1 |
-| **So far** | **908** | **800** | **73** | **32** | **3** |
+| 5. The income-tax routes and services: what a request may carry, the regime record, the loss records, the Form 3CD checklist's sources, the 45-day and depreciation services, the annual information statement | 173 | 166 | 2 | 4 | 1 |
+| 6. The income-tax screens: the computation, capital gains and its reinvestment panel, the deductions planner, the salary and house-property workings, the tax audit, depreciation, the new-employee deduction, advance tax, the filing and tracking pages | 214 | 202 | 7 | 3 | 2 |
+| **So far** | **1,122** | **1,001** | **81** | **35** | **5** |
 
 One sentence of area 1 counted right on 24-12-2026 was corrected while area 2 was read (the house-property loss under the new regime).
 Four figures of area 2 were corrected on 25-12-2026 after its sentences were tallied (the bond and pre-2001 indexation, the gain the
 reinvestment sections exempt and the section 112 surcharge, under "Figures corrected"); they changed computations and are not counted
 again as sentences. Area 3's 307 are 303 sentences of the server and four of the tax-audit screen. Area 4's 99 are 95 of the
 server (two of them written new, to say what no text settles) and four of the advance-tax screen and the closing of the calendar.
+One sentence of area 5 counted right was corrected while area 6 was read (a route's refusal named three of the four incomes of the
+section 234C proviso), so its row moved from 167 right and 1 corrected to 166 and 2. Area 6 read 343 strings of the screens; 129 state
+no rule (a message about how to type an amount, a label with no rule in it, a fragment of the program) and are not counted.
 
 ## Figures corrected
 
@@ -204,6 +208,24 @@ these claims), read on 24 and 25-12-2026.
 
 - **A loss carried to the following year** was cited to sections 71B, 72, 73 and 74 of the 1961 Act and "sections 110 to 112" of
   the 2025 Act; the speculation loss is the 2025 Act's section 113, so the range is 110 to 113.
+- **The refusal of an income the section 234C proviso does not name** listed capital gains, winnings and dividend. Clause (c) of the
+  proviso is business or profession income arising under that head for the first time, which the working has always taken.
+
+### Area 6
+
+- **House rent allowance: what "salary" is.** The hint said Rule 2A reads salary as basic plus dearness allowance. Rule 2A takes the
+  word from rule 2(h) of Part A of the Fourth Schedule, which counts dearness allowance only "if the terms of employment so provide".
+- **Unused basic exemption against a capital gain** was said to be a resident individual's. The provisos to ss.111A(1), 112(1)(a) and
+  112A(2) each say "an individual or a Hindu undivided family, being a resident"; the box is shown for a HUF too.
+- **What the new regime leaves of Chapter VI-A.** The screen said s.115BAC(2) leaves s.80CCD(2) and withdraws the rest. It leaves
+  three: s.80CCD(2), s.80CCH(2) and s.80JJAA.
+- **A company's 25% rate** was said to need a turnover "under" ₹400 crore. Paragraph E says "does not exceed", so ₹400 crore exactly
+  has it (the working has always compared that way).
+- **The reinvestment panel's note** still said every figure on it was "written from knowledge and has not been read against the Act
+  itself". Sections 54, 54B, 54EC and 54F were read on 24-12-2026 and the 2025 Act's ss.82, 83, 85 and 86 on 25-12-2026, so the note
+  now states the limits and names the sections, and a test holds each to the Act's words.
+- **ITR-4** was described as for ss.44AD and 44ADA. Rule 12(1)(ca) names s.44AE with them.
+- **The section 234C proviso on the advance-tax screen** named three incomes; it now names first-time business income as well.
 
 ## What says it is unconfirmed
 
@@ -243,6 +265,9 @@ these claims), read on 24 and 25-12-2026.
   2026-27. Its words, "any ... deduction allowable under the provisions of this Act", can be read so; the deductions are still allowed
   and the answer names the amount. Settled by: the return form for tax year 2026-27, or a practising CA's reading (POST-A-861).
 
+- In area 6, three sentences already say what is not settled and were left as they are: the filing page's notice that a form's
+  field paths are not verified for a year, and the new-employee screen's "The Act leaves this open; the CA decides" (twice).
+
 ## Waiting on a document
 
 - Area 2: the cost inflation index notifications of 2018-19 to 2021-22 (POST-A-743).
@@ -250,3 +275,6 @@ these claims), read on 24 and 25-12-2026.
 - Area 5: Challan No. ITNS 280, for its minor heads (100 advance tax, 300 self-assessment tax, 400 tax on regular assessment),
   which a refusal on the self-assessment challan names. The major heads (0020 a company, 0021 anyone else) are in Protean's
   stored notes for deductors (POST-A-743, item 56).
+- Area 6: the same challan, where the advance-tax screen heads its self-assessment block "Challan 280" (POST-A-743, item 56); and
+  which Part of Form 26AS holds what, where the reconciliation screen names Parts C, D and F (a Form 26AS downloaded from the portal,
+  POST-C-080, as in the TDS pass).

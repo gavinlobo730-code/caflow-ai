@@ -464,3 +464,9 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   what is not settled, 1 waits on a document (Challan No. ITNS 280, for its minor heads). Read for it: the seventh proviso to
   section 139(8A) and section 263(6) of the 2025 Act, section 140B(3A) (Finance Act 2026, s.6), rule 136 of the 2026 Rules,
   AS 2 paragraph 16, and paragraphs 62.1 and 68.12 of the ICAI Guidance Note (fetched copy, not stored).
+- **25-12-2026, the income-tax sentence pass, area 6 (`sentences-income-tax.md`).** The income-tax screens: 343 strings read, 214 of
+  them state a rule. 202 right, 7 corrected (what "salary" is for house rent allowance; a HUF's unused exemption against a gain; the
+  three deductions the new regime leaves; a company at exactly ₹400 crore; the reinvestment panel's note, which still said its
+  figures had not been read; ITR-4 and s.44AE; the fourth income of the s.234C proviso), 3 already say what is not settled, 2 wait
+  on a document (Challan No. ITNS 280; a downloaded Form 26AS). One route sentence of area 5 was corrected with them, so the
+  income-tax pass stands at 1,122 sentences: 1,001 right, 81 corrected, 35 unconfirmed, 5 waiting. No figure changed.

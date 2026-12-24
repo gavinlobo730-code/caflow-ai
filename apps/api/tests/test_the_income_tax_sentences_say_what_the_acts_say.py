@@ -121,3 +121,93 @@ def test_the_loss_carried_to_the_following_year_is_cited_to_all_four_sections_of
     from services.bf_loss_service import _outside_sentence
     said = _outside_sentence("2026-27", OutsideTheRecordsYears("2027-28", None, True, own_year=True))
     assert "sections 71B, 72, 73 and 74; sections 110 to 113 of the 2025 Act" in said
+
+
+# ── the income-tax screens (area 6, 25-12-2026) ────────────────────────────────
+
+_WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
+
+
+def _screen(path: str) -> str:
+    return re.sub(r"\s+", " ", (_WEB / path).read_text(encoding="utf-8"))
+
+
+def test_the_hra_hint_counts_dearness_allowance_only_where_the_terms_of_employment_do(act_61, rules_62):
+    """Rule 2A takes its 'salary' from rule 2(h) of Part A of the Fourth Schedule, which counts dearness allowance "if the terms of
+    employment so provide"; the hint said basic plus dearness allowance with no condition."""
+    assert "shall have the meaning assigned to it in clause (h) of rule 2 of Part A of the Fourth Schedule" in rules_62
+    assert "includes dearness allowance, if the terms of employment so provide, but excludes all other allowances and perquisites" in act_61
+    page = _screen("app/clients/[id]/tax/computation/page.tsx")
+    assert "Rule 2A reads 'salary' as basic pay, with dearness allowance where the terms of employment count it" in page
+    assert "as basic plus dearness allowance" not in page
+
+
+def test_the_unused_exemption_against_a_gain_is_a_resident_individuals_or_hufs(act_61):
+    """The provisos to sections 111A(1), 112(1)(a) and 112A(2) each open "in the case of an individual or a Hindu undivided family,
+    being a resident"; the screen named the individual alone, on a box a HUF's computation shows too."""
+    assert act_61.count("in the case of an individual or a Hindu undivided family, being a resident, where the total income as reduced by such") >= 2
+    page = _screen("app/clients/[id]/tax/computation/page.tsx")
+    assert "only for a RESIDENT individual or HUF" in page
+
+
+def test_the_new_regime_leaves_three_chapter_vi_a_deductions_and_the_screen_names_them(act_61):
+    """Section 115BAC(2) withdraws Chapter VI-A "other than the provisions of sub-section (2) of section 80CCD or sub-section (2) of
+    section 80CCH or section 80JJAA"; the screen said it leaves section 80CCD(2) and withdraws the rest."""
+    assert "other than the provisions of sub-section (2) of section 80CCD or sub-section (2) of section 80CCH or section 80JJAA" in act_61
+    page = _screen("app/clients/[id]/tax/computation/page.tsx")
+    assert "§115BAC(2) leaves this, §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A" in page
+    assert "withdraws the rest of Chapter VI-A and leaves this" not in page
+
+
+def test_a_company_at_exactly_four_hundred_crore_has_the_lower_rate_and_the_screen_says_up_to():
+    """Paragraph E of Part I of the First Schedule: the turnover "does not exceed four hundred crore rupees". The engine has always
+    compared with <=; the hint said "under"."""
+    assert "does not exceed four hundred crore rupees" in text("finance-act-2025.txt")
+    from domain.income_tax.entity_rates import CRORE_PAISE, compute_entity_tax
+    at_the_limit = compute_entity_tax(total_income_paise=10_00_000_00, entity="domestic_company", fy="2025-26",
+                                      turnover_in_reference_year_paise=400 * CRORE_PAISE)
+    assert at_the_limit.rate_percent == 25
+    page = _screen("app/clients/[id]/tax/computation/page.tsx")
+    assert "Up to ₹400 crore gives 25%" in page and "Under ₹400 crore" not in page
+
+
+def test_the_reinvestment_panel_states_the_limits_the_act_gives_and_no_longer_disowns_them(act_61):
+    """Sections 54, 54B, 54EC and 54F were read on 24-12-2026 (area 2); the panel still said every figure on it was written from
+    knowledge. Each limit it now states is held to the Act here."""
+    for words in ("within a period of one year before or two years after the date on which the transfer took place purchased",
+                  "within a period of six months after the date of such transfer",
+                  "are transferred and in the subsequent financial year does not exceed fifty lakh rupees",
+                  "where the cost of new asset exceeds ten crore rupees, the amount exceeding ten crore rupees shall not be taken into account",
+                  "within a period of two years after that date, purchased any other land"):
+        assert words in act_61, words
+    assert re.search(r"has within a period of three years after that date construct ?ed", act_61)
+    panel = _screen("components/tax/CapitalGains.tsx")
+    assert "written from knowledge" not in panel
+    for said in ("₹50 lakh of bonds under s. 54EC within six months, across the year of the transfer and the next",
+                 "within one year before or two years after the transfer, or built within three years",
+                 "land bought within two years under s. 54B",
+                 "₹10 crore as the most of a new house&apos;s cost that ss. 54 and 54F count"):
+        assert said in panel, said
+
+
+def test_itr_4_is_named_for_all_three_presumptive_sections(rules_62):
+    """Rule 12(1)(ca): income "computed in accordance with special provisions referred to in section 44AD, section 44ADA and section
+    44AE"; the card named the first two."""
+    assert "special provisions referred to in section 44AD, section 44ADA and section 44AE" in rules_62
+    assert 'desc: "Presumptive taxation — IT Act Sections 44AD / 44ADA / 44AE"' in _screen("app/income-tax/page.tsx")
+
+
+def test_the_234c_proviso_is_said_with_all_four_incomes_it_names():
+    """Clause (c) of the first proviso to section 234C(1) is business or profession income arising under that head for the first
+    time. The engine has always taken it; the screen's sentence and the route's refusal named the other three."""
+    s234c = re.sub(r"\s+", " ", (SOURCES / "ita-1961-s234C.txt").read_text(encoding="utf-8"))
+    assert re.search(r"\(c\) income under the head .Profits and gains of business or profession. in cases where the income accrues "
+                     r"or arises under the said head for the first time", s234c)
+    from domain.income_tax.advance_tax_interest_engine import UNFORESEEN_KINDS
+    assert "first_business_income" in UNFORESEEN_KINDS
+    assert "a capital gain, winnings, a dividend or business income arising for the first time" in _screen("components/tax/UnforeseenIncomePanel.tsx")
+    from pydantic import ValidationError
+    from routers.income_tax import UnforeseenIncomeInput
+    with pytest.raises(ValidationError) as refused:
+        UnforeseenIncomeInput(kind="casual", arose_on="2026-01-10", tax_paise=1)
+    assert "business or profession income arising under that head for the first time" in str(refused.value)

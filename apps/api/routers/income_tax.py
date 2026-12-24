@@ -1545,7 +1545,8 @@ class UnforeseenIncomeInput(BaseModel):
         if k not in UNFORESEEN_KINDS:
             raise ValueError(
                 f"kind must be one of {', '.join(UNFORESEEN_KINDS)} — §234C(1)'s proviso "
-                f"names capital gains, winnings under §2(24)(ix) and dividend income, "
+                f"names capital gains, winnings under §2(24)(ix), business or profession income "
+                f"arising under that head for the first time and dividend income, "
                 f"and 'casual income' in the loose sense is none of them.")
         return k
 
