@@ -282,7 +282,8 @@ _PAYMENT_CODE_SPLITS: dict[str, str] = {
              "(land, building or furniture) by the clause, and a payment "
              "recorded under the bare section has not said which. Record the "
              "clause as 194I(a) or 194I(b) on the supplier."),
-    "194J": ("s.194J resolves to 1026 (technical services) or to 1027/1028 "
+    "194J": ("s.194J resolves to 1026 (technical services, a film royalty or a "
+             "call-centre operator) or to 1027/1028 "
              "(professional fee / director's remuneration) by the clause, and "
              "a payment recorded under the bare section has not said which. "
              "Record the clause as 194J(a), 194J(b) or 194J(ba) on the "

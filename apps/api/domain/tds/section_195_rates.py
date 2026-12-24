@@ -100,8 +100,16 @@ NATURE_OTHER_SUMS = "other_sums"
 # name, email, phone, address, TRC and the TIN of the country of residence.
 # A resident gets no such relief, which is why the floor cannot be applied
 # uniformly across both.
+#
+# DIVIDEND IS ONE OF THEM (POST-A-732, read 24-12-2026). Rule 37BC(1) of the
+# 1962 Rules: "payments in the nature of interest, royalty, fees for technical
+# services, dividend and payments on transfer of any capital asset" ("dividend"
+# inserted by the IT (Seventeenth Amdt.) Rules 2020, w.e.f. 1-10-2020), and rule
+# 217(1) of the Income-tax Rules 2026 lists the same five. This set left it out
+# until that day, so a dividend to a payee with no PAN who had furnished every
+# particular was still deducted at 20% where an agreement gave a lower rate.
 RULE_37BC_NATURES = frozenset({
-    NATURE_INTEREST, NATURE_INTEREST_194LC, NATURE_ROYALTY, NATURE_FTS,
+    NATURE_INTEREST, NATURE_INTEREST_194LC, NATURE_ROYALTY, NATURE_FTS, NATURE_DIVIDEND,
     NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_STCG_111A,
 })
 

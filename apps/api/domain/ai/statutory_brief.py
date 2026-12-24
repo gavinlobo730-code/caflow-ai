@@ -368,7 +368,7 @@ _LIMBS = (
     ("194I", "A", "rent of plant, machinery or equipment"),
     ("194I", "B", "rent of land, building, furniture or fittings"),
     ("194J", "A", "fees for technical services"),
-    ("194J", "B", "professional fees, royalty or a s.28(va) sum"),
+    ("194J", "B", "professional fees, a royalty other than a film's or a s.28(va) sum"),
 )
 
 
@@ -399,10 +399,15 @@ def two_limb_block(fy: str) -> str:
                 f"{r.company_rate_bps / 100:g}% others")
 
     limbs = "; ".join(one(*limb) for limb in _LIMBS)
+    from domain.tds import vocabulary
+
+    cite = ("Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii)"
+            if vocabulary.act_for_fy(fy) == vocabulary.ACT_2025 else
+            "Income-tax Act 1961 s. 194J(1) and its last proviso")
     call_centre = (
-        "A payee engaged only in operating a call centre is in 194J(a), the 2% limb "
-        "(Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii)); record such a supplier "
-        "under 194J(a)."
+        "A royalty for the sale, distribution or exhibition of cinematographic films "
+        "and a payee engaged only in operating a call centre are in 194J(a), the 2% limb "
+        f"({cite}); record such a supplier under 194J(a)."
         if call_centre_is_in_the_2_percent_limb(fy) else
         "A payee whose business is only operating a call centre is charged the lower "
         "rate under a separate proviso that this application does not model for this year.")

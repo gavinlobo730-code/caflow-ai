@@ -217,6 +217,6 @@ GAP_MESSAGES = {
     ),
     GAP_CAPPED_AT_THE_PAYMENT: (
         "The tax due at this payment is more than the payment itself, so only the payment's amount is withheld here. The rest is due "
-        "on the next payment or bill to this payee (for rent, the next one for the same month), which credits what was withheld (s.200)."
+        "on the next payment or bill to this payee (for rent, the next one for the same month), which credits what was withheld."
     ),
 }

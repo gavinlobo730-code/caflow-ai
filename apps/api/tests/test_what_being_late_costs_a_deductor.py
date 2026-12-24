@@ -193,7 +193,8 @@ def test_tax_never_deducted_is_refused_because_the_end_date_is_the_payees():
     r = interest.interest_on_late_deduction(
         tax_paise=100000_00, deductible_on=date(2025, 5, 10), deducted_on=None)
     assert not r.applies and r.interest_paise == 0
-    assert "PAYEE furnished their return" in r.reason
+    # The clock's end is the proviso to §201(1A) (POST-A-732): the date the payee furnished the return the sum was counted in.
+    assert "the proviso to §201(1A) runs the interest to the date the PAYEE furnished that return" in r.reason
 
 
 def test_deducting_on_time_is_not_a_default():

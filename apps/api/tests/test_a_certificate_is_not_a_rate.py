@@ -207,8 +207,10 @@ def test_an_advance_is_certified_too(monkeypatch):
 
 # ── The three refusals ──────────────────────────────────────────────────────
 
-def test_a_certificate_against_a_section_197_does_not_reach_is_refused(monkeypatch):
-    """§197(1) names the provisions it reaches, and §194Q is not among them."""
+def test_a_certificate_against_194q_is_reached_by_the_act_and_not_applied_here(monkeypatch):
+    """§197(1) names §194Q since 1-10-2024 (Act No. 15 of 2024), and this product does not apply a certificate to it: the section
+    taxes only the purchases above its yearly limit, and how a certificate's amount counts against that is not confirmed
+    (POST-A-732). Until 24-12-2026 the refusal said §197(1) does not reach §194Q, which the Act's own list contradicts."""
     db = _setup(monkeypatch, section="194Q")
     _certificate(db, section="194Q", rate_bps=1)
     bill = _bill(db, "B-1", 60_00_000_00)
@@ -216,6 +218,10 @@ def test_a_certificate_against_a_section_197_does_not_reach_is_refused(monkeypat
     # §194Q(1) charges 0.1% of the sum EXCEEDING ₹50,00,000 — the certificate
     # changed nothing.
     assert bill["tds_paise"] == 1_000_00
+    position = lower_deduction.position_for(
+        db.rows("tds_lower_deduction_certificates"), section="194Q", fy_start=FY_FROM, fy_end=FY_TO, has_pan=True)
+    assert position.refusal == lower_deduction.REFUSED_REACHED_NOT_APPLIED
+    assert "§197(1) reaches §194Q since 1 October 2024" in position.detail and "does not reach" not in position.detail
 
 
 def test_a_certificate_without_a_pan_is_refused_and_206aa_stands(monkeypatch):
@@ -269,9 +275,9 @@ def test_the_preview_says_why_a_certificate_was_refused(monkeypatch):
 def test_section_197_reaches_the_sections_the_sub_section_names(monkeypatch):
     """A literal list, and one that can BE a literal: §197's own list changes
     only when §197 is amended, never by a Finance Act — unlike a rate."""
-    for s in ("194C", "194J", "194I", "194H", "195", "194A"):
+    for s in ("194C", "194J", "194I", "194H", "195", "194A", "194Q", "192", "194LBA"):
         assert s in lower_deduction.SECTIONS_197
-    for s in ("194Q", "194B", "192"):
+    for s in ("194B", "194DA", "194T", "194R", "194S"):
         assert s not in lower_deduction.SECTIONS_197
 
 
@@ -314,13 +320,15 @@ def test_the_sections_endpoint_says_which_ones_a_certificate_can_be_recorded_aga
     # limb is eligible exactly when its section is: telling a CA their
     # plant-hire payment cannot carry a certificate BECAUSE they recorded
     # which kind of rent it was would be a defect created by adding the limb.
+    # Less §192 (salary, deducted in payroll) and §194Q (reached and not applied, in words): `lower_deduction.offered`.
     expected = {s for s in held
-                if s in lower_deduction.SECTIONS_197
-                or parent_of(s, "2025-26") in lower_deduction.SECTIONS_197}
+                if (s in lower_deduction.SECTIONS_197
+                    or parent_of(s, "2025-26") in lower_deduction.SECTIONS_197)
+                and s not in ("192", "194Q")}
     assert eligible == expected
     # And what is left out is NAMED, not silently absent.
     assert set(data["section_197_not_priced"]) == (lower_deduction.SECTIONS_197 - held)
     assert "195" in data["section_197_not_priced"]
-    # §194Q and §194B are held by the engine and NOT reachable by §197, so they
-    # must not be offered either — the intersection is doing both jobs.
+    # §194B is held by the engine and NOT reachable by §197, and §194Q is reached
+    # and not applied, so neither is offered — the intersection is doing both jobs.
     assert "194Q" not in eligible and "194B" not in eligible

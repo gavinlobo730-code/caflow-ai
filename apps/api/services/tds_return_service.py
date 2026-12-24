@@ -1235,10 +1235,10 @@ def tds_24q_from_books(
             challan_date=str((matching_challan or {}).get("payment_date") or ""),
             # DELIBERATELY NOT is_lower_deduction / lower_deduction_cert.
             # A 24Q row is an EMPLOYEE, built from payroll slips, and this
-            # product holds no §197 certificate against §192 — the section is
-            # absent from domain/tds/lower_deduction.SECTIONS_197, so a
-            # certificate recorded against it would be refused rather than
-            # applied. Setting the pair here would emit a hard False on every
+            # product holds no §197 certificate against §192 — §197(1) names
+            # the section, and domain/tds/lower_deduction refuses to record
+            # one against it because salary tax is deducted in payroll, so
+            # none is ever applied. Setting the pair here would emit a hard False on every
             # salary row, which asserts "no certificate" where the truth is
             # "nobody asked". The fields keep their dataclass defaults and the
             # 24Q payload below does not carry them.

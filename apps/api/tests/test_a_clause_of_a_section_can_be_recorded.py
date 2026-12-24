@@ -140,12 +140,20 @@ def test_a_limb_is_still_eligible_for_a_lower_deduction_certificate(limb):
     """s.197(1) names SECTIONS. Telling a CA that a plant-hire payment cannot
     carry a s.197 certificate BECAUSE they recorded which kind of rent it was
     would be a new defect created by adding the limb."""
-    import inspect
+    from domain.tds import lower_deduction
     from routers import tds as r
-    src = inspect.getsource(r.list_tds_sections)
-    assert "parent_of(sec, fy) in SECTIONS_197" in src, (
-        "s.197 eligibility is decided on the key, so every clause limb reads "
-        "as ineligible")
+    for fy in ("2025-26", "2026-27"):
+        served = {s["section"]: s for s in r.list_tds_sections(fy=fy, user={"firm_id": "F", "role": "Partner"})["data"]["sections"]}
+        assert served[limb]["section_197_eligible"] is True, (
+            "s.197 eligibility is decided on the key, so every clause limb reads as ineligible", fy)
+        # ...and the bill asks the same question of the section, so a certificate recorded against the clause, or against its
+        # section, governs a supplier recorded under the clause (POST-A-732: it was refused on the bill until 24-12-2026).
+        start, end = ("2025-04-01", "2026-03-31") if fy == "2025-26" else ("2026-04-01", "2027-03-31")
+        for recorded in (limb, limb.split("(")[0]):
+            row = {"certificate_no": "C-1", "section": recorded, "rate_bps": 50, "valid_from": start, "valid_to": end,
+                   "ceiling_paise": 1_00_000_00}
+            position = lower_deduction.position_for([row], section=limb, fy_start=start, fy_end=end, has_pan=True)
+            assert position.certificate is not None and position.refusal is None, (fy, recorded, position)
 
 
 def test_the_dropdown_still_carries_the_rate_gap_field():

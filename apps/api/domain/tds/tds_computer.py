@@ -28,6 +28,7 @@ from domain.tds.section_rates import (
     class_thresholds_in_force, fy_rate_gap, no_pan_floor_bps, quarter_dates, tds_rates_for,
 )
 from domain.money_sentence import rupee_text
+from domain.tds import vocabulary
 
 
 # ── Value Objects ──────────────────────────────────────────────────────────────
@@ -239,6 +240,26 @@ class TDSResolution:
 
 #: A PAN's shape: five letters, four digits, a letter.
 _PAN_SHAPE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
+
+
+def _no_pan_provision(fy: Optional[str]) -> str:
+    """The provision that sets the rate where no PAN is furnished, in the year's own Act: s.206AA(1) of the 1961 Act, and
+    s. 397(2)(b)(i) of the Income-tax Act 2025 from FY 2026-27 (both read; POST-A-732)."""
+    try:
+        act = vocabulary.act_for_fy(fy) if fy else vocabulary.ACT_1961
+    except vocabulary.VocabularyError:
+        act = vocabulary.ACT_1961
+    return "Income-tax Act 2025 s. 397(2)(b)(i)" if act == vocabulary.ACT_2025 else "IT Act Section 206AA"
+
+
+def _no_pan_relief_rule(fy: Optional[str]) -> str:
+    """The rule under which a non-resident with no PAN is let out of that rate: Rule 37BC of the 1962 Rules, and rule 217 of the
+    Income-tax Rules 2026 from FY 2026-27 (both read; POST-A-732)."""
+    try:
+        act = vocabulary.act_for_fy(fy) if fy else vocabulary.ACT_1961
+    except vocabulary.VocabularyError:
+        act = vocabulary.ACT_1961
+    return "rule 217 of the Income-tax Rules 2026" if act == vocabulary.ACT_2025 else "Rule 37BC"
 
 
 def has_pan(pan: Optional[str]) -> bool:
@@ -599,11 +620,12 @@ class TDSComputer:
                 errors.append(f"Invalid PAN for {d.deductee_name}: {d.deductee_pan}")
             if d.tds_deducted_paise < 0:
                 errors.append(f"Negative TDS for {d.deductee_name}")
-            # IT Act Section 206AA — floor rate if PAN not available
+            # IT Act Section 206AA — floor rate if PAN not available. From FY 2026-27 the same floor is the Income-tax Act 2025's
+            # s. 397(2)(b)(i), and the sentence cites the year's own Act (POST-A-732).
             if d.deductee_pan == "PANNOTAVBL" and d.tds_rate_pct < floor_rate_pct:
                 errors.append(
                     f"{d.deductee_name}: PAN not available — rate must be ≥{floor_rate_pct:g}% "
-                    f"per IT Act Section 206AA"
+                    f"per {_no_pan_provision(payload.financial_year)}"
                 )
         # Deducted vs deposited mismatch is an error if gap > 0
         gap = payload.total_tds_deducted_paise - payload.total_tds_deposited_paise
@@ -663,6 +685,8 @@ class TDSComputer:
             errors.append("TAN must be 10 characters")
         if not payload.deductor_pan or len(payload.deductor_pan) != 10:
             errors.append("Deductor PAN must be 10 characters")
+        form = vocabulary.statement_form(vocabulary.NON_RESIDENT, fy_label=payload.financial_year)
+        floor_rate_pct = tds_rates_for(payload.financial_year).section_206aa_floor_rate_bps / 100
         for d in payload.deductees:
             if d.deductee_pan not in ("PANNOTAVBL", "PANAPPLIED") and len(d.deductee_pan) != 10:
                 errors.append(f"Invalid PAN for {d.deductee_name}: {d.deductee_pan}")
@@ -676,18 +700,27 @@ class TDSComputer:
             # reaches this record. Re-asserting the floor here would reject the
             # very returns the carve-out exists for.
             #
-            # What IS asserted is that the row can be filed at all: the FVU
-            # requires a country and a TIN wherever there is no PAN, because
-            # they are how the payee is identified.
-            if not has_pan(d.deductee_pan):
-                if not (d.country_of_residence or "").strip():
-                    errors.append(
-                        f"{d.deductee_name}: no PAN and no country of residence — "
-                        f"Form 27Q identifies a non-PAN payee by country and TIN")
-                if not (d.deductee_tin or "").strip():
-                    errors.append(
-                        f"{d.deductee_name}: no PAN and no tax identification number "
-                        f"— required on Form 27Q where PAN is not available")
+            # What IS asserted is that the row can be filed at all, in the file
+            # format's own words (Protean's Form 27Q format, version 7.5, and the
+            # Form 144 format; read 24-12-2026, POST-A-732). The country of
+            # residence: "Mandatory to mention value for statements pertaining to
+            # FY 2013-14 onwards", on every row. The tax identification number:
+            # "mandatory only in case" the rate of deduction is less than 20%, the
+            # PAN is not available and the remittance is one of the natures Rule
+            # 37BC relieves. Until that day a TIN was demanded of every payee
+            # with no PAN, so a statement for a payee deducted at the 20% rate of
+            # s.206AA, who owes none, could not be approved; and a country was
+            # asked only where there was no PAN.
+            if not (d.country_of_residence or "").strip():
+                errors.append(
+                    f"{d.deductee_name}: no country of residence — "
+                    f"Form {form} takes it for every deductee")
+            if (not has_pan(d.deductee_pan) and d.tds_deducted_paise > 0
+                    and d.tds_rate_pct < floor_rate_pct and not (d.deductee_tin or "").strip()):
+                errors.append(
+                    f"{d.deductee_name}: no PAN, tax deducted below {floor_rate_pct:g}% and no tax "
+                    f"identification number — Form {form} requires it where the rate without a PAN "
+                    f"is not applied ({_no_pan_relief_rule(payload.financial_year)})")
             # A NIL WITHOUT A REASON IS THE ONE THING THIS RETURN CANNOT SAY.
             # Rule 31A(1) reports a remittance that withheld nothing with the
             # reason it withheld nothing; a blank leaves the deductor an
@@ -695,7 +728,7 @@ class TDSComputer:
             if d.tds_deducted_paise == 0 and not (d.non_deduction_reason or "").strip():
                 errors.append(
                     f"{d.deductee_name}: nothing was withheld and no reason is "
-                    f"recorded — Form 27Q reports a nil remittance with its basis")
+                    f"recorded — Form {form} reports a nil remittance with its basis")
         gap = payload.total_tds_deducted_paise - payload.total_tds_deposited_paise
         if gap > 0:
             errors.append(

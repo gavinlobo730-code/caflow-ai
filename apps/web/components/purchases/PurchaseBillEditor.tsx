@@ -1547,7 +1547,7 @@ export function PurchaseBillEditor({
         {form15Drawn && (
           <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <h2 className="text-xs font-semibold text-ps-body">
-              Foreign remittance — Form 15CA / 15CB (IT Act §195(6), Rule 37BB)
+              Foreign remittance — Form 15CA / 15CB (IT Act §195(6), Rule 37BB; Form No. 145 / 146 under rule 220 from tax year 2026-27)
             </h2>
             <p className="mt-1 text-3xs text-ps-hint">
               File on incometax.gov.in under the remitter&apos;s login, then record

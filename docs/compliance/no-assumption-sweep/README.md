@@ -405,3 +405,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   inter-State invoice; and a ledger narration for integrated tax cites the IGST Act. Waiting: the length of a port code,
   and the compensation cess narrations (the Compensation Act is not stored). **This closes the GST pass: 967 sentences
   in ten areas, 808 right, 113 corrected, 20 that say they are unconfirmed, 26 waiting on a document.**
+- **24-12-2026, the TDS sentence pass, area 1: the TDS engine (`sentences-tds.md`).** 209 sentences that state a rule, 169
+  right, 24 corrected, 13 that say they are unconfirmed, 3 waiting on a document. Figures and readings corrected: the 2%
+  limb of section 194J holds a film royalty and a call-centre operator for FY 2025-26 as well (section 194J(1) and its last
+  proviso); a dividend is among the natures relieved from the no-PAN rate (Rule 37BC(1); rule 217(1)); Form 27Q asks for a
+  tax identification number only below 20% and for the country of every deductee (the file format); and the sections a
+  lower-deduction certificate reaches are the ones section 197(1) names, and every deduction from tax year 2026-27 (section
+  395(1) of the 2025 Act). Section 194G charges "any person" and not a resident alone; Forms 145, 146 and 41 are named
+  beside 15CA, 15CB and 10F. A certificate against section 194Q is reached and not applied, in words: how its amount counts
+  against a section that taxes only the excess over Rs 50 lakh is a question for a practising CA.

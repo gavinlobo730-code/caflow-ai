@@ -189,7 +189,7 @@ def test_a_supplier_undercharge_note_runs_the_other_way():
     m = _moved(returned_taxable_paise=0, increased_taxable_paise=25_000_00)
     assert m is not None
     assert m.net_credited_paise == 5_25_000_00
-    assert "supplier credit note" in m.sentence
+    assert "the supplier's debit note, CGST Act §34(3)" in m.sentence
     assert "§34(3)" in m.sentence
     # and the ending says the DIRECTION: short, not in excess, whether or not the tax went
     assert "SHORT" in m.sentence and "201(1A)" in m.sentence and "excess deposit" not in m.sentence
@@ -202,7 +202,7 @@ def test_both_kinds_against_one_bill_net_and_both_are_named():
     m = _moved(returned_taxable_paise=1_00_000_00, increased_taxable_paise=30_000_00)
     assert m.net_credited_paise == 4_30_000_00
     assert "returned on a purchase return" in m.sentence
-    assert "supplier credit note" in m.sentence
+    assert "the supplier's debit note, CGST Act §34(3)" in m.sentence
 
 
 def test_a_bill_with_no_number_still_produces_a_readable_sentence():

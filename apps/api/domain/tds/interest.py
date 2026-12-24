@@ -85,8 +85,8 @@ THE TAX IS ROUNDED DOWN TO A MULTIPLE OF ₹100 BEFORE THE INTEREST (POST-A-722)
 WHAT THIS MODULE REFUSES
 
     Tax that was never deducted at all. §201(1A)(i) runs "to the date on which
-    such tax is deducted", and where there is no such date the first proviso
-    to §201(1) runs the clock to the date the PAYEE furnished their return —
+    such tax is deducted", and where there is no such date the proviso to
+    §201(1A) runs the clock to the date the PAYEE furnished their return —
     a fact about somebody else's filing that this product does not hold and
     cannot infer. `interest_on_late_deduction` therefore needs a deduction
     date and says so; it does not substitute today's.
@@ -268,20 +268,23 @@ def interest_on_late_deduction(
     `deductible_on` is the date of credit to the payee or of payment, whichever
     is earlier (§194C(3), §194J(1) and their neighbours all say so). Where the
     tax was never deducted at all this REFUSES rather than running the clock to
-    today: the first proviso to §201(1) ends it at the date the PAYEE furnished
-    their return, which is a fact about somebody else's filing.
+    today: the proviso to §201(1A) ends it at the date the PAYEE furnished
+    their return (where the first proviso to §201(1) applies), which is a fact
+    about somebody else's filing.
     """
     if deducted_on is None:
         return Interest(
             limb=LIMB_LATE_DEDUCTION, applies=False, base_paise=int(tax_paise),
             months=0, rate_bps_per_month=RATE_201_1A_I_BPS, interest_paise=0,
             from_date=deductible_on, to_date=None,
-            reason=("No tax was deducted, so §201(1A)(i) has no end date. The "
-                    "first proviso to §201(1) runs the clock to the date the "
-                    "PAYEE furnished their return of income — a fact about "
-                    "the payee's own filing that this product does not hold. "
-                    "The figure has to come from the payee's Form 26AS or "
-                    "their acknowledgement."),
+            reason=("No tax was deducted, so §201(1A)(i) has no end date. Where "
+                    "the payee has furnished their return, counted this sum in "
+                    "it and paid the tax (the first proviso to §201(1), on an "
+                    "accountant's certificate in Form 26A), the proviso to "
+                    "§201(1A) runs the interest to the date the PAYEE furnished "
+                    "that return — a fact about the payee's own filing that "
+                    "this product does not hold. The figure has to come from "
+                    "that certificate or the payee's acknowledgement."),
         )
     if deducted_on <= deductible_on:
         return Interest(

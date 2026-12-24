@@ -110,13 +110,14 @@ export const TDS_SECTION_NAMES: Record<string, string> = {
   // choosing one records the clause on the 26Q row and withholds at it. The
   // bare section withholds at the higher rate and says so on the bill:
   // GET /api/tds/sections carries `rate_gap`, and the computed bill's `why`
-  // relays the same sentence. Nothing here states a percentage. From FY
-  // 2026-27 a payee engaged only in operating a call centre is in 194J(a)
-  // (Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii); POST-A-613).
+  // relays the same sentence. Nothing here states a percentage. A film
+  // royalty and a payee engaged only in operating a call centre are in 194J(a)
+  // (Income-tax Act 1961 s. 194J(1) and its last proviso; Income-tax Act 2025
+  // s. 393(1) Table Sl. No. 6(iii); POST-A-613, POST-A-732).
   "194I(A)": "Rent — plant, machinery or equipment",
   "194I(B)": "Rent — land, building, furniture or fittings",
-  "194J(A)": "Fees for technical services (from FY 2026-27, also a call-centre operator)",
-  "194J(B)": "Professional fees or royalty",
+  "194J(A)": "Fees for technical services, film royalty or a call-centre operator",
+  "194J(B)": "Professional fees or other royalty",
   // s.194J(1)(ba), a director's remuneration, fees or commission: its own key since POST-A-722, because the Act gives it no limit.
   "194J(BA)": "Director's remuneration, fees or commission",
 };
