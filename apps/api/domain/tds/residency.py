@@ -266,6 +266,9 @@ GAP_FOREIGN_ADVANCE_NOT_WITHHELD = "foreign_advance_not_withheld"
 # the code and the generic message live here with the rest of the register's
 # vocabulary so one screen cannot phrase a gap differently from another.
 GAP_CREDIT_MOVED_AFTER_DEDUCTION = "tds_credit_moved_after_deduction"
+# The deduction is new to a quarter whose statement the CA has recorded as filed (POST-B-170). A warning and never a refusal: the money
+# was paid and the tax withheld, so the books say so and the quarter needs a correction statement. `services/tds_filed_statement` asks.
+GAP_STATEMENT_ALREADY_FILED = "tds_statement_already_filed"
 
 # What each code MEANS, for the CA who has to act on it. A bare
 # "no_pe_declaration_undated" on a screen is a code, not a prompt: it says
@@ -328,6 +331,12 @@ GAP_MESSAGES: dict[str, str] = {
         "2026-27) only where no TDS certificate went to the deductee and the "
         "deductee has not used the credit. The software "
         "adjusts neither. Decide which applies before the quarter is filed.",
+    GAP_STATEMENT_ALREADY_FILED:
+        "The TDS statement for this quarter is already recorded as filed, and "
+        "this deduction belongs on it. Recording it here does not change what "
+        "was filed: unless the filed statement already included it, the "
+        "quarter needs a correction statement. If the date is wrong, take the "
+        "entry back and record it with the right one.",
     GAP_FORM_15CA_NOT_RECORDED:
         "No Form 15CA acknowledgement is recorded against this remittance. "
         "Rule 37BB with s.195(6) wants it before the money leaves, and Part D "

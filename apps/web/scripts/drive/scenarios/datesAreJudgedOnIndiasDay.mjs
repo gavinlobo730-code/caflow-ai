@@ -199,7 +199,7 @@ export const scenarios = [
     title: "Income Tax > Tax Audit > Add Audit: a filing date after today is refused for an audit recorded as filed, in whichever order the status and the day are given, an audit date after today for one recorded as completed, and a planned day is accepted for one in progress",
     async run(env) {
       const { page, stub } = env;
-      permissions(stub, { income_tax: ["read", "write", "approve"] });
+      permissions(stub, { income_tax: ["read", "write", "compute", "approve"] });
       stub.setTable("tax_audits", []);
       await page.goto(`${env.base}/income-tax/tax-audit/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Add Audit", exact: true }).first().click();

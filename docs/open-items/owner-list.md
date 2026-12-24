@@ -291,7 +291,7 @@ Not needed from you, already read: the CGST Act, the Companies Act's Schedules I
 
 1. **The 163 old branches (POST-A-563): (a). BUILT 7-12-2026 (IST):** the job is in the Actions tab as "Delete the old branches (run by hand)"; it lists by default and deletes only when "delete" is chosen, and on 7-12-2026 it listed exactly 163. Claude adds a one-click job the owner runs once; it deletes exactly those branches.
 2. **A bank rule that names an expense ledger and says nothing about GST (POST-A-496): (a).** Every such rule must state its GST answer, and a line from an older silent rule waits for a person.
-3. **What a locked year and a filed return must refuse (S5, POST-B-170): PARKED FOR RESEARCH WITH THE OWNER, NOTHING DECIDED.** The owner's rule: the product follows Indian law, never what is convenient, so the readings are taken from the primary texts together when the owner has a laptop (the government sites are refused from Claude's environment). What was read that evening is SECONDARY (professional commentary and the software makers' help pages) and decides nothing:
+3. **What a locked year and a filed return must refuse (POST-B-170): DECIDED on 1 and 24 December 2026 and closed; what was read on the way is kept here.** The owner's rule: the product follows Indian law, never what is convenient, so the readings are taken from the primary texts together when the owner has a laptop (the government sites are refused from Claude's environment). What was read that evening is SECONDARY (professional commentary and the software makers' help pages) and decides nothing:
    - a filed GSTR-1 or GSTR-3B is not revised; a correction is an amendment in a later return (GSTR-1 Table 9A for invoices) until 30 November after the year or the annual return, whichever is earlier (Notification 18/2022-Central Tax, as reported);
    - Companies Act s.130: books are not reopened and accounts not recast except on an authority's application and a Tribunal's order; s.131: a voluntary revision needs the Tribunal's approval (as reported);
    - a filed TDS statement is corrected by a correction statement, which may add an omitted deduction; the time limit was six years under the 1961 Act's proviso to s.200(3) from 1-4-2025 and is reported as two years under s.397(3)(f) of the 2025 Act (not read);
@@ -631,15 +631,6 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Who can supply it:** Counsel.
 - **Stays unbuilt meanwhile:** Publishing the notice and terms; recording acceptance. I draft the factual data-flow statement (what leaves India and to which provider) meanwhile.
 - **Ledger:** POST-B-259, POST-B-266, POST-B-270, D3
-
-### S5. Client lock: what a locked year must refuse
-
-- **Question:** On 1 December you decided that three things are refused in a closed period. Most of it is in force. Two parts, taken to the letter, would stop ordinary work, so they are not built: (1) no supplier payment dated in June could be entered once June's GSTR-1 is filed on 11 July, not even from June's bank statement; (2) once a client's year-end is finalised in May, its January to March TDS statement, due 31 May, could not be prepared here. Do you agree to leave both allowed, with a warning on a supplier payment that carries TDS into a quarter whose TDS statement is already filed?
-- **Needed:** Your yes or no.
-- **Who can supply it:** You.
-- **Recommended:** Yes, leave both allowed, with that warning.
-- **Stays unbuilt meanwhile:** The warning.
-- **Ledger:** POST-B-170
 
 ### S6. Income tax and TDS
 

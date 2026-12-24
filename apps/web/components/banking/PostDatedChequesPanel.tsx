@@ -373,6 +373,7 @@ export default function PostDatedChequesPanel({
             <p className="mt-1">{converted.document.posting_account_notice}</p>
           )}
           {converted.stale_note && <p className="mt-1">{converted.stale_note}</p>}
+          {(converted.document.tds_notes ?? []).map((n) => <p key={n} className="mt-1">{n}</p>)}
         </Callout>
       )}
 
