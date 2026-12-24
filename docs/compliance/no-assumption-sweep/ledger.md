@@ -103,7 +103,7 @@ No line flagged (2 open lines read).
 
 | ID | the point it states | why flagged | a stored source could confirm it? |
 |---|---|---|---|
-| POST-C-027 | Whether the GSTR-1 offline utility wants the first or last month of a quarter in "fp" | [S], "reported, not resolved" | no: no GSTR-1 utility macros are held (the GSTR-4 and GSTR-8 utilities carry fp but answer a different form) |
+| POST-C-027 | Whether the GSTR-1 offline utility wants the first or last month of a quarter in "fp" | [S], "reported, not resolved" | yes, since the Returns Offline Tool manual was stored: the quarter ending month. Settled 24-12-2026 (`sentences-gst.md`); the ledger line is to be closed |
 | POST-C-039 | Refund working follows Rule 89(4)/(5) | "recalled, medium confidence" | yes: gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-2.txt (Rule 89, as at 26-12-2022; later amendments no) |
 | POST-C-101 | s.92E audit report date: 30 October by arithmetic, 31 October "commonly" said | "commonly", "unconfirmed" | partly: income-tax/ita-1961-s44AB.txt (Explanation (ii)); a CBDT clarification no |
 | POST-C-125 | PF on actual wages above Rs 15,000: EPF Scheme 1952 para 26(6) joint request; admin charge follows the EPF wage | [S] ("every statement of law is [S]-graded"), "assumes" | partly: labour-codes/epf-scheme-2026-gazette-473-2026-06-29.txt, code-on-social-security-2020.txt; the 1952 para 26(6) no; the Rs 15,000 is out of date per owner-list S43 |

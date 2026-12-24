@@ -37,6 +37,7 @@ WHAT THIS ASSERTS
 from __future__ import annotations
 
 import inspect
+from pathlib import Path
 
 import pytest
 
@@ -246,6 +247,8 @@ def test_a_quarterly_return_carries_all_three_months(monkeypatch):
     assert out["period"] == Q1_KEY
     assert out["period_window"]["months"] == [APRIL, MAY, JUNE]
     assert out["period_window"]["frequency"] == registrations.QUARTERLY
+    # POST-A-732: the file's own period is the quarter's LAST month (the portal's GSTR-3B manual), the storage key its first.
+    assert out["payload"]["ret_period"] == JUNE
 
 
 def test_asking_for_the_middle_month_builds_the_same_quarter(monkeypatch):
@@ -278,10 +281,33 @@ def test_the_gstr1_payload_covers_the_quarter_too(monkeypatch):
                                frequency=registrations.QUARTERLY)
     assert out["period"] == Q1_KEY
     assert out["period_window"]["months_covered"] == 3
-    # The GSTN payload's own period field is the canonical key, not what was
-    # asked for — a return filed under two different `fp` values for one
-    # quarter is two returns to the portal.
-    assert out["payload"]["fp"] == Q1_KEY
+    # The GSTN payload's own period field is the quarter's LAST month whichever
+    # month was asked for (POST-A-732): GSTN's offline tool manual says to select
+    # the quarter ending month, and the first month is the period the Invoice
+    # Furnishing Facility for month 1 is filed under. It carried the storage key,
+    # the first month, until 24-12-2026.
+    assert out["payload"]["fp"] == JUNE
+
+
+def test_a_monthly_return_files_under_its_own_month(monkeypatch):
+    db = _setup(monkeypatch, registrations.MONTHLY)
+    _three_months_of_bills(db)
+    assert grs.gstr1_from_books(db, FIRM, "CLI", MAY, GSTIN)["payload"]["fp"] == MAY
+    assert grs.gstr3b_from_books(db, FIRM, "CLI", MAY, GSTIN)["payload"]["ret_period"] == MAY
+
+
+def test_the_quarters_last_month_is_what_gstn_says_to_file_under():
+    """The two stored texts the payload period rests on, held to their own words."""
+    sources = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    tool = " ".join((sources / "gst-offline-utilities" / "returns-offline-tool-v3.2.4-faqs-and-user-manual.txt")
+                    .read_text(encoding="utf-8").split())
+    assert ("you can prepare quarterly FORM GSTR-1 or IFF using the Offline tool. You need to select the quarter ending month "
+            "and include the invoices of the three months") in tool
+    manual = " ".join((sources / "gstn-faqs" / "gstr-3b-manual.txt").read_text(encoding="utf-8").split())
+    assert "you are required to file Form GSTR-3B for the last month of the quarter, example June, September" in manual
+    window = return_period.resolve(MAY, registrations.QUARTERLY)
+    assert (window.key, window.payload_period) == (APRIL, JUNE)
+    assert return_period.resolve(MAY, registrations.MONTHLY).payload_period == MAY
 
 
 def test_the_drill_down_lists_the_same_window_as_the_summary(monkeypatch):
@@ -501,9 +527,15 @@ def test_the_two_sentences_are_different_sentences():
     it now says the facility is available and where to prepare it — so this
     asserts the pair are distinct rather than that either declines anything.
     """
-    assert (return_period.PAYLOAD_PERIOD_CAVEAT.format(key=APRIL)
+    assert (return_period.PAYLOAD_PERIOD_CAVEAT.format(key=APRIL, filed_under=JUNE)
             != return_period.IFF_AVAILABLE)
     assert "Rule 59(2)" in return_period.IFF_AVAILABLE
+    # POST-A-732: Rule 59(3) is said too, because this return's file carries all three months whether or not the facility was used.
+    assert "Rule 59(3)" in return_period.IFF_AVAILABLE and "leave those documents out" in return_period.IFF_AVAILABLE
+    rules = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+                      / "cgst-rules-consolidated-to-2022-12-26-part-1.txt").read_text(encoding="utf-8").split())
+    assert ("(3) The details of outward supplies furnished using the IFF, for the first and second months of a quarter, "
+            "shall not be furnished in FORM GSTR-1 for the said quarter.") in rules
     assert "61A" in return_period.PAYLOAD_PERIOD_CAVEAT
 
 

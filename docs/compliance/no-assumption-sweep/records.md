@@ -274,7 +274,7 @@ Three more points are contradicted only by rulings read on 15-12-2026 on indiank
 | 163 | tax-gst.md:114-116 | GSTR-9C bindings 12E to Table 6O and Table 9 to row 9d | `[S]` | stored (`gst-offline-utilities/gstr9c/`), not compared here |
 | 164 | tax-gst.md:260-270 | IRN scope (Rule 48(4)): every threshold and date `[S]`, `VERIFIED` False | `[S]` | in part: Rs 5 crore and 01-08-2023 (`10-2023-central-tax.txt` l.25); the 30-day clock (`advisory-543`); the first proviso's exempt classes none |
 | 165 | tax-gst.md:492-496 | GSTR-9 form numbering and row labels written from knowledge | `[S]` | confirmable: `gstn-faqs/gstr-9-manual.txt` and `gst-offline-utilities/gstr9/` (utility v2.2) are stored; not compared here |
-| 166 | tax-gst.md:534-536 | Whether a quarterly GSTR-1's `fp` carries the first or the last month | `[S]` | none |
+| 166 | tax-gst.md:534-536 | Whether a quarterly GSTR-1's `fp` carries the first or the last month | `[S]` | settled 24-12-2026: the last month (Returns Offline Tool manual; `sentences-gst.md`) |
 | 167 | tax-gst.md:556-564 | IFF: months 1 and 2, Rs 50 lakh a month, window to the 13th | `[S]`, `VERIFIED` False | confirmed by `cgst-rules ... part-1` Rule 59(2) l.2777-2780 ("first and second months of a quarter, up to a cumulative value of fifty lakh rupees ... till the 13th day") |
 | 168 | tax-gst.md:732 | Rule 37A dates, 30 September and 30 November | `[S]` | confirmed (readings POST-C-060; `cgst-rules ... part-1` l.1606-1620) |
 | 169 | tax-gst.md:836-839 | Interest divisor 365 even in a leap year; the 2020 concessional-rate notifications not held | `[S]` | none |

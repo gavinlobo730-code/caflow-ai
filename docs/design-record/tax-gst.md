@@ -561,13 +561,19 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `domain/gst/registrations.Registration` since GST-20 and thrown away by the
   engine until now; a caller may state it, because `filing_frequency` is the
   position TODAY and a return may be rebuilt for a year the client was on the
-  other regime. Two things are REPORTED, not resolved: the form's own `fp` for
-  a quarter carries the first month and whether the offline utility wants that
-  or the last could not be checked here (`[S]`), and **Rule 59(2)'s Invoice
+  other regime. Two things are REPORTED on the return: the form's own `fp` /
+  `ret_period` for a quarter carries the quarter's LAST month while the return
+  is stored under the first (settled 24-12-2026, POST-A-732: GSTN's Returns
+  Offline Tool manual says "select the quarter ending month" and the portal's
+  GSTR-3B manual "the last month of the quarter"; it carried the first month and
+  said it was unchecked until then), and **Rule 59(2)'s Invoice
   Furnishing Facility is built apart from the return** (`domain/gst/iff.py`,
   `GET /api/gst-workspace/iff/compute`, `IffPanel`) and is NAMED as available
   on every quarterly GSTR-1 (`return_period.IFF_AVAILABLE`), because without it
-  the RECIPIENT's credit waits for the quarter. Rule 43's own working stays
+  the RECIPIENT's credit waits for the quarter. The same sentence states rule
+  59(3) since 24-12-2026: what was furnished through the facility is not
+  furnished again in the quarterly return, and the prepared return carries all
+  three months because nothing records what was furnished. Rule 43's own working stays
   MONTHLY and says why: whether 43(1)(c)'s one-sixtieth tax period is the
   quarter was not settled here.
 

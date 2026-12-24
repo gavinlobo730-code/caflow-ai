@@ -305,3 +305,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   145 of `records.md` were settled by POST-A-729 and are marked. **One trace of 19-12-2026 was wrong and was not followed:** a partner's
   salary or interest is Sl. No. 7 of the 2025 Act's table "FOR PAYMENTS TO ANY PERSON" (s.393(3)), not of the residents' table
   (s.393(1)), so whether it or Sl. No. 17 of s.393(2) governs a non-resident partner is still open and the product still refuses it.
+- **24-12-2026, the rule sentences, GST area 1 (POST-A-732):** the full pass of the sentences a person is shown began; its
+  record is `sentences-gst.md`. Area 1 (late fees, interest, due dates, the three-year bar, the correction windows,
+  composition, GSTR-4, GSTR-8, quarterly returns and the IFF): 100 sentences that state a rule, 88 right, 4 corrected, 8 that
+  already say the point is unsettled. A figure was wrong: a GSTR-8 due before 1 October 2022 was priced at section 47(1)'s
+  fee, and the sub-section named section 52 only from that day (Finance Act 2022 s.108). A date in a file was wrong: a
+  quarterly GSTR-1 and GSTR-3B file carried the quarter's first month, and GSTN's offline tool manual and the portal's
+  GSTR-3B manual say the last (this settles POST-C-027). And every quarterly GSTR-1 now states rule 59(3): what was
+  furnished through the IFF is not furnished again in the quarterly return.

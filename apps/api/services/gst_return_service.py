@@ -2518,8 +2518,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 result.closing_sgst, result.closing_cess),
             window_end=end),
         # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
+        # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.
         "payload": result.as_gstn_payload(
-            gstin, period, filed_on=filed_on,
+            gstin, window.payload_period, filed_on=filed_on,
             interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None),
         # WHAT BEING LATE COSTS (GST-21). Absent until a filing date is given —
         # a return being prepared has none, and computing interest against
@@ -3215,14 +3216,15 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # list as the builder's own gaps: a document the return does not carry.
     payload.gaps.extend(table_11.get("gaps") or [])
 
-    # WHAT A QUARTERLY RETURN CANNOT SAY ABOUT ITSELF (GST-11). Two sentences,
-    # both REPORTED rather than resolved: the form's own `fp` carries the
-    # quarter's first month and the utility's expectation could not be checked
-    # from this environment, and CGST Rule 59(2)'s Invoice Furnishing Facility
+    # WHAT A QUARTERLY RETURN SAYS ABOUT ITSELF (GST-11; POST-A-732). Two
+    # sentences: the form's own `fp` carries the quarter's LAST month, as GSTN's
+    # offline tool manual asks, while the return is stored under the first; and
+    # CGST Rule 59(2)'s Invoice Furnishing Facility
     # for months 1 and 2 is available but is prepared apart from this return
     # (`iff_from_books`) — so without it the recipient's credit waits for this
     # return. Emitted only on a quarter: a monthly filer owes neither.
     if window.is_quarter:
+        payload.payload["fp"] = window.payload_period
         # `GAP_RETURN_CAVEAT`, not the literal "REPORTED_NOT_WITHHELD" that
         # stood here: that is the name of the SET and is not a member of it,
         # so `withheld_gaps` counted both of these as documents held out of
@@ -3230,7 +3232,7 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
         payload.gaps.append({
             "kind": gstr1_builder.GAP_RETURN_CAVEAT,
             "reference_no": window.key,
-            "reason": return_period.PAYLOAD_PERIOD_CAVEAT.format(key=window.key),
+            "reason": return_period.PAYLOAD_PERIOD_CAVEAT.format(key=window.key, filed_under=window.payload_period),
         })
         payload.gaps.append({
             "kind": gstr1_builder.GAP_RETURN_CAVEAT,
