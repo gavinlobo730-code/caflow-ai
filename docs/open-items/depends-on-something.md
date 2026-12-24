@@ -12,3 +12,5 @@
 | POST-A-206 | weeks | Turn each compliance obligation into staged work on the preparer's list | POST-A-199 (task checklists) first | POST-A-199 built |
 | POST-B-087 | weeks | Natural-language requests that create draft documents | POST-B-082, the assistant's read-only tools over the books, which it is built on top of (its tool layer) | POST-B-082 built |
 | POST-B-222 | months | Fixed-asset revaluation (AS-10) and impairment (AS-28) as value-only movements | POST-B-214, Schedule II componentisation, which the owner chose to build first | POST-B-214 built |
+| POST-C-150 | hours | Watch for changes to the PF and ESI wage limits | A new notification; there is none to build today | A notification that changes a limit |
+| POST-C-192 | hours | Watch for an official Udyam or Shram Suvidha service | The Ministry opening one | An official service appearing |

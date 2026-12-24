@@ -691,10 +691,10 @@ including ESIC" from 21-11-2025, and that "a large no. of exempted employees ...
 is likely to be brought back/covered" under it, which is about COVERAGE (the
 ₹21,000 test) as much as contributions. This record used to say eligibility is
 assessed on gross; ESIC's letter points the other way. What the letter does not
-say is how contributions are charged on that base in practice, and that is
-POST-C-133's question. **The product still computes ESI eligibility and
-contributions on gross until POST-C-133 is settled**, and that is a known gap,
-not a reading. Rule 50's contribution-period continuation already works in
+say is how contributions are charged on that base in practice; the Labour
+Ministry's answers do (the Code's wages from 21-11-2025), and **the product has
+charged ESI on the Code's wages for months from then on since December 2026
+(POST-A-751)**, on gross before. Rule 50's contribution-period continuation already works in
 `domain/payroll/statutory.py`.
 
 ### Gratuity

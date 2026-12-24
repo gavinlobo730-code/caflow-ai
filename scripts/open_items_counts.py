@@ -137,15 +137,14 @@ def bucket_of(name: str, head: str) -> str:
 
 def a_file_problems(ledger: Path = LEDGER) -> list[str]:
     """Lines in an A file that are not Claude-alone: a help token on the header. The A files hold only what Claude can do with no one's help (the owner's rule of
-    30-11-2026); an id born B may be there once the owner decided and nothing else is needed, an id born C may not. The test fails a line that does not fit."""
+    30-11-2026); an id born B may be there once the owner decided and nothing else is needed, and an id born C once it is found to need no one (the owner's re-check of
+    24-12-2026). The test fails a line that does not fit."""
     bad = []
     for name in ("pre-demo-A-mine.md", "post-demo-A-mine.md"):
         for line, m in read_items(ledger / name):
             head = line.split(" — **", 1)[0]
             if kind_of_a_line(head) != "alone":
                 bad.append(f"{name}: {head[:40]} carries a token that says it waits on someone: it belongs in the B file")
-            if re.search(r"-C-", head):
-                bad.append(f"{name}: {head[:40]} is born C: only the owner can do it")
     return bad
 
 

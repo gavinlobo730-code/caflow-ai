@@ -26,7 +26,7 @@ unchanged — it was only the base they apply to that moved. **ESI is deliberate
 NOT changed**: `_compute_esi` uses gross, the Code's definition is narrower, so
 ESI may err the other way, pinned by a test so a later change is deliberate.
 (17-12-2026: ESIC's letter of 11-12-2025, stored, applies s.2(88) to ESIC from
-21-11-2025, coverage included; how contributions are charged on it is POST-C-133.) Gratuity likewise. Verified 2026-09-04; see
+21-11-2025, coverage included, and since POST-A-751 the product charges ESI on that base from then on.) Gratuity is still on basic plus DA: POST-C-132. Verified 2026-09-04; see
 `docs/compliance/04-mca-epfo-esic.md`.
 
 | what | where it is refused | why it cannot be derived |
