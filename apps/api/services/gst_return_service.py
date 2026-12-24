@@ -48,7 +48,7 @@ from domain.gst import gstr1_builder
 from domain.gst.gstr1_builder import CancelledDocument, InvoiceForGSTR1, build_gstr1
 import domain.gst.return_period as return_period
 import domain.gst.iff as iff
-from domain.gst.classifier import classify_transaction, TransactionForClassification
+from domain.gst.classifier import classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
 from domain.gst import cess_in_force, other_charges
 from domain.gst.inward_untaxed import Table5
@@ -447,7 +447,7 @@ def _classification_by_parent_invoice(db, firm_id: str, note_rows: list[dict]) -
     # read a nil `csamt` on table 9B as an assertion that nothing was owed.
     rows = fetch_all(lambda: db.table("client_sales_invoices")
                          .select("id, supply_type, invoice_type, is_reverse_charge, "
-                                 "cess_paise")
+                                 "cess_paise, supply_state_code")
                          .eq("firm_id", firm_id).in_("id", list(parent_ids)))
     return {r["id"]: r for r in (rows or []) if r.get("id")}
 
@@ -479,6 +479,48 @@ def _note_cess_not_carried(note_rows: list[dict], parents: dict[str, dict]) -> l
     return out
 
 
+#: The invoice types GSTR-1 declares in Table 6B, a supply to a Special Economic Zone developer or unit.
+_SEZ_INVOICE_TYPES = frozenset({"SEZ_with_payment", "SEZ_without_payment"})
+
+
+def _supply_type_on_the_gstr3b(supply_type, invoice_type, place_of_supply=None, *,
+                               cgst_paise=0, sgst_paise=0, cess_paise=0) -> str:
+    """Which row of GSTR-3B Table 3.1 a document is declared in, as the supply type the computer reads.
+
+    THE ROW FOLLOWS THE GSTR-1 TABLE THE SAME DOCUMENT IS DECLARED IN (POST-A-732, 24-12-2026). GSTN's GSTR-3B FAQs, stored, say
+    what the portal fills each row from: 3.1(a) from GSTR-1 Tables 4A, 4B, 5, 6C ("Deemed exports") and 7, and 3.1(b) from 6A
+    ("Exports") and 6B ("Supplies made to SEZ unit or SEZ developer"). GSTR-1's table is chosen by `classifier.classify_transaction`
+    from the supply type, the invoice type and the place of supply; this row was chosen from the supply type alone, so the two
+    returns of one month disagreed about one document in two ways:
+
+      * a DEEMED EXPORT typed "Zero-rated" (the editor's own note said a deemed export is "declared zero-rated") went to 3.1(b),
+        which carries integrated tax only, so one inside the State lost its central and State tax from the return. IGST s.16(1)
+        names an export and an SEZ supply as zero-rated and not a supply notified under CGST s.147, whose goods "do not leave
+        India". It is 3.1(a).
+      * an SEZ SUPPLY, or an export told by its place of supply, whose supply type was left at "Taxable" (the default) went to
+        3.1(a) while GSTR-1 declared it in 6B or 6A. It is 3.1(b).
+
+    The order is the classifier's: nil-rated, exempt and non-GST first (Table 8, rows (c) and (e)), then the invoice type, then
+    an export. ONE THING IS NOT MOVED: a document typed "Taxable" that carries central tax, State tax or cess stays in 3.1(a),
+    because the zero-rated row here declares a value and integrated tax only and moving it would drop tax this return declares
+    today. Such a document is wrong at its source (IGST s.7(5) makes both supplies inter-State) and is the CA's to correct.
+    """
+    stype = supply_type or "taxable"
+    if stype in ("nil_rated", "exempt", "non_gst"):
+        return stype
+    itype = invoice_type or "Regular"
+    if itype == "Deemed_export":
+        return "taxable"
+    if stype == "zero_rated":
+        return stype
+    is_export = str(place_of_supply or "")[:2] == EXPORT_PLACE_OF_SUPPLY
+    if itype in _SEZ_INVOICE_TYPES or is_export:
+        if int(cgst_paise or 0) or int(sgst_paise or 0) or int(cess_paise or 0):
+            return stype
+        return "zero_rated"
+    return stype
+
+
 def _note_classification(row: dict, parents: dict[str, dict]) -> dict:
     """The classification a note declares: its parent invoice's, or the
     defaults when it is unlinked.
@@ -493,6 +535,9 @@ def _note_classification(row: dict, parents: dict[str, dict]) -> dict:
         "supply_type": parent.get("supply_type") or "taxable",
         "invoice_type": parent.get("invoice_type") or "Regular",
         "is_reverse_charge": bool(parent.get("is_reverse_charge") or False),
+        # The parent's own place of supply, for the one reader that asks whether the supply was an export
+        # (`_supply_type_on_the_gstr3b`). Empty on an unlinked note, which is then no export by this test.
+        "place_of_supply": parent.get("supply_state_code") or "",
     }
 
 
@@ -1395,7 +1440,12 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             sgst_paise=int(inv.get("sgst_paise") or 0),
             igst_paise=int(inv.get("igst_paise") or 0),
             cess_paise=int(inv.get("cess_paise") or 0),
-            supply_type=inv.get("supply_type") or "taxable",
+            # The place of supply is read as `_to_gstr1` reads it, so the two returns ask one question.
+            supply_type=_supply_type_on_the_gstr3b(
+                inv.get("supply_type"), inv.get("invoice_type"),
+                inv.get("supply_state_code") or (cust or {}).get("state_code"),
+                cgst_paise=inv.get("cgst_paise"), sgst_paise=inv.get("sgst_paise"),
+                cess_paise=inv.get("cess_paise")),
             is_reverse_charge=bool(inv.get("is_reverse_charge", False)),
             # Table 3.2 — the breakdown of 3.1(a) by recipient and place of
             # supply. supply_state_code is where the supply is made TO.
@@ -1417,7 +1467,10 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             sgst_paise=int(cn.get("sgst_paise") or 0),
             igst_paise=int(cn.get("igst_paise") or 0),
             cess_paise=int(cn.get("cess_paise") or 0),
-            supply_type=cls["supply_type"],
+            supply_type=_supply_type_on_the_gstr3b(
+                cls["supply_type"], cls["invoice_type"], cls["place_of_supply"],
+                cgst_paise=cn.get("cgst_paise"), sgst_paise=cn.get("sgst_paise"),
+                cess_paise=cn.get("cess_paise")),
             is_reverse_charge=cls["is_reverse_charge"],
         ))
     # Sales debit notes (sales_debit_notes table) INCREASE what the customer owes
@@ -1436,7 +1489,10 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             sgst_paise=int(sdn.get("sgst_paise") or 0),
             igst_paise=int(sdn.get("igst_paise") or 0),
             cess_paise=int(sdn.get("cess_paise") or 0),
-            supply_type=cls["supply_type"],
+            supply_type=_supply_type_on_the_gstr3b(
+                cls["supply_type"], cls["invoice_type"], cls["place_of_supply"],
+                cgst_paise=sdn.get("cgst_paise"), sgst_paise=sdn.get("sgst_paise"),
+                cess_paise=sdn.get("cess_paise")),
             is_reverse_charge=cls["is_reverse_charge"],
         ))
     # A receipt into the bank on which the CA declared GST is an OUTWARD supply

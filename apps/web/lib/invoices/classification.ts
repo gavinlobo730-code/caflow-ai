@@ -29,7 +29,7 @@
 /** CGST §23 / GSTR-1 table 8 — how the supply itself is taxed. */
 export type SupplyType = "taxable" | "zero_rated" | "nil_rated" | "exempt" | "non_gst";
 
-/** CGST §16(1)(a) and §16(3) — zero-rated routes to an SEZ or deemed export. */
+/** IGST §16(1), (3) and (4) — the zero-rated routes to an SEZ; and CGST §147, a deemed export, which is not zero-rated. */
 export type InvoiceType = "Regular" | "SEZ_with_payment" | "SEZ_without_payment" | "Deemed_export";
 
 // The defaults are what every invoice was implicitly treated as before migration
@@ -48,7 +48,7 @@ export interface ClassificationOption<T> {
 
 export const SUPPLY_TYPES: ReadonlyArray<ClassificationOption<SupplyType>> = [
   { value: "taxable",    label: "Taxable",    note: "An ordinary supply carrying GST." },
-  { value: "zero_rated", label: "Zero-rated", note: "Export or SEZ supply — CGST §16(1)(a)." },
+  { value: "zero_rated", label: "Zero-rated", note: "Export or SEZ supply — IGST §16(1)." },
   { value: "nil_rated",  label: "Nil-rated",  note: "Taxable at 0%. Declared in GSTR-1 table 8, not as taxable turnover." },
   { value: "exempt",     label: "Exempt",     note: "Exempted under CGST §11. Declared in GSTR-1 table 8." },
   { value: "non_gst",    label: "Non-GST",    note: "Outside GST altogether (e.g. petrol, alcohol). GSTR-1 table 8." },
@@ -56,9 +56,9 @@ export const SUPPLY_TYPES: ReadonlyArray<ClassificationOption<SupplyType>> = [
 
 export const INVOICE_TYPES: ReadonlyArray<ClassificationOption<InvoiceType>> = [
   { value: "Regular",             label: "Regular",                 note: "A normal domestic supply." },
-  { value: "SEZ_with_payment",    label: "SEZ with payment (IGST)", note: "Supply to an SEZ on payment of IGST — CGST §16(3)." },
-  { value: "SEZ_without_payment", label: "SEZ under LUT/Bond",      note: "Supply to an SEZ without payment of tax — CGST §16(3)." },
-  { value: "Deemed_export",       label: "Deemed export",           note: "Notified deemed export. Declared zero-rated." },
+  { value: "SEZ_with_payment",    label: "SEZ with payment (IGST)", note: "Supply to an SEZ on payment of IGST — IGST §16(4)." },
+  { value: "SEZ_without_payment", label: "SEZ under LUT/Bond",      note: "Supply to an SEZ without payment of tax — IGST §16(3)." },
+  { value: "Deemed_export",       label: "Deemed export",           note: "Notified deemed export (CGST §147). Not zero-rated: GSTR-1 Table 6C, and Table 3.1(a) of GSTR-3B." },
 ];
 
 /** Editor state, before it becomes a payload. */

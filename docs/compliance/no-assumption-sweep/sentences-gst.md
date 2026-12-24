@@ -34,6 +34,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 6. The annual return (GSTR-9) and the reconciliation statement (GSTR-9C) | 117 | 85 | 23 | 1 | 8 |
 | 7. The GSTR-2B reconciliation and the IMS worksheet, and the server's other GST sentences: advances, amendments, the filing record, rule 43, the GSTR-1 tie-out, the reversal register, registrations, CMP-08, GSTR-8 and the GSTR-3B's notes | 55 | 47 | 5 | 3 | 0 |
 | 8. The GST screens' own sentences: the GSTR-1 and GSTR-3B review screens, the client's GST workspace, the reversal register, rules 37 to 43, the IFF, CMP-08, GSTR-4, GSTR-8, registrations, amendments and the GST choices on a bank line | 78 | 66 | 6 | 6 | 0 |
+| 9. The GST sentences on the document screens: the invoice, bill, credit and debit note editors and their lists, the supply classification, the blocked-credit clauses and hints, delivery challans, receipts of advances, fixed assets, stock transfers and the bank rules | 106 | 89 | 15 | 0 | 2 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -344,6 +345,44 @@ Number)" labels on the firm's GSTR-1 and GSTR-3B screens are still to be correct
 Number"; the nightly browser check finds those boxes by that label and its file is being changed by other work, so the
 label and the check are changed together when that work has finished.
 
+### Area 9
+
+The GST sentences on the screens where documents are made: the invoice, bill and note editors and their lists, the
+choice of supply type and invoice type, the clauses of section 17(5) a CA picks from and the hints that suggest one,
+delivery challans, a receipt of an advance, fixed assets, stock transfers and the bank's rules. The e-invoice and e-way
+panels of these screens were read in area 4.
+
+67. **The blocked-credit hint for a motor vehicle.** "ITC on motor vehicles for transporting persons is blocked under
+    §17(5)(a) unless ..." left out the limit that makes the clause apply: "approved seating capacity of not more than
+    thirteen persons (including the driver)". Added.
+68. **The blocked-credit hint and the picker's entry for life and health insurance.** Both cited "§17(5)(b)(iii)", the
+    clause as it stood before 1 February 2019. As substituted, life and health insurance are in sub-clause (i), whose own
+    proviso allows the credit where the inward supply is used for "an outward taxable supply of the same category". The
+    hint also said "unless notified as obligatory for employees"; the proviso's words are "obligatory for an employer to
+    provide the same to its employees under any law for the time being in force", and it stands after sub-clause (iii),
+    at the end of clause (b). Both sentences now cite (b)(i), give its own exception, and say where that proviso stands
+    without saying how far it reaches (see "What is waiting on a document").
+69. **The blocked-credit hint and the picker's entry for travel benefits.** Both cited "§17(5)(b)(iv)". It is
+    sub-clause (iii), and the proviso about what a law obliges an employer to provide follows it directly. Corrected,
+    and the hint now names that exception.
+70. **"(CGST Act §8)" beside the choice between CGST with SGST and IGST, on five screens** (the bill editor and the four
+    note editors). Section 8 of the CGST Act is the tax on composite and mixed supplies. Whether a supply is inter-State
+    or intra-State is sections 7 and 8 of the IGST Act (the server's sentence was corrected on 18-12-2026). Now
+    "(IGST Act §7 and §8)".
+71. **The bill editor's reverse-charge hint.** "CGST Act §9(3)/(4) — GTA, import of services, ...". An import of
+    services is taxed in the recipient's hands by section 5(3) of the IGST Act. The hint now names it.
+72. **The invoice editor's note for a zero-rated supply.** "Export or SEZ supply — CGST §16(1)(a)." Zero rating is
+    section 16 of the IGST Act, and sub-section (1) names both. Now "IGST §16(1)".
+73. **Its note for an SEZ supply on payment of tax.** "CGST §16(3)". It is IGST section 16(4). Corrected.
+74. **Its note for an SEZ supply without payment of tax.** "CGST §16(3)". It is IGST section 16(3). Corrected.
+75. **Its note for a deemed export.** "Notified deemed export. Declared zero-rated." A deemed export is not a zero-rated
+    supply: IGST section 16(1) names an export and an SEZ supply only, CGST section 147 says of a deemed export that the
+    goods "do not leave India", and GSTN's GSTR-3B FAQs carry GSTR-1 Table 6C to Table 3.1(a). The note now says so. A
+    figure followed from the old reading (see "Figures corrected").
+
+Noted and not changed: comments in the code still say "(CGST Act §8)" in four places and one test's title does; no
+sentence a person reads does.
+
 ## Figures corrected
 
 - **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
@@ -483,6 +522,25 @@ label and the check are changed together when that work has finished.
   `test_a_registration_that_files_another_return_owes_no_gstr1_gstr3b_or_gstr9.py` (22, with the Act's and the rules'
   words held).
 
+- **The row of GSTR-3B Table 3.1 a deemed export, an SEZ supply and an export are declared in.** GSTN's GSTR-3B FAQs
+  list the GSTR-1 tables the portal fills each row from: 3.1(a) from Tables 4A, 4B, 5, 6C ("Deemed exports") and 7, and
+  3.1(b) from 6A ("Exports") and 6B ("Supplies made to SEZ unit or SEZ developer"). The product chose the GSTR-1 table
+  from the invoice's supply type, its invoice type and its place of supply, and the GSTR-3B row from the supply type
+  alone, so the two returns of one month could disagree about one document, two ways. (1) A deemed export that the CA
+  also marked "Zero-rated", as the editor's own note invited, went to 3.1(b), a row that here declares a value and
+  integrated tax only: a deemed export inside the supplier's own State lost its central and State tax from the return,
+  so the return under-declared output tax by that amount (the ledger still held it, and the return's own comparison
+  with the ledger would have shown the difference). (2) An invoice marked as an SEZ supply, or one whose place of supply
+  is outside India, with the supply type left at the default "Taxable", went to 3.1(a) while GSTR-1 declared it in 6B or
+  6A; the tax was the same and the row was wrong. The row now follows the GSTR-1 table, for invoices and for the credit
+  and debit notes that adjust them. One thing is not moved: a document typed "Taxable" that carries central tax, State
+  tax or cess stays in 3.1(a), because the zero-rated row here has no place for those and moving it would drop tax the
+  return declares today. Who it could have reached: a client with deemed exports marked zero-rated (tax missing from
+  the return), and any client with SEZ supplies or exports whose supply type was left at "Taxable" (the split between
+  the two rows; the total was right). A GSTR-3B already saved for such a month shows as differing from the books until
+  it is rebuilt. Tests: `test_the_gstr3b_row_of_a_document_follows_its_gstr1_table.py` (171, of which 160 compare every
+  combination the editor can save with the table the GSTR-1 classifier chooses).
+
 ## A question for a practising CA (to go on the owner's list)
 
 - **Is the credit on a reverse-charge invoice from a REGISTERED supplier held to GSTR-2B like any other bill?** Section
@@ -559,6 +617,19 @@ Not re-read in this pass, and said so: the GSTR-3B walk-through's sentence that 
 1 December 2026) locks the auto-populated credit of Table 4 rests on the reading of 19 December 2026 (POST-A-729). Advisory
 694 was fetched again on 24-12-2026 and is about amending a principal place of business; the range between was not read
 again.
+
+### Area 9
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | Notification 11/2017-Central Tax (Rate), the entry for financial services |
+| The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | The notification that brings section 119 of that Act into force (already listed) |
+
+Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (Circular
+172/04/2022-GST is not stored; the two insurance sentences say where the proviso stands and no more). And the cess on a
+zero-rated supply made on payment of tax: the zero-rated row of GSTR-3B is built with a value and integrated tax only,
+the form has a cess column on every row, and neither the GST (Compensation to States) Act nor a text saying which cells
+the portal opens is stored, so that is not changed.
 
 ## What says it is unconfirmed, and the document that would settle it
 

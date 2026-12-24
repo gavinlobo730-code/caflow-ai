@@ -229,6 +229,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the link mandatory by accident. The picker is READ-ONLY where the server
   decided one, because a screen must never invite a CA to type something the
   server will refuse — the `attachmentsReadOnly` discipline.
+  **THE GSTR-3B ROW FOLLOWS THE GSTR-1 TABLE** (POST-A-732, 24-12-2026). GSTR-1's table is chosen by
+  `classifier.classify_transaction` from the supply type, the invoice type and the place of supply; the row of
+  GSTR-3B Table 3.1 was chosen from the supply type alone, so a deemed export also marked zero-rated went to 3.1(b)
+  (and, inside the State, lost its central and State tax from the return) and an SEZ supply or an export left at
+  "Taxable" went to 3.1(a). GSTN's GSTR-3B FAQs give 3.1(a) Table 6C and 3.1(b) Tables 6A and 6B, and
+  `gst_return_service._supply_type_on_the_gstr3b` now maps every document and note by that list, in the classifier's
+  own order. A deemed export is NOT zero-rated (IGST s.16(1) names an export and an SEZ supply only), so
+  `ZERO_RATED_CATEGORIES` no longer holds it. One document is not moved: typed "Taxable" and carrying central tax,
+  State tax or cess, it stays in 3.1(a), because the zero-rated row declares a value and integrated tax only.
+  `tests/test_the_gstr3b_row_of_a_document_follows_its_gstr1_table.py` compares every combination with the classifier.
 
 - **WHICH SUPPLIES MUST CARRY AN IRN IS `domain/gst/irn_scope.py`, AND THE RULE
   HAS TWO INDEPENDENT LIMBS** (SALES-18). `apps/web/lib/invoices/compliance.

@@ -380,4 +380,15 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   number in GSTR-8 is the form's "Enrolment no.", not "Rule 12(1A)"; and the Amendments tab now names FORM GSTR-1A. No
   figure changed. Left for the end: the two "ARN (Acknowledgment Reference Number)" labels, which the nightly browser
   check reads.
-
+- **24-12-2026, the GST sentence pass, area 9: the GST sentences on the document screens.** 106 sentences that state a
+  rule, 89 right, 15 corrected, 2 waiting on a document. **A figure the product worked out that was wrong:** the row of
+  GSTR-3B Table 3.1 was chosen from an invoice's supply type alone, while GSTR-1's table is chosen from the supply type,
+  the invoice type and the place of supply, so a deemed export also marked zero-rated went to row (b) and, inside the
+  State, lost its central and State tax from the return, and an SEZ supply or an export left at "Taxable" went to row
+  (a). GSTN's GSTR-3B FAQs give row (a) Table 6C and row (b) Tables 6A and 6B; the row now follows the GSTR-1 table.
+  Corrected sentences: the blocked-credit clauses for insurance and travel benefits (section 17(5)(b)(i) and (iii), not
+  the numbering before 1 February 2019) and the thirteen-seat limit for a motor vehicle; "(CGST Act §8)" beside the
+  inter-State choice on five screens (IGST Act sections 7 and 8); an import of services under IGST section 5(3); the
+  zero-rated routes under IGST section 16(1), (3) and (4); and a deemed export, which is not zero-rated. For the ledger
+  at the end: the cess on a zero-rated supply made on payment of tax, and the reach of the proviso closing section
+  17(5)(b).

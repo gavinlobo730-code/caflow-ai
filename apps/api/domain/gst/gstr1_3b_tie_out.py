@@ -36,13 +36,14 @@ THE COMPARISON IS DELIBERATELY COARSER THAN THE PORTAL'S OWN ROW SPLIT
         its parent was. The 3B build inherits that from the parent invoice
         (CGST §34), so a note against an SEZ supply is 3.1(b) on one side and
         indistinguishable on the other.
-      * Which of 3.1(a) and 3.1(b) a DEEMED EXPORT lands in on the portal could
-        not be confirmed here (every `.gov.in` is refused at this
-        environment's proxy), and this product's own classifier calls it
-        zero-rated while `gstr9_builder` documents the same supply as part of
-        3.1(a). The two rows together are right whichever it is, and a split
-        that was wrong would put a false difference on the screen of every
-        client with a deemed export.
+      * A DEEMED EXPORT is 3.1(a) on the portal (GSTN's GSTR-3B FAQs, stored,
+        list GSTR-1 Table 6C among the tables 3.1(a) is filled from; read
+        24-12-2026, POST-A-732), and since that day this product's 3B build
+        declares it there whatever supply type was typed, and an SEZ supply
+        or an export in 3.1(b) (`gst_return_service._supply_type_on_the_gstr3b`). Before it, the
+        classifier called it zero-rated while `gstr9_builder` documented it as
+        part of 3.1(a). The two rows together were right whichever it was,
+        which is why the comparison was made that way, and it stays so.
 
     Output tax per head is the figure the CA PAYS, so it is the one that has to
     be right; the row split would add a rupee-for-rupee error source and no

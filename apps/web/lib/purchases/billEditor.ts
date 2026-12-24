@@ -266,7 +266,7 @@ export function supplySplitPreview(
   const isInterstate = vendorState !== clientState;
   return { isInterstate, basis: "both_known",
            caption: `${isInterstate ? "Interstate" : "Intra-state"} — `
-             + `${isInterstate ? "IGST" : "CGST + SGST"} (CGST Act §8)` };
+             + `${isInterstate ? "IGST" : "CGST + SGST"} (IGST Act §7 and §8)` };
 }
 
 // ── Editor validation ────────────────────────────────────────────────────────
@@ -363,10 +363,10 @@ export const BLOCKED_CREDIT_REASONS: BlockedCreditReason[] = [
     note: "Unless the inward supply is used to make the same taxable outward supply." },
   { code: "17_5_b_club_membership", clause: "§17(5)(b)(ii)",
     label: "Club, health or fitness centre membership" },
-  { code: "17_5_b_insurance", clause: "§17(5)(b)(iii)",
+  { code: "17_5_b_insurance", clause: "§17(5)(b)(i)",
     label: "Life or health insurance",
-    note: "Unless obligatory for the employer under a law in force." },
-  { code: "17_5_b_travel_benefit", clause: "§17(5)(b)(iv)",
+    note: "Unless used to make an outward supply of the same category. Clause (b) closes with a proviso for what a law obliges an employer to provide." },
+  { code: "17_5_b_travel_benefit", clause: "§17(5)(b)(iii)",
     label: "Travel benefit to employees on vacation (LTC)" },
   { code: "17_5_c_works_contract_immovable", clause: "§17(5)(c)",
     label: "Works contract for immovable property",
@@ -458,7 +458,7 @@ const BLOCKED_CREDIT_HINTS: { pattern: RegExp; label: string; note: string }[] =
   {
     pattern: /\b(car|motor\s*vehicle|two[- ]?wheeler|scooter|motorcycle)\b/i,
     label: "Motor vehicle",
-    note: "ITC on motor vehicles for transporting persons is blocked under §17(5)(a) unless used for further supply, passenger transport, or driving training.",
+    note: "ITC on motor vehicles for transporting persons, seating not more than thirteen including the driver, is blocked under §17(5)(a) unless used for further supply, passenger transport, or driving training.",
   },
   {
     pattern: /\b(food|beverage|catering|restaurant|canteen)\b/i,
@@ -473,12 +473,12 @@ const BLOCKED_CREDIT_HINTS: { pattern: RegExp; label: string; note: string }[] =
   {
     pattern: /\b(life\s*insurance|health\s*insurance|medical\s*insurance)\b/i,
     label: "Life / health insurance",
-    note: "ITC on life and health insurance is blocked under §17(5)(b)(iii) unless notified as obligatory for employees or used to make the same outward supply.",
+    note: "ITC on life and health insurance is blocked under §17(5)(b)(i) unless it is used to make an outward supply of the same category. Clause (b) closes with a proviso for what a law obliges an employer to provide to its employees.",
   },
   {
     pattern: /\b(travel|vacation|leave\s*travel|\bLTC\b|home\s*travel)\b/i,
     label: "Employee travel benefit",
-    note: "ITC on travel benefits extended to employees on vacation (LTC) is blocked under §17(5)(b)(iv).",
+    note: "ITC on travel benefits extended to employees on vacation (LTC) is blocked under §17(5)(b)(iii), unless a law obliges the employer to provide them.",
   },
 ];
 

@@ -1493,7 +1493,7 @@ export function PurchaseBillEditor({
                 Reverse Charge (RCM)
               </label>
               <p className="mt-1 text-3xs text-ps-hint">
-                {isEdit ? "Locked once a bill exists." : "CGST Act §9(3)/(4) — GTA, import of services, notified supplies, or purchases from an unregistered person in a specified category."}
+                {isEdit ? "Locked once a bill exists." : "CGST Act §9(3)/(4), and IGST Act §5(3) for an import of services — GTA, import of services, notified supplies, or purchases from an unregistered person in a specified category."}
               </p>
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-4">

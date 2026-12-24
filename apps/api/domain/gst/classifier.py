@@ -20,8 +20,9 @@ class GSTInvoiceCategory(str, Enum):
     CDNA = "CDNA"         # credit/debit note to unregistered person
     EXP_WP = "EXP_WP"    # export with payment of IGST — Table 6A
     EXP_WOP = "EXP_WOP"  # export without payment of IGST (LUT/bond) — Table 6A
-    # SEZ supplies (Table 6B) and deemed exports (Table 6C) are zero-rated, and
-    # they are NOT Table 6A. Their recipient is a registered person with a
+    # SEZ supplies (Table 6B) are zero-rated and deemed exports (Table 6C) are
+    # not (IGST s.16(1) names an export and an SEZ supply only), and neither is
+    # Table 6A. Their recipient is a registered person with a
     # GSTIN, and the GSTN payload carries them inside the `b2b` section with an
     # inv_typ that says which they are — because the recipient's own return has
     # to match them, and Table 6A has no ctin field at all.
@@ -45,14 +46,17 @@ B2B_SECTION_CATEGORIES = frozenset({
     GSTInvoiceCategory.DEEMED_EXPORT,
 })
 
-# Zero-rated under IGST Act s.16(1): an export, an SEZ supply, and (by
-# Notification 48/2017-Central Tax read with s.147) a deemed export.
+# Zero-rated under IGST Act s.16(1): "(a) export of goods or services or both;
+# or (b) supply ... to a Special Economic Zone developer or a Special Economic
+# Zone unit". A DEEMED EXPORT is not among them and was listed here until
+# 24-12-2026 (POST-A-732): CGST s.147 notifies supplies whose goods "do not
+# leave India", and GSTN's GSTR-3B FAQs carry GSTR-1 Table 6C to Table 3.1(a),
+# the taxable row, not to 3.1(b).
 ZERO_RATED_CATEGORIES = frozenset({
     GSTInvoiceCategory.EXP_WP,
     GSTInvoiceCategory.EXP_WOP,
     GSTInvoiceCategory.SEZ_WP,
     GSTInvoiceCategory.SEZ_WOP,
-    GSTInvoiceCategory.DEEMED_EXPORT,
 })
 
 

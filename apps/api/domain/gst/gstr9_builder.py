@@ -13,8 +13,9 @@ WHERE EACH FIGURE COMES FROM, AND WHY
     paise column (migration 036 with 234 and 339). Twelve rows for a year —
     proportional to the ANSWER, never to transaction volume (CLAUDE.md).
 
-    What GSTR-3B cannot split is Table 4's breakdown: B2C, B2B, exports on
-    payment of tax, SEZ and deemed exports all ride inside Table 3.1(a). Those
+    What GSTR-3B cannot split is Table 4's breakdown: B2C, B2B and deemed
+    exports all ride inside Table 3.1(a), and exports on payment of tax and SEZ
+    supplies inside 3.1(b) with those made without payment. Those
     come from the year's stored GSTR-1 PAYLOADS, whose sections are exactly
     that distinction. Table 17's HSN summary is the same — twelve monthly
     Table-12 sections, totalled.
@@ -314,8 +315,8 @@ def _table_4_and_5(months: list[MonthlyReturn], gaps: list[str]
                    ) -> tuple[list[Row], list[Row]]:
     """Tables 4 and 5 — supplies on which tax IS and IS NOT payable.
 
-    The BREAKDOWN comes from the GSTR-1 payloads (B2C, B2B, exports on payment,
-    SEZ, deemed export are all one line in GSTR-3B Table 3.1(a)); the reverse-
+    The BREAKDOWN comes from the GSTR-1 payloads (B2C, B2B and deemed export are
+    one line in GSTR-3B, Table 3.1(a), and exports and SEZ another, 3.1(b)); the reverse-
     charge and nil/exempt/non-GST figures come from the 3B rows, where they are
     already integer paise and already the figure that was declared.
     """
