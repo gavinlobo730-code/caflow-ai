@@ -801,7 +801,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                 <p className="text-xs text-state-attention">
                   <strong>CA Review Required.</strong> These files are generated for review only.
                   Do not upload to any government portal without explicit CA verification and approval.
-                  All statutory returns must be authorised by a qualified Chartered Accountant.
+                  Nothing is sent to a portal from here.
                 </p>
               </div>
 

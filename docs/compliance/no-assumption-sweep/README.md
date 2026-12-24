@@ -479,3 +479,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   already say what is not settled, 14 wait on a document (POST-A-743 items (34), (53), (54) and four new, (57) to (60)). Two
   sentences were written new: a house valued for a year before 1 September 2023 says its rate was not read from a text held. The 24
   ESI sentences and the employee form were left, as the owner set them aside. No figure changed.
+- **25-12-2026 (IST), the payroll sentence pass, areas 2 and 3: the payroll routes and services, and the payroll screens.** 166
+  strings of the routes and services and 237 of the screens; 60 state a rule. 49 right, 5 corrected (the route's note on arrears
+  relief; the twenty persons of bonus, cited to section 41(2) of the Code on Wages; two notices that said a chartered accountant
+  must authorise or submit the returns, which no text held says; the leaver's hint that named the repealed Bonus Act alone), 4
+  already say what is not settled, 2 wait on a document (item (61), new, and items (53) and (54)). The payroll pass stands at 207
+  sentences: 159 right, 11 corrected, 21 unconfirmed, 16 waiting. ESI and the employee form were left; one ESI inconsistency seen
+  on the way is written down in the record and not touched. No figure changed.

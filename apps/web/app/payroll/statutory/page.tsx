@@ -217,8 +217,8 @@ export default function StatutoryPage() {
           <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
           <p className="text-xs text-state-attention">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
-            <strong>CA Review Required.</strong> PF and ESIC challans must be reviewed and
-            submitted by a qualified Chartered Accountant. Gratuity here is what would be
+            <strong>CA Review Required.</strong> Review the PF and ESIC figures before they are
+            used on a portal; nothing is submitted from here. Gratuity here is what would be
             payable if the employee left at the end of the selected month — a provision,
             not an instruction to pay.
           </p>

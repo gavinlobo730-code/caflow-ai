@@ -11,11 +11,16 @@ them aside on 24-12-2026 for the chat that was changing them, and they are liste
 | Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
 |---|---|---|---|---|---|
 | 1. The payroll engine: gratuity, the wage definition, provident fund and its election, the pension age, the ECR and its order, bonus, perquisites, declarations, one-time earnings, arrears relief, leave encashment, the settlement, the salary statement and its annexure, professional tax and the welfare fund | 147 | 110 | 6 | 17 | 14 |
-| **So far** | **147** | **110** | **6** | **17** | **14** |
+| 2. The payroll routes and services: the run and its release, the projection, the settlement, the bonus register's service, the ECR filing record, the salary challan that closes a month's deposit | 18 | 12 | 2 | 3 | 1 |
+| 3. The payroll screens: the firm's payroll pages (the month, people, attendance and one-time earnings, declarations, the statutory summary, reports), the client's payroll workspace, the employee drawer's leaver, revision, loan, perquisite and arrears sections, the bonus register, the portal hand-off, the employee portal | 42 | 37 | 3 | 1 | 1 |
+| **So far** | **207** | **159** | **11** | **21** | **16** |
 
 Area 1 read 319 strings of the engine. 148 state no rule (how to type a month or an amount, a count of days that does not add
 up, a label, a fragment of the program, a statement of what the product did). 24 are ESI's and were left. Two sentences were
-written new, to say what no text held settles (the house valuation of a year before 1 September 2023).
+written new, to say what no text held settles (the house valuation of a year before 1 September 2023). Area 2 read 166 strings
+of the routes and services; 147 state no rule (an audit line, a file name, a column list, a message about a month's format) and
+one is ESI's. Area 3 read 237 strings of the screens; 170 state no rule, 20 are the employee form's and 5 are ESI's, all left.
+Two screen sentences corrected with area 1 (the gratuity note, the arrears hint) are counted there and not again.
 
 ## What was corrected
 
@@ -48,6 +53,26 @@ written new, to say what no text held settles (the house valuation of a year bef
   read. The stored rule's own footnote names the Income-tax (Eighteenth Amendment) Rules, 2023, with effect from 1 September
   2023, and the sentence names those.
 
+### Area 2
+
+- **The route's note on arrears relief** (`routers/payroll.py`): "Form 10E must be filed on the e-filing portal before the return";
+  corrected with the engine's sentence, to the form the employee furnishes (Form No. 39 from tax year 2026-27).
+- **Which establishments owe a bonus** (`bonus_register_service.py`): "The Act reaches an establishment employing twenty or more
+  persons (§1(3))" named the 1965 Act's section for every year. Section 41(2) of the Code on Wages: "the provisions of this
+  Chapter shall apply to such establishment in which twenty or more persons are employed or were employed on any day during an
+  accounting year". The sentence names the Code, and the 1965 Act's section for the time before 21-11-2025.
+
+### Area 3
+
+- **Two notices said a chartered accountant must authorise or submit the returns** (the firm's payroll page and the statutory
+  summary): "All statutory returns must be authorised by a qualified Chartered Accountant" and "PF and ESIC challans must be
+  reviewed and submitted by a qualified Chartered Accountant". No text held makes a chartered accountant the person who must
+  authorise an employer's PF, ESI or salary-TDS return or submit its challan. The notices keep "CA Review Required" and now say
+  what the product does: nothing is sent or submitted from the screen.
+- **The bonus a dismissal forfeits** (the leaver's section of the employee drawer): "§9 of the Bonus Act" named the repealed Act
+  alone. Section 29 of the Code on Wages, with the 1965 Act's section for the time before 21-11-2025 (the rule POST-A-655 set for
+  the server's bonus sentences).
+
 ## What says it is unconfirmed
 
 Seventeen sentences already say what no text settles, and stay: a wage that crosses Rs 21,000 inside a bonus year; which law
@@ -58,6 +83,10 @@ Rs 15,000 ceiling as carried by S.O. 2702(E), from secondary reports; a state's 
 welfare fund, where no notification is held; SBI's rates for a year not held; a year the rate registry does not hold, in
 arrears relief.
 
+Area 2: the rates a year's salary tax is withheld at where the year is not verified; one-off pay left out of wages for a bonus
+month before 21-11-2025; whether March's salary tax paid in April was due on 30 April or the seventh (the challan side). Area 3:
+the due dates of a state's professional tax.
+
 **Written new on 25-12-2026.** The stored rule 3(1) is the Table substituted from 1 September 2023 (10%, 7.5% and 5% of salary
 by the 2011 census; a leased house at the lower of the rent and 10%). The Table before it is not held, and the engine values an
 earlier year at 15%, 10% and 7.5% by the 2001 census, and a leased house at 10%, from memory. A valuation of a year before
@@ -65,7 +94,7 @@ earlier year at 15%, 10% and 7.5% by the 2001 census, and a leased house at 10%,
 
 ## Waiting on a document
 
-Fourteen sentences rest on a text that is not stored. Asked for under POST-A-743:
+Sixteen sentences rest on a text that is not stored. Asked for under POST-A-743 (the first six groups are area 1's fourteen):
 
 - **S.O. 5109(E) of 17-09-2026**, the Rs 25,000 wage ceiling (three sentences; item (34), read on 19-11-2026 and not stored).
 - **Which certificates TRACES generates**, and Form 16 Part B (three sentences of the salary annexure; items (53) and (54)).
@@ -78,7 +107,14 @@ Fourteen sentences rest on a text that is not stored. Asked for under POST-A-743
   before 21-11-2025 (three sentences; item (60)). The same item asks for rule 3(1) of the 1962 Rules as it stood before
   1 September 2023.
 
+- **The Payment of Bonus Act 1965, section 2(21)**, what counted as salary or wage for a bonus year before 21-11-2025 (one
+  sentence of area 2; item (61)).
+- Area 3: the certificate files "downloaded from TRACES" (one sentence; items (53) and (54)).
+
 ## Left, by the owner's instruction
 
 Twenty-four ESI sentences of the engine (the contribution file, the mapped insured persons, the disability exemption, the
-portal's rounding, ESI wages before the Code) were not read.
+portal's rounding, ESI wages before the Code), one of the routes and five of the screens were not read, and nor were the twenty
+strings of the employee form. **One thing seen and not touched, for whoever takes ESI up:** the firm's payroll page states the
+half-yearly ESI return's dates (April to September by 11 November, October to March by 11 May) as fact, while the reports page
+says of the same return that no regulation or ESIC notice held says it is still owed or on that date.

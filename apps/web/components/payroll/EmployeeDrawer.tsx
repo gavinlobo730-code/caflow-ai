@@ -545,7 +545,8 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
             <option value="deceased">Deceased</option>
           </select>
           <span className="text-3xs text-ps-hint">
-            §9 of the Bonus Act turns on dismissal, so this is not cosmetic.
+            Section 29 of the Code on Wages (§9 of the Bonus Act before 21-11-2025) turns on
+            dismissal, so this is not cosmetic.
           </span>
         </label>
       </div>

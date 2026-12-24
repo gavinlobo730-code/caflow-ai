@@ -147,9 +147,9 @@ def read_register(db, *, firm_id: str, client_id: str,
     if not employees:
         out["gaps"].append(
             "No employees are on this client's payroll master, so there is "
-            "nothing to compute. The Act reaches an establishment employing "
-            "twenty or more persons (§1(3)); whether this client is one is not "
-            "decided here.")
+            "nothing to compute. Bonus reaches an establishment in which twenty or more persons are employed on any day "
+            "of the accounting year (section 41(2) of the Code on Wages; section 1(3) of the Payment of Bonus Act 1965 "
+            "before 21-11-2025); whether this client is one is not decided here.")
     return out
 
 

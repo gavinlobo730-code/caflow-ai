@@ -70,3 +70,43 @@ def test_the_ministrys_answer_on_incentives_is_quoted_as_it_reads():
     reason = o.statutory_defaults("incentive", code_governs=True).reason
     assert "say performance-based incentives and the variable part of pay are not wages" in reason
     assert "one-time payments are not wages" not in reason
+
+
+def test_the_twenty_persons_of_bonus_are_cited_to_the_code_that_now_holds_them():
+    """Code on Wages, section 41(2): "the provisions of this Chapter shall apply to such establishment in which twenty or more persons
+    are employed or were employed on any day during an accounting year". The register's sentence cited only "the Act ... (§1(3))", the
+    1965 Act's section, for every year."""
+    code = text("labour-codes", "code-on-wages-2019.txt")
+    at = code.index("the provisions of this Chapter shall apply to such establishment in which twenty or more persons are employed or were "
+                    "employed on any day during an accounting year")
+    assert "41. (1) Nothing in this Chapter shall apply to" in code[at - 2600:at] and "CHAPTER V" in code[at:at + 260]
+    source = (Path(__file__).resolve().parents[1] / "services" / "bonus_register_service.py").read_text(encoding="utf-8")
+    said = re.sub(r'"\s*\n\s*"', "", source)
+    assert ("Bonus reaches an establishment in which twenty or more persons are employed on any day of the accounting year "
+            "(section 41(2) of the Code on Wages; section 1(3) of the Payment of Bonus Act 1965 before 21-11-2025)") in said
+    assert "twenty or more persons (§1(3))" not in said
+
+
+def test_the_leavers_screen_names_the_code_on_wages_for_the_bonus_a_dismissal_forfeits():
+    """Code on Wages, section 29: "an employee shall be disqualified from receiving bonus under this Code, if he is dismissed from
+    service for" fraud, riotous or violent behaviour, theft, misappropriation or sabotage, or conviction for sexual harassment. The
+    Code repealed the Payment of Bonus Act 1965 from 21-11-2025, and the hint beside the kind of departure still named "§9 of the
+    Bonus Act" alone."""
+    code = text("labour-codes", "code-on-wages-2019.txt")
+    assert re.search(r"29\. Notwithstanding anything contained in this Code, an employee shall be disqualified.{0,20}from receiving bonus under "
+                     r"this Code, if he is dismissed from service for", code)
+    drawer = re.sub(r"\s+", " ", (WEB / "components" / "payroll" / "EmployeeDrawer.tsx").read_text(encoding="utf-8"))
+    assert "Section 29 of the Code on Wages (§9 of the Bonus Act before 21-11-2025) turns on dismissal" in drawer
+    assert "> §9 of the Bonus Act turns on dismissal" not in drawer
+
+
+def test_no_payroll_screen_says_a_chartered_accountant_must_authorise_or_submit_a_return():
+    """No text held makes a chartered accountant the person who must authorise an employer's PF, ESI or salary-TDS return, or submit
+    its challan. Two notices said so as if it were the law; the product's own rule is that it prepares and sends nothing."""
+    for page in ("app/payroll/page.tsx", "app/payroll/statutory/page.tsx"):
+        said = re.sub(r"\s+", " ", (WEB / page).read_text(encoding="utf-8"))
+        assert "must be authorised by a qualified Chartered Accountant" not in said, page
+        assert "submitted by a qualified Chartered Accountant" not in said, page
+        assert "CA Review Required." in said, page
+    assert "Nothing is sent to a portal from here." in (WEB / "app/payroll/page.tsx").read_text(encoding="utf-8")
+    assert "nothing is submitted from here" in (WEB / "app/payroll/statutory/page.tsx").read_text(encoding="utf-8")
