@@ -187,4 +187,23 @@ export const scenarios = [
       assert.equal(await pan.inputValue(), "ABCPR1234K", "what was typed did not survive the question");
     },
   },
+  {
+    id: "an-escape-right-behind-the-last-keystroke-still-asks-about-typed-work",
+    title: "Payroll > Open an employee: with the keystroke and the Escape handled one straight after the other, as on a slow machine, the sheet asks before it closes",
+    async run(env) {
+      const { page } = env;
+      await openEmployeeDrawer(null)(env);
+      const sheet = page.getByRole("dialog", { name: "Asha Rao", exact: true });
+      await sheet.waitFor();
+      // One task, so nothing the page puts off until later can run between the two.
+      await sheet.getByLabel("PAN", { exact: true }).first().evaluate((box) => {
+        box.focus();
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, "ABCPR1234K");
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      });
+      await page.getByRole("alertdialog").waitFor();
+      assert.equal(await sheet.count(), 1, "the sheet closed over what was typed");
+    },
+  },
 ];

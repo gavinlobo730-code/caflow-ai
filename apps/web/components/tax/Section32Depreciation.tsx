@@ -251,7 +251,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
         </div>
         )}
         <div>
-          <label className="text-xs text-ps-label">Previous year</label>
+          <label className="block text-xs text-ps-label">Previous year</label>
           <YearPicker value={fy} onChange={setFy} className="mt-1 w-auto" />
         </div>
         {fixedClientId && mayCompute && <div className="ml-auto">{addBlock}</div>}
