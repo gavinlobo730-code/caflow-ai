@@ -313,3 +313,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   quarterly GSTR-1 and GSTR-3B file carried the quarter's first month, and GSTN's offline tool manual and the portal's
   GSTR-3B manual say the last (this settles POST-C-027). And every quarterly GSTR-1 now states rule 59(3): what was
   furnished through the IFF is not furnished again in the quarterly return.
+- **24-12-2026, the rule sentences, GST areas 2 and 3 (POST-A-732):** GSTR-1 and the documents behind it (101 sentences that
+  state a rule: 90 right, 6 corrected, 4 waiting on a document, 1 held for the correction below) and GSTR-3B with input tax
+  credit (51: 43 right, 8 corrected). No figure or date was wrong in these two areas' sentences; the corrections are to
+  what a sentence says the law is (FORM GSTR-1A left out, section 39(9) for a filed GSTR-3B, rule 43's provisos as
+  substituted, the reasons GSTR-2B marks a credit unavailable, reverse charge and GSTR-2B). One figure WAS found beside
+  them and is corrected next: the row of GSTR-3B Table 4(A) a blocked credit on an import or a reverse-charge supply is
+  shown in (Circular 170/02/2022-GST, paragraph 4.3(A)). One question goes to the owner's list for a practising CA: whether
+  a reverse-charge invoice from a registered supplier is held to GSTR-2B. The golden fingerprints of the GSTR-3B computer
+  were regenerated because they hash the rule 36(4) sentences: 90 of 300 cases carry one of the reworded sentences.

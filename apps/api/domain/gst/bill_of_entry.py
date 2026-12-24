@@ -49,7 +49,7 @@ TABLE_4A_ROW = "4(A)(1)"
 CREDIT_AUTHORITY = "CGST Act s.2(62)(a) with Rule 36(1)(d)"
 
 #: Why basic customs duty is not credit.
-COST_AUTHORITY = "AS-2 paragraph 6"
+COST_AUTHORITY = "AS-2 paragraphs 6 and 7"
 
 
 @dataclass(frozen=True)

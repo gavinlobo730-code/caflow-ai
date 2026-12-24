@@ -137,7 +137,7 @@ def test_reverse_charge_is_asked_before_the_key():
 
 @pytest.mark.parametrize("code,fragment", [
     ("P", "place of supply"),
-    ("C", "§16(4) cut-off"),
+    ("C", "§16(4)"),
 ])
 def test_a_document_2b_refuses_is_not_a_document_2b_lacks(code, fragment):
     """THE TWO VERDICTS ARE NOT INTERCHANGEABLE, and the reason is what the CA

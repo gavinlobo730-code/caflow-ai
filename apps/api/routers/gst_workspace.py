@@ -3071,8 +3071,8 @@ def recompute_gstr3b(return_id: str,
 
     if (rec.get("status") or "draft") not in _DELETABLE_STATUSES:
         raise HTTPException(status_code=409, detail="This return is submitted. A filed return's figures are fixed — a "
-            "correction is declared in a later period's amendment tables "
-            "(CGST §37(3), §39(9)), not by rewriting what was filed.")
+            "correction is declared in a later period's return "
+            "(CGST §39(9)), not by rewriting what was filed.")
     # Written as a literal rather than built into a variable and passed in.
     # tests/_backend_query_parser reads the keys of an inline dict and checks
     # every one against the real schema; `.update(patch)` with a Name hides all

@@ -17,13 +17,22 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
     listed below, with a test where a figure or a date the product works out was wrong;
   - **says it is unconfirmed**: the sentence itself tells the reader the point is not settled or is a reading, and no stored
     text settles it. The document that would is named.
+  - **waiting on a document** (from area 2): the sentence states a point that no stored text reaches and does not say so.
+    It is listed below with the document that would settle it, and it is left as it stands until that document is read,
+    because nothing in it has been shown wrong.
 - A count is of sentences as written in the code; a sentence built from parts counts once.
 
 ## The tally
 
-| Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed |
-|---|---|---|---|---|
-| 1. Late fees, interest, due dates, the three-year bar, correction windows, composition, GSTR-4, GSTR-8, quarterly returns and the IFF | 100 | 88 | 4 | 8 |
+| Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
+|---|---|---|---|---|---|
+| 1. Late fees, interest, due dates, the three-year bar, correction windows, composition, GSTR-4, GSTR-8, quarterly returns and the IFF | 100 | 88 | 4 | 8 | 0 |
+| 2. GSTR-1 and the documents behind it: invoice particulars and series, HSN and units, advances, amendments, reverse-charge documents, registrations, inter-State supply, rule 28, cess, the bill of entry and GST on a bank line | 101 | 90 | 6 | 0 | 4 |
+| 3. GSTR-3B and input tax credit: the credit ledger, the GSTR-1 tie-out, rules 36(4), 37A, 42 and 43, section 18(6) and the reversal entry | 51 | 43 | 8 | 0 | 0 |
+
+One sentence of area 2 is not in its columns yet: the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)".
+It describes what the product does, and what the product does differs from Circular 170/02/2022-GST (see "Found and
+being corrected" below).
 
 The due dates the calendar works out were read with area 1 and are all right: GSTR-1 on the 11th and, for a quarterly
 filer, the 13th (Notification 83/2020-Central Tax as amended); GSTR-3B on the 20th, and the 22nd or 24th by the State in
@@ -65,6 +74,90 @@ FY 2024-25 (rule 62(1) with Notification 12/2024-Central Tax); and the 30 Novemb
    through the facility, so the quarterly return leaves it out by itself, is a build and is to be written into the ledger.
 4. **Two sentences that named the old GSTR-8 years**: the source line under the GSTR-8 fee, and the refusal that lists
    which fees are held, now say "where it was due on or after 1 October 2022".
+
+### Area 2
+
+5. **Two sentences that left FORM GSTR-1A out.** The exception report and the amendment proposal said a filed GSTR-1 is
+   corrected only in a later period's amendment tables. The proviso to rule 59(1) (Notification 12/2024-Central Tax, stored)
+   lets it be amended in FORM GSTR-1A before the same period's GSTR-3B is filed. Both now say so, and the proposal says
+   GSTR-1A is not prepared here.
+6. **The amendment window sentence** said "30 November following the financial year end" and left out "or the day the
+   annual return is furnished, whichever is earlier" (sections 37(3) and 39(9)). The date the product works out was already
+   the earlier of the two; only the sentence was short.
+7. **A reason not in any text.** A supply to an SEZ or a deemed export with no recipient GSTIN was refused "which is what
+   their refund claim matches on". The portal's manual says only that these are entered among the B2B invoices with a
+   checkbox; the reason is gone and the refusal stands.
+8. **AS 2's paragraph.** The bill of entry cited "AS-2 paragraph 6" for a duty recoverable from nobody being cost.
+   Paragraph 6 says cost includes the costs of purchase; paragraph 7 is the one that names duties and taxes "other than
+   those subsequently recoverable". It now cites both.
+9. **A blocked-credit clause that a later Act changes.** Clause (i) of section 17(5) was shown as the 2022 consolidation
+   words it. Section 119 of the Finance (No. 2) Act 2024 (stored) narrows it to section 74 "in respect of any period up to
+   Financial Year 2023-24", from a day to be notified; the label now says so and that the notification is not held.
+
+### Area 3
+
+10. **The GSTR-3B recompute refusal** pointed at "a later period's amendment tables (CGST §37(3), §39(9))". A GSTR-3B has no
+    amendment tables; section 39(9) corrects it "in the return to be furnished for the month or quarter during which such
+    omission or incorrect particulars are noticed". It now says a later period's return, section 39(9).
+11. **Section 18(6)** said neither rule 40(2) nor rule 44(6) "has been read against the Rules themselves". Both are stored
+    and were read: each says it is for section 18(6) and they give different figures. The sentence now says that no text
+    held says which governs, which is the true state. Nothing is chosen.
+12. **Rule 43, an asset that moved between uses.** The caveat described the provisos to rule 43(1)(c) and (d) as they stood
+    before their substitution (both "reduce the input tax by five percentage points a quarter before it joins Tc"). As
+    stored: the proviso to (c) adds the credit of the time spent under (a), at five percentage points a quarter or part,
+    to output tax; the proviso to (d) adds the credit claimed under (b) to Tc. Still not modelled, and now described as
+    the rule stands.
+13. **Rule 43, the excluded duties.** The caveat glossed the constitutional entries as "central and state excise on
+    petroleum, tobacco and alcohol", which is in no stored text. It now names the entries as the Explanation does.
+14. **Why GSTR-2B marks a document's credit unavailable (two sentences).** One reason cited "CGST §16(2)(aa) with IGST
+    §12", which the form does not; the other said "the supplier furnished the return after the §16(4) cut-off", a cause
+    the form does not state. Both now use the words of the instructions to FORM GSTR-2B (Notification 12/2024-Central
+    Tax): the supplier and the place of supply are in one State and the recipient in another; the recipient is not
+    entitled to the credit under section 16(4).
+15. **Reverse charge and GSTR-2B (two sentences, one on the GSTR-3B screen).** Both said of every reverse-charge supply
+    that "no supplier files it, so GSTR-2B cannot carry it and Rule 36(4) does not reach it". The stored FORM GSTR-2B has
+    a section for exactly these (Table 3, Part A, Section III: supplies "on which tax is to be paid on reverse charge
+    basis, which have been declared and filed by your suppliers"), and says an import of services is not in the
+    statement. The sentences now say the credit is not withheld because the tax is paid in cash, that GSTR-2B carries a
+    reverse-charge supply only where a registered supplier declared it, and that these bills are not compared with it.
+    **What the product does was not changed**, because it is a legal reading and not arithmetic: see the question for a
+    practising CA below.
+
+## Found and being corrected: figures
+
+- **GSTR-3B Table 4(A), the row a blocked credit is shown in.** Circular 170/02/2022-GST, paragraph 4.3(A): "Total ITC
+  (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different fields of Table 4A".
+  The product's total of Table 4(A), Table 4(B)(1) and Table 4(C) follow the circular. Its rows do not: tax blocked under
+  section 17(5) on an import of goods, an import of services or a reverse-charge supply is shown in row 4(A)(5) "All other
+  ITC" and not in the row the supply belongs to (4(A)(1), (2) or (3)). Corrected in the commit after this one, with a
+  test.
+
+## A question for a practising CA (to go on the owner's list)
+
+- **Is the credit on a reverse-charge invoice from a REGISTERED supplier held to GSTR-2B like any other bill?** Section
+  16(2)(aa) conditions credit on the supplier having furnished the invoice, rule 36(4) reaches "invoices or debit notes the
+  details of which are required to be furnished under sub-section (1) of section 37", and a registered supplier declares a
+  reverse-charge supply in GSTR-1. The product allows the credit on every reverse-charge bill without asking GSTR-2B,
+  which is right for an unregistered supplier and an import of services and is a reading for a registered one. Needed: a
+  CBIC circular on the point, or a practising CA's reading. Meanwhile nothing is withheld and the sentence says the bills
+  are not compared.
+
+## What is waiting on a document
+
+### Area 2
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| Bill of entry: the whole assessment is paid before the goods are cleared | Customs Act s.47 | The Customs Act 1962, section 47 |
+| Bill of entry: deferred payment of duty is not modelled | Customs Act s.47(2) proviso with Notification 134/2016-Customs | The same, and Notification 134/2016-Customs (N.T.) |
+| Bill of entry: a refund of duty is its own event | Customs Act s.27 | The Customs Act 1962, section 27 |
+| Compensation cess: credit of cess is used only against cess | GST (Compensation to States) Act 2017 s.11(2), proviso | The GST (Compensation to States) Act 2017 |
+
+Also found in area 2 and not a sentence: the list of blocked-credit clauses a CA can choose on a bank line is the 2022
+consolidation's, and section 139 of the Finance Act 2023 (stored) inserts clause (fa), corporate social responsibility
+spending, from a day to be notified. The notification bringing it into force (28/2023-Central Tax is the one GSTN's
+advisories cite for that Act's GST sections) is not stored, so the clause is not offered yet. Adding it is a database
+change and is to be written into the ledger with the notification as what it waits for.
 
 ## What says it is unconfirmed, and the document that would settle it
 

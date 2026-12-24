@@ -844,8 +844,9 @@ export default function GSTR3BPage() {
                       <td className="px-5 py-3 text-ps-label text-xs">
                         Of which self-assessed — not capped
                         <span className="block text-ps-hint">
-                          Reverse charge under s.9(3)/(4). No supplier files it, so
-                          GSTR-2B cannot carry it and Rule 36(4) does not reach it.
+                          Reverse charge under s.9(3)/(4). The recipient pays this tax in cash, so it
+                          is not capped here. GSTR-2B carries it only where a registered supplier
+                          declared it, and these bills are not compared with GSTR-2B.
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right font-mono text-ps-label text-xs">{r(w.rule_36_4.self_assessed_igst_paise)}</td>

@@ -253,8 +253,8 @@ _TWO_RULES = (
     "Rule 40(2) reduces the credit by five percentage points a quarter or part "
     "quarter; Rule 44(6), through Rule 44(1)(b), pro-rates it over the "
     "remaining useful life in months out of sixty. Both readings are shown "
-    "because they give different figures and neither has been read against the "
-    "Rules themselves."
+    "because each sub-rule says it is for section 18(6), they give different "
+    "figures, and no text held here says which governs."
 )
 
 

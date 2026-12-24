@@ -299,8 +299,7 @@ def build_gstr1(
             "reference_no": inv.reference_no,
             "reason": (
                 "A supply to an SEZ or a deemed export is declared inside the "
-                "b2b section against the RECIPIENT's GSTIN, which is what "
-                "their refund claim matches on. This document has none "
+                "b2b section against the RECIPIENT's GSTIN. This document has none "
                 "recorded, so it cannot be declared. Record the recipient's "
                 "GSTIN, or reclassify the supply."),
         })

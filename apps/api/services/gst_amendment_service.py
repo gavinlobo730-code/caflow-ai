@@ -460,7 +460,8 @@ def _outstanding_amendments(
         },
         "rule": "CGST Act §37 — corrections to a filed GSTR-1 are declared in a "
                 "later period's amendment tables. The window closes on 30 November "
-                "following the financial year end.",
+                "following the financial year end, or on the day the annual return "
+                "is furnished if that is earlier.",
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here is added to a
         # return until the CA confirms it.
         "ca_review_required": True,

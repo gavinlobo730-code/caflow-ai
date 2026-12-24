@@ -42,15 +42,18 @@ THE THREE USES, AND WHY AN UNCLASSIFIED ASSET IS REFUSED
 
 WHAT IS DELIBERATELY NOT MODELLED
 
-  * **The (a)→(c) and (b)→(c) transitions.** Both provisos to 43(1)(c)/(d)
-    reduce the input tax by five percentage points per quarter or part thereof
-    before it joins Tc. A single `rule_43_use` column records only what an
-    asset is NOW, not when it changed, so the reduction has nothing to compute
+  * **The (a)→(c) and (b)→(c) transitions.** As the rule stands (stored text,
+    read 24-12-2026): the proviso to 43(1)(c) adds the credit of the time spent
+    under (a), at five percentage points per quarter or part thereof, to output
+    tax; the proviso to 43(1)(d) adds the credit claimed under (b) to Tc. (This
+    said both reduce the input tax before it joins Tc, which is the rule before
+    its substitution.) A single `rule_43_use` column records only what an
+    asset is NOW, not when it changed, so neither has anything to compute
     from. Modelling it needs a history of the classification, which is a
     second table. `TRANSITION_NOT_MODELLED` says so on every answer.
   * **The Explanation to 43(1)(g)** excludes duties under entries 84 and 92A of
-    List I and 51 and 54 of List II — central and state excise on petroleum,
-    tobacco and alcohol — from both E and F. Nothing here separates them out of
+    List I and 51 and 54 of List II of the Seventh Schedule to the Constitution
+    from both E and F (what each entry levies is not in a text held here). Nothing here separates them out of
     the non-GST bucket, so a client dealing in those needs the figures adjusted
     by hand, and the answer says so.
   * **Rule 42**, the inputs-and-input-services twin. Different inputs, monthly
@@ -85,18 +88,22 @@ GAP_NO_TURNOVER = "rule_43_no_turnover_in_the_period"
 
 TRANSITION_NOT_MODELLED = (
     "An asset that MOVED between the exclusive uses and common use is not "
-    "handled. The provisos to Rule 43(1)(c) and (d) reduce its input tax by "
-    "five percentage points per quarter or part thereof before it joins Tc, "
-    "and this product records only what an asset is now, not when it changed. "
+    "handled. Where an asset used only for exempt supplies becomes common, the "
+    "proviso to Rule 43(1)(c) adds the credit of the time it was so used, at "
+    "five percentage points for every quarter or part thereof, to the output "
+    "tax of the period the credit is claimed in; where one used only for "
+    "taxable supplies becomes common, the proviso to Rule 43(1)(d) adds the "
+    "credit claimed on it to Tc. "
+    "This product records only what an asset is now, not when it changed. "
     "Adjust such an asset by hand."
 )
 
 EXCISE_EXCLUSION_NOT_MODELLED = (
-    "The Explanation to Rule 43(1)(g) excludes duties under entries 84 and 92A "
-    "of List I and 51 and 54 of List II — central and state excise on "
-    "petroleum, tobacco and alcohol — from both E and F. Those are not "
-    "separated out of the non-GST supply figure here, so a client dealing in "
-    "them needs E and F adjusted before this figure is relied on."
+    "The Explanation to Rule 43(1)(g) excludes any duty or tax levied under "
+    "entries 84 and 92A of List I and entries 51 and 54 of List II of the "
+    "Seventh Schedule to the Constitution from both E and F. Those are not "
+    "separated out of the non-GST supply figure here, so a client whose "
+    "supplies bear them needs E and F adjusted before this figure is relied on."
 )
 
 
