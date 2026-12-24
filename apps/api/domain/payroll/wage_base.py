@@ -110,8 +110,10 @@ WHAT IS DELIBERATELY OUT OF THE TEST
     over-stated for anyone with house rent or other excluded allowances above
     the one-half.
 
-    GRATUITY. Computed on "wages" too, so the same redefinition reaches it.
-    Out of scope of this change and unverified.
+    GRATUITY. Worked on this same figure for anyone leaving from 21-11-2025, their
+    whole service included (POST-C-132): the Ministry of Labour's published answer
+    (FAQs of 25-10-2026, questions 106 and 107), which `gratuity.py` says is not law.
+    It takes the rate of pay in force, never a month's payslip.
 """
 from __future__ import annotations
 

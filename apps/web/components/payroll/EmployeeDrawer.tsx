@@ -420,6 +420,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const [onRetirement, setOnRetirement] = useState(false);
   const [onDeath, setOnDeath] = useState(false);
   const [fixedTermExpired, setFixedTermExpired] = useState(false);
+  const [paidThoughLeftEarly, setPaidThoughLeftEarly] = useState(false);
   const [isGovernment, setIsGovernment] = useState(false);
   const [salaryToLastDay, setSalaryToLastDay] = useState("");
   const [leaveDays, setLeaveDays] = useState("");
@@ -443,7 +444,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   // blank in both, so a preview or a record over one is refused in the date's own sentence (frontend_ux-19).
   const dates = useDateProblems();
   const { dirty, markSaved } = useDirtyFields({
-    leavingDate, onRetirement, onDeath, fixedTermExpired, isGovernment, salaryToLastDay, leaveDays, leaveAmount,
+    leavingDate, onRetirement, onDeath, fixedTermExpired, paidThoughLeftEarly, isGovernment, salaryToLastDay, leaveDays, leaveAmount,
     noticePay, loansOutstanding, otherRecoveries, averageTenMonths, gratuityUsed, leaveUsed,
     newStatus, paymentDate,
   });
@@ -456,7 +457,9 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       on_retirement: onRetirement,
       on_death_or_disablement: onDeath,
       // Named only for an employee recorded as on fixed-term employment: for anybody else the answer means nothing (POST-A-526).
-      ...(employee.fixed_term_employment === true ? { fixed_term_contract_expired: fixedTermExpired } : {}),
+      ...(employee.fixed_term_employment === true
+        ? { fixed_term_contract_expired: fixedTermExpired, fixed_term_one_year_though_left_early: paidThoughLeftEarly && !fixedTermExpired }
+        : {}),
       is_government_employee: isGovernment,
       salary_to_last_day_paise: paiseFromRupeeInput(salaryToLastDay) ?? 0,
       leave_days_encashed: Number(leaveDays || 0),
@@ -571,8 +574,20 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
               <span className="block text-3xs text-ps-hint">
                 Section 53(1) waives the five years of service only where the employment ends by the expiry of the fixed
                 term, so gratuity on one year of service needs this (a recorded contract end date that has been reached
-                counts without it). An employee who leaves before the term ends is not shown as eligible on one year:
-                the text read does not settle it.
+                counts without it).
+              </span>
+            </span>
+          </label>
+        )}
+        {employee.fixed_term_employment === true && !fixedTermExpired && (
+          <label className="text-2xs text-ps-label flex items-start gap-1.5">
+            <input type="checkbox" className="mt-0.5" checked={paidThoughLeftEarly}
+              onChange={(e) => setPaidThoughLeftEarly(e.target.checked)} />
+            <span>
+              Left before the term ended, and the employer pays gratuity on one year of service
+              <span className="block text-3xs text-ps-hint">
+                The section&apos;s own words need five years here. The Ministry of Labour&apos;s answers of 25 October 2026 say
+                one year under the contract is enough. Compute without this tick to see the amount each reading gives.
               </span>
             </span>
           </label>
@@ -599,7 +614,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <Money label="Loans outstanding" value={loansOutstanding} onChange={setLoansOutstanding} />
         <Money label="Other recoveries" value={otherRecoveries} onChange={setOtherRecoveries} />
         <Money label="Gratuity exemption already used" value={gratuityUsed} onChange={setGratuityUsed}
-          hint="§10(10) is a LIFETIME limit across employers." />
+          hint="A lifetime limit across employers. For an employee covered by gratuity who leaves from 1 April 2026 it changes nothing, and the server says so." />
         <Money label="Leave exemption already used" value={leaveUsed} onChange={setLeaveUsed}
           hint="§10(10AA) is a LIFETIME limit across employers." />
       </div>

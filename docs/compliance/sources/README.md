@@ -737,3 +737,10 @@ here.
 From GSTN's ITC-04 offline tool v2.15 (tutorial.gst.gov.in, already recorded on 19-12-2026): its State list, table headings and
 instructions (`itc-04-offline-utility-v2.15-states-tables-and-instructions.txt`). The list is 01 to 38 without 28, and 97; it
 has no 96. Used by `domain/gst/itc_04.py` (POST-A-432).
+
+### `central-acts/` — general Acts other rules are read by
+Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in): sections 6, 8 and 24 of the General Clauses Act, 1897
+(`general-clauses-act-1897-sections-6-8-24.txt`). **What it settles:** section 8(1) reads a reference in any enactment to a provision
+that was repealed and re-enacted "with or without modification" as a reference to the provision re-enacted, "unless a different
+intention appears", so the Income-tax Acts' references to section 4(2) and (3) of the Payment of Gratuity Act, 1972 reach section 53
+of the Code on Social Security, 2020 (POST-C-132).

@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (24-12-2026 IST, counted from the rows below):** 61 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below):** 62 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and two customs rows that wait, and some that repeat another download; 17 files of your own; 5 that are an enquiry, a login, a test or a
 contract rather than a download; and 6 that need no document (I move them out).
 What I fetched myself is listed in its own section near the end and needs nothing from you.
@@ -19,7 +19,7 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 17 | 2 |
-| State government websites: professional tax, Labour Welfare Fund and the State half of GST | 10 | 3 |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 11 | 3 |
 | EPFO: epfo.gov.in | 7 | 2 |
 | ESIC: esic.gov.in | 5 | 1 |
 | MCA: mca.gov.in | 4 |  |
@@ -59,7 +59,7 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | Real statement files from more banks | POST-C-164 |
 |  | S.O. 5109(E) of 17-09-2026 (the Rs 25,000 PF wage ceiling) again: you sent it on 19-11-2026 and it was read, but it was never stored | POST-A-743 (34) |
 
-## State government websites: professional tax, Labour Welfare Fund and the State half of GST (10)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (11)
 
 Each state's own commercial-tax or labour department site. Start with Maharashtra.
 
@@ -74,6 +74,7 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 |  | Each state's PT due dates (same notifications as the Maharashtra one) | POST-B-152 |
 |  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
 |  | One State's GST Rules, rule 7 (the State half of the composition rate), Maharashtra first | POST-A-743 (25) |
+|  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 | **First** | The same State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), under section 52 of its SGST Act, and its 2024 amendment (CBIC's halves are read) | POST-C-042 |
 
 ## EPFO: epfo.gov.in (7)

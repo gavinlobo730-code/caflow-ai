@@ -683,7 +683,7 @@ def _pay_in_force(emp: dict, revisions: dict) -> dict:
     return {**emp, **{k: rev[k] for k in _REVISABLE_COMPONENTS if k in rev}}
 
 
-def _salary_in_force(db, firm_id: str, client_id: str, month: str) -> dict:
+def _salary_in_force(db, firm_id: str, client_id: str, month: str, *, strict: bool = False) -> dict:
     """{employee_id: the component set to pay them this month}.
 
     An employee's pay lives on payroll_employees as one current value.
@@ -698,7 +698,9 @@ def _salary_in_force(db, firm_id: str, client_id: str, month: str) -> dict:
     in the record that nobody established.
 
     Empty on failure, which pays everyone their current master rate — the
-    behaviour before revisions existed, and never a stopped payroll.
+    behaviour before revisions existed, and never a stopped payroll. `strict`
+    raises instead: a leaver's settlement worked on a pay that was only ASSUMED
+    to be in force is paid once and corrected by reversal (POST-A-805).
     """
     try:
         first_of_month = f"{month}-01"
@@ -726,6 +728,8 @@ def _salary_in_force(db, firm_id: str, client_id: str, month: str) -> dict:
                 latest[emp] = r
         return latest
     except Exception:
+        if strict:
+            raise
         _logger.exception("could not read salary revisions for %s %s", client_id, month)
         return {}
 
@@ -1784,6 +1788,27 @@ def _pf_wage(emp: dict, components: dict, *, employer_pf_counted: bool, one_time
         return _PfWage(left_out, pf, elected, 0, counted.wages_paise)
     pf, elected = _pf_for_slip(emp, counted.wages_paise + one_time_pf_wages_paise, fy, month)
     return _PfWage(counted, pf, elected, share, left_out.wages_paise)
+
+
+def _gratuity_wages(emp: dict, on: date, employer_pf_reading: Optional[bool]) -> dict:
+    """The monthly wages `gratuity.compute` works on for an employment ending on `on`, at the RATE of pay in force (POST-C-132).
+
+    Section 53(2): "based on the rate of wages last drawn". So the components are the employee's standing pay, never a month's payslip,
+    which loss of pay has already cut. From 21-11-2025 the wage is section 2(88)'s, on the reading of the one-half test the client recorded
+    (POST-A-768); where nobody has recorded one and the two differ, the other wage goes too, so the gratuity can name both figures.
+    Before that day only basic and DA matter. Both callers of the computation read it here so a third cannot forget it."""
+    basic = int(emp.get("basic_paise") or 0)
+    da = _percent_of(basic, emp.get("da_percent", 0))
+    out = {"basic_plus_da_paise": basic + da}
+    if on < gratuity_domain.CODE_WAGES_FROM:
+        return out
+    wage = _pf_wage(emp, dict(
+        basic_paise=basic, da_paise=da, hra_paise=_percent_of(basic, emp.get("hra_percent", 0)), lta_paise=int(emp.get("lta_paise") or 0),
+        medical_paise=int(emp.get("medical_paise") or 0), special_allowance_paise=int(emp.get("special_allowance_paise") or 0),
+        other_allowances_paise=int(emp.get("other_allowances_paise") or 0), fy=_fy_for_month(on.isoformat()[:7]), month=on.month,
+    ), employer_pf_counted=bool(employer_pf_reading))
+    return {**out, "code_wages_paise": wage.base.wages_paise,
+            "code_wages_other_reading_paise": wage.other_wages_paise if employer_pf_reading is None else None}
 
 
 def _employer_pf_reading(db, firm_id: str, client_id: str) -> Optional[bool]:
@@ -8965,7 +8990,7 @@ def statutory_position(
 
         joining = emp.get("joining_date")
         grat = gratuity_domain.compute(
-            basic_plus_da_paise=basic + da,
+            **_gratuity_wages(emp, as_at, employer_pf_reading),
             joining=date.fromisoformat(str(joining)) if joining else None,
             leaving=as_at,
             covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
@@ -9011,6 +9036,9 @@ def statutory_position(
             "joining_date": joining,
             "gratuity_payable_paise": grat.payable_paise,
             "gratuity_eligible": grat.eligible,
+            # The monthly wage the figure is on (section 2(88)'s from 21-11-2025), which is not this month's basic and DA (POST-C-132).
+            "gratuity_wages_paise": grat.wages_paise,
+            "gratuity_basis": grat.basis,
             # `completed_years` — the plain §4(1) floor, the SAME figure
             # `grat.reasons` states ("N completed years of service. §4(1)
             # requires five..."). `service_years_counted` is a DIFFERENT
@@ -9067,6 +9095,9 @@ class SettlementIn(BaseModel):
     # the settlement says whether that is why the employment ended; a recorded contract end date that has been reached says it too
     # (POST-A-526, `_fixed_term_for_gratuity`). Meaningless for an employee not recorded as on fixed-term employment.
     fixed_term_contract_expired: bool = False
+    # A fixed-term employee who left BEFORE the term ended: the employer pays on one year of service, the Ministry's reading, where the
+    # section's own words need five (POST-C-132). The person recording the settlement says it; nothing assumes it.
+    fixed_term_one_year_though_left_early: bool = False
     on_retirement: bool = True             # decides §10(10AA) entirely
     is_government_employee: bool = False
 
@@ -9130,7 +9161,18 @@ def _fixed_term_for_gratuity(emp: dict, on: date, stated_expired: bool = False) 
     }
 
 
-def _compose_settlement(emp: dict, body: "SettlementIn"):
+def _leaver_on_the_pay_in_force(db, current_user: dict, emp: dict, body: "SettlementIn") -> tuple[dict, Optional[bool]]:
+    """(the employee at the pay in force in the month they leave, the client's reading of the one-half test).
+
+    A salary revision is a row of its own and does not touch the employee's row, so reading the row alone settled a leaver on the pay they
+    were FIRST given: gratuity, leave encashment and bonus all short after a raise (POST-A-805). The payroll run has read the revisions
+    since migration 300, and this is the same merge for the same month. A failed read raises: see `_salary_in_force`."""
+    month = _parse_leaving_date(body.leaving_date).isoformat()[:7]
+    revisions = _salary_in_force(db, current_user["firm_id"], body.client_id, month, strict=True)
+    return _pay_in_force(emp, revisions), _employer_pf_reading(db, current_user["firm_id"], body.client_id)
+
+
+def _compose_settlement(emp: dict, body: "SettlementIn", employer_pf_reading: Optional[bool] = None):
     """(settlement, gratuity result, leaving date) from an employee and the facts.
 
     ONE computation path, shared by the preview and the recording. A second copy
@@ -9144,11 +9186,12 @@ def _compose_settlement(emp: dict, body: "SettlementIn"):
     joining = emp.get("joining_date")
 
     grat = gratuity_domain.compute(
-        basic_plus_da_paise=basic + da,
+        **_gratuity_wages(emp, leaving, employer_pf_reading),
         joining=date.fromisoformat(str(joining)) if joining else None,
         leaving=leaving,
         covered_by_the_act=bool(emp.get("gratuity_act_covered", True)),
         **_fixed_term_for_gratuity(emp, leaving, body.fixed_term_contract_expired),
+        one_year_before_expiry=body.fixed_term_one_year_though_left_early,
         on_death_or_disablement=body.on_death_or_disablement,
         amount_actually_paid_paise=body.gratuity_amount_actually_paid_paise,
         exemption_already_used_paise=body.gratuity_exemption_already_used_paise,
@@ -9264,6 +9307,9 @@ def _settlement_payload(employee_id: str, emp: dict, s, grat, body) -> dict:
             "years_counted": grat.service_years_counted,
             "payable_paise": grat.payable_paise,
             "exempt_paise": grat.exempt_paise,
+            "wages_paise": grat.wages_paise,
+            "basis": grat.basis,
+            "payable_on_basic_and_da_paise": grat.payable_on_basic_and_da_paise,
         },
         "gaps": s.gaps,
         "problems": s.problems,
@@ -9302,8 +9348,9 @@ def preview_settlement(
                                    "problems": []})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
+    emp, employer_pf_reading = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, _ = _compose_settlement(emp, body)
+    s, grat, _ = _compose_settlement(emp, body, employer_pf_reading)
     payload = _settlement_payload(employee_id, emp, s, grat, body)
     payload["disclaimer"] = ("CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing "
                              "here is written, paid or filed.")
@@ -9375,8 +9422,9 @@ def record_settlement(
         return api_response(True, {"employee_id": employee_id, "recorded": False})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
+    emp, employer_pf_reading = _leaver_on_the_pay_in_force(db, current_user, emp, body)
 
-    s, grat, leaving = _compose_settlement(emp, body)
+    s, grat, leaving = _compose_settlement(emp, body, employer_pf_reading)
 
     if s.problems:
         raise HTTPException(status_code=409, detail={"problems": s.problems})

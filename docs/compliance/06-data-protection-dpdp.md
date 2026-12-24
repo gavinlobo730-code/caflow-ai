@@ -499,18 +499,27 @@ statement, and only one of them is true.
 **EPF** and **ESI** are both in the state the state PT slabs and the s. 393
 payment codes are in: the duty is certain, the period is not written here.
 
-- **EPF** — search returns *75 years from the date of entry*, sourced to HR
-  commentary rather than to a paragraph of the Scheme. A provident-fund
-  entitlement is lifelong, so a very long period is plausible, **which is
-  exactly why guessing it is unsafe**: it would put a specific date into a
-  refusal a CA then relies on.
-- **ESI** — Regulation 66 gives five years from the last entry for the
-  **Accident Book specifically**. Whether the same period governs the register
-  of employees is asserted by secondary sources and was not confirmed against
-  the regulation that covers it. A period read off the wrong regulation is worse
-  than none.
+**READ 25-12-2026 (POST-C-139, POST-C-140), and the answer is not one figure.**
+Section 123(a) of the Code on Social Security, 2020 has the employer keep these
+records in the form prescribed by the **appropriate Government**, and the 2026
+provident fund, pension and insurance schemes point at the same clause and set no
+period of their own. Section 2(3) makes that the Central Government for its own
+sphere and for an establishment **with departments or branches in more than one
+State**, and the **State Government** for any other private employer.
 
-Adding either is a human step: read the provision, add it to the module.
+- **Central:** rule 53(1)(e) of the Social Security (Central) Rules, 2026, "a
+  period of five calendar years from the date of last entry made therein", for
+  registers kept since 08-05-2026. That is shorter than the income-tax and company
+  duties the same payroll record is already held under.
+- **State:** each State's own rules under the Code. None has been read.
+- **Records from before the Central Rules:** the 1952 Scheme, and regulation 66 of
+  the ESI (General) Regulations 1950, which gives five years for the **Accident
+  Book specifically**. Neither has been read for the register of employees.
+
+The product does not know which Government a client is under, so the Central five
+years is **named in the note and never applied**: a period read off the wrong
+Government's rules would release a record that must be kept. (An earlier note here
+quoted *75 years* from HR commentary; no provision says it.)
 
 ### The refusal direction is REVERSED here, deliberately
 

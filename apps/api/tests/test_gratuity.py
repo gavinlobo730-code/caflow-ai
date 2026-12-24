@@ -43,8 +43,8 @@ def test_the_formula_is_one_division_not_a_rounded_daily_rate():
     assert r.payable_paise - rounded_first == 103   # ₹1.03 on this example
 
 
-def test_gratuity_is_on_basic_plus_da_not_gross():
-    """§2(s) defines wages as emoluments earned in accordance with the terms of
+def test_gratuity_under_the_repealed_act_is_on_basic_plus_da_not_gross():
+    """Every date in this file is before 21-11-2025, so the repealed Act governs. Its §2(s) defines wages as emoluments earned in accordance with the terms of
     employment and EXPRESSLY excludes bonus, commission, HRA and overtime."""
     on_basic_da = _c(basic_plus_da_paise=50_000 * 100).payable_paise
     on_gross = _c(basic_plus_da_paise=90_000 * 100).payable_paise
@@ -169,4 +169,4 @@ def test_a_missing_joining_date_is_a_reason_not_a_zero():
 def test_no_wages_is_a_reason_not_a_zero():
     r = _c(basic_plus_da_paise=0)
     assert not r.eligible
-    assert any("basic and dearness allowance" in x and "section 2(88)" in x for x in r.reasons)
+    assert any("No basic or DA is recorded" in x for x in r.reasons)

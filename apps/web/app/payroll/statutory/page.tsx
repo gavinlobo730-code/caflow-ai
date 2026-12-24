@@ -130,7 +130,7 @@ export default function StatutoryPage() {
   const totalGratuity = t.gratuity_paise ?? 0;
 
   function handleExport() {
-    const header = "Employee,Basic,DA,Gross,Emp PF,Empr EPF,Empr EPS,EDLI,Admin,Emp ESIC,Empr ESIC,Gratuity,Service Yrs";
+    const header = "Employee,Basic,DA,Gross,Emp PF,Empr EPF,Empr EPS,EDLI,Admin,Emp ESIC,Empr ESIC,Gratuity wage a month,Gratuity,Service Yrs";
     // The employee name used to be wrapped in quotes without doubling the ones
     // inside it — a name carrying an apostrophe-as-quote ended its field early.
     const dataRows = rows.map((r) => [
@@ -145,6 +145,7 @@ export default function StatutoryPage() {
       (r.pf_admin_paise / 100).toFixed(2),
       (r.esi_employee_paise / 100).toFixed(2),
       (r.esi_employer_paise / 100).toFixed(2),
+      r.gratuity_wages_paise === undefined ? "" : (r.gratuity_wages_paise / 100).toFixed(2),
       (r.gratuity_payable_paise / 100).toFixed(2),
       r.gratuity_years,
     ]);
@@ -301,8 +302,12 @@ export default function StatutoryPage() {
                     </tbody></table>
                   </div>
                   <p className="text-xs text-ps-hint mt-2">
-                    Fifteen days&apos; wages per completed year on basic + DA, divided by 26.
-                    Five years&apos; service, except on death or disablement. Ceiling ₹20 lakh.
+                    What would be due if everyone left at the end of the month: fifteen days&apos;
+                    wages per completed year, a day being the monthly wage divided by 26, after
+                    five years&apos; service (one year where a fixed term has expired). Ceiling ₹20
+                    lakh. The wage is the pay in force. From 21 November 2025 it is the Code&apos;s:
+                    everything paid except house rent and travel concession, and the part of those
+                    above one-half of all pay too. Before that it was basic + DA.
                   </p>
                 </div>
               </div>
@@ -351,7 +356,7 @@ export default function StatutoryPage() {
                             )}
                             {r.pf_applicable && r.pf_on_actual_wages && (
                               <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
-                                    title="The employer elected to contribute PF on actual wages above the ceiling. EPS wages and EDLI wages stay at the ceiling. The employer must hold the joint request; the legal reading is unverified.">
+                                    title="The employer elected to contribute PF on actual wages above the ceiling. EPS wages and EDLI wages stay at the ceiling. The employer must hold the joint option in writing.">
                                 PF on actual wages
                               </span>
                             )}
@@ -379,7 +384,12 @@ export default function StatutoryPage() {
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
                           {r.gratuity_payable_paise > 0
-                            ? formatPaise(r.gratuity_payable_paise)
+                            ? <>
+                                {formatPaise(r.gratuity_payable_paise)}
+                                {r.gratuity_wages_paise !== undefined && r.gratuity_wages_paise !== r.basic_paise + r.da_paise && (
+                                  <span className="block text-3xs text-ps-hint">on {formatPaise(r.gratuity_wages_paise)} a month</span>
+                                )}
+                              </>
                             : <span className="text-ps-hint" title={r.gratuity_reasons[0] ?? ""}>—</span>}
                         </td>
                         <td className="py-3 px-3 text-center text-xs">
