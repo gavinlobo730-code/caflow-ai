@@ -1,0 +1,2 @@
+# SHA-256 and size of the advisory as the GST portal served it (24-12-2026, IST); the text beside it was extracted from its JSON
+7ff5d2c155f58ec47d36282bc5db3bc1660ff1d00705e41f711acce8d7344192        2391  advisory-633-file-pending-returns-before-expiry-of-three-years-2025-10-29.txt  (www.gst.gov.in/fomessage/newsupdates/633, the portal's News and Updates feed, JSON as served, fetched by Claude on 24-12-2026)

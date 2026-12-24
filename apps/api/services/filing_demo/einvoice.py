@@ -113,8 +113,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     stages = [
         common.summary_stage(
             f"E-invoice · {number}",
-            "The invoice as the IRP would receive it: the supplier's software builds the invoice in the notified JSON schema, "
-            "version 1.1, and sends it to the Invoice Registration Portal. The IRN is not part of what is sent: the IRP "
+            "The invoice as the IRP would receive it: the supplier's software builds the invoice in the notified JSON schema "
+            "(version 1.1; version 1.2 from 1 January 2027, Notification 05/2026-Central Tax), and sends it to the Invoice Registration Portal. The IRN is not part of what is sent: the IRP "
             "generates it and sends it back (NIC's Generate IRN API, validations 2 and 3).",
             [
                 {"label": "Taxable value", "paise": taxable},
@@ -161,7 +161,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "codes). Check the invoice before it goes."
         ),
         common.transmit_stage([
-            {"key": "assemble", "label": "Invoice JSON built to the notified schema, version 1.1"},
+            {"key": "assemble", "label": "Invoice JSON built to the notified schema (version 1.1; 1.2 from 1 January 2027)"},
             {"key": "authenticate", "label": "Authenticating with the IRP (Client Id, username, AuthToken)"},
             {"key": "send", "label": "Sending the invoice, encrypted with the session key"},
             {"key": "validate", "label": "The IRP validates it against its rules"},

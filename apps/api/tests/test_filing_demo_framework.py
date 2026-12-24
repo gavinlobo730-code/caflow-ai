@@ -380,11 +380,27 @@ def test_the_preview_endpoint_names_its_client_scope_check():
     assert "assert_client_access(current_user, body.client_id)" in src
 
 
-def test_the_three_year_bar_names_the_portal_date_gstn_gave_last():
-    """GSTN's advisory of 29-10-2025 (news 633): "The said restriction will be
-    implemented on the GST portal from November 2025 Tax period", barred
-    w.e.f. 1 December 2025. Two earlier advisories named 2025 generally and
-    then the July 2025 period; the walk-throughs said July until 30-11-2026."""
+def test_the_three_year_bar_says_what_the_stored_advisories_and_faqs_say():
+    """POST-A-732 (24-12-2026). GSTN's advisory of 07-06-2025 (news 607) and its advisory of 29-10-2025 (news 633, stored that day)
+    use one sentence with two months, "will be implemented on the GST portal from July 2025 Tax period" and "from November 2025 Tax
+    period", and neither says the other was put off. The walk-throughs named July until 30-11-2026 and November after it; they now
+    name the year both fall in, and `filing_bar.SOURCE` gives both. They also said "at all" and "cannot be made", which GSTN's FAQs
+    on barring and unbarring do not bear out."""
+    from pathlib import Path
+    from domain.gst import filing_bar
     from services.filing_demo import common
-    assert "November 2025 tax period" in common.THREE_YEAR_BAR
-    assert "July 2025" not in common.THREE_YEAR_BAR
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    def text(*parts):
+        return " ".join(src.joinpath(*parts).read_text(encoding="utf-8").split())
+    a607 = text("gstn-advisories", "advisory-607-barring-of-returns-after-three-years-2025-06-07.txt")
+    a633 = text("gstn-advisories", "advisory-633-file-pending-returns-before-expiry-of-three-years-2025-10-29.txt")
+    faq = text("gstn-faqs", "unbarring-of-returns-faqs.txt")
+    assert "will be implemented on the GST portal from July 2025 Tax period" in a607
+    assert "will be implemented on the GST portal from November 2025 Tax period" in a633 and "Dated 29/10/2025" in a633
+    assert "taxpayer can raise an application for unbarring such returns" in faq
+    assert "a time period of 30 days will be given to the taxpayer to file the barred returns" in faq
+    said = common.THREE_YEAR_BAR
+    assert "since 2025" in said and "July 2025" not in said and "November 2025" not in said
+    assert "unbar" in said and "30 days" in said and "at all" not in said and "cannot be made" not in said
+    assert "July 2025 tax period" in filing_bar.SOURCE and "November 2025 tax period" in filing_bar.SOURCE
+    assert "unbar" in filing_bar.SOURCE and "30 days" in filing_bar.SOURCE

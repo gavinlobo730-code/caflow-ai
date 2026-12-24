@@ -222,12 +222,23 @@ def result_stage(authority: str, reference_label: str, specimen: str,
 # their commencement were read on 30-11-2026 in the CGST Act on India Code
 # ("Ins. by Act 8 of 2023, s. 143 (w.e.f. 1-10-2023)") and Notification
 # 28/2023-Central Tax.
+#
+# READ AGAIN ON 24-12-2026 (POST-A-732). Advisory 633 is now stored beside 540
+# and 607 (docs/compliance/sources/gstn-advisories/). Each uses the same
+# sentence with its own month ("will be implemented on the GST portal from
+# July 2025 Tax period" on 07-06-2025, "from November 2025 Tax period" on
+# 29-10-2025) and neither says the other was put off, so the sentence names
+# the year both fall in and not one month; `domain/gst/filing_bar.SOURCE`
+# gives both. It also said "at all" and "cannot be made", which GSTN's FAQs on
+# barring and unbarring (stored) do not bear out: the tax officer may approve
+# an application to unbar a return, and 30 days are then given to file it.
 THREE_YEAR_BAR = (
     " Separately, and regardless of the correction window: a GST return more "
     "than THREE YEARS past its own due date can no longer be furnished on the "
-    "portal at all (CGST Act §37(5)/§39(11)/§44(2), live on the portal from "
-    "the November 2025 tax period and rolling forward every month). A period left unfiled long "
-    "enough stops being a late filing and becomes one that cannot be made.")
+    "portal (CGST Act §37(5)/§39(11)/§44(2), enforced on the portal since 2025 "
+    "and rolling forward every month) unless the tax officer approves an application to unbar it, "
+    "which gives 30 days to file (GSTN's FAQs on barring and unbarring of returns). A period left unfiled long "
+    "enough stops being a late filing and becomes one the portal refuses.")
 
 
 # ── The envelope every flow returns ──────────────────────────────────────────

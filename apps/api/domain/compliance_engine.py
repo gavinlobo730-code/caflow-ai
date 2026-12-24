@@ -184,8 +184,19 @@ def iff_due_date(period_year: int, period_month: int) -> Optional[date]:
 
 # CGST Act, Section 44 — GSTR-9 annual return due 31st December: rule 80(1), "on or before the thirty-first day of December following
 # the end of such financial year" (read 18-12-2026 in the stored Rules).
+#: Rule 80(1A), in the rule itself: "Notwithstanding anything contained in sub-rule (1), for the financial year 2020-2021 the said
+#: annual return shall be furnished on or before the twenty-eighth day of February, 2022"; rule 80(3A) says the same of the
+#: reconciliation statement in FORM GSTR-9C, which takes its date from here. Read 24-12-2026 in the stored Rules (POST-A-732); until
+#: then this answered 31-12-2021 for that year, two months early, and the s.36 retention date measured from it was 31-12-2027 where
+#: the rule gives 28-02-2028. Any OTHER year's date moved by a notification outside the Rules (FY 2017-18 to 2019-20 are reported to
+#: have been) is an extension for `domain/compliance/due_date_extensions.py`, and none is held: their notifications are not stored.
+GSTR9_DUE_FOR_FY_END_2021 = date(2022, 2, 28)
+
+
 def gstr9_due_date(financial_year_end: int) -> date:
     # financial_year_end is the calendar year in which Mar 31 falls
+    if financial_year_end == 2021:
+        return GSTR9_DUE_FOR_FY_END_2021
     return date(financial_year_end, 12, 31)
 
 

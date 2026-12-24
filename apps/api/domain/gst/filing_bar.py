@@ -10,9 +10,11 @@ THE TEXT (the Finance Act 2023, ss.142 to 145, stored at docs/compliance/sources
       period of three years from the due date of furnishing the said annual return" (GSTR-9);
     * s.52(15): the operator's TCS statement (GSTR-8), in the same words.
     Each has a proviso letting the Government, on the Council's recommendation, allow a person or a class to furnish after the three
-    years "by notification": none such is held, and the answer says so. GSTN's advisories 540 (29-10-2024) and 607 (07-06-2025), both
-    stored, say the change is in force from 01-10-2023 (Notification 28/2023-Central Tax) and that the portal enforces it "from July
-    2025 Tax period".
+    years "by notification": none such is held, and the answer says so. GSTN's advisories 540 (29-10-2024), 607 (07-06-2025) and 633
+    (29-10-2025), all stored, say the change is in force from 01-10-2023 (Notification 28/2023-Central Tax). 607 says the portal
+    enforces it "from July 2025 Tax period" and 633, in the same sentence, "from November 2025 Tax period"; neither says the other
+    was put off, so SOURCE gives both (POST-A-732, 24-12-2026). GSTN's FAQs on barring and unbarring of returns (stored) describe an
+    application to the tax officer, approved, giving 30 days to file.
 
 HOW THE THREE YEARS ARE COUNTED
     "a period of three years from the due date": the period starts the day after the due date (General Clauses Act 1897 s.9, a
@@ -51,8 +53,10 @@ WITHIN_DAYS = 90
 
 SOURCE = (
     "Sections 37(5), 39(11) and 44(2) of the CGST Act, inserted by the Finance Act 2023: a return cannot be furnished after three "
-    "years from its due date. GSTN says the portal enforces it from the July 2025 tax period. Each section lets the Government allow "
-    "a later filing by notification; none is held here.")
+    "years from its due date. GSTN's advisories put it on the portal in 2025 (the July 2025 tax period in its advisory of 7 June "
+    "2025, the November 2025 tax period in its advisory of 29 October 2025). Each section lets the Government allow "
+    "a later filing by notification; none is held here. GSTN's FAQs describe an application to the tax officer to unbar a return, "
+    "which gives 30 days to file once approved.")
 EXTENSION_OPEN = (
     "An extension of the due date is recorded. The sections count from \"the due date of furnishing\", and whether that is the "
     "extended date or the original is not settled by the text, so both last days are shown.")

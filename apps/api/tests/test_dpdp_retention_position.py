@@ -75,15 +75,33 @@ def test_one_financial_year_three_duties_three_different_dates():
     one date, an anchor has been flattened."""
     assert R.RULES["companies_act_books"].retained_until(fy_label="2020-21") == date(2029, 3, 31)
     assert R.RULES["income_tax_books"].retained_until(fy_label="2020-21") == date(2028, 3, 31)
-    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2027, 12, 31)
+    # Rule 80(1A): FY 2020-21's annual return was due on 28 February 2022, so its 72 months end on 28-02-2028 (POST-A-732).
+    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2028, 2, 28)
 
 
 def test_gst_runs_from_the_annual_return_due_date_not_the_financial_year_end():
     """s. 36 is 72 months from the GSTR-9 due date — 81 months from the FY end.
     Anchoring it to 31 March would release the record nine months early."""
-    until = R.RULES["gst_records"].retained_until(fy_label="2020-21")
+    until = R.RULES["gst_records"].retained_until(fy_label="2021-22")
     assert (until.day, until.month) == (31, 12), "GST retention anchored to the FY end"
-    assert until > date(2027, 3, 31)
+    assert until > date(2028, 3, 31)
+
+
+def test_fy_2020_21_runs_from_the_date_rule_80_1a_gives_its_annual_return():
+    """POST-A-732. The Rules themselves date that one year: "for the financial year 2020-2021 the said annual return shall be
+    furnished on or before the twenty-eighth day of February, 2022". The retention date was 31-12-2027, two months early."""
+    from domain import compliance_engine as ce
+    rules = " ".join((_DOC.parent / "sources" / "gst-notifications" / "cgst-rules-consolidated-to-2022-12-26-part-1.txt")
+                     .read_text(encoding="utf-8").split())
+    assert ("(1A) Notwithstanding anything contained in sub-rule (1), for the financial year 2020-2021 the said annual return shall be "
+            "furnished on or before the twenty-eighth day of February, 2022.") in rules
+    assert ("(3A) Notwithstanding anything contained in sub-rule (3), for the financial year 2020-2021 the said self-certified "
+            "reconciliation statement shall be furnished along with the said annual return on or before the twenty-eighth day of "
+            "February, 2022.") in rules
+    assert ce.gstr9_due_date(2021) == date(2022, 2, 28)
+    assert ce.gstr9_due_date(2020) == date(2020, 12, 31) and ce.gstr9_due_date(2022) == date(2022, 12, 31)
+    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2028, 2, 28)
+    assert R.RULES["gst_records"].retained_until(fy_label="2021-22") == date(2028, 12, 31)
 
 
 def test_the_gst_anchor_asks_compliance_engine_rather_than_restating_december():
@@ -425,11 +443,11 @@ def test_the_worked_example_in_the_doc_matches_what_the_code_computes():
     mattering. If the code moves and the doc does not, the argument is stale."""
     text = _DOC.read_text()
     section = _section_5b(text)
-    for expected in ("31-03-2029", "31-03-2028", "31-12-2027"):
+    for expected in ("31-03-2029", "31-03-2028", "28-02-2028"):
         assert expected in section
     assert R.RULES["companies_act_books"].retained_until(fy_label="2020-21") == date(2029, 3, 31)
     assert R.RULES["income_tax_books"].retained_until(fy_label="2020-21") == date(2028, 3, 31)
-    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2027, 12, 31)
+    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2028, 2, 28)
 
 
 def test_once_every_payroll_duty_has_lapsed_the_refusal_says_the_books_and_does_not_contradict_itself(monkeypatch):

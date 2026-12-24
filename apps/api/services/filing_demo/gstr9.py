@@ -406,7 +406,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ]),
         common.result_stage(
             "GSTN",
-            "Acknowledgement Reference Number (ARN)",
+            "Application Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
             # The manual, step 29 and after: the success message and the ARN are displayed, the status changes to Filed, and "an SMS
             # and an email is sent to the taxpayer"; it does not say they carry the ARN (POST-A-733 (16)).

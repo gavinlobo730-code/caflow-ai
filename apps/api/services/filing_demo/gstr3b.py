@@ -335,8 +335,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "GSTR-2B is recomputed, which is then mandatory and can be done any "
         "number of times before filing (Q24, Q26, Q29). A quarterly taxpayer "
         "gets one GSTR-2B for the quarter, generated on the 14th of the month "
-        "after it (Q27). Reverse-charge documents and import records from "
-        "ICEGATE do not pass through IMS and go straight to GSTR-2B (Q8). "
+        "after it (Q27). Reverse-charge records do not pass through IMS and "
+        "go straight to GSTR-2B (Q8). For imports the same page gives two "
+        "answers: Q8 lists ICEGATE documents with them, and its Import of "
+        "Goods part says bills of entry are shown in IMS and reach GSTR-2B "
+        "when accepted or left with no action. "
         f"{PRODUCT_NAME} does not act on IMS: this happens on the portal, and "
         "this step is here so it is not skipped by accident. The FAQs are "
         "GSTN's, from its tutorial site, read on 8 December 2026.",
@@ -385,8 +388,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # allowed to spend.
     stages.append(common.table_stage(
         "Table 4 — Eligible ITC",
-        "Notification 14/2022-Central Tax with Circular 170/02/2022-GST, live "
-        "on the portal from 01-09-2022. 4(A) is GROSS — the portal "
+        "Notification 14/2022-Central Tax with Circular 170/02/2022-GST, on "
+        "the portal from the August 2022 tax period. 4(A) is GROSS — the portal "
         "auto-populates it from GSTR-2B, so blocked credit stays in it and "
         "netting §17(5) out would break the tie-up. §17(5) is declared in "
         "4(B)(1) and is NOT repeated in 4(D). "
@@ -537,7 +540,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "electronic credit ledger, and credit reversed in this same return is "
         "not available. Cross-utilisation: §49(5)(a) requires IGST credit to "
         "be used against IGST first, and Rule 88A (inserted by Notification "
-        "16/2019-Central Tax under §49B, w.e.f. 29-03-2019) then allows the "
+        "16/2019-Central Tax of 29-03-2019) then allows the "
         "balance against CGST and SGST \"in any order\". The portal fills in "
         "the credit to be used with the use it computes under these rules, "
         "and the taxpayer may change it (GSTN's GSTR-3B manual). Its offset "
@@ -623,8 +626,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
         common.signature_stage([
             {"key": "evc", "label": "File with EVC", "otp": True,
-             "note": "OTP to the authorised signatory's registered mobile and email. The portal also takes a code from Aadhaar or "
-                     "from a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
+             "note": "OTP to the authorised signatory's registered mobile and email. The notified modes also include an Aadhaar-based code and one "
+                     "generated through a net-banking login (Notification 6/2017-Central Tax as amended by 11/2017, under Rule 26(1))"},
             # GSTN's GSTR-3B manual, step 25.1: PROCEED, select the certificate, SIGN (POST-A-733 (13), POST-A-728 (4)).
             {"key": "dsc", "label": "File with DSC", "otp": False,
              "note": "Select the signatory's registered digital signature "
@@ -649,7 +652,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ]),
         common.result_stage(
             "GSTN",
-            "Acknowledgement Reference Number (ARN)",
+            "Application Reference Number (ARN)",
             common.specimen_gstn_arn(gstin, period, return_id),
             # The manual: "The success message is displayed" and "The status of Form GSTR-3B is changed to Filed"; the ledgers are
             # debited at MAKE PAYMENT/POST CREDIT TO LEDGER, before filing. "This ARN would arrive by SMS and email" was in no source

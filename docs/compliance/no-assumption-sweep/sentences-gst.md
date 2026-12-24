@@ -30,6 +30,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 2. GSTR-1 and the documents behind it: invoice particulars and series, HSN and units, advances, amendments, reverse-charge documents, registrations, inter-State supply, rule 28, cess, the bill of entry and GST on a bank line | 101 | 90 | 7 | 0 | 4 |
 | 3. GSTR-3B and input tax credit: the credit ledger, the GSTR-1 tie-out, rules 36(4), 37A, 42 and 43, section 18(6) and the reversal entry | 51 | 43 | 8 | 0 | 0 |
 | 4. E-invoice, e-way bill, delivery challans and FORM GST ITC-04 | 135 | 121 | 11 | 1 | 2 |
+| 5. The filing walk-throughs for GSTR-1, GSTR-3B, GSTR-9 and the IRN (the e-way bill's is counted in area 4) | 122 | 107 | 13 | 0 | 2 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -39,7 +40,9 @@ filer, the 13th (Notification 83/2020-Central Tax as amended); GSTR-3B on the 20
 the Table to rule 61(1)(ii), whose two lists the engine's state codes match; PMT-06 on the 25th (rule 61(3)); the IFF by
 the 13th (rule 59(2)); GSTR-9 on 31 December (rule 80(1)); CMP-08 on the 18th and GSTR-4 on 30 April, 30 June from
 FY 2024-25 (rule 62(1) with Notification 12/2024-Central Tax); and the 30 November windows of sections 16(4), 34(2),
-37(3) and 39(9).
+37(3) and 39(9). **One of these was not all right, and area 5 found it:** for FY 2020-21 alone, rule 80(1A) and (3A) make
+the annual return and the GSTR-9C due on 28 February 2022, and the calendar gave 31 December 2021 (see "Figures
+corrected").
 
 ## What was corrected
 
@@ -166,7 +169,67 @@ Brought up to date, not counted as a correction: how far a later change to the e
 It named the Council's list as read on 5 December 2026 (ending at 11/2025). Notification 04/2026-Central Tax of 26 October
 2026 (stored) amends 13/2020 and recites 10/2023 as the last amendment before it, so the sentence now rests on that.
 
+### Area 5
+
+First read by a read-only helper against the stored texts, then each finding checked again here before anything was changed.
+The e-way bill's walk-through was read with area 4 and is counted there.
+
+27. **The three-year bar, on every walk-through and on the list of returns nearing it.** Two sentences in the product
+    disagreed: the walk-throughs said the portal enforces the bar "from the November 2025 tax period" and the list said
+    "from the July 2025 tax period". Both are GSTN's words: advisory 607 of 7 June 2025 says "will be implemented on the
+    GST portal from July 2025 Tax period" and advisory 633 of 29 October 2025 (fetched from the portal's own feed and
+    stored on 24-12-2026) says the same "from November 2025 Tax period". Neither says the other was put off. The
+    walk-throughs now say "enforced on the portal since 2025" and the list gives both advisories with their dates. The
+    walk-throughs also said such a return "can no longer be furnished on the portal at all" and "cannot be made". GSTN's
+    FAQs on barring and unbarring of returns (stored): the "taxpayer can raise an application for unbarring such
+    returns", and on approval "a time period of 30 days will be given to the taxpayer to file the barred returns". Both
+    sentences now say so.
+28. **GSTR-3B, the Invoice Management System and imports.** "Reverse-charge documents and import records from ICEGATE
+    do not pass through IMS and go straight to GSTR-2B (Q8)". Q8 of GSTN's IMS FAQs does list "ICEGATE documents" among
+    the records that are not part of IMS. The same page's Import of Goods part says "Bill of Entry data are updated in
+    the IMS on near real-time basis from ICEGATE system" and that a bill of entry accepted or left with no action reaches
+    GSTR-2B. The sentence now gives both answers and does not choose.
+29. **GSTR-3B Table 4, the day the new layout reached the portal.** "live on the portal from 01-09-2022". That day is in
+    no stored text. GSTN's GSTR-3B manual shows the old Table 4 "(up to 07 2022)" and the new "(from 08 2022)", so the
+    sentence now says "on the portal from the August 2022 tax period".
+30. **GSTR-3B Table 6, rule 88A.** "Rule 88A (inserted by Notification 16/2019-Central Tax under §49B, w.e.f.
+    29-03-2019)". The stored Rules' footnote: "Inserted vide Notification No. 16/2019-CT dated 29.03.2019". That is the
+    notification's date; the day it took effect and the words "under section 49B" are not in the stored text. Now
+    "Notification 16/2019-Central Tax of 29-03-2019".
+31. **Signing with a code, GSTR-1 and GSTR-3B (two sentences).** "The portal also takes a code from Aadhaar or from a
+    net-banking login". The stored manuals show one code on the filing screen, sent to the signatory's mobile and e-mail.
+    Notification 6/2017-Central Tax as amended by 11/2017 NOTIFIES the other modes ("Aadhaar based Electronic
+    Verification Code (EVC)", "Electronic verification code generated through net banking login on the common portal").
+    Now "The notified modes also include...".
+32. **A nil GSTR-1 by SMS.** "(CGST Rule 67A); the portal's Returns Dashboard says so too." No stored text shows the
+    Returns Dashboard saying it. The clause is gone and rule 67A stands alone.
+33. **The e-invoice schema (two sentences).** "the notified JSON schema, version 1.1". Right today (NIC: "Presently it
+    should be passed as '1.1'"), and Notification 05/2026-Central Tax, item 67, substitutes "Schema (Version 1.2)" in
+    FORM GST INV-01 "with effect from 1st day of January, 2027". Both sentences now give both versions and the day.
+34. **The number a filed return is given (three walk-throughs).** "Acknowledgement Reference Number (ARN)". GSTN's
+    GSTR-1 FAQ, question 35: "Application Reference Number (ARN) gets generated on successful filing of Form GSTR-1";
+    Notifications 26/2022 and 05/2026-Central Tax print the same expansion on their forms. The label now says
+    "Application Reference Number (ARN)". The two boxes where a CA types the number on the GSTR-1 and GSTR-3B screens
+    carry the old expansion too and are to be corrected with the web screens (the nightly browser drive finds them by
+    that label, so the label and the drive change together).
+35. **The annual return's due date for FY 2020-21**, which the GSTR-9 walk-through prints. See "Figures corrected".
+
 ## Figures corrected
+
+- **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
+  80(1A), in the rule itself: "Notwithstanding anything contained in sub-rule (1), for the financial year 2020-2021 the
+  said annual return shall be furnished on or before the twenty-eighth day of February, 2022"; rule 80(3A) says the same
+  of the GSTR-9C. The product gave 31 December 2021 for that year, two months early. What it reached: the late fee
+  worked out for a FY 2020-21 annual return furnished late (it counted up to 59 days too many, at up to Rs 200 a day
+  until the cap); the GSTR-9 walk-through's "due" date and the calendar's obligation for that year; and the day the
+  product says GST records of FY 2020-21 may be released (72 months from the annual return's due date, CGST Act s.36),
+  which read 31 December 2027 where the rule gives 28 February 2028, so it would have allowed those records to be
+  released two months early. Who it could have reached: a client whose FY 2020-21 annual return is being priced or
+  whose FY 2020-21 GST records are being considered for erasure; nobody else, and no other year. An obligation row
+  already stored for that year keeps the date it was stored with until the calendar is generated again. Other years'
+  dates moved by a notification outside the Rules (FY 2017-18 to 2019-20 are reported to have been) are not held: their
+  notifications are not stored, and the product still gives 31 December for them.
+  Test: `test_fy_2020_21_runs_from_the_date_rule_80_1a_gives_its_annual_return`, which also holds the rule's words.
 
 - **GSTR-3B Table 4(A): the row that shows blocked tax on an import of goods.** Circular 170/02/2022-GST, paragraph
   4.3(A): "Total ITC (eligible as well as ineligible) is being auto-populated from statement in FORM GSTR-2B in different
@@ -222,16 +285,28 @@ the page from a browser).
 Says it is unconfirmed (1): the IRN panel's sentence that the 30-day reporting clock is assumed where the turnover is not
 recorded.
 
-Also noted in area 4, and not a sentence a person sees today: the e-invoice schema version the product sends by default is
-"1.1", right today (NIC: "Presently it should be passed as '1.1'"). Notification 05/2026-Central Tax, item 67, substitutes
-version 1.2 in FORM GST INV-01 from 1 January 2027. Nothing is transmitted (prepare-only), so nothing breaks on that day;
-it goes on the list of new items.
+Also noted in area 4: the product builds no IRN payload (prepare-only), so it sends no schema version. The IRN
+walk-through's two sentences did name "version 1.1", right today (NIC: "Presently it should be passed as '1.1'");
+Notification 05/2026-Central Tax, item 67, substitutes version 1.2 in FORM GST INV-01 from 1 January 2027, and area 5
+made both sentences say so. NIC's updated API specification for version 1.2 is not stored; it goes on the list of new
+items for the day real IRN generation is built.
 
 Also found in area 2 and not a sentence: the list of blocked-credit clauses a CA can choose on a bank line is the 2022
 consolidation's, and section 139 of the Finance Act 2023 (stored) inserts clause (fa), corporate social responsibility
 spending, from a day to be notified. The notification bringing it into force (28/2023-Central Tax is the one GSTN's
 advisories cite for that Act's GST sections) is not stored, so the clause is not offered yet. Adding it is a database
 change and is to be written into the ledger with the notification as what it waits for.
+
+### Area 5
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| GSTR-3B walk-through, two sentences: once filing is real the product "records the real ARN" for a GSTR-3B, and the CA is told to "record the real ARN against this return" | That a filed GSTR-3B is given an ARN. The stored GSTR-3B manual says only that "the success message is displayed" and the status changes to Filed; the ARN is stated for GSTR-1 (FAQ 35) and GSTR-9 (manual, step 29) | GSTN's GSTR-3B FAQs (the question on what is received after filing), or a filed GSTR-3B's own PDF |
+
+Not re-read in this pass, and said so: the GSTR-3B walk-through's sentence that none of GSTN's advisories 536 to 694 (to
+1 December 2026) locks the auto-populated credit of Table 4 rests on the reading of 19 December 2026 (POST-A-729). Advisory
+694 was fetched again on 24-12-2026 and is about amending a principal place of business; the range between was not read
+again.
 
 ## What says it is unconfirmed, and the document that would settle it
 

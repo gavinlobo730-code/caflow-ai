@@ -468,7 +468,7 @@ Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fo
 
 | Advisory | What it settles |
 |---|---|
-| 540, 607 | the three-year bar on filing GSTR-1, 3B, 4, 5, 5A, 6, 7, 8 and 9, in force on the portal from the July 2025 tax period (POST-C-044) |
+| 540, 607, 633 | the three-year bar on filing GSTR-1, 3B, 4, 5, 5A, 6, 7, 8 and 9. 607 (07-06-2025) says it "will be implemented on the GST portal from July 2025 Tax period"; 633 (29-10-2025, stored 24-12-2026 from the portal's own advisories feed) says the same "from November 2025 Tax period", with a table of the periods barred from 1 December 2025 (GSTR-1 and GSTR-3B of October 2022, GSTR-9 of FY 2020-21). Neither says the other was put off, so the product names both (POST-C-044, POST-A-732) |
 | 543 | from 01-04-2025 an e-invoice may not be reported more than 30 days after its date by a taxpayer with AATO of Rs 10 crore or more, and "this restriction would apply to all document types (Invoices/Credit Notes/Debit Notes)" (POST-A-067) |
 | 557 | GSTR-9 Table 8A is auto-filled from GSTR-2B from FY 2023-24 (Notifications 12/2024 and 20/2024, the second substituting "ITC as per GSTR-2B (table 3 thereof)"), and from GSTR-2A for FY 2022-23 (POST-A-063) |
 | 597 | Table 13 of GSTR-1/1A (documents issued) is mandatory from the May 2025 return period (POST-A-415) |

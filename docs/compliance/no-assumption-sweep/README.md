@@ -330,3 +330,15 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   (Notification 70/2019-Central Tax). No figure was wrong. One point is open and worth settling: which midnight ends an
   e-way bill's day (Explanation 1 to rule 138(10)); the product's served date and NIC's sample agree, its walk-through
   said a day earlier and was corrected, and the portal's FAQ would settle it.
+- **24-12-2026, the rule sentences, GST area 5, and a date corrected (POST-A-732):** the filing walk-throughs for GSTR-1,
+  GSTR-3B, GSTR-9 and the IRN: 122 sentences that state a rule, 107 right, 13 corrected, 2 waiting on a document (that a
+  filed GSTR-3B is given an ARN). **A date was wrong:** the annual return and the GSTR-9C for FY 2020-21 are due on
+  28 February 2022 (rule 80(1A) and (3A)), and the product gave 31 December 2021; the late fee for that year, the
+  calendar and the day GST records of that year may be released (now 28 February 2028, was 31 December 2027) follow the
+  rule's date. **The line above that the three-year bar "applies on the portal from the July 2025 period (advisory
+  607)" is half of what GSTN said:** advisory 633 of 29 October 2025, stored today from the portal's own feed, says
+  "from November 2025 Tax period" in the same sentence, and neither advisory says the other was put off, so the product
+  now names both and no longer says a barred return cannot be filed at all (GSTN's FAQs give an application to unbar it,
+  and 30 days once approved). Also corrected: imports and the Invoice Management System (GSTN's page gives two answers),
+  the day Table 4's layout changed (the August 2022 tax period, not a day), rule 88A's citation, the other modes of
+  signing with a code, the e-invoice schema version from 1 January 2027, and the name of the ARN.
