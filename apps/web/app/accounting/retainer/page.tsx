@@ -16,6 +16,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
+import { PartnerGuard } from "@/components/practice/PartnerGuard";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
@@ -253,7 +254,7 @@ function SetRetainerModal({
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function RetainerPage() {
+function Retainers() {
   const [clients, setClients] = useState<Client[]>([]);
   const [schedules, setSchedules] = useState<BillingSchedule[]>([]);
   const [services, setServices] = useState<ServiceOption[]>([]);
@@ -586,4 +587,9 @@ export default function RetainerPage() {
       )}
     </div>
   );
+}
+
+/** The retainers belong to My practice (POST-A-678), so the door is a Partner's, as it is for Billing Schedules beside them. */
+export default function RetainerPage() {
+  return <PartnerGuard><Retainers /></PartnerGuard>;
 }

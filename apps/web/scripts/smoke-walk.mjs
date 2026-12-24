@@ -130,7 +130,7 @@ import {
 import { LEAST_READABLE, PHONE, outOfTheirBox } from "./phoneFit.mjs";
 import { notInWords } from "./plainWords.mjs";
 import { servedFrom } from "./servedFile.mjs";
-import { KEEP_AWAKE, isThePortalsRefusal, passTo, readStack, screensOf, stayAwake } from "./walkStack.mjs";
+import { KEEP_AWAKE, isClosedTo, isThePortalsRefusal, namesOfStrangers, passTo, readStack, screensOf, refusalShownBy, stayAwake } from "./walkStack.mjs";
 import { CLIENT_UUID, knownRead } from "./walkStub.mjs";
 
 // The product's name, read from lib/brand.ts, which this plain-JavaScript walk cannot import (POST-A-508).
@@ -539,7 +539,8 @@ const anon = args.includes("--anon");
  * `_placeholder`, because those are record ids (an invoice, a journal entry)
  * and the build has one page per shape, not per record.
  */
-const stack = args.includes("--stack") ? readStack(args[args.indexOf("--stack") + 1], args.includes("--client") ? args[args.indexOf("--client") + 1] : null) : null;
+const stack = args.includes("--stack") ? readStack(args[args.indexOf("--stack") + 1], args.includes("--client") ? args[args.indexOf("--client") + 1] : null,
+  args.includes("--as") ? args[args.indexOf("--as") + 1] : null) : null;
 const realClient = args.includes("--real-client") || Boolean(stack);
 /** The client every client screen is opened for: the stub's one, or the seeded one. */
 const clientId = stack ? stack.client.id : CLIENT_UUID;
@@ -550,7 +551,7 @@ const clientId = stack ? stack.client.id : CLIENT_UUID;
  * firm-level /clients screens under the same file names): in one folder the second pass overwrote the first walk's
  * sheet, and the failed-run artifact then showed 44 client screens and not the walk that failed.
  */
-const shotDir = stack ? path.join(SHOT_DIR, args.includes("--phone") ? "stack-phone" : "stack", stack.client.name.replace(/[^A-Za-z0-9]+/g, "-")) : realClient ? path.join(SHOT_DIR, "client") : SHOT_DIR;
+const shotDir = stack ? path.join(SHOT_DIR, args.includes("--phone") ? "stack-phone" : stack.role ? `stack-${stack.role}` : "stack", stack.client.name.replace(/[^A-Za-z0-9]+/g, "-")) : realClient ? path.join(SHOT_DIR, "client") : SHOT_DIR;
 
 /**
  * ⚠️ THE ROUTE LIST IS THE LIVE `app/` TREE, AND IT USED TO BE
@@ -736,6 +737,7 @@ const broken = [];
 // The screens are worth opening on a company that was not written whole, and the run still says so: something the seeder asked for was refused.
 if (stack?.seeded_whole === false) broken.push({ route: "the demo company", errors: ["was not written whole: the seeder's refusals are in the local copy's log"] });
 const timings = [];            // how long each screen took to settle, for --report
+const closed = [];             // --as: the screens that told this person they are not theirs
 const walkStarted = Date.now();
 let walked = 0;
 
@@ -775,8 +777,19 @@ for (const route of frameOnly ? [] : routes) {
     for (const v of violations) errors.push(`CSP violation: ${String(v).slice(0, 200)}`);
     if (phone) errors.push(...await page.evaluate(outOfTheirBox, LEAST_READABLE));
     if (stack) {
-      const odd = notInWords(route, await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("main") ?? document.body).innerText));
+      const main = await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("main") ?? document.body).innerText);
+      // As one member of the team (--as): a screen that says it is not theirs is an answer, and what it had asked for by then was refused. On a screen that IS
+      // theirs a refused request is a figure they are not told is missing, or a request that should not have been made.
+      if (stack.role && isClosedTo(main)) {
+        closed.push(route);
+        for (let i = errors.length - 1; i >= 0; i--) if (/status of 403/.test(errors[i])) errors.splice(i, 1);
+      }
+      const refusal = stack.role ? refusalShownBy(main) : null;
+      if (refusal) errors.push(`shows the server's own refusal: ${refusal}`);
+      const odd = notInWords(route, main);
       if (odd.length) errors.push(`shows a person what was written for a program: ${odd.slice(0, 6).join(", ")}`);
+      const theirs = namesOfStrangers(stack.strangers, text);
+      if (theirs.length) errors.push(`names a client this ${stack.role} is not assigned to: ${theirs.join(", ")}`);
     }
 
     // WHERE IT LANDED, not whether something rendered. AuthGuard, an
@@ -798,7 +811,7 @@ for (const route of frameOnly ? [] : routes) {
     }
     // A route that redirects renders the DESTINATION's body, so counting it
     // among the duplicates would report the allowlist back to us as a herd.
-    if (landed === trim(new URL(url).pathname)) {
+    if (landed === trim(new URL(url).pathname) && !closed.includes(route)) {
       rendered.push({ route, digest: digestOf(text), sample: text.slice(0, 60) });
       // The accessibility scan, on the page as it stands: only where it STAYED PUT (a redirect is the
       // destination's page, scanned under its own route) and not on a route a named screen covers (that scan is
@@ -916,6 +929,7 @@ await browser.close();
 server.close();
 
 console.log(`\n\n${walked} screens walked, ${broken.length} with a problem.`);
+if (stack?.role) console.log(`As the ${stack.role}: ${closed.length} said they are not theirs to open: ${closed.join(", ")}.`);
 for (const b of broken) {
   console.log(`\n  ${b.route}`);
   for (const e of b.errors.slice(0, 4)) console.log(`      ${e}`);

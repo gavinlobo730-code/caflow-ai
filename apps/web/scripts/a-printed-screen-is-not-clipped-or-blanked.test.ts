@@ -36,7 +36,8 @@
 //      one region marks it `data-print-scope`; the payslip modal nothing opened
 //      is deleted with its Print (POST-A-217).
 //   E. A SCROLL BOX IS DRAWN IN FULL ON PAPER: a list held to a height prints
-//      every row, not its first screenful (POST-A-217).
+//      every row, not its first screenful, and a table wider than the sheet
+//      prints every column, smaller, not the ones that fitted (POST-A-217).
 //   D. A PRINTOUT NAMES WHOSE BOOKS IT IS: the client workspace draws
 //      `PrintHeader` (print-only) in <main>, and the scoped-print rule keeps it.
 //
@@ -438,6 +439,20 @@ test("a scroll box inside a page is drawn in full on paper (POST-A-217)", () => 
   assert.match(rule, /overflow:\s*visible\s*!important/);
   assert.doesNotMatch(css.replace(/@media\s+print\s*\{[\s\S]*$/, ""), /\.overflow-y-auto\s*,\s*\.overflow-auto\s*\{/,
     "the rule must not be outside @media print, where it would stop every list scrolling on screen");
+});
+
+test("a table wider than the sheet is printed with every column (POST-A-217)", () => {
+  // The trial balance printed without its closing balances: its box slides sideways on a screen and cut it at the sheet's edge on paper, with no sign.
+  // Nothing may clip a table on paper, and then the browser fits the page to the sheet by drawing it smaller, as it does any wide page.
+  const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const blocks = printBlocks(css).join("\n");
+  const rule = /\.overflow-x-auto\s*,\s*\.ps-table-scroll\s*,\s*:is\(\.overflow-hidden, \.overflow-x-hidden, \.overflow-clip\):has\(table\)\s*\{([^}]*)\}/.exec(blocks)?.[1] ?? "";
+  assert.match(rule, /overflow:\s*visible\s*!important/, "the wide-table rule is not in the print block");
+  // The rule names the classes. A box that clips by a style of its own would be missed, so there is none around a table.
+  const own = sourceFiles([".tsx"]).filter((rel) => /<table\b/.test(code(rel)) && /overflowX?:\s*"(auto|hidden|scroll|clip)"/.test(code(rel)));
+  assert.deepEqual(own, [], "a table's box clips by a style the print rule cannot see: use overflow-x-auto");
+  const shutFor = sourceFiles([".tsx"]).filter((rel) => /<table\b/.test(code(rel)) && /\boverflow-(x-)?scroll\b/.test(code(rel)));
+  assert.deepEqual(shutFor, [], "a table's box uses overflow-scroll, which the print rule does not name");
 });
 
 // ═════════════════════════════════════════════════════════════════════════════

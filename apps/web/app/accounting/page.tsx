@@ -133,7 +133,8 @@ export default function AccountingHubPage() {
       {/* Firm administration registers (no duplicate accounting data-entry/reporting) */}
       {/* A phone shows one tile per row: two side by side left each description about sixty pixels wide (POST-B-280). */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-sm:grid-cols-1">
-        {ADMIN_CARDS.map((card) => (
+        {/* Only a card whose screen the person may open: Lock Financial Year is an approver's (POST-A-447). */}
+        {ADMIN_CARDS.filter((card) => offered(card.href)).map((card) => (
           <Link key={card.href} href={card.href}>
             <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
               <CardContent className="pt-5 pb-4 flex items-start gap-3">

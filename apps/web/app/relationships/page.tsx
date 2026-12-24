@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useMemo, type Dispatch, type SetStateAction } from "react";
@@ -252,6 +253,7 @@ function registerScopeSaid(data: unknown): boolean | null {
 }
 
 export default function RelationshipsPage() {
+  const mayChange = usePermissions().can("client", "write");
   const [entities, setEntities] = useState<Entity[]>([]);
   const [entitiesCapped, setEntitiesCapped] = useState(false);
   // What the SERVER said about whose register this is: true, the caller's part of it; false, all of it; null, it did not say
@@ -392,7 +394,7 @@ export default function RelationshipsPage() {
             {entitiesCapped && " — more exist that are not listed here"}
           </>
         }
-        actions={
+        actions={mayChange && (
           <div className="flex items-center gap-2">
             <Button variant="plain" size="none" spinner={false}
               onClick={handleDetectMatches}
@@ -412,7 +414,7 @@ export default function RelationshipsPage() {
               <Plus size={14} /> Add Entity
             </button>
           </div>
-        }
+        )}
       />
 
       {/* POST-A-544 (it replaces the notice of POST-A-357, which said the whole firm read all of it): the server now shows

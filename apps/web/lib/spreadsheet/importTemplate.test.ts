@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv } from "./parseCsv.ts";
+import { columnKeysOf, parseCsv } from "./parseCsv.ts";
 import {
   heldBackHeading,
   heldBackRows,
@@ -166,4 +166,21 @@ test("nothing held back says nothing, and a long list is cut with the rest count
   assert.equal(held.count, 12);
   assert.equal(held.lines.length, 8);
   assert.equal(held.more, 4);
+});
+
+test("a file headed with the words the screen shows is read as one headed with the template's names", () => {
+  const columns = [
+    { key: "voucher_no", label: "Voucher number", required: true },
+    { key: "amount", label: "Amount (₹)", required: true },
+    { key: "rate", label: "GST rate (%)", required: false },
+    { key: "opening_dr", label: "Opening (₹)", required: false },
+    { key: "opening_cr", label: "Opening (₹)", required: false },
+  ];
+  assert.deepEqual(columnKeysOf(["Voucher number", "AMOUNT (₹)", "gst rate %"], columns), ["voucher_no", "amount", "rate"]);
+  assert.deepEqual(columnKeysOf(["voucher_no", "Voucher No", "Amount"], columns), ["voucher_no", "voucher no", "amount"], "a column the file already has is not written over");
+  assert.deepEqual(columnKeysOf(["Opening (₹)"], columns), ["opening (₹)"], "a heading that could be two columns is neither");
+  assert.deepEqual(columnKeysOf(["Voucher number", "voucher  number"], columns), ["voucher number", "voucher  number"], "two headings for one column: neither is chosen");
+  assert.deepEqual(columnKeysOf(["Remarks", "₹"], columns), ["remarks", "₹"]);
+  const [row] = parseCsv("Voucher number,Amount (₹)\nOLD/001,\"1,25,000.00\"\n", columns);
+  assert.deepEqual([row.data.voucher_no, row.data.amount, row.errors], ["OLD/001", "1,25,000.00", []]);
 });

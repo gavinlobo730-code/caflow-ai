@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -58,6 +59,7 @@ const EMPTY_FORM: FormState = {
 };
 
 export default function TaskTemplatesPage() {
+  const mayWriteTasks = usePermissions().can("task", "write");
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -210,9 +212,11 @@ export default function TaskTemplatesPage() {
         title="Task Templates"
         subtitle="Reusable templates for recurring work types"
         actions={
-          <Button onClick={openCreate} size="sm" className="gap-1.5">
-            <Plus size={14} /> New Template
-          </Button>
+          mayWriteTasks && (
+            <Button onClick={openCreate} size="sm" className="gap-1.5">
+              <Plus size={14} /> New Template
+            </Button>
+          )
         }
       />
 
@@ -246,7 +250,7 @@ export default function TaskTemplatesPage() {
                       <p className="text-xs text-ps-label mt-1 line-clamp-2">{t.description}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  {mayWriteTasks && <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => openInstantiate(t.id)}
                       title="Create task from template"
@@ -273,7 +277,7 @@ export default function TaskTemplatesPage() {
                         <Trash2 size={14} />
                       </Button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               </CardHeader>
               <CardContent className="pt-0 space-y-2.5">

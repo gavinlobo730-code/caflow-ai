@@ -620,6 +620,7 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
 
 export default function GSTPage() {
   const { can } = usePermissions();
+  const mayMarkFiled = can("compliance_record", "write");
   const { toast } = useToast();
   const [filings, setFilings] = useState<GSTFiling[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -787,7 +788,7 @@ export default function GSTPage() {
     );
   }
 
-  const bulkActions: BulkAction<GSTFiling>[] = useMemo(() => [
+  const bulkActions: BulkAction<GSTFiling>[] = useMemo(() => !mayMarkFiled ? [] : [
     {
       id: "mark-filed",
       label: "Mark Filed",
@@ -800,7 +801,7 @@ export default function GSTPage() {
         return false;
       },
     },
-  ], []);
+  ], [mayMarkFiled]);
 
   // ── Summary counts (current month) ────────────────────────────────────────
   const currentPeriod = `${currentMonthName()} ${currentYearNumber()}`;
@@ -1038,12 +1039,16 @@ export default function GSTPage() {
             f.status === "Not applicable" ? (
               <span className="text-xs text-ps-label">Not applicable</span>
             ) : f.status !== "Filed" ? (
-              <button
-                onClick={() => openMarkFiledModal(f)}
-                className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap"
-              >
-                Mark as Filed
-              </button>
+              <>
+                {mayMarkFiled && (
+                  <button
+                    onClick={() => openMarkFiledModal(f)}
+                    className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap"
+                  >
+                    Mark as Filed
+                  </button>
+                )}
+              </>
             ) : (
               <div className="flex items-center justify-end gap-1 text-state-ready">
                 <CheckCircle className="w-3.5 h-3.5" />

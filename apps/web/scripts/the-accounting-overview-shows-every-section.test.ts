@@ -114,3 +114,10 @@ test("the three sections this guard was written for are the ones now covered", (
   const stillMissing = onceMissing.filter((h) => !pageSrc.includes(`"${h}"`));
   assert.deepEqual(stillMissing, [], "still missing:\n  " + stillMissing.join("\n  "));
 });
+
+test("a card of the firm's registers is drawn only for somebody its screen is open to", () => {
+  // Lock Financial Year stood on the page for an Executive, whose menu does not list it and whose click met the closed screen (POST-A-447).
+  const page = readFileSync(join(WEB, "app/accounting/page.tsx"), "utf8");
+  assert.match(page, /ADMIN_CARDS\.filter\(\(card\) => offered\(card\.href\)\)\.map\(/);
+  assert.doesNotMatch(page, /ADMIN_CARDS\.map\(/);
+});

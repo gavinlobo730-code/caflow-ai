@@ -10,6 +10,8 @@ import { currentFinancialYearLabel } from "@/lib/dateMath";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { PageHeader } from "@/components/ui/page-header";
+import { PartnerGuard } from "@/components/practice/PartnerGuard";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { pageFrameClass } from "@/components/ui/page-frame";
 
@@ -143,7 +145,7 @@ function Table({
   );
 }
 
-export default function BenchmarkPage() {
+function Benchmark() {
   const [fy, setFy] = useState(currentFinancialYearLabel());
   const [data, setData] = useState<BenchmarkPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -247,4 +249,14 @@ export default function BenchmarkPage() {
       )}
     </div>
   );
+}
+
+/**
+ * A Manager who may read the practice's analytics sees their own book here (see the header). Anybody who may not is told it is not theirs, in the words the
+ * rest of My practice uses, and not in the server's.
+ */
+export default function BenchmarkPage() {
+  const { can, resolved } = usePermissions();
+  if (resolved && !can("analytics", "read")) return <PartnerGuard>{null}</PartnerGuard>;
+  return <Benchmark />;
 }

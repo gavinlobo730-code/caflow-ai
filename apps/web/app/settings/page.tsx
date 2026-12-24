@@ -238,6 +238,8 @@ function SettingsHome() {
   const profileLocked = isMfaRefusal(loadError);
 
   const fy = getCurrentFinancialYear();
+  const access = useScreenAccess();
+  const mayReadFirm = access.resolved && firmProfileShown(access);
 
   // Sync personalName when fullName resolves from AuthContext (may be null on first render)
   useEffect(() => {
@@ -272,7 +274,8 @@ function SettingsHome() {
 
   // ─── Load firm data on mount ─────────────────────────────────────────────
   const loadFirmData = useCallback(async () => {
-    if (!user) return;
+    // The firm's profile is not on the page of a person who may not read it, so it is not asked for.
+    if (!user || !mayReadFirm) return;
     setLoading(true);
     try {
       // Get user's firm_id from users table
@@ -321,7 +324,7 @@ function SettingsHome() {
     } finally {
       setLoading(false);
     }
-  }, [user, supabase]);
+  }, [user, supabase, mayReadFirm]);
 
   useEffect(() => {
     loadFirmData();
@@ -414,7 +417,6 @@ function SettingsHome() {
   // place are shown on the tab that holds them, the links on every tab.
   const group = SETTINGS_GROUPS.find((g) => g.id === groupFromTab(tab)) ?? SETTINGS_GROUPS[0];
   const inline = group.inline ?? [];
-  const access = useScreenAccess();
   const links = visibleLinks(group, access);
 
   return (

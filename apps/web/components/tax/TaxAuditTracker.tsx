@@ -653,6 +653,8 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
  *  client's are read, counted and offered, with the page's own heading not drawn (the owner's rule of 11-12-2026, IST: a
  *  tool opens where the client is). */
 export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?: string }) {
+  // `POST` and `PATCH /api/income-tax/tax-audits` ask `income_tax` `write`.
+  const mayWork = usePermissions().can("income_tax", "write");
   const [audits, setAudits] = useState<TaxAudit[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [fyFilter, setFyFilter] = useState(FY_OPTIONS[0]);
@@ -716,9 +718,11 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
       <Link href={fixedClientId ? `/clients/${fixedClientId}/tax?tool=form-3cd` : "/income-tax/tax-audit/form-3cd"}>
         <Button size="sm" variant="outline">Form 3CD</Button>
       </Link>
-      <Button size="sm" onClick={() => setShowAdd(true)}>
-        <Plus size={14} className="mr-1" /> Add Audit
-      </Button>
+      {mayWork && (
+        <Button size="sm" onClick={() => setShowAdd(true)}>
+          <Plus size={14} className="mr-1" /> Add Audit
+        </Button>
+      )}
     </>
   );
 
@@ -814,10 +818,12 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
                       <td className="px-3 py-3 text-xs text-ps-label">{formatDate(a.filing_date)}</td>
                       <td className="px-3 py-3 text-xs font-mono text-ps-label max-w-[120px] truncate" title={a.udin ?? undefined}>{a.udin ?? "—"}</td>
                       <td className="px-5 py-3">
-                        <button onClick={() => setEditAudit(a)}
-                          className="flex items-center gap-1 text-xs text-link hover:underline">
-                          <Pencil size={11} /> Edit
-                        </button>
+                        {mayWork && (
+                          <button onClick={() => setEditAudit(a)}
+                            className="flex items-center gap-1 text-xs text-link hover:underline">
+                            <Pencil size={11} /> Edit
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

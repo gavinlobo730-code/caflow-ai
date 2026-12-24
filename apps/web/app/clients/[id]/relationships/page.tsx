@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { useCallback, useEffect, useState } from "react";
 import { RelatedPartyDisclosureCard } from "@/components/related-parties/RelatedPartyDisclosure";
@@ -82,6 +83,7 @@ interface CrossClientMatch {
 
 
 export default function ClientRelatedPartiesPage() {
+  const mayChange = usePermissions().can("client", "write");
   const { clientId } = useClientNav();
   const [roles, setRoles] = useState<ClientEntityRole[]>([]);
   const [note, setNote] = useState<RelatedPartyDisclosure | null>(null);
@@ -227,7 +229,7 @@ export default function ClientRelatedPartiesPage() {
       <PageHeader
         title="Related Parties"
         subtitle="Directors, shareholders and related parties, and the AS 18 note built from them"
-        actions={
+        actions={mayChange && (
           <div className="flex gap-2 shrink-0">
             <Button variant="plain" size="none"
               onClick={handleDetectMatches}
@@ -243,7 +245,7 @@ export default function ClientRelatedPartiesPage() {
               <Plus size={12} /> Link Entity
             </button>
           </div>
-        }
+        )}
       />
 
       {error && <Callout tone="problem">{error}</Callout>}
@@ -302,15 +304,17 @@ export default function ClientRelatedPartiesPage() {
                         </td>
                         <td className="px-3 py-3 text-ps-hint">{formatDate(r.effective_from)}</td>
                         <td className="px-3 py-3 text-right">
-                          <Button variant="plain" size="none"
-                            onClick={() => handleRemoveRole(r.id)}
-                            disabled={actionInFlight}
-                            title="Remove this role"
-                            aria-label={`Remove ${r.entity_name ?? "entity"} as ${r.role}`}
-                            className="text-ps-hint hover:text-state-problem transition-colors disabled:opacity-40"
-                          >
-                            <Trash2 size={13} />
-                          </Button>
+                          {mayChange && (
+                            <Button variant="plain" size="none"
+                              onClick={() => handleRemoveRole(r.id)}
+                              disabled={actionInFlight}
+                              title="Remove this role"
+                              aria-label={`Remove ${r.entity_name ?? "entity"} as ${r.role}`}
+                              className="text-ps-hint hover:text-state-problem transition-colors disabled:opacity-40"
+                            >
+                              <Trash2 size={13} />
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}

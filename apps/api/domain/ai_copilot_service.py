@@ -744,15 +744,18 @@ Format as a structured professional report. Cite relevant sections of IT Act / C
         still have served a Partner's firm-wide answer to the next Executive who
         asked. The scope has to be part of the key.
 
-        A digest rather than the ids themselves: the column is short, the set can
-        be long, and the value only ever needs to distinguish one scope from
-        another.
+        A digest rather than the ids themselves: the set can be long, and the
+        value only ever needs to distinguish one scope from another. It is written
+        AS AN ID because `ai_summaries.entity_id` is a UUID: a key that began
+        "scope:" was refused by the database, so nobody but a Partner was ever
+        answered (found by opening the screen as a Manager, POST-A-447).
         """
         if allowed_client_ids is None:
             return None
         import hashlib
-        joined = ",".join(sorted(allowed_client_ids))
-        return "scope:" + hashlib.sha256(joined.encode()).hexdigest()[:32]
+        import uuid
+        joined = "scope:" + ",".join(sorted(allowed_client_ids))
+        return str(uuid.UUID(hashlib.sha256(joined.encode()).hexdigest()[:32]))
 
     @staticmethod
     def _visible(rows, allowed_client_ids, key: str = "client_id") -> list[dict]:

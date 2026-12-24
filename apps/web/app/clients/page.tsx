@@ -212,16 +212,6 @@ export default function ClientsPage() {
       setClients(data);
       setFiltered(data);
       getLatestHealthScores(data.map((c) => c.id)).then(setHealthScores).catch(() => {});
-      // One firm-wide request, not one per client. Failure is silent and the
-      // badges simply do not appear: a payroll state is useful context on this
-      // screen, never the reason it exists, and a client list that refuses to
-      // render because payroll could not be read would be a worse screen.
-      api.payroll.payrollClientStates()
-        .then((res) => {
-          const rows = (res as { data?: { clients?: PayrollState[] } })?.data?.clients ?? [];
-          setPayrollStates(Object.fromEntries(rows.map((r) => [r.client_id, r])));
-        })
-        .catch(() => { /* the badges simply do not appear, as the note above says; the list itself is unaffected */ });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load clients");
       // A list painted from the last read stays up and says it is not current; one that was never read stays empty.
@@ -229,6 +219,22 @@ export default function ClientsPage() {
       setLoading(false);
     }
   }, [filter]);
+
+  // One firm-wide request, not one per client, and only for somebody who may read payroll. Failure is silent and the badges simply do not
+  // appear: a payroll state is useful context on this screen, never the reason it exists, and a client list that refuses to render because
+  // payroll could not be read would be a worse screen.
+  const mayReadPayroll = permissionsResolved && can("payroll", "read");
+  useEffect(() => {
+    if (!mayReadPayroll) return;
+    let live = true;
+    api.payroll.payrollClientStates()
+      .then((res) => {
+        const rows = (res as { data?: { clients?: PayrollState[] } })?.data?.clients ?? [];
+        if (live) setPayrollStates(Object.fromEntries(rows.map((r) => [r.client_id, r])));
+      })
+      .catch(() => { /* the badges simply do not appear, as the note above says; the list itself is unaffected */ });
+    return () => { live = false; };
+  }, [mayReadPayroll]);
 
   // Wait for Supabase session before fetching (RLS requires auth.uid()).
   useEffect(() => {
@@ -790,13 +796,15 @@ export default function ClientsPage() {
                   </Badge>
 
                   {/* Edit button */}
-                  <button
-                    onClick={e => openEdit(e, c)}
-                    className="relative z-10 p-1.5 rounded-md opacity-0 group-hover:opacity-100 hover:bg-ps-muted text-ps-label transition-all [@media(pointer:coarse)]:opacity-100"
-                    title="Edit client"
-                  >
-                    <Pencil size={13} />
-                  </button>
+                  {canAdd && (
+                    <button
+                      onClick={e => openEdit(e, c)}
+                      className="relative z-10 p-1.5 rounded-md opacity-0 group-hover:opacity-100 hover:bg-ps-muted text-ps-label transition-all [@media(pointer:coarse)]:opacity-100"
+                      title="Edit client"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                  )}
 
                   {/* Action dropdown */}
                   {hasActions && (

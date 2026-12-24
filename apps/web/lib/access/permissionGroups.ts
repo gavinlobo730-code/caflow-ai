@@ -13,8 +13,8 @@
  * the permissions the person would hold. It is a preview of a draft, said as one on the screen; after a save the drawer is
  * given the server's own answer and the preview is worked from that.
  *
- * WORDS. `pairWords` says a permission the way a person would ("See the GST desk"). A permission this file has no words
- * for falls back to its technical name in title case, and a test holds that every permission the TABLE names has words.
+ * WORDS. `pairWords` says a permission the way a person would ("See the GST desk"). Every permission
+ * the server knows has words here; one it learns later falls back to its technical name in title case until it is given some.
  *
  * Pure: no React, no request.
  */
@@ -25,7 +25,11 @@ import { MAIN_AREAS, MORE_AREAS, outerMenu } from "../workspace/outerMenu.ts";
 const key = (p: Pair) => `${p[0]}:${p[1]}`;
 const pairsOf = (rule: AccessRule): Pair[] => [...(rule.all ?? []), ...(rule.any ?? [])];
 
-/** What each resource is called when a permission is put into words. */
+/**
+ * What each resource is called when a permission is put into words. EVERY one the server knows, because a person who is refused
+ * is told in these words what to ask for (`apps/api/core/permission_words.py`, the server's copy; a Python test holds the two
+ * to one wording), and a Partner has to find the same words on the Team screen.
+ */
 const RESOURCE_WORDS: Readonly<Record<string, string>> = {
   client: "clients",
   pipeline: "the pipeline of prospective clients",
@@ -35,12 +39,17 @@ const RESOURCE_WORDS: Readonly<Record<string, string>> = {
   compliance_record: "compliance records",
   gst: "the GST desk",
   einvoice: "e-invoices",
+  eway_bill: "e-way bills",
   income_tax: "the income tax desk",
   tds: "the TDS desk",
   mca: "the MCA desk",
+  xbrl: "XBRL packages",
   task: "tasks and the work queue",
   time_entry: "timesheets",
+  timeline: "the client timeline",
+  client_instruction: "client instructions",
   workflow: "workflows",
+  automation: "automations",
   team: "the team list",
   assignment: "who is assigned to which client",
   approval: "approvals",
@@ -49,16 +58,23 @@ const RESOURCE_WORDS: Readonly<Record<string, string>> = {
   copilot: "the copilot and its memory",
   risk: "the risk register",
   report: "reports",
+  analytics: "analytics",
   accounting: "the books",
+  banking: "the bank",
+  invoice: "invoices",
+  year_end: "the year end",
+  tally_migration: "the Tally import",
   billing: "the practice's fee billing",
+  practice: "the firm's own practice",
   payroll: "payroll",
   knowledge: "the knowledge base",
   engagement: "engagement letters",
-  // The pairs that open a Settings page (POST-A-545).
   settings: "the firm's settings",
   branding: "branding, the invoice settings and the mail and invoice templates",
   firm: "the firm's profile",
-  // Its own permission since POST-A-550: who changed what, across the firm, and the history of one record.
+  identity: "your own sign-in record",
+  notification: "notifications",
+  dsc: "digital signature certificates",
   audit: "the audit log (who changed what, and the history of a record)",
 };
 
@@ -73,6 +89,19 @@ const ACTION_WORDS: Readonly<Record<string, string>> = {
   admin: "Administer",
 };
 
+/** A pair whose two halves joined would read wrongly ("Compute the income tax desk"), or whose action is its own, said in full. */
+const PAIR_WORDS: Readonly<Record<string, string>> = {
+  "income_tax:compute": "Work out income tax (compute)",
+  "firm:admin": "Administer the firm (the AI status, automatic client reminders and the firm's data export)",
+  "workflow:instantiate": "Start a workflow",
+  "approval:request": "Ask for an approval",
+  "ai:copilot": "Ask the AI assistant",
+  "year_end:final_approve": "Give the year end its final approval",
+  "payroll:enable": "Switch payroll on for a client",
+  "payroll:finalize": "Finalise a payroll run",
+  "time_entry:report": "See the time reports",
+};
+
 /** Title Case from a snake_case name: the fallback for a permission this file has no words for. */
 function titled(token: string): string {
   return token.split("_").map((w) => (w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(" ");
@@ -80,16 +109,14 @@ function titled(token: string): string {
 
 /** Whether this file has plain words for a permission (a test asks it of every permission the table names). */
 export function hasWords(resource: string, action: string): boolean {
-  return resource in RESOURCE_WORDS && action in ACTION_WORDS;
+  return `${resource}:${action}` in PAIR_WORDS || (resource in RESOURCE_WORDS && action in ACTION_WORDS);
 }
 
 /** A permission in a person's words: "See the GST desk", "Compute the income tax desk". */
 export function pairWords(resource: string, action: string): string {
   if (!hasWords(resource, action)) return `${titled(resource)}: ${titled(action)}`;
-  // "Compute the income tax desk" reads wrongly; the two compute permissions the table names are said in full.
-  if (action === "compute" && resource === "income_tax") return "Work out income tax (compute)";
-  // "Administer the firm's profile" names the wrong thing: this is the tick behind the AI status page and the deployment card.
-  if (action === "admin" && resource === "firm") return "Administer the firm (the AI status, automatic client reminders and the firm's data export)";
+  const whole = PAIR_WORDS[`${resource}:${action}`];
+  if (whole) return whole;
   return `${ACTION_WORDS[action]} ${RESOURCE_WORDS[resource]}`;
 }
 
@@ -167,7 +194,7 @@ export function menuGroups(): MenuGroup[] {
   });
 }
 
-/** Every permission `menuGroups` shows, as "resource:action": what is left over is listed under its technical name. */
+/** Every permission `menuGroups` shows, as "resource:action": what is left over is listed under what a person may do inside a screen. */
 export function menuPermissionKeys(): Set<string> {
   return new Set(menuGroups().flatMap((g) => g.permissions.map((p) => `${p.resource}:${p.action}`)));
 }

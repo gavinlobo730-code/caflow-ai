@@ -45,7 +45,7 @@ def uses(source: str, table: str):
     kind is `write` (a write verb chained off `.table(...)` / `.from_(...)`), `read` (a chain with no write verb), `unchained`
     (the query is kept in a variable, so what is done to it is not visible), `named` (the name as a bare string used as a value
     any other way: a constant, an argument, a keyword value, a tuple of tables) and `raw_write` (INSERT INTO / UPDATE / DELETE
-    FROM / TRUNCATE in a string). A docstring is not a use, and neither is the string as a dict key. A statement at module level
+    FROM / TRUNCATE in a string, `verbs` naming which). A docstring is not a use, and neither is the string as a dict key. A statement at module level
     counts as the function `<module>`.
     """
     tree = ast.parse(source)
@@ -69,7 +69,7 @@ def uses(source: str, table: str):
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)) or node in docstrings:
             continue
         if raw.search(node.value):
-            yield "raw_write", enclosing(node), node.lineno, None, []
+            yield "raw_write", enclosing(node), node.lineno, None, sorted({m.group(1).split()[0].lower() for m in raw.finditer(node.value)})
             continue
         if node.value != table:
             continue

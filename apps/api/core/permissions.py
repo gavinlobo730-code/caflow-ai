@@ -13,6 +13,7 @@ from enum import Enum
 from typing import Callable
 from fastapi import Depends, HTTPException, status
 from core.exceptions import PermissionDeniedError
+from core.permission_words import refused_sentence
 
 
 class Role(str, Enum):
@@ -694,15 +695,9 @@ def rbac(resource: str, action: str) -> Callable:
         # that read the role directly would be an endpoint the grid silently
         # does not govern, which is worse than no grid.
         if not can_user(current_user, resource, action):
-            role = current_user.get("role", "")
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                # Says "You" rather than naming the role, because the refusal may
-                # now be a per-person one and blaming the role would send the
-                # reader to change something that is not what refused them.
-                detail=f"You cannot perform '{action}' on '{resource}'"
-                       + (f" (role: {role})" if role else ""),
-            )
+            # The words the Team screen ticks it by, never the code's names for it (POST-A-447), and never the role: the refusal may be a
+            # Partner's answer for this one person.
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=refused_sentence(resource, action))
         if action not in LOOKING_ACTIONS:
             # The person acts to CHANGE something: every client check the handler makes (`core.authz.assert_client_access`)
             # then refuses it on a client a Partner has made read-only for them (POST-B-345). A copy, so the cached person is

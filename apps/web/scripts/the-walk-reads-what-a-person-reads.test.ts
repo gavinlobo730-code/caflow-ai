@@ -30,7 +30,7 @@ test("a screen that is about such words may show them, and only that screen", ()
 test("the walk asks both, and the weekly job walks at both widths", () => {
   const walk = readFileSync(join(HERE, "smoke-walk.mjs"), "utf8");
   assert.match(walk, /if \(phone\) errors\.push\(\.\.\.await page\.evaluate\(outOfTheirBox, LEAST_READABLE\)\);/);
-  assert.match(walk, /if \(stack\) \{\s*const odd = notInWords\(route,/);
+  assert.match(walk, /if \(stack\) \{\s*const main = [^;]+;[\s\S]{0,1200}const odd = notInWords\(route, main\);/);
   const job = readFileSync(join(HERE, "../../..", ".github/workflows/walk-real-rows.yml"), "utf8");
   assert.match(job, /smoke-walk\.mjs --stack "\$\{RUNNER_TEMP\}\/stack\.json" --shots/);
   assert.match(job, /smoke-walk\.mjs --stack "\$\{RUNNER_TEMP\}\/stack\.json" --phone/);

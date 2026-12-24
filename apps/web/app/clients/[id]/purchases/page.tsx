@@ -282,7 +282,9 @@ interface PurchaseBillRow {
 function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; openDoc?: string | null }) {
   // Cancelling a received bill asks `accounting` `approve`, a Partner's alone (POST-A-455): the row menu and the drawer
   // offer it only to someone who may.
-  const mayCancelBill = usePermissions().can("accounting", "approve");
+  const { can } = usePermissions();
+  const mayCancelBill = can("accounting", "approve");
+  const mayWriteBooks = can("accounting", "write");
   const [bills, setBills] = useState<PurchaseBillRow[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   // What GSTR-2B says about each bill, keyed by bill id. Empty until the CA
@@ -1038,16 +1040,20 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
               onCustomToChange={setCustomTo}
               ariaLabel="Date range"
             />
-            <button
-              onClick={() => setShowImport(true)}
-              className="flex items-center gap-1.5 text-xs border border-ps-border text-ps-label px-3 py-1.5 rounded-lg hover:bg-ps-bg"
-            >
-              <Upload size={12} /> Import
-            </button>
-            <Link href={`/clients/${clientId}/purchases/bills/new/edit`}
-              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
-              <Plus size={12} /> New Bill
-            </Link>
+            {mayWriteBooks && (
+              <button
+                onClick={() => setShowImport(true)}
+                className="flex items-center gap-1.5 text-xs border border-ps-border text-ps-label px-3 py-1.5 rounded-lg hover:bg-ps-bg"
+              >
+                <Upload size={12} /> Import
+              </button>
+            )}
+            {mayWriteBooks && (
+              <Link href={`/clients/${clientId}/purchases/bills/new/edit`}
+                className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
+                <Plus size={12} /> New Bill
+              </Link>
+            )}
           </>
         }
         bulkActions={bulkActions}

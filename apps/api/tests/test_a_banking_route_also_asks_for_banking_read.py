@@ -23,6 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.permissions as permissions
+from core.permission_words import pair_words, refused_sentence
 import routers.banking as rb
 from main import app
 from routers.banking import router as banking_router
@@ -75,7 +76,7 @@ def test_a_person_blocked_from_reading_banking_is_told_so_at_the_door(monkeypatc
     headers = _as(monkeypatch, allowed={held})
     r = client.request(method, path, json=body, headers=headers) if body is not None else client.request(method, path, headers=headers)
     assert r.status_code == 403, r.text
-    assert "'read' on 'banking'" in r.json()["detail"], r.json()
+    assert r.json()["detail"] == refused_sentence("banking", "read"), r.json()
 
 
 @pytest.mark.usefixtures("dev_header_auth")
@@ -84,7 +85,7 @@ def test_negative_control_with_read_allowed_the_request_is_not_refused_at_the_do
     headers = _as(monkeypatch, allowed={held, ("banking", "read")})
     r = client.request(method, path, json=body, headers=headers) if body is not None else client.request(method, path, headers=headers)
     detail = r.json().get("detail", "") if r.headers.get("content-type", "").startswith("application/json") else ""
-    assert "'read' on 'banking'" not in str(detail), r.text
+    assert pair_words("banking", "read") not in str(detail), r.text
 
 
 # ── the unmatched-lines figure on the accounting dashboard ───────────────────────────────────────────────────────────────────────
@@ -137,7 +138,7 @@ def test_a_manager_whose_banking_read_is_blocked_is_refused(db, monkeypatch):
     headers = _as(monkeypatch, allowed={("banking", "write")}, role="Manager")
     r = client.get("/api/banking/unmatched-count", params={"client_id": CLIENT}, headers=headers)
     assert r.status_code == 403, r.text
-    assert "'read' on 'banking'" in r.json()["detail"]
+    assert r.json()["detail"] == refused_sentence("banking", "read")
 
 
 @pytest.mark.usefixtures("dev_header_auth")

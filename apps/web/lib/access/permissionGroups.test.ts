@@ -63,7 +63,9 @@ test("a permission is said in a person's words", () => {
   assert.equal(pairWords("accounting", "approve"), "Approve the books");
   assert.equal(pairWords("income_tax", "compute"), "Work out income tax (compute)");
   // One this file has no words for falls back to its technical name, in title case.
-  assert.equal(pairWords("tally_migration", "approve"), "Tally Migration: Approve");
+  assert.equal(pairWords("crystal_ball", "approve"), "Crystal Ball: Approve");
+  assert.equal(pairWords("banking", "write"), "Add and change the bank");
+  assert.equal(pairWords("payroll", "finalize"), "Finalise a payroll run");
 });
 
 test("the preview is the menu each role really starts with, and a draft moves it", () => {

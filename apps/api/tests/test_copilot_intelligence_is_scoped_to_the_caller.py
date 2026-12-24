@@ -40,6 +40,18 @@ MINE, THEIRS = "c-mine", "c-theirs"
 
 # ── the scope key ────────────────────────────────────────────────────────────
 
+def test_the_scope_key_is_one_the_column_can_hold():
+    """`ai_summaries.entity_id` is a UUID, so any other text is an error from the database and not a cache miss: a Manager's dashboard answered
+    "That is not a valid id" while every test here, which has no database, passed."""
+    import json
+    import uuid
+    from pathlib import Path
+    live = json.loads((Path(__file__).parent / "fixtures" / "production_schema_2026-09-03.json").read_text())
+    assert live["ai_summaries"]["entity_id"]["type"] == "uuid"
+    for scope in ({MINE}, {MINE, THEIRS}, set()):
+        assert uuid.UUID(svc._scope_key(scope))
+
+
 def test_a_partner_has_no_scope_key_and_everyone_else_does():
     assert svc._scope_key(None) is None, "None means unrestricted — a Partner"
     assert svc._scope_key({MINE}) is not None

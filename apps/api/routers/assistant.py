@@ -352,7 +352,12 @@ class AssistantRequest(BaseModel):
 
 def _books_brief(client_id: str, current_user: dict) -> str:
     """This client's books for the financial year to date, from the same reporting functions the statements in Reports call
-    (POST-A-677). A statement that cannot be read is said so in the brief, never left out silently."""
+    (POST-A-677). A statement that cannot be read is said so in the brief, never left out silently. A person who may not read the
+    books is refused these totals by the statements' own routes, so the AI is not given them either (POST-A-447)."""
+    from core.permissions import can_user
+    from domain.ai.client_brief import withheld_books_brief
+    if not can_user(current_user, "accounting", "read"):
+        return withheld_books_brief()
     from core.ist_clock import fy_bounds, ist_fy_label, ist_today
     from domain.ai.client_brief import build_books_brief
     from services.reporting_engine import scoped_reporting_service
@@ -387,7 +392,9 @@ def _book_facts(question: str, client_id: str, current_user: dict) -> list:
     keys = book_lookups.chosen(question)
     if not keys:
         return []
-    return book_lookups.run(keys, firm_id, client_id, db_provider.service_db_or_none(), ist_today())
+    from core.permissions import can_user
+    return book_lookups.run(keys, firm_id, client_id, db_provider.service_db_or_none(), ist_today(),
+                            may=lambda resource, action: can_user(current_user, resource, action))
 
 
 def _client_chat(current_user: dict, client_id: str, conversation_id: Optional[str]) -> tuple[Optional[str], list[dict]]:

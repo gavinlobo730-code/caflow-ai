@@ -374,6 +374,7 @@ export default function CompliancePage() {
   // obligation types the SERVER says it will reopen, so the browser holds no list of them.
   const { can } = usePermissions();
   const canReopen = can("compliance", "approve");
+  const mayMarkFiled = can("compliance", "write");
   const [reopenRule, setReopenRule] = useState<ReopenRule>({ types: [], maxReasonChars: 500, notRequirableTypes: [] });
   // Each obligation by its name ("GSTR-3B", "TDS deposit — salaries"), the server's one list (POST-A-687); the key where none is held.
   const [names, setNames] = useState<Record<string, string>>({});
@@ -827,13 +828,15 @@ export default function CompliancePage() {
               <div className="mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-brand-light bg-brand-surface px-3 py-2 text-xs">
                 <span className="font-semibold text-brand-dark">{selected.size} selected</span>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => { setFilingError(null); setBulkPromptOpen(true); }}
-                    disabled={actionInFlight}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-light bg-white px-2.5 py-1.5 font-medium text-brand hover:bg-ps-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {bulkBusy ? "Marking…" : "Mark Filed"}
-                  </button>
+                  {mayMarkFiled && (
+                    <button
+                      onClick={() => { setFilingError(null); setBulkPromptOpen(true); }}
+                      disabled={actionInFlight}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-light bg-white px-2.5 py-1.5 font-medium text-brand hover:bg-ps-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {bulkBusy ? "Marking…" : "Mark Filed"}
+                    </button>
+                  )}
                   <button onClick={clearSelection} disabled={bulkBusy} className="text-ps-label hover:text-brand disabled:opacity-50" aria-label="Clear selection">
                     <X size={14} />
                   </button>
@@ -907,7 +910,7 @@ export default function CompliancePage() {
                     </td>
                     <td className="px-3 py-3 text-xs text-ps-label font-mono">{c.arn_number ?? "—"}</td>
                     <td className="px-5 py-3">
-                      {c.filing_status !== "filed" && c.filing_status !== "na" && (
+                      {mayMarkFiled && c.filing_status !== "filed" && c.filing_status !== "na" && (
                         <button
                           onClick={() => { setFilingError(null); setMarkFiled({ id: c.id, arn: c.arn_number ?? "" }); }}
                           className="text-xs text-link hover:underline flex items-center gap-1"

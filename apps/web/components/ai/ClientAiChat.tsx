@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pencil, Trash2, Check, X } from "lucide-react";
+import { usePermissions } from "@/lib/auth/AuthContext";
 import { api } from "@/lib/api";
 import { PLACEHOLDER_CLIENT_ID } from "@/lib/workspace/clientGate";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,9 @@ export function ClientAiChat({ clientId, initialQuestion }: {
   // Nothing is asked of the server about a client the page does not know yet ("" before the address is read, or the
   // build placeholder): three alerts of 12-12-2026, IST, were this chat asking for client "" (SQLSTATE 22P02).
   const known = !!clientId && clientId !== PLACEHOLDER_CLIENT_ID;
+  // The statements refuse a person whose access does not take in the books, and the AI is not given their totals either (POST-A-447).
+  const { can, resolved } = usePermissions();
+  const booksWithheld = resolved && !can("accounting", "read");
   const forClient = useRef(clientId);
   forClient.current = clientId;
 
@@ -75,7 +79,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
   useEffect(() => { setActive(null); setTurns([]); loadList(); }, [clientId, loadList]);
 
   useEffect(() => {
-    if (!known) return;
+    if (!known || !resolved || booksWithheld) return;
     let live = true;
     const { start } = fyRangeFor(fy);
     const end = todayIstISO();
@@ -96,7 +100,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
       });
     });
     return () => { live = false; };
-  }, [clientId, known, fy]);
+  }, [clientId, known, fy, resolved, booksWithheld]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [turns, sending]);
 
@@ -222,8 +226,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
           <ChatComposer value={input} onChange={setInput} onSend={send} disabled={sending}
             label="Your question about this client" placeholder="Ask about this client…" />
           <AiDisclosure surface="assistant" compact className="mt-2" details={
-            <>Sent with your question: this client&apos;s outstanding work in each module and the books&apos; totals for the year to
-            date. Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
+            <>Sent with your question: this client&apos;s outstanding work in each module{booksWithheld ? "" : " and the books' totals for the year to date"}. Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
             figures read for a question go too: GST, receivable, payable and TDS amounts, the largest open invoices and bills by
             number, and overdue returns, all listed under the reply. No client or party name, document file, ledger line, employee
             record, GSTIN or PAN is sent.</>} />
@@ -232,8 +235,10 @@ export function ClientAiChat({ clientId, initialQuestion }: {
 
       <aside aria-label="Key figures" className="rounded-xl border border-ps-border bg-white p-4 shadow-sm lg:w-56 lg:shrink-0">
         <p className="text-xs font-semibold text-ps-ink">Key figures</p>
-        <p className="mt-0.5 text-3xs text-ps-hint">FY {fy} to date, from the books. The AI is given these same totals.</p>
-        {figures === null ? <LoadingRegion label="Reading the books" className="mt-3"><SkeletonText lines={3} /></LoadingRegion> : (
+        <p className="mt-0.5 text-3xs text-ps-hint">{booksWithheld
+          ? "The books are not part of your access, so their totals are not shown here and the AI is not given them. A Partner decides who may see them."
+          : `FY ${fy} to date, from the books. The AI is given these same totals.`}</p>
+        {booksWithheld ? null : figures === null ? <LoadingRegion label="Reading the books" className="mt-3"><SkeletonText lines={3} /></LoadingRegion> : (
           <dl className="mt-3 space-y-2 text-xs">
             <div><dt className="text-ps-label">Revenue</dt><dd className="font-mono text-sm text-ps-ink">{figure(figures.revenue)}</dd></div>
             <div><dt className="text-ps-label">{figures.net !== null && figures.net < 0 ? "Net loss" : "Net profit"}</dt>

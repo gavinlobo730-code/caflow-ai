@@ -12,8 +12,12 @@ WHY IT EXISTS (POST-A-036, POST-A-672)
     release or its container image). It runs until it is stopped, and drops nothing but the database it names (`--db`, made afresh each time
     unless `--keep`). `--ready-file` is written when everything answers: the addresses, the member's sign-in and the seeded clients' ids.
 
+A PRACTICE HAS MORE THAN A PARTNER IN IT (POST-A-447)
+    `--team` adds a Manager, an Executive and a Reviewer, each assigned to the first two of the firm's clients and to no other, so a walk can see what each of
+    them is shown and that nothing on it is about a client they do not have. They are written straight into the database: an invitation needs mail.
+
 IT IS NOT A WAY TO RUN THE PRODUCT
-    The sign-in service here knows one person, written below, and signs its tokens with a key made when it starts. It speaks only the calls the
+    The sign-in service here knows the people written below, and signs its tokens with a key made when it starts. It speaks only the calls the
     browser and the two robots make (password sign-in, refresh, the authenticator challenge, sign out, the key set) and answers 501 to the rest, so
     nothing is taken for working that was not run. Files are kept in memory. Mail and AI are off: their keys are taken out of the environment.
 """
@@ -37,16 +41,29 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 API = Path(__file__).resolve().parents[1]
-AUTH_USER = "10ca1000-0000-4000-8000-0000000000b1"
 FACTOR = "10ca1000-0000-4000-8000-0000000000c1"
-EMAIL, PASSWORD = "partner@local-stack.example.com", "local-stack-password"
+#: role -> (the id the sign-in service knows the person by, their address, their name)
+PEOPLE = {
+    "Partner": ("10ca1000-0000-4000-8000-0000000000b1", "partner@local-stack.example.com", "Local Partner"),
+    "Manager": ("10ca1000-0000-4000-8000-0000000000b2", "manager@local-stack.example.com", "Local Manager"),
+    "Executive": ("10ca1000-0000-4000-8000-0000000000b3", "executive@local-stack.example.com", "Local Executive"),
+    "Reviewer": ("10ca1000-0000-4000-8000-0000000000b4", "reviewer@local-stack.example.com", "Local Reviewer"),
+}
+AUTH_USER, EMAIL, _ = PEOPLE["Partner"]
+PASSWORD = "local-stack-password"
+BY_EMAIL = {email: who for who, email, _name in PEOPLE.values()}
+BY_ID = {who: email for who, email, _name in PEOPLE.values()}
+#: How many clients each member of the team is assigned to, from the first.
+ASSIGNED = 2
+#: A client no member of the team is assigned to: its name on a screen one of them opens is a leak.
+NOT_THEIRS = "Malabar Unassigned Traders"
 #: A made-up authenticator key (base32). It opens nothing but this process.
 TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length"}
 
 
 class SignIn:
-    """The one member's sign-in, in the shape of the real service: ES256 tokens, an authenticator factor, and sessions that can be renewed."""
+    """The members' sign-in, in the shape of the real service: ES256 tokens, an authenticator factor, and sessions that can be renewed."""
 
     def __init__(self, issuer: str):
         from cryptography.hazmat.primitives.asymmetric import ec
@@ -60,9 +77,9 @@ class SignIn:
         p = self.key.public_key().public_numbers()
         return {"keys": [{"kty": "EC", "crv": "P-256", "alg": "ES256", "use": "sig", "kid": "local-stack", "x": b64(p.x), "y": b64(p.y)}]}
 
-    def user(self) -> dict:
+    def user(self, who: str = AUTH_USER) -> dict:
         at = "2026-01-01T00:00:00Z"
-        return {"id": AUTH_USER, "aud": "authenticated", "role": "authenticated", "email": EMAIL, "email_confirmed_at": at, "created_at": at,
+        return {"id": who, "aud": "authenticated", "role": "authenticated", "email": BY_ID[who], "email_confirmed_at": at, "created_at": at,
                 "updated_at": at, "app_metadata": {"provider": "email"}, "user_metadata": {}, "identities": [],
                 "factors": [{"id": FACTOR, "factor_type": "totp", "status": "verified", "friendly_name": "Phone", "created_at": at, "updated_at": at}]}
 
@@ -72,14 +89,14 @@ class SignIn:
         body = {"iss": self.issuer, "iat": now, "exp": now + 6 * 3600, "role": role, **claims}
         return jwt.encode(body, self.key, algorithm="ES256", headers={"kid": "local-stack"})
 
-    def session(self, session_id: str, amr: list[dict]) -> dict:
+    def session(self, session_id: str, amr: list[dict], who: str = AUTH_USER) -> dict:
         aal = "aal2" if any(m["method"] == "totp" for m in amr) else "aal1"
-        token = self.token(sub=AUTH_USER, aud="authenticated", email=EMAIL, aal=aal, amr=amr, session_id=session_id, is_anonymous=False)
-        self.issued[token] = {"session_id": session_id, "amr": amr}
+        token = self.token(sub=who, aud="authenticated", email=BY_ID[who], aal=aal, amr=amr, session_id=session_id, is_anonymous=False)
+        self.issued[token] = {"session_id": session_id, "amr": amr, "sub": who}
         renew = uuid.uuid4().hex
-        self.refresh[renew] = (session_id, amr)
+        self.refresh[renew] = (session_id, amr, who)
         return {"access_token": token, "token_type": "bearer", "expires_in": 6 * 3600, "expires_at": int(time.time()) + 6 * 3600,
-                "refresh_token": renew, "user": self.user()}
+                "refresh_token": renew, "user": self.user(who)}
 
     def answer(self, method: str, path: str, query: dict, body: dict, bearer: str) -> tuple[int, dict]:
         from scripts.smoke_api import totp_code
@@ -89,14 +106,15 @@ class SignIn:
             if query.get("grant_type") == ["refresh_token"]:
                 held = self.refresh.pop(body.get("refresh_token", ""), None)
                 return (200, self.session(*held)) if held else (400, {"error_code": "refresh_token_not_found", "msg": "Invalid Refresh Token"})
-            if (body.get("email"), body.get("password")) == (EMAIL, PASSWORD):
-                return 200, self.session(str(uuid.uuid4()), [{"method": "password", "timestamp": int(time.time())}])
+            who = BY_EMAIL.get(body.get("email"))
+            if who and body.get("password") == PASSWORD:
+                return 200, self.session(str(uuid.uuid4()), [{"method": "password", "timestamp": int(time.time())}], who)
             return 400, {"error_code": "invalid_credentials", "msg": "Invalid login credentials"}
         claims = self.issued.get(bearer)
         if claims is None:
             return 401, {"error_code": "bad_jwt", "msg": "invalid JWT"}
         if path == "/user" and method == "GET":
-            return 200, self.user()
+            return 200, self.user(claims["sub"])
         if path == "/logout":
             return 200, {}
         if path == f"/factors/{FACTOR}/challenge":
@@ -105,7 +123,7 @@ class SignIn:
             if body.get("code") not in {totp_code(TOTP_SECRET, time.time() + drift) for drift in (-30, 0, 30)}:
                 return 422, {"error_code": "mfa_verification_failed", "msg": "Invalid TOTP code entered"}
             amr = [{"method": "totp", "timestamp": int(time.time())}, *[m for m in claims["amr"] if m["method"] != "totp"]]
-            return 200, self.session(claims["session_id"], amr)
+            return 200, self.session(claims["session_id"], amr, claims["sub"])
         return 501, {"msg": f"the local stack's sign-in service does not do {method} {path}"}
 
 
@@ -256,6 +274,36 @@ def _clients(dsn: str) -> list[dict]:
         'records', json_strip_nulls(json_build_object({found}))) ORDER BY c.created_at), '[]') FROM clients c WHERE NOT COALESCE(c.is_internal, false);"""))
 
 
+def _add_the_team(dsn: str) -> None:
+    """A Manager, an Executive and a Reviewer of the firm, each assigned to its first clients and to no other. Again on a copy that has them changes nothing."""
+    for role, (who, email, name) in PEOPLE.items():
+        if role == "Partner":
+            continue
+        _psql(dsn, f"""
+            INSERT INTO auth.users (id, email) VALUES ('{who}', '{email}') ON CONFLICT (id) DO NOTHING;
+            INSERT INTO public.users (firm_id, auth_user_id, email, full_name, role, status)
+                SELECT firm_id, '{who}', '{email}', '{name}', '{role}', 'active' FROM public.users WHERE auth_user_id = '{AUTH_USER}'
+                   AND NOT EXISTS (SELECT 1 FROM public.users WHERE auth_user_id = '{who}');
+            INSERT INTO public.user_client_assignments (user_id, client_id, firm_id)
+                SELECT u.id, c.id, c.firm_id FROM public.users u
+                  JOIN LATERAL (SELECT id, firm_id FROM public.clients WHERE firm_id = u.firm_id AND NOT COALESCE(is_internal, false)
+                                 ORDER BY created_at LIMIT {ASSIGNED}) c ON true
+                 WHERE u.auth_user_id = '{who}'
+                   AND NOT EXISTS (SELECT 1 FROM public.user_client_assignments a WHERE a.user_id = u.id AND a.client_id = c.id);""")
+
+
+def _add_a_client_nobody_on_the_team_has(dsn: str) -> None:
+    """One more client, which only the Partner may open, with an overdue return so that it is on the firm's lists: a walk as one of the team looks for its name
+    on every screen. Again on a copy that has it changes nothing."""
+    _psql(dsn, f"""
+        INSERT INTO public.clients (firm_id, client_name, entity_type)
+            SELECT firm_id, '{NOT_THEIRS}', 'Partnership' FROM public.users WHERE auth_user_id = '{AUTH_USER}'
+               AND NOT EXISTS (SELECT 1 FROM public.clients WHERE client_name = '{NOT_THEIRS}');
+        INSERT INTO public.compliance_records (firm_id, client_id, compliance_type, period_label, period_start, period_end, due_date)
+            SELECT c.firm_id, c.id, 'GST', 'the month before last', CURRENT_DATE - 75, CURRENT_DATE - 46, CURRENT_DATE - 26 FROM public.clients c
+             WHERE c.client_name = '{NOT_THEIRS}' AND NOT EXISTS (SELECT 1 FROM public.compliance_records r WHERE r.client_id = c.id);""")
+
+
 def _company_of_the_week() -> str:
     """One company of the demo firm, the next in its list each week: writing all of them takes over an hour and one about ten minutes, and in as many weeks as
     there are companies each has been opened once."""
@@ -299,6 +347,7 @@ def main(argv=None) -> int:
     ap.add_argument("--api-port", type=int, default=4330)
     ap.add_argument("--keep", action="store_true", help="use the database as it stands")
     ap.add_argument("--seed", action="store_true", help="write the demo firm through the API")
+    ap.add_argument("--team", action="store_true", help="add a Manager, an Executive and a Reviewer assigned to the first two clients")
     ap.add_argument("--one-company", action="store_true", help="of the demo firm, write one company: the next in its list each week")
     ap.add_argument("--ready-file", type=Path)
     a = ap.parse_args(argv)
@@ -337,11 +386,17 @@ def main(argv=None) -> int:
     if not a.keep:
         _open_the_practice(a.api_port, session["access_token"])
     seeded_whole = _seed(a.api_port, session["access_token"], _company_of_the_week() if a.one_company else None) if a.seed else True
+    if a.team:
+        _add_the_team(f"{a.admin} dbname={a.db}")
+        _add_a_client_nobody_on_the_team_has(f"{a.admin} dbname={a.db}")
     clients = _clients(f"{a.admin} dbname={a.db}")
+    signed_in = [{"method": m, "timestamp": int(time.time())} for m in ("totp", "password")]
+    team = {role: {"email": email, "session": sign_in.session(str(uuid.uuid4()), signed_in, who), "clients": [c["id"] for c in clients[:ASSIGNED]]}
+            for role, (who, email, _name) in PEOPLE.items() if role != "Partner"} if a.team else {}
     if a.ready_file:
         a.ready_file.write_text(json.dumps({
             "supabase_url": base, "anon_key": sign_in.token("anon"), "api_url": f"http://127.0.0.1:{a.api_port}", "email": EMAIL, "password": PASSWORD,
-            "totp_secret": TOTP_SECRET, "session": session, "clients": clients, "seeded_whole": seeded_whole}, indent=1), encoding="utf-8")
+            "totp_secret": TOTP_SECRET, "session": session, "team": team, "clients": clients, "seeded_whole": seeded_whole}, indent=1), encoding="utf-8")
     print(f"local stack: ready. API {a.api_port}, project {base}, {len(clients)} clients", flush=True)
     children[-1].wait()
     return children[-1].returncode

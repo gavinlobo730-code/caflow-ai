@@ -67,7 +67,7 @@ export interface AiDisclosureEntry {
  *  Python guard reads. */
 export const AI_DISCLOSURE_SHORT: Partial<Record<AiDisclosureSurface, string>> = {
   copilot: "Sent to an AI service outside India that does not store what it is sent; client names, PANs and GSTINs are replaced first.",
-  assistant: "Sent to an AI service outside India that does not store what it is sent, with this client's totals for the year; PANs and GSTINs are replaced first.",
+  assistant: "Sent to an AI service outside India that does not store what it is sent, with this client's outstanding work and, if you may see the books, their totals for the year; PANs and GSTINs are replaced first.",
 };
 
 export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {

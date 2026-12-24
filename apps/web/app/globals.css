@@ -389,7 +389,8 @@ body {
 
 /* ─── Print ───────────────────────────────────────────────────────────────────
    THE PRINT RULES IN THE APP: ONE REGION OF A SCREEN (PRE-A-016), A ROW KEPT
-   WHOLE, AND A SCROLL BOX DRAWN IN FULL (POST-A-217).
+   WHOLE, A SCROLL BOX DRAWN IN FULL AND A WIDE TABLE WITH ALL ITS COLUMNS
+   (POST-A-217).
 
    What makes a page print is NOT here: both shells carry `print:` classes that
    turn the `h-screen overflow-hidden` frame into ordinary flow and hide the top
@@ -425,6 +426,22 @@ body {
     max-height: none !important;
     height: auto !important;
     overflow: visible !important;
+  }
+  /* And a table wider than the sheet is printed with ALL its columns. Its box
+     slides sideways on a screen and cannot on paper, so the box cut it at the
+     sheet's edge with no sign: a trial balance printed without its closing
+     balances (found 24-12-2026, printing the working copy's own reports). With
+     nothing clipping it the browser does what it does for any page wider than
+     its sheet, and prints it smaller until it fits. The box loses its frame,
+     which would otherwise be drawn across the columns past its edge. */
+  .overflow-x-auto,
+  .ps-table-scroll,
+  :is(.overflow-hidden, .overflow-x-hidden, .overflow-clip):has(table) {
+    overflow: visible !important;
+  }
+  :is(.overflow-x-auto, .ps-table-scroll, .overflow-hidden):has(table) {
+    border-color: transparent !important;
+    box-shadow: none !important;
   }
 }
 

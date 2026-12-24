@@ -16,6 +16,7 @@ import { scoreBasisLine, type ScoreBasis } from "@/lib/health/scoreBasis";
 import { formatDateTime, formatTime } from "@/lib/dates/format";
 import { ATTENTION, BRAND, GOLD, MUTED, PROBLEM, READY } from "@/lib/design/tokens";
 import { PageHeader } from "@/components/ui/page-header";
+import { PartnerGuard } from "@/components/practice/PartnerGuard";
 import { formatCroreLakh } from "@/lib/money/format";
 import { PagePlaceholder } from "@/components/ui/page-frame";
 
@@ -187,7 +188,7 @@ function RiskBar({ label, value, max, color }: { label: string; value: number | 
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default function ExecutiveDashboardPage() {
+function DashboardForAPartner() {
   const [data, setData] = useState<ExecutiveDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -543,4 +544,9 @@ export default function ExecutiveDashboardPage() {
       </div>
     </div>
   );
+}
+
+/** It belongs to My practice, so its door is a Partner's: opened by its address by anybody else, it says so. */
+export default function ExecutiveDashboardPage() {
+  return <PartnerGuard><DashboardForAPartner /></PartnerGuard>;
 }

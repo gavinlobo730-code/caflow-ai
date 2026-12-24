@@ -2,9 +2,9 @@
 // Run with: node --experimental-strip-types --test scripts/the-drive-runs-in-other-browsers.test.ts
 //
 // WHAT THIS HOLDS, AND WHAT IT CANNOT. The runner takes `--browser` and `--width`, `--only` takes several groups, and a workflow runs the
-// dates, double-click, keyboard and dialog groups in Firefox, in WebKit and in Chromium at 390 pixels. Whether the drive PASSES in those
-// browsers is not known: the container this was written in could not install them, and the first run's triage is the ledger's. A difference
-// in how a browser draws a focus ring or a date is not a defect of the product; one in what is sent or shown is.
+// dates, double-click, keyboard, dialog, upload and printing groups in Firefox, in WebKit and in Chromium at 390 pixels. Whether the drive
+// PASSES there is the weekly run's to say, and `scripts/scheduled_checks.py` names it when it does not. A difference in how a browser draws a
+// focus ring or a date is not a defect of the product; one in what is sent or shown is.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -50,7 +50,7 @@ test("the report says which browser and width it was driven in", () => {
 });
 
 test("every group the workflow names exists, and the list can be asked for in another browser without one installed", () => {
-  const only = /--only ([\w,-]+)/.exec(OTHER)?.[1];
+  const only = /--only "\$\{ONLY:-([\w,-]+)\}"/.exec(OTHER)?.[1];
   assert.ok(only, "the workflow does not say which groups it drives");
   const listed = execFileSync("node", ["scripts/driveMoneyEditors.mjs", "--list", "--only", only, "--browser", "firefox", "--width", "390"], { cwd: WEB, encoding: "utf8" });
   const groups = new Set(listed.split("\n").filter((l) => l.includes("/")).map((l) => l.split("/")[0]));
@@ -63,6 +63,9 @@ test("the workflow is weekly and on demand, never a pull-request check, and cove
   assert.doesNotMatch(OTHER, /^\s*paths:/m);
   assert.match(OTHER, /schedule:\s*\n\s*- cron: "[^"]+"/);
   assert.match(OTHER, /workflow_dispatch:/);
+  // A run by hand may name one scenario. What was typed reaches the shell as a variable, never as text in the command.
+  assert.match(OTHER, /ONLY: \$\{\{ inputs\.only \}\}/);
+  assert.equal(OTHER.split("inputs.only").length, 2, "the typed text is put straight into the command somewhere");
   for (const m of ["{ browser: firefox, width: 1440 }", "{ browser: webkit, width: 1440 }", "{ browser: chromium, width: 390 }"]) assert.ok(OTHER.includes(m), m);
   assert.match(OTHER, /playwright install --with-deps \$\{\{ matrix\.browser \}\}/);
   assert.match(OTHER, /--stop-after 24/, "the drive stops itself inside the job's allowance");

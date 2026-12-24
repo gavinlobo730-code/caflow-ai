@@ -24,6 +24,7 @@ import tests.test_an_ai_answer_comes_from_the_configured_model_or_says_why_not a
 from tests._schema_checked_db import SchemaCheckedDB
 
 _REAL_RUN = book_lookups.run
+_REAL_BOOKS_BRIEF = assistant_router._books_brief
 PARTNER = model_test.PARTNER
 groq = model_test.groq
 client = model_test.client
@@ -111,6 +112,44 @@ def test_a_lookup_that_fails_is_said_in_words_and_the_others_still_run(monkeypat
     assert facts[1].lines[0]["amount_paise"] == 5
 
 
+def test_a_lookup_the_person_may_not_read_is_not_run_and_says_so(monkeypatch):
+    from datetime import date
+    ran = []
+    for key, name in (("receivables", "receivables"), ("payables", "payables"), ("tds", "tds_this_month"), ("compliance", "overdue_obligations"), ("gst", "gst_position")):
+        monkeypatch.setattr(book_lookups, name, lambda *a, _k=key, **k: ran.append(_k) or book_lookups.Fact(_k, _k, [book_lookups._line("Total", 5)]))
+    held = {("gst", "read"), ("tds", "read"), ("compliance", "read")}
+    facts = _REAL_RUN(list(book_lookups.WORDS), "f", "c", object(), date(2026, 12, 13), may=lambda r, a: (r, a) in held)
+    assert ran == ["gst", "tds", "compliance"]
+    withheld = {f.key: f for f in facts if f.unread}
+    assert set(withheld) == {"receivables", "payables"}
+    assert all(f.unread == book_lookups.NOT_THEIRS and f.lines == [] for f in withheld.values())
+    assert set(book_lookups.ASKS) == set(book_lookups.TITLES) == set(book_lookups.WORDS), "a lookup added later says what it asks"
+
+
+def test_a_person_blocked_from_the_books_is_not_told_them_by_the_ai(monkeypatch):
+    """The statements' own routes refuse a Reviewer, and anybody a Partner has blocked. The AI was given the same totals and could say them."""
+    asked = []
+
+    class Service:
+        def profit_loss(self, *a):
+            asked.append("pl")
+            return {"revenue": {"total_paise": 5}, "net_profit_paise": 1}
+
+        def balance_sheet(self, *a):
+            asked.append("bs")
+            return {"total_assets_paise": 7}
+
+    import services.reporting_engine as engine
+    monkeypatch.setattr(engine, "scoped_reporting_service", lambda user: Service())
+    reviewer = {"role": "Reviewer", "firm_id": "f"}
+    blocked = {"role": "Executive", "firm_id": "f", "permission_overrides": {"accounting:read": False}}
+    for user in (reviewer, blocked):
+        said = _REAL_BOOKS_BRIEF("c", user)
+        assert "not part of this person's access" in said and "Rs " not in said
+    assert asked == [], "the books were read for somebody who may not read them"
+    assert "revenue Rs 0.05" in _REAL_BOOKS_BRIEF("c", {"role": "Executive", "firm_id": "f"})
+
+
 def test_the_module_only_reads():
     src = pathlib.Path(book_lookups.__file__).read_text(encoding="utf-8")
     chains = re.findall(r"\.table\(.*?\.execute\(\)", src, re.S) + re.findall(r"\.table\(.*?key=", src, re.S)
@@ -132,7 +171,7 @@ def store(monkeypatch):
     monkeypatch.setattr(authz, "assert_client_access", lambda user, cid: None)
     monkeypatch.setattr(assistant_router, "_client_brief", lambda cid, user: None)
     monkeypatch.setattr(assistant_router, "_books_brief", lambda cid, user: "BOOKS: net profit Rs 13,67,200.00")
-    monkeypatch.setattr(book_lookups, "run", lambda keys, firm, cid, db, today: _fact(12345678))
+    monkeypatch.setattr(book_lookups, "run", lambda keys, firm, cid, db, today, may=None: _fact(12345678))
     yield
     MOCK_CONVERSATIONS[:] = convs
     MOCK_MESSAGES[:] = msgs

@@ -33,7 +33,7 @@ from tests._table_uses import API_ROOT, sources, uses
 
 def _hard_deletes(text: str) -> list[tuple[str, str, int]]:
     return [(kind, fn, line) for kind, fn, line, _receiver, verbs in uses(text, "clients")
-            if (kind == "write" and "delete" in verbs) or (kind == "raw_write")]
+            if (kind == "write" and "delete" in verbs) or (kind == "raw_write" and {"delete", "truncate"} & set(verbs))]
 
 
 def test_no_module_of_the_api_hard_deletes_a_client_row():
