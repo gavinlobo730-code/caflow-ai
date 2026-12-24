@@ -312,7 +312,7 @@ def test_the_signs_of_table_5_are_the_ones_the_stored_form_prints():
     table = form[form.index("Turnover (includingexports) as per audited"):form.index("P Annual turnover after adjustments as")]
     printed = re.findall(r"\((\+/-|\+|-)[^()]*\)", table)     # "(+/-" and its ")" sit on two lines of the stored copy
     assert printed == ["+", "+", "+", "-", "+", "-", "-", "-", "+", "-", "-", "+/-", "+/-", "+/-"], "5B to 5O, 5G included"
-    by_row = dict(zip(("5" + c for c in "BCDEFGHIJKLMNO"), printed))
+    by_row = dict(zip(("5" + c for c in "BCDEFGHIJKLMNO"), printed, strict=True))
     for _name, code, sign in g9c.TABLE5_SIGNS:
         assert by_row[code] in (("+", "+/-") if sign > 0 else ("-",)), code
     assert [code for _n, code, _s in g9c.TABLE5_SIGNS] == ["5" + c for c in "BCDEFHIJKLMNO"], "5G is FY 2017-18's alone"

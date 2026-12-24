@@ -360,3 +360,15 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   GSTR-3B FAQs (3.1(a) is filled from GSTR-1 Table 4B too) have it; the product had put that value in no row of Table
   3.1. No tax, credit or turnover figure moved. The entry is in `sentences-gst.md` under "Figures corrected"; the
   sentences of that area are counted when the area is written up.
+- **24-12-2026, the GST sentence pass, area 7: the GSTR-2B reconciliation, the IMS worksheet and the server's other GST
+  sentences.** 55 sentences that state a rule, 47 right, 5 corrected, 3 that say they are unconfirmed, none waiting on a
+  document. **Readings the product acted on that were wrong:** a filing date before the end of the period was refused
+  outright, where GSTN's GSTR-1 FAQ 41 lets a casual taxable person and a registration being cancelled file earlier and
+  its GSTR-3B FAQs have a cancelled quarterly filer file the month after; a non-resident taxable person was treated as
+  filing GSTR-1 and GSTR-3B, where sections 37(1) and 39(1) leave one out and rule 63 gives FORM GSTR-5; and the calendar
+  generated GSTR-1, GSTR-3B and GSTR-9 deadlines for registration types those sections and section 44 leave out. Also:
+  the IMS worksheet now says a credit note can be kept pending for one tax period only (GSTN's advisory of 23 September
+  2025), and the refusals of CMP-08 and GSTR-4 no longer tell an Input Service Distributor that it files GSTR-1 and
+  GSTR-3B. For the ledger at the end: the first registration of a client has no end date to record; the filing-date
+  refusal does not yet name the exception; the annual return is still offered for a casual taxable person; GSTR-5, 6, 7
+  and 8 have no dates on the calendar.

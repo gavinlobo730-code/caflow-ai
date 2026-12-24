@@ -444,7 +444,8 @@ def _filed_date_or_refusal(status: str, firm_id: str, filing_type: str,
     try:
         filed = checked_filed_date(
             filing_type, filed_date, period=rec.get("period") or "",
-            frequency=(reg.filing_frequency if reg else None))
+            frequency=(reg.filing_frequency if reg else None),
+            registrations=((reg,) if reg else ()))
     except FiledDateRefused as e:
         return None, e.sentence, reg
     return filed, None, reg
@@ -858,6 +859,7 @@ def update_gstr1_status(
                     tax_payable_paise=rec.get("total_taxable_paise"),
                     summary=rec.get("summary_json"),
                     frequency=(_reg.filing_frequency if _reg else None),
+                    registrations=((_reg,) if _reg else ()),
                 )
             except Exception:
                 # The return IS filed; the CA marked it so. Failing the request
@@ -1276,6 +1278,7 @@ def update_gstr3b_status(
                     filing_type=FILING_TYPE_GSTR3B, period=rec.get("period") or "",
                     filed_date=filed_date, arn=body.arn,
                     frequency=(_reg.filing_frequency if _reg else None),
+                    registrations=((_reg,) if _reg else ()),
                     # WHAT WAS PAID, not what the set-off left. §49(4) with
                     # §2(82) makes reverse-charge tax payable in cash on top of
                     # the residual, so net_tax_paise is smaller than the challan

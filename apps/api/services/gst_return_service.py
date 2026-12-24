@@ -1722,7 +1722,8 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         raise ValueError(
             f"{registration.gstin} is a {registration.registration_type} "
             f"registration. CMP-08 is for a COMPOSITION registration (CGST "
-            f"s.10) only — this one files GSTR-1 and GSTR-3B instead.")
+            f"s.10) only — this one files "
+            f"{'GSTR-1 and GSTR-3B instead' if registration.files_gstr1_and_3b else 'a different return'}.")
 
     window = return_period.resolve(period, QUARTERLY)
     # window.label is e.g. "Q1 Apr-Jun 2026 (quarter)" — the bare quarter is

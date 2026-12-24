@@ -32,6 +32,7 @@ file is the full pass for GST: every sentence a GST module can show a person, ea
 | 4. E-invoice, e-way bill, delivery challans and FORM GST ITC-04 | 135 | 121 | 11 | 1 | 2 |
 | 5. The filing walk-throughs for GSTR-1, GSTR-3B, GSTR-9 and the IRN (the e-way bill's is counted in area 4) | 122 | 107 | 13 | 0 | 2 |
 | 6. The annual return (GSTR-9) and the reconciliation statement (GSTR-9C) | 117 | 85 | 23 | 1 | 8 |
+| 7. The GSTR-2B reconciliation and the IMS worksheet, and the server's other GST sentences: advances, amendments, the filing record, rule 43, the GSTR-1 tie-out, the reversal register, registrations, CMP-08, GSTR-8 and the GSTR-3B's notes | 55 | 47 | 5 | 3 | 0 |
 
 The seventh correction of area 2 is the bill of entry's "blocked tax does not reach GSTR-3B Table 4(A)(1)", corrected
 with the figure it described (see "Figures corrected" below).
@@ -283,6 +284,31 @@ only where a sentence changed with them.
     not hold". Section 20 of the IGST Act applies the CGST Act's provisions on "(viii) returns, other than late fee".
     The sentence now says so; the row is still not worked out and the CA records what the portal shows.
 
+### Area 7
+
+Read here, sentence by sentence, against the CGST Act (sections 12, 13, 16, 25, 29, 31, 37, 39, 44), the CGST Rules (37,
+42, 43, 61, 63, 80, 88B), Notifications 66/2017, 78/2020, 14/2022 and 05/2026-Central Tax, Circular 170/02/2022-GST, FORM
+GSTR-3B as CBIC serves it, GSTN's FAQs on GSTR-1, GSTR-3B, GSTR-9 and the Invoice Management System, and its advisory of
+23 September 2025. Three readings the product acted on were wrong in this area; they are under "Figures corrected" and
+are numbered here only where a sentence changed with them.
+
+56. **The comparison of the GSTR-3B with the filed GSTR-1, on a client's own reverse-charge sales.** "this product's 3B
+    does not declare them in 3.1(a) and whether the portal does could not be confirmed". GSTN's GSTR-3B FAQs list GSTR-1
+    Table 4B among the tables the portal fills 3.1(a) from. The sentence now says so, and the figure moved with it.
+57. **The IMS worksheet, a supplier's credit note.** It suggested "pending" and did not say for how long. GSTN's advisory
+    of 23 September 2025: specified records, credit notes first among them, can be kept pending "for a limited time
+    period", "one tax period" for a monthly and for a quarterly filer, from the October 2025 tax period. The reason now
+    says a credit note can be kept pending for one tax period only. A debit note is not told this: the advisory names no
+    such limit for it.
+58. **The refusal of GSTR-4 for a registration that is not under composition.** "this one files GSTR-1 and GSTR-3B
+    instead" was said to every other type, and is false of an Input Service Distributor, a section 51 deductor, a
+    section 52 operator and a non-resident taxable person (sections 37(1) and 39(1) leave all four out). It now says
+    that only of a registration that does file the pair, and "a different return" of the others.
+59. **The refusal of CMP-08**, the same sentence and the same correction.
+60. **"A return cannot have been filed on [a day], before the period it declares ended."** The words are unchanged (the
+    nightly browser check speaks them); the rule behind them was applied without GSTN's exceptions and is corrected. See
+    "Figures corrected".
+
 ## Figures corrected
 
 - **The due date of the annual return (GSTR-9) and the reconciliation statement (GSTR-9C) for FY 2020-21.** Rule
@@ -382,6 +408,45 @@ only where a sentence changed with them.
   built again. Tests: `test_an_outward_supply_the_recipient_pays_tax_on_is_in_3_1_a_by_value_and_bears_no_tax` (which
   holds the FAQ's and the form's words), `test_a_tax_typed_on_a_reverse_charge_sale_is_still_not_the_suppliers_and_its_credit_note_takes_the_value_back`
   and `test_the_gstr1_tie_out_still_holds_them_out_of_both_sides`.
+
+- **The day a final return is recorded as filed.** GSTN's GSTR-1 FAQs, question 41: "A taxpayer cannot file Form GSTR-1
+  before the end of the current tax period. However, following are the exceptions to this rule: a. Casual Taxpayers
+  after the closure of their business can file Form GSTR-1 before the end of the current tax period b. A taxpayer who
+  has applied for cancellation of registration will be allowed to file Form GSTR-1 after confirmation of receipt of the
+  application before the end of the current tax period." Its GSTR-3B FAQs, on cancellation: a quarterly filer whose
+  registration is cancelled in October files "Form GSTR-3B for October in November itself". The product refused every
+  filing date before the end of the period, on both GST return screens and on the compliance calendar, so the true date
+  of such a filing could not be recorded; the only way through was a false date, and that date is the one the period
+  lock quotes and the correction window is measured from. Now a GSTR-1 of a registration recorded as a casual taxable
+  person's, or whose recorded end date falls inside the period, is accepted from the first day of the period; a GSTR-3B
+  of a registration that ended inside its period is accepted from the end of the month it ended in (which changes
+  nothing for a monthly filer and lets a quarterly one record November for a registration cancelled in October). Every
+  other case is refused as before, in the same words. Who it could have reached: a client whose registration was
+  cancelled or surrendered part-way through a period, or a casual taxable person, when the CA recorded the final return.
+  Two limits, said plainly: the end date can be recorded only on a client's additional registrations (the first one, held
+  on the client itself, has no end date yet), and the refusal still does not tell the CA about the exception, because
+  its words are held by the nightly browser check and by the other work in progress; both go to the ledger at the end.
+  Whether the portal takes a GSTR-3B before its period ends in any other case is in no stored text, and the refusal
+  stays. Tests: `test_a_final_return_of_a_registration_that_ended_may_be_filed_before_the_period_ends.py` (32).
+
+- **Which return a non-resident taxable person files.** CGST section 37(1) and section 39(1) each begin "Every registered
+  person, other than an Input Service Distributor", "a non-resident taxable person" and a person paying under section
+  10, 51 or 52; section 39(5) gives the non-resident a return of its own, and rule 63 names it: "Every registered
+  non-resident taxable person shall furnish a return in FORM GSTR-5". The product listed a non-resident taxable person
+  with the registrations that file GSTR-1 and GSTR-3B, so it would have prepared and offered both for one. It is now
+  with the registrations that file another return, and the refusal names GSTR-5. Who it could have reached: a client
+  whose registration is recorded as a non-resident taxable person's; none is known in production.
+
+- **The deadlines the calendar generates for a registration that files another return.** Sections 37(1), 39(1) and 44
+  and rule 80(1), as above; section 44 also leaves out "a casual taxable person". The calendar generated twelve GSTR-1s,
+  twelve GSTR-3Bs and a GSTR-9 for every registration type but composition. A client whose first registration is
+  recorded as an Input Service Distributor's, a section 51 deductor's, a section 52 operator's or a non-resident
+  taxable person's is now given none of them, and a casual taxable person no GSTR-9; the generation says what is not on
+  the calendar and why, and that the return such a registration does file (GSTR-5, 6, 7 or 8) has no date held here.
+  Rows already generated for such a client stay until they are removed by hand. Who it could have reached: a client of
+  one of those five types, shown about twenty-five deadlines it does not owe. Tests:
+  `test_a_registration_that_files_another_return_owes_no_gstr1_gstr3b_or_gstr9.py` (22, with the Act's and the rules'
+  words held).
 
 ## A question for a practising CA (to go on the owner's list)
 
@@ -483,3 +548,12 @@ copies do not print the Gazette date, and the product says "from 10 July 2024".
 | Sentence | What is not settled | What would settle it |
 |---|---|---|
 | GSTR-9 row 8A: credit notes are taken off, and the figure without them is given beside it | The form says the row is the credit "as per GSTR-2B (table 3 thereof)" and does not say whether credit notes come off | GSTN's own statement of how the portal fills 8A (its GSTR-9 FAQs and manual, as stored, do not say) |
+
+### Area 7
+
+| Sentence | What is not settled | What would settle it |
+|---|---|---|
+| Rule 43 for a quarterly filer: "no source read settles whether a quarterly filer works the exempt fraction month by month or over the quarter. Both are shown" | Rule 43(1) speaks of "a tax period" and of a credit's life in sixtieths of months; neither is chosen | A CBIC circular or GSTN's statement on rule 43 for a QRMP filer |
+| CMP-08, a composition dealer's own sales on which the customer pays the tax | Neither section 10 nor rule 7 says whether composition tax is due on them; FORM GST CMP-08 from 1 November 2026 takes none on a service supplied through an operator who pays under section 9(5) and is silent on reverse charge. The sentence says so and leaves the figure to the CA | A CBIC circular |
+| GSTR-3B Table 5, a cell where goods returned exceed the purchases of the same kind: "Nothing we have read says whether the portal takes a negative value here" | Whether Table 5 takes a negative figure | GSTN's GSTR-3B manual or an advisory saying so (the stored FAQs speak of negative values in Tables 3.1 and 4 only) |
+

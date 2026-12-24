@@ -7,7 +7,8 @@ THE RULES UNDER TEST
     * nothing is ever suggested as a rejection by the worksheet itself;
     * rows by supplier and number, with the counts; the CSV is headed by what the worksheet is;
     * the routes ask the client's assignment, say whether there is a reconciliation to read, and the CSV refuses a month that
-      has none; nothing in the module states a date, a deadline or a figure of the law.
+      has none; nothing in the module states a date, a deadline or a figure of the law, except the one rule read from its
+      text on 24-12-2026: a credit note can be kept pending for one tax period only (GSTN's advisory of 23 September 2025).
 """
 from __future__ import annotations
 
@@ -119,3 +120,26 @@ def test_nothing_in_the_worksheet_states_a_date_a_deadline_or_a_figure_of_the_la
     src = inspect.getsource(W).split('"""', 2)[-1]
     for word in ("timedelta", "deadline", "due", "14th", "date(", "Notification", "Rule "):
         assert word not in src, word
+
+
+def test_a_credit_note_says_how_long_it_can_be_kept_pending_and_the_words_are_the_advisorys():
+    """POST-A-732. The worksheet suggested "pending" for a supplier's credit note and did not say the portal keeps one
+    pending for a single tax period."""
+    from pathlib import Path
+    advisory = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gstn-advisories"
+                         / "advisory-624-ims-pending-for-one-tax-period-and-itc-reduction-2025-09-23.txt"
+                         ).read_text(encoding="utf-8").split())
+    assert "Dated Sep 23rd, 2025" in advisory
+    assert ("Taxpayers can keep specified records pending for a limited time period. For monthly taxpayers, this period is one "
+            "tax period (months), for quarterly taxpayers also it is one tax period (quarter) only.") in advisory
+    assert "a. Credit notes, or upward amendment of Credit note" in advisory
+    assert "one tax period only" in W.CREDIT_NOTE_PENDING_LIMIT and "23 September 2025" in W.CREDIT_NOTE_PENDING_LIMIT
+
+    action, reason = W.suggest(_rec(document_type="credit_note", section="cdnr"))
+    assert action == W.PENDING and reason.endswith(W.CREDIT_NOTE_PENDING_LIMIT)
+    # An amended note the file does not call a debit note may be a credit note, so it is told too.
+    assert W.suggest(_rec(section="cdnra"))[1].endswith(W.CREDIT_NOTE_PENDING_LIMIT)
+    # The advisory names no such limit for a debit note.
+    action, reason = W.suggest(_rec(document_type="debit_note", section="cdnr"))
+    assert action == W.PENDING and W.CREDIT_NOTE_PENDING_LIMIT not in reason
+    assert W.CREDIT_NOTE_PENDING_LIMIT not in W.suggest(_rec())[1]

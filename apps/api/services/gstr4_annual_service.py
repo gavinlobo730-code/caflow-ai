@@ -392,7 +392,8 @@ def gstr4_annual_statement(db, firm_id: str, client_id: str,
         raise ValueError(
             f"{registration.gstin} is a {registration.registration_type} "
             f"registration. GSTR-4 Annual is for a COMPOSITION registration "
-            f"(CGST s.10) only — this one files GSTR-1 and GSTR-3B instead.")
+            f"(CGST s.10) only — this one files "
+            f"{'GSTR-1 and GSTR-3B instead' if registration.files_gstr1_and_3b else 'a different return'}.")
 
     b2b_rows = list_b2b_supplies(db, firm_id, client_id, registration.gstin, financial_year)
     b2b_rc_rows = list_b2b_rc_supplies(db, firm_id, client_id, registration.gstin, financial_year)

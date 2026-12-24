@@ -69,10 +69,29 @@ REGISTRATION_TYPES = (
 #:
 #: An SEZ UNIT and an SEZ DEVELOPER file the ordinary pair — they are ordinary
 #: registered persons whose supplies are zero-rated under IGST s.16, not a
-#: different return regime. A CASUAL and a NON-RESIDENT taxable person do too
-#: (s.27 shortens the validity, it does not change the forms).
+#: different return regime. A CASUAL taxable person does too (s.27 shortens
+#: the validity, it does not change the forms; GSTN's GSTR-3B FAQs: filing is
+#: "mandatory for all normal and casual taxpayers").
+#:
+#: A NON-RESIDENT taxable person does NOT, and was in this set until
+#: 24-12-2026 (POST-A-732). CGST s.37(1) and s.39(1) each begin "Every
+#: registered person, other than an Input Service Distributor", "a
+#: non-resident taxable person" and a person paying under s.10, s.51 or s.52;
+#: s.39(5) gives the non-resident a return of its own and rule 63 names it:
+#: "Every registered non-resident taxable person shall furnish a return in
+#: FORM GSTR-5".
 FILES_GSTR1_AND_3B = frozenset({
-    REGULAR, CASUAL, SEZ_UNIT, SEZ_DEVELOPER, NON_RESIDENT,
+    REGULAR, CASUAL, SEZ_UNIT, SEZ_DEVELOPER,
+})
+
+#: The types CGST s.44 and rule 80(1) leave out of the annual return GSTR-9:
+#: "Every registered person, other than an Input Service Distributor, a person
+#: paying tax under section 51 or section 52, a casual taxable person and a
+#: non-resident taxable person shall furnish an annual return". A person
+#: paying under s.10 is out of GSTR-9 by rule 80(1)'s proviso and is handled
+#: where the composition returns are.
+NO_ANNUAL_RETURN = frozenset({
+    ISD, TDS_DEDUCTOR, TCS_COLLECTOR, CASUAL, NON_RESIDENT,
 })
 
 #: Why each of the others does not, in the CA's own words. Held as data so the
@@ -85,6 +104,8 @@ OTHER_RETURN_FORMS = {
           "files GSTR-6"),
     TDS_DEDUCTOR: ("a s.51 deductor files GSTR-7"),
     TCS_COLLECTOR: ("a s.52 e-commerce operator files GSTR-8"),
+    NON_RESIDENT: ("a non-resident taxable person files GSTR-5 (CGST s.39(5) "
+                   "with rule 63)"),
 }
 
 MONTHLY = "monthly"

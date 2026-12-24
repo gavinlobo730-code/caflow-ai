@@ -68,8 +68,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   §51 deductor GSTR-7 and a §52 operator GSTR-8, and `OTHER_RETURN_FORMS` holds
   the sentence so the refusal names the form that registration actually owes
   rather than saying only that this one is unavailable. An SEZ unit, an SEZ
-  developer, a casual and a non-resident taxable person DO file the ordinary
-  pair. **`state_code` is DERIVED from the GSTIN's first two characters**, never
+  developer and a casual taxable person DO file the ordinary pair. **A
+  non-resident taxable person does not** (corrected 24-12-2026, POST-A-732: it
+  was listed with them): CGST s.37(1) and s.39(1) leave one out, and rule 63
+  gives it FORM GSTR-5. `NO_ANNUAL_RETURN` holds the five types s.44 and rule
+  80(1) leave out of GSTR-9 (an ISD, a s.51 deductor, a s.52 operator, a casual
+  and a non-resident taxable person), and the compliance calendar asks both
+  sets: a type that files another return is given no GSTR-1, GSTR-3B or
+  GSTR-9, a casual taxable person no GSTR-9, and the generation says so in its
+  gaps. **`state_code` is DERIVED from the GSTIN's first two characters**, never
   taken from the caller (the column CHECKs `state_code = left(gstin, 2)`), and
   the prefix is taken rather than `gstin.state_code` for `place_of_supply`'s
   reason — the question is which state, not whether the check digit is right.
