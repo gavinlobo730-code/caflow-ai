@@ -21,7 +21,7 @@ from domain.income_tax.itr_engine import (
     ITRComputeRequest, Deductions80C, Deductions80D, Donation80G, HRADetails, itr_engine,
 )
 from domain.income_tax.capital_gains_engine import (
-    compute_capital_gains, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
+    compute_capital_gains, compute_register_entry, section_48_gain_paise, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
     ASSESSEE_TYPES, ASSESSEE_UNSPECIFIED,
 )
 from domain.income_tax.assessee import (
@@ -1089,6 +1089,10 @@ def _cg_response(r) -> dict:
         "indexation_is_estimated": r.indexation_is_estimated,
         "indexation_note": r.indexation_note,
         "index_source_note": r.index_source_note,
+        # The index each year was worked out with, so the screen does not look one up: an asset bought before 2001-02 takes that
+        # year's (Explanation (iii) to §48).
+        "cii_purchase": r.cii_purchase,
+        "cii_sale": r.cii_sale,
         # IT-19 / IT-28. The cost §48 was actually computed on — the actual
         # cost, or the §55(2)(ac) deemed cost where the substitution ran — and
         # the two lists that are NOT interchangeable: `gaps` are facts nobody
@@ -1139,7 +1143,16 @@ def list_capital_gains(
     res = (db.table("capital_gains").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
            .order("sale_date", desc=True).execute())
-    return api_response(True, res.data or [])
+    return api_response(True, [{**r, "gain_paise": _entry_gain(r)} for r in res.data or []])
+
+
+def _entry_gain(row: dict) -> Optional[int]:
+    """The gain s.48 gives on a register row, or None where the row cannot be read. The screen subtracted the costs itself, so a
+    holding bought before 01-02-2018 was listed with a larger gain than the one it is taxed on."""
+    try:
+        return section_48_gain_paise(compute_register_entry(row), date.fromisoformat(str(row["sale_date"])[:10]))
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
@@ -1706,15 +1719,7 @@ def advance_tax_unforeseen_income(
     transfers, computed = [], []
     for r in rows:
         try:
-            res = compute_capital_gains(
-                r["asset_type"], date.fromisoformat(str(r["purchase_date"])[:10]),
-                date.fromisoformat(str(r["sale_date"])[:10]),
-                int(r.get("purchase_cost_paise") or 0), int(r.get("sale_value_paise") or 0),
-                int(r.get("improvement_cost_paise") or 0),
-                is_listed_security=r.get("is_listed_security"),
-                fmv_31_01_2018_paise=r.get("fmv_31_01_2018_paise"),
-                is_zero_coupon_bond=r.get("is_zero_coupon_bond"),
-            )
+            res = compute_register_entry(r)
         except (ValueError, KeyError, TypeError):
             # A register row the engine cannot recompute is left out and not
             # guessed at; the register screen is where it is repaired.

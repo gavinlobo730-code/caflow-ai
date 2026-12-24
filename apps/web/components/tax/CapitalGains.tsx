@@ -780,7 +780,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <div className="mt-3 border-t border-dashed border-ps-border pt-3">
                           <p className="text-xs font-medium text-ps-label mb-2">With Indexation ({result.tax_with_indexation_percent}%)</p>
                           <div className="flex justify-between text-sm">
-                            <span className="text-ps-label">Indexed Cost (CII {ciiByFy[purchaseFY] ?? "—"} → {ciiByFy[saleFY] ?? "—"})</span>
+                            <span className="text-ps-label">Indexed Cost (CII {result.cii_purchase ?? "—"} → {result.cii_sale ?? "—"})</span>
                             <span>{formatPaise(result.indexed_cost_paise)}</span>
                           </div>
                           <div className="flex justify-between text-sm font-semibold mt-1">
@@ -982,7 +982,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {records.map(r => {
-                      const gain = r.sale_value_paise - r.purchase_cost_paise - r.improvement_cost_paise;
+                      const gain = r.gain_paise;
                       return (
                         <tr key={r.id} className="hover:bg-ps-bg">
                           <td className="px-4 py-3 font-medium text-ps-ink max-w-[160px] truncate">{r.asset_description}</td>
@@ -1006,7 +1006,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex flex-col items-end gap-1">
-                              <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
+                              {gain == null ? <span className="text-xs text-ps-hint">—</span> : (
+                                <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
+                              )}
                               <Button variant="plain" size="none" onClick={() => handleDeleteRecord(r.id)} aria-label={`Delete ${r.asset_description}`} className="text-ps-hint hover:text-state-problem transition-colors">
                                 <Trash2 className="w-3 h-3" />
                               </Button>

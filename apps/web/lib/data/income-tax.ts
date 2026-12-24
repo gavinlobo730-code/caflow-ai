@@ -293,6 +293,9 @@ export interface CapitalGainsComputeResult {
   /** The server's sentence where an index year used is in its table but has not been read off its CBDT notification
    *  (POST-A-732); empty where both years were read. Shown beside the indexed cost, as given. */
   index_source_note?: string | null;
+  /** The Cost Inflation Index used for each year; an asset bought before 2001-02 takes that year's. */
+  cii_purchase?: number | null;
+  cii_sale?: number | null;
 }
 
 export interface CapitalGainsRecord {
@@ -308,6 +311,8 @@ export interface CapitalGainsRecord {
   indexed_cost_paise: number | null;
   gain_type: "STCG" | "LTCG" | null;
   tax_rate_percent: number | null;
+  /** The gain section 48 gives, worked out by the server on every read; null where the row cannot be read. */
+  gain_paise?: number | null;
   transferred_asset_nature: TransferredAssetNature | null;
   /** Migration 402. Both nullable with no default and nothing back-filled —
    *  `null` is NOT RECORDED, never a guess. */

@@ -68,7 +68,7 @@ def test_the_section_starts_on_its_own_day():
     kw = dict(is_listed_security=False, is_zero_coupon_bond=False)
     before = compute_capital_gains("bonds", date(2015, 6, 1), date(2024, 7, 22), 10 * L, 30 * L, **kw)
     on = compute_capital_gains("bonds", date(2015, 6, 1), date(2024, 7, 23), 10 * L, 30 * L, **kw)
-    assert before.is_long_term is True and before.section_ref == "Section 112"
+    assert before.is_long_term is True and before.section_ref == "Section 112 (no indexation)"
     assert on.is_long_term is False and on.section_ref.startswith("Section 50AA")
 
 

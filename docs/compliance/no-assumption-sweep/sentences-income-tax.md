@@ -53,6 +53,15 @@ these claims), read on 24 and 25-12-2026.
 - **A second house under section 54 or 54F was exempted with no test.** s.54(1) and s.54F(1) speak of "one residential house in India";
   s.54's first proviso allows two only where the gain "does not exceed two crore rupees", once ever. A second house above that gain, a
   third at any gain, and a second under s.54F are refused now. It over-allowed.
+- **A bond sold before 23-07-2024 was given indexation.** A proviso to s.48 says the indexing proviso "shall not apply" to "a bond or
+  debenture other than" the Government's capital indexed bonds and Sovereign Gold Bonds. ₹10 lakh in 2015 to ₹30 lakh in 2023 was
+  taxed ₹3,25,984 unlisted and is ₹4 lakh; a listed one was given the lower of two figures and pays 10% of the gain as it stands.
+- **An asset bought before 1 April 2001 got no indexation at all.** Explanation (iii) to s.48 divides by the index of the year of purchase
+  or of 2001-02, "whichever is later"; the engine divided by the newest index. It over-stated the tax on property, gold and unlisted
+  shares. The answer now also says the fair market value on 1 April 2001 may be taken as the cost (s.55(2)(b)(i)), and that an
+  improvement was added without its own index, because no entry records the year it was spent in.
+- **The gain a new house or bond exempts.** The exemption working and the register's list subtracted the costs as typed. They take
+  s.48's gain now: on the 31-01-2018 value of a share bought before February 2018, and on the indexed cost of a sale before 23-07-2024.
 
 ## What was corrected
 

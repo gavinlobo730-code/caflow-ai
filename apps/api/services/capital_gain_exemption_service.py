@@ -14,7 +14,7 @@ from datetime import date
 from typing import Any, Optional
 
 from domain.income_tax import reinvestment_exemption as rex
-from domain.income_tax.capital_gains_engine import fy_for_date, is_long_term
+from domain.income_tax.capital_gains_engine import compute_register_entry, fy_for_date, is_long_term, section_48_gain_paise
 from services import compliance_obligation_service as cos
 
 _logger = logging.getLogger("caflow.capital_gain_exemption")
@@ -127,20 +127,20 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
                         client_id: str, firm_id: Optional[str] = None) -> rex.ExemptionResult:
     """The s.54-family working for one register entry and its recorded claims.
 
-    THE GAIN IS THE REGISTER'S OWN s.48 FIGURE — sale value less cost less
-    improvement — and NOT the indexed one. That is deliberate: post
-    23-07-2024 s.112 charges without indexation, `indexed_cost_paise` is left
-    NULL whenever the index was a fallback (IT-29), and a reader that silently
-    picked whichever of the two happened to be present would give two clients
-    different exemptions on identical facts.
+    THE GAIN IS s.48'S, WORKED OUT BY THE ENGINE FROM THE ROW'S OWN FACTS
+    (`section_48_gain_paise`), never off the stored `indexed_cost_paise`, which
+    is NULL whenever the index was a fallback (IT-29). It was the sale value
+    less the two costs as typed until 25-12-2026, so a holding bought before
+    01-02-2018 was exempted on its actual cost and not on the s.55(2)(ac) one.
     """
     sale_value = int(entry.get("sale_value_paise") or 0)
-    cost = int(entry.get("purchase_cost_paise") or 0)
-    improvement = int(entry.get("improvement_cost_paise") or 0)
-    gain = sale_value - cost - improvement
-
     purchase_date = _d(entry.get("purchase_date"))
     transfer_date = _d(entry.get("sale_date"))
+    try:
+        gain = section_48_gain_paise(compute_register_entry(entry), transfer_date)
+    except (KeyError, TypeError, ValueError):   # no asset type or no date: the costs as typed, and the gap below names the date
+        gain = (sale_value - int(entry.get("purchase_cost_paise") or 0)
+                - int(entry.get("improvement_cost_paise") or 0))
     if transfer_date is None:
         return rex.ExemptionResult(
             gain_paise=gain, total_exemption_paise=0, taxable_gain_paise=max(0, gain),
