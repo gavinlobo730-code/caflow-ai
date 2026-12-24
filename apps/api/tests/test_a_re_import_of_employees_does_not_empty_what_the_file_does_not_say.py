@@ -23,7 +23,7 @@ ON_FILE = {
     "date_of_birth": "1985-04-03", "joining_date": "2020-06-01", "hra_percent": 50.0, "da_percent": 5.0,
     "lta_paise": 200_000, "medical_paise": 125_000, "other_allowances_paise": 0, "special_allowance_paise": 300_000,
     "pf_applicable": False, "esi_applicable": False, "pt_applicable": True, "pt_state": "MH", "gender": "female",
-    "aadhaar_last4": "9876", "eps_eligible": False, "gratuity_act_covered": False,
+    "aadhaar_last4": "9876", "eps_eligible": False, "gratuity_act_covered": False, "person_with_disability": True,
 }
 
 

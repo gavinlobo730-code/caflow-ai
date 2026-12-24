@@ -93,3 +93,15 @@ test("the employee form can record both statutory exceptions", () => {
       `${field} is not an import column`);
   }
 });
+
+test("the employee form records a person with a disability, whom ESI covers up to a higher wage", () => {
+  // POST-B-145. The limit is the server's; the form records the fact it turns on, and what the date beside it belongs to.
+  const modal = code("components/payroll/AddEmployeeModal.tsx");
+  assert.match(modal, /person_with_disability: form\.person_with_disability,/, "it is sent");
+  assert.match(modal, /setForm\(f => \(\{ \.\.\.f, person_with_disability:/, "it has a control");
+  assert.match(modal, /employee\?\.person_with_disability === true \|\| !!employee\?\.esi_disability_relief_from/,
+    "a date of relief recorded before the tick existed opens ticked, so saving the form does not drop the date");
+  assert.match(modal, /form\.esi_applicable && form\.person_with_disability \? \(form\.esi_disability_relief_from \|\| null\) : null/,
+    "the date goes when the person is no longer recorded as one");
+  assert.match(code("lib/imports/mappers.ts"), /key: "person_with_disability"/);
+});

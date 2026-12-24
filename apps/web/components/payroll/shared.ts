@@ -77,6 +77,8 @@ export type Employee = {
   eps_deferred_to_60?: boolean;
   // POST-A-746, migration 847: the start of the contribution period from which rule 19(2) relieves the employer's ESI share. null = not recorded.
   esi_disability_relief_from?: string | null;
+  // POST-B-145, migration 883: recorded as a person with disability, so the ESI wage limit is Rs 25,000 a month. false / absent = not recorded.
+  person_with_disability?: boolean;
   gratuity_act_covered?: boolean;
   // Fixed-term employment (POST-A-526, migration 770): gratuity on one year under the contract, not five. null / absent = never recorded.
   fixed_term_employment?: boolean | null;

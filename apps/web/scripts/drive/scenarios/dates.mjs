@@ -2489,12 +2489,13 @@ const EDITORS = [
     id: "employee-form", title: "employee form (payroll Inputs)", saveInView: true,
     // The box for a fixed-term contract's end (POST-A-526) is shown only for an employee ticked as fixed-term, so the row ticks it: a row of its
     // own would add a run to every night's drive, which has no room for one (scripts/the-nightly-drive-fits-its-allowance-...).
-    // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee, so the row ticks ESI as well, for the
-    // same reason.
+    // The box for the ESI disability relief (POST-A-746) is shown only for an insured employee recorded as a person with a disability
+    // (POST-B-145), so the row ticks both, for the same reason.
     open: onAShortScreen(async (env) => {
       await openEmployeeForm(env);
       await env.page.locator("#fixed-term").check();
       await env.page.locator("#esi").check();
+      await env.page.locator("#person-with-disability").check();
     }),
     fields: [
       { box: (p) => p.locator("#employee-joining-date"), label: "Joining date", key: "joining_date", full: "15/07/2025", iso: "2025-07-15" },

@@ -19,6 +19,17 @@ from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
 
 
+def _relief_date_records_the_disability(row):
+    """Rule 19(2)'s relief from the employer's ESI share reaches a person with disability and nobody else, so a date of relief records the
+    person as one, and a request that gives the date and says they are not is refused rather than read either way (POST-B-145)."""
+    if row.esi_disability_relief_from:
+        if "person_with_disability" in row.model_fields_set and row.person_with_disability is False:
+            raise ValueError("The employer's ESI share is relieved only for an employee with a disability: tick that they are one, or "
+                             "leave the date out.")
+        row.person_with_disability = True
+    return row
+
+
 def _normalize_gender(v: Optional[str]) -> Optional[str]:
     """Normalize free-text gender to a canonical 'male'/'female'/'other'/None.
     Used for Maharashtra Professional Tax, where women earning ≤ ₹25,000/month
@@ -93,6 +104,9 @@ class EmployeeIn(BaseModel):
     #: Security (Central) Rules 2026 relieves the employer's ESI share for a person with disability, for up to three years
     #: (`domain/payroll/esi_disability`). None: not recorded.
     esi_disability_relief_from: OptionalIsoDate = None
+    #: POST-B-145, migration 883: the CA has recorded that this employee is a person with disability, so the ESI wage limit asked of
+    #: them is Rs 25,000 a month. False: not recorded, never "is not". A date of relief above records it too.
+    person_with_disability: bool = False
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:
@@ -150,6 +164,10 @@ class EmployeeIn(BaseModel):
     @classmethod
     def election_reference_shape(cls, v: Optional[str]) -> Optional[str]:
         return pf_election_domain.clean_reference(v)
+
+    @model_validator(mode="after")
+    def the_relief_date_and_the_disability_agree(self):
+        return _relief_date_records_the_disability(self)
 
     @model_validator(mode="after")
     def election_is_consistent(self):
@@ -341,6 +359,7 @@ class EmployeeUpdateIn(BaseModel):
     eps_deferred_to_60: Optional[bool] = None
     #: Clearable: a date recorded by mistake is taken off by emptying the box (POST-A-746).
     esi_disability_relief_from: OptionalIsoDate = None
+    person_with_disability: Optional[bool] = None
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:
@@ -403,6 +422,10 @@ class EmployeeUpdateIn(BaseModel):
             return None
         cleaned = pf_election_domain.clean_reference(v)
         return cleaned if cleaned is not None else ""
+
+    @model_validator(mode="after")
+    def the_relief_date_and_the_disability_agree(self):
+        return _relief_date_records_the_disability(self)
 
     @model_validator(mode="after")
     def election_is_consistent_within_the_request(self):
