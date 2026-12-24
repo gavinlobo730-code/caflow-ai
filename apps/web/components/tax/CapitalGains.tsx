@@ -7,7 +7,9 @@
  * Section 45: Chargeability of capital gains
  * Section 48: Mode of computation
  * Section 2(42A), proviso: a security LISTED in a recognised stock exchange in
- *   India is long-term after 12 months where everything else needs 24 (IT-28).
+ *   India is long-term after 12 months where everything else needs 24 (IT-28),
+ *   except that s.50AA(b) makes an UNLISTED bond or debenture transferred from
+ *   23-07-2024 short-term however long it was held.
  *   The asset type cannot carry it, so it is its own tri-state field; blank is
  *   NOT RECORDED, takes the unlisted period — more tax, never less — and comes
  *   back as a named gap rather than a silent answer.
@@ -28,7 +30,7 @@
  *   aggregate for all of FY 2024-25 (Rs 1,00,000 for an earlier year); s.112 20%-with-
  *   indexation -> 12.5%-without. THE HOLDING PERIODS CHANGED TOO — s.2(42A)
  *   went to 12/24 months, and a non-property, non-listed asset needed 36
- *   months before that date. An earlier version of this header said "holding
+ *   months before that date (an unlisted share, 24). An earlier version of this header said "holding
  *   periods unchanged"; it was wrong, and the engine now forks on the date of
  *   transfer rather than applying one law to every year.
  * Finance Act 2023: Debt MF taxed as per slab (removed indexation benefit)
@@ -76,12 +78,13 @@ type AnyCapitalGainsAssetType = CapitalGainsAssetType | CapitalGainsRegisterAsse
 //
 // `bonds` and `other` are the register's values and are offered here too
 // (IT-28): a plain bond or debenture had nowhere to go on this form, so a CA
-// computing one reached for "Debt MF / Bonds", which routes to s.50AA — the
-// wrong section for a bond — and could never say the bond was LISTED, which
-// is what decides whether twelve months or twenty-four apply to it.
+// computing one reached for "Debt MF / Bonds", which routes to s.50AA's limb for
+// a specified mutual fund, and could never say the bond was LISTED. That is what
+// decides it: listed is twelve months, and unlisted is short-term under s.50AA(b)
+// for a transfer from 23-07-2024.
 const ASSET_TYPES_CALC: { value: AnyCapitalGainsAssetType; label: string }[] = [
   { value: "equity",     label: "Listed Equity / Equity MF" },
-  { value: "debt_mf",    label: "Debt MF / Bonds (post Apr 2023)" },
+  { value: "debt_mf",    label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
   { value: "bonds",      label: "Bonds / Debentures" },
   { value: "property",   label: "Immovable Property" },
   { value: "unlisted",   label: "Unlisted Shares" },
@@ -100,8 +103,8 @@ function listedFromChoice(choice: string): boolean | null {
 
 // Asset types for register (matches DB constraint)
 const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[] = [
-  { value: "equity_shares", label: "Equity Shares" },
-  { value: "mutual_funds",  label: "Mutual Funds" },
+  { value: "equity_shares", label: "Equity shares (listed)" },
+  { value: "mutual_funds",  label: "Equity mutual funds" },
   { value: "property",      label: "Immovable Property" },
   { value: "bonds",         label: "Bonds" },
   { value: "other",         label: "Other" },
@@ -594,7 +597,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
                     Section 2(42A), proviso: a security listed in a recognised stock exchange
-                    in India is long-term after 12 months; anything else needs 24.
+                    in India is long-term after 12 months; another asset needs 24. An unlisted bond or
+                    debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA).
                   </p>
                 </div>
               )}
@@ -609,8 +613,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <option value="no">No</option>
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
-                    Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
-                    or not it is listed.
+                    Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
+                    after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA).
                   </p>
                 </div>
               )}
@@ -1297,9 +1301,10 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="unlisted">Not listed</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(42A), proviso — a listed security (other than a unit) is
-                        long-term after 12 months, everything else after 24. &quot;Bonds&quot; above
-                        cannot say which this is.
+                        Section 2(42A), proviso — a listed security is long-term after 12 months,
+                        another asset after 24. An unlisted bond or debenture sold on or after 23 July 2024
+                        is short-term however long it was held (section 50AA). &quot;Bonds&quot; above cannot
+                        say which this is.
                       </p>
                     </div>
                   )}
@@ -1315,8 +1320,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="no">No</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
-                        or not it is listed, and is kept on the entry.
+                        Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
+                        after 12 months whether or not it is listed; from that date an unlisted one is short-term (section
+                        50AA). The answer is kept on the entry.
                       </p>
                     </div>
                   )}

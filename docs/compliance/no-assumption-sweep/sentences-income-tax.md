@@ -8,7 +8,11 @@ same scoping decision about section numbers (read "How it is made" there). Every
 
 | Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
 |---|---|---|---|---|---|
-| 1. The tax engine: rates and surcharge, minimum tax, presumptive income, the deductions of Chapter VI-A, who is charged and how, the choice of regime | 172 | 144 | 19 | 9 | 0 |
+| 1. The tax engine: rates and surcharge, minimum tax, presumptive income, the deductions of Chapter VI-A, who is charged and how, the choice of regime | 172 | 143 | 20 | 9 | 0 |
+| 2. Capital gains, the reinvestment exemptions, house property, the salary schedule, losses of the year and brought forward | 157 | 141 | 12 | 3 | 1 |
+| **So far** | **329** | **284** | **32** | **12** | **1** |
+
+One sentence of area 1 counted right on 24-12-2026 was corrected while area 2 was read (the house-property loss under the new regime).
 
 ## Figures corrected
 
@@ -38,6 +42,17 @@ these claims), read on 24 and 25-12-2026.
 - **Section 80D, an uninsured parent beside an insured one.** The first proviso asks that no premium was paid "on the health of
   such person"; a premium for the other parent does not shut the claim out, and the two share ₹50,000. It under-allowed. No screen
   sends the figure yet (POST-A-862).
+- **An unlisted bond or debenture sold on or after 23-07-2024** (25-12-2026). It was charged 12.5% after twenty-four months. Section
+  50AA(b), put in by s.21 of the Finance (No. 2) Act 2024 (s.76(2)(b) of the 2025 Act), makes the gain short-term "notwithstanding
+  anything contained in clause (42A) of section 2", so it is taxed at the slab rate however long the bond was held. On a gain of ₹20
+  lakh the answer was ₹2.5 lakh and is ₹6 lakh at the 30% slab. The register holds no entry in production, so nobody live is affected.
+- **An unlisted share sold before 23-07-2024 after twenty-four to thirty-six months** was called short-term. The Finance Act 2016,
+  s.3(e), gave a share of a company not listed in India twenty-four months from AY 2017-18. It over-stated the tax.
+- **An improvement cost taken off a crypto sale.** s.115BBH(2)(a) allows "no deduction in respect of any expenditure (other than cost of
+  acquisition, if any)". It under-stated the tax.
+- **A second house under section 54 or 54F was exempted with no test.** s.54(1) and s.54F(1) speak of "one residential house in India";
+  s.54's first proviso allows two only where the gain "does not exceed two crore rupees", once ever. A second house above that gain, a
+  third at any gain, and a second under s.54F are refused now. It over-allowed.
 
 ## What was corrected
 
@@ -70,7 +85,33 @@ these claims), read on 24 and 25-12-2026.
   for s.80EEA, and no other house on the date of sanction.
 - The AI's brief said a surcharge rate above 15% is reached by any income; it is reached by income other than dividend and those gains.
 
+### Area 2
+
+- **The unused part of a Capital Gains Accounts Scheme deposit** was said to be charged "in the year the window closes". Under s.54(2) and
+  s.54F(4) it is the year in which three years from the transfer end, though a purchase window closes at two; under s.54B(2), two.
+- **A deposit counts** only if made before the return was furnished AND by the s.139(1) due date; the answer gave the second alone.
+- **Selling the new house or land early.** The answer said s.54 and s.54B "withdraw" the exemption. They take the exempted gain off the
+  new asset's cost; s.54EC and s.54F are the two that charge it back.
+- **Section 54F's later houses** are now said: another house bought within one year or built within three shuts the claim out, and one
+  bought within two years charges the gain later. No claim records it, so the CA is told to ask.
+- **The bonds of section 54EC** were named as "NHAI / REC / PFC / IRFC or notified". The Act names the first two and leaves the rest to a
+  notification, which is not held.
+- **The date section 54EC was narrowed to land or building** now rests on the Finance Act 2018, s.21, stored since 19-12-2026.
+- **A house-property loss needs a return filed on time.** It does not: s.80 names sections 72, 73, 73A, 74 and 74A and not 71B, and s.139(3)
+  speaks of business and capital-gains losses (s.121 of the 2025 Act leaves out its section 110 in the same way).
+- **A house-property loss under the new regime** "gives no relief this year". s.115BAC(3) deems it used, so it is not carried forward
+  either, and the answer says so.
+- **A debt fund** is reached if bought "on or after" 1 April 2023, not "after", is short-term and not only taxed at the slab rate, and the
+  answer now says which fund the section means in the year of sale (the test changed for a transfer from 01-04-2025).
+- **A long-term answer on a bond** now says a market linked debenture is short-term under s.50AA.
+- One answer named a part of the program ("see compliance_obligation_service…") to the CA.
+- On the capital-gains screen: "Debt MF / Bonds" is a debt mutual fund only; the register's "Equity Shares" and "Mutual Funds" are taxed as
+  listed shares and equity funds, and now say so; the hints on listing and on zero coupon bonds name s.50AA.
+
 ## What says it is unconfirmed
+
+- The cost inflation index of a year not notified in this build, and the tax on a register entry of a year whose rates are not held.
+- Whether depreciation carried forward survives a year taxed on a presumptive basis: the Act does not say.
 
 - The rates of a year not held, or held and not read, in four answers. Settled by: that year's Finance Act (POST-A-721).
 - A minimum tax credit from before 2026-27 for a company that has not taken the option, and how the 10% donation limit is shared

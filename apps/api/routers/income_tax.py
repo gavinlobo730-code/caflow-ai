@@ -1017,7 +1017,8 @@ class ComputeCapitalGainsRequest(BaseModel):
     improvement_cost_paise: int = Field(default=0, ge=0)
     # IT-28. The proviso to §2(42A) gives a security LISTED in a recognised
     # stock exchange in India a 12-month holding period against 24 for
-    # everything else, and `asset_type` cannot carry it. A TRI-STATE: None
+    # everything else (an unlisted bond is short-term from 23-07-2024, §50AA),
+    # and `asset_type` cannot carry it. A TRI-STATE: None
     # means nobody recorded it, which takes the unlisted period — more tax,
     # not less — and comes back as a named gap on the response.
     is_listed_security: Optional[bool] = None

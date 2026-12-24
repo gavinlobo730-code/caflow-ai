@@ -105,6 +105,16 @@ FINANCE_NO2_ACT_2024 = date(2024, 7, 23)
 # the Section 2(42A)/112 treatment — see the debt-MF branch below.
 SECTION_50AA_FROM = date(2023, 4, 1)
 
+# Section 50AA(b), inserted by s.21 of the Finance (No. 2) Act 2024 (read 25-12-2026,
+# finance-no-2-act-2024.txt; s.76(2)(b) of the 2025 Act is the same): "an unlisted bond or an
+# unlisted debenture which is transferred or redeemed or matures on or after the 23rd day of
+# July, 2024" is deemed a SHORT-TERM asset, "Notwithstanding anything contained in clause (42A)
+# of section 2". So the holding period never matters, and a zero coupon bond (a bond by
+# s.2(48)'s own words) that is not listed is inside it too. Until that date such a bond was
+# charged 12.5% after twenty-four months here, which under-stated the tax (POST-A-732).
+SECTION_50AA_BONDS_FROM = date(2024, 7, 23)
+_SPECIFIED_FUND_DEBT_TEST_FROM = date(2025, 4, 1)
+
 # ── Section 55(2)(ac) — the Section 112A grandfathered cost ─────────────────
 # Section 112A charged listed equity to tax for the first time from AY
 # 2019-20, and Section 55(2)(ac) protects the appreciation that had already
@@ -255,6 +265,8 @@ _EQUITY_LIKE = frozenset({"equity", "equity_shares", "mutual_funds"})
 _PROPERTY_LIKE = frozenset({"property"})
 _DEBT_MF_LIKE = frozenset({"debt_mf"})
 _VDA_LIKE = frozenset({"vda"})
+_BOND_LIKE = frozenset({"bonds"})
+_UNLISTED_SHARE_LIKE = frozenset({"unlisted"})
 # Everything else (unlisted, gold, bonds, other, ...) falls through to the
 # generic "other assets" Section 112 treatment.
 
@@ -324,13 +336,17 @@ ASSESSEE_TYPES = (ASSESSEE_RESIDENT_INDIVIDUAL_HUF, ASSESSEE_OTHER, ASSESSEE_UNS
 _LONG_TERM_MONTHS_LISTED = 12
 # From 23-07-2024 Section 2(42A) knows only two holding periods: 12 months
 # for a listed security, 24 months for everything else. Before that date an
-# asset that was neither a listed security nor immovable property (unlisted
-# shares, gold, an ordinary "other" asset) needed THIRTY-SIX months, and
-# immovable property needed 24 (Finance Act 2017, for transfers from
-# 01-04-2017).
+# asset outside the provisos (gold, a debt-fund unit, an ordinary "other"
+# asset) needed THIRTY-SIX months, and two needed 24 under a third proviso the
+# Finance (No. 2) Act 2024 omitted: a share of a company not listed in India
+# (s.3(e) of the Finance Act 2016, from AY 2017-18) and land or building (s.3
+# of the Finance Act 2017, from AY 2018-19). Both Acts read 25-12-2026
+# (finance-act-2016-s3-section-2-42A.txt, finance-act-2017-s3-section-2-42A.txt);
+# the unlisted share was on 36 months here until then.
 _LONG_TERM_MONTHS_OTHER_FROM_23_JUL_2024 = 24
 _LONG_TERM_MONTHS_OTHER_BEFORE_23_JUL_2024 = 36
 _LONG_TERM_MONTHS_PROPERTY_BEFORE_23_JUL_2024 = 24
+_LONG_TERM_MONTHS_UNLISTED_SHARE_BEFORE_23_JUL_2024 = 24
 
 # §112A(2)(i) as substituted by Act 15 of 2024 "w.r.e.f. 23-7-2024" (stored,
 # docs/compliance/sources/income-tax/ita-1961-s112A.txt, read 17-12-2026): tax on
@@ -380,6 +396,8 @@ def long_term_threshold_months(
         # that is not modelled and cannot arise here: no return covering it
         # is still filable.
         return _LONG_TERM_MONTHS_PROPERTY_BEFORE_23_JUL_2024
+    if asset_type in _UNLISTED_SHARE_LIKE:
+        return _LONG_TERM_MONTHS_UNLISTED_SHARE_BEFORE_23_JUL_2024
     return _LONG_TERM_MONTHS_OTHER_BEFORE_23_JUL_2024
 
 
@@ -413,6 +431,27 @@ def holding_months(purchase_date: date, sale_date: date) -> int:
     return max(0, n)
 
 
+def section_50aa_reaches(
+    asset_type: str,
+    purchase_date: date,
+    sale_date: date,
+    is_listed_security: Optional[bool] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
+) -> bool:
+    """Whether Section 50AA deems the gain short-term however long the asset was held.
+
+    Two limbs (s.50AA(a) and (b); s.76(2) of the 2025 Act): a unit of a Specified Mutual Fund
+    acquired on or after 01-04-2023, and an UNLISTED bond or debenture transferred on or after
+    23-07-2024. A bond whose listing is not recorded is taken as unlisted, the direction that
+    cannot under-tax, and `listing_gap` names it. A market linked debenture is the section's
+    third subject and nothing here records one, so the note on a bond's long-term answer says so."""
+    if asset_type in _DEBT_MF_LIKE:
+        return purchase_date >= SECTION_50AA_FROM
+    is_bond = asset_type in _BOND_LIKE or (
+        asset_type in _ZERO_COUPON_IS_ASKED and is_zero_coupon_bond is True)
+    return is_bond and is_listed_security is not True and sale_date >= SECTION_50AA_BONDS_FROM
+
+
 def is_long_term(
     asset_type: str,
     purchase_date: date,
@@ -424,7 +463,11 @@ def is_long_term(
     count. The asset is long-term only where the period of holding EXCEEDS
     the threshold: sold exactly N months after it was bought, the asset has
     been held for N months (the date of transfer itself being excluded) and
-    is still short-term."""
+    is still short-term. Section 50AA comes first: it deems its assets
+    short-term "notwithstanding anything contained in clause (42A)"."""
+    if section_50aa_reaches(asset_type, purchase_date, sale_date, is_listed_security,
+                            is_zero_coupon_bond):
+        return False
     threshold = long_term_threshold_months(asset_type, sale_date, is_listed_security,
                                            is_zero_coupon_bond)
     return sale_date > _add_months(purchase_date, threshold)
@@ -459,6 +502,17 @@ def listing_gap(
         return None
     if asset_type in _DEBT_MF_LIKE and purchase_date >= SECTION_50AA_FROM:
         return None   # s.50AA deems the gain short-term whatever the listing
+    if asset_type in _BOND_LIKE and sale_date >= SECTION_50AA_BONDS_FROM:
+        if not is_long_term(asset_type, purchase_date, sale_date, True):
+            return None   # short-term either way
+        return (
+            "Whether this bond or debenture is LISTED on a recognised stock exchange in India is "
+            "not recorded, and it decides the tax: a listed one is long-term after "
+            f"{_LONG_TERM_MONTHS_LISTED} months (the proviso to s.2(42A)) and pays 12.5%, while "
+            "s.50AA makes the gain on an unlisted one transferred on or after 23-07-2024 "
+            "short-term however long it was held, at the slab rate. It has been treated as "
+            "UNLISTED, which over-states the tax rather than under-stating it. Record it on the "
+            "register entry.")
     if (is_long_term(asset_type, purchase_date, sale_date, True)
             == is_long_term(asset_type, purchase_date, sale_date, False)):
         return None
@@ -493,6 +547,9 @@ def zero_coupon_gap(
     Until it is recorded neither is given, which over-states the tax."""
     if asset_type not in _ZERO_COUPON_IS_ASKED or is_zero_coupon_bond is not None:
         return None
+    if sale_date >= SECTION_50AA_BONDS_FROM:
+        # A listed bond takes twelve months whatever it is, and s.50AA reaches every unlisted one.
+        return None
     moves_period = (is_long_term(asset_type, purchase_date, sale_date, is_listed_security, True)
                     != is_long_term(asset_type, purchase_date, sale_date, is_listed_security, False))
     opens_cap = (sale_date < FINANCE_NO2_ACT_2024 and is_listed_security is not True
@@ -523,6 +580,17 @@ class GrandfatheredCost:
     #: reach is named here rather than silently discarded.
     caveats: tuple[str, ...] = ()
     working: tuple[str, ...] = ()
+
+
+def _specified_fund_test(sale_date: date) -> str:
+    """Which fund Section 50AA calls a Specified Mutual Fund. The Explanation's test changed
+    "with effect from the 1st day of April, 2026" (s.21(b) of the Finance (No. 2) Act 2024), which
+    is AY 2026-27: a transfer from 01-04-2025. The 2025 Act (s.76(5)(b)) keeps the later one."""
+    if sale_date >= _SPECIFIED_FUND_DEBT_TEST_FROM:
+        return ("This is for a fund that invests more than 65% in debt and money market "
+                "instruments; any other fund that is not equity oriented is an Other Asset.")
+    return ("This is for a fund that invests not more than 35% in shares of domestic companies; "
+            "any other fund that is not equity oriented is an Other Asset.")
 
 
 def _rupees(paise: int) -> str:
@@ -813,7 +881,11 @@ def _compute_capital_gains(
     # means "nobody asked", and the actual cost stands.
     acquisition_paise = (purchase_cost_paise if cost_of_acquisition_paise is None
                          else cost_of_acquisition_paise)
-    cost_paise = acquisition_paise + improvement_cost_paise
+    # Section 115BBH(2)(a): "no deduction in respect of any expenditure (other
+    # than cost of acquisition, if any)" for a virtual digital asset, so an
+    # improvement cost typed against one is not taken off, and the note says so.
+    is_vda = asset_type in _VDA_LIKE
+    cost_paise = acquisition_paise + (0 if is_vda else improvement_cost_paise)
     gain_paise = sale_value_paise - cost_paise
 
     purchase_fy = fy_for_date(purchase_date)
@@ -900,22 +972,32 @@ def _compute_capital_gains(
     # to every debt-MF row regardless of when it was bought charged slab
     # rate on gains the section does not reach, including on transfers made
     # before the section commenced at all.
-    if asset_type in _DEBT_MF_LIKE and purchase_date >= SECTION_50AA_FROM:
+    # From 23-07-2024 it reaches an unlisted bond or debenture as well.
+    if section_50aa_reaches(asset_type, purchase_date, sale_date, is_listed_security,
+                            is_zero_coupon_bond):
         rate = 30.0
         taxable = max(0, gain_paise)
         tax = _round_paise(taxable * 30, 100)
+        if asset_type in _DEBT_MF_LIKE:
+            reached = ("Debt MF (acquired on or after 1 Apr 2023): the gain is short-term however "
+                       "long the unit was held. " + _specified_fund_test(sale_date))
+        else:
+            reached = ("Unlisted bond or debenture transferred on or after 23-07-2024: the gain is "
+                       "short-term however long it was held.")
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
-            rate, None, tax, None, tax, "Section 50AA (Finance Act 2023)",
-            "Debt MF (acquired after 1 Apr 2023): taxed at the assessee's income slab rate — "
-            "shown at an estimated 30% (highest slab); adjust for the actual slab.", True,
+            rate, None, tax, None, tax,
+            "Section 50AA (Finance Act 2023)" if asset_type in _DEBT_MF_LIKE
+            else "Section 50AA (Finance (No. 2) Act 2024)",
+            f"{reached} It is taxed at the assessee's income slab rate — shown at an estimated "
+            "30% (highest slab); adjust for the actual slab.", True,
         )
 
     # Section 115BBH — VDA/cryptocurrency: flat 30%, regardless of holding
     # period (STCG/LTCG classification is computed above only for display).
     # The section runs from AY 2023-24 (transfers from 01-04-2022); an
     # earlier transfer is not modelled.
-    if asset_type in _VDA_LIKE:
+    if is_vda:
         rate = 30.0
         taxable = max(0, gain_paise)
         tax = _round_paise(taxable * 30, 100)
@@ -924,16 +1006,20 @@ def _compute_capital_gains(
             rate, None, tax, None, tax, "Section 115BBH",
             "VDA/cryptocurrency: 30% flat regardless of holding period. The 1% TDS of section 194S "
             "(section 393(1) of the 2025 Act from FY 2026-27) is deducted by the payer where the year's "
-            "consideration passes its limit, and is a credit against this tax, not a second tax.", False,
+            "consideration passes its limit, and is a credit against this tax, not a second tax."
+            + (" Only the cost of acquisition is allowed (section 115BBH(2)(a)), so the improvement cost was not "
+               "taken off." if improvement_cost_paise else ""), False,
         )
 
     # Section 112 — every other asset (immovable property, unlisted shares,
     # bonds, gold, "other", and a pre-01-04-2023 debt MF unit). STCG is a
     # slab-rate estimate; LTCG depends on the date of transfer.
-    outside_50aa = asset_type in _DEBT_MF_LIKE
     debt_mf_note = (
         " This unit was acquired before 1 Apr 2023, so Section 50AA does not reach it."
-        if outside_50aa else ""
+        if asset_type in _DEBT_MF_LIKE else
+        " If this is a market linked debenture, Section 50AA makes the gain short-term at the "
+        "slab rate however long it was held."
+        if asset_type in _BOND_LIKE and long_term and sale_date >= SECTION_50AA_FROM else ""
     )
 
     if not long_term:
@@ -975,7 +1061,7 @@ def _compute_capital_gains(
                 10.0, 20.0, tax_ten, tax_indexed, final_tax, "Section 112 (proviso to sub-section (1))",
                 "LTCG on a listed security (other than a unit) or a zero coupon bond transferred "
                 "before 23-07-2024: 20% with indexation or 10% without, whichever is lower "
-                "(the proviso to Section 112(1)).", False,
+                "(the proviso to Section 112(1))." + debt_mf_note, False,
             )
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,

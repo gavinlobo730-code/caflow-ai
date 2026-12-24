@@ -1301,8 +1301,8 @@ class ITREngine:
             if req.use_new_regime:
                 result.warnings.append(
                     f"House property loss of {rupee_whole_text(loss)} is NOT set off against "
-                    f"other income under the new regime (Section 115BAC(2)). It gives "
-                    f"no relief this year."
+                    f"other income under the new regime (Section 115BAC(2)(ii)(b)), and is "
+                    f"not carried forward either: Section 115BAC(3) treats it as already used."
                 )
             elif loss > LIMIT_SET_OFF_71_3A_PAISE:
                 result.warnings.append(

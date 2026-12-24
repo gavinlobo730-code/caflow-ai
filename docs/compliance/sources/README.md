@@ -737,3 +737,8 @@ here.
 From GSTN's ITC-04 offline tool v2.15 (tutorial.gst.gov.in, already recorded on 19-12-2026): its State list, table headings and
 instructions (`itc-04-offline-utility-v2.15-states-tables-and-instructions.txt`). The list is 01 to 38 without 28, and 97; it
 has no 96. Used by `domain/gst/itc_04.py` (POST-A-432).
+
+### Added to `income-tax/` on 25-12-2026
+Section 3 of the Finance Act 2016 and of the Finance Act 2017, as far as each amends section 2(42A) (the twenty-four months of an unlisted
+share, and of land or building), taken by Claude from the Acts on India Code (indiacode.gov.in); hashes in `SHA256SUMS-2026-12-25.txt`.
+Used by `domain/income_tax/capital_gains_engine.py`.

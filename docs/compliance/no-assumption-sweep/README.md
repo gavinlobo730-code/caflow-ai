@@ -437,3 +437,9 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   income beside a large gain, a higher presumptive income shown and not taxed, a loss set off against a presumptive income from tax year
   2026-27, a transporter who replaced a lorry, the insurer's refund under s.80DDB, and an uninsured parent beside an insured one under s.80D.
   Nobody live is affected.
+- **25-12-2026, the income-tax sentence pass, area 2: capital gains, house property, salary and losses (`sentences-income-tax.md`).** 157
+  sentences that state a rule, 141 right, 12 corrected, 3 that say they are unconfirmed, 1 waiting on a document (the index notifications
+  of 2018-19 to 2021-22, which India Code does not hold either). Four figures were wrong: an unlisted bond sold from 23-07-2024, an unlisted
+  share sold before it, an improvement cost taken off a crypto sale, and a second house exempted with no test. Nobody live is affected: the
+  register is empty. **Where a Finance Act is not stored, India Code (`indiacode.gov.in`) answers from this container and holds 2016 to
+  2026.**

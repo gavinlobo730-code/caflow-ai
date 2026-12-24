@@ -55,22 +55,27 @@ def test_the_cap_ends_with_the_fork():
 
 
 def test_a_notified_zero_coupon_bond_is_long_term_after_twelve_months_listed_or_not():
-    """Bought 01-06-2023, sold 01-09-2024: fifteen months. Unlisted and not recorded as a zero coupon bond it is short-term; recorded
-    as one it is long-term."""
-    as_zcb = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+    """Bought 01-03-2023, sold 01-06-2024: fifteen months, before the fork. Unlisted and not recorded as a zero coupon bond it is
+    short-term; recorded as one it is long-term. From 23-07-2024 s.50AA(b) deems an unlisted bond short-term "Notwithstanding
+    anything contained in clause (42A) of section 2", and a zero coupon bond is a bond, so only a LISTED one keeps the period."""
+    as_zcb = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L,
                                    is_listed_security=False, is_zero_coupon_bond=True)
     assert as_zcb.is_long_term is True
-    not_zcb = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+    not_zcb = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L,
                                     is_listed_security=False, is_zero_coupon_bond=False)
     assert not_zcb.is_long_term is False and not not_zcb.gaps
+    for listed, long_term in ((False, False), (True, True)):
+        after = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+                                      is_listed_security=listed, is_zero_coupon_bond=True)
+        assert after.is_long_term is long_term
 
 
 def test_an_unrecorded_zero_coupon_bond_is_named_only_where_it_changes_the_answer():
-    unrecorded = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L, is_listed_security=False)
+    unrecorded = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L, is_listed_security=False)
     assert unrecorded.is_long_term is False
     assert len(unrecorded.gaps) == 1 and "zero coupon bond" in unrecorded.gaps[0]
     long_held = compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 9, 1), 10 * L, 12 * L, is_listed_security=False)
-    assert long_held.gaps == (), "after the fork a held-ten-years bond pays 12.5% either way"
+    assert long_held.gaps == (), "after the fork s.50AA reaches every unlisted bond, zero coupon or not"
 
 
 def test_a_zero_coupon_bond_sold_before_the_fork_takes_the_cap():
