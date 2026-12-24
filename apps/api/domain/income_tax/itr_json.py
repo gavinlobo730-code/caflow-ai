@@ -470,15 +470,26 @@ _NO_SALARY_HEAD = (
     "This form has no salary head. A firm, LLP, company or trust is not an "
     "employee, so §15 cannot reach it and the schema carries no field."
 )
+# Read 25-12-2026. Rule 12(1)(a) of the Income-tax Rules 1962 as stored gives SAHAJ to salary, house property and other sources and
+# names no capital gain; the Department's own ITR-1 and ITR-4 schemas for AY 2026-27 (held in `schemas/`) carry one block for it,
+# `LTCG112A`, whose gain (`LongCap112A`) has "maximum": 125000. So the exception is worded from the schema, not from the rule.
 _NO_CAPITAL_GAINS_HEAD = (
-    "This form has no capital-gains head. ITR-1 and ITR-4 may not be used where "
-    "there is a capital gain at all (beyond §112A long-term gains within the "
-    "exemption, which go in Schedule 112A) — a client with one files ITR-2 or "
-    "ITR-3."
+    "This form has no capital-gains head. ITR-1 and ITR-4 are not for a client "
+    "with a capital gain, except a long-term gain under §112A of up to "
+    "₹1,25,000, which the Department's form takes in a block of its own "
+    "(LTCG112A) that this sheet does not fill. A client with any other gain "
+    "files ITR-2 or ITR-3."
 )
+# Read 25-12-2026. On ITR-1 and ITR-4 the House Property field (`TotalIncomeChargeableUnHP`) carries no minimum in the Department's
+# schema, where Part B-TI's `IncomeFromHP` on ITR-2, 3, 5 and 6 carries "minimum": 0: a loss of the year goes in the box itself.
+# Rule 12(1)(a)(ii) gives SAHAJ to a person who "does not have any brought forward loss or loss to be carried forward under the
+# head", so a house-property loss set off in the year is within the form. This said "ITR-1 and ITR-4 are for income without one".
 _NO_CURRENT_YEAR_LINE = (
-    "This form has no line for a loss of the year set off against another head. "
-    "ITR-1 and ITR-4 are for income without one."
+    "This form has no separate line for a loss of the year set off against "
+    "another head. On ITR-1 and ITR-4 a house-property loss is keyed in the "
+    "House Property box itself as a minus figure, and rule 12 of the "
+    "Income-tax Rules 1962 keeps a person with a loss to be carried forward "
+    "off both forms."
 )
 _NO_BROUGHT_FORWARD_HEAD = (
     "This form has no brought-forward loss set-off head. ITR-1 and ITR-4 may "
@@ -691,7 +702,7 @@ def build_itr_payload(
         PayloadValue("total_tax", "Total Tax Liability",
                      total_tax_paise, "Part B-TTI", "IT Act §4"),
         PayloadValue("tds_tcs", "Tax Deducted / Collected at Source",
-                     tds_tcs_paise, "Schedule TDS / TCS", "IT Act Chapter XVII-B"),
+                     tds_tcs_paise, "Schedule TDS / TCS", "IT Act Chapter XVII-B and XVII-BB"),
         PayloadValue("advance_tax_paid", "Advance Tax Paid",
                      advance_tax_paid_paise, "Schedule IT", "IT Act §208"),
         PayloadValue("self_assessment_tax", "Self-Assessment Tax",

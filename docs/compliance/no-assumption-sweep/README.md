@@ -451,3 +451,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   register had no clause 29A or 29B and nine headings said what the form does not. The interest under MSMED s.16 leaves out the days
   after the last whole month and now says so (POST-A-865, a reading nobody here can give). Read for it and stored: the Finance Act
   2017, s.20. The ICAI Guidance Note was fetched again (same checksum) and paragraphs 72.2 and 78.9 read.
+- **25-12-2026, the income-tax sentence pass, area 4 (`sentences-income-tax.md`).** 99 sentences: interest on advance tax,
+  self-assessment, the kinds of return, the filing's steps, the keying sheet and the credit Form 26AS gives. 84 right, 13 corrected,
+  2 say they are unconfirmed. Two computations were wrong and are corrected with tests. Interest on short advance tax was measured
+  against the tax before the tax deducted at source (Explanation 1 to sections 234B and 234C), asked no Rs 10,000 (section 208) and
+  did not round the sum to Rs 100 (rule 119A(c); rule 269(c) of the 2026 Rules). And the keying sheet left a house-property loss off
+  ITR-1 and ITR-4, whose House Property box takes it as a minus figure (the Department's schemas; rule 12(1)(a)(ii)). The credit
+  typed on the advance-tax screen is not stored yet (POST-A-869). Asked for: the notification that put a section 112A gain of up
+  to Rs 1,25,000 within ITR-1 and ITR-4 (POST-A-743, item 55).

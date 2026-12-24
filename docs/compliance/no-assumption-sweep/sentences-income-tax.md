@@ -11,12 +11,14 @@ same scoping decision about section numbers (read "How it is made" there). Every
 | 1. The tax engine: rates and surcharge, minimum tax, presumptive income, the deductions of Chapter VI-A, who is charged and how, the choice of regime | 172 | 143 | 20 | 9 | 0 |
 | 2. Capital gains, the reinvestment exemptions, house property, the salary schedule, losses of the year and brought forward | 157 | 141 | 12 | 3 | 1 |
 | 3. The tax audit and its report, Form 3CD and Form No. 26, the new-employee deduction, the 45-day rule for small suppliers and its interest, depreciation, the books laid out as the return's schedules | 307 | 265 | 27 | 14 | 1 |
-| **So far** | **636** | **549** | **59** | **26** | **2** |
+| 4. Interest on advance tax (sections 234A, 234B and 234C), self-assessment, the kinds of return, the filing's steps, the keying sheet and what each form has no box for, the annual information statement and the credit Form 26AS gives | 99 | 84 | 13 | 2 | 0 |
+| **So far** | **735** | **633** | **72** | **28** | **2** |
 
 One sentence of area 1 counted right on 24-12-2026 was corrected while area 2 was read (the house-property loss under the new regime).
 Four figures of area 2 were corrected on 25-12-2026 after its sentences were tallied (the bond and pre-2001 indexation, the gain the
 reinvestment sections exempt and the section 112 surcharge, under "Figures corrected"); they changed computations and are not counted
-again as sentences. Area 3's 307 are 303 sentences of the server and four of the tax-audit screen.
+again as sentences. Area 3's 307 are 303 sentences of the server and four of the tax-audit screen. Area 4's 99 are 95 of the
+server (two of them written new, to say what no text settles) and four of the advance-tax screen and the closing of the calendar.
 
 ## Figures corrected
 
@@ -39,6 +41,13 @@ these claims), read on 24 and 25-12-2026.
   one client (the estimate, the credit, the relief) stayed in the boxes for the next. Who it could have reached: any client with
   tax deducted at source whose CA used the advance-tax screen. Production holds one client's register (the demonstration company,
   with no tax deducted at source), read 25-12-2026. The credit is not kept with the register yet (POST-A-869).
+- **A home-loan loss was left off the two simple returns' keying sheet** (25-12-2026). ITR-2, 3, 5 and 6 show a head at nil where it
+  is a loss and take the loss off on a line of its own; ITR-1 and ITR-4 have no such line, and their House Property box takes the
+  loss itself as a minus figure (the Department's schemas held here: no minimum on that box, "minimum": 0 on the others'). The
+  sheet treated all alike, so a salaried client's ITR-1 showed House Property nil and the loss on a line the form does not have,
+  under a sentence saying the form is "for income without one". Rule 12(1)(a)(ii) of the 1962 Rules lets the form carry the loss
+  where none is brought forward or to be carried forward. The sheet now shows the minus figure, and names what is left with the
+  rule. Who it could have reached: any salaried client on the old regime with interest on a home loan, keyed from the sheet.
 - **Surcharge just above a limit** (24-12-2026). The relief at ₹50 lakh, ₹1, 2, 5 or 10 crore left out the surcharge already due AT
   the limit, so a client just above one was charged too little: a company at ₹10.10 crore was shown ₹7 lakh of surcharge and owes
   ₹28 lakh; an individual at ₹1.01 crore was shown ₹70,000 and owes ₹3,28,000. The marginal-relief provisos say the total payable
@@ -177,7 +186,26 @@ these claims), read on 24 and 25-12-2026.
   to corporates and others" on ITR-3, which ITR-5 prints as "corporate". A test now holds every quoted row to the printed form.
 - On the tax-audit screen: the two choices of report, the due-date line and the heading name Form No. 26 from FY 2026-27.
 
+### Area 4
+
+- **The interest sentences** follow the figures corrected above: the four instalments are cited to section 211(1)(a) (they said 208)
+  and the presumptive client's one to 211(1)(b) (they said "the proviso to section 211(1)", which is about a payment made by 31
+  March); the section 234B answer speaks of advance tax against 90% of the assessed tax, which it now defines, where it spoke of
+  "advance tax and TDS"; the section 234A answer names the rounded sum. The same citations were corrected on the advance-tax screen
+  and in the sentence that closes the calendar's earlier instalments.
+- **What ITR-1 and ITR-4 have no box for.** "A capital gain at all (beyond §112A long-term gains within the exemption, which go in
+  Schedule 112A)" named a schedule those forms do not have: the Department's form takes a long-term gain under section 112A of up
+  to ₹1,25,000 in a block of its own, and the stored rule 12 does not show that limb at all (asked for: POST-A-743, item 55). "ITR-1
+  and ITR-4 are for income without one", of a loss of the year, was wrong for a house-property loss (above).
+- **Tax collected at source** was cited to Chapter XVII-B; it is Chapter XVII-BB.
+
 ## What says it is unconfirmed
+
+- **Whether a section 234B period that ends on the first of a month counts that day as a further month.** The section runs "from the
+  1st day of April ... to the date of determination", for "every month or part of a month". The figure is unchanged (the day is
+  counted) and the answer says the words do not settle it. Settled by: a practising CA's reading or a ruling.
+- **Whether a client is the resident individual of sixty or more with no business income whom section 207(2) frees of advance tax.**
+  Nothing recorded says; an individual's answer takes the client to be liable and says so.
 
 - **Whether a person declaring under section 44AD was outside section 44AB before FY 2023-24.** The Finance Act 2017 (s.20, read
   25-12-2026 and stored) put that proviso in, for turnover up to ₹2 crore, and did not name s.44ADA. The Finance Acts of 2018, 2019
