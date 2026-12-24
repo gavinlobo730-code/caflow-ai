@@ -130,7 +130,7 @@ def test_a_statement_dated_for_another_window_is_refused(db):
     with pytest.raises(HTTPException) as e:
         _save(credit_ledger=_block(period_end="2026-05-31"))
     assert e.value.status_code == 422
-    assert "2026-06-30" in e.value.detail
+    assert "30 Jun 2026" in e.value.detail
     assert not db.rows("gstr3b_returns")
 
 

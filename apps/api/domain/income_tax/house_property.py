@@ -91,6 +91,7 @@ from datetime import date
 from typing import Optional
 
 from core.ist_clock import normalise_fy_label
+from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
 
 VERIFIED = True
@@ -299,7 +300,7 @@ def _self_occupied_cap(p: Property, result: PropertyResult, fy: str) -> int:
     deadline = date(loan_fy_end_year + COMPLETION_WINDOW_YEARS, 3, 31)
     if p.completed_on > deadline:
         result.workings.append(
-            f"Completed on {p.completed_on.isoformat()}, after {deadline.isoformat()} "
+            f"Completed on {day_text(p.completed_on)}, after {day_text(deadline)} "
             f"— {COMPLETION_WINDOW_YEARS} years from the end of the year the "
             "capital was borrowed — so the interest is capped at ₹30,000 "
             "(§24(b), first proviso).")

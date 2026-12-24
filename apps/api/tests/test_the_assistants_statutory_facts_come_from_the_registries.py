@@ -34,6 +34,7 @@ from fastapi.testclient import TestClient
 import core.ist_clock as clock
 from core.auth import get_current_user
 from domain.ai import groq_text, statutory_brief as sb
+from domain.day_text import day_text
 from domain.gst import irn_scope
 from domain.income_tax import statutory_rates as sr
 from domain.tds import section_rates
@@ -167,7 +168,7 @@ def test_a_section_is_given_under_both_numberings(section):
 
 def test_the_event_rule_and_the_refusals_are_stated():
     p = _prompt()
-    assert "01-04-2026" in p
+    assert "01 Apr 2026" in p
     assert "whichever is EARLIER" in p and "never by the date of filing" in p
     assert "s.393(1) has NO single 1961 equivalent" in p
     assert vocab.payment_code_position().note in p, "the payment-code position is the vocabulary's own"
@@ -218,14 +219,14 @@ def test_a_payment_dated_15_may_2026_gets_both_numberings():
 
 def test_a_payment_before_commencement_keeps_the_1961_labels():
     brief = sb.event_brief("TDS on rent paid on 15/01/2026")
-    assert "BEFORE 01-04-2026" in brief and "do not substitute the 2025-Act numbering" in brief
+    assert "BEFORE 01 Apr 2026" in brief and "do not substitute the 2025-Act numbering" in brief
     assert "393" not in brief
 
 
 def test_the_earlier_of_two_dates_decides():
     """Credit and payment: whichever is earlier is the event."""
     brief = sb.event_brief("credited on 25 March 2026 and paid on 10 April 2026")
-    assert "BEFORE 01-04-2026" in brief and "25 March 2026" in brief
+    assert "BEFORE 01 Apr 2026" in brief and "25 March 2026" in brief
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -306,10 +307,9 @@ def test_a_question_with_no_date_gets_the_standing_brief_only(ask):
 def test_the_einvoice_line_is_the_ladder_the_gst_engine_holds():
     p = _prompt()
     latest_from, latest_paise, cite = irn_scope.THRESHOLDS[-1]
-    assert f"Rs {latest_paise // 10_000_000_00} crore today ({cite}, from 01-08-2023)" in p
+    assert f"Rs {latest_paise // 10_000_000_00} crore today ({cite}, from 01 Aug 2023)" in p
     for frm, paise, _ in irn_scope.THRESHOLDS:
-        dmy = date.fromisoformat(frm).strftime("%d-%m-%Y")
-        assert f"from {dmy}: Rs {paise // 10_000_000_00} crore" in p
+        assert f"from {day_text(frm)}: Rs {paise // 10_000_000_00} crore" in p
     assert "E-invoicing (CGST Rule 48(4))" in p
     # The steps were read off their notifications (POST-A-632): the prompt says so, and how far a later change was looked for.
     assert irn_scope.VERIFIED is True
@@ -321,7 +321,7 @@ def test_a_new_einvoice_threshold_reaches_the_prompt_with_no_other_edit(monkeypa
     monkeypatch.setattr(irn_scope, "THRESHOLDS",
                         irn_scope.THRESHOLDS + (("2027-04-01", 3_00_00_000_00, "Notification 99/2027-Central Tax"),))
     p = _prompt()
-    assert "Rs 3 crore today (Notification 99/2027-Central Tax, from 01-04-2027)" in p
+    assert "Rs 3 crore today (Notification 99/2027-Central Tax, from 01 Apr 2027)" in p
 
 
 def test_the_old_typed_einvoice_sentence_is_gone():

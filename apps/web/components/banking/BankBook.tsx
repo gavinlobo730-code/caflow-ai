@@ -320,7 +320,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
           <p className="text-2xs text-ps-body">
             {summary.precedes_opening_count} transaction{summary.precedes_opening_count === 1 ? " is" : "s are"} dated
             before this account&apos;s opening balance
-            {data?.account?.opening_balance_date ? ` (${data.account.opening_balance_date})` : ""} and{" "}
+            {data?.account?.opening_balance_date ? ` (${formatDate(data.account.opening_balance_date)})` : ""} and{" "}
             {summary.precedes_opening_count === 1 ? "is" : "are"} shown but not added to the running
             balance — the opening figure already includes {summary.precedes_opening_count === 1 ? "it" : "them"}.
           </p>

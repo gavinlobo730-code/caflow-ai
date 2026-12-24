@@ -273,7 +273,7 @@ def test_a_date_before_the_year_ended_is_refused_at_the_door_and_nothing_is_stor
     filing = _filing(world)
     out = _file(filing, day="2026-03-30")
     assert out["success"] is False and out["data"] is None
-    assert "cannot have been filed before the year ended on 2026-03-31" in out["error"] and "Nothing was changed" in out["error"]
+    assert "cannot have been filed before the year ended on 31 Mar 2026" in out["error"] and "Nothing was changed" in out["error"]
     row = next(f for f in world.rows("mca_filings") if f["id"] == filing["id"])
     assert row["status"] == "in_progress" and row["filed_date"] is None and row["srn"] is None
     assert _now(obligation)["status"] == OPEN
@@ -285,7 +285,7 @@ def test_the_calendar_door_still_refuses_a_date_before_the_year_ended_when_somet
     answer = closes.close_for_filed_filing(
         firm_id=FIRM, client_id=CLIENT, form_type="AOC-4", financial_year=FY, company_id=None, filed_date="2026-03-30", srn=SRN,
         actor=USER, may_write_compliance=True, companies=[], filed_company_ids=[])
-    assert answer["state"] == "not_closed" and "before the period it declares ended on 2026-03-31" in answer["message"]
+    assert answer["state"] == "not_closed" and "before the period it declares ended on 31 Mar 2026" in answer["message"]
     assert _now(obligation)["status"] == OPEN
 
 

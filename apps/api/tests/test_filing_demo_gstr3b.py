@@ -580,7 +580,7 @@ def test_table_51_is_nil_and_says_why_rather_than_inventing_a_figure():
     assert "RE-COMPUTE INTEREST" in note
     assert "payable in CASH" in note and "§49(4)" in note, (
         "the credit ledger may pay output tax only — never interest or fee")
-    assert "2026-05-20" in note, (
+    assert "20 May 2026" in note, (
         "late fee runs from the due date, which comes from "
         "compliance_engine.gstr3b_due_date and is never restated here")
 
@@ -619,7 +619,7 @@ def test_the_freeze_warning_names_the_correction_route_and_its_early_close():
     warning = next(s for s in out["stages"] if s["kind"] == "warning")
     assert "cannot be revised" in warning["text"]
     assert "§39(9)" in warning["text"]
-    assert "2027-11-30" in warning["text"], (
+    assert "30 Nov 2027" in warning["text"], (
         "April 2026 falls in FY 2026-27, which ends 31 Mar 2027")
     assert "whichever is EARLIER" in warning["text"]
 

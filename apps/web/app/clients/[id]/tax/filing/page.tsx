@@ -769,9 +769,9 @@ export default function ITRFilingPage() {
                   : selectedKind.window.is_open === null
                     ? "Whether this window is open is not settled"
                     : "Window open"}
-                {selectedKind.window.closes_on && ` · closes ${selectedKind.window.closes_on}`}
+                {selectedKind.window.closes_on && ` · closes ${formatDate(selectedKind.window.closes_on)}`}
                 {selectedKind.window.alternative_closes_on
-                  && ` (the other reading: ${selectedKind.window.alternative_closes_on})`}
+                  && ` (the other reading: ${formatDate(selectedKind.window.alternative_closes_on)})`}
               </p>
               {[...selectedKind.window.caveats, ...selectedKind.window.gaps].map((c, i) => (
                 <p key={i} className="text-3xs text-ps-label">{c}</p>

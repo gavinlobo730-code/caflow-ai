@@ -73,6 +73,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.gst.gstr2b import GSTR2BDocument
 from domain.money_sentence import rupee_text
 
@@ -230,7 +231,7 @@ def plan(doc: GSTR2BDocument, stored: dict, *, period_label: str) -> DraftPlan:
     notes = (
         f"Drafted from GSTR-2B for {period_label}: "
         f"{doc.supplier_name or doc.supplier_gstin} invoice {doc.document_number} "
-        f"dated {doc.document_date}. Not received — check the document and the "
+        f"dated {day_text(doc.document_date)}. Not received — check the document and the "
         f"lines against the supplier's invoice, then receive it.")
     return DraftPlan(lines=tuple(lines), notes=notes, caveats=tuple(caveats))
 

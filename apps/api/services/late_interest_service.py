@@ -81,6 +81,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.sales import late_interest as L
 from core.observability import capture_soft_failure
@@ -507,7 +508,7 @@ _AUDITED_AS = {ON_AN_INVOICE: "sales_invoice", ON_A_DEBIT_NOTE: "sales_debit_not
 
 
 def _prepared_note(as_of: date, statement: str) -> str:
-    return (f"Interest for delayed payment, computed to {as_of.isoformat()}: {statement} PREPARED DRAFT — the CA "
+    return (f"Interest for delayed payment, computed to {day_text(as_of)}: {statement} PREPARED DRAFT — the CA "
             "confirms the rate, the figures and the tax treatment before issuing.")
 
 
@@ -558,7 +559,7 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
     party = next((p for p in preview_doc["parties"] if p["customer_id"] == customer_id), None)
     if party is None:
         raise HTTPException(status_code=409, detail=(
-            f"This customer has nothing overdue as at {as_of.isoformat()}, so there is "
+            f"This customer has nothing overdue as at {day_text(as_of)}, so there is "
             "no interest to charge."))
     if not party["terms_set"]:
         raise HTTPException(status_code=422, detail=(
@@ -574,7 +575,7 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
         why = (" A draft already covers the days up to this date for "
                f"{len(covered)} invoice(s)." if covered else "")
         raise HTTPException(status_code=409, detail=(
-            f"There is no interest to charge as at {as_of.isoformat()}.{why}"))
+            f"There is no interest to charge as at {day_text(as_of)}.{why}"))
 
     ids = [d["invoice_id"] for d in due]
     facts = _invoice_facts(db, firm_id, client_id, ids)

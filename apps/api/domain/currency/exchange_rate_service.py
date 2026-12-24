@@ -17,6 +17,7 @@ from decimal import Decimal
 from domain.currency.providers.base import RateProvider
 from domain.currency.rate_quote import RateQuote
 from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
+from domain.day_text import day_text
 
 
 class RateNotFound(LookupError):
@@ -61,6 +62,6 @@ class ExchangeRateService:
         q = provider.get_rate(base_u, quote_u, rate_date, rate_type)
         if q is None:
             raise RateNotFound(
-                f"no {rate_type} rate for {base_u}->{quote_u} on {rate_date} from {src}"
+                f"no {rate_type} rate for {base_u}->{quote_u} on {day_text(rate_date)} from {src}"
             )
         return q

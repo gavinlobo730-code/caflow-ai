@@ -81,6 +81,7 @@ from datetime import date
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.gst import delivery_challan as dc
 from domain.gst import uqc as _uqc
 
@@ -625,6 +626,6 @@ def job_worker_challan_problem(challan_on: Optional[date], back_on: date) -> Opt
     always had it: no date, no question. Pure: no clock.
     """
     if challan_on is not None and challan_on > back_on:
-        return (f"The job worker's challan is dated {challan_on.isoformat()}, after the day the goods came back ({back_on.isoformat()}). "
+        return (f"The job worker's challan is dated {day_text(challan_on)}, after the day the goods came back ({day_text(back_on)}). "
                 "A challan travels with the goods, so it cannot be later than the day they were received.")
     return None

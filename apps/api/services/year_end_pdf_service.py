@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from domain.day_text import day_text
 from domain.udin import normalise_udin
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -25,7 +26,7 @@ from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
 # ── Indian number formatting ──────────────────────────────────────────────────
-from core.ist_clock import ist_day_iso, ist_now
+from core.ist_clock import ist_now
 from domain.firm.letterhead import generated_note, prepared_by
 from domain.reporting.pdf_money import group_indian, whole_rupees
 from services.pdf_page_furniture import numbered
@@ -109,7 +110,7 @@ def _styles():
     )
     watermark_style = ParagraphStyle(
         "CAWatermark", parent=base,
-        fontSize=28, fontName="Helvetica-Bold",
+        fontSize=20, leading=26, fontName="Helvetica-Bold",
         textColor=colors.Color(0.8, 0.1, 0.1, alpha=0.35),
         alignment=1,
     )
@@ -123,7 +124,8 @@ def _styles():
     }
 
 
-def _table_style(has_total_row: bool = False) -> TableStyle:
+def _table_style(has_total_row: bool = False, words_in: tuple[int, ...] = ()) -> TableStyle:
+    """The pack's one table. Every column after the first holds figures and is set right; `words_in` names the ones that hold words."""
     cmds = [
         ("BACKGROUND",   (0, 0), (-1, 0), _HEADER_BG),
         ("TEXTCOLOR",    (0, 0), (-1, 0), _WHITE),
@@ -140,12 +142,23 @@ def _table_style(has_total_row: bool = False) -> TableStyle:
         ("LEFTPADDING",  (0, 0), (-1, -1), 6),
         ("RIGHTPADDING", (0, 0), (-1, -1), 6),
     ]
+    cmds += [("ALIGN", (column, 1), (column, -1), "LEFT") for column in words_in]
     if has_total_row:
         cmds += [
             ("BACKGROUND", (0, -1), (-1, -1), _TOTAL_BG),
             ("FONTNAME",   (0, -1), (-1, -1), "Helvetica-Bold"),
         ]
     return TableStyle(cmds)
+
+
+def _typed(text) -> str:
+    """Text a person or a note generator wrote, as it was written: its line breaks kept, and "<" or "&" drawn and not read as markup."""
+    return escape(str(text or "")).replace("\n", "<br/>")
+
+
+def _in_words(code) -> str:
+    """A stored word such as `pending_review` or `depreciation_adj`, as a reader would say it."""
+    return {"depreciation_adj": "depreciation adjustment"}.get(code, str(code or "—").replace("_", " "))
 
 
 def _cover_page(elements, st, eng: dict, doc_title: str, is_draft: bool):
@@ -161,9 +174,11 @@ def _cover_page(elements, st, eng: dict, doc_title: str, is_draft: bool):
     elements.append(HRFlowable(width="80%", thickness=2, color=_HEADER_BG, hAlign="CENTER"))
     elements.append(Spacer(1, 6 * mm))
 
-    client_name = eng.get("client_name") or eng.get("client_id", "—")
+    # A client whose name could not be read is said to be that. An engagement holds only the client's id, and that is what the cover of
+    # every signed pack printed until 24-12-2026 (POST-A-799).
+    client_name = eng.get("client_name") or "Name not available"
     fy = eng.get("financial_year", "—")
-    status = eng.get("status", "—").upper()
+    status = _in_words(eng.get("status")).upper()
     # IST, NOT THE SERVER'S CLOCK. `apps/api` runs on Render in SINGAPORE
     # with a UTC clock, so a naive `datetime.now()` dated a pack built at
     # 01:00 IST on 1 April as 31 March — the previous DAY and, on that one
@@ -192,7 +207,7 @@ def _cover_page(elements, st, eng: dict, doc_title: str, is_draft: bool):
         info_rows.append(["UDIN:", udin])
     for row in info_rows:
         elements.append(
-            Paragraph(f"<b>{row[0]}</b>  {row[1]}", st["body"])
+            Paragraph(f"<b>{row[0]}</b>  {escape(str(row[1]))}", st["body"])
         )
 
     elements.append(Spacer(1, 20 * mm))
@@ -619,7 +634,7 @@ def _movement_table(note_data: dict) -> Optional[Table]:
     rows = [head]
     for c in classes:
         rows.append([
-            str(c.get("asset_class", "—"))[:22],
+            str(c.get("asset_class") or "—"),
             _rs(c.get("opening_gross_paise", 0)),
             _rs(c.get("additions_paise", 0)),
             _rs(c.get("deductions_paise", 0)),
@@ -638,9 +653,11 @@ def _movement_table(note_data: dict) -> Optional[Table]:
         _rs(totals.get("closing_accum_paise", 0)),
         _rs(totals.get("closing_net_paise", 0)),
     ])
-    width = PAGE_W - 70 * mm
-    tbl = Table(rows, colWidths=[width * 0.20] + [width * 0.1143] * 7, repeatRows=1)
+    # Seven figures across: a smaller size and closer sides than the other tables, so that crores fit a column in the size they start in.
+    width = PAGE_W - 50 * mm
+    tbl = Table(rows, colWidths=[width * 0.18] + [width * 0.82 / 7] * 7, repeatRows=1)
     tbl.setStyle(_table_style(has_total_row=True))
+    tbl.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 8), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3)]))
     return tbl
 
 
@@ -656,7 +673,7 @@ def _note_qualifications(note_data: dict, st: dict) -> list:
     if not isinstance(gaps, list) or not gaps:
         return []
     out = [Paragraph("What this note does not account for:", st["note"])]
-    out.extend(Paragraph(f"\u2022 {g}", st["note"]) for g in gaps if isinstance(g, str))
+    out.extend(Paragraph(f"\u2022 {g}", st["note"]) for g in map(_typed, (g for g in gaps if isinstance(g, str))))
     return out
 
 
@@ -689,8 +706,8 @@ def generate_notes_pdf(engagement_data: dict, notes_data: list) -> bytes:
     elements.append(Spacer(1, 4 * mm))
 
     for note in sorted(notes_data, key=lambda n: n.get("sequence_no", 99)):
-        elements.append(Paragraph(note.get("title", ""), st["section"]))
-        elements.append(Paragraph(note.get("content", ""), st["body"]))
+        elements.append(Paragraph(_typed(note.get("title")), st["section"]))
+        elements.append(Paragraph(_typed(note.get("content")), st["body"]))
 
         note_data = note.get("note_data", {})
         # Render monetary fields in note_data as a small table
@@ -745,7 +762,7 @@ def generate_complete_pack_pdf(
     elements = []
 
     # ── Cover ────────────────────────────────────────────────────────────────
-    _cover_page(elements, st, engagement_data, "Year-End Audit Pack", is_draft)
+    _cover_page(elements, st, engagement_data, "Year-End Pack", is_draft)
     elements.append(PageBreak())
 
     # ── Balance Sheet and P&L ────────────────────────────────────────────────
@@ -755,8 +772,8 @@ def generate_complete_pack_pdf(
     # ── Notes to Accounts ────────────────────────────────────────────────────
     elements.append(Paragraph("NOTES TO FINANCIAL STATEMENTS", st["section"]))
     for note in sorted(notes_data, key=lambda n: n.get("sequence_no", 99)):
-        elements.append(Paragraph(note.get("title", ""), st["section"]))
-        elements.append(Paragraph(note.get("content", ""), st["body"]))
+        elements.append(Paragraph(_typed(note.get("title")), st["section"]))
+        elements.append(Paragraph(_typed(note.get("content")), st["body"]))
         # The same movement and the same caveats as the notes-only PDF (FA-05).
         # Two renderers of one note is how the pack and the note come to
         # disagree about the same client's fixed assets.
@@ -780,22 +797,22 @@ def generate_complete_pack_pdf(
     for i, adj in enumerate(adjustments, start=1):
         adj_rows.append([
             str(i),
-            adj.get("adjustment_type", "—"),
-            (adj.get("description", "") or "")[:40],
-            adj.get("adjustment_date", "—"),
+            _in_words(adj.get("adjustment_type")).capitalize(),
+            adj.get("description") or "",
+            day_text(adj["adjustment_date"]) if adj.get("adjustment_date") else "—",
             _rs(adj.get("amount_paise", 0)),   # integer paise → rupees display
-            adj.get("status", "—").upper(),
+            _in_words(adj.get("status")).upper(),
         ])
     if len(adj_rows) == 1:
         adj_rows.append(["—", "—", "No adjustments recorded", "—", "—", "—"])
 
     avail_w = PAGE_W - 50 * mm
     adj_col_w = [
-        avail_w * 0.05, avail_w * 0.13, avail_w * 0.35,
-        avail_w * 0.12, avail_w * 0.15, avail_w * 0.20,
+        avail_w * 0.05, avail_w * 0.16, avail_w * 0.32,
+        avail_w * 0.14, avail_w * 0.16, avail_w * 0.17,
     ]
     t = Table(adj_rows, colWidths=adj_col_w, repeatRows=1)
-    t.setStyle(_table_style(has_total_row=False))
+    t.setStyle(_table_style(has_total_row=False, words_in=(1, 2, 3, 5)))
     elements.append(t)
     elements.append(PageBreak())
 
@@ -803,32 +820,33 @@ def generate_complete_pack_pdf(
     elements.append(Paragraph("APPROVAL HISTORY", st["section"]))
     elements.append(Spacer(1, 3 * mm))
 
-    hist_rows = [["Event", "Actor", "Date", "Status"]]
+    # The names are the exporting route's (`_with_names`): an engagement holds ids, and an id was what this table printed.
+    hist_rows = [["Event", "By", "Date", "Status"]]
     if engagement_data.get("submitted_at"):
         hist_rows.append(["Submitted for Review",
-                           engagement_data.get("submitted_by", "—"),
-                           ist_day_iso(engagement_data.get("submitted_at"), "—"), "SUBMITTED"])
+                           engagement_data.get("submitted_by_name") or "Name not available",
+                           day_text(engagement_data["submitted_at"]), "SUBMITTED"])
     if engagement_data.get("approved_at"):
         hist_rows.append(["Manager Approved",
-                           engagement_data.get("approved_by", "—"),
-                           ist_day_iso(engagement_data.get("approved_at"), "—"), "APPROVED"])
+                           engagement_data.get("approved_by_name") or "Name not available",
+                           day_text(engagement_data["approved_at"]), "APPROVED"])
     if engagement_data.get("final_approved_at"):
         hist_rows.append(["Partner Final Approval",
-                           engagement_data.get("final_approved_by", "—"),
-                           ist_day_iso(engagement_data.get("final_approved_at"), "—"), "LOCKED"])
+                           engagement_data.get("final_approved_by_name") or "Name not available",
+                           day_text(engagement_data["final_approved_at"]), "LOCKED"])
     if len(hist_rows) == 1:
         hist_rows.append(["No approval history", "—", "—", "—"])
 
     hist_col_w = [avail_w * 0.35, avail_w * 0.25, avail_w * 0.20, avail_w * 0.20]
     th = Table(hist_rows, colWidths=hist_col_w, repeatRows=1)
-    th.setStyle(_table_style(has_total_row=False))
+    th.setStyle(_table_style(has_total_row=False, words_in=(1, 2, 3)))
     elements.append(th)
     elements.append(Spacer(1, 8 * mm))
 
     elements.append(
         Paragraph(
-            generated_note(engagement_data.get("firm_name"),
-                           f"{ist_now().strftime('%d %b %Y %H:%M')} IST"),
+            escape(generated_note(engagement_data.get("firm_name"),
+                                  f"{ist_now().strftime('%d %b %Y %H:%M')} IST")),
             st["note"],
         )
     )

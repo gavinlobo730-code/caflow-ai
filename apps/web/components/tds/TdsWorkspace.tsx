@@ -1012,7 +1012,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                   </td>
                   <td className="px-3 py-2">{r.quarter as string}</td>
                   <td className="px-3 py-2">{r.financial_year as string}</td>
-                  <td className="px-3 py-2 text-xs">{r.due_date as string ?? "—"}</td>
+                  <td className="px-3 py-2 text-xs">{formatDate(r.due_date as string | null)}</td>
                   <td className="px-3 py-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[r.status as string] ?? ""}`}>
                       {STATUS_LABEL[r.status as string] ?? (r.status as string)}
@@ -1710,7 +1710,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
                   <td className="text-right tabular-nums">
                     {Number(c.rate_bps) === 0 ? "Nil" : `${Number(c.rate_bps) / 100}%`}
                   </td>
-                  <td className="text-xs">{c.valid_from} → {c.valid_to}</td>
+                  <td className="text-xs">{formatDate(c.valid_from)} → {formatDate(c.valid_to)}</td>
                   <td className="text-right tabular-nums">{rupees(Number(c.ceiling_paise ?? 0))}</td>
                 </tr>
               ))}

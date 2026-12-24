@@ -71,6 +71,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.gst import gstin as _gstin
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, Reconciliation, normalise_document_number,
@@ -326,7 +327,7 @@ def _amount_and_date(bill: BookBill, doc: PortalDocument) -> Optional[Probable]:
     ]
     action = (
         f"Compare the two invoices: the same supplier filed a document dated "
-        f"{doc.document_date} for the same amounts under number "
+        f"{day_text(doc.document_date)} for the same amounts under number "
         f"{doc.document_number}. If it is the same invoice, correct the bill "
         f"number and run the reconciliation again; if not, both stand.")
     return Probable(POSSIBLE, KIND_AMOUNT, bill, doc, tuple(evidence), action)
@@ -336,10 +337,10 @@ def _date_and_amount_evidence(bill: BookBill, doc: PortalDocument,
                               date: str, amount: str) -> list[str]:
     out: list[str] = []
     if date == _EQUAL:
-        out.append(f"The date is the same ({doc.document_date}).")
+        out.append(f"The date is the same ({day_text(doc.document_date)}).")
     elif date == _DIFFERS:
-        out.append(f"The dates differ — the bill is dated {bill.bill_date} and "
-                   f"the document {doc.document_date}.")
+        out.append(f"The dates differ — the bill is dated {day_text(bill.bill_date)} and "
+                   f"the document {day_text(doc.document_date)}.")
     else:
         out.append("One of the two documents carries no date, so the date could "
                    "not be compared.")

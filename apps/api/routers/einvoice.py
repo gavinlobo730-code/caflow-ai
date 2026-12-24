@@ -19,6 +19,7 @@ import logging
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
+from domain.day_text import day_text
 from models.iso_date import IsoDate
 from core.exceptions import _sqlstate
 from core.ist_clock import ist_today, portal_day
@@ -291,7 +292,7 @@ def _create_note_record(req: "CreateEInvoiceRequest", current_user: dict):
     note = _issued_note(get_supabase(), current_user["firm_id"], req.client_id, kind, note_id)
     if (req.invoice_number or "").strip() != str(note["number"] or "").strip() or str(req.invoice_date)[:10] != note["day"]:
         raise HTTPException(422, detail=(
-            f"This {word} is numbered {note['number']} and dated {note['day']}; the record takes the document's own number and date."))
+            f"This {word} is numbered {note['number']} and dated {day_text(note['day'])}; the record takes the document's own number and date."))
     existing = live_einvoice_for_note(current_user["firm_id"], kind, note_id)
     if existing:
         raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", f"This {word}").replace("the invoice", f"the {word}"))
@@ -340,11 +341,11 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
     day = str(doc.get("document_date") or "")[:10]
     if (req.invoice_number or "").strip() != str(doc.get("document_no") or "").strip() or str(req.invoice_date)[:10] != day:
         raise HTTPException(422, detail=(
-            f"This self-invoice is numbered {doc.get('document_no')} and dated {day}; the record takes the document's own "
+            f"This self-invoice is numbered {doc.get('document_no')} and dated {day_text(day)}; the record takes the document's own "
             "number and date."))
     if day < irn_scope.SELF_INVOICE_IRP_ACCEPTS_FROM:
         raise HTTPException(422, detail=(
-            f"The IRP takes a self-invoice dated 15 December 2026 or later (GSTN advisory 688), and this one is dated {day}, "
+            f"The IRP takes a self-invoice dated 15 December 2026 or later (GSTN advisory 688), and this one is dated {day_text(day)}, "
             "so no IRN can be obtained for it. Rule 48(4) reaches a self-invoice only from 1 January 2027."))
     existing = live_einvoice_for_self_invoice(current_user["firm_id"], req.rcm_document_id)
     if existing:

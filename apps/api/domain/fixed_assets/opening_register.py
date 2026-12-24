@@ -83,6 +83,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Iterable, Optional
 
 from core.ist_clock import ist_fy_label
+from domain.day_text import day_text
 from domain.fixed_assets import asset_code as asset_code_rule
 from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets import schedule_ii
@@ -142,11 +143,11 @@ def position_problem(text: Optional[str], today: date) -> tuple[Optional[date], 
         return None, (f"The position date \"{raw}\" is not a date — {why_not_a_date(raw)}.")
     if d.day != calendar.monthrange(d.year, d.month)[1]:
         return None, (
-            f"The position date must be the last day of a month: {d.isoformat()} is not. "
+            f"The position date must be the last day of a month: {day_text(d)} is not. "
             "Depreciation is charged a month at a time, so the register is stated as at a "
             "month end and the runner charges the months after it.")
     if d > today:
-        return None, (f"The position date {d.isoformat()} is in the future — an accumulated "
+        return None, (f"The position date {day_text(d)} is in the future — an accumulated "
                       "depreciation can only be stated as at a date that has passed.")
     return d, None
 
@@ -392,16 +393,16 @@ def _read_year_opening(r: ImportRow, as_at: date, bought: Optional[date], accum:
     given = r.year_opening_accumulated_paise
     if category in schedule_ii.NOT_DEPRECIABLE or (bought is not None and bought >= opened):
         if given:
-            return None, (f"The accumulated depreciation at {opened.isoformat()} is {_r(given)}, but "
+            return None, (f"The accumulated depreciation at {day_text(opened)} is {_r(given)}, but "
                           + (f"{category} is never depreciated." if category in schedule_ii.NOT_DEPRECIABLE else "the asset was bought after that day."))
         return 0, None
     if given is None:
-        return None, (f"The accumulated depreciation at {opened.isoformat()} is blank or not an amount. The position is inside FY {fy}, and the "
+        return None, (f"The accumulated depreciation at {day_text(opened)} is blank or not an amount. The position is inside FY {fy}, and the "
                       "rest of that year is charged from what the asset stood at when the year opened. Write 0 if nothing had accumulated.")
     if given < 0:
-        return None, f"The accumulated depreciation at {opened.isoformat()} cannot be negative."
+        return None, f"The accumulated depreciation at {day_text(opened)} cannot be negative."
     if accum is not None and given > accum:
-        return None, (f"The accumulated depreciation at {opened.isoformat()} ({_r(given)}) is more than at {as_at.isoformat()} ({_r(accum)}). It "
+        return None, (f"The accumulated depreciation at {day_text(opened)} ({_r(given)}) is more than at {day_text(as_at)} ({_r(accum)}). It "
                       "only grows, so one of the two is wrong.")
     return given, None
 
@@ -415,7 +416,7 @@ def _read_dates(r: ImportRow, as_at: date) -> tuple[Optional[date], Optional[dat
         problems.append(f"The purchase date \"{given}\" is not a date — {why_not_a_date(given)}." if given else "The purchase date is blank.")
     elif bought > as_at:
         problems.append(
-            f"Bought on {bought.isoformat()}, after the position date {as_at.isoformat()}. "
+            f"Bought on {day_text(bought)}, after the position date {day_text(as_at)}. "
             "An asset acquired after the position is an addition, not an opening "
             "balance — add it with Add Asset so its acquisition is posted.")
     put_to_use = None
@@ -424,7 +425,7 @@ def _read_dates(r: ImportRow, as_at: date) -> tuple[Optional[date], Optional[dat
         if put_to_use is None:
             problems.append(f"The put-to-use date \"{_text(r.put_to_use_date)}\" is not a date — {why_not_a_date(_text(r.put_to_use_date))}.")
         elif bought is not None and put_to_use < bought:
-            problems.append(f"Put to use on {put_to_use.isoformat()}, before it was bought on {bought.isoformat()}.")
+            problems.append(f"Put to use on {day_text(put_to_use)}, before it was bought on {day_text(bought)}.")
     return bought, put_to_use, problems
 
 
@@ -618,7 +619,7 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
                     problems.append(
                         f"\"{code}\" is an asset added through Add Asset, with an acquisition "
                         f"on the ledger of its own ({_r(int(held.get('purchase_cost_paise') or 0))}, "
-                        f"bought {str(held.get('purchase_date') or '')[:10]}). An import never "
+                        f"bought {day_text(held.get('purchase_date'))}). An import never "
                         "overwrites one — use another code.")
                 elif differs:
                     problems.append(
@@ -657,11 +658,11 @@ def _how_it_differs(held: dict, planned: PlannedAsset) -> Optional[str]:
     if (held.get("asset_category") or "") != planned.asset_category:
         parts.append(f"it is a {held.get('asset_category')}")
     if str(held.get("purchase_date") or "")[:10] != planned.purchase_date:
-        parts.append(f"it was bought on {str(held.get('purchase_date') or '')[:10]}")
+        parts.append(f"it was bought on {day_text(held.get('purchase_date'))}")
     if int(held.get("purchase_cost_paise") or 0) != planned.purchase_cost_paise:
         parts.append(f"its cost is {_r(int(held.get('purchase_cost_paise') or 0))}")
     if str(held.get("opening_position_date") or "")[:10] != planned.opening_position_date:
-        parts.append(f"it was stated as at {str(held.get('opening_position_date') or '')[:10]}")
+        parts.append(f"it was stated as at {day_text(held.get('opening_position_date'))}")
     if not parts:
         return None
     return "this row says otherwise — " + ", ".join(parts) + " there"

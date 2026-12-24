@@ -69,7 +69,7 @@ function WindowBadge({ window: w }: { window?: { status?: string; closes_on?: st
     <span className={`text-3xs px-1.5 py-0.5 rounded-full border ${tone}`}>
       {w.status === "expired" ? "window closed"
         : w.status === "closing_soon" ? "closing soon" : "open"}
-      {w.closes_on ? ` · ${w.closes_on}` : ""}
+      {w.closes_on ? ` · ${formatDate(w.closes_on)}` : ""}
     </span>
   );
 }
@@ -359,7 +359,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                     {amendments.source_periods.map(periodLabel).join(", ")}.</>
                 : <>Nothing outstanding to amend into {periodLabel(amendments.period)}.</>}
               {amendments.as_of && (
-                <span className="text-ps-hint"> As at {amendments.as_of}.</span>
+                <span className="text-ps-hint"> As at {formatDate(amendments.as_of)}.</span>
               )}
             </p>
 

@@ -48,6 +48,7 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional, Sequence
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 
@@ -407,8 +408,8 @@ def _apply_proviso(
             raise ValueError("The date an unforeseen income arose must be a date.")
         if not (fy_start <= it.arose_on <= fy_end):
             raise ValueError(
-                f"An income that arose on {it.arose_on.isoformat()} is not income of "
-                f"FY {fy} ({fy_start.isoformat()} to {fy_end.isoformat()}), so the "
+                f"An income that arose on {day_text(it.arose_on)} is not income of "
+                f"FY {fy} ({day_text(fy_start)} to {day_text(fy_end)}), so the "
                 f"proviso has nothing to say about it.")
         if not isinstance(it.tax_paise, int) or isinstance(it.tax_paise, bool) or it.tax_paise < 0:
             raise ValueError("The tax on an unforeseen income is integer paise, and not negative.")
@@ -440,14 +441,14 @@ def _apply_proviso(
         if it.arose_on <= first_due:
             relief, reason = False, (
                 f"It arose on or before the first instalment date "
-                f"({first_due.isoformat()}), so it was foreseeable at every instalment "
+                f"({day_text(first_due)}), so it was foreseeable at every instalment "
                 f"and the proviso has nothing to excuse.")
         elif needed == 0:
             relief, reason = False, "No tax was supplied for it, so there is nothing to leave out."
         elif got >= needed:
             relief, reason = True, (
-                f"Its tax was paid in full between {it.arose_on.isoformat()} and "
-                f"{settle_by.isoformat()}, so the shortfall it caused at every earlier "
+                f"Its tax was paid in full between {day_text(it.arose_on)} and "
+                f"{day_text(settle_by)}, so the shortfall it caused at every earlier "
                 f"instalment is excused.")
             for idx, take in taken:
                 pool[idx][1] -= take
@@ -456,7 +457,7 @@ def _apply_proviso(
                      else "31 March, there being no instalment left")
             relief, reason = False, (
                 f"Only {rupee_text(got)} of the {rupee_text(needed)} of tax on it was paid in {where} "
-                f"(by {settle_by.isoformat()}), so the proviso's condition is not met and "
+                f"(by {day_text(settle_by)}), so the proviso's condition is not met and "
                 f"it is treated as foreseeable at every instalment.")
 
         out.append(UnforeseenLine(
@@ -584,8 +585,8 @@ def compute_234a_interest(
     interest = net * _INTEREST_RATE_PERCENT_PER_MONTH * months // 100
     reasons.append(
         f"§234A charges {_INTEREST_RATE_PERCENT_PER_MONTH}% per month or part "
-        f"for {months} month(s) from the day after {due_date.isoformat()} to "
-        f"{end.isoformat()}, on {rupee_text(net)} of tax net of TDS, advance tax and "
+        f"for {months} month(s) from the day after {day_text(due_date)} to "
+        f"{day_text(end)}, on {rupee_text(net)} of tax net of TDS, advance tax and "
         f"relief."
     )
     return SectionInterestResult(
@@ -648,6 +649,6 @@ def compute_234b_interest(
             f"{rupee_text(assessed)}, so §234B charges "
             f"{_INTEREST_RATE_PERCENT_PER_MONTH}% per month or part on the "
             f"shortfall of {rupee_text(shortfall)} for {months} month(s) from "
-            f"{assessment_year_start.isoformat()}.",
+            f"{day_text(assessment_year_start)}.",
         ),
     )

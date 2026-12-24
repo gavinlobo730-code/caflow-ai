@@ -306,7 +306,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                       <td className="px-3 py-2.5 text-ps-body">{custName(t.customer_id)}</td>
                       <td className="px-3 py-2.5 text-ps-label">{FREQ_LABEL[t.frequency] ?? t.frequency}</td>
                       <td className="px-3 py-2.5 text-ps-label whitespace-nowrap">
-                        {t.status === "active" ? (t.next_run_date ?? "—") : <span className="text-ps-hint">—</span>}
+                        {t.status === "active" ? formatDate(t.next_run_date) : <span className="text-ps-hint">—</span>}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-ps-body">{fmt(recBase(t.lines ?? []))}</td>
                       <td className="px-3 py-2.5">

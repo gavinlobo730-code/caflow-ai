@@ -196,11 +196,11 @@ def hsn_finding(code: Optional[str], *, line_no: int) -> Optional[Finding]:
 #: THE THIRD STATE IS NOT A FAILURE. `None` means nobody recorded what kind of
 #: supply the line is, and both guesses are wrong in opposite directions —
 #: reading it as goods demands a UQC on every professional's fee line, reading
-#: it as a service waives a particular CGST Rule 46(h) asks for. So it is
+#: it as a service waives a particular CGST Rule 46(i) asks for. So it is
 #: reported as unrecorded, in its own sentence, and the CA decides.
 _UNIT_RULE = (
     "the e-invoice portal makes quantity and Unit Quantity Code mandatory for "
-    "a supply of GOODS and optional for services, and CGST Rule 46(h) asks for "
+    "a supply of GOODS and optional for services, and CGST Rule 46(i) asks for "
     "them on goods")
 
 

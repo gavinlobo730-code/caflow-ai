@@ -18,6 +18,7 @@ from pydantic import BaseModel, EmailStr, Field, ValidationError, field_validato
 import re
 import logging
 
+from domain.day_text import day_text
 from models.common import api_response
 from models.clearable import patch_dict, removed_identifier_problem
 from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLOYEE_KEPT_FACTS, EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn,
@@ -2908,7 +2909,7 @@ def apply_salary_structure(
     timeline_service.log(
         data.client_id, "work", "Salary Structure Applied",
         f"{structure.get('name') or 'Structure'} applied to {len(rows)} employee(s) "
-        f"from {data.effective_from}",
+        f"from {day_text(data.effective_from)}",
         "info", firm_id=firm_id, entity_type="client", entity_id=data.client_id,
         actor_id=current_user.get("auth_user_id"),
     )
@@ -4491,7 +4492,7 @@ def disburse_run(
         if earlier:
             raise HTTPException(
                 status_code=409,
-                detail=f"An entry for this payroll's payment, dated {earlier}, is already in the books. Pay with that "
+                detail=f"An entry for this payroll's payment, dated {day_text(earlier)}, is already in the books. Pay with that "
                        "date to record it against the run, or reverse that entry first. Nothing new was posted.")
         journal_id = journal_svc.journal_for_payroll_disbursement(
             run, bank["coa_account_id"], run["firm_id"], run["client_id"], payment_date,
@@ -9464,7 +9465,7 @@ def record_settlement(
 
     timeline_service.log(
         body.client_id, "work", "Settlement Recorded",
-        f"{emp.get('name') or 'Employee'} settled on {leaving.isoformat()} — "
+        f"{emp.get('name') or 'Employee'} settled on {day_text(leaving)} — "
         f"net {rupee_text(net_paid)}", "info",
         firm_id=current_user.get("firm_id", ""),
         entity_type="payroll_settlement", entity_id=settlement_id,

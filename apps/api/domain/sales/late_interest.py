@@ -88,6 +88,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Iterable, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 #: The one day-count convention, named on every answer.
@@ -366,7 +367,7 @@ def convention(as_of: date) -> dict:
             "invoice's balance outstanding on each late day (today's balance where "
             "a row says so), in actual days over a 365-day year, from "
             "the day after the start date and any grace up to and including the "
-            f"as-at date ({as_of.isoformat()}); half a paisa and over rounds up, once "
+            f"as-at date ({day_text(as_of)}); half a paisa and over rounds up, once "
             "on the whole sum."),
     }
 
@@ -656,4 +657,4 @@ def line_description(doc: ChargeableDoc) -> str:
     base = ("on the balance outstanding on each of those days" if doc.balance_basis == "history"
             else f"on the balance of {rupee_text(doc.outstanding_paise, 'Rs.')}")
     return (f"Interest for delayed payment of invoice {doc.invoice_no}: "
-            f"{doc.days} days from {doc.period_from} to {doc.period_to} at {pct}% a year {base}")
+            f"{doc.days} days from {day_text(doc.period_from)} to {day_text(doc.period_to)} at {pct}% a year {base}")

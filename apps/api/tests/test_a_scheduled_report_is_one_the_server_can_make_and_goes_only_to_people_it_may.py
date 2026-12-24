@@ -29,6 +29,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from domain.day_text import day_text
 from domain.reporting import report_schedule as R
 from services import report_export_service as exports
 from services.email_outbox_service import RECIPIENT_KINDS
@@ -360,7 +361,7 @@ def test_a_scheduled_ageing_is_as_at_the_day_it_is_prepared_and_says_so(kind_id,
     data, doc = _run_a_scheduled_ageing(kind_id, monkeypatch)
     assert _listed_ids(kind_id, data) == OPEN_ON_PREPARED_DAY
     assert data["as_of"] == PREPARED_ON.isoformat()
-    assert doc.period == f"As at {PREPARED_ON.isoformat()}"
+    assert doc.period == f"As at {day_text(PREPARED_ON)}"
     assert PERIOD_ENDS.isoformat() not in doc.period and PERIOD_ENDS.isoformat() not in doc.file_stem
 
 

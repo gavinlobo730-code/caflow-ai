@@ -181,7 +181,7 @@ def test_a_statement_cannot_have_been_filed_before_its_quarter_ended():
     obligation = _obligation()
     out = _file(row, day="2025-09-29")
     assert out["success"] is False and out["status_code"] == 409
-    assert "before the quarter ended on 2025-09-30" in out["error"] and "Q2" in out["error"]
+    assert "before the quarter ended on 30 Sep 2025" in out["error"] and "Q2" in out["error"]
     assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved" and not tw._MOCK_RETURNS[row["id"]].get("prn")
     assert _now(obligation)["status"] == "Not Started"
 

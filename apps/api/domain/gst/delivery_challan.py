@@ -67,6 +67,7 @@ from datetime import date
 from typing import Optional
 
 from . import hsn_digits
+from domain.day_text import day_text
 
 
 def _iso(value) -> Optional[date]:
@@ -206,7 +207,7 @@ def particulars(*, challan_no: str, challan_date: str,
     is_supply = reason in REASONS_THAT_ARE_A_SUPPLY
     return [
         Particular("55(1)(i)", "Date and number of the delivery challan",
-                   f"{challan_no} dated {challan_date}"
+                   f"{challan_no} dated {day_text(challan_date)}"
                    if challan_no and challan_date else None),
         Particular("55(1)(ii)", "Name, address and GSTIN of the consigner, if registered "
                    "(read as: the name and the address always, the GSTIN if registered)",
@@ -258,7 +259,7 @@ def _hsn_summary(rows: list) -> Optional[str]:
     codes = [str(r.get("hsn_sac") or "").strip() for r in rows]
     named = [c for c in codes if c]
     if len(named) < len(rows):
-        # Rule 46(h)'s HSN is required on the challan too. A partial answer is
+        # Rule 46(g)'s HSN is required on the challan too. A partial answer is
         # reported as absent rather than as present-for-some, because the
         # officer reads the document line by line.
         return None
@@ -330,8 +331,8 @@ def goods_back_problem(sent_on: Optional[date], back_on: date, today: date) -> O
     the day the goods were sent is known where the date is first read (`sent_on` is None there, and the stored challan is compared later). Pure: no clock.
     """
     if sent_on is not None and back_on < sent_on:
-        return (f"The goods cannot have come back on {back_on.isoformat()}, before "
-                f"they were sent out on {sent_on.isoformat()}.")
+        return (f"The goods cannot have come back on {day_text(back_on)}, before "
+                f"they were sent out on {day_text(sent_on)}.")
     if back_on > today:
         return ("A return cannot be recorded for a date that has not happened. "
                 "Record it when the goods are back.")
@@ -360,14 +361,14 @@ def whole_challan_back_before_a_lot_problem(document_no: str, back_on: date, lat
     clock, no store.
     """
     if latest_returned_on is not None and back_on < latest_returned_on:
-        return (f"Challan {document_no} has goods recorded as returned on {latest_returned_on.isoformat()} on FORM GST ITC-04, so the day the whole challan came back "
-                f"cannot be {back_on.isoformat()}, before that.")
+        return (f"Challan {document_no} has goods recorded as returned on {day_text(latest_returned_on)} on FORM GST ITC-04, so the day the whole challan came back "
+                f"cannot be {day_text(back_on)}, before that.")
     return None
 
 
-def a_back_day_needs_a_status_that_says_so_problem(document_no: object, day: object, status: object) -> str:
+def a_back_day_needs_a_status_that_says_so_problem(document_no: object, day: date | str | None, status: object) -> str:
     """The sentence for a challan that would carry the day its goods came back and a status that says they have not (POST-A-383): a challan with a back day IS received back."""
-    return f"Challan {document_no} has its goods back on {day}, so it is received back and cannot be marked {status_word(status)}."
+    return f"Challan {document_no} has its goods back on {day_text(day)}, so it is received back and cannot be marked {status_word(status)}."
 
 
 def not_issued_sentence(document_no: object, status: object) -> str:
@@ -457,10 +458,10 @@ def status_change_problem(document_no: object, current: object, wanted: object) 
     return f"Challan {document_no} is {status_is(cur)}: it cannot become {status_is(want)}."
 
 
-def cancel_after_goods_came_back_sentence(document_no: object, recorded_on: object) -> str:
+def cancel_after_goods_came_back_sentence(document_no: object, recorded_on: Optional[str]) -> str:
     """A challan with a lot already recorded against it on FORM GST ITC-04 is not cancelled (POST-A-398): the lots hang from it, and a cancelled challan has no goods out to come back. A lot is
     goods returned OR goods lost or wasted: a lot of waste alone is a lot too (the balance of a cancelled challan is not listed, and the waste is never subtracted from it)."""
-    on = f" on {recorded_on}" if recorded_on else ""
+    on = f" on {day_text(recorded_on)}" if recorded_on else ""
     return (f"Challan {document_no} has a lot recorded against it{on} on FORM GST ITC-04 (goods returned, or lost or wasted), so it cannot be cancelled. "
             "If a lot was recorded on it by mistake, retract the lot first on the ITC-04 statement (its reason is kept) and then cancel the challan; "
             "otherwise one whose goods are coming back is finished by recording the rest.")
@@ -740,7 +741,7 @@ def _clock_of_a_challan_the_goods_are_not_recorded_as_leaving_on(*, reason: str,
         would = deemed_supply_clock(reason=reason, challan_date=challan_date, as_at=as_at, goods_kind=goods_kind, extended_to=extended_to)
         out.consequence = DRAFT_RUNS_NO_PERIOD
         if would.applies and would.sent_on and would.due_back_by:
-            out.consequence += (f" If the goods left on the challan's date, {would.sent_on}, the period under {would.statute} would end on {would.due_back_by}"
+            out.consequence += (f" If the goods left on the challan's date, {day_text(would.sent_on)}, the period under {would.statute} would end on {day_text(would.due_back_by)}"
                                 + (", which is already past." if would.overdue else "."))
     else:
         out.consequence = "This challan is cancelled, so no period is run on it here."

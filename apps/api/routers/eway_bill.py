@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from core.list_window import DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT, probe, split
 from core.permissions import rbac
+from domain.day_text import day_text
 from domain.gst import eway_validity
 from core.authz import assert_client_access, can_access_client, effective_client_ids
 from core.ist_clock import ist_date_of, ist_day_iso, ist_today, portal_day
@@ -344,7 +345,7 @@ def record_ewb_generated(
             firm_id=current_user["firm_id"],
             category="tax",
             title="E-Way Bill generated",
-            description=f"E-Way Bill {req.ewb_number} (valid to {req.ewb_valid_upto})",
+            description=f"E-Way Bill {req.ewb_number} (valid to {day_text(req.ewb_valid_upto)})",
             severity="success",
         )
         # THE PORTAL'S DATE IS WHAT IS STORED, AND THE COMPUTED ONE IS RETURNED
@@ -391,8 +392,8 @@ def extend_ewb(
     if current and req.new_valid_upto <= current:
         raise HTTPException(
             422,
-            detail=(f"This bill is already valid upto {current}. An extension "
-                    f"has to be later than that; {req.new_valid_upto} is not."))
+            detail=(f"This bill is already valid upto {day_text(current)}. An extension "
+                    f"has to be later than that; {day_text(req.new_valid_upto)} is not."))
 
     from domain.income_tax.eway_service import record_ewb_extended
     try:

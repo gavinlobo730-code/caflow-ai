@@ -36,7 +36,7 @@ def _fee(fy="2025-26", due=DUE_2025_26, gstr9=GSTR9_ON, **kw):
 def test_a_9c_furnished_after_the_gstr9_moves_the_end_to_its_date():
     out = _fee(gstr9c_required=True, gstr9c_filed_on=date(2027, 2, 14))
     assert out.days == 45 and out.fee_paise == 45 * 50_00
-    assert any("complete on 2027-02-14" in c and "Circular 246/03/2025-GST" in c for c in out.caveats)
+    assert any("complete on 14 Feb 2027" in c and "Circular 246/03/2025-GST" in c for c in out.caveats)
 
 
 def test_a_9c_with_the_return_or_not_due_leaves_the_gstr9_date_and_adds_nothing():

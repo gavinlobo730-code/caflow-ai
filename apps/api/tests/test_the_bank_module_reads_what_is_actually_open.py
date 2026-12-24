@@ -324,7 +324,7 @@ def test_undo_refuses_a_line_a_completed_reconciliation_certified():
     assert "Reopen" in detail, (
         "the refusal has to name the way through — reopening is Partner-only "
         "and reason-required, and a CA will not guess it")
-    assert "2026-04-01" in detail and "2026-04-30" in detail, (
+    assert "01 Apr 2026" in detail and "30 Apr 2026" in detail, (
         "and WHICH reconciliation, or the CA has to go and find it")
 
 

@@ -33,6 +33,7 @@ import domain.gst.late_filing as late_filing
 from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
+from domain.day_text import day_text
 from services import itc_register_service
 from domain.gst.itc_reversal import (
     days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
@@ -187,7 +188,7 @@ def _from_reversal_due_date(reversal_paise: int, bill_date, today, frequency: Op
     due = dates_in_force.gstr3b(int(period[2:]), int(period[:2]), clock=CLOCK_INTEREST)
     return late_filing.interest_on_rule_37_reversal(
         reversal_paise=reversal_paise, from_date=due, to_date=today,
-        clock=f"{late_filing.RULE_37_FROM_REVERSAL_DUE_DATE} (the GSTR-3B for {period[:2]}/{period[2:]}, due {due.isoformat()})",
+        clock=f"{late_filing.RULE_37_FROM_REVERSAL_DUE_DATE} (the GSTR-3B for {period[:2]}/{period[2:]}, due {day_text(due)})",
     ).as_dict()
 
 

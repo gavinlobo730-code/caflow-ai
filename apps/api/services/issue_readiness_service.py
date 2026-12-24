@@ -11,7 +11,7 @@ Each check is the function the route already called, run under a catch of the 42
 site. The code is never read back out of the sentence, so rewording a sentence cannot change what a screen branches on.
 
 THE ORDER IS THE ROUTE'S OLD ORDER: status, the locks (the firm's year, then the client's closures and a filed return: one blocker
-for one cause), the number's two rules, the place of supply, whether the draft adds up to its own lines, whether the lines that bill a
+for one cause), the number's two rules, the place of supply, whether each line says what is supplied, whether the draft adds up to its own lines, whether the lines that bill a
 sales order may still bill it (POST-A-104), the chart of accounts. A
 draft that is not a draft has one blocker and nothing after it is asked: its lock and its accounts are a different question about a
 document that is already issued.
@@ -100,6 +100,15 @@ def _place(found: list[ir.Blocker], invoice: dict) -> None:
         found.append(ir.blocker(*place))
 
 
+def _described(found: list[ir.Blocker], db, invoice: dict) -> None:
+    """Asked exactly as the invoice's own screen and its PDF ask for the lines, so the number in the sentence is the one the CA sees."""
+    lines = (db.table("client_sales_invoice_lines").select("description")
+             .eq("sales_invoice_id", str(invoice.get("id"))).order("sort_order").execute().data or [])
+    problem = ir.undescribed_lines_problem(lines)
+    if problem:
+        found.append(ir.blocker(ir.LINE_NOT_DESCRIBED, problem))
+
+
 def blockers_for_sales_invoice(db, firm_id: str, invoice: dict, *, first_only: bool = False) -> list[ir.Blocker]:
     """Every reason the draft `invoice` cannot be issued now, in the order the route refuses in. Empty means ready.
 
@@ -117,6 +126,9 @@ def blockers_for_sales_invoice(db, firm_id: str, invoice: dict, *, first_only: b
     if first_only and found:
         return found
     _place(found, invoice)
+    if first_only and found:
+        return found
+    _described(found, db, invoice)
     if first_only and found:
         return found
     _ask(found, ir.DRAFT_DOES_NOT_ADD_UP,

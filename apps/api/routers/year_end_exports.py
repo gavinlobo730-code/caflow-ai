@@ -43,7 +43,11 @@ _MOCK_EXPORTS: dict[str, list[dict]] = {}
 
 
 def _with_firm_name(eng: dict) -> dict:
-    """The engagement plus `firm_name`, for the pack's "Prepared by" line.
+    """The engagement plus the names its documents print: the practice's, the client's, and those of the people who submitted and approved it.
+
+    AN ENGAGEMENT HOLDS IDS. The cover of every signed pack printed the client's id beside "Client:", and its approval history an id under
+    who approved, until 24-12-2026 (POST-A-799), because only the practice's name was ever fetched. A name that cannot be read is said to be
+    not available on the page, never replaced by the id.
 
     THE PDF SERVICE IS GIVEN AN ENGAGEMENT AND AN ENGAGEMENT HAS NO NAME —
     `year_end_engagements` carries `firm_id` — which is why the cover said
@@ -68,7 +72,35 @@ def _with_firm_name(eng: dict) -> dict:
                .eq("id", firm_id).limit(1).execute().data or [None])[0]
     except Exception:
         row = None
-    return {**eng, "firm_name": firm_name_of(row)}
+    return {**eng, "firm_name": firm_name_of(row), "client_name": _client_name(firm_id, eng.get("client_id")), **_who_acted(firm_id, eng)}
+
+
+def _client_name(firm_id: str, client_id: Optional[str]) -> Optional[str]:
+    """The client's registered name, or the name the practice calls it by."""
+    try:
+        from core.supabase_client import get_supabase
+        row = (get_supabase().table("clients").select("legal_name, client_name")
+               .eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or [{}])[0]
+    except Exception:
+        row = {}  # The document is still made; its cover says the name is not available.
+    return row.get("legal_name") or row.get("client_name")
+
+
+_ACTS = ("submitted_by", "approved_by", "final_approved_by")
+
+
+def _who_acted(firm_id: str, eng: dict) -> dict:
+    """`submitted_by_name` and its two fellows. The three columns hold `users.id`, the internal id."""
+    ids = {eng[act] for act in _ACTS if eng.get(act)}
+    names: dict = {}
+    if ids:
+        try:
+            from core.supabase_client import get_supabase
+            names = {u["id"]: u.get("full_name") for u in get_supabase().table("users").select("id, full_name")
+                     .eq("firm_id", firm_id).in_("id", sorted(ids)).execute().data or []}
+        except Exception:
+            names = {}  # As above: the approval history says a name is not available, and the rest of the pack is right.
+    return {f"{act}_name": names.get(eng.get(act)) for act in _ACTS}
 
 
 def _storage_path(firm_id: str, client_id: str, financial_year: str, filename: str) -> str:

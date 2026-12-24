@@ -115,7 +115,7 @@ def test_a_wage_month_takes_the_ceiling_notified_for_it(year, month, ceiling, st
 def test_the_month_the_change_falls_inside_is_named_and_not_settled():
     got = wage_ceiling_for_month(2026, 9)
     assert got.effective_from == date(2026, 9, 17)
-    for needle in ("S.O. 5109(E)", "17-09-2026", "Rs 25,000", "Rs 15,000", "confirm"):
+    for needle in ("S.O. 5109(E)", "17 Sep 2026", "Rs 25,000", "Rs 15,000", "confirm"):
         assert needle in got.note, needle
     assert wage_ceiling_for_month(2026, 8).note is None
     assert wage_ceiling_for_month(2026, 10).note is None
@@ -312,7 +312,7 @@ def test_a_real_run_for_september_keeps_rs_15000_and_names_the_month(db):
     slips = _slips(db, out["id"])
     assert slips["e-01"]["pf_employee_paise"] == 1_800_00
     named = [g for g in out["statutory_gaps"] if "S.O. 5109(E)" in g]
-    assert len(named) == 1 and "2026-09" in named[0] and "17-09-2026" in named[0]
+    assert len(named) == 1 and "2026-09" in named[0] and "17 Sep 2026" in named[0]
 
 
 @pytest.mark.parametrize("month", ["2026-08", "2026-10", "2026-12", "2027-03"])

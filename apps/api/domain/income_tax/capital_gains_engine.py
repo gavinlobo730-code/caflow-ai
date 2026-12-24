@@ -87,6 +87,7 @@ import calendar
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 
 
@@ -594,9 +595,9 @@ def section_55_2_ac_cost(
                        "cost.")
             else:
                 why = (f"s.55(2)(ac) reaches an asset acquired before "
-                       f"{SECTION_55_2_AC_ACQUIRED_BEFORE.strftime('%d-%m-%Y')}, "
+                       f"{day_text(SECTION_55_2_AC_ACQUIRED_BEFORE)}, "
                        f"and this one was acquired on "
-                       f"{purchase_date.strftime('%d-%m-%Y')}.")
+                       f"{day_text(purchase_date)}.")
             caveats = (
                 "The 31-01-2018 fair market value supplied has NOT been used: "
                 + why,)
@@ -609,10 +610,10 @@ def section_55_2_ac_cost(
             applied=False,
             gaps=(
                 "This holding was acquired before "
-                f"{SECTION_55_2_AC_ACQUIRED_BEFORE.strftime('%d-%m-%Y')}, so "
+                f"{day_text(SECTION_55_2_AC_ACQUIRED_BEFORE)}, so "
                 "s.55(2)(ac) substitutes a grandfathered cost — the higher of "
                 "the actual cost and the lower of the "
-                f"{SECTION_55_2_AC_FMV_DATE.strftime('%d-%m-%Y')} fair market "
+                f"{day_text(SECTION_55_2_AC_FMV_DATE)} fair market "
                 "value and the sale value. That fair market value is a fact "
                 "about the scrip on one day (the Explanation makes it the "
                 "highest quoted price, or the net asset value for an unlisted "

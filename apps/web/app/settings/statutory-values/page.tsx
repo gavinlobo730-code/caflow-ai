@@ -313,7 +313,7 @@ export default function StatutoryValuesPage() {
                       <div className="px-4 py-3 flex items-start justify-between border-b border-ps-border">
                         <div>
                           <p className="text-sm font-semibold text-ps-ink">
-                            {first.state} — effective {first.effective_from}
+                            {first.state} — effective {formatDate(first.effective_from)}
                             {first.basis === "half_yearly" && (
                               <span className="ml-2 text-3xs font-medium text-brand bg-brand-surface px-1.5 py-0.5 rounded">
                                 half-yearly

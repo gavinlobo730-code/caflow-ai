@@ -208,7 +208,7 @@ def test_a_sentence_says_a_status_in_english_and_never_as_the_stored_word():
     assert dc.status_change_problem("X/1", "issued", "draft") == "Challan X/1 is issued: a challan is not made a draft again."
     assert dc.only_a_draft_is_issued_sentence("X/1", "received_back") == "Challan X/1 is received back: only a draft is issued."
     assert dc.a_back_day_needs_a_status_that_says_so_problem("X/1", "2026-06-20", "draft") == (
-        "Challan X/1 has its goods back on 2026-06-20, so it is received back and cannot be marked draft.")
+        "Challan X/1 has its goods back on 20 Jun 2026, so it is received back and cannot be marked draft.")
 
 
 # ── the whole challan's day is not before goods returned ───────────────────────────────────────────────────
@@ -220,7 +220,7 @@ def test_a_whole_challan_back_day_before_a_lot_already_recorded_is_refused_and_t
     itc._came_back(db, c, ln, "3", "2026-06-25")
     detail = _refused(db, c, {"received_back_on": "2026-06-20"}, 422)
     assert detail == dc.whole_challan_back_before_a_lot_problem("JW/7", date(2026, 6, 20), date(2026, 6, 25))
-    assert "2026-06-25" in detail and "2026-06-20" in detail and "FORM GST ITC-04" in detail
+    assert "25 Jun 2026" in detail and "20 Jun 2026" in detail and "FORM GST ITC-04" in detail
     assert not _stored(db, c).get("received_back_on"), "a refused amendment wrote a day"
     assert _amend(db, c, {"received_back_on": "2026-06-25"})["received_back_on"] == "2026-06-25", "the day of the latest lot is allowed"
     later = itc._challan(db, "JW/8", "2026-06-01")
@@ -242,7 +242,7 @@ def test_a_lot_that_records_only_scrap_is_not_goods_returned(db):
     itc._came_back(db, again, again_line, "8", "2026-06-10")
     itc._came_back(db, again, again_line, "0", "2026-06-25", wasted="2")
     detail = _refused(db, again, {"received_back_on": "2026-06-05"}, 422)
-    assert "returned on 2026-06-10" in detail and "2026-06-25" not in detail, detail
+    assert "returned on 10 Jun 2026" in detail and "25 Jun 2026" not in detail, detail
 
 
 def test_another_challans_lot_and_another_clients_do_not_count(db):

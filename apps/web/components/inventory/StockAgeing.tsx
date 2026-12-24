@@ -89,7 +89,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
           <span className="min-w-0">
             <span className="block font-semibold text-ps-ink text-sm">Stock ageing</span>
             <span className="block text-xs text-ps-label">
-              How long the stock on hand has been held, first-in-first-out, as at {asOf}
+              How long the stock on hand has been held, first-in-first-out, as at {formatDate(asOf)}
             </span>
           </span>
         </span>
@@ -114,7 +114,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
             <div className="text-xs text-state-problem">{error}</div>
           ) : !data || (data.items ?? []).length === 0 ? (
             <p className="text-xs text-ps-label">
-              No stock movements on or before {asOf}, so there is nothing to age.
+              No stock movements on or before {formatDate(asOf)}, so there is nothing to age.
             </p>
           ) : (
             <>

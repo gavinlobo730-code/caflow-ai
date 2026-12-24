@@ -105,7 +105,7 @@ def test_each_refusal_to_convert_says_its_own_thing():
     }
     assert all(sentences.values()), sentences
     assert len(set(sentences.values())) == 5, "five different problems, five different sentences"
-    assert "not due until" in sentences["early"] and "2026-12-01" in sentences["early"]
+    assert "not due until" in sentences["early"] and "01 Dec 2026" in sentences["early"]
 
 
 def test_what_has_happened_outranks_what_is_merely_early():

@@ -98,6 +98,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 
 #: §201(1A)(i) — failure to deduct. One per cent per month or part, in basis
 #: points of the tax, so the arithmetic stays integral.
@@ -224,7 +225,7 @@ def interest_on_late_deposit(
             reason=("This tax has not been deposited and no date was given to "
                     "compute the interest up to, so no §201(1A)(ii) figure is "
                     "stated. Interest is running from "
-                    f"{deducted_on.isoformat()} at 1.5% for every month or "
+                    f"{day_text(deducted_on)} at 1.5% for every month or "
                     "part of a month."),
         )
     if end <= due_date:
@@ -232,8 +233,8 @@ def interest_on_late_deposit(
             limb=LIMB_LATE_DEPOSIT, applies=False, base_paise=int(tax_paise),
             months=0, rate_bps_per_month=RATE_201_1A_II_BPS, interest_paise=0,
             from_date=deducted_on, to_date=end,
-            reason=(f"Deposited on {end.isoformat()}, on or before the Rule "
-                    f"30(2) due date of {due_date.isoformat()}. §201(1A)(ii) "
+            reason=(f"Deposited on {day_text(end)}, on or before the Rule "
+                    f"30(2) due date of {day_text(due_date)}. §201(1A)(ii) "
                     "charges interest on a failure to pay over, and there was "
                     "none."),
         )
@@ -245,8 +246,8 @@ def interest_on_late_deposit(
         limb=LIMB_LATE_DEPOSIT, applies=True, base_paise=int(tax_paise),
         months=months, rate_bps_per_month=RATE_201_1A_II_BPS,
         interest_paise=interest, from_date=deducted_on, to_date=end,
-        reason=(f"Deducted {deducted_on.isoformat()}, due "
-                f"{due_date.isoformat()}, paid over {end.isoformat()}. "
+        reason=(f"Deducted {day_text(deducted_on)}, due "
+                f"{day_text(due_date)}, paid over {day_text(end)}. "
                 f"§201(1A)(ii) charges 1.5% for every month or part of a "
                 f"month from the date of DEDUCTION — {months} month(s) here, "
                 "counted by calendar month as TRACES charges it" + _rounding_said(tax_paise) + "."
@@ -287,8 +288,8 @@ def interest_on_late_deduction(
             limb=LIMB_LATE_DEDUCTION, applies=False, base_paise=int(tax_paise),
             months=0, rate_bps_per_month=RATE_201_1A_I_BPS, interest_paise=0,
             from_date=deductible_on, to_date=deducted_on,
-            reason=(f"Deducted on {deducted_on.isoformat()}, on or before the "
-                    f"date it fell due ({deductible_on.isoformat()}). "
+            reason=(f"Deducted on {day_text(deducted_on)}, on or before the "
+                    f"date it fell due ({day_text(deductible_on)}). "
                     "§201(1A)(i) charges interest on a failure to deduct, and "
                     "there was none."),
         )
@@ -299,8 +300,8 @@ def interest_on_late_deduction(
         limb=LIMB_LATE_DEDUCTION, applies=True, base_paise=int(tax_paise),
         months=months, rate_bps_per_month=RATE_201_1A_I_BPS,
         interest_paise=interest, from_date=deductible_on, to_date=deducted_on,
-        reason=(f"Tax fell due to be deducted on {deductible_on.isoformat()} "
-                f"and was deducted on {deducted_on.isoformat()}. §201(1A)(i) "
+        reason=(f"Tax fell due to be deducted on {day_text(deductible_on)} "
+                f"and was deducted on {day_text(deducted_on)}. §201(1A)(i) "
                 f"charges 1% for every month or part of a month over that "
                 f"period — {months} month(s), counted by calendar month as TRACES charges it"
                 + _rounding_said(tax_paise) + "." + _rulings_said(periods, months)),
@@ -379,8 +380,8 @@ def fee_234e(
         return LateFilingFee(
             applies=False, days_late=0, uncapped_paise=0, cap_paise=cap,
             fee_paise=0, due_date=due_date, filed_on=filed_on,
-            reason=(f"Furnished on {filed_on.isoformat()}, on or before the "
-                    f"Rule 31A due date of {due_date.isoformat()}. §234E "
+            reason=(f"Furnished on {day_text(filed_on)}, on or before the "
+                    f"Rule 31A due date of {day_text(due_date)}. §234E "
                     "charges a fee for every day the failure continues, and "
                     "there was no failure."),
         )
@@ -394,7 +395,7 @@ def fee_234e(
     return LateFilingFee(
         applies=True, days_late=days_late, uncapped_paise=uncapped,
         cap_paise=cap, fee_paise=fee, due_date=due_date, filed_on=filed_on,
-        reason=(f"Due {due_date.isoformat()}, furnished {filed_on.isoformat()} "
+        reason=(f"Due {day_text(due_date)}, furnished {day_text(filed_on)} "
                 f"— {days_late} day(s) late. §234E charges ₹200 a day."
                 + capped_note +
                 " The fee is payable before the statement can be delivered "

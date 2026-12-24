@@ -53,7 +53,7 @@ THE FACTOR IS PRIMARY UNITS PER ONE ALTERNATE UNIT, AND THE NAME SAYS SO
 BOTH UNITS ARE UQC CODES AND THEY MAY NOT BE THE SAME
 
     The alternate goes through `domain/gst/uqc` like the primary — it is a
-    candidate for Rule 46(h)'s unit on a document, so an unofficial word there
+    candidate for Rule 46(i)'s unit on a document, so an unofficial word there
     is the same defect GST-29 closed on the primary. Equal units are refused
     rather than accepted with a factor of 1: an item whose two units are the
     same has one unit, and storing the pair invites a later factor edit that

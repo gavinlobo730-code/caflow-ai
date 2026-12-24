@@ -347,7 +347,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
                     <td className="px-3 py-2 text-ps-label">{vendorName(t.vendor_id)}</td>
                     <td className="px-3 py-2 text-ps-label">{FREQUENCY_LABEL[t.frequency] ?? t.frequency}</td>
                     <td className="px-3 py-2 text-ps-label tabular-nums">
-                      {t.status === "active" ? (t.next_run_date ?? "—") : "—"}
+                      {t.status === "active" ? formatDate(t.next_run_date) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums text-ps-ink">
                       {fmt(templateBase(t.lines ?? []))}

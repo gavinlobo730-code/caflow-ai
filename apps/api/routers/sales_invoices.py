@@ -1039,7 +1039,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             # would assert every line is goods, which is the whole reason 411's
             # column is nullable. The e-invoice portal makes quantity and UQC
             # mandatory for GOODS and optional for services, so guessing waives
-            # a particular CGST Rule 46(h) asks for or demands one it does not.
+            # a particular CGST Rule 46(i) asks for or demands one it does not.
             "is_service":     ln.get("is_service"),
             "quantity":       qty,
             # A line given no unit stores none (POST-B-208): it used to be

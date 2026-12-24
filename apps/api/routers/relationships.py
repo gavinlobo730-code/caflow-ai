@@ -642,7 +642,7 @@ def add_entity_role(
         _MOCK_ENTITY_ROLES.append(row)
         timeline_service.log(
             data.client_id, "lifecycle", "Relationship Added",
-            f"Entity assigned role {data.role_type} for client {data.client_id}", "info",
+            f"Entity assigned role {data.role_type}", "info",
             firm_id=firm_id,
         )
         return api_response(True, row)

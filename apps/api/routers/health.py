@@ -56,6 +56,7 @@ from core import db_provider
 from core.db_provider import privileged_for
 from core.db_paging import fetch_all
 from domain.banking import reconciliation_age as bank_age
+from domain.day_text import day_text
 
 router = APIRouter(prefix="/api/health", tags=["health"])
 
@@ -826,7 +827,7 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
                 label = t.get("period_label") or t.get("compliance_type") or "Return"
                 factors.append({
                     # a hand-set Overdue may have no date, and then the label does not claim one
-                    "label": f"{label} overdue" + (f" since {t['due_date']}" if t.get("due_date") else ""),
+                    "label": f"{label} overdue" + (f" since {day_text(t['due_date'])}" if t.get("due_date") else ""),
                     "impact": -25,
                     "action_label": "File Now",
                     "action_url": f"/clients/{client_id}/compliance",
@@ -864,7 +865,7 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
             overdue = db.table("tasks").select("id, title, due_date").eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "in_progress").lt("due_date", today.isoformat()).execute().data or []
             for w in overdue[:5]:
                 factors.append({
-                    "label": f"{w.get('title', 'Work item')} overdue since {w.get('due_date', '')}",
+                    "label": f"{w.get('title', 'Work item')} overdue since {day_text(w.get('due_date'))}",
                     "impact": -15,
                     "action_label": "Update Status",
                     "action_url": f"/clients/{client_id}/work",

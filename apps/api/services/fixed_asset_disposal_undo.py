@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from core.db_provider import privileged_for
 from core.observability import capture_posting_failure
 from domain.accounting import journal_source as JS
+from domain.day_text import day_text
 from services import period_lock_service
 from services.fixed_asset_ledger_links import _live_entries
 from services.period_validation_service import period_validation_service
@@ -52,7 +53,7 @@ def _refuse_while_the_bank_answers_for_it(db, firm_id: str, client_id: str, entr
              .in_("posted_journal_id", ids).limit(1).execute().data or []) if ids else []
     if lines:
         raise HTTPException(status_code=409, detail=(
-            f"The bank line of {str(lines[0].get('transaction_date'))[:10]} is tied to this sale's entry. Untie it on the Bank tab first, so that "
+            f"The bank line of {day_text(lines[0].get('transaction_date'))} is tied to this sale's entry. Untie it on the Bank tab first, so that "
             "the money is not left without an entry behind it."))
 
 
@@ -94,7 +95,7 @@ def take_back(db, *, firm_id: str, asset: dict, actor_id: Optional[str], as_read
                     asset).execute()
     if not claim.data:
         raise HTTPException(status_code=409, detail="This asset changed since you opened it. Reload it and try again.")
-    said = f"Reversal: the disposal of {code} recorded for {sold_on} was taken back"
+    said = f"Reversal: the disposal of {code} recorded for {day_text(sold_on)} was taken back"
     try:
         reversed_ids = [i for i in (reverse(db, firm_id, e["id"], sold_on, said, actor_id) for e in entries) if i]
     except Exception as exc:

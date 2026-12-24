@@ -82,7 +82,7 @@ domain/income_tax/eway_service.py | index | 1
 domain/income_tax/form26as_service.py | index | 2
 domain/income_tax/form26as_service.py | var-annotated | 3
 domain/income_tax/house_property.py | operator | 2
-domain/income_tax/house_property.py | union-attr | 3
+domain/income_tax/house_property.py | union-attr | 2
 domain/income_tax/itr_depreciation_rows.py | arg-type | 1
 domain/income_tax/itr_depreciation_rows.py | return-value | 1
 domain/income_tax/itr_engine.py | arg-type | 2
@@ -92,9 +92,7 @@ domain/income_tax/itr_workflow.py | index | 1
 domain/income_tax/keying_sheet.py | arg-type | 1
 domain/income_tax/keying_sheet.py | assignment | 1
 domain/income_tax/regime_election.py | operator | 1
-domain/income_tax/regime_election.py | union-attr | 3
 domain/income_tax/relief_reach.py | index | 1
-domain/income_tax/section_43b_h.py | union-attr | 1
 domain/income_tax/tax_audit.py | arg-type | 2
 domain/income_tax/unforeseen_offer.py | arg-type | 1
 domain/income_tax/xbrl_service.py | assignment | 2

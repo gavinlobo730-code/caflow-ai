@@ -19,6 +19,7 @@ import { api } from "@/lib/api";
 import { forgetAccountLists } from "@/lib/data/accountLists";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { formatDate } from "@/lib/dates/format";
 
 const SAMPLE_CSV = `Account Name,Account Code,Debit Balance,Credit Balance,Account Type
 Cash in Hand,1001,50000,0,Asset
@@ -415,7 +416,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                       {importResult.accounts} accounts, posted as one balanced opening
                       journal of {importResult.adjustment_lines} line
                       {importResult.adjustment_lines === 1 ? "" : "s"}
-                      {importResult.opening_date ? ` dated ${importResult.opening_date}` : ""}.
+                      {importResult.opening_date ? ` dated ${formatDate(importResult.opening_date)}` : ""}.
                     </p>
                     <p className="text-xs text-ps-hint">
                       These balances are now in the General Ledger, so the trial

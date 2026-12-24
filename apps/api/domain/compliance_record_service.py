@@ -9,6 +9,7 @@ from typing import Optional
 from core.exceptions import ValidationError, NotFoundError
 from core.ist_clock import ist_date_of, ist_now, ist_today
 from core.observability import capture_soft_failure
+from domain.day_text import day_text
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
 from core import db_provider
@@ -130,7 +131,7 @@ def _assert_return_period_has_ended(record: dict) -> None:
         raise ValidationError(
             "status",
             f"Cannot mark this {obligation_type} record Filed before its own "
-            f"period ends on {period_end_d.isoformat()}. A return declares a "
+            f"period ends on {day_text(period_end_d)}. A return declares a "
             f"period that has not closed yet."
         )
 
@@ -224,8 +225,8 @@ def _filed_date_for(record: dict, data: dict) -> Optional[str]:
             and str(filed)[:10] < str(period_end)[:10]):
         raise ValidationError(
             "filed_date",
-            f"A return cannot have been filed on {str(filed)[:10]}, before the "
-            f"period it declares ended on {str(period_end)[:10]}.")
+            f"A return cannot have been filed on {day_text(filed)}, before the "
+            f"period it declares ended on {day_text(period_end)}.")
     return str(filed)[:10]
 
 
@@ -338,8 +339,7 @@ def _audit_transition(record: dict, old_status: str, new_status: str,
         from services.timeline_service import timeline_service
         timeline_service.log(record.get("client_id", ""), "compliance",
                              f"Compliance {new_status}",
-                             f"{record.get('obligation_type') or record.get('compliance_type','')} "
-                             f"{record.get('period_label','')}: {old_status} → {new_status}",
+                             f"{record.get('period_label') or record.get('compliance_type') or 'An obligation'}: {old_status} → {new_status}",
                              "success" if is_filed(new_status) else "info",
                              firm_id=firm_id or record.get("firm_id", ""),
                              entity_type="compliance_record", entity_id=record["id"])
@@ -573,8 +573,7 @@ class ComplianceRecordService:
                "acknowledgement_no": record.get("acknowledgement_no"), "completed_at": record.get("completed_at"),
                "last_escalated_tier": record.get("last_escalated_tier"), "last_escalated_on": record.get("last_escalated_on")}
         actor = actor or {}
-        stamp = ist_today().isoformat()
-        note = f"Reopened on {stamp} by {actor.get('email') or 'a team member'}: {why}"
+        note = f"Reopened on {day_text(ist_today())} by {actor.get('email') or 'a team member'}: {why}"
         notes = f"{record['notes']}\n{note}" if record.get("notes") else note
         updated = compliance_records_repo.update_clearing(
             record_id, firm_id or record["firm_id"], {"status": REOPENED_STATUS, "notes": notes},
@@ -666,7 +665,7 @@ class ComplianceRecordService:
                           verb: str, event: str, tone: str) -> dict:
         actor = actor or {}
         old_status = record["status"]
-        note = f"{verb} on {ist_today().isoformat()} by {actor.get('email') or 'a team member'}: {why}"
+        note = f"{verb} on {day_text(ist_today())} by {actor.get('email') or 'a team member'}: {why}"
         notes = f"{record['notes']}\n{note}" if record.get("notes") else note
         updated = compliance_records_repo.update_clearing(
             record["id"], firm_id or record["firm_id"], {"status": to_status, "notes": notes}, clear=(),

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Optional
+from domain.day_text import day_text
 
 RULES = "DPDP Rules 2025 (G.S.R. 846(E) of 13-11-2025)"
 IN_FORCE_FROM = date(2027, 5, 13)
@@ -98,7 +99,7 @@ def respond_by_problem(kind: Optional[str], received_on: Optional[date], respond
     latest = latest_answer_day(received_on)
     if respond_by > latest:
         return (f"A grievance must be answered within ninety days of the day it was received (rule 14(3) of the DPDP Rules 2025): "
-                f"answer by {latest.strftime('%d-%m-%Y')} at the latest.")
+                f"answer by {day_text(latest)} at the latest.")
     return None
 
 

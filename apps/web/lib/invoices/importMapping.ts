@@ -43,7 +43,7 @@
  * unit has no import column — like the manual editor, it's never surfaced to
  * the CA at all (nobody sets it explicitly). It's still read silently from a
  * matched product_service's own unit, and the server defaults it to "NOS"
- * when blank (CGST Rule 46(h) requires SOME unit of measure for goods, but
+ * when blank (CGST Rule 46(i) requires SOME unit of measure for goods, but
  * not a value the CA has to think about).
  */
 

@@ -77,6 +77,7 @@ from typing import Callable, Optional, Sequence
 
 from fastapi import HTTPException
 
+from domain.day_text import day_text
 from domain.gst import gstr2b_intake, gstr2b_routing
 from domain.gst.gstr2b import parse_gstr2b
 from services import gst_registration_scope
@@ -288,9 +289,9 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
         return _result(
             name, REFUSED, gstin=routing.gstin, period=period,
             client_id=client_id, client_name=client_name,
-            reason=(f"This GSTR-2B was generated on {parsed.generated_on}, before the one already "
+            reason=(f"This GSTR-2B was generated on {day_text(parsed.generated_on)}, before the one already "
                     f"reconciled for this client and {gstr2b_intake.label_of(period)} (generated on "
-                    f"{previous.get('generated_on')}). Nothing was replaced: a bulk drop never puts an "
+                    f"{day_text(previous.get('generated_on'))}). Nothing was replaced: a bulk drop never puts an "
                     f"older download over a newer one. If this older file is the one you mean, upload "
                     f"it from the client's GSTR-2B tab."))
 

@@ -46,6 +46,7 @@ from typing import Callable, Optional
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
 from core.observability import capture_soft_failure
+from domain.day_text import day_text
 from domain.gst import return_period
 
 _logger = logging.getLogger("caflow.gst_filing")
@@ -170,8 +171,8 @@ def checked_filed_date(
         return filed
     if filed < str(end)[:10]:
         raise FiledDateRefused(
-            f"A return cannot have been filed on {filed}, before the period it "
-            f"declares ended on {str(end)[:10]}.")
+            f"A return cannot have been filed on {day_text(filed)}, before the period it "
+            f"declares ended on {day_text(end)}.")
     return filed
 
 

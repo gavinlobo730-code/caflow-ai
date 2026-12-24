@@ -137,7 +137,7 @@ def test_interest_on_capital_beyond_the_profit_is_warned_and_not_capped():
 
 def test_a_closing_journal_the_statements_report_is_said():
     out = build("llp", closing_entry_dates=["2027-03-31"])
-    assert any("2027-03-31" in w for w in out["warnings"])
+    assert any("31 Mar 2027" in w for w in out["warnings"])
     assert any("Form 8" in n for n in out["notes"])
 
 

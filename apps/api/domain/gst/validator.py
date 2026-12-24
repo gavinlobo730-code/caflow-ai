@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Sequence
 
+from domain.day_text import day_text
 from domain.gst import supply_classification
 from domain.money_sentence import rupee_text
 
@@ -268,7 +269,7 @@ class GSTValidator:
             if not valid:
                 errors.append(ValidationError(
                     "invoice_date",
-                    f"Invoice date {inv.transaction_date} is outside filing period {period} and its amendment window",
+                    f"Invoice date {day_text(inv.transaction_date)} is outside filing period {period} and its amendment window",
                     ref,
                     severity="warning",
                 ))

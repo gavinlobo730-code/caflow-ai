@@ -11,6 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Annotated, Literal, Optional
 from uuid import UUID
+from domain.day_text import day_text
 from models.common import api_response
 from services.audit_service import audited, log_event
 from core.authz import assert_client_access, can_access_client
@@ -2391,7 +2392,7 @@ def create_self_assessment_challan(
     if existing.data:
         return api_response(False, None, (
             f"Challan {req.challan_serial_no} deposited on "
-            f"{req.deposit_date.isoformat()} at BSR {req.bsr_code} is already "
+            f"{day_text(req.deposit_date)} at BSR {req.bsr_code} is already "
             f"recorded. The same three particulars are the same payment, and "
             f"entering it twice would claim the credit twice on the return."))
     # THE PAYLOAD IS A LITERAL AT THE CALL SITE, not a dict built above and

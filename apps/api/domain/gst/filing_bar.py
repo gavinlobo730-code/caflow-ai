@@ -34,6 +34,7 @@ import calendar
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 
 #: The returns the calendar holds that the bar reaches, with the provision. PMT-06 is a payment, not a return; GSTR-9C is a
 #: reconciliation statement the advisories do not list, so it is not here.
@@ -104,20 +105,17 @@ def status_of(obligation_type: str, statutory_due: object, due: object, today: d
     name, provision = rule
     if today > latest:
         state = "past"
-        sentence = (f"Cannot be furnished on the portal: three years from its due date ran to {_dmy(latest)} ({provision}).")
+        sentence = (f"Cannot be furnished on the portal: three years from its due date ran to {day_text(latest)} ({provision}).")
     elif (last - today).days <= WITHIN_DAYS:
         state = "within_reach"
         if last_if_extended and today > last:
-            sentence = (f"May no longer be furnished: three years from the original due date ran to {_dmy(last)}, and from the "
-                        f"extended one run to {_dmy(last_if_extended)} ({provision}).")
+            sentence = (f"May no longer be furnished: three years from the original due date ran to {day_text(last)}, and from the "
+                        f"extended one run to {day_text(last_if_extended)} ({provision}).")
         else:
-            sentence = (f"Can be furnished on the portal until {_dmy(latest)}, three years from its due date ({provision}); "
+            sentence = (f"Can be furnished on the portal until {day_text(latest)}, three years from its due date ({provision}); "
                         "after that it cannot.")
     else:
         return None
     return BarStatus(obligation_type=str(obligation_type).upper(), return_name=name, provision=provision, last_day=last,
                      last_day_if_extended=last_if_extended, state=state, days_left=days_left, sentence=sentence)
 
-
-def _dmy(day: date) -> str:
-    return day.strftime("%d-%m-%Y")

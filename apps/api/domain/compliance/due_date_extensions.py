@@ -53,6 +53,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 
 
 #: The clocks a figure is CHARGED from, as distinct from the date a return or deposit is shown as due. An extension moves the date
@@ -178,6 +179,6 @@ def return_date_extended_note(financial_year_end: int, rule_date: date, what: st
     if moved == rule_date:
         return None
     number = extended_by("ITR", date(financial_year_end - 1, 4, 1), moved, extensions)
-    return (f"CBDT {number} extended this year's return date from {rule_date.strftime('%d-%m-%Y')} to "
-            f"{moved.strftime('%d-%m-%Y')}. It does not say whether {what} moves with it, so {rule_date.strftime('%d-%m-%Y')} "
+    return (f"CBDT {number} extended this year's return date from {day_text(rule_date)} to "
+            f"{day_text(moved)}. It does not say whether {what} moves with it, so {day_text(rule_date)} "
             f"is used here; decide whether the extension reaches it before relying on the later date.")

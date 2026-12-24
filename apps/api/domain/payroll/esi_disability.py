@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 
 #: Rule 19(2)'s "maximum period of three years", in wage months.
 RELIEF_MONTHS = 36
@@ -70,6 +71,6 @@ def ended_gap(name: str, relief_from, year: int, month: int) -> Optional[str]:
     if start is None:
         return None
     return (f"{name}: the three years of rule 19(2) of the Code on Social Security (Central) Rules 2026 from "
-            f"{start.isoformat()} ended with {_MONTH_NAMES[last[1] - 1]} {last[0]}, so the employer's ESI share is charged again "
+            f"{day_text(start)} ended with {_MONTH_NAMES[last[1] - 1]} {last[0]}, so the employer's ESI share is charged again "
             f"from this month. The rule also allows \"such period as may be specified by the Central Government\", and none is "
             f"held here: check whether a longer period applies before finalising.")

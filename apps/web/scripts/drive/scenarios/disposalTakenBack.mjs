@@ -10,7 +10,7 @@ import { ok } from "../stub.mjs";
 
 export const group = "disposal-taken-back";
 
-const REFUSED = "The bank line of 2026-10-06 is tied to this sale's entry. Untie it on the Bank tab first, so that the money is not left without an entry behind it.";
+const REFUSED = "The bank line of 06 Oct 2026 is tied to this sale's entry. Untie it on the Bank tab first, so that the money is not left without an entry behind it.";
 const asset = (id, asset_name, is_disposed) => ({ id, asset_code: id.toUpperCase(), asset_name, asset_category: "Plant & Machinery", purchase_date: "2024-04-01",
   purchase_cost_paise: 12_00_000_00, salvage_value_paise: 0, depreciation_method: "SL", useful_life_years: 15, wdv_rate_percent: null,
   accumulated_depreciation_paise: 1_83_666_66, is_disposed, disposal_date: is_disposed ? "2026-10-05" : null });

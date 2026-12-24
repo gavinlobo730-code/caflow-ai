@@ -113,4 +113,4 @@ def test_the_books_brief_says_the_totals_and_says_what_could_not_be_read():
     assert "total assets Rs 34,18,100.00" in text
     assert "do not recompute" in text
     loss = build_books_brief("2026-27", "2026-04-01", "2026-12-11", {**pl, "net_profit_paise": -5000}, None)
-    assert "net loss Rs 50.00" in loss and "balance sheet as at 2026-12-11 could not be read" in loss
+    assert "net loss Rs 50.00" in loss and "balance sheet as at 11 Dec 2026 could not be read" in loss

@@ -15,6 +15,7 @@ import { CreateDraftBillFrom2B } from "@/components/gst/CreateDraftBillFrom2B";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GstReadOnly, apiFetch, rupees } from "@/components/gst/gstWorkspaceShared";
+import { formatDate } from "@/lib/dates/format";
 
 interface Recon2BSummary {
   matched_count: number;
@@ -261,7 +262,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
             <p className="text-xs text-ps-label">
               GSTIN {inspection.registration?.label ?? inspection.gstin}
               {" "}· {inspection.document_count} document(s)
-              {inspection.generated_on ? ` · generated ${inspection.generated_on}` : ""}
+              {inspection.generated_on ? ` · generated ${formatDate(inspection.generated_on)}` : ""}
             </p>
           </div>
         )}
@@ -323,7 +324,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
           <div>
             <p className="font-medium text-sm">
               GSTIN {result.gstin} · 2B for {result.return_period_in_file}
-              {result.generated_on ? ` · generated ${result.generated_on}` : ""}
+              {result.generated_on ? ` · generated ${formatDate(result.generated_on)}` : ""}
             </p>
             <p className="text-xs text-ps-label mt-0.5">
               {result.portal_document_count} document(s) in the file against{" "}

@@ -289,7 +289,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
             <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
           </div>
         ) : (
-          <div className="text-center py-12 text-ps-hint text-sm">No posted journal entries as at {asOf}.</div>
+          <div className="text-center py-12 text-ps-hint text-sm">No posted journal entries as at {formatDate(asOf)}.</div>
         )
       ) : null}
     </div>

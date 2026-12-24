@@ -91,7 +91,7 @@ def test_the_advice_fits_a_draft_and_an_issued_invoice_and_says_who_can_reverse(
 
 def test_an_entry_held_elsewhere_is_worded_with_its_number_and_date_and_says_it_would_count_twice():
     said = jf.elsewhere(what="invoice A/2", number="A/1", date="2026-04-05")
-    assert "A/1" in said and "2026-04-05" in said and "twice" in said and "Nothing was changed" in said, said
+    assert "A/1" in said and "05 Apr 2026" in said and "twice" in said and "Nothing was changed" in said, said
 
 
 def test_an_entry_that_could_not_be_read_has_a_sentence_that_says_so():
@@ -114,7 +114,7 @@ def test_the_held_elsewhere_sentence_does_not_say_the_draft_when_the_invoice_is_
 
 def test_the_sentence_for_a_draft_that_cannot_be_deleted_names_the_entry_and_the_remedy():
     said = jf.kept_by_delete(what="invoice A/1", number="A/1", date="2026-04-05")
-    assert said.startswith("Invoice A/1 cannot be deleted") and "A/1" in said and "2026-04-05" in said, said
+    assert said.startswith("Invoice A/1 cannot be deleted") and "A/1" in said and "05 Apr 2026" in said, said
     assert "Someone who may approve Accounting can reverse that entry" in said and "Nothing was changed" in said
 
 
@@ -265,7 +265,7 @@ def test_an_entry_of_this_document_under_another_number_blocks_a_second_posting(
     first = _post(db, rent, bank, 500_000, must_match="invoice INV-1", source_id="DOC-1")
     with pytest.raises(jf.EntryCannotBeReused) as refused:
         _post(db, rent, bank, 500_000, must_match="invoice INV-2", ref="INV-2", source_id="DOC-1")
-    assert "INV-1" in str(refused.value) and "2026-04-05" in str(refused.value) and "twice" in str(refused.value)
+    assert "INV-1" in str(refused.value) and "05 Apr 2026" in str(refused.value) and "twice" in str(refused.value)
     assert [e["id"] for e in db.rows("journal_entries")] == [first]
 
 
@@ -469,7 +469,7 @@ def test_a_draft_whose_date_was_corrected_after_the_failed_issue_is_not_posted_a
 
     res = answer(si.issue_invoice, invoice_id, CALLER)
 
-    assert res["success"] is False and res["status_code"] == 409 and "2025-06-01" in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and "01 Jun 2025" in res["error"], res
     assert len(db.rows("journal_entries")) == 1
 
 
@@ -581,7 +581,7 @@ def test_a_draft_with_a_live_entry_behind_it_cannot_be_deleted_until_the_entry_i
     with pytest.raises(HTTPException) as refused:
         si.delete_invoice(invoice_id, CALLER)
     assert refused.value.status_code == 409 and "cannot be deleted yet" in refused.value.detail, refused.value.detail
-    assert "INV-1" in refused.value.detail and "2025-06-01" in refused.value.detail and "Nothing was changed" in refused.value.detail
+    assert "INV-1" in refused.value.detail and "01 Jun 2025" in refused.value.detail and "Nothing was changed" in refused.value.detail
     assert _row(db, invoice_id)["status"] == "draft", "the draft was deleted although the entry is still live"
 
     pjs.phase2_journal_service.reverse_entry(db, FIRM, left["id"], "2025-06-02", created_by=None)
@@ -728,7 +728,7 @@ def test_the_preflight_and_the_issue_agree_about_a_corrected_date(monkeypatch):
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(invoice_date="2025-06-03"), CALLER)
     codes, data = _preflight_codes(invoice_id)
-    assert codes == [ir.ENTRY_ALREADY_IN_LEDGER] and "2025-06-01" in data["blockers"][0]["message"]
+    assert codes == [ir.ENTRY_ALREADY_IN_LEDGER] and "01 Jun 2025" in data["blockers"][0]["message"]
     with pytest.raises(HTTPException) as refused:
         si.issue_invoice(invoice_id, CALLER)
     assert refused.value.status_code == 422 and refused.value.detail["code"] == ir.ENTRY_ALREADY_IN_LEDGER

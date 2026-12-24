@@ -3,6 +3,7 @@ Notification service for task lifecycle events.
 Handles auto-notification creation on task assignment, reassignment, due soon, overdue, and recurring task generation.
 """
 from typing import Optional
+from domain.day_text import day_text
 from repositories.notifications_repository import notifications_repo
 from repositories.client_repository import client_repo
 
@@ -107,7 +108,7 @@ class NotificationService:
                     "user_id": new_assignee.get("id"),
                     "type": "task_reassigned",
                     "title": f"Task reassigned to you: {task.get('title')}",
-                    "body": f"Client: {client_name}, Due: {task.get('due_date', 'Not set')}. Reason: {reason}",
+                    "body": f"Client: {client_name}, Due: {day_text(task.get('due_date', 'Not set'))}. Reason: {reason}",
                     "severity": "info",
                     "client_id": task.get("client_id"),
                     "metadata": {
@@ -174,7 +175,7 @@ class NotificationService:
                 "user_id": assignee_user.get("id"),
                 "type": "due_soon",
                 "title": f"Task due in 3 days: {task.get('title')}",
-                "body": f"Client: {client_name}, Due date: {task.get('due_date', 'Not set')}",
+                "body": f"Client: {client_name}, Due date: {day_text(task.get('due_date', 'Not set'))}",
                 "severity": "medium",
                 "client_id": task.get("client_id"),
                 "metadata": {
@@ -209,7 +210,7 @@ class NotificationService:
                     "user_id": assignee_user.get("id"),
                     "type": "overdue",
                     "title": f"Task overdue: {task.get('title')}",
-                    "body": f"Client: {client_name}, Was due: {task.get('due_date', 'Not set')}. Please prioritize this task.",
+                    "body": f"Client: {client_name}, Was due: {day_text(task.get('due_date', 'Not set'))}. Please prioritize this task.",
                     "severity": "critical",
                     "client_id": task.get("client_id"),
                     "metadata": {
@@ -231,7 +232,7 @@ class NotificationService:
                         "user_id": manager_user.get("id"),
                         "type": "overdue",
                         "title": f"Team member task overdue: {assignee_user.get('full_name')}",
-                        "body": f"{assignee_user.get('full_name')} has overdue task '{task.get('title')}' (Client: {client_name}, Was due: {task.get('due_date', 'Not set')})",
+                        "body": f"{assignee_user.get('full_name')} has overdue task '{task.get('title')}' (Client: {client_name}, Was due: {day_text(task.get('due_date', 'Not set'))})",
                         "severity": "critical",
                         "client_id": task.get("client_id"),
                         "metadata": {

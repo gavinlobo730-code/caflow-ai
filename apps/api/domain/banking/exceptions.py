@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Iterable, Optional
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 
@@ -269,7 +270,7 @@ def _duplicate_suspect(txn: dict, ctx: TxnContext, policy: ExceptionPolicy,
             return BankException(
                 code="duplicate_suspect", severity="low",
                 message=(f"Another {_rupees(amt)} to {txn.get('payee_name')} on "
-                         f"{sib_when.isoformat()} — within "
+                         f"{day_text(sib_when)} — within "
                          f"{policy.duplicate_window_days} days."),
                 detail={"other_id": sib_id, "other_date": sib_when.isoformat()})
     return None

@@ -31,6 +31,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from domain.day_text import day_text
 from domain.inventory import batches as batch_domain
 from domain.inventory import location as loc
 from services.inventory_costing_policy_service import formula_in_force
@@ -351,7 +352,7 @@ def transfer(db, *, firm_id: str, client_id: str, service_catalogue_id: str,
     if available < qty:
         return {"ok": False, "refusal": (
             f"Only {available} is held at {src.get('name')} on "
-            f"{when.isoformat()}; the transfer moves {qty}. Stock cannot be "
+            f"{day_text(when)}; the transfer moves {qty}. Stock cannot be "
             f"moved out of a godown that does not have it.")}
     value_held = sum(int(r.get("value_paise") or 0) for r in here)
     # Pro-rata on quantity, floored — the remainder stays at the source, which

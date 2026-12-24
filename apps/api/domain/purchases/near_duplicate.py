@@ -62,6 +62,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from typing import Iterable, Optional
+from domain.day_text import day_text
 
 #: How far apart two bills of identical value may sit and still look like one
 #: bill entered twice. A week: a supplier invoice is typically keyed within
@@ -212,7 +213,7 @@ def near_duplicates(
             reason = "same_amount_near_date"
             detail = (
                 f"Bill {other_no or '(no number)'} dated "
-                f"{other_date.isoformat()} is for exactly the same amount and "
+                f"{day_text(other_date)} is for exactly the same amount and "
                 f"is within {window_days} days of this one. If it is the same "
                 f"supplier invoice under a different number, booking both "
                 f"counts the expenditure twice and claims the input tax credit "

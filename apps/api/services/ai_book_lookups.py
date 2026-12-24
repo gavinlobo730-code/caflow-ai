@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Callable, Optional
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.ai.book_lookups")
@@ -131,7 +132,7 @@ def receivables(firm_id: str, client_id: str, db) -> Fact:
         fact.lines.append(_line(f"Outstanding {bucket.replace('_', ' ')}", amount))
     invoices = sorted(data.get("invoices") or [], key=lambda r: -int(r.get("outstanding_paise") or 0))[:5]
     for inv in invoices:
-        fact.lines.append(_line(f"Invoice {inv.get('invoice_no') or '(no number)'} due {inv.get('due_date') or 'on its date'}",
+        fact.lines.append(_line(f"Invoice {inv.get('invoice_no') or '(no number)'} due {day_text(inv.get('due_date') or 'on its date')}",
                                 inv.get("outstanding_paise")))
     return fact
 
@@ -146,7 +147,7 @@ def payables(firm_id: str, client_id: str, db) -> Fact:
         fact.lines.append(_line(f"Outstanding {bucket.replace('_', ' ')}", amount))
     bills = sorted(data.get("bills") or [], key=lambda r: -int(r.get("outstanding_paise") or 0))[:5]
     for bill in bills:
-        fact.lines.append(_line(f"Bill {bill.get('bill_no') or '(no number)'} due {bill.get('due_date') or 'on its date'}",
+        fact.lines.append(_line(f"Bill {bill.get('bill_no') or '(no number)'} due {day_text(bill.get('due_date') or 'on its date')}",
                                 bill.get("outstanding_paise")))
     return fact
 
@@ -160,7 +161,7 @@ def tds_this_month(firm_id: str, client_id: str, db, today: date) -> Fact:
     quarter_rows, challans = worksheet.read_register(db, firm_id, client_id, window)
     sheet, _mapping, _rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans)
     data = sheet.as_dict()
-    fact = Fact("tds", f"TDS deducted in {data['month']} (deposit due {data['due_date']})")
+    fact = Fact("tds", f"TDS deducted in {data['month']} (deposit due {day_text(data['due_date'])})")
     if not data["sections"]:
         fact.unread = f"No TDS deduction is recorded for {data['month']}."
         return fact
@@ -186,7 +187,7 @@ def overdue_obligations(firm_id: str, client_id: str, db, today: date) -> Fact:
         return fact
     for r in sorted(late, key=lambda r: str(r.get("due_date") or "")):
         fact.lines.append(_line(f"{r.get('obligation_type') or r.get('compliance_type')} {r.get('period_label') or ''}".strip(),
-                                note=f"due {str(r.get('due_date') or '')[:10]}, {r.get('status') or 'open'}"))
+                                note=f"due {day_text(r.get('due_date'))}, {r.get('status') or 'open'}"))
     return fact
 
 

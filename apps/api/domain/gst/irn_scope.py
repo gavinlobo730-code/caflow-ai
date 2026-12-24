@@ -130,6 +130,7 @@ WHAT THIS MODULE REFUSES TO DECIDE
 """
 from __future__ import annotations
 
+from domain.day_text import day_text
 from domain.money_sentence import rupee_whole_text
 
 from dataclasses import dataclass, field
@@ -346,7 +347,7 @@ def threshold_for(invoice_date: str) -> Threshold:
         return Threshold(
             paise=None,
             citation=("Rule 48(4) — no class of registered person was notified "
-                      f"before {COMMENCEMENT}"),
+                      f"before {day_text(COMMENCEMENT)}"),
         )
     chosen = THRESHOLDS[0]
     for step in THRESHOLDS:
@@ -512,7 +513,7 @@ def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise:
         out.verdict = "not_required"
         out.reason = (
             f"Rule 48(4) notified no class of registered person before "
-            f"{COMMENCEMENT}, so an invoice dated {invoice_date} owes no IRN "
+            f"{day_text(COMMENCEMENT)}, so an invoice dated {day_text(invoice_date)} owes no IRN "
             "whatever the turnover.")
         return out
 
@@ -588,7 +589,7 @@ def assess_self_invoice(*, document_date: str, irp_type: str, highest_aato_paise
         out.supply_in_scope = False
         out.supply_reason = (
             f"Rule 48(4) reaches a self-invoice for {what} only from 1 January 2027 (Notification 04/2026-Central Tax), and this "
-            f"one is dated {day}.")
+            f"one is dated {day_text(day)}.")
         out.reason = out.supply_reason + (
             " The IRP accepts one dated 15 December 2026 or later voluntarily until then (GSTN advisory 688), under supply "
             f"type {irp_type}." if day >= SELF_INVOICE_IRP_ACCEPTS_FROM else "")

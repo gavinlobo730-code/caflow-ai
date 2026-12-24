@@ -15,6 +15,7 @@ from typing import Callable, Optional, Sequence
 from core.env import env_or_default
 from core.request_context import outbound_headers
 from domain.branding import email_template
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.email")
@@ -325,7 +326,7 @@ def send_task_assigned(to: str, assignee_name: str, task_title: str, client_name
     <table cellpadding="8">
       <tr><td><strong>Task</strong></td><td>{task_title}</td></tr>
       <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
-      <tr><td><strong>Due Date</strong></td><td>{due_date or 'Not set'}</td></tr>
+      <tr><td><strong>Due Date</strong></td><td>{day_text(due_date or 'Not set')}</td></tr>
     </table>
     <p>Log in to {AI_NAME} to view and manage this task.</p>
     """
@@ -340,7 +341,7 @@ def send_task_overdue(to: str, assignee_name: str, task_title: str, client_name:
     <table cellpadding="8">
       <tr><td><strong>Task</strong></td><td>{task_title}</td></tr>
       <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
-      <tr><td><strong>Was Due</strong></td><td>{due_date}</td></tr>
+      <tr><td><strong>Was Due</strong></td><td>{day_text(due_date)}</td></tr>
     </table>
     <p>Please action this immediately.</p>
     """
@@ -374,7 +375,7 @@ def send_compliance_due_soon(to: str, client_name: str, compliance_type: str, du
     <table cellpadding="8">
       <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
       <tr><td><strong>Type</strong></td><td>{compliance_type}</td></tr>
-      <tr><td><strong>Due Date</strong></td><td>{due_date}</td></tr>
+      <tr><td><strong>Due Date</strong></td><td>{day_text(due_date)}</td></tr>
     </table>
     <p>Ensure this is filed on time to avoid penalties.</p>
     """
@@ -752,8 +753,8 @@ def send_invoice_to_customer(
     from <strong>{firm_name}</strong>.</p>
     <table cellpadding="8">
       <tr><td><strong>Invoice No</strong></td><td>{invoice_no}</td></tr>
-      <tr><td><strong>Invoice Date</strong></td><td>{invoice_date}</td></tr>
-      <tr><td><strong>Due Date</strong></td><td>{due_date or 'On receipt'}</td></tr>
+      <tr><td><strong>Invoice Date</strong></td><td>{day_text(invoice_date)}</td></tr>
+      <tr><td><strong>Due Date</strong></td><td>{day_text(due_date or 'On receipt')}</td></tr>
       <tr><td><strong>Amount</strong></td><td>{amount_str}</td></tr>
     </table>
     <p>If you have any queries regarding this invoice, please contact us.</p>
@@ -812,8 +813,8 @@ def send_payment_reminder_to_customer(
     <p>{opener}</p>
     <table cellpadding="8">
       <tr><td><strong>Invoice No</strong></td><td>{invoice_no}</td></tr>
-      <tr><td><strong>Invoice Date</strong></td><td>{invoice_date}</td></tr>
-      <tr><td><strong>Due Date</strong></td><td>{due_date or 'On receipt'}</td></tr>
+      <tr><td><strong>Invoice Date</strong></td><td>{day_text(invoice_date)}</td></tr>
+      <tr><td><strong>Due Date</strong></td><td>{day_text(due_date or 'On receipt')}</td></tr>
       <tr><td><strong>Amount Outstanding</strong></td><td>{amount_str}</td></tr>
     </table>
     <p>The original invoice is attached for your reference. If payment has already
@@ -955,9 +956,9 @@ def send_statement_to_customer(
     html = f"""
     <p>Dear {customer_name},</p>
     <p>Please find attached your statement of account from <strong>{firm_name}</strong>
-    for the period <strong>{period_start}</strong> to <strong>{period_end}</strong>.</p>
+    for the period <strong>{day_text(period_start)}</strong> to <strong>{day_text(period_end)}</strong>.</p>
     <table cellpadding="8">
-      <tr><td><strong>Period</strong></td><td>{period_start} to {period_end}</td></tr>
+      <tr><td><strong>Period</strong></td><td>{day_text(period_start)} to {day_text(period_end)}</td></tr>
       <tr><td><strong>Closing Outstanding</strong></td><td>{_fmt_rupees(abs(closing_balance_paise))}</td></tr>
     </table>
     <p>This is a statement of account for your reference — not a tax invoice.

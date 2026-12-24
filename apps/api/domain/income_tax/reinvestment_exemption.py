@@ -84,6 +84,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.income_tax.capital_gains_engine import fy_for_date
 from domain.money_sentence import rupee_text
 
@@ -542,7 +543,7 @@ def _one_claim(
         if deadline is not None:
             caveats.append(
                 f"No acquisition date recorded. The last date for this claim "
-                f"is {deadline.isoformat()}"
+                f"is {day_text(deadline)}"
                 + (" (construction)." if rein.acquisition_kind == KIND_CONSTRUCTION
                    else "."))
     else:
@@ -551,15 +552,15 @@ def _one_claim(
             within = False
             gaps.append(
                 f"The new asset was acquired on "
-                f"{rein.acquisition_date.isoformat()}, after "
-                f"{deadline.isoformat()} — the last date s.{rule.section} "
+                f"{day_text(rein.acquisition_date)}, after "
+                f"{day_text(deadline)} — the last date s.{rule.section} "
                 "allows for this transfer.")
         if earliest is not None and rein.acquisition_date < earliest:
             within = False
             gaps.append(
                 f"The new asset was acquired on "
-                f"{rein.acquisition_date.isoformat()}, before "
-                f"{earliest.isoformat()} — the earliest date s.{rule.section} "
+                f"{day_text(rein.acquisition_date)}, before "
+                f"{day_text(earliest)} — the earliest date s.{rule.section} "
                 "allows for this transfer.")
 
     # ── how much was put back ────────────────────────────────────────────────
@@ -582,14 +583,14 @@ def _one_claim(
         elif return_due_date is not None and rein.cgas_deposit_date > return_due_date:
             gaps.append(
                 f"The Capital Gains Accounts Scheme deposit was made on "
-                f"{rein.cgas_deposit_date.isoformat()}, after the s.139(1) "
-                f"due date of {return_due_date.isoformat()}, so it does not "
+                f"{day_text(rein.cgas_deposit_date)}, after the s.139(1) "
+                f"due date of {day_text(return_due_date)}, so it does not "
                 "count as utilised.")
         else:
             invested += deposit
             working.append(
                 f"Plus {_rupees(deposit)} deposited under the Capital Gains "
-                f"Accounts Scheme on {rein.cgas_deposit_date.isoformat()}.")
+                f"Accounts Scheme on {day_text(rein.cgas_deposit_date)}.")
             if return_due_date is None:
                 caveats.append(
                     "Whether the Capital Gains Accounts Scheme deposit was in "
@@ -600,7 +601,7 @@ def _one_claim(
                     f"The s.139(1) due date for this client is not decided "
                     f"from the facts held (see "
                     f"compliance_obligation_service.itr_due_date_for_client), "
-                    f"so the deposit was tested against {return_due_date.isoformat()} "
+                    f"so the deposit was tested against {day_text(return_due_date)} "
                     "— the EARLIER of the possible dates, which is the "
                     "stricter test.")
             caveats.append(
@@ -680,7 +681,7 @@ def _one_claim(
     if rein.new_asset_transferred_on is not None:
         caveats.append(
             f"The new asset was transferred on "
-            f"{rein.new_asset_transferred_on.isoformat()}. s.{rule.section} "
+            f"{day_text(rein.new_asset_transferred_on)}. s.{rule.section} "
             f"withdraws this exemption where that happens within "
             f"{rule.lock_in_years} years of its acquisition — the charge "
             "falls in the year of THAT transfer, and is not computed here.")

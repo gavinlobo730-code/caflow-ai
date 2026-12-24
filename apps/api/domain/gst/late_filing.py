@@ -89,6 +89,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.gst import late_relief
 from domain.money_sentence import rupee_whole_text
 
@@ -853,7 +854,7 @@ def annual_return_complete_on(*, financial_year: str, gstr9_filed_on: date, gstr
         notes.append("Notification 08/2025-Central Tax waives the fee beyond the GSTR-9's date for this year, because the "
                      "GSTR-9C was furnished by 31 March 2025; no fee already paid on it is refunded.")
         return gstr9_filed_on, notes
-    notes.append(f"The GSTR-9C was furnished after the GSTR-9, so the annual return was complete on {gstr9c_filed_on.isoformat()}"
+    notes.append(f"The GSTR-9C was furnished after the GSTR-9, so the annual return was complete on {day_text(gstr9c_filed_on)}"
                  f" and the fee runs to that day ({GSTR9C_RULE_SOURCE}).")
     return gstr9c_filed_on, notes
 

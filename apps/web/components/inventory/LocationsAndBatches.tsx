@@ -317,7 +317,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border">
           <h3 className="text-sm font-semibold text-ps-ink">Stock by godown and lot</h3>
-          <p className="text-2xs text-ps-hint mt-0.5">As at {asOf}</p>
+          <p className="text-2xs text-ps-hint mt-0.5">As at {formatDate(asOf)}</p>
         </div>
         {detail.length === 0 ? (
           <p className="px-5 py-6 text-xs text-ps-hint">No stock movements yet.</p>
@@ -402,7 +402,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                       {/* Not recorded is its own answer: it is not the same as
                           stock that does not expire, and the server says so on
                           the expiry report below. */}
-                      {b.expiry_date ?? <span className="text-state-attention">Not recorded</span>}
+                      {b.expiry_date ? formatDate(b.expiry_date) : <span className="text-state-attention">Not recorded</span>}
                     </td>
                   </tr>
                 ))}

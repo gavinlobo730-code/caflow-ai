@@ -29,6 +29,8 @@ from __future__ import annotations
 import re
 from typing import Iterable, Literal, Optional
 
+from domain.day_text import day_text
+
 LayoutKind = Literal["partnership", "llp", "proprietorship"]
 
 #: The client entity types this layout is for, by the stored value of `clients.entity_type` (models/client.EntityType).
@@ -217,7 +219,8 @@ def build_layout(kind: LayoutKind, accounts: list[dict], names: dict[str, str], 
         # The statements report a closing journal and do not take it out (year_end_financial_service._closing_entries_in
         # says why); a layout read from the same balances inherits it, so it says so in the same terms.
         warnings.append(
-            "A journal dated " + ", ".join(dates) + " moves this year's income and expenses to an owner's or partner's "
+            "A journal dated " + ", ".join(day_text(d) for d in dates) + " moves this year's income and expenses to an owner's or "
+            "partner's "
             "account, so the trading and profit and loss accounts above are reduced by it. Read them with that journal in mind.")
     if firm and interest_total > 0 and net_profit < interest_total:
         warnings.append(

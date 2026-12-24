@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from core.db_provider import privileged_for
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_now, ist_today
+from domain.day_text import day_text
 from services import delivery_challan_writes as challan_writes
 from services import named_row_ownership
 from services.line_item_ownership import items_are_the_clients
@@ -1427,7 +1428,7 @@ def issue_challan(db, firm_id: str, challan_id: str, *, client_id: str, consigne
     sent = dc.sent_on(row.get("document_date"))
     if sent is not None and sent > ist_today():
         raise HTTPException(status_code=422, detail=(
-            f"Challan {no} is dated {sent.isoformat()}, which has not come, so the goods cannot have left on it. A challan is issued on or after its date."))
+            f"Challan {no} is dated {day_text(sent)}, which has not come, so the goods cannot have left on it. A challan is issued on or after its date."))
     src = consigner or {}
     parts = dc.particulars(
         challan_no=str(no or ""), challan_date=str(row.get("document_date") or ""),

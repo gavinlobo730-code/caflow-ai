@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 from typing import Optional
+from domain.day_text import day_text
 
 #: How the money was recorded as moving. A cheque, or "bank" (what a receipt made from a statement line carries, whatever the instrument).
 #: UPI, NEFT, RTGS and card receipts are not instruments a bank returns days later, and cash is nobody's cheque.
@@ -43,10 +44,10 @@ def refusal(*, what: str, payment_mode: Optional[str], is_reversed: bool, return
         return (f"This {what} was recorded as {_MODE_WORDS.get(payment_mode, payment_mode)}, not as a cheque. If it was entered by "
                 "mistake, reverse it instead.")
     if returned_on < recorded_on:
-        return (f"The bank cannot have returned this cheque on {returned_on.strftime('%d/%m/%Y')}, before the {what} of "
-                f"{recorded_on.strftime('%d/%m/%Y')}.")
+        return (f"The bank cannot have returned this cheque on {day_text(returned_on)}, before the {what} of "
+                f"{day_text(recorded_on)}.")
     if returned_on > today:
-        return f"{returned_on.strftime('%d/%m/%Y')} has not come yet. Give the day the bank returned the cheque."
+        return f"{day_text(returned_on)} has not come yet. Give the day the bank returned the cheque."
     if reason and len(reason) > REASON_MAX:
         return f"The reason is at most {REASON_MAX} characters."
     return None

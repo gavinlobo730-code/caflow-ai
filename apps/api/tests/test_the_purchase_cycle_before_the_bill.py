@@ -306,7 +306,7 @@ def test_the_working_says_WHICH_date_it_measured_from():
                               acceptance_date=date(2025, 5, 20))],
                        financial_year="2025-26").bills[0]
     assert "no goods receipt records the day of acceptance" in proxied.limit_source
-    assert "day of acceptance, 2025-05-20" in real.limit_source
+    assert "day of acceptance, 20 May 2025" in real.limit_source
 
 
 # ══════════════════════════════════════════════════════════════════════════

@@ -25,7 +25,7 @@ def test_the_third_anniversary_is_the_last_day_and_the_next_is_barred():
     due = date(2023, 12, 20)                                    # GSTR-3B for November 2023
     assert fb.third_anniversary(due) == date(2026, 12, 20)
     on_it = fb.status_of("GSTR3B", due, due, date(2026, 12, 20))
-    assert on_it.state == "within_reach" and on_it.days_left == 0 and "until 20-12-2026" in on_it.sentence
+    assert on_it.state == "within_reach" and on_it.days_left == 0 and "until 20 Dec 2026" in on_it.sentence
     after = fb.status_of("GSTR3B", due, due, date(2026, 12, 21))
     assert after.state == "past" and after.days_left == -1
     assert after.sentence.startswith("Cannot be furnished on the portal") and "section 39(11)" in after.sentence
@@ -54,7 +54,7 @@ def test_an_extension_gives_two_last_days_and_past_waits_for_the_later():
     bar = fb.status_of("GSTR9", date(2023, 12, 31), date(2024, 2, 10), TODAY)     # original 31-12-2026, extended 10-02-2027
     assert bar.last_day == date(2026, 12, 31) and bar.last_day_if_extended == date(2027, 2, 10) and bar.state == "within_reach"
     later = fb.status_of("GSTR9", date(2023, 12, 31), date(2024, 2, 10), date(2027, 1, 5))
-    assert later.state == "within_reach" and "May no longer be furnished" in later.sentence and "10-02-2027" in later.sentence
+    assert later.state == "within_reach" and "May no longer be furnished" in later.sentence and "10 Feb 2027" in later.sentence
     gone = fb.status_of("GSTR9", date(2023, 12, 31), date(2024, 2, 10), date(2027, 2, 11))
     assert gone.state == "past"
 

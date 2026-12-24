@@ -66,6 +66,7 @@ from datetime import date
 from typing import Any, NamedTuple, Optional
 
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 from domain.income_tax.advance_tax_interest_engine import (
     InstallmentPayment, compute_234c_interest, installment_schedule,
 )
@@ -223,7 +224,7 @@ def close_for_saved_register(
             # Said, not only done: a closed obligation cannot be corrected afterwards, so the person is told what was
             # recorded and can check it against the challan.
             closed = {**closed, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
-                      "message": f"{closed['message']} Recorded as paid on {decision.filed_on.isoformat()}"
+                      "message": f"{closed['message']} Recorded as paid on {day_text(decision.filed_on)}"
                                  + (f", challan {decision.reference}" if decision.reference else "")
                                  + ", the day the payments reached the instalment: check it against the challan."}
         out.append(_with_action({**closed, "instalment": inst.installment_number, "due_date": inst.due_date.isoformat()}))

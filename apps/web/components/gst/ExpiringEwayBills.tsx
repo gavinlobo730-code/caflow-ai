@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import { formatDate } from "@/lib/dates/format";
 
 const STATE_LABEL: Record<ExpiringEwayBill["state"], string> = {
   expired: "Expired",
@@ -177,7 +178,7 @@ export function ExpiringEwayBills() {
             {report.expires_today > 0 && <>{report.expires_today} today · </>}
             {report.expiring > 0 && <>{report.expiring} within {report.horizon_days}d · </>}
             {report.undeterminable > 0 && <>{report.undeterminable} undeterminable · </>}
-            as at {report.as_of}
+            as at {formatDate(report.as_of)}
           </p>
         </div>
       </div>

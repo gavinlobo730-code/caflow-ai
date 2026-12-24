@@ -25,6 +25,7 @@ from core.ist_clock import ist_today
 from domain.accounting import journal_source
 from domain.banking import foreign_entry as rule
 from domain.banking.account_category import category_for_account
+from domain.day_text import day_text
 from services.period_validation_service import period_validation_service
 from services.phase2_journal_service import phase2_journal_service
 from services.receipt_service import _foreign_receipt_minor_unit, _foreign_receipt_rate
@@ -94,7 +95,7 @@ def _prepare(db, firm_id: str, bank_account_id: str, data: Mapping[str, Any]) ->
     client_id, currency = account["client_id"], str(account["currency"]).upper()
     day = date.fromisoformat(str(data["entry_date"])[:10])
     if day > ist_today():
-        raise HTTPException(status_code=422, detail=f"{day.strftime('%d/%m/%Y')} has not come yet.")
+        raise HTTPException(status_code=422, detail=f"{day_text(day)} has not come yet.")
     into = data["direction"] == rule.IN
     minor = _foreign_receipt_minor_unit(db, firm_id, client_id, currency)
     rupee_side, same_currency = _counter(db, firm_id, client_id, data["counter_account_id"], account, is_credit=into)

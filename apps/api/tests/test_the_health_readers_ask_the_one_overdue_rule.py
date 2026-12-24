@@ -66,7 +66,7 @@ def test_a_soft_deleted_obligation_costs_nothing_and_is_not_named(db):
     _rec(db, "Not Started", "2026-09-01", "Retired monthly row", deleted_at="2026-10-01T00:00:00+00:00")
     _rec(db, "Not Started", "2026-09-02", "Live late row")
     assert _score(db) == 75
-    assert _labels(db) == ["Live late row overdue since 2026-09-02"]
+    assert _labels(db) == ["Live late row overdue since 02 Sep 2026"]
 
 
 def test_another_clients_late_obligation_costs_this_client_nothing(db):
@@ -91,8 +91,8 @@ def test_the_factor_list_holds_every_late_obligation_when_there_are_few(db):
     _rec(db, "Overdue", "2026-12-31", "Hand-set ahead")
     _rec(db, "Overdue", "2027-03-31", "Hand-set later")
     _rec(db, "Not Started", "2026-10-20", "Due today")
-    assert sorted(_labels(db)) == sorted(["Late overdue since 2026-10-01", "Hand-set ahead overdue since 2026-12-31",
-                                          "Hand-set later overdue since 2027-03-31"])
+    assert sorted(_labels(db)) == sorted(["Late overdue since 01 Oct 2026", "Hand-set ahead overdue since 31 Dec 2026",
+                                          "Hand-set later overdue since 31 Mar 2027"])
 
 
 def test_the_itr_override_keeps_asking_the_date_because_six_months_is_a_length(db):

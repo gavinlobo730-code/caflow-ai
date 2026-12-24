@@ -42,6 +42,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Optional
+from domain.day_text import day_text
 
 PURCHASE_KINDS = frozenset({"purchase", "purchase_reversal", "purchase_return"})
 SALE_KINDS = frozenset({"sale", "sale_reversal", "sale_return"})
@@ -128,7 +129,7 @@ def _row_notes(f: dict, start: str) -> list[str]:
         kinds = ", ".join(["a godown transfer that did not net to nil"] + [f"'{k}'" for k in f["unknown_kinds"]])
         notes.append(f"Other movements of {_shown(f['other'])} ({kinds}) are in the closing stock and in no column above.")
     if f["opening"] < 0:
-        notes.append(f"The stock on {start} works out below nil: more was recorded going out than coming in before the year. "
+        notes.append(f"The stock on {day_text(start)} works out below nil: more was recorded going out than coming in before the year. "
                      "Check the item's earlier movements.")
     return notes
 
@@ -209,7 +210,7 @@ def quantitative_details(totals: dict, closing_position: dict, start: str, end: 
                     "is finished.")
     gaps.extend(notes)
     return {
-        "period": f"{start} to {end}",
+        "period": f"{day_text(start)} to {day_text(end)}",
         "trading_concern_goods_traded": trading,
         "manufacturing_concern_raw_materials": materials,
         "manufacturing_concern_finished_products_and_by_products": products,

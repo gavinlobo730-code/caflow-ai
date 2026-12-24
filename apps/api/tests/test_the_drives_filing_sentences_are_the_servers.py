@@ -46,7 +46,7 @@ def test_the_blank_date_sentence_is_what_the_door_raises(form):
 def test_the_before_the_period_sentence_is_what_the_door_raises(form):
     with pytest.raises(FiledDateRefused) as caught:
         checked_filed_date(form, "2026-09-15", period="092026")
-    drive = _literal("GSTR_BEFORE_PERIOD_SENTENCE", "filed, end").replace("${filed}", "2026-09-15").replace("${end}", "2026-09-30")
+    drive = _literal("GSTR_BEFORE_PERIOD_SENTENCE", "filed, end").replace("${inWords(filed)}", "15 Sep 2026").replace("${inWords(end)}", "30 Sep 2026")
     assert drive == caught.value.sentence
 
 
@@ -72,7 +72,7 @@ def test_the_obligation_door_says_a_date_before_the_period_in_the_same_words_as_
     record = {"obligation_type": "GSTR3B", "period_end": "2026-09-30", "status": "Ready To File"}
     with pytest.raises(ValidationError) as caught:
         _filed_date_for(record, {"filed_date": "2026-09-15"})
-    drive = _literal("GSTR_BEFORE_PERIOD_SENTENCE", "filed, end").replace("${filed}", "2026-09-15").replace("${end}", "2026-09-30")
+    drive = _literal("GSTR_BEFORE_PERIOD_SENTENCE", "filed, end").replace("${inWords(filed)}", "15 Sep 2026").replace("${inWords(end)}", "30 Sep 2026")
     assert caught.value.message == drive
 
 

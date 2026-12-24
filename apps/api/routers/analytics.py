@@ -1,6 +1,7 @@
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from domain.day_text import day_text
 from models.common import api_response
 from models.fy import OptionalFYLabel
 from core.query_day import query_day
@@ -117,9 +118,9 @@ def _custom_range(date_from: Optional[str], date_to: Optional[str], today) -> tu
     if date_to > today.isoformat():
         raise HTTPException(
             status_code=422,
-            detail=f"date_to is {date_to}, after today in India ({today.isoformat()}): nothing has happened after today.")
+            detail=f"date_to is {day_text(date_to)}, after today in India ({day_text(today)}): nothing has happened after today.")
     if date_from > date_to:
-        raise HTTPException(status_code=422, detail=f"date_from ({date_from}) is after date_to ({date_to}).")
+        raise HTTPException(status_code=422, detail=f"date_from ({day_text(date_from)}) is after date_to ({day_text(date_to)}).")
     first, last = date.fromisoformat(date_from), date.fromisoformat(date_to)
     return date_from, date_to, f"{_day_words(first)} to {_day_words(last)}"
 

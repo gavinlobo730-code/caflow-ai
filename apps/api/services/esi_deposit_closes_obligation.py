@@ -54,6 +54,7 @@ What it deliberately does not do:
 """
 from __future__ import annotations
 
+from domain.day_text import day_text
 from domain.practice.compliance_overdue import is_filed, is_settled
 from dataclasses import dataclass
 from datetime import date
@@ -124,13 +125,13 @@ def decide(*, today: date, due: date, month_start: date, what: str, owed_paise: 
     if paid_on is None:
         return leave("the remittance has no payment date.", "Retract this entry and record it again with the date it was paid.")
     if paid_on > today:
-        return leave(f"its payment is dated {paid_on.isoformat()}, which has not happened yet.",
+        return leave(f"its payment is dated {day_text(paid_on)}, which has not happened yet.",
                      "Check the date: retract this entry and record it again with the right one.")
     if paid_on < month_start:
-        return leave(f"its payment is dated {paid_on.isoformat()}, before the wage month began, so it cannot be this month's "
+        return leave(f"its payment is dated {day_text(paid_on)}, before the wage month began, so it cannot be this month's "
                      "contribution.", "Check the date and the wage month: retract this entry and record it again with the right ones.")
     if paid_on > due:
-        return leave(f"the payment is dated {paid_on.isoformat()}, after the due date {due.isoformat()}.",
+        return leave(f"the payment is dated {day_text(paid_on)}, after the due date {day_text(due)}.",
                      "Mark it filed from Compliance with the date it really went.")
     return Decision(filed_on=paid_on, reference=(challan_number or "").strip() or None)
 
@@ -220,7 +221,7 @@ def close_for_recorded_remittance(
         compliance_type=COMPLIANCE_TYPE, filed_date=decision.filed_on.isoformat(), arn=decision.reference, actor=actor)
     if result.get("closed"):
         result = {**result, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
-                  "message": f"{result['message']} Recorded as deposited on {decision.filed_on.isoformat()}"
+                  "message": f"{result['message']} Recorded as deposited on {day_text(decision.filed_on)}"
                              + (f", challan {decision.reference}" if decision.reference else "") + "."}
     return [{**result, "month": wage_month, "needs_action": result.get("state") in (NOT_CLOSED, NOT_ALLOWED)}]
 
@@ -245,7 +246,7 @@ def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict)
         return None
     filed_on = str(record.get("filed_date") or "")[:10]
     return (f"The compliance calendar still shows the {_what(wage_month)} as filed"
-            + (f" on {filed_on}" if filed_on else "")
+            + (f" on {day_text(filed_on)}" if filed_on else "")
             + ". Retracting the entry does not reopen it, so the calendar keeps saying it was filed even though the entry is gone. "
               "If the entry was wrong, someone who may approve Compliance can reopen the obligation, with a reason, from Deadlines or the "
               "client's Compliance tab; check the payment against the challan before relying on it.")

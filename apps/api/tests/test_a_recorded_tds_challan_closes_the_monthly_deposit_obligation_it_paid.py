@@ -184,7 +184,7 @@ def test_a_late_challan_closes_nothing_by_itself_and_says_why():
     out = close(db, challan(db, "Q2", 10_000_00, paid_on="2025-08-20"))
     assert states(out) == {"2025-07": "not_closed"} and now(ob)["status"] == "Not Started"
     message = out[0]["message"]
-    assert "2025-08-20" in message and "2025-08-07" in message and "by order within the quarter" in message
+    assert "20 Aug 2025" in message and "07 Aug 2025" in message and "by order within the quarter" in message
     assert "Mark it filed" in message
 
 
@@ -322,7 +322,7 @@ def test_a_closed_month_says_the_date_and_serial_it_recorded_so_that_they_can_be
     ob = obligation(2025, 7)
     out = close(db, challan(db, "Q2", 10_000_00, paid_on="2025-08-05", no="00099"))
     assert out[0]["filed_on"] == "2025-08-05" and out[0]["reference"] == "00099"
-    assert "deposited on 2025-08-05, challan 00099" in out[0]["message"] and "check them against the challan" in out[0]["message"]
+    assert "deposited on 05 Aug 2025, challan 00099" in out[0]["message"] and "check them against the challan" in out[0]["message"]
     assert now(ob)["status"] == "Filed"
 
 

@@ -130,7 +130,7 @@ def test_the_due_date_itself_is_on_time_and_the_day_after_counts_for_nothing():
     assert _decide([_c("a", DEDUCTED, DUE.isoformat())]).filed_on == DUE
     late = _decide([_c("a", DEDUCTED, "2025-08-08")])
     assert late.filed_on is None
-    assert "after the due date 2025-08-07 is not counted" in late.sentence and "Mark it filed from Compliance" in late.sentence
+    assert "after the due date 07 Aug 2025 is not counted" in late.sentence and "Mark it filed from Compliance" in late.sentence
 
 
 def test_march_tax_is_due_on_30_april_through_the_compliance_engine():

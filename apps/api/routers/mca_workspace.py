@@ -33,6 +33,7 @@ from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
+from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids
@@ -281,7 +282,7 @@ def annual_filing_pack(
     adopts = agm_date is not None and financial_year_of_agm(agm_date) == financial_year
     pack = build(form=form, financial_year=financial_year, agm_date=agm_date if adopts else None)
     if agm_date is not None and not adopts:
-        pack["due_date_basis"] = (f"the AGM recorded on the company, {agm_date.isoformat()}, adopts another year's accounts, so no date "
+        pack["due_date_basis"] = (f"the AGM recorded on the company, {day_text(agm_date)}, adopts another year's accounts, so no date "
                                   f"is given for FY {financial_year}")
     return api_response(True, pack)
 
@@ -385,7 +386,7 @@ def update_company(
     agm = updates.get("last_agm_date")
     if agm and incorporated and agm < str(incorporated)[:10]:
         raise HTTPException(status_code=422, detail=(
-            f"The AGM date {agm} is before the company was incorporated ({str(incorporated)[:10]}). Nothing was changed."))
+            f"The AGM date {agm} is before the company was incorporated ({day_text(incorporated)}). Nothing was changed."))
     if body.registered_address is not None:
         updates["registered_office"] = body.registered_address.strip() or None
     if body.authorized_capital_paise is not None:
@@ -882,7 +883,7 @@ def _filed_before_the_year_it_declares_ended(filing: dict, filing_date: str) -> 
     year_end = year_end_not_yet_reached_on(year, filing_date)
     if not year_end:
         return None
-    return (f"An {filing['form_type']} for FY {year} cannot have been filed before the year ended on {year_end}. "
+    return (f"An {filing['form_type']} for FY {year} cannot have been filed before the year ended on {day_text(year_end)}. "
             "Check the filing date. Nothing was changed.")
 
 
@@ -1122,7 +1123,7 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
                     without.append({
                         "client_id": c.get("client_id"), "cin": c.get("cin"), "company_name": c.get("company_name"),
                         "what_it_means": (
-                            f"The member's resolution recorded, {agm_dt.isoformat()}, does not say which year's accounts it adopts, so "
+                            f"The member's resolution recorded, {day_text(agm_dt)}, does not say which year's accounts it adopts, so "
                             "AOC-4 is not dated: a One Person Company files it within 180 days of the close of the year."),
                     })
                     continue

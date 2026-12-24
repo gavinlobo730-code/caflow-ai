@@ -1288,9 +1288,10 @@ const GSTR_FILED_SENTENCE = (form) => `Say the date this ${form} was filed on th
 const refusal = (error) => ({ success: false, data: null, error });
 /** The sentence the route says for a date filed before the period it declares had ended (`checked_filed_date`). Pinned to the Python by
  *  tests/test_the_drives_filing_sentences_are_the_servers.py, so a reworded server sentence fails there and not in a browser nobody runs. */
-const GSTR_BEFORE_PERIOD_SENTENCE = (filed, end) => `A return cannot have been filed on ${filed}, before the period it declares ended on ${end}.`;
+const inWords = (iso) => `${iso.slice(8)} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const GSTR_BEFORE_PERIOD_SENTENCE = (filed, end) => `A return cannot have been filed on ${inWords(filed)}, before the period it declares ended on ${inWords(end)}.`;
 /** The MCA door's answer to a filing date before the financial year it declares has ended (routers/mca_workspace.py); an HTTP 200 with success:false. */
-const MCA_BEFORE_YEAR_SENTENCE = "An AOC-4 for FY 2025-26 cannot have been filed before the year ended on 2026-03-31. Check the filing date. Nothing was changed.";
+const MCA_BEFORE_YEAR_SENTENCE = "An AOC-4 for FY 2025-26 cannot have been filed before the year ended on 31 Mar 2026. Check the filing date. Nothing was changed.";
 /** What the MCA door says when its insert fails (routers/mca_workspace.py, create_company and create_filing): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 /** What an MCA door says when its write fails in a way nobody anticipated: `_could_not` in routers/mca_workspace.py, naming the door's own action (POST-A-392). */
 const MCA_COULD_NOT_SENTENCE = (action) => `Could not ${action}. The cause has been logged; please try again, and report it if it keeps failing.`;
@@ -1517,7 +1518,7 @@ export async function openClientGstr3bCompute(env) {
   await page.getByLabel("GSTR-3B return period to compute (MMYYYY)", { exact: true }).fill("092026");
 }
 
-const TDS_BEFORE_QUARTER_SENTENCE = "A statement for Q2 FY 2026-27 cannot have been filed before the quarter ended on 2026-09-30. Check the date on the receipt.";
+const TDS_BEFORE_QUARTER_SENTENCE = "A statement for Q2 FY 2026-27 cannot have been filed before the quarter ended on 30 Sep 2026. Check the date on the receipt.";
 
 /** TDS > Returns with the client chosen on Q2 and its compute, save, approval and filing answered: nothing pressed yet. */
 export async function atTdsReturns(env) {
@@ -6031,7 +6032,10 @@ export const scenarios = [
         await to.pressSequentially(day);
         await to.press("Tab");
       }
-      await page.getByText("WINDOW 2026-04-01 to 2026-06-30").first().waitFor({ timeout: 5000 }).catch(() => { throw new Error("the answer to the window on the boxes was not shown"); });
+      await page.getByText("WINDOW 2026-04-01 to 2026-06-30").first().waitFor({ timeout: 5000 }).catch(async () => {
+        // What the boxes hold and what was asked, because this failed in one browser alone and "was not shown" could not say which half did.
+        throw new Error(`the answer to the window on the boxes was not shown: they hold ${await from.inputValue()} to ${await to.inputValue()}, and the windows asked for were ${asked.profit.join(" ")}`);
+      });
       await page.waitForTimeout(2600);   // the slow answer to the first window lands now
       assert.equal(await page.getByText("OLD-WINDOW").count(), 0, "a slow answer to an earlier window was shown over the window the boxes hold now");
       assert.ok(asked.profit.some((q) => q.includes("date_to=2026-09-30")), "the slow request to the earlier window was never sent, so the rule was not exercised");

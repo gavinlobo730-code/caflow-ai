@@ -379,7 +379,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                               <td className="py-1 pr-3 text-ps-body">{r.original_challan_no} · {formatDate(r.original_challan_date)}</td>
                               <td className="py-1 pr-3 text-ps-body">
                                 {r.job_worker_challan_no
-                                  ? `${r.job_worker_challan_no}${r.job_worker_challan_date ? ` · ${r.job_worker_challan_date}` : ""}`
+                                  ? `${r.job_worker_challan_no}${r.job_worker_challan_date ? ` · ${formatDate(r.job_worker_challan_date)}` : ""}`
                                   : "not recorded"}
                               </td>
                               <td className="py-1 pr-3 text-ps-body">{r.nature_of_job_work || "not recorded"}</td>
@@ -453,7 +453,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
           <div className="px-5 py-3 border-b border-ps-border">
             <h4 className="text-sm font-semibold text-ps-ink">Still with the job worker</h4>
             <p className="text-xs text-ps-label">
-              As at {st.as_of}. A lot coming back reduces what is left; it does not move the
+              As at {formatDate(st.as_of)}. A lot coming back reduces what is left; it does not move the
               day the goods were sent out, which is the day s.143(3) deems them supplied.
             </p>
             {owed.length === 0 && !failed && (

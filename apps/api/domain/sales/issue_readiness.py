@@ -3,8 +3,8 @@
 Issuing a draft posts a dated journal and turns the draft into a tax invoice (CGST Act §31, Rule 46), so the route refuses in a
 fixed order for these reasons: the status; a locked period (the firm's locked year, a finalised client year or a filed return
 covering the date, which the lock check reports together and which therefore share one code, `PERIOD_LOCKED`, with the sentence
-saying which); a number Rule 46(b) does not allow; a placeholder number; a place of supply Rule 46(n) needs; a draft that does not
-add up to its own lines; a line that bills a sales-order line it may no longer bill (POST-A-104); a chart of accounts that lacks an account the posting needs; and an entry already in the ledger under the invoice's number and date, or belonging to it by its source, that the draft does not match (usually one an earlier issue left, POST-A-092). Each was an English sentence, and the
+saying which); a number Rule 46(b) does not allow; a placeholder number; a place of supply Rule 46(n) needs; a line that does not say
+what is supplied, which Rule 46(h) needs (POST-A-798); a draft that does not add up to its own lines; a line that bills a sales-order line it may no longer bill (POST-A-104); a chart of accounts that lacks an account the posting needs; and an entry already in the ledger under the invoice's number and date, or belonging to it by its source, that the draft does not match (usually one an earlier issue left, POST-A-092). Each was an English sentence, and the
 editor showed whichever the server sent after the CA had already clicked, with no way for the screen to tell "go and fix the state"
 from "ask a Partner to reopen the year".
 
@@ -36,6 +36,7 @@ INVOICE_NO_NOT_ALLOWED = "INVOICE_NO_NOT_ALLOWED"
 INVOICE_NO_PLACEHOLDER = "INVOICE_NO_PLACEHOLDER"
 PLACE_OF_SUPPLY_MISSING = "PLACE_OF_SUPPLY_MISSING"
 PLACE_OF_SUPPLY_INVALID = "PLACE_OF_SUPPLY_INVALID"
+LINE_NOT_DESCRIBED = "LINE_NOT_DESCRIBED"
 DRAFT_DOES_NOT_ADD_UP = "DRAFT_DOES_NOT_ADD_UP"
 COA_MISSING = "COA_MISSING"
 ENTRY_ALREADY_IN_LEDGER = "ENTRY_ALREADY_IN_LEDGER"
@@ -43,7 +44,7 @@ ORDER_LINES_NOT_BILLABLE = "ORDER_LINES_NOT_BILLABLE"
 
 CODES: tuple[str, ...] = (
     NOT_A_DRAFT, PERIOD_LOCKED, INVOICE_NO_NOT_ALLOWED, INVOICE_NO_PLACEHOLDER,
-    PLACE_OF_SUPPLY_MISSING, PLACE_OF_SUPPLY_INVALID, DRAFT_DOES_NOT_ADD_UP, ORDER_LINES_NOT_BILLABLE, COA_MISSING,
+    PLACE_OF_SUPPLY_MISSING, PLACE_OF_SUPPLY_INVALID, LINE_NOT_DESCRIBED, DRAFT_DOES_NOT_ADD_UP, ORDER_LINES_NOT_BILLABLE, COA_MISSING,
     ENTRY_ALREADY_IN_LEDGER,
 )
 
@@ -83,6 +84,8 @@ ACTION_FOR: dict[str, Optional[dict]] = {
     INVOICE_NO_PLACEHOLDER: fix_in_editor("invoice_no", "Enter the invoice number"),
     PLACE_OF_SUPPLY_MISSING: fix_in_editor("supply_state", "Set the supply state"),
     PLACE_OF_SUPPLY_INVALID: fix_in_editor("supply_state", "Set the supply state"),
+    # The sentence names the line; which words describe the supply is the CA's to type, and the product's name is never put there for them.
+    LINE_NOT_DESCRIBED: None,
     DRAFT_DOES_NOT_ADD_UP: None,
     # A line that bills a sales-order line it may no longer bill (POST-A-104): the order was cancelled, the customer changed, another
     # invoice bills the quantity, or the line names another item. The sentence says which; the fix is in the lines or on the order,
@@ -119,6 +122,21 @@ def place_of_supply_problem(supply_state_code: Optional[str]) -> Optional[tuple[
         f"valid 2-digit state code. Set the Supply State on the invoice, "
         f"or record the customer's state or GSTIN and re-open the draft."
     )
+
+
+def undescribed_lines_problem(lines: list[dict]) -> Optional[str]:
+    """The sentence for lines that do not say what is supplied, or None. CGST Rule 46(h): a tax invoice contains the "description of goods
+    or services".
+
+    A product picked on a line brings its own description and, where it has none, leaves the box empty: a CA asked in July 2026 that the
+    product's NAME not be put there unasked, so nothing puts it there now either. It is asked at issue, as the place of supply is, because a
+    draft may be incomplete."""
+    blank = [str(i) for i, line in enumerate(lines, start=1) if not str(line.get("description") or "").strip()]
+    if not blank:
+        return None
+    which = f"Line {blank[0]} has" if len(blank) == 1 else f"Lines {', '.join(blank[:-1])} and {blank[-1]} have"
+    return (f"{which} no description. A tax invoice has to say what is supplied (CGST Rule 46(h)). Type it on the invoice, or give the "
+            "product a description of its own so that each invoice carries it.")
 
 
 @dataclass(frozen=True)

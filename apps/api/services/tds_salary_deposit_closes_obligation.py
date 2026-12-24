@@ -64,6 +64,7 @@ from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
+from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.practice.compliance_overdue import is_settled
 from domain.tds import deposit_due
@@ -180,25 +181,25 @@ def decide(*, today: date, due: date, month_start: date, what: str, deducted_pai
         return leave("a challan naming the month has no payment date.", "Check the challan on the Challans tab.")
     future = [d for _, d in dated if d > today]
     if future:
-        return leave(f"a challan naming the month is dated {max(future).isoformat()}, which has not happened yet.",
+        return leave(f"a challan naming the month is dated {day_text(max(future))}, which has not happened yet.",
                      "Check the date on the challan.")
     early = [d for _, d in dated if d < month_start]
     if early:
-        return leave(f"a challan naming the month is dated {min(early).isoformat()}, before the wage month began, so it cannot be "
+        return leave(f"a challan naming the month is dated {day_text(min(early))}, before the wage month began, so it cannot be "
                      "that month's deposit.", "Check the date and the month on the challan.")
     punctual = [(c, d) for c, d in dated if d <= due]
     paid = sum(challan_tax_paise(c) for c, _ in punctual)
     late = [d for _, d in dated if d > due]
     if paid < deducted_paise:
         short = deducted_paise - paid
-        tail = (f" A challan dated after the due date {due.isoformat()} is not counted here." if late else "")
+        tail = (f" A challan dated after the due date {day_text(due)} is not counted here." if late else "")
         if open_due is not None and any(d <= open_due for d in late):
             by_open = sum(challan_tax_paise(c) for c, d in dated if d <= open_due)
-            tail += (f" The due date is open on this month: March salary paid after March is due by {due.isoformat()} under "
-                     f"Rule 30(2)(a) where it was credited in March, or by {open_due.isoformat()} under (b), seven days after the "
-                     f"month it was paid in, and the challans paid by {open_due.isoformat()} come to {rupee_text(by_open)}. Which "
+            tail += (f" The due date is open on this month: March salary paid after March is due by {day_text(due)} under "
+                     f"Rule 30(2)(a) where it was credited in March, or by {day_text(open_due)} under (b), seven days after the "
+                     f"month it was paid in, and the challans paid by {day_text(open_due)} come to {rupee_text(by_open)}. Which "
                      f"reading applies is the CA's to say.")
-        return leave(f"the salary challans naming the month paid on or before the due date {due.isoformat()} come to "
+        return leave(f"the salary challans naming the month paid on or before the due date {day_text(due)} come to "
                      f"{rupee_text(paid)}, {rupee_text(short)} less than the {rupee_text(deducted_paise)} payroll deducted for the "
                      f"month.{tail}",
                      ("Mark it filed from Compliance with the date it really went." if late
@@ -299,6 +300,6 @@ def close_for_recorded_challan(*, db, firm_id: str, client_id: str, challan: dic
     if result.get("closed"):
         _record_what_closed_it(record, firm_id=firm_id, client_id=client_id, covering=decision.covering_ids)
         result = {**result, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
-                  "message": f"{result['message']} Recorded as deposited on {decision.filed_on.isoformat()}"
+                  "message": f"{result['message']} Recorded as deposited on {day_text(decision.filed_on)}"
                              + (f", challan {decision.reference}" if decision.reference else "") + "."}
     return [{**result, "month": wage_month, "needs_action": result.get("state") in (NOT_CLOSED, NOT_ALLOWED)}]

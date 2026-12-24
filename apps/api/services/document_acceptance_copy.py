@@ -14,6 +14,7 @@ import hashlib
 import io
 from datetime import datetime, timezone
 from typing import Optional
+from xml.sax.saxutils import escape
 
 #: The kind of acceptance, worded once for the audit page and the public page.
 KIND_SENTENCE = ("This is click-to-accept consent given through a link sent by the firm. It is not an Aadhaar eSign and not a "
@@ -56,12 +57,12 @@ def audit_page(*, firm_name: str, document_name: str, document_sha256: str, acce
         ["Browser", (user_agent or "Not recorded")[:300]],
         ["Request", request_id],
     ]
-    table = Table([["What", "Recorded"]] + [[Paragraph(a, styles["small"]), Paragraph(b, styles["body"])] for a, b in rows],
+    table = Table([["What", "Recorded"]] + [[Paragraph(escape(a), styles["small"]), Paragraph(escape(str(b)), styles["body"])] for a, b in rows],
                   colWidths=[62 * mm, 112 * mm], repeatRows=1)
     table.setStyle(TableStyle(data_table_style(font_size=8, padding=4)))
     doc.build([
         Paragraph("Record of acceptance", styles["doc_title"]),
-        Paragraph(f"Kept by {firm_name}", styles["doc_subtitle"]),
+        Paragraph(f"Kept by {escape(firm_name)}", styles["doc_subtitle"]),
         Spacer(1, 8 * mm),
         Paragraph("The pages before this one are the document as it was when the link was made; its fingerprint is below.",
                   styles["body"]),

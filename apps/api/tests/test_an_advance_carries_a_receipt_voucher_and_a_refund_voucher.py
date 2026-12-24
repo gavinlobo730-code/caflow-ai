@@ -184,7 +184,7 @@ def test_the_voucher_prints_what_was_issued_and_only_for_its_own_client(books):
     pdf, name = svc.voucher_pdf(books, firm_id=FIRM, client_id=CLIENT, voucher_id=row["id"])
     text = " ".join(PdfReader(io.BytesIO(pdf)).pages[0].extract_text().split())
     assert name == "RV-2026-27-001.pdf"
-    for words in ("Receipt voucher", "CGST Rule 50", "RV/2026-27/001", "05-11-2026", "Seller LLP", "27AAPFU0939F1ZV", "Buyer & Sons", "Audit fee",
+    for words in ("Receipt voucher", "CGST Rule 50", "RV/2026-27/001", "05 Nov 2026", "Seller LLP", "27AAPFU0939F1ZV", "Buyer & Sons", "Audit fee",
                   "Rs. 1,18,000.00", "18%", "Rs. 9,000.00", "Maharashtra (27)", "Tax payable on reverse charge No", "Authorised signatory"):
         assert words in text, (words, text)
     assert "Page 1 of 1" in text

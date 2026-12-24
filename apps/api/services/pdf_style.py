@@ -56,8 +56,12 @@ WHAT THIS MODULE DELIBERATELY DOES NOT DO
 
 from __future__ import annotations
 
+import re
+from xml.sax.saxutils import escape
+
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Paragraph as _ReportlabParagraph, Table as _ReportlabTable
 
 from domain.reporting.pdf_text import pdf_safe
@@ -201,6 +205,7 @@ def data_table_style(
         ("FONTSIZE", (0, 0), (-1, -1), font_size),
         ("TOPPADDING", (0, 0), (-1, -1), padding),
         ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]
     if right_align_from is not None:
         cmds.append(("ALIGN", (right_align_from, 0), (-1, -1), "RIGHT"))
@@ -273,3 +278,42 @@ class Table(_ReportlabTable):
     def __init__(self, data, *args, **kwargs):
         cleaned = [[pdf_safe(cell) if isinstance(cell, str) else cell for cell in row] for row in data]
         super().__init__(cleaned, *args, **kwargs)
+
+    def wrap(self, availWidth, availHeight):
+        self._fit_cells()
+        return super().wrap(availWidth, availHeight)
+
+    def _fit_cells(self) -> None:
+        """Keep every cell inside its own column, whatever the amount or the words (POST-A-799).
+
+        reportlab draws a plain string at whatever width it has. A right-aligned figure wider than its column runs left into the figure
+        beside it, and the zebra or the rule there covers its first digits: a balance of 1,25,375.00 read as 25,375.00 on a statement sent
+        to a customer. Words run right, over the next column. So a string that does not fit is folded inside its column, and a figure, which
+        cannot be folded without becoming two, is set smaller. It is asked once, when the table is first measured, because the fonts and
+        the paddings are only known when every style has been given; a table that spans cells sizes its own."""
+        if self._spanCmds or any(not isinstance(width, (int, float)) for width in self._colWidths):
+            return
+        for values, styles in zip(self._cellvalues, self._cellStyles, strict=True):
+            for column, (value, look) in enumerate(zip(values, styles, strict=True)):
+                if isinstance(value, str) and value.strip():
+                    room = self._colWidths[column] - look.leftPadding - look.rightPadding
+                    if max(stringWidth(line, look.fontname, look.fontsize) for line in value.split("\n")) > room:
+                        values[column] = _folded_or_smaller(value, look, room)
+
+
+#: A figure: digits with their marks, and the words that may stand beside one ("Dr", "Cr", "Rs.", a bracketed negative).
+_FIGURE = re.compile(r"^[(\-]?(?:Rs\. ?)?-?[\d,]+(?:\.\d+)?%?\)?(?: (?:Dr|Cr))?$")
+_SMALLEST_FIGURE = 5.5
+_ALIGNMENTS = {"LEFT": 0, "CENTER": 1, "CENTRE": 1, "RIGHT": 2}
+
+
+def _folded_or_smaller(value: str, look, room: float):
+    """The cell that fits `room`: the same figure in a smaller size (its cell's style is changed in place), or the same words folded."""
+    if _FIGURE.match(value.strip()):
+        while look.fontsize > _SMALLEST_FIGURE and stringWidth(value, look.fontname, look.fontsize) > room:
+            look.fontsize = max(_SMALLEST_FIGURE, look.fontsize - 0.25)
+        return value
+    indent = stringWidth(value[: len(value) - len(value.lstrip(" "))], look.fontname, look.fontsize)
+    return Paragraph(escape(value.strip()).replace("\n", "<br/>"), ParagraphStyle(
+        "folded", fontName=look.fontname, fontSize=look.fontsize, leading=look.fontsize * 1.2, textColor=look.color,
+        alignment=_ALIGNMENTS.get(look.alignment, 0), leftIndent=min(indent, room / 2), splitLongWords=1))

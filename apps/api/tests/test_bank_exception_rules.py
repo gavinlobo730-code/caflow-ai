@@ -219,7 +219,7 @@ def test_the_same_amount_to_the_same_payee_within_the_window_is_flagged():
                      siblings=(("t2", "2026-04-17", 250_000, "Acme Traders"),))
     found = evaluate(txn(), ctx, POLICY, TODAY)
     dup = next(e for e in found if e.code == "duplicate_suspect")
-    assert dup.blocking is False and "2026-04-17" in dup.message
+    assert dup.blocking is False and "17 Apr 2026" in dup.message
 
 
 def test_the_same_amount_outside_the_window_is_a_monthly_payment_not_a_duplicate():

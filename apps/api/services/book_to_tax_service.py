@@ -69,6 +69,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from domain.day_text import day_text
 from domain.reporting import fixed_asset_movement as _mv
 
 _logger = logging.getLogger("caflow.book_to_tax")
@@ -128,7 +129,7 @@ def book_profit(db, firm_id: str, client_id: str, fy_start: str,
         return DerivedInput(None, (
             "The Profit & Loss for this year returned no net profit figure."), True)
     return DerivedInput(int(value), (
-        f"Net profit per the Profit & Loss for {fy_start} to {fy_end}, accrual "
+        f"Net profit per the Profit & Loss for {day_text(fy_start)} to {day_text(fy_end)}, accrual "
         f"basis — the same statement the Accounting module renders."), True)
 
 

@@ -104,7 +104,7 @@ def test_an_interstate_challan_with_no_place_of_supply_is_a_named_gap():
 
 
 def test_a_line_with_no_hsn_makes_clause_iv_a_gap():
-    """Rule 46(h)'s HSN is required on the challan too, and a PARTIAL answer is
+    """Rule 46(g)'s HSN is required on the challan too, and a PARTIAL answer is
     reported as absent — the officer reads the document line by line, so "four
     of my five lines have a code" is not compliance."""
     rows = dc.particulars(

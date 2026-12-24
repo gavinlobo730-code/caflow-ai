@@ -303,7 +303,7 @@ def test_a_retry_after_a_posting_that_timed_out_with_another_date_is_not_a_secon
 
     with pytest.raises(HTTPException) as refused:
         _pay(db, run_id, on="2026-07-02")
-    assert refused.value.status_code == 409 and "2026-07-01" in refused.value.detail
+    assert refused.value.status_code == 409 and "01 Jul 2026" in refused.value.detail
     assert len(_disbursement_entries(db)) == 1, "the retry must not post a second entry"
     assert _row(db, run_id)["disbursement_claimed_at"] is None, "a refused retry gives the run back"
 

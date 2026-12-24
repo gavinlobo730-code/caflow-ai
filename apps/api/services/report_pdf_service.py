@@ -47,6 +47,7 @@ from reportlab.platypus import (
 )
 
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 from domain.firm.identity import gstin_of
 from domain.reporting.export_document import (
     BALANCE, EMPHASIS, INT, MONEY, SECTION, ReportDocument, cell_text,
@@ -194,7 +195,7 @@ def build_report_pdf(doc: ReportDocument, *, holder: dict, firm: dict,
             story.append(Spacer(1, 2))
     story.append(Spacer(1, 4))
     story.append(Paragraph(
-        f"Generated on {escape(generated_on or ist_today().isoformat())} (IST). "
+        f"Generated on {escape(day_text(generated_on or ist_today()))} (IST). "
         "A report from the books as they stand; it is not a tax invoice or a "
         "statutory return.", styles["note"]))
 

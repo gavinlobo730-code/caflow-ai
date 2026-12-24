@@ -23,6 +23,7 @@ import calendar
 import math
 import re
 
+from domain.day_text import day_text
 from models.common import api_response
 from models.fy import FYLabel
 from models.accounting import (FixedAssetIn, FixedAssetUpdateIn, DepreciationIn,
@@ -919,7 +920,7 @@ def import_opening_register(
                                           if r["status"] == reg.NEW]})
             timeline_service.log(
                 data.client_id, "accounting", "Opening Register Imported",
-                f"{out['created']} assets brought over as at {out['as_at']} — cost "
+                f"{out['created']} assets brought over as at {day_text(out['as_at'])} — cost "
                 f"{rupee_whole_text(out['cost_paise'])}, accumulated depreciation "
                 f"{rupee_whole_text(out['accumulated_paise'])}. Nothing was posted to the ledger.",
                 "info")
@@ -1941,7 +1942,7 @@ def take_back_disposal(asset_id: str, current_user: dict = Depends(rbac("account
     log_event(current_user["firm_id"], "fixed_asset", asset_id, "disposal_taken_back", actor_id=current_user.get("auth_user_id"),
               actor_email=current_user.get("email"), old_data=dict(asset), new_data=done)
     timeline_service.log(asset["client_id"], "accounting", "Disposal Taken Back",
-                         f"{asset.get('asset_code')}: the disposal recorded for {done['sold_on']} was taken back", "warning")
+                         f"{asset.get('asset_code')}: the disposal recorded for {day_text(done['sold_on'])} was taken back", "warning")
     return api_response(True, done)
 
 
@@ -2070,9 +2071,9 @@ def _refuse_a_disposal_that_strands_a_reclassification(db, firm_id: str, asset: 
         moved_on = [str(e["entry_date"])[:10] for e in live_reclass_entries(db, firm_id, asset["client_id"], asset_id)]
         if moved_on and disposal_date < max(moved_on):
             raise HTTPException(status_code=422, detail=(
-                f"This asset's accumulated amortisation was moved into its own ledger by a reclassification dated {max(moved_on)}. "
-                f"A disposal dated {disposal_date} would debit that ledger before it was credited. Date the disposal on or after "
-                f"{max(moved_on)}, or undo the reclassification first."))
+                f"This asset's accumulated amortisation was moved into its own ledger by a reclassification dated {day_text(max(moved_on))}. "
+                f"A disposal dated {day_text(disposal_date)} would debit that ledger before it was credited. Date the disposal on or after "
+                f"{day_text(max(moved_on))}, or undo the reclassification first."))
 
 
 def live_reclass_entries(db, firm_id: str, client_id: str, asset_id: str) -> list:
@@ -2287,7 +2288,7 @@ def correct_asset(
         raise HTTPException(
             status_code=422,
             detail=(f"This asset was brought over as an opening balance, stated as at "
-                    f"{str(asset['opening_position_date'])[:10]}. Its cost, category and "
+                    f"{day_text(asset['opening_position_date'])}. Its cost, category and "
                     f"purchase date are what the opening balances carry, and there is no "
                     f"acquisition journal to reverse and repost. To restate it, delete it — "
                     f"allowed while nothing has been depreciated since that date — and "
@@ -3504,7 +3505,7 @@ def amortisation_reclassification_post(
     if out["moved"]:
         timeline_service.log(
             data.client_id, "accounting", "Accumulated Amortisation Reclassified",
-            f"{len(out['moved'])} intangible asset(s) moved to the Accumulated Amortisation ledger as at {out['as_at']}: "
+            f"{len(out['moved'])} intangible asset(s) moved to the Accumulated Amortisation ledger as at {day_text(out['as_at'])}: "
             f"{rupee_text(out['total_moved_paise'])}.", "info")
     return api_response(True, out)
 
