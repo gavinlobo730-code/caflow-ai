@@ -4,3 +4,6 @@ d82aa00bea946c34e39412fccc6ad9c2721ef58218a87a61d325cf10487149a0      82985  10-
 7d19b1abdb49f8721fa4cc5d29e40027feddaeebab0ac1c4dc22a37bb95ddd74     203611  70-2019-central-tax.txt  (from download_35.pdf, CBIC tax information site)
 f2ab4a0c2fac72d5b6003c66c8e3d21591eb7e7fd6b43c1c1a3af6eee09f7a62     201530  28-2023-central-tax.txt  (from gst-ct-28-2023.pdf, CBIC tax information site)
 d4a12f8d62d717758f9829eed4bd2893d8557661d47a069bb97e3ef1b7211e06     115068  34-2023-central-tax.txt  (from gst-ct-34-2023.pdf, CBIC tax information site)
+702fec71194fee27c38dd5f3f00b9a7b3e4b1f0b166020555fa37eaef37450b2     344011  10-2019-central-tax-as-amended-to-2022-07-13-cbic-reference-text.txt  (from 15_2022AMENDS10_2019.pdf, CBIC tax information site)
+b5b98b7004250858765d0f50034833d4c7042e6d27c60951118beaff14310b25     122865  03-2022-central-tax.txt  (from 03_2022_CT_Eng.pdf, CBIC tax information site)
+dd26ae9a20f1e4eb943b2721f4e7e0979c4eb4db82b444e2534cfc6ad7ef8339     105660  15-2022-central-tax.txt  (from 15-2022-ct-eng.pdf, CBIC tax information site)

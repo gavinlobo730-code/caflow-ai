@@ -850,4 +850,11 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
 - `10-2019-central-tax.txt` (7-3-2019, in force 1-4-2019): a person who supplies goods only need not register up to Rs 40 lakh in the year,
   except those bound to register under section 24, makers of the goods in its Table (ice cream, pan masala, tobacco), and persons supplying
   within Arunachal Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Puducherry, Sikkim, Telangana, Tripura or Uttarakhand. CBIC's history page
-  lists two amendments, 03/2022 (31-3-2022) and 15/2022 (13-7-2022), and a text as amended; none of the three is stored yet.
+  lists two amendments and no later one (the owner's screenshot, 25-12-2026).
+- `03-2022-central-tax.txt` (31-3-2022, in force 1-4-2022) and `15-2022-central-tax.txt` (13-7-2022, in force 18-7-2022): the two amendments.
+  They add makers of fly ash bricks, aggregates and blocks, bricks of fossil meals, building bricks and earthen or roofing tiles to the goods
+  left out. Neither moves the Rs 40 lakh or the list of States.
+- `10-2019-central-tax-as-amended-to-2022-07-13-cbic-reference-text.txt`: CBIC's own consolidation, "prepared only for the purpose of ease of
+  reference". Anybody else's limit is section 22(1) itself (`gst-acts/`, as on 28-09-2022): Rs 20 lakh, and Rs 10 lakh for a supply from a
+  special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (not stored) less seven States it
+  names, and the second proviso lets a notification raise the Rs 10 lakh for a State; whether one has is not checked.
