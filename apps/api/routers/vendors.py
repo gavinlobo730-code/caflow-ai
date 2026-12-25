@@ -19,7 +19,7 @@ from models.parties import NON_RESIDENT_NEEDS_COUNTRY, PARTY_IDENTIFIERS, Vendor
 from domain.tds.residency import NON_RESIDENT
 from domain.tds.section_rates import threshold_class_problem
 from domain.tds.no_pe_declaration import declarant_write
-from core.authz import assert_client_access, can_access_client
+from core.authz import assert_client_access, can_access_client, row_refusals
 from core.db_provider import privileged_for
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import can_user, rbac
@@ -506,6 +506,7 @@ def create_vendors_bulk(
 
     # ── Per-item validation (VendorIn, not the loose FastAPI body model) ────
     valid_items: list[tuple[int, dict]] = []  # (original index, payload)
+    client_refused = row_refusals(current_user, not_reached="Client not found for this firm.")
     for i, item in enumerate(body.vendors):
         name = item.get("name") if isinstance(item, dict) else None
         try:
@@ -519,8 +520,10 @@ def create_vendors_bulk(
 
         # task #231 audit finding: same client_id ownership gap as create_vendor
         # — checked per-item so one bad row is rejected without failing the batch.
-        if not can_access_client(current_user, vendor_in.client_id):
-            errors.append({"index": i, "name": name, "error": "Client not found for this firm."})
+        # A client a Partner made read-only for this member is said on the row too, and the rest of the file goes in (POST-A-880).
+        client_refusal = client_refused(vendor_in.client_id)
+        if client_refusal:
+            errors.append({"index": i, "name": name, "error": client_refusal})
             continue
 
         payload = vendor_in.model_dump()

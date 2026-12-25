@@ -18,7 +18,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -408,6 +408,8 @@ def update_notice_status(
         log_event(firm_id, "government_notice", notice_id, "status_change",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
         return api_response(True, rec)
+    except HTTPException:            # a refusal in words (a client this member may only read, POST-A-880) is not a failure to process
+        raise
     except Exception:
         return api_response(False, None, "Unable to complete document processing. Please try again.")
 
@@ -564,6 +566,8 @@ def approve_notice(
         else:
             message = "This notice was already approved."
         return api_response(True, {**rec, "task_created": task_created, "message": message})
+    except HTTPException:            # a refusal in words (a client this member may only read, POST-A-880) is not a failure to process
+        raise
     except Exception:
         _logger.exception("approve_notice error")
         return api_response(False, None, "Unable to complete document processing. Please try again.")

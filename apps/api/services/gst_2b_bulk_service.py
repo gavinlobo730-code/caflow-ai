@@ -156,13 +156,15 @@ def _client_names(db, firm_id: str, ids: Sequence[str]) -> dict[str, str]:
 def process(db, *, firm_id: str, files: Sequence[dict],
             visible: Optional[set[str]],
             can_access: Callable[[str], bool],
+            change_refused: Callable[[str], Optional[str]],
             created_by: Optional[str], timeline) -> dict:
     """Route and reconcile each file; answer per file. Never raises for one file.
 
     `files` is `[{"name": str, "raw": dict}, ...]`. `visible` is the caller's
     assignment scope (`core.authz.effective_client_ids`: None is every client of
     the firm, a set is exactly those, an empty set is none). `can_access` is the
-    per-client access check. `timeline` is the caller's `timeline_service`.
+    per-client access check, and `change_refused` the sentence for a client the
+    caller may read and not change, or None. `timeline` is the caller's `timeline_service`.
     """
     parsed = [(f.get("name") or "", f.get("raw"), parse_gstr2b(f.get("raw")))
               for f in files]
@@ -182,7 +184,7 @@ def process(db, *, firm_id: str, files: Sequence[dict],
             results.append(_one(
                 db, firm_id=firm_id, name=name, raw=raw, parsed=pf,
                 holders=holders, names=names, visible=visible,
-                can_access=can_access, created_by=created_by, timeline=timeline,
+                can_access=can_access, change_refused=change_refused, created_by=created_by, timeline=timeline,
                 done=done))
         except Exception:                                       # noqa: BLE001
             # ONE FILE'S FAILURE IS ONE ROW, never the batch's. The reason is
@@ -232,7 +234,7 @@ def without_a_database(files: Sequence[dict]) -> dict:
 
 
 def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
-         created_by, timeline, done) -> dict:
+         change_refused, created_by, timeline, done) -> dict:
     routing = gstr2b_routing.route(parsed, holders, visible)
 
     if routing.verdict == gstr2b_routing.NOT_A_GSTR2B:
@@ -250,6 +252,12 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
         # row as a GSTIN nobody holds — see the module docstring.
         return _result(name, UNMATCHED_GSTIN, gstin=routing.gstin,
                        reason=gstr2b_routing.unmatched_sentence(routing.gstin))
+    refusal = change_refused(client_id)
+    if refusal:
+        # A client a Partner made read-only for this member (POST-A-880): they may see it, so the row names it and says why
+        # nothing was reconciled, and the batch's other files go on.
+        return _result(name, REFUSED, reason=refusal, gstin=routing.gstin,
+                       client_id=client_id, client_name=names.get(client_id))
 
     try:
         held = regs.held(db, firm_id, client_id)
