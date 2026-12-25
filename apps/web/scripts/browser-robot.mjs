@@ -7,7 +7,7 @@
  * every screen but on a stand-in server, and presses nothing. This does the pressing, on the live product.
  *
  * WHAT IT DOES. The API robot leaves a share of its last day and writes it down (`--leave-for-the-screens`, apps/api/scripts/robot_ca/share.py). With that file this:
- *   1. signs in on the sign-in page, password and authenticator code both typed;
+ *   1. signs in on the sign-in page, password and authenticator code both typed, choosing the authenticator app where the account has more than one;
  *   2. raises and issues the day's last invoice, and checks its total against its own arithmetic (scripts/robot/rules.mjs);
  *   3. on a Monday, passes the customer's receipt on the bank screen against the invoice the bank's narration names;
  *   4. on a month's last working day, computes the payroll and releases it;
@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { loadBrowserType, until } from "./drive/kit.mjs";
 import { serveWithStack } from "./walkStack.mjs";
 import {
-  COMPANY, amount, invoiceComesTo, isExpectedRefusal, isFindingInConsole, oneTimeCode, onlyTheMadeUpCompany, shown, statementsThatDoNotFoot, typed, yearOf,
+  COMPANY, amount, invoiceComesTo, isExpectedRefusal, isFindingInConsole, isTheCodesAnswer, oneTimeCode, onlyTheMadeUpCompany, shown, statementsThatDoNotFoot, typed, yearOf,
 } from "./robot/rules.mjs";
 
 /** The State the company is registered in: Maharashtra. Whether an invoice bears integrated tax turns on it. */
@@ -101,6 +101,11 @@ class Night {
   }
 }
 
+/**
+ * The account may hold several authenticator apps (its owner's phones beside the robot's own key), and then the sign-in page asks which app the code is from. The key does
+ * not say which one it belongs to, so each app offered is chosen in turn until one takes the code, as the API robot does (apps/api/scripts/smoke_api.py, `step_up`). Left
+ * on the page's own choice, a right code was checked against somebody's phone and the first night stopped here (25 December 2026).
+ */
 async function signIn(night, account) {
   const { page, base } = night;
   await page.goto(`${base}/login/`, { waitUntil: "load", timeout: ANSWER_MS });
@@ -109,11 +114,25 @@ async function signIn(night, account) {
   await page.locator('form button[type="submit"]').click();
   const code = page.getByLabel("Authentication code");
   await code.waitFor({ timeout: ANSWER_MS });
-  // A code used in its last second is refused at the server, so one about to lapse is waited out.
-  const left = 30_000 - (Date.now() % 30_000);
-  if (left < 5_000) await page.waitForTimeout(left + 500);
-  await code.fill(oneTimeCode(account.secret, Date.now()));
-  await page.locator('form button[type="submit"]').click();
+  // The button says Verify once the page has read which apps the account has; until then there is nothing to choose from.
+  const verify = page.getByRole("button", { name: "Verify", exact: true });
+  await verify.waitFor({ timeout: ANSWER_MS });
+  const picker = page.getByLabel("Authenticator app", { exact: true });
+  const apps = await picker.count() ? await picker.locator("option").evaluateAll((options) => options.map((o) => o.value)) : [null];
+  let taken = false;
+  for (const app of apps) {
+    if (app !== null) await picker.selectOption(app);
+    // A code used in its last second is refused at the server, so one about to lapse is waited out.
+    const left = 30_000 - (Date.now() % 30_000);
+    if (left < 5_000) await page.waitForTimeout(left + 500);
+    await code.fill(oneTimeCode(account.secret, Date.now()));
+    const answered = page.waitForResponse((r) => isTheCodesAnswer(r.request().method(), new URL(r.url()).pathname), { timeout: ANSWER_MS });
+    await verify.click();
+    taken = (await answered).ok();
+    if (taken) break;
+    await verify.waitFor({ timeout: ANSWER_MS });
+  }
+  if (!taken) throw new Error(`no authenticator app on the account took the code (${apps.length} tried)`);
   await page.locator("aside[data-side-menu]").waitFor({ timeout: ANSWER_MS });
 }
 

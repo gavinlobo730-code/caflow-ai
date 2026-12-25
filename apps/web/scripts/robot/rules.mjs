@@ -70,11 +70,16 @@ export function yearOf(iso) {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
+/** Whether a request is the sign-in service's check of an authenticator code: the answer says whether the chosen app is the one the code came from. */
+export const isTheCodesAnswer = (method, pathname) => method === "POST" && /\/auth\/v1\/factors\/[^/]+\/verify$/.test(pathname);
+
 /**
- * Whether an answer of 400 or more is one the robot expects. There are two, and each is the product asking for something: before the authenticator code is given the server
- * refuses to say what the person may open, and a payroll run with a figure the product could not establish is not released until a person says why.
+ * Whether an answer of 400 or more is one the robot expects. There are three: before the authenticator code is given the server refuses to say what the person may open; a
+ * code is refused by an app it did not come from, where the account has several (that NO app took it is a finding, and the sign-in says so itself); and a payroll run with
+ * a figure the product could not establish is not released until a person says why.
  */
 export const isExpectedRefusal = (step, status, pathname) => (step === "sign in" && status === 403 && pathname.endsWith("/api/identity/permissions"))
+  || (step === "sign in" && status === 422 && isTheCodesAnswer("POST", pathname))
   || (step === "run the payroll" && status === 409 && /\/api\/payroll\/runs\/[0-9a-f-]+\/finalize$/.test(pathname));
 
 /** Whether a line the browser wrote to its console is a finding. A failed request is reported by its own answer, with its address, so the browser's echo of it is not. */
