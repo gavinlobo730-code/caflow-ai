@@ -103,6 +103,10 @@ def _assert_client_access(current_user: dict, client_id: str, *, write: bool = F
         # 404 for internal client (don't disclose); 403 otherwise.
         raise HTTPException(status_code=404 if internal else 403,
                             detail="Not found" if internal else "Not authorised for this client")
+    # A member a Partner made read-only on the client reads its articles and changes none, an article found by its id included: the
+    # router guard sees only a client named in the request (POST-A-880).
+    from core.authz import assert_may_change_client
+    assert_may_change_client(current_user, client_id)
 
 
 # ── Knowledge articles (DB CRUD; thin) ───────────────────────────────────────

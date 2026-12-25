@@ -11,7 +11,7 @@ Usage in routers:
 """
 from enum import Enum
 from typing import Callable
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from core.exceptions import PermissionDeniedError
 from core.permission_words import refused_sentence
 
@@ -652,6 +652,11 @@ def get_accessible_resources(role: str, overrides: dict | None = None) -> dict[s
 #: client may still take these there (POST-B-345, migration 797); every other action changes something and is refused on that client.
 LOOKING_ACTIONS = frozenset({"read", "export", "report", "copilot"})
 
+#: A request that asks to be SHOWN something, whatever pair guards it. Some working papers are read under the pair that prepares them (the
+#: section 32 blocks, the section 43B(h) paper, GSTR-9 before it is saved, the books laid out as a return's Part A), and a member who may
+#: only read the client may read those too (POST-A-880).
+LOOKING_METHODS = frozenset({"GET", "HEAD"})
+
 #: The key `rbac()` puts on the person when the action CHANGES something: `core.authz.assert_client_access` reads it to refuse that change
 #: on a client the person may only read. It names the resource and the action, so a refusal can be traced to the guard that asked.
 ACTING_TO_CHANGE = "acting_to_change"
@@ -688,7 +693,7 @@ def rbac(resource: str, action: str) -> Callable:
     """
     from core.auth import get_current_user  # avoid circular import at module level
 
-    def _dependency(current_user: dict = Depends(get_current_user)) -> dict:
+    def _dependency(request: Request = None, current_user: dict = Depends(get_current_user)) -> dict:
         # can_user, NOT can: since migration 403 a firm may record a per-person
         # answer, and this is the seam that gives all 1037 call sites of this
         # factory per-person access without one of them changing. A guard here
@@ -698,7 +703,7 @@ def rbac(resource: str, action: str) -> Callable:
             # The words the Team screen ticks it by, never the code's names for it (POST-A-447), and never the role: the refusal may be a
             # Partner's answer for this one person.
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=refused_sentence(resource, action))
-        if action not in LOOKING_ACTIONS:
+        if action not in LOOKING_ACTIONS and (request is None or request.method not in LOOKING_METHODS):
             # The person acts to CHANGE something: every client check the handler makes (`core.authz.assert_client_access`)
             # then refuses it on a client a Partner has made read-only for them (POST-B-345). A copy, so the cached person is
             # not marked for the next request.

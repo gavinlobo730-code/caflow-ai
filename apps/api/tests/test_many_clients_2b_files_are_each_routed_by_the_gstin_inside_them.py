@@ -183,10 +183,10 @@ def _world(firm_clients=CLIENTS, extra_clients=(), registrations=()):
     }
 
 
-def _run(store, files, *, visible=None, can_access=lambda _cid: True, timeline=None):
+def _run(store, files, *, visible=None, can_access=lambda _cid: True, change_refused=lambda _cid: None, timeline=None):
     db = _DB(store)
     out = bulk.process(db, firm_id=FIRM, files=files, visible=visible,
-                       can_access=can_access, created_by="u1",
+                       can_access=can_access, change_refused=change_refused, created_by="u1",
                        timeline=timeline or _Timeline())
     return db, out
 
@@ -324,6 +324,18 @@ def test_an_EMPTY_scope_is_nothing_and_never_no_filter():
                    visible=set())
     assert out["totals"]["unmatched_gstin"] == 5 and out["totals"]["reconciled"] == 0
     assert db.writes == [] and store["gstr2a_records"] == []
+
+
+def test_a_client_the_member_may_only_read_is_refused_on_its_own_row_and_the_rest_reconcile():
+    """POST-A-880. The member sees the client, so the row names it and says why nothing was reconciled, and nothing is written for it."""
+    store = _world()
+    words = "You may only read this client."
+    db, out = _run(store, [_file("a.json", CLIENTS["c1"][1]), _file("b.json", CLIENTS["c2"][1])],
+                   change_refused=lambda cid: words if cid == "c1" else None)
+    rows = _by_name(out)
+    assert (rows["a.json"]["status"], rows["a.json"]["reason"], rows["a.json"]["client_id"]) == (bulk.REFUSED, words, "c1")
+    assert rows["b.json"]["status"] == bulk.RECONCILED
+    assert {r["client_id"] for r in store["gstr2b_reconciliations"]} == {"c2"}
 
 
 def test_the_second_access_check_is_asked_of_every_routed_client():
@@ -679,7 +691,7 @@ def live(monkeypatch):
         db.record_db = FakeDB()
         monkeypatch.setattr(sc, "get_service_supabase", lambda: db.record_db)
         monkeypatch.setattr(gw, "effective_client_ids", lambda _u: visible)
-        monkeypatch.setattr(gw, "can_access_client", lambda _u, cid: can(cid))
+        monkeypatch.setattr(gw, "can_reach_client", lambda _u, cid: can(cid))
         monkeypatch.setattr(gw, "timeline_service", _Timeline())
         return db
     return build

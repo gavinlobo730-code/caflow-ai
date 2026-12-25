@@ -100,9 +100,9 @@ KEYING_METHODS = frozenset({"eq", "in_", "filter"})
 # A NAME only nominates a function; whether it counts is decided by
 # `verified_gates()`, which asks what its definitions actually do.
 GATE_RE = re.compile(
-    r"^(_?assert_[a-z_0-9]+|[a-z_0-9]*_or_404|_?load_[a-z_0-9]*_or_none|can_access_client)$")
+    r"^(_?assert_[a-z_0-9]+|[a-z_0-9]*_or_404|_?load_[a-z_0-9]*_or_none|can_access_client|can_reach_client)$")
 _GATE_DEF_TEXT = re.compile(
-    r"def\s+(_?assert_\w+|\w*_or_404|_?load_\w*_or_none|can_access_client)\s*\(")
+    r"def\s+(_?assert_\w+|\w*_or_404|_?load_\w*_or_none|can_access_client|can_reach_client)\s*\(")
 
 PRINCIPAL_NAMES = frozenset({"current_user", "user", "principal"})
 
