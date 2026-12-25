@@ -284,7 +284,9 @@ class TestPayrollSlip:
         slip = _compute_slip(self._emp())
         for key, val in slip.items():
             # None where the two readings of the one-half test give the same wage (POST-A-768): there is no second figure.
-            if key.endswith("_paise") and not (key == "pf_wages_other_reading_paise" and val is None):
+            # None, as a pair, where no salary from another employer counted for the month (POST-A-084): there is no second tax.
+            absent = ("pf_wages_other_reading_paise", "tds_with_other_employer_paise", "tds_on_own_salary_alone_paise")
+            if key.endswith("_paise") and not (key in absent and val is None):
                 assert isinstance(val, int), f"{key} must be integer paise"
 
     def test_pf_not_applicable(self):

@@ -1353,7 +1353,9 @@ export interface PayrollTdsProjection {
   employee_id: string;
   /** `opening` (POST-A-082): a month before the product ran this client's payroll. Its pay and tax are the opening
    *  position's, in total, so the month's own `gross_paise` and `tds_paise` are null (unknown), never a paid zero. */
-  months: { month: string; actual: boolean; opening?: boolean; gross_paise: number | null; tds_paise: number | null }[];
+  months: { month: string; actual: boolean; opening?: boolean; gross_paise: number | null; tds_paise: number | null;
+    /** A month before the employee joined (POST-A-876): nothing is paid for it and nothing is projected, so both figures are null. */
+    before_joining?: boolean }[];
   deducted_so_far_paise: number;
   months_paid: number;
   projected_monthly_paise: number;
@@ -1362,6 +1364,9 @@ export interface PayrollTdsProjection {
   estimated_annual_gross_paise: number;
   /** What the employee had been paid and had withheld before the first month here, as the CA recorded it; null when none. */
   opening_position?: { first_month_here: string; months_paid: number; gross_paise: number; tds_paise: number } | null;
+  /** What another employer reported for the year and the projected month took in (POST-A-084); null when nothing counts. */
+  other_employer?: { form: string; employers: number; salary_paise: number; tds_paise: number; professional_tax_paise: number;
+    tds_with_other_employer_paise: number | null; tds_on_own_salary_alone_paise: number | null; held_at_own_salary: boolean } | null;
   gaps: string[];
 }
 
@@ -2088,6 +2093,10 @@ export type AnnexureIIRow = {
   income_under_salaries_paise: number;
   chapter_vi_a_paise: number;
   tds_deducted_paise: number;
+  /** What the employee furnished from another employer in the year (POST-A-084): reported, not paid or deducted here. Gross salary
+   *  and TDS above stay this employer's own; the income under the head Salaries is worked on both. */
+  other_employer_salary_paise?: number;
+  other_employer_tds_paise?: number;
 };
 
 export type AnnexureIIResponse = {
@@ -2104,7 +2113,8 @@ export type AnnexureIIResponse = {
    *  for someone who declared none. */
   gaps: string[];
   totals: { employees?: number; gross_salary_paise?: number;
-            income_under_salaries_paise?: number; tds_paise?: number };
+            income_under_salaries_paise?: number; tds_paise?: number;
+            other_employer_salary_paise?: number; other_employer_tds_paise?: number };
   ready: boolean;
   disclaimer?: string;
 };
@@ -7559,6 +7569,22 @@ export const api = {
       request<ApiResp<{ deleted: number }>>(
         `/api/payroll/opening-positions/${encodeURIComponent(employeeId)}?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`,
         { method: "DELETE" }),
+    /** POST-A-084 — salary an employee reported from ANOTHER employer in the same year and the tax that employer deducted
+     *  (Form 12B, or Form 122 from tax year 2026-27). A record the CA enters; the server says which figure to enter, what the
+     *  record does and what it does not. */
+    otherEmployerSalary: (clientId: string, financialYear: string) =>
+      request<ApiResp<OtherEmployerSalaryList>>(
+        `/api/payroll/other-employer-salary?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`),
+    recordOtherEmployerSalary: (body: OtherEmployerSalaryInput) =>
+      request<ApiResp<OtherEmployerSalaryRow>>(
+        "/api/payroll/other-employer-salary", { method: "POST", body: JSON.stringify(body) }),
+    changeOtherEmployerSalary: (id: string, body: OtherEmployerSalaryInput) =>
+      request<ApiResp<OtherEmployerSalaryRow>>(
+        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+    deleteOtherEmployerSalary: (clientId: string, id: string) =>
+      request<ApiResp<{ deleted: number }>>(
+        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`,
+        { method: "DELETE" }),
     /** PAY-23 — the annual statutory bonus register (Payment of Bonus Act
      *  1965). Who is owed, who is out and why, §19's due date and the
      *  employer's own §10/§11 rate. Every sentence is the server's; the
@@ -11535,6 +11561,43 @@ export interface OpeningPositions {
   without: { employee_id: string; employee_name: string | null; joining_date: string | null }[];
   carries: string;
   does_not_carry: string;
+}
+
+/** Salary an employee reported from another employer in the year (POST-A-084, `POST /api/payroll/other-employer-salary`). */
+export interface OtherEmployerSalaryInput {
+  client_id: string;
+  employee_id: string;
+  financial_year: string;
+  employer_name: string;
+  employer_tan: string | null;
+  period_from: string;
+  period_to: string;
+  salary_paise: number;
+  tds_paise: number;
+  professional_tax_paise: number;
+  furnished_on: string;
+  source_note: string | null;
+}
+
+export interface OtherEmployerSalaryRow extends Omit<OtherEmployerSalaryInput, "client_id"> {
+  id: string;
+  employee_name?: string | null;
+}
+
+export interface OtherEmployerSalaryList {
+  client_id: string;
+  financial_year: string;
+  rows: OtherEmployerSalaryRow[];
+  /** Who a record can be made for: the client's active roster, and anyone who already has a record. */
+  employees: { employee_id: string; employee_name: string | null; joining_date: string | null }[];
+  /** The year's own form, rule and section, and the server's sentences: nothing of them is spelled in the browser. */
+  form: string;
+  rule: string;
+  section: string;
+  which_figure: string;
+  carries: string;
+  does_not_carry: string;
+  open_reading: string | null;
 }
 
 /** One client's row of `GET /api/itr/season`. */

@@ -129,6 +129,15 @@ _CERTIFICATE_FORMS: dict[str, dict[str, str]] = {
                TAX_CREDIT_STATEMENT: "168", NO_DEDUCTION_DECLARATION: "121"},
 }
 
+#: The form in which an EMPLOYEE furnishes to one employer the salary another employer paid them in the year and the tax it deducted:
+#: (the form, the rule that prescribes it, the provision that makes the employer take it into account). Rule 26A(1) of the Income-tax
+#: Rules 1962 names Form No. 12B under s. 192(2); rule 204(1) of the Income-tax Rules 2026 names Form No. 122 under s. 392(4) of the
+#: 2025 Act (both read 25-12-2026, docs/compliance/sources/income-tax/). Not a certificate, so it is not a certificate kind.
+_OTHER_EMPLOYER_PARTICULARS: dict[str, tuple[str, str, str]] = {
+    ACT_1961: ("Form 12B", "Rule 26A", "section 192(2)"),
+    ACT_2025: ("Form 122", "rule 204 of the Income-tax Rules 2026", "section 392(4) of the Income-tax Act 2025"),
+}
+
 #: THE PART A CALLER MUST NOT MISS. Two certificates did not merely change
 #: number, they changed SHAPE — so a caller that swaps the label and keeps the
 #: old cadence produces a wrong document with a right name.
@@ -412,6 +421,12 @@ def certificate_form(kind: str, *, fy_label: str | None = None,
         raise VocabularyError(
             f"{kind!r} is not a certificate kind. It is one of "
             f"{', '.join(CERTIFICATE_KINDS)}.") from _cause
+
+
+def other_employer_particulars(*, fy_label: str | None = None,
+                               event_date: date | None = None) -> tuple[str, str, str]:
+    """(form, rule, provision) for the particulars of another employer's salary, by the YEAR the salary belongs to."""
+    return _OTHER_EMPLOYER_PARTICULARS[_act_from(fy_label, event_date)]
 
 
 def certificate_note(kind: str, *, fy_label: str | None = None,
