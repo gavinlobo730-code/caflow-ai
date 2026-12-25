@@ -67,7 +67,8 @@ WAITS_ON_OWNER = " · waits on owner"
 #: the live database, a program this container is refused, a working session with the owner, or rehearsals only the owner can hold. It is the existing `live session`
 #: token; the line stays lettered A because ids are never renumbered.
 NEEDS_HANDS = " · live session"
-#: A line lettered A that the owner has told Claude to leave until later (until the demo is final, or until a firm asks).
+#: A line lettered A that the owner has told Claude to leave until later (until the demo is final, or until a firm asks), or that waits for a client who needs it or for
+#: an outside event (a notification, a government service). The owner, 25-12-2026: such a line is not one Claude can do alone.
 HELD = " · held"
 #: A line born B whose question the owner has ANSWERED with build (30-11-2026 on). It is no longer waiting for the owner to decide: it is Claude's, and it is alone
 #: unless one of the three tokens above says something else is still needed (a document, a reading, a registration, money, a working session).

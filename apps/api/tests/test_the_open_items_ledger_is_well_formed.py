@@ -50,7 +50,10 @@ NEW_FINDINGS_FILE = "new-findings.md"
 BASELINE = REPO / "apps" / "api" / "tests" / "fixtures" / "ledger_backlog_baseline.txt"
 #: A line born `POST-A`/`PRE-A` that waits on someone lives in the B file of its phase (the owner's rule of 30-11-2026: the A files hold only what Claude can do
 #: with no one's help). Its id keeps the letter it was born with because ids are never renumbered, so the B files accept A ids and the A files accept nothing else.
-BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A",),
+BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",),
+               # a line born C whose work is Claude's but which waits (a session with the owner, or an outside event) is Claude's build that cannot start by itself, so it
+               # sits here and not among the owner's own tasks (25-12-2026, when the owner said the A files hold only what depends on nobody but Claude)
+               "post-demo-B-ours.md": ("POST-A", "POST-C"),
                # and the mirror image, 30-11-2026: a line born B that the owner decided to build, with nothing more needed from anyone, is in the A file
                # and, 24-12-2026, a line born C that turned out to need no one: the owner agreed to have every "only you" item re-checked, and one whose text is now
                # stored, or that never needed a person, comes to Claude's list with its id (`a_file_problems` still refuses one that waits on someone)
