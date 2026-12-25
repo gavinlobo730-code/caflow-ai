@@ -346,11 +346,13 @@ _RULES: tuple[Rule, ...] = (
         duty_holder=DUTY_FIRM,
         anchor=Anchor.EVENT,
         years=5,
-        period_words=("five years from the completion of the transaction or the "
-                      "end of the business relationship, whichever is later"),
+        period_words=("five years after the business relationship has ended or the account "
+                      "has been closed, whichever is later (s. 12(4), the record of identity; "
+                      "s. 12(3) keeps the record of a transaction five years from its date)"),
         confidence=SECONDARY,
         note=("Reaches a CA in practice only for the activities in the Ministry "
-              "of Finance notification of 03-05-2023 — not every engagement. "
+              "of Finance notification of 03-05-2023 (not held here, so its list is "
+              "not stated) — not every engagement. "
               "Whether a given client relationship is caught is a judgement for "
               "the firm, so this rule is never applied automatically."),
     ),

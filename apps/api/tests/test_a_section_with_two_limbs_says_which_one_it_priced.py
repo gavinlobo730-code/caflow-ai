@@ -32,8 +32,8 @@ WHY THE FIRST FIX WAS A NAMED GAP AND NOT A RATE
 
     So the withholding stayed at the higher rate, which OVER-deducts, and the
     reason was said on the bill. Over-deducting is the recoverable direction —
-    the excess is the payee's to reclaim — while under-deducting disallows the
-    whole expenditure under s.40(a)(ia).
+    the excess is the payee's to reclaim — while under-deducting disallows
+    30% of the expenditure under s.40(a)(ia).
 
 THE RATE IS NOW CONFIRMED (25-09-2026)
     The bare text of both sections, read directly from incometaxindia.gov.in

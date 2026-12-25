@@ -115,6 +115,34 @@ def limits_for(fy: Optional[str] = None) -> PresumptiveLimits:
     return LIMITS_BY_FY.get(fy, LIMITS_BY_FY[LATEST_VERIFIED_FY])
 
 
+#: The first year section 58 of the Income-tax Act 2025 governs instead of sections 44AD, 44ADA and 44AE.
+SECTION_58_FROM_FY = "2026-27"
+
+
+def under_section_58(fy: Optional[str]) -> bool:
+    from domain.income_tax.statutory_rates import current_fy
+    return (fy or current_fy()) >= SECTION_58_FROM_FY
+
+
+def _lower_declared(section: str, declared: int, presumptive: int, fy: Optional[str]) -> str:
+    """Why an income below the scheme's figure is not taken here, and when it needs books and an audit: each section's own test."""
+    said = (f"Income declared ({rupee_text(declared)}) is below the presumptive figure ({rupee_text(presumptive)}), so it is not "
+            f"taken under this scheme. ")
+    if under_section_58(fy):
+        if section == "44AE":
+            return said + ("Section 58(3) of the Income-tax Act 2025 asks for books and an audit where total income exceeds the exemption "
+                           "limit, and section 58(10) keeps this business out of the audit section: a CA's reading is needed.")
+        more = (" or where the scheme was used in one of the five years before (section 58(7) and (8))" if section == "44AD" else "")
+        return said + (f"Section 58(3) of the Income-tax Act 2025 asks for books and an audit where total income exceeds the exemption "
+                       f"limit{more}.")
+    if section == "44AD":
+        return said + ("§44AD(5) asks for books and an audit where the scheme was used in one of the five years before (§44AD(4)) and "
+                       "total income exceeds the exemption limit; §44AB's own turnover limits apply as well.")
+    if section == "44ADA":
+        return said + "§44ADA(4) asks for books and an audit where total income exceeds the exemption limit."
+    return said + "§44AE(7) allows a lower income to be claimed only with books of account and an audit."
+
+
 def limits_gap(fy: Optional[str] = None) -> Optional[str]:
     """The sentence saying this year's figures are not held, or None.
 
@@ -246,14 +274,15 @@ def compute_44ad(
     part digital and part cash and the section applies each rate to its own
     slice rather than picking one.
 
-    The ceiling is 2 crore, raised to 3 crore by the proviso to §44AD(1) where
-    cash receipts do not exceed 5% of turnover.
+    The ceiling is 2 crore, raised to 3 crore where cash receipts do not exceed
+    5% of turnover (the first proviso to clause (b)(ii) of the section's own
+    Explanation; the proviso to sub-section (1) is the 6% rate).
 
     §44AD(1) permits declaring MORE than the presumptive figure ("or a sum
     higher than the aforesaid sum claimed to have been earned"), so
     declared_income_paise above the computed figure is honoured. Below it is
-    NOT: §44AD(5) requires books and audit in that case, so it is refused here
-    rather than quietly reduced.
+    NOT an income under the scheme, so it is refused here rather than quietly
+    reduced, and `_lower_declared` says when it needs books and an audit.
     """
     lim = limits_for(fy)
     reasons: list[str] = []
@@ -269,8 +298,7 @@ def compute_44ad(
     if enhanced:
         workings.append(
             f"Cash receipts are within {lim.enhanced_limit_cash_receipts_percent}% "
-            f"of turnover, so the proviso to §44AD(1) raises the ceiling to "
-            f"{rupee_text(ceiling)}."
+            f"of turnover, so the ceiling is {rupee_text(ceiling)}."
         )
 
     eligible = turnover_paise <= ceiling
@@ -297,11 +325,7 @@ def compute_44ad(
         if declared_income_paise < presumptive:
             eligible = False
             reasons.append(
-                f"Income declared ({rupee_text(declared_income_paise)}) is below the "
-                f"presumptive figure ({rupee_text(presumptive)}). §44AD(5) then "
-                f"requires books under §44AA and audit under §44AB, so the "
-                f"scheme cannot be used to declare less."
-            )
+                _lower_declared("44AD", declared_income_paise, presumptive, fy))
         else:
             declared = declared_income_paise
             if declared > presumptive:
@@ -320,7 +344,9 @@ def compute_44ad(
     # What no record holds, and so stays a caveat.
     reasons.append(
         "§44AD does not reach a profession under §44AA(1), a commission or "
-        "brokerage earner, or an agency business — confirm before opting in."
+        "brokerage earner, or an agency business, nor anyone who claims a deduction under "
+        + ("Chapter VIII-C of the Income-tax Act 2025" if under_section_58(fy) else "§10AA or Part C of Chapter VI-A for the year")
+        + " — confirm before opting in."
         + ("" if assessee_kind else
            " It is also available only to a resident individual, HUF or "
            "partnership firm (not an LLP), which was not stated here.")
@@ -393,11 +419,7 @@ def compute_44ada(
         if declared_income_paise < presumptive:
             eligible = False
             reasons.append(
-                f"Income declared ({rupee_text(declared_income_paise)}) is below the "
-                f"presumptive figure ({rupee_text(presumptive)}). §44ADA(4) then "
-                f"requires books and audit, so the scheme cannot be used to "
-                f"declare less."
-            )
+                _lower_declared("44ADA", declared_income_paise, presumptive, fy))
         else:
             declared = declared_income_paise
 
@@ -442,6 +464,7 @@ def compute_44ae(
     vehicles: list[GoodsCarriage],
     declared_income_paise: Optional[int] = None,
     fy: Optional[str] = None,
+    most_owned_at_once: Optional[int] = None,
 ) -> PresumptiveResult:
     """§44AE — presumptive income from plying, hiring or leasing goods carriages.
 
@@ -457,18 +480,29 @@ def compute_44ae(
 
     The scheme is unavailable to anyone owning more than 10 goods carriages at
     any time during the year — a ceiling on VEHICLES, not on turnover, which is
-    what makes §44AE shaped differently from the other two.
+    what makes §44AE shaped differently from the other two. The test is what was
+    owned AT ANY ONE TIME, so a transporter who replaced a vehicle may list
+    eleven and still be inside it: `most_owned_at_once` is that fact, and where
+    more than ten are listed without it the answer asks (POST-A-732).
     """
     lim = limits_for(fy)
     reasons: list[str] = []
     workings: list[str] = []
 
-    eligible = len(vehicles) <= lim.s44ae_max_goods_carriages
-    if not eligible:
+    owned = most_owned_at_once if most_owned_at_once is not None else len(vehicles)
+    eligible = owned <= lim.s44ae_max_goods_carriages
+    if not eligible and most_owned_at_once is None:
         reasons.append(
-            f"{len(vehicles)} goods carriages exceeds the §44AE limit of "
-            f"{lim.s44ae_max_goods_carriages} at any time during the year."
-        )
+            f"{len(vehicles)} goods carriages are listed, and §44AE is only for someone who owned no more than "
+            f"{lim.s44ae_max_goods_carriages} at any one time in the year. If some were replaced during the year, say the most "
+            f"that were owned at one time.")
+    elif not eligible:
+        reasons.append(
+            f"{owned} goods carriages at one time is more than the {lim.s44ae_max_goods_carriages} §44AE allows at any time in the year.")
+    reasons.append(
+        "Where the client is a firm, the salary and interest paid to its partners come off this income within the limits of "
+        + ("section 35(e) of the Income-tax Act 2025 (section 58(5))" if under_section_58(fy) else "§40(b) (the proviso to §44AE(3))")
+        + ". That is not done here.")
 
     presumptive = 0
     for i, v in enumerate(vehicles, start=1):
@@ -496,10 +530,7 @@ def compute_44ae(
         if declared_income_paise < presumptive:
             eligible = False
             reasons.append(
-                f"Income declared ({rupee_text(declared_income_paise)}) is below the "
-                f"presumptive figure ({rupee_text(presumptive)}); §44AE(7) then "
-                f"requires books and audit."
-            )
+                _lower_declared("44AE", declared_income_paise, presumptive, fy))
         else:
             declared = declared_income_paise
 

@@ -55,8 +55,23 @@ EVERY YEAR FROM FY 2019-20 IS READ, AND A PRESUMPTIVE DECLARER IS OUTSIDE THE SE
     provisions of sub-section (1) of section 44AD or sub-section (1) of section 44ADA". The 2025 Act's s.63(2) says the same of a
     declaration "as per section 58(2) or 61(2)". `answer()` takes that fact as a tri-state (`declares_presumptive`): stated yes, the
     section does not apply (where the declaration is one the turnover and the assessee allow); stated no, the clauses are tested;
-    not stated, the clauses are tested and the answer says the proviso would take the client out. The proviso's wording for FY
-    2022-23 and earlier is narrower and is NOT held, so for those years the fact is not decided on and the answer says so.
+    not stated, the clauses are tested and the answer says the proviso would take the client out. For FY 2022-23 and earlier the
+    proviso was narrower. As the Finance Act 2017's s.20 inserted it (finance-act-2017-s20-section-44AB.txt, in force 1-4-2017 by
+    that Act's s.1(2), read 25-12-2026): "this section shall not apply to the person, who declares profits and gains for the previous
+    year in accordance with the provisions of sub-section (1) of section 44AD and his total sales, turnover or gross receipts, as the
+    case may be, in business does not exceed two crore rupees in such previous year"; s.44ADA is not named. The Finance Act 2018 and
+    the Finance (No. 2) Act 2019 (read on India Code the same day) and the held s.44AB amendments of 2020 and 2021 leave it alone,
+    but the Finance Act 2019 (7 of 2019) and the Taxation Laws Acts of 2019 to 2021 are not held, so that it still stood in a given
+    year is not confirmed: for those years the fact is not decided on, and the answer gives the 2017 wording and says so.
+
+FROM TAX YEAR 2026-27 THE REPORT IS FORM NO. 26 AND A MISSED AUDIT IS A FEE (POST-A-732)
+    Rule 47 of the Income-tax Rules 2026 (stored, read 25-12-2026) puts the report "in Part A of Form No. 26" for a person "required
+    by or under any law other than the Act to get his accounts audited", in Part B for any other, with the particulars "in Part C
+    and D of Form No. 26"; rule 6G of the 1962 Rules says the same of Form No. 3CA, Form No. 3CB and Form No. 3CD. `form_type` stays
+    the stored key on both sides and `report_form_name` is what a person is shown. Section 446 of the 2025 Act as printed carried
+    s.271B's penalty (the lesser of 0.5% and Rs 1,50,000); the Finance Act 2026 (in force 1-4-2026, its s.1(2)(a)) replaced that
+    section with another subject (its s.101) and put the default in s.428(c) (its s.96) as a FEE: "a sum of ₹ 75000 for a delay up
+    to one month for which such failure continues; and ... a sum of ₹ 150000 thereafter".
 
 FY 2025-26 WAS READ FIRST (POST-A-628)
     §44AB as amended to 2026 was read on 12-12-2026 (IST) in
@@ -141,7 +156,8 @@ THRESHOLDS_BY_FY: dict[str, TaxAuditThresholds] = {
 LATEST_VERIFIED_FY: Optional[str] = "2026-27"
 
 #: The first year the substituted first proviso (the Finance Act 2023's s.15, w.e.f. 1-4-2024) takes a s.44AD(1) or s.44ADA(1)
-#: declarer out of the section. Before it the proviso's narrower wording is not held.
+#: declarer out of the section. Before it the proviso (the Finance Act 2017's s.20) named s.44AD(1) alone, up to two crore rupees;
+#: that it stood unamended in each earlier year is not confirmed, so it is said and not applied (the module docstring).
 PRESUMPTIVE_PROVISO_FROM_FY = "2023-24"
 #: The first year taxed under the Income-tax Act 2025, whose s.63(2) excludes a declaration as per s.58(2) or s.61(2).
 ACT_2025_FROM_FY = "2026-27"
@@ -211,7 +227,44 @@ class TaxAuditAnswer:
             "caveats": list(self.caveats),
             "limbs_not_tested": list(self.limbs_not_tested),
             "form_type": self.form_type,
+            "form_name": report_form_name(self.form_type, self.financial_year),
         }
+
+
+def report_form_name(form_type: Optional[str], financial_year: str) -> Optional[str]:
+    """What the report is called for the year, for a person. Rule 6G of the Income-tax Rules 1962: Form No. 3CA where another law
+    requires the accounts to be audited, Form No. 3CB otherwise, the particulars in Form No. 3CD. Rule 47 of the Income-tax Rules
+    2026 (tax year 2026-27 on): Part A or Part B of Form No. 26, the particulars in Parts C and D. `form_type` is the stored key
+    ("3CA-3CD" or "3CB-3CD") for every year."""
+    if not form_type:
+        return None
+    other_law = form_type == "3CA-3CD"
+    if str(financial_year) >= ACT_2025_FROM_FY:
+        return f"Form No. 26, Part {'A' if other_law else 'B'} with Parts C and D"
+    return f"Form {'3CA' if other_law else '3CB'} with Form 3CD"
+
+
+def _missed_audit_consequence(fy: str) -> str:
+    """What a missed audit costs, by the year's own Act: s.271B up to FY 2025-26, the fee of s.428(c) of the 2025 Act (as the
+    Finance Act 2026 substituted it) from tax year 2026-27."""
+    return "the fee under section 428 of the Income-tax Act 2025" if fy >= ACT_2025_FROM_FY else "§271B"
+
+
+def _report_form_caveat(fy: str, is_company: bool) -> str:
+    """Which report the answer names and when the other one applies (rule 6G of the 1962 Rules; rule 47 of the 2026 Rules)."""
+    if fy >= ACT_2025_FROM_FY:
+        if is_company:
+            return ("A company's accounts are audited under Companies Act 2013 §139 with §143 in any event, so section 63(4) of the "
+                    "Income-tax Act 2025 is satisfied by that audit plus the accountant's report: Part A of Form No. 26, with the "
+                    "particulars in Parts C and D.")
+        return ("Part B of Form No. 26 is for a person no other law requires to get the accounts audited. Where another law does, "
+                "the report is Part A (rule 47 of the Income-tax Rules 2026).")
+    if is_company:
+        return ("A company's accounts are audited under Companies Act 2013 §139 "
+                "with §143 in any event, so §44AB is satisfied by that audit "
+                "plus the further report — Form 3CA with 3CD.")
+    return ("Form 3CB with 3CD is for a person no other law requires to get the accounts audited. Where another law does, the "
+            "report is Form 3CA with 3CD (rule 6G of the Income-tax Rules 1962).")
 
 
 def _within_cash_ceiling(cash_paise: int, total_paise: int, percent: int) -> bool:
@@ -460,7 +513,7 @@ def answer(
                     f"{t.enhanced_limit_cash_percent}% of their own aggregate. "
                     f"It was NOT applied: {', '.join(missing)} not stated. The "
                     f"base figure is the safe direction — assuming the cash "
-                    f"test is met is what produces a missed audit and §271B."
+                    f"test is met is what produces a missed audit and {_missed_audit_consequence(t.fy)}."
                 )
             else:
                 receipts_ok = _within_cash_ceiling(
@@ -517,12 +570,7 @@ def answer(
         # a person audited under no other law files 3CB. 3CD is the statement
         # of particulars either way.
         form_type = "3CA-3CD" if is_company else "3CB-3CD"
-        if is_company:
-            caveats.append(
-                "A company's accounts are audited under Companies Act 2013 §139 "
-                "with §143 in any event, so §44AB is satisfied by that audit "
-                "plus the further report — Form 3CA with 3CD."
-            )
+        caveats.append(_report_form_caveat(t.fy, is_company))
     else:
         basis = (
             f"§{clause} — {label} of {_rupees(turnover_paise)} do not exceed "
@@ -566,6 +614,7 @@ def _with_the_presumptive_limb(limb: Optional[PresumptiveLimb], fy: str, is_comp
     if limb.open_point:
         caveats.insert(0, limb.open_point)
     if limb.required and not required:
+        caveats.append(_report_form_caveat(fy, is_company))
         return True, limb.clause, limb.basis + f" (FY {fy})", ("3CA-3CD" if is_company else "3CB-3CD"), untested
     if limb.required is not None:
         caveats.append(limb.basis)
@@ -659,8 +708,9 @@ def _presumptive_question_open(fy: str, declares: Optional[bool]) -> Optional[st
     if declares is False:
         return None
     if fy < PRESUMPTIVE_PROVISO_FROM_FY:
-        return (f"The first proviso to §44AB for FY {fy} is not held here: its wording before the Finance Act 2023 was narrower, so "
-                f"whether a person declaring under §44AD(1) or §44ADA(1) was outside the section that year is not decided.")
+        return (f"As the Finance Act 2017 inserted it, the first proviso to §44AB took out of the section a person who declares "
+                f"under §44AD(1) with turnover up to ₹2,00,00,000, and did not name §44ADA. That this wording still stood for FY "
+                f"{fy} is not confirmed here, so it is not applied: confirm it before relying on this answer.")
     if declares is None:
         act_2025 = fy >= ACT_2025_FROM_FY
         scheme = "as per s.58(2) or s.61(2) of the 2025 Act" if act_2025 else "under §44AD(1) or §44ADA(1)"

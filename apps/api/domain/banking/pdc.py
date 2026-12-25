@@ -32,8 +32,10 @@ not make payment of cheques/drafts/pay orders/banker's cheques bearing that date
 or any subsequent date, if they are presented beyond the period of three months
 from the date of such instrument" (docs/compliance/sources/rbi-circulars/). It
 is addressed to scheduled commercial banks (excluding regional rural banks) and
-local area banks; RBI's directions to co-operative and regional rural banks are
-not read here, so the warning names the banks the circular binds and says so.
+local area banks. RBI gave regional rural banks (RBI/2011-12/260, 16 November
+2011), State and central co-operative banks (270, 22 November 2011) and urban
+co-operative banks (288, 2 December 2011) the same direction in the same words
+(read 25-12-2026, the same folder), so the warning names all four.
 
 THE DATE OF THE RECEIPT IS THE DAY THE CHEQUE WAS PRESENTED, not the date
 printed on it. It defaults to today (IST), may not be before the cheque's own
@@ -79,11 +81,13 @@ DUE = "due"
 
 #: RBI circular RBI/2011-12/251 of 4 November 2011, para 2: three months from the instrument's date, for one dated on or after 1 April 2012.
 CHEQUE_VALIDITY_MONTHS = 3
-#: Who the circular binds, in its own address line, said wherever the period is.
+#: Who the circular binds, in its own address line, and the three circulars that gave the other banks the same direction
+#: (RBI/2011-12/260, 270 and 288), said wherever the period is.
 VALIDITY_SOURCE = (
     "RBI's circular of 4 November 2011, for cheques dated on or after 1 April 2012, addressed to scheduled commercial banks "
-    "(other than regional rural banks) and local area banks; RBI's directions to co-operative and regional rural banks are "
-    "not read here")
+    "(other than regional rural banks) and local area banks; RBI gave the same direction to regional rural banks on "
+    "16 November 2011, to State and central co-operative banks on 22 November 2011 and to urban co-operative banks on "
+    "2 December 2011")
 STALE_SENTENCE = (
     "This cheque is dated more than three months ago. A bank may not pay a cheque presented more than three months after "
     f"its date ({VALIDITY_SOURCE}), so it may be returned unpaid. If the bank did honour it, record it; if it did not, ask "

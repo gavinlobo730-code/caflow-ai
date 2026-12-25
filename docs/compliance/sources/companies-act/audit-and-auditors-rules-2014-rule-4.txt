@@ -1,0 +1,13 @@
+The Companies (Audit and Auditors) Rules, 2014, rule 4 (conditions for appointment and notice to Registrar), from the consolidated chapter India Code holds as "Chapter X - The Companies (Audit and Auditors) Rules, 2014" (indiacode.gov.in), fetched by Claude on 25-12-2026 (IST); extracted with pdftotext -layout. Which amendments the consolidation carries was not checked.
+
+4. Conditions for appointment and notice to Registrar. — (1) The auditor appointed under rule 3 shall submit a
+certificate that -
+(a) the individual or the firm, as the case may be, is eligible for appointment and is not disqualified for appointment
+   under the Act, the Chartered Accountants Act, 1949 and the rules or regulations made thereunder;
+(b) the proposed appointment is as per the term provided under the Act;
+(c) the proposed appointment is within the limits laid down by or under the authority of the Act;
+(d) the list of proceedings against the auditor or audit firm or any partner of the audit firm pending with respect to
+     professional matters of conduct, as disclosed in the certificate, is true and correct.
+(2) The notice to Registrar about appointment of auditor under fourth proviso to sub-section (1) of section 139 shall be
+in Form ADT-1.
+5. Class of Companies.- For the purposes of sub-section (2) of section 139, the class of companies shall mean the

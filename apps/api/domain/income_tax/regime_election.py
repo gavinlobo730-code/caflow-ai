@@ -293,12 +293,15 @@ def _evaluate_election(
         reasons.append(
             "With no income from business or profession, s.202(4)(b) of the Income-tax Act 2025 lets the option be exercised "
             "along with the return, and rule 136 of the Income-tax Rules 2026 puts it in the return itself. No form is filed "
-            "and no once-only limit applies to it."
+            "and no once-only limit applies to it. It goes with the return furnished by its due date under s.263(1); the section "
+            "gives no such choice in a return furnished later."
             if new_act else
             "With no income from business or profession, §115BAC(6)(ii) allows "
             "the old regime to be chosen in the return itself under §139(1). "
             "Form 10-IEA is not required, and the choice may be made afresh "
-            "each year."
+            "each year. It goes with the return furnished by its due date under "
+            "§139(1); a return furnished later is under §139(4), and the section "
+            "gives no such choice in it."
         )
         return RegimeElectionResult(
             regime="old", route=route, form_10iea_required=False,

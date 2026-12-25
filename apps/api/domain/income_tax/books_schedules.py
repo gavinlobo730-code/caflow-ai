@@ -204,14 +204,15 @@ _NOT_SPLIT_SIII = "The books hold this Schedule III line whole; the form splits 
 def _funds_unplaced(form: str) -> tuple[Unplaced, ...]:
     """The lines the printed form leaves open, each with the rows it could be. The rows are the form's own words."""
     payables = ('"Income received in advance" or "Other payables" under current liabilities, ' if form == "ITR-5" else "")
+    corporates = "corporate" if form == "ITR-5" else "corporates"   # each form's own spelling of the row
     return (
         Unplaced("other_long_term_liabilities",
-                 'The form has no row of this name. A deposit taken is an "Unsecured loan (including deposits)", an advance taken is '
+                 'The form has no row of this name. A deposit taken is under "Unsecured loans (including deposits)", an advance taken is '
                  'under "Advances", and what is owed for goods or services is a sundry creditor'
                  + (f"; it also has {payables}for the rest" if payables else "")
                  + ". Which of these the balance is depends on what is owed, which the books do not record."),
         Unplaced("other_non_current_assets",
-                 'The form has no row of this name. A deposit given is under "Deposits, loans and advances to corporates and others", '
+                 f'The form has no row of this name. A deposit given is under "Deposits, loans and advances to {corporates} and others", '
                  'a cost carried forward is "Miscellaneous expenditure not written off or adjusted", and the rest is "Other Current '
                  'Assets". Which of these the balance is depends on what it is, which the books do not record.'),
         Unplaced("intangible_assets_under_development",

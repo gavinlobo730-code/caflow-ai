@@ -162,7 +162,7 @@ def test_the_json_endpoint_answers_in_the_house_envelope():
                                    current_user=CALLER)
     assert res["success"] is True
     for key in ("rows", "problems", "gaps", "totals", "ready",
-                "form_16_note", "disclaimer"):
+                "heading", "note", "disclaimer"):
         assert key in res["data"], key
     assert "DO NOT AUTO-SUBMIT" in res["data"]["disclaimer"]
 
@@ -171,7 +171,7 @@ def test_the_csv_endpoint_returns_a_file_named_for_the_year():
     res = pay.form_24q_annexure_ii_csv(client_id="C1", financial_year="2026-27",
                                        current_user=CALLER)
     assert res.media_type == "text/csv"
-    assert "24Q-AnnexureII-2026-27.csv" in res.headers["content-disposition"]
+    assert "annual-salary-detail-2026-27.csv" in res.headers["content-disposition"]
 
 
 def test_a_malformed_financial_year_is_refused_not_reinterpreted():

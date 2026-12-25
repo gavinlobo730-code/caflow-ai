@@ -141,7 +141,8 @@ def test_rates_are_attributed_to_the_act_that_set_them():
     figures, which is an assumption dressed as a fact."""
     # FY 2026-27 was verified against the Finance Act 2026 on 05-12-2026.
     assert "Finance Act 2026" in assistant.SYSTEM_PROMPT
-    assert "FY 2026-27 / AY 2027-28" in assistant.SYSTEM_PROMPT
+    # A year under the Income-tax Act 2025 is a tax year (s.3); that Act has no assessment year (POST-A-732).
+    assert "verified for tax year 2026-27" in assistant.SYSTEM_PROMPT and "AY 2027-28" not in assistant.SYSTEM_PROMPT
 
 
 def test_the_model_is_told_to_flag_a_later_year_rather_than_answer_for_it():

@@ -1,5 +1,5 @@
 """
-Salary arrears and §89(1) relief — IT Act §89, Rule 21A(2), Rule 21AA/Form 10E.
+Salary arrears and §89(1) relief — IT Act §89, Rule 21A(2), §192(2A) with Rule 21AA/Form 10E; rule 73 of the 2026 Rules.
 """
 import dataclasses
 
@@ -117,20 +117,59 @@ def test_a_missing_earlier_year_income_blocks_rather_than_guesses():
     assert any("their own return" in g for g in r.gaps)
 
 
-# ── Form 10E: the proviso to §89 ─────────────────────────────────────────────
+# ── The form the relief is given on ─────────────────────────────────────────────
 
-def test_relief_is_blocked_without_form_10e():
-    """The proviso to §89, read with Rule 21AA: relief 'shall not be granted'
-    unless Form 10E has been filed before the return. A return claiming §89
-    without one draws a §143(1) intimation disallowing the relief in full — one
-    of the commonest adjustments there is."""
+def _stored(pattern: str) -> str:
+    import re
+    from pathlib import Path
+    folder = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    return re.sub(r"\s+", " ", " ".join(p.read_text(encoding="utf-8") for p in sorted(folder.glob(pattern))))
+
+
+def test_relief_is_blocked_without_form_10e_and_the_reason_is_the_acts(monkeypatch):
+    """Section 192(2A) has the employer give the relief on the particulars the employee furnishes in the prescribed form, and Rule 21AA
+    names Form No. 10E. Until 25-12-2026 the reason cited a "proviso to §89" barring relief unless the form was filed before the return,
+    and a §143(1) disallowance: the stored section has one proviso, about voluntary retirement, and neither statement is in a text held."""
+    import re
+    act = _stored("ita-1961-pages-0*.txt")
+    assert ("he may furnish to the person responsible for making the payment referred to in sub-section (1), such particulars, in such "
+            "form and verified in such manner as may be prescribed, and thereupon the person responsible as aforesaid shall compute the "
+            "relief on the basis of such particulars and take it into account in making the deduction") in act
+    s89 = act[act.index("89. Where an assessee is in receipt of a sum in the nature of salary"):]
+    s89 = s89[:s89.index("clause (10C) of section 10 in respect of such, or any other, assessment year.")]
+    assert s89.count("Provided") == 1 and "10E" not in s89 and "voluntary retirement" in s89
+    assert re.search(r"21AA\. Where the assessee.{0,260}he may furnish to the person responsible for making the payment referred to in "
+                     r"sub-section \(1\) of section 192, the particulars specified in Form No\. 10E", _stored("income-tax-rules-1962-part-*.txt"))
+    # The registry holds no year before 2025-26 and section 89 refuses a year it does not hold, so the earlier year is lent 2025-26's
+    # rates for this test alone: what is asserted is the reason, not a figure.
+    monkeypatch.setitem(RATES_BY_FY, "2024-25", RATES_BY_FY["2025-26"])
+    r = A.compute_relief(
+        receipt_fy="2025-26",
+        total_income_receipt_year_paise=30_00_000 * 100,
+        arrears=[_slice("2024-25", 5_00_000 * 100, 8_00_000 * 100)])
+    assert not r.available
+    assert "no Form No. 10E is recorded" in r.blocked_reason
+    assert "section 192(2A) with Rule 21AA" in r.blocked_reason
+    assert "No text held here says what follows" in r.blocked_reason
+    assert "proviso" not in r.blocked_reason and "143(1)" not in r.blocked_reason
+
+
+def test_from_tax_year_2026_27_the_form_is_no_39_and_the_rule_asks_for_it_by_the_returns_due_date():
+    """Rule 73(3) and (4) of the Income-tax Rules 2026; sections 157(1) and 392(4)(a)(ii) of the Income-tax Act 2025."""
+    rules = _stored("income-tax-rules-2026-pages-*.txt")
+    assert ("(3) To claim relief under section 157(1), the assessee shall furnish the particulars specified in Form No. 39 on or before "
+            "the due date specified under section 263(1)(c).") in rules
+    assert "he may furnish the particulars specified in Form No. 39 to the person responsible for making the payment referred to in section 392(1)" in rules
+    act = _stored("income-tax-act-2025.txt")
+    assert "(ii) any relief allowable under section 157, where the assessee being a Government servant, or an employee in a company" in act
     r = A.compute_relief(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 5_00_000 * 100, 8_00_000 * 100)])
     assert not r.available
-    assert "Form 10E" in r.blocked_reason
-    assert "143(1)" in r.blocked_reason
+    assert "no Form No. 39 is recorded" in r.blocked_reason
+    assert "rule 73(3) of the Income-tax Rules 2026" in r.blocked_reason and "section 392(4)(a); rule 73(4)" in r.blocked_reason
+    assert "10E" not in r.blocked_reason and "proviso" not in r.blocked_reason
 
 
 def test_the_amount_is_still_computed_and_shown_when_blocked():

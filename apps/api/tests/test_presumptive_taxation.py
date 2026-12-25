@@ -57,7 +57,7 @@ def test_the_ceiling_is_two_crore_when_cash_receipts_are_significant():
 
 
 def test_the_ceiling_rises_to_three_crore_when_cash_is_within_five_percent():
-    """The proviso to §44AD(1). Without it a 2.5 crore mostly-banked business
+    """The first proviso to clause (b)(ii) of §44AD's Explanation. Without it a 2.5 crore mostly-banked business
     is wrongly told the scheme is closed to it."""
     r = compute_44ad(turnover_paise=250 * LAKH_PAISE,
                      cash_receipts_paise=10 * LAKH_PAISE, fy=FY)
@@ -94,9 +94,9 @@ def test_declaring_more_than_the_presumptive_figure_is_allowed():
 
 
 def test_declaring_less_is_refused_rather_than_quietly_accepted():
-    """§44AD(5) requires books under §44AA and audit under §44AB where income
-    is declared below the presumptive figure. Accepting a lower number here
-    would produce a return that looks compliant and is not."""
+    """An income below the presumptive figure is not an income under §44AD(1).
+    Accepting a lower number here would produce a return that looks compliant
+    and is not; the answer says when §44AD(5) asks for books and an audit."""
     r = compute_44ad(turnover_paise=50 * LAKH_PAISE,
                      declared_income_paise=1 * LAKH_PAISE, fy=FY)
     assert r.eligible is False
@@ -178,7 +178,7 @@ def test_more_than_ten_carriages_closes_the_scheme():
     differently from the other two schemes."""
     r = compute_44ae(vehicles=[GoodsCarriage(9_000, 12) for _ in range(11)], fy=FY)
     assert r.eligible is False
-    assert any("exceeds the §44AE limit" in x for x in r.reasons)
+    assert any("no more than 10 at any one time" in x for x in r.reasons)
 
 
 def test_exactly_ten_carriages_is_still_within_the_scheme():
@@ -236,7 +236,7 @@ def test_a_presumptive_figure_replaces_book_profit_rather_than_adding_to_it():
 
 
 def test_disallowances_do_not_apply_to_a_presumptive_return():
-    """§44AD(2), §44ADA(3) and §44AE(6) deem every deduction under §30 to §38
+    """§44AD(2), §44ADA(2) and §44AE(3) deem every deduction under §30 to §38
     already allowed, so there is nothing left to disallow. Adding back a
     §40A(3) cash payment here would charge tax on an expense the section has
     already accounted for."""

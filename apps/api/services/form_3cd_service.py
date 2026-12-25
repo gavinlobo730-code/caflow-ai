@@ -133,7 +133,11 @@ def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
               "at three times the RBI Bank Rate, from the same appointed day "
               "§43B(h) uses. §23 disallows this interest outright. The rate "
               "is the one supplied, or the RBI's own notices where one rate "
-              "covers the period, and is refused where the RBI changed it."),
+              "covers the period, and is refused where the RBI changed it. "
+              "The clause's other limbs since 1-4-2025 (the total required "
+              "to be paid to micro and small enterprises in the year under "
+              "§15, and how much of it was and was not paid in time) are not "
+              "assembled here and are the CA's to add."),
         "26": (clause_26, "The MSME-dues limb of §43B ONLY — "
               "domain/income_tax/section_43b_h.py's own disallowed_paise. "
               "The tax/duty/cess/fee, employer PF/gratuity/welfare-fund, "

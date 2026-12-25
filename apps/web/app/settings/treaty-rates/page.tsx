@@ -158,7 +158,7 @@ export default function TreatyRatesPage() {
         <PageHeader
           icon={<Globe2 size={18} className="text-brand" />}
           title="DTAA Treaty Rates"
-          subtitle="Your firm&apos;s reading of the agreements it withholds under, one row per country and nature of income. Nothing is shipped or suggested here: India has agreements with over ninety countries, MFN clauses need their own §90(1) notification, and a wrong rate too low disallows the whole expenditure under §40(a)(i). §90(2) then applies whichever comes to LESS IN TOTAL. Your treaty rate is a ceiling on the whole tax, so it carries no surcharge and no cess; the Act rate does. A treaty rate equal to the Act rate is therefore still the cheaper of the two."
+          subtitle="Your firm&apos;s reading of the agreements it withholds under, one row per country and nature of income. Nothing is shipped or suggested here: each agreement, with any notification that puts it or a change to it into effect (§90(1)), is yours to read, and a wrong rate too low disallows the whole expenditure under §40(a)(i). §90(2) then applies whichever comes to LESS IN TOTAL. Your treaty rate is a ceiling on the whole tax, so it carries no surcharge and no cess; the Act rate does. A treaty rate equal to the Act rate is therefore still the cheaper of the two."
           actions={mayChange ? (
             <button
               onClick={() => { reset(); setShowForm(true); }}

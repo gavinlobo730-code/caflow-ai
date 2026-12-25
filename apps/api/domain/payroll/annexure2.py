@@ -257,8 +257,8 @@ def build_annexure_ii(
         if not PAN_RE.match(pan):
             out.problems.append(
                 f"{label}: PAN {pan or 'missing'!r} is not valid. TRACES generates "
-                f"Form 16 Part B against the PAN, so the certificate cannot be "
-                f"issued at all without it."
+                f"the salary certificate (Form 16, or Form 130 from FY 2026-27) "
+                f"against the PAN, so it cannot be issued at all without it."
             )
             continue
 
@@ -429,10 +429,9 @@ def to_csv(ann: "AnnexureII", *, financial_year: str) -> bytes:
     buf = _io.StringIO()
     writer = _csv.writer(buf)
 
-    writer.writerow([f"# Form 24Q Annexure II (annual salary detail) — {financial_year}"])
-    writer.writerow(["# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Not a Form 16: "
-                     "Part B is downloaded from TRACES after Q4 is filed "
-                     "(CBDT Notification 09/2019)."])
+    # The year's own form and certificate, as the screen shows them: a file headed "Form 24Q" for FY 2026-27 names a form that year has not got.
+    writer.writerow([f"# {salary_detail_heading(financial_year)} — {financial_year}"])
+    writer.writerow([f"# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. {salary_detail_note(financial_year)}"])
     for problem in ann.problems:
         writer.writerow([f"# NOT READY: {problem}"])
     for gap in ann.gaps:

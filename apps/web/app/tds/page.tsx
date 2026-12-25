@@ -506,7 +506,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
                 {shown && (shown.explain.fy_prior_tds_paise ?? 0) > 0 && (
                   <p className="text-2xs text-ps-body">
                     {monthly ? "Charged on the month's rent to this payee" : "Charged on the year's aggregate for this payee"}, crediting the{" "}
-                    {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld{monthly ? " for the month" : ""} (IT Act §200).
+                    {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld{monthly ? " for the month" : ""}.
                   </p>
                 )}
                 {shown?.explain.aggregate_note && (
@@ -872,7 +872,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
           <p className="text-3xs text-ps-hint -mt-1">
             Interest is IT Act s.201(1A); fee is the s.234E ₹200-a-day late-filing
             charge. Leave them blank if the deposit is only tax. The Deposit Due
-            panel works both out for you.
+            panel works out the interest; it does not work out the fee.
           </p>
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Minor Head</label>
@@ -1468,12 +1468,12 @@ export default function TDSPage() {
           {
             icon: <Calendar className="w-4 h-4 text-state-problem" />, bg: "bg-state-problem-surface", label: "Returns Due",
             value: !selectedClientId || !returnCounts ? "—" : String(returnCounts.not_filed),
-            sub: !selectedClientId ? "Choose a client" : !returnCounts ? (loading ? "Reading" : "Could not be read") : "24Q/26Q/27Q", note: null as string | null,
+            sub: !selectedClientId ? "Choose a client" : !returnCounts ? (loading ? "Reading" : "Could not be read") : "24Q/26Q/27Q (138/140/144 from FY 2026-27)", note: null as string | null,
           },
           {
             icon: <Award className="w-4 h-4 text-brand" />, bg: "bg-brand-surface", label: "Certificates Pending",
             value: !selectedClientId || !certificateCounts ? "—" : String(certificateCounts.pending),
-            sub: !selectedClientId ? "Choose a client" : !certificateCounts ? (loading ? "Reading" : "Could not be read") : "Form 16/16A", note: null as string | null,
+            sub: !selectedClientId ? "Choose a client" : !certificateCounts ? (loading ? "Reading" : "Could not be read") : "Form 16/16A (130/131 from FY 2026-27)", note: null as string | null,
           },
         ].map(c => (
           <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
@@ -1538,7 +1538,7 @@ export default function TDSPage() {
           <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
             <div>
               <h2 className="text-sm font-semibold text-ps-ink">TDS Deductions</h2>
-              <p className="text-xs text-ps-hint mt-0.5">IT Act Section 194 — deductions recorded</p>
+              <p className="text-xs text-ps-hint mt-0.5">IT Act Chapter XVII-B (Chapter XIX-B of the 2025 Act) — deductions recorded</p>
             </div>
             <div className="flex items-center gap-2 max-md:flex-wrap">
               {/* Nothing to narrow until a client is open (a read with no client is refused), and the footer and the cut notice
@@ -1697,12 +1697,12 @@ export default function TDSPage() {
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
             <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
-            <p className="text-sm text-state-attention">File 24Q/26Q returns manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (Form 16/16A, defaults, corrections). {PRODUCT_NAME} does not auto-submit to any government portal.</p>
+            <p className="text-sm text-state-attention">File the 24Q, 26Q and 27Q statements (Forms 138, 140 and 144 from FY 2026-27) manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (certificates, defaults, corrections). {PRODUCT_NAME} does not auto-submit to any government portal.</p>
           </div>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-ps-ink">TDS Returns (24Q / 26Q / 27Q)</h2>
+                <h2 className="text-sm font-semibold text-ps-ink">TDS Returns (24Q / 26Q / 27Q; Forms 138 / 140 / 144 from FY 2026-27)</h2>
                 <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(3) — quarterly TDS return filing status</p>
               </div>
               <Link
@@ -1736,7 +1736,7 @@ export default function TDSPage() {
       {activeTab === 3 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border">
-            <h2 className="text-sm font-semibold text-ps-ink">Form 16A Certificates</h2>
+            <h2 className="text-sm font-semibold text-ps-ink">Form 16A Certificates (Form 131 from FY 2026-27)</h2>
             <p className="text-xs text-ps-hint mt-0.5">TDS certificates issued to deductees — IT Act Section 203</p>
           </div>
           <ListWindowNotice hasMore={cut.certificates} what={`the latest ${certificates.length} certificates`} limit={certificates.length}
@@ -1784,7 +1784,7 @@ export default function TDSPage() {
                       className="py-10"
                       title={selectedClientId ? "No certificates for this client yet" : "No client chosen"}
                       description={selectedClientId
-                        ? "The Form 16 or 16A itself is generated on TRACES. Record that it was issued on the client's Compliance → TDS tab and it is listed here."
+                        ? "The Form 16 or 16A (Form 130 or 131 from FY 2026-27) itself is generated on TRACES. Record that it was issued on the client's Compliance → TDS tab and it is listed here."
                         : "Choose a client above to see the certificates recorded for them."}
                       action={selectedClientId && (
                         <EmptyStateActions>

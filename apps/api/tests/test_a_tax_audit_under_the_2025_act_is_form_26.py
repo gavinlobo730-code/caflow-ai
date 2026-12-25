@@ -88,3 +88,18 @@ def test_the_working_paper_of_that_year_carries_the_item_and_the_sentence():
     assert cells["18"] == "36" and cells["30C"] == "Not asked" and all(len(r.cells) == 5 for r in doc.tables[0].rows)
     assert any("Form No. 26 under section 63" in n for n in doc.notes)
     assert any("Item 47" in n for n in doc.notes)
+
+
+def test_items_20_and_21_are_the_schedules_and_the_register_says_part_d_numbers_them_the_other_way():
+    """POST-A-732: the stored form asks for the section 92(2)(m) amount at 20 and the other amounts at 21 in Part D, and heads the
+    two tables the other way round in its schedule. The map uses the schedule's numbers, and the notice says so."""
+    asked_20 = FORM.index(_flat("20. Amount chargeable to income-tax under the head"))
+    asked_21 = FORM.index(_flat("21. Amounts chargeable to income-tax (other than covered in"))   # the Yes/No column sits mid-line
+    assert "Sl. No. 20 above) but not credited to profit & loss account" in FORM[asked_21:asked_21 + 200]
+    table_20 = FORM.index(_flat("20. Particulars of amounts chargeable to income-tax but not credited to profit & loss account"))
+    table_21 = FORM.index(_flat("21. Particulars of amount chargeable to income-tax under section 92(2)(m)"))
+    assert asked_20 < asked_21 < table_20 < table_21
+    assert "92(2)(m)" in FORM[asked_20:asked_21] and "92(2)(m)" not in FORM[table_20:table_21]
+    assert form_26.ITEM_WORDS["21"].startswith("Particulars of amount chargeable to income-tax under section 92(2)(m)")
+    sentence = form_26.notice("2026-27")["sentence"]
+    assert form_26.ITEMS_20_AND_21 in sentence and "the other way round" in sentence

@@ -459,7 +459,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
         <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">Upload 26AS Text</p>
           <p className="text-2xs text-ps-label">
-            Download Form 26AS from the TRACES portal (tdscpc.gov.in) or via the e-filing portal login, convert PDF to text, and paste below.
+            Download Form 26AS from the TRACES portal (tdscpc.gov.in) or via the e-filing portal login, and paste its text below with the columns separated by tabs or the | character. Text copied out of a PDF, with only spaces between the columns, cannot be read and is refused.
           </p>
           <textarea aria-label="Form 26AS text"
             value={rawText}

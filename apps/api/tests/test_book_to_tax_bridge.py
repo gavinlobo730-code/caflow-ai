@@ -182,3 +182,16 @@ def test_a_nil_adjustment_produces_no_line():
     assert b.lines == ()
     assert b.is_complete is True
     assert b.taxable_income_paise == 50 * L
+
+
+def test_a_withheld_section_32_figure_is_not_said_to_be_something_the_product_cannot_work_out():
+    """POST-A-732: the reason shown with an incomplete bridge said "nothing in this product computes" the Act's depreciation, after
+    `domain/income_tax/section_32` had been built to compute it. The figure is withheld because the block register is incomplete."""
+    from domain.income_tax import section_32  # noqa: F401  (the engine the sentence used to deny)
+    from domain.income_tax.book_to_tax_bridge import build_bridge
+    bridge = build_bridge(book_profit_paise=10_00_000_00, depreciation_per_books_paise=1_00_000_00,
+                          depreciation_under_section_32_paise=None)
+    assert not bridge.is_complete
+    reason = " ".join(bridge.reasons)
+    assert "nothing in this product computes" not in reason
+    assert "worked out from the block register, which is not complete for this year" in reason

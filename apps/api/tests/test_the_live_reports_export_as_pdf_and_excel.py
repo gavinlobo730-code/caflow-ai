@@ -209,7 +209,7 @@ def test_a_cash_flow_pdf_and_sheet_carry_the_screens_figures():
     text = pdf_text(pdf.content)
     assert rupees_paise(screen["closing_cash_paise"]) in text
     assert rupees_paise(screen["net_change_paise"]) in text
-    assert "AS-3" in text
+    assert "AS 3" in text
 
     xlsx = export("cash-flow", "xlsx", svc=svc, start_date=START, end_date=END)
     wb = workbook(xlsx.content)

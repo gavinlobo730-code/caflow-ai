@@ -25,10 +25,59 @@ def test_the_clause_order_matches_the_forms_own_numbering():
     assert codes[:10] == ["1", "2", "3", "4", "5", "6", "7", "8", "8A", "9"]
     assert codes[-6:] == ["39", "40", "41", "42", "43", "44"]
     # 28 and 29 are omitted from the form but kept as placeholders so the
-    # numbering is not silently missing a clause.
+    # numbering is not silently missing a clause. 29A and 29B are clauses of
+    # their own and stand: this test used to assert that 30 followed 29, which
+    # pinned their absence (POST-A-732).
     assert "28" in codes and "29" in codes
     i28, i29 = codes.index("28"), codes.index("29")
-    assert codes[i28 - 1] == "27" and codes[i29 + 1] == "30"
+    assert codes[i28 - 1] == "27" and codes[i29 + 1:i29 + 4] == ["29A", "29B", "30"]
+
+
+def test_every_lettered_clause_the_stored_form_prints_is_on_the_register_and_no_other():
+    """The stored form is the authority for which lettered clauses exist: the numbered ones run 1 to 44."""
+    import re
+    from pathlib import Path
+    form = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax/form-3cd.txt")
+                    .read_text(encoding="utf-8").split())
+    printed = re.findall(r"\[?\b(\d{1,2}[A-C])\.", form)
+    assert printed == ["8A", "29A", "29B", "30A", "30B", "30C", "36A", "36B"]
+    codes = [c.code for c in f3cd.CLAUSES]
+    assert [c for c in codes if not c.isdigit()] == printed
+    assert [c for c in codes if c.isdigit()] == [str(n) for n in range(1, 45)]
+    # the three numbers the form prints as omitted, and by which rules
+    assert "28. & 29." in form and "Omitted by the IT (Eighth Amdt.) Rules, 2025, w.e.f. 1-4-2025" in form
+    assert "36. [***]" in form and "Omitted by the IT (Eighth Amdt.) Rules, 2021, w.e.f. 1-4-2021" in form
+    by = {c.code: c for c in f3cd.CLAUSES}
+    assert "2025" in by["28"].heading and "2025" in by["29"].heading and "2021" in by["36"].heading
+
+
+def test_a_heading_says_what_the_stored_form_says_and_no_more():
+    """The headings that said something the form does not, each held to the form's own words (POST-A-732)."""
+    from pathlib import Path
+    form = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax/form-3cd.txt")
+                    .read_text(encoding="utf-8").split())
+    by = {c.code: c for c in f3cd.CLAUSES}
+    # 8A names section 115BAE and asks nothing about an earlier year
+    assert "115BAD/ 115BAE" in form and by["8A"].heading.endswith("115BAD/115BAE") and "earlier" not in by["8A"].heading
+    # 19: four sections left the form on 1-4-2025, and 35AD is on it
+    for gone in ("32AC", "32AD", "35AC", "35CCB"):
+        assert f'"{gone}" omitted by the IT (Eighth Amdt.) Rules, 2025' in form and gone not in by["19"].heading
+    assert "35AD" in by["19"].heading and "any other relevant section" in by["19"].heading
+    # 21 has no limb for sections 269SS and 269T (clause 31 does); it has contingent liabilities, section 14A and 36(1)(iii)
+    assert "269" not in by["21"].heading and "§14A" in by["21"].heading
+    assert "particulars of any liability of a contingent nature" in form and "inadmissible under the proviso to section 36(1)(iii)" in form
+    # 22 is section 23 of the MSMED Act (section 16 charges the interest; section 23 disallows it) and section 15's amounts
+    assert "missible under section 23 of the Micro," in form and "as referred to in section 15 of the MSMED Act" in form
+    assert "§23 of the MSMED Act" in by["22"].heading and "§16" not in by["22"].heading and "§15" in by["22"].heading
+    # 26: the return's due date is not the test for section 43B(h)
+    assert "(for clauses other than clause (h) of section 43B)" in form and "§43B(h)" in by["26"].heading
+    # 29A and 29B
+    assert "referred to in clause (ix) of sub-section (2) of section 56" in form and "§56(2)(ix)" in by["29A"].heading
+    assert "referred to in clause (x) of sub-section (2) of section 56" in form and "§56(2)(x)" in by["29B"].heading
+    # 31: the limits are each section's own (section 269ST's is two lakh rupees), so no single figure is named
+    assert "20,000" not in by["31"].heading and "exceeding the limit specified in section 269ST" in form
+    # 41 names the Wealth-tax Act, 1957 as the form does, without calling it repealed
+    assert "Income-tax Act, 1961 and Wealth-tax Act, 1957" in form and "repealed" not in by["41"].heading
 
 
 def test_a_derivable_clause_names_no_manual_reason():

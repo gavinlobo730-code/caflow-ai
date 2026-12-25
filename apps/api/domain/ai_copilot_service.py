@@ -592,9 +592,10 @@ class AICopilotService:
             )
         if "tds" in q:
             return (
-                "TDS returns (Form 26Q for non-salary, 24Q for salary) are due on the 31st of the month "
-                "following each quarter end (Rule 31A IT Rules). Ensure Form 16/16A is issued within 15 "
-                "days of the due date."
+                "TDS returns are due on 31 July, 31 October, 31 January and, for the January to March quarter, 31 May "
+                "(Rule 31A of the 1962 Rules; Rule 219 of the 2026 Rules): Form 26Q for non-salary and 24Q for salary, "
+                "which are Forms 140 and 138 from FY 2026-27. Give Form 16A (131) within 15 days of the return's due "
+                "date and Form 16 (130), once a year, by 15 June after the year (Rule 31; Rule 215)."
             )
         if "health" in q or "score" in q:
             return (

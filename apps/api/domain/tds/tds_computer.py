@@ -276,8 +276,8 @@ def has_pan(pan: Optional[str]) -> bool:
     furnished his Permanent Account Number" (stored,
     docs/compliance/sources/income-tax/ita-1961-s206AA.txt). Until 7-12-2026 any
     non-empty value counted, so a malformed one suppressed the floor and the bill
-    was under-deducted, which s. 40(a)(ia) answers by disallowing the whole
-    expenditure. What this cannot see is the other half of (6), a well-formed PAN
+    was under-deducted, which s. 40(a)(ia) answers by disallowing 30% of
+    the expenditure. What this cannot see is the other half of (6), a well-formed PAN
     that belongs to somebody else: only the department's records can say that."""
     value = (pan or "").strip().upper()
     return bool(value) and value not in ("PANNOTAVBL", "PANAPPLIED") and bool(_PAN_SHAPE.fullmatch(value))

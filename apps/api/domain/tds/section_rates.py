@@ -199,7 +199,7 @@ class TDSSectionRule:
     #      it is a completeness nudge, not an unknown rate.
     #
     # Over-deducting is the safe direction in both cases and under-deducting is
-    # not: an under-deduction disallows the whole expenditure under s.40(a)(ia),
+    # not: an under-deduction disallows 30% of the expenditure under s.40(a)(ia),
     # while an excess is the payee's to reclaim. So the higher rate is the
     # honest default and a guessed concessional rate is not.
     rate_gap: str | None = None
@@ -488,7 +488,7 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # WHICH clause it is, and the software cannot guess that from the amount.
     # It withholds at the higher rate by default (over-deducting is the
     # recoverable direction — the excess is the payee's to reclaim, while
-    # under-deducting disallows the whole expenditure under s.40(a)(ia)) and
+    # under-deducting disallows 30% of the expenditure under s.40(a)(ia)) and
     # names the confirmed lower rate so a CA can record the clause and get it
     # directly.
     #

@@ -801,7 +801,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                 <p className="text-xs text-state-attention">
                   <strong>CA Review Required.</strong> These files are generated for review only.
                   Do not upload to any government portal without explicit CA verification and approval.
-                  All statutory returns must be authorised by a qualified Chartered Accountant.
+                  Nothing is sent to a portal from here.
                 </p>
               </div>
 
@@ -872,7 +872,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                                 className="flex items-center gap-1 text-xs"
                                 onClick={() => handleGenerate24Q(run)}
                                 disabled={slipCount === 0}
-                                title="Generate TDS 24Q data — CA review required before filing"
+                                title="Generate TDS 24Q data (Form 138 from FY 2026-27) — CA review required before filing"
                               >
                                 <Download size={12} />
                                 24Q

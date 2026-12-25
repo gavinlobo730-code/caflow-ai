@@ -107,7 +107,10 @@ def mgt7a_year_problem(form_type: Optional[str], financial_year: Optional[str]) 
 #: Said when an MGT-7A closes the annual return's obligation (POST-A-734): recording the form is the CA's statement.
 MGT7A_IS_THE_CAS_STATEMENT = (
     "Recording Form MGT-7A is your statement that the company is a One Person Company or a small company for the year: the product "
-    "does not work out whether a company is small, because the definition's limits are not held here.")
+    "does not work out whether a company is small. Section 2(85) makes it a company other than a public company whose paid-up share "
+    "capital is at most four crore rupees and whose turnover in the preceding financial year is at most forty crore rupees (rule "
+    "2(1)(t) of the Companies (Specification of Definitions Details) Rules 2014, as substituted in 2022), and never a holding or "
+    "subsidiary company, a section 8 company or one governed by a special Act.")
 
 
 #: "2025-26", "2025-2026" or "FY 2025-26": the spellings a filing's year or period is written in.

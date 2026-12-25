@@ -47,7 +47,7 @@ def problems(*, section: str, certificate_no: str, rate_bps: int, valid_from: da
     if refusal:
         found.append(refusal)
     if not (certificate_no or "").strip():
-        found.append("The certificate number is what Form 26Q reports: it is required.")
+        found.append("The certificate number is what the TDS statement reports: it is required.")
     if rate_bps < 0 or rate_bps > 10000:
         found.append("The certified rate is a reduction: between 0% (a nil certificate) and 100%.")
     fy_from = ist_fy_label(valid_from)

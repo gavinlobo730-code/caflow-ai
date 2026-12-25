@@ -53,8 +53,7 @@ export function InterestPayeeInstitutionSelect({
         ))}
       </select>
       <p className="text-xs text-ps-label mt-1">
-        Each bill says what the choice means for it. A payee recorded here bears no deduction on its interest unless the bill says
-        the Act leaves the point open.
+        Each bill says what the choice means for it. A payee recorded here bears no deduction on its interest.
       </p>
     </div>
   );

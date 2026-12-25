@@ -735,7 +735,7 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             "note_data": policies,
         },
         "fixed_assets": {
-            "title":   "Fixed Assets (Schedule III, Companies Act 2013)",
+            "title":   "Property, Plant and Equipment and Intangible assets (Schedule III, Companies Act 2013)",
             # The depreciation basis is NOT restated here. This used to read
             # "Depreciation is provided on Written Down Value method" for every
             # client, as flat text — false for any client whose register is on
@@ -757,7 +757,7 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             "content": (
                 f"Details of authorised, issued, subscribed and paid-up share capital "
                 f"as at 31st March of FY {fy}. "
-                f"[Reference: Companies Act 2013, §64]"
+                f"[Reference: Companies Act 2013, Schedule III, Division I, note 6.A]"
                 + _tie_out_sentence(_sc_tie, "Share Capital")
             ),
             "note_data": {
@@ -782,7 +782,8 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             "title":   "Long-term and Short-term Borrowings",
             "content": (
                 f"Secured and unsecured loans as at 31st March of FY {fy}. "
-                f"Secured loans are against hypothecation of assets."
+                f"PLACEHOLDER — CA to state the nature of security of each secured loan. "
+                f"[Companies Act 2013, Schedule III, Division I, note 6.C(ii)]"
                 + _tie_out_sentence(_loan_tie, "total borrowings")
             ),
             "note_data": {
@@ -810,7 +811,7 @@ def _generate_note_content(note_type: str, eng: dict, computed: dict) -> dict:
             "content": (
                 f"GST and TDS dues as at 31st March of FY {fy}. "
                 f"PLACEHOLDER — CA to fill in from GSTR-3B and TDS return records for the FY. "
-                f"[CGST Act 2017 §49; IT Act 1961 §194C/194J]"
+                f"[CGST Act 2017 §49; IT Act 1961 §200, or §397(3) of the 2025 Act from FY 2026-27]"
             ),
             "note_data": {
                 "gst_payable_paise": None,
