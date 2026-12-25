@@ -33,6 +33,7 @@ import { Loader2 } from "lucide-react";
 import { api, type Cmp08Working } from "@/lib/api";
 import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
+import { CompositionOutwardRows } from "@/components/gst/CompositionOutwardRows";
 import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { objectOrNull } from "@/lib/api/shape";
 import { istToday } from "@/lib/dateMath";
@@ -155,32 +156,7 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
             </table>
           </div>
 
-          {data.outward_rows && (
-            // FORM GST CMP-08 from 1 November 2026 (POST-A-748): row 1 above is split by value into goods and services, and the
-            // e-commerce row is said to be unread. The figures and the sentences are the server's.
-            <div className="border border-ps-border rounded-lg p-3 space-y-1.5" aria-label="Outward rows from 1 November 2026">
-              <p className="text-2xs font-semibold text-ps-body">Row 1 as the form has it from 1 November 2026</p>
-              <div className="ps-table-scroll">
-                <table className="w-full text-2xs">
-                  <tbody>
-                    <tr><td className="py-1 pr-3 text-ps-body">1. Outward supplies of goods (incl. exempt)</td>
-                      <td className="py-1 text-right font-mono">{formatPaise(data.outward_rows.goods_paise)}</td></tr>
-                    <tr><td className="py-1 pr-3 text-ps-body">1(a). Outward supplies of services (incl. exempt), not through an operator under s.9(5)</td>
-                      <td className="py-1 text-right font-mono">{formatPaise(data.outward_rows.services_paise)}</td></tr>
-                    <tr><td className="py-1 pr-3 text-ps-body">1(b). Services through an e-commerce operator who pays the tax under s.9(5)</td>
-                      <td className="py-1 text-right font-mono">
-                        {data.outward_rows.services_through_an_operator_paise === null ? "not read" : formatPaise(data.outward_rows.services_through_an_operator_paise)}
-                      </td></tr>
-                    {data.outward_rows.unclassified_paise !== 0 && (
-                      <tr><td className="py-1 pr-3 text-state-attention">Not told goods or services</td>
-                        <td className="py-1 text-right font-mono text-state-attention">{formatPaise(data.outward_rows.unclassified_paise)}</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              {data.outward_rows.notes.map((n, i) => <p key={i} className="text-2xs text-ps-label">{n}</p>)}
-            </div>
-          )}
+          {data.outward_rows && <CompositionOutwardRows rows={data.outward_rows} row="Row 1" />}
 
           <p className="text-2xs text-ps-body">
             4. Interest paid, if any: <span className="font-mono font-medium">{formatPaise(data.interest_paise)}</span>

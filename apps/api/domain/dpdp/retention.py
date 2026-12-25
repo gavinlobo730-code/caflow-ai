@@ -49,10 +49,15 @@ not 72. Anchoring it to the FY end would release the record nine months early.
 FY 2020-21 is the one year the Rules themselves date differently: rule 80(1A)
 made its annual return due on 28 February 2022, so its records run to
 28-02-2028 and not 31-12-2027 (which this table showed until 24-12-2026).
+The annual returns of FY 2017-18, 2018-19 and 2019-20 were extended, and the
+seventy-two months run from the date each ended with (POST-A-888): to
+07-02-2026, 31-12-2026 and 31-03-2027, where the unextended dates gave
+31-12-2024, 31-12-2025 and 31-12-2026.
 
 So each rule carries its anchor, and the GST anchor calls
-`compliance_engine.gstr9_due_date` rather than restating 31 December: that
-module is the single source for every statutory date in this product, and a
+`dates_in_force.gstr9_latest` rather than restating 31 December: that date is
+`compliance_engine.gstr9_due_date`, the single source for every statutory date
+in this product, with any extension of it, and a
 second copy of the rule is a second thing to get wrong when a date is extended.
 
 LONGEST DUTY WINS
@@ -160,7 +165,7 @@ from datetime import date
 from enum import Enum
 
 from core.ist_clock import ist_fy_label, ist_today, normalise_fy_label
-from domain.compliance_engine import gstr9_due_date
+from domain.compliance import dates_in_force
 
 # Whose duty the retention is. Not decoration: it decides what the refusal
 # sentence can honestly say (see the module docstring).
@@ -267,8 +272,8 @@ class Rule:
             # years from the END OF THE AY is seven from the end of the FY.
             return date(end_year + 1 + self.years, 3, 31)
         if self.anchor is Anchor.GST_ANNUAL_RETURN_DUE:
-            # compliance_engine owns every statutory date in this product.
-            return _plus_years(gstr9_due_date(end_year), self.years)
+            # compliance_engine owns every statutory date in this product, and the extensions beside it move one.
+            return _plus_years(dates_in_force.gstr9_latest(end_year), self.years)
         raise RetentionError(f"unhandled anchor {self.anchor}")  # pragma: no cover
 
 
@@ -334,7 +339,7 @@ _RULES: tuple[Rule, ...] = (
               "after its final disposal or the seventy-two months, WHICHEVER IS "
               "LATER. Not modelled: this product does not know about a pending "
               "appeal. The due date is the 31 December Rule 80(1) sets for the "
-              "annual return; a client that Notification 15/2025-Central Tax "
+              "annual return, or the date it was extended to; a client that Notification 15/2025-Central Tax "
               "exempts from filing it (turnover up to Rs 2 crore, from FY "
               "2024-25) still has that date counted, because s. 36 names no "
               "other and the Act does not say what replaces it."),

@@ -27,7 +27,10 @@ VERIFICATION STATUS
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Sequence
+
+from domain.income_tax import partner_payments
+from domain.income_tax.partner_payments import PartnerPayment
 from domain.money_sentence import rupee_text
 
 CRORE_PAISE = 1_00_00_000_00
@@ -189,6 +192,13 @@ class PresumptiveResult:
     # Why the scheme is unavailable, or what the CA still has to confirm.
     reasons: tuple[str, ...]
     workings: tuple[str, ...]
+    #: §44AE and a firm only: what comes off for its partners' salary and interest.
+    partners_deduction_paise: int = 0
+
+    @property
+    def business_income_paise(self) -> int:
+        """What goes into the return as the business income: the declared figure less the partners' deduction."""
+        return max(0, self.declared_income_paise - self.partners_deduction_paise)
 
 
 #: Who §44AD and §44ADA reach, in this codebase's assessee vocabulary
@@ -476,6 +486,8 @@ def compute_44ae(
     declared_income_paise: Optional[int] = None,
     fy: Optional[str] = None,
     most_owned_at_once: Optional[int] = None,
+    partners: Sequence[PartnerPayment] = (),
+    book_profit_paise: Optional[int] = None,
 ) -> PresumptiveResult:
     """§44AE — presumptive income from plying, hiring or leasing goods carriages.
 
@@ -495,7 +507,12 @@ def compute_44ae(
     owned AT ANY ONE TIME, so a transporter who replaced a vehicle may list
     eleven and still be inside it: `most_owned_at_once` is that fact, and where
     more than ten are listed without it the answer asks (POST-A-732).
+
+    A FIRM'S PARTNERS. The proviso to §44AE(3) (section 58(5) of the 2025 Act) takes the salary and interest paid to its partners off
+    this income, within §40(b)'s conditions and limits (section 35(e)). `partners` is that; an empty list takes nothing off and says so.
+    §44AD and §44ADA have no such proviso.
     """
+    from domain.income_tax.statutory_rates import current_fy
     lim = limits_for(fy)
     reasons: list[str] = []
     workings: list[str] = []
@@ -510,10 +527,11 @@ def compute_44ae(
     elif not eligible:
         reasons.append(
             f"{owned} goods carriages at one time is more than the {lim.s44ae_max_goods_carriages} §44AE allows at any time in the year.")
-    reasons.append(
-        "Where the client is a firm, the salary and interest paid to its partners come off this income within the limits of "
-        + ("section 35(e) of the Income-tax Act 2025 (section 58(5))" if under_section_58(fy) else "§40(b) (the proviso to §44AE(3))")
-        + ". That is not done here.")
+    if not partners:
+        reasons.append(
+            "Where the client is a firm, the salary and interest paid to its partners come off this income within the limits of "
+            + ("section 35(e) of the Income-tax Act 2025 (section 58(5))" if under_section_58(fy) else "§40(b) (the proviso to §44AE(3))")
+            + ". None was entered, so nothing is taken off.")
 
     presumptive = 0
     for i, v in enumerate(vehicles, start=1):
@@ -545,6 +563,16 @@ def compute_44ae(
         else:
             declared = declared_income_paise
 
+    off = 0
+    if partners and eligible:
+        deduction = partner_payments.deductible(partners, book_profit_paise=book_profit_paise, fy=fy or current_fy())
+        off = deduction.total_paise
+        workings.extend(deduction.workings)
+        reasons.extend(deduction.notes)
+        if off > declared:
+            reasons.append(f"The partners' salary and interest ({rupee_text(off)}) come to more than the income itself "
+                           f"({rupee_text(declared)}). It is shown as nil: whether the rest is a loss is a CA's reading.")
+
     return PresumptiveResult(
         section="44AE",
         eligible=eligible,
@@ -554,4 +582,5 @@ def compute_44ae(
         enhanced_limit_applied=False,
         reasons=tuple(reasons),
         workings=tuple(workings),
+        partners_deduction_paise=off,
     )

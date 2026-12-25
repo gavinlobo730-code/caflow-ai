@@ -372,7 +372,7 @@ def delete_import_of_service(db, firm_id: str, client_id: str, supply_id: str) -
 def gstr4_annual_statement(db, firm_id: str, client_id: str,
                            financial_year: str,
                            gstin: Optional[str] = None) -> dict[str, Any]:
-    """Tables 4A-4D plus Table 5 for one composition registration, one year.
+    """Tables 4A-4D, 5 and 6 for one composition registration, one year.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 
@@ -382,10 +382,10 @@ def gstr4_annual_statement(db, firm_id: str, client_id: str,
     same registration owes.
     """
     from services.client_gst_registration_service import resolve as _resolve_registration
-    from services import gst_return_service
+    from services import gst_registration_scope, gst_return_service
     from domain.gst.registrations import COMPOSITION
     from domain.gst import gstr4_annual as g4
-    from core.ist_clock import fy_quarters
+    from core.ist_clock import fy_bounds, fy_quarters
 
     registration = _resolve_registration(db, firm_id, client_id, gstin)
     if registration.registration_type != COMPOSITION:
@@ -465,6 +465,14 @@ def gstr4_annual_statement(db, firm_id: str, client_id: str,
             f"— see that quarter's own CMP-08 for the reason. The totals "
             f"below are partial.")
 
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, registration.gstin):
+        outward_rows = gst_return_service.composition_outward_rows(db, firm_id, client_id, *fy_bounds(financial_year))
+
+    table6 = g4.build_table_6(stmt, quarterly_dicts)
+    table6_gaps = list(table6.gaps)
+    if missing_quarters:
+        table6_gaps.append(f"The outward supplies of {', '.join(missing_quarters)} are in no row, for the reason above.")
+
     return {
         "financial_year": financial_year,
         "gstin": registration.gstin,
@@ -486,6 +494,17 @@ def gstr4_annual_statement(db, firm_id: str, client_id: str,
             "tax_paid_paise": table5.tax_paid_paise,
             "interest_paise": table5.interest_paise,
             "gaps": table5_gaps,
+            # The form's Table 5 has separate rows for goods and services from 1 November 2026, so from the return of FY 2026-27.
+            "outward_rows": outward_rows,
+        },
+        "table_6": {
+            "rows": [{"supply": r.supply, "rate_bps": r.rate_bps, "taxable_value_paise": r.taxable_value_paise,
+                      "igst_paise": r.igst_paise, "cgst_paise": r.cgst_paise, "sgst_paise": r.sgst_paise, "cess_paise": r.cess_paise,
+                      "tax_paise": r.tax_paise} for r in table6.rows],
+            "payable": table6.payable,
+            "in_cmp08": table6.in_cmp08,
+            "balance": table6.balance,
+            "gaps": table6_gaps,
         },
         "gaps": stmt.gaps,
         "gstr4_annual_verified": False,

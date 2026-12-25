@@ -12,8 +12,17 @@ from __future__ import annotations
 from domain.gst import composition as cmp
 
 
-def test_the_module_says_it_is_unverified():
-    assert cmp.VERIFIED is False
+def test_the_state_half_is_read_for_maharashtra_alone_and_every_other_state_says_it_is_not():
+    """POST-A-882. Rule 7 of the Maharashtra GST Rules, as on 31-07-2026: the same four rates as the central rule."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-gst" / "maharashtra-gst-rules-2017-as-on-2026-07-31.txt"
+    text = " ".join(p.read_text(encoding="utf-8").split())
+    rule7 = text[text.index("7. Rate of tax of the composition levy.- The category of registered"):][:6000]
+    assert "half per cent. of the" in rule7 and "two and a half per cent" in rule7 and "three per cent" in rule7
+    assert cmp.rates_read("27AAPFU0939F1ZV") and "Maharashtra GST Rules 2017" in cmp.rate_note("27AAPFU0939F1ZV")
+    for gstin in ("29AAPFU0939F1ZR", "", None):
+        assert not cmp.rates_read(gstin) and cmp.rate_note(gstin) == cmp.RATE_NOTE
+    assert "Maharashtra's are held and give it" in cmp.RATE_NOTE_ANY_STATE
 
 
 def _rules_text() -> str:

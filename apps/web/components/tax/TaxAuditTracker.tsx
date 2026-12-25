@@ -746,6 +746,8 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
       />
       )}
 
+      {dueDates?.transfer_pricing_note && <p className="text-xs text-ps-label">{dueDates.transfer_pricing_note}</p>}
+
       {/* Notice */}
       <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-5 py-3 flex items-start gap-3">
         <AlertTriangle size={16} className="text-state-attention shrink-0 mt-0.5" />

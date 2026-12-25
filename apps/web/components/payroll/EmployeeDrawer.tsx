@@ -1335,6 +1335,10 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
 
 // ─── §89(1) relief on arrears ────────────────────────────────────────────────
 
+/** One earlier year. `regime` is that year's own: "" is not stated, and the server then uses the receipt year's and says so. */
+type ArrearYear = { fy: string; amount: string; income: string; regime: "" | "new" | "old" };
+const NEW_ARREAR_YEAR: ArrearYear = { fy: "", amount: "", income: "", regime: "" };
+
 function ReliefSection({ employee, clientId, onDirtyChange }: {
   employee: DrawerEmployee; clientId: string; onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -1342,8 +1346,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
   const [totalIncome, setTotalIncome] = useState("");
   const [useNewRegime, setUseNewRegime] = useState(true);
   const [form10e, setForm10e] = useState("");
-  const [slices, setSlices] = useState<{ fy: string; amount: string; income: string }[]>(
-    [{ fy: "", amount: "", income: "" }]);
+  const [slices, setSlices] = useState<ArrearYear[]>([NEW_ARREAR_YEAR]);
   const [result, setResult] = useState<ArrearsReliefResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -1379,6 +1382,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
             fy: s.fy.trim(),
             amount_paise: paiseFromRupeeInput(s.amount) ?? 0,
             total_income_that_year_paise: paiseFromRupeeInput(s.income),
+            use_new_regime: s.regime === "" ? null : s.regime === "new",
           })),
       });
       if (!res?.success) throw new Error(res?.error ?? "That did not compute.");
@@ -1416,7 +1420,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">
           <input type="checkbox" checked={useNewRegime}
             onChange={(e) => setUseNewRegime(e.target.checked)} />
-          New regime (§115BAC)
+          New regime (§115BAC) in the year of receipt
         </label>
       </div>
 
@@ -1426,10 +1430,11 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         </p>
         <p className="text-3xs text-ps-hint mt-1">
           The total income for an earlier year comes off the employee&apos;s own
-          return — the employer never held it, so it is asked for rather than assumed.
+          return — the employer never held it, so it is asked for rather than assumed. So does
+          the regime it was taxed under, which may differ from the year of receipt&apos;s.
         </p>
         {slices.map((s, i) => (
-          <div key={i} className="grid grid-cols-3 gap-3 mt-2 max-sm:grid-cols-1">
+          <div key={i} className="grid grid-cols-4 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>Financial year
               <input value={s.fy} placeholder="2023-24"
                 onChange={(e) => setSlices((v) => v.map((x, n) => n === i ? { ...x, fy: e.target.value } : x))}
@@ -1439,10 +1444,18 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
               onChange={(val) => setSlices((v) => v.map((x, n) => n === i ? { ...x, amount: val } : x))} />
             <Money label="Total income that year" value={s.income}
               onChange={(val) => setSlices((v) => v.map((x, n) => n === i ? { ...x, income: val } : x))} />
+            <label className={LABEL}>Regime that year
+              <select value={s.regime} className={`${FIELD} mt-1`}
+                onChange={(e) => setSlices((v) => v.map((x, n) => n === i ? { ...x, regime: e.target.value as ArrearYear["regime"] } : x))}>
+                <option value="">Not stated</option>
+                <option value="new">New regime</option>
+                <option value="old">Old regime</option>
+              </select>
+            </label>
           </div>
         ))}
         <div className="mt-2 flex gap-2">
-          <button onClick={() => setSlices((v) => [...v, { fy: "", amount: "", income: "" }])}
+          <button onClick={() => setSlices((v) => [...v, NEW_ARREAR_YEAR])}
             className="px-2.5 py-1 text-2xs border border-ps-border rounded-lg text-ps-body hover:bg-ps-bg">
             Add a year
           </button>
@@ -1476,9 +1489,12 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-              {[["Tax with the arrears", result.tax_with_arrears_paise],
-                ["Tax spread over the years", result.tax_without_arrears_paise],
+            // Rule 21A(2): the first figure less the second is what the arrears add to the year of receipt, and the relief is the
+            // excess of that over what they would have added to the years they belong to.
+            <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-1">
+              {[["Tax of the year of receipt, with the arrears", result.tax_with_arrears_paise],
+                ["The same without them", result.tax_without_arrears_paise],
+                ["What they add in the earlier years", result.difference_b_paise],
                 ["§89 relief", result.relief_paise]].map(([label, v]) => (
                 <div key={String(label)} className="rounded-lg border border-ps-border p-2.5">
                   <p className="text-3xs text-ps-hint">{label}</p>
@@ -1488,6 +1504,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
             </div>
           )}
           <Notes gaps={result.gaps} />
+          {result.notes?.map((n, i) => <p key={i} className="text-2xs text-ps-label">{n}</p>)}
         </div>
       )}
     </div>

@@ -44,7 +44,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
  *  3. A newly added role rendered blank — the API returns the database row,
  *     which carries `role`, and this file read `role_type`.
  *  4. `GET /related-party-report` — the AS 18 disclosure, Companies Act s.188
- *     transactions, s.185 loans to directors and the s.92 transfer-pricing
+ *     transactions, s.185 loans to directors and the transfer-pricing
  *     flags — had NO CALLER anywhere in this app. It is the one output that
  *     makes this screen worth opening, and nothing rendered it.
  *

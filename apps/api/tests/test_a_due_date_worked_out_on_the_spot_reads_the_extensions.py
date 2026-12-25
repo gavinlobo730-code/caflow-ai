@@ -267,7 +267,8 @@ def test_the_mca_workspace_shows_the_dates_in_force(monkeypatch):
 #: The engine's rule functions for an obligation an extension can move.
 RULES = {"gstr1_due_date", "gstr3b_due_date", "pmt06_due_date", "gstr9_due_date", "itr_due_date", "tax_audit_report_due_date",
          "tds_return_due_date", "tds_return_due_dates_for_fy", "tds_deposit_due_date", "epf_deposit_due_date",
-         "esi_deposit_due_date", "payroll_deposit_due_dates", "advance_tax_due_dates", "mca_due_date"}
+         "esi_deposit_due_date", "payroll_deposit_due_dates", "advance_tax_due_dates", "mca_due_date", "professional_tax_dates",
+         "professional_tax_date_for_month"}
 
 #: Where a rule's date is read on purpose, and why.
 KEEPS_THE_RULE = {
@@ -276,7 +277,6 @@ KEEPS_THE_RULE = {
     "domain/compliance/dates_in_force.py": "asks the rule, then the extensions",
     "services/compliance_obligation_service.py": "the generator stores the rule's date and the database moves it (migration 803)",
     "scripts/seed_demo_firm.py": "writes the calendar's stored rows, which the database moves",
-    "domain/dpdp/retention.py": "CGST s.36's period: whether an extension moves it is a reading of each notification",
     "domain/income_tax/regime_election.py": "Form 10-IEA's date: whether an extension moves it is a reading of each notification",
 }
 

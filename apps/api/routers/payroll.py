@@ -31,7 +31,9 @@ from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLO
 from core.authz import assert_client_access, filter_by_client
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today, month_end_date, ist_fy_label
-from core.permissions import rbac
+from core.observability import capture_soft_failure
+from core.permissions import can_user, rbac
+from domain import compliance_engine as ce
 from services.audit_service import audited
 from services import payroll_report_service
 from services.timeline_service import timeline_service
@@ -2490,7 +2492,7 @@ def create_employee(
             metadata={"what": "team_member_link"},
         )
     timeline_service.log(data.client_id, "work", "Employee Added",
-        f"{data.name} added to payroll", "info")
+        f"{data.name} added to payroll", "info", firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, emp)
 
 
@@ -2673,7 +2675,8 @@ def import_employees(
 
     timeline_service.log(
         data.client_id, "work", "Employees Imported",
-        f"{created} added, {updated} updated from a bulk import", "info")
+        f"{created} added, {updated} updated from a bulk import", "info",
+        firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, {"ok": True, "problems": [],
                                "created": created, "updated": updated})
 
@@ -2877,7 +2880,8 @@ def delete_employee(
 
     db.table("payroll_employees").delete().eq("id", employee_id).eq("firm_id", current_user["firm_id"]).execute()
     timeline_service.log(emp["client_id"], "work", "Employee Deleted",
-        f"{emp.get('name', 'Employee')} removed from payroll (no payroll history)", "info")
+        f"{emp.get('name', 'Employee')} removed from payroll (no payroll history)", "info",
+        firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, {"id": employee_id, "deleted": True})
 
 
@@ -4480,7 +4484,7 @@ def finalize_run(
     timeline_service.log(client_id, "work", "Payroll Finalized",
         f"Payroll for {run['month']} finalized — {run.get('headcount', 0)} employees"
         + (f" with {len(gaps)} item(s) overridden" if gaps else ""),
-        "warning" if gaps else "success")
+        "warning" if gaps else "success", firm_id=firm_id, actor_id=current_user.get("auth_user_id"))
 
     # Each employee who uses the portal is told their payslip is ready (POST-B-158), once the answer has gone: the release does not
     # wait for a mail, and `announce_release` never raises.
@@ -6910,7 +6914,7 @@ def _read_statutory_identity(db, firm_id: str, client_id: str) -> tuple[dict, li
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .maybe_single().execute().data) or {}
         pt = (db.table("client_pt_registrations")
-              .select("state, ptrc_number, ptec_number, note")
+              .select("state, ptrc_number, ptec_number, note, return_frequency, return_frequency_fy")
               .eq("firm_id", firm_id).eq("client_id", client_id)
               .order("state").execute().data) or []
     except Exception:
@@ -6939,9 +6943,23 @@ def get_statutory_identity(
         "client_id": client_id,
         "identity": {k: ident.get(k) for k in _IDENTITY_COLUMNS},
         "pt_registrations": pt,
+        "pt_filing_frequency": _pt_filing_frequency(),
         "fields": [{"name": n, "label": lab, "used_for": use}
                    for n, lab, use in identity_domain.ENTITY_FIELDS],
     })
+
+
+def _pt_filing_frequency() -> dict:
+    """What the Setup screen asks about a registration whose due dates turn on how often the employer files: the states that ask it,
+    the year asked about, the choices, and the rule in words. Served, so the screen holds no copy of the rule."""
+    return {
+        "states": sorted(ce.PT_STATES_ASKING_HOW_OFTEN),
+        "financial_year": ist_fy_label(),
+        "choices": [{"value": ce.PT_MONTHLY, "label": "Monthly"}, {"value": ce.PT_YEARLY, "label": "Yearly"}],
+        "note": ("In Maharashtra an employer files monthly where its professional tax of the year before was Rs 1,00,000 or more, or where "
+                 "it was registered during this year, and yearly where it was less (rule 11(3) and rule 11A). The department shows it on "
+                 "the registration's own profile. It is asked again each year, and the due dates on the compliance calendar follow it."),
+    }
 
 
 # What put_statutory_identity may record for a client payroll is not switched
@@ -7042,6 +7060,12 @@ def put_pt_registration(
             update[col] = identity_domain.normalise_code(sent[col])
     if "note" in sent:
         update["note"] = (sent["note"] or "").strip() or None
+    if "return_frequency" in sent:
+        if body.return_frequency and body.state not in ce.PT_STATES_ASKING_HOW_OFTEN:
+            raise HTTPException(status_code=422, detail="How often an employer files is asked for Maharashtra only: no other state's "
+                                                        "due dates held here turn on it.")
+        update["return_frequency"] = body.return_frequency
+        update["return_frequency_fy"] = body.return_frequency_fy
     if not update:
         raise HTTPException(status_code=422,
                             detail="Nothing to record. Send a PTRC or PTEC number.")
@@ -7055,7 +7079,7 @@ def put_pt_registration(
         row = {**_MOCK_PT_REGISTRATIONS.get(key, {}),
                "client_id": body.client_id, "state": body.state, **update}
         _MOCK_PT_REGISTRATIONS[key] = row
-        return api_response(True, dict(row))
+        return api_response(True, {**row, "calendar": _pt_dates_after(current_user, body)})
 
     # Inline for the same reason as the identity upsert above.
     row = (db.table("client_pt_registrations")
@@ -7063,7 +7087,29 @@ def put_pt_registration(
                     "state": body.state, "updated_by": current_user.get("id"),
                     **update},
                    on_conflict="firm_id,client_id,state").execute().data or [{}])[0]
-    return api_response(True, row)
+    return api_response(True, {**row, "calendar": _pt_dates_after(current_user, body)})
+
+
+def _pt_dates_after(current_user: dict, body: PTRegistrationIn) -> Optional[str]:
+    """After how often an employer files is recorded, put that year's dates on the calendar and say what happened; None when the
+    request did not say it. NEVER FAILS THE SAVING: the nightly run adds the dates as well."""
+    if not body.return_frequency:
+        return None
+    later = " They are added by tonight's run, or now from Compliance by someone who may write it."
+    if not can_user(current_user, "compliance", "write"):
+        return "Saved. Your access does not include Compliance, so the due dates were not added just now." + later
+    from services import compliance_obligation_service as obligations
+    try:
+        out = obligations.generate_due(current_user["firm_id"], client_id=body.client_id, financial_year=body.return_frequency_fy,
+                                       actor=current_user)
+    except Exception as exc:  # noqa: BLE001 - the answer is saved; a calendar that could not be written is reported and said
+        capture_soft_failure(exc, operation="payroll.pt_dates_after_registration", firm_id=current_user["firm_id"],
+                             client_id=body.client_id)
+        return "Saved, but the due dates could not be added to the compliance calendar just now." + later
+    if out.get("generated"):
+        return f"Saved. {out['generated']} due date(s) for FY {body.return_frequency_fy} were added to the compliance calendar."
+    return ("Saved. No new due date was added to the compliance calendar: either they are there already, or this client has no active "
+            "payroll engagement, which is what brings payroll dates.")
 
 
 @router.delete("/statutory-identity/pt")
@@ -7424,16 +7470,21 @@ def list_remittances(
     })
 
 
-def _close_the_esi_deposit_obligation(db, current_user: dict, client_id: str, remittance: dict) -> list[dict]:
-    """Close the wage month's ESI deposit obligation when the remittance just recorded paid it on time and in full, and say what
-    became of it (POST-A-267). NEVER FAILS THE RECORDING: the remittance is stored. Whatever stops the obligation closing comes
+def _obligation_closer(remittance: dict):
+    """The module that closes the calendar's month for this remittance: ESI's, or professional tax's, which asks one state's month."""
+    from services import esi_deposit_closes_obligation, pt_payment_closes_obligation
+    return pt_payment_closes_obligation if remittance.get("scheme") == remittances.PROFESSIONAL_TAX else esi_deposit_closes_obligation
+
+
+def _close_the_deposit_obligation(db, current_user: dict, client_id: str, remittance: dict) -> list[dict]:
+    """Close the wage month's ESI or professional tax obligation when the remittance just recorded paid it on time and in full, and say
+    what became of it (POST-A-267, POST-A-894). NEVER FAILS THE RECORDING: the remittance is stored. Whatever stops the obligation closing comes
     back in the answer for the screen to show and goes to the error reporter."""
     from core.observability import capture_soft_failure
     from core.permissions import can_user
-    from services import esi_deposit_closes_obligation as closes
     firm_id = current_user["firm_id"]
     try:
-        return closes.close_for_recorded_remittance(
+        return _obligation_closer(remittance).close_for_recorded_remittance(
             db=db, firm_id=firm_id, client_id=client_id, remittance=remittance, actor=current_user,
             may_write_compliance=can_user(current_user, "compliance", "write"),
             # The route asks payroll:write only, the closer reads payroll with the privileged client and its sentences name the
@@ -7441,22 +7492,21 @@ def _close_the_esi_deposit_obligation(db, current_user: dict, client_id: str, re
             # POST-A-219).
             may_read_payroll=can_user(current_user, "payroll", "read"))
     except Exception as exc:                                    # noqa: BLE001
-        capture_soft_failure(exc, operation="payroll.close_the_esi_deposit_obligation", firm_id=firm_id, client_id=client_id)
+        capture_soft_failure(exc, operation="payroll.close_the_deposit_obligation", firm_id=firm_id, client_id=client_id)
         return [{"state": "not_closed", "closed": False, "obligation_id": None, "month": remittance.get("wage_month"),
                  "needs_action": True,
                  "message": "The remittance is recorded, but the compliance calendar could not be updated just now. "
-                            "Mark the ESI deposit obligation filed from Compliance."}]
+                            "Mark the month's obligation filed from Compliance."}]
 
 
 def _calendar_note_after_retraction(db, firm_id: str, client_id: str, row: Optional[dict]) -> Optional[str]:
-    """Say that a retraction leaves a closed ESI deposit obligation closed (reopening is its own door, with a reason). NEVER FAILS
+    """Say that a retraction leaves a closed ESI or professional tax obligation closed (reopening is its own door, with a reason). NEVER FAILS
     THE RETRACTION: the sentence is a courtesy and the entry is already gone."""
     if not row:
         return None
     from core.observability import capture_soft_failure
-    from services import esi_deposit_closes_obligation as closes
     try:
-        return closes.note_after_retraction(db=db, firm_id=firm_id, client_id=client_id, remittance=row)
+        return _obligation_closer(row).note_after_retraction(db=db, firm_id=firm_id, client_id=client_id, remittance=row)
     except Exception as exc:                                    # noqa: BLE001
         capture_soft_failure(exc, operation="payroll.calendar_note_after_retraction", firm_id=firm_id, client_id=client_id)
         return None
@@ -7499,7 +7549,7 @@ def record_remittance(
     except remittances.RemittanceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return api_response(True, {"client_id": client_id, "remittance": row,
-                               "compliance_obligations": _close_the_esi_deposit_obligation(db, current_user, client_id, row)})
+                               "compliance_obligations": _close_the_deposit_obligation(db, current_user, client_id, row)})
 
 
 @router.patch("/clients/{client_id}/remittances/{remittance_id}/payment")

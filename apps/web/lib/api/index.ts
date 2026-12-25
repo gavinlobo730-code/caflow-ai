@@ -858,6 +858,10 @@ export interface RelatedPartyDisclosure {
   entity_relationships: Record<string, unknown>[];
   gaps: string[];
   notes: string[];
+  /** This year and the last: what was billed by a related party recorded as a non-resident supplier, in the server's sentences. Absent
+   *  from an older server; an entry with no sentence found no such bill, which is not known and never "not owed". */
+  transfer_pricing?: { financial_year: string; non_resident_billed_paise: number; above_documentation_threshold: boolean | null;
+    sentences: string[] }[];
 }
 
 /** One person (or company) at two of the firm's clients, as the server describes it. A name is null when it could not be read, and the screen says so. */
@@ -1239,7 +1243,7 @@ export interface HubWorklistPayload {
 /** One statutory settlement on the handoff screen, exactly as
  *  domain/payroll/handoff.py serialises it. Every string here is composed on
  *  the SERVER — render them, do not rebuild them: they carry statutory
- *  reasoning (why professional tax shows no due date, why a blocked EPFO month
+ *  reasoning (why a state's professional tax shows no due date, why a blocked EPFO month
  *  still offers its file) that a sentence written in the browser would lose. */
 export type HandoffField = { label: string; value: string | null; note: string | null };
 export type HandoffFigure = {
@@ -1337,6 +1341,8 @@ export interface TaxAuditDueDates {
   financial_year: string;
   report_due_date: string;
   return_due_date: string;
+  /** The two dates where a transfer-pricing report (§92E) is required, in the server's own words. Absent from an older API build. */
+  transfer_pricing_note?: string;
   basis: string;
 }
 
@@ -2050,7 +2056,9 @@ export type ArrearsReliefInput = {
   receipt_fy: string;
   total_income_receipt_year_paise: number;
   arrears: { fy: string; amount_paise: number;
-             total_income_that_year_paise?: number | null }[];
+             total_income_that_year_paise?: number | null;
+             /** The regime of THAT year. Null: not stated, so the receipt year's is used and the answer says so. */
+             use_new_regime?: boolean | null }[];
   use_new_regime?: boolean;
   /** The proviso to §89 read with Rule 21AA: no Form 10E, no relief. */
   form_10e_acknowledgement?: string | null;
@@ -2072,6 +2080,8 @@ export type ArrearsReliefResult = {
   difference_b_paise?: number;
   per_year?: Record<string, unknown>[];
   gaps?: string[];
+  /** What the figure rests on, such as a year whose regime was not stated. Absent from an older server. */
+  notes?: string[];
   disclaimer?: string;
 };
 
@@ -3820,10 +3830,13 @@ export type Cmp08Working = {
   late_fee_note?: string;
   /** Table 3's outward rows from 1 November 2026 (POST-A-748): goods, services, and services through an e-commerce operator under
    *  s.9(5), which is not read (null). Null for a quarter that ends before then; absent from an older server. */
-  outward_rows?: {
-    goods_paise: number; services_paise: number; services_through_an_operator_paise: number | null;
-    unclassified_paise: number; notes: string[]; form_from: string;
-  } | null;
+  outward_rows?: CompositionOutwardRowsData | null;
+};
+
+/** The outward rows CMP-08 and GSTR-4 have from 1 November 2026 (Notification 05/2026-Central Tax). */
+export type CompositionOutwardRowsData = {
+  goods_paise: number; services_paise: number; services_through_an_operator_paise: number | null;
+  unclassified_paise: number; notes: string[]; form_from: string;
 };
 
 /** One registered seller's row on FORM GSTR-8 Table 3 (GST-25) — what THAT
@@ -4004,6 +4017,17 @@ export type Gstr4AnnualTable5 = {
   tax_paid_paise: number;
   interest_paise: number;
   gaps: string[];
+  outward_rows?: CompositionOutwardRowsData | null;
+};
+
+/** GSTR-4 Annual's Table 6: the year's supplies by type and rate, and the tax they make payable against the CMP-08 statements (Table 8). */
+type Gstr4TaxByHead = { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number };
+export type Gstr4AnnualTable6 = {
+  rows: (Gstr4TaxByHead & { supply: "Outward" | "Inward"; rate_bps: number | null; taxable_value_paise: number; tax_paise: number })[];
+  payable: Gstr4TaxByHead;
+  in_cmp08: Gstr4TaxByHead;
+  balance: Gstr4TaxByHead;
+  gaps: string[];
 };
 
 /** FORM GSTR-4 Annual for one financial year — a COMPOSITION registration's
@@ -4023,6 +4047,8 @@ export type Gstr4AnnualWorking = {
   liability_tax_paise: number;
   findings: Gstr4AnnualFinding[];
   table_5: Gstr4AnnualTable5;
+  /** Absent from an API build older than the screen. */
+  table_6?: Gstr4AnnualTable6;
   gaps: string[];
   gstr4_annual_verified: boolean;
 };
@@ -7592,6 +7618,10 @@ export const api = {
       request<ApiResp<{ deleted: number }>>(
         `/api/payroll/other-employer-salary/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`,
         { method: "DELETE" }),
+    /** POST-B-152 — how often the client files professional tax in one state, and the year that answer is for; null clears both. The
+     *  answer puts that year's dates on the compliance calendar, and `calendar` is the server's sentence about what it did. */
+    savePtFilingFrequency: (body: { client_id: string; state: string; return_frequency: string | null; return_frequency_fy: string | null }) =>
+      request<ApiResp<{ calendar?: string | null }>>("/api/payroll/statutory-identity/pt", { method: "PUT", body: JSON.stringify(body) }),
     /** PAY-23 — the annual statutory bonus register (Payment of Bonus Act
      *  1965). Who is owed, who is out and why, §19's due date and the
      *  employer's own §10/§11 rate. Every sentence is the server's; the
@@ -7964,8 +7994,8 @@ export const api = {
      *
      *  ASSEMBLED ON THE SERVER, and this client only renders it. Which
      *  obligations a month raises, in what order, with which warnings, is a
-     *  statutory judgement: professional tax has no due date this product will
-     *  state, ESI's period is not the wage month, and EPFO's blocking rule can
+     *  statutory judgement: professional tax has a due date only for a state whose
+     *  own text has been read, ESI's period is not the wage month, and EPFO's blocking rule can
      *  make a correct file unacceptable today. See domain/payroll/handoff.py.
      *
      *  It carries NO credential field and NO OTP field, and both the domain
@@ -8928,6 +8958,10 @@ export const api = {
     list: (clientId: string, params?: Record<string, string>) =>
       request(`/api/sales-invoices/?client_id=${clientId}${params ? "&" + new URLSearchParams(params) : ""}`),
     get: (id: string) => request(`/api/sales-invoices/${id}`),
+    /** What to look at where the boxes that decide an invoice's GSTR-1 table disagree, or null. `question` is
+     *  `lib/invoices/classification.classificationQuestion`'s query string. */
+    classificationNotice: (question: string) =>
+      request<ApiResp<{ notice: string | null }>>(`/api/sales-invoices/classification-notice?${question}`),
     /** The unit rate before GST that a GST-inclusive price stands for, as the invoice will compute the line (POST-A-490).
      *  Computes and writes nothing; a figure it cannot work back is refused in a sentence. */
     inclusiveRate: (question: {

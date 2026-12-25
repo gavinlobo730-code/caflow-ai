@@ -141,9 +141,11 @@ def test_the_new_regime_rebate_of_both_years_is_the_finance_act_2023s():
     assert '2. Sub. for "seven" by Act No. 7 of 2025, w.e.f. 1-4-2026.' in S87A
     assert "5. Ins. by Act No. 7 of 2025, w.e.f. 1-4-2026." in S87A
     for rates in (R23, R24):
-        assert rates.new_regime_rebate == sr.RebateRule(7 * LAKH, 25_000 * 100, marginal_relief=True, capped_at_slab_tax=False)
+        assert rates.new_regime_rebate == sr.RebateRule(7 * LAKH, 25_000 * 100, marginal_relief=True, capped_at_slab_tax=True,
+                                                          slab_tax_cap_is_the_departments=True)   # by the return form, POST-A-871
         assert rates.old_regime_rebate == sr.RebateRule(5 * LAKH, 12_500 * 100, marginal_relief=False)
-    assert R25.new_regime_rebate.capped_at_slab_tax and R26.new_regime_rebate.capped_at_slab_tax
+    for rates in (R25, R26):                                                                        # by the second proviso itself
+        assert rates.new_regime_rebate.capped_at_slab_tax and not rates.new_regime_rebate.slab_tax_cap_is_the_departments
 
 
 def test_the_standard_deduction_is_rs_50_000_until_the_new_regime_gets_rs_75_000():
@@ -220,16 +222,50 @@ def test_a_year_with_one_rate_gives_the_three_rows_it_always_gave():
         ("stcg", 2000, 1 * LAKH), ("ltcg", 1250, 175_000 * 100), ("ltcg_other", 1250, 2 * LAKH)]
 
 
-def test_the_rebate_of_fy_2023_24_is_worked_on_the_sections_own_words_and_the_other_reading_is_said():
-    """Salary of Rs 5,50,000 and a s.111A gain of Rs 1,00,000 under the new regime: total income Rs 6,00,000 after the standard
-    deduction, so the first proviso to s.87A gives up to Rs 25,000 off "the amount of income-tax ... on his total income". The
-    proviso that limits it to the tax at the s.115BAC(1A) rates begins only with assessment year 2026-27, so the engine does not
-    apply that limit here, and it says what the tax would be if it were read in."""
-    out = ITREngine().compute(ITRComputeRequest(fy="2023-24", gross_salary_paise=550_000 * 100, capital_gains_stcg_paise=1 * LAKH,
-                                                use_new_regime=True))
+WORKBOOKS = " ".join((SOURCES / "itr2-utilities-rebate-87a-ay-2024-25-and-2025-26.txt").read_text(encoding="utf-8").split())
+
+
+def test_the_departments_workbooks_take_the_rebate_off_the_slab_tax_alone():
+    """What the two years' ITR-2 workbooks do, as stored: the tax less every special-rate tax, and the income less every special-rate income."""
+    assert "MAX(0,sheet9.TaxPayableOnTotInc-SI.TotSplRateIncTax)" in WORKBOOKS
+    assert "Sheet8b.TotalIncome+DTAA_INCOME_CG-SI.TotSplRateIncome" in WORKBOOKS
+    assert "IF((TotalIncome.INCD_New)<=700000,MIN(TotalTaxPayable.INCD_New,25000)" in WORKBOOKS
+    assert "available only on the income taxable at normal rates" in WORKBOOKS
+
+
+@pytest.mark.parametrize("fy, stcg_before, tax_on_gain", [("2023-24", None, 15_000), ("2024-25", 0, 20_000)])
+def test_the_rebate_of_both_years_keeps_to_the_slab_tax_and_the_sections_words_are_said(fy, stcg_before, tax_on_gain):
+    """Rs 5,00,000 of slab income and a s.111A gain of Rs 1,00,000 under the new regime (POST-A-871). The slab tax (Rs 10,000 in both
+    years) is rebated in full; the tax on the gain is payable. Until this change the rebate was set against the gain's tax too and the
+    whole tax came out nil or nearly so."""
+    salary = 550_000 if fy == "2023-24" else 575_000
+    split = {} if stcg_before is None else {"capital_gains_before_split": {"stcg": stcg_before, "ltcg": 0, "ltcg_other": 0}}
+    out = ITREngine().compute(ITRComputeRequest(fy=fy, gross_salary_paise=salary * 100, capital_gains_stcg_paise=1 * LAKH,
+                                                use_new_regime=True, **split))
     assert not out.validation_errors
-    assert out.rebate_87a_paise == 25_000 * 100
-    assert any("applies only from assessment year 2026-27" in w and "Check it against the return utility" in w for w in out.warnings)
+    assert out.rebate_87a_paise == 10_000 * 100
+    assert out.tax_before_cess_paise == tax_on_gain * 100
+    said = [w for w in out.warnings if "applies only from assessment year 2026-27" in w]
+    assert len(said) == 1 and "lower the tax by ₹15,000 before cess" in said[0] and "ITR-2 workbook" in said[0]
+    assert not any("compares the ₹7,00,000 limit" in w for w in out.warnings), "under the limit either way, so the workbook agrees"
+
+
+def test_above_seven_lakh_with_the_gains_the_workbooks_own_figure_is_named_and_not_used():
+    """Rs 6,00,000 of slab income and Rs 4,00,000 of s.111A gains: total income is over Rs 7,00,000, so the section gives no rebate (the
+    tax of Rs 75,000 is less than the Rs 3,00,000 above the limit). The workbook tests the limit on the Rs 6,00,000 and fills in the slab
+    tax of Rs 15,000."""
+    out = ITREngine().compute(ITRComputeRequest(fy="2023-24", gross_salary_paise=650_000 * 100, capital_gains_stcg_paise=4 * LAKH,
+                                                use_new_regime=True))
+    assert out.rebate_87a_paise == 0 and out.tax_before_cess_paise == 75_000 * 100
+    said = [w for w in out.warnings if "compares the ₹7,00,000 limit with the income without the gains" in w]
+    assert len(said) == 1 and "rebate of ₹15,000 here" in said[0]
+
+
+@pytest.mark.parametrize("regime_new, gain", [(True, 0), (False, 1 * LAKH)], ids=["no gain", "the old regime"])
+def test_nothing_is_said_where_the_readings_agree(regime_new, gain):
+    out = ITREngine().compute(ITRComputeRequest(fy="2023-24", gross_salary_paise=450_000 * 100, capital_gains_stcg_paise=gain,
+                                                use_new_regime=regime_new))
+    assert not any("ITR-2 workbook" in w for w in out.warnings)
 
 
 def test_the_rebate_of_fy_2025_26_keeps_to_the_slab_tax():

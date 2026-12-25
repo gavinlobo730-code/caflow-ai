@@ -118,6 +118,12 @@ export function RelatedPartyDisclosureCard({ note, onLinkEntity, couldNotLoad = 
             </div>
           )}
 
+          {(note?.transfer_pricing ?? []).filter((t) => t.sentences.length > 0).map((t) => (
+            <Callout key={t.financial_year} tone={t.above_documentation_threshold ? "attention" : "note"} title={`Transfer pricing, FY ${t.financial_year}`}>
+              {t.sentences.map((line, i) => <p key={i}>{line}</p>)}
+            </Callout>
+          ))}
+
           {note && <StatutoryNotes gaps={note.gaps} caveats={note.notes} />}
         </CardContent>
       </Card>

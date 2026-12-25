@@ -73,6 +73,20 @@ def test_the_report_date_is_DERIVED_from_the_return_date(monkeypatch):
     assert ce.tax_audit_report_due_date(2026) == date(2026, 11, 15)
 
 
+def test_where_a_transfer_pricing_report_is_required_the_report_is_due_30_october_and_the_answer_says_why():
+    """POST-C-101. "Date one month prior to the due date": 30 November for the return makes 30 October, and CBDT's Circular 07/2026
+    counts it to the same day of the month (21-11-2026 -> 21-10-2026). That circular does not reach a person who needs a s.92E
+    report, so FY 2025-26 keeps these dates."""
+    for fy, end in (("2025-26", 2026), ("2026-27", 2027)):
+        got = _get(fy)
+        assert tax_audit_report_due_date(end, has_transfer_pricing_report=True) == date(end, 10, 30)
+        assert (got["transfer_pricing_report_due_date"], got["transfer_pricing_return_due_date"]) == (f"{end}-10-30", f"{end}-11-30"), fy
+        note = got["transfer_pricing_note"]
+        assert f"return is due 30 Nov {end}" in note and f"30 Oct {end}, one month before it" in note, note
+        assert "Some advisers use 31 October" in note
+    assert "not modelled" not in _get("2026-27")["basis"]
+
+
 def test_the_long_financial_year_form_is_accepted_and_canonicalised():
     assert _get("2026-2027")["report_due_date"] == "2027-09-30"
 

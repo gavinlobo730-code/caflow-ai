@@ -1,0 +1,143 @@
+"""A professional tax payment recorded on the payroll hand-off closes that state's month on the compliance calendar, by the ESI rule (POST-A-894).
+
+WHAT WAS WRONG
+    The calendar has carried professional tax dates since 26-12-2026 for the states whose own rules have been read (POST-B-152), one obligation
+    type per state. The hand-off is where a CA records the payment, and recording one left the month open on the calendar, so it went on to
+    read Overdue: the split `esi_deposit_closes_obligation` closed for ESI.
+
+THE RULE is `esi_deposit_closes_obligation.decide`, asked of one STATE's month: the payment is recorded as paid, payroll has a finalised run
+    whose payslips deducted professional tax from employees of that state, the amount is at least that sum, and it was paid on or before the
+    state's own date. A late or a short payment is left open with its own sentence.
+
+WHERE A RETURN GOES WITH THE TAX. Karnataka asks a monthly statement by the same day as the tax (section 6A) and Maharashtra's monthly filer
+    a return (rule 11(3)), so there the obligation is both. An entry holds the day the return was submitted beside the day it was paid; the
+    later of the two is the date the month is closed on, a return submitted after the due date leaves it open, and the answer says that the
+    entry is what says the return was filed. West Bengal's return is yearly and is an obligation of its own.
+
+WHAT IT DOES NOT DO
+    * A Maharashtra client that files yearly has one date for the year. One month's payment does not meet it, so nothing is closed and the
+      answer says so.
+    * A state with no date on the calendar answers nothing: there is nothing to close.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this records a payment the CA has already made at the state's site. It transmits nothing.
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any, Optional
+
+from core.db_paging import fetch_all
+from core.db_provider import privileged_for
+from core.ist_clock import ist_today
+from core.observability import capture_soft_failure
+from domain import compliance_engine as ce
+from domain.compliance import dates_in_force
+from domain.day_text import day_text
+from repositories.compliance_records_repository import compliance_records_repo
+from services import esi_deposit_closes_obligation as esi
+from services.obligation_closure import FROM_COMPLIANCE, NOT_ON_THE_CALENDAR, answer
+
+SCHEME = "professional_tax"
+
+#: The states whose monthly obligation is the tax AND a return due the same day.
+RETURN_GOES_WITH_THE_TAX = {"KA": "statement", "MH": "return"}
+
+
+def _state_of(remittance: dict) -> str:
+    return str(remittance.get("state") or "").strip().upper()
+
+
+def _what(state: str, wage_month: str) -> str:
+    year, mon = int(wage_month[:4]), int(wage_month[5:7])
+    return f"{ce.PT_DATED_STATES[state]} professional tax obligation for {esi._MONTH_NAMES[mon - 1]} {year}"
+
+
+def pt_owed(db, firm_id: str, client_id: str, wage_month: str, state: str) -> Optional[int]:
+    """The professional tax the finalised run's payslips deducted from this state's employees, or None when there is no finalised run. The state is
+    read off the employee, as the deduction and the hand-off's own figure read it."""
+    reader = privileged_for(db)
+    runs = (reader.table("payroll_runs").select("id, status").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("month", wage_month).execute().data) or []
+    run = next((r for r in runs if r.get("status") in esi.FINAL_RUN_STATUSES), None)
+    if run is None:
+        return None
+    staff = fetch_all(lambda: reader.table("payroll_employees").select("id, pt_state").eq("firm_id", firm_id).eq("client_id", client_id),
+                      label="pt_owed.employees")
+    here = {e["id"] for e in staff if str(e.get("pt_state") or "").strip().upper() == state}
+    slips = fetch_all(lambda: reader.table("payroll_slips").select("id, employee_id, pt_paise").eq("run_id", run["id"]), label="pt_owed.slips")
+    return sum(int(s.get("pt_paise") or 0) for s in slips if s.get("employee_id") in here)
+
+
+def judge(*, today: date, due: date, month_start: date, state: str, what: str, owed_paise: Optional[int], paid_paise: int,
+          paid_on: Optional[date], submitted_on: Optional[date], challan_number: Optional[str]) -> esi.Decision:
+    """The ESI rule for the payment, and then the return where the state takes one with it."""
+    name = ce.PT_DATED_STATES[state]
+    paid = esi.decide(today=today, due=due, month_start=month_start, what=what, owed_paise=owed_paise, paid_paise=paid_paise,
+                      paid_on=paid_on, challan_number=challan_number, levy=f"{name} professional tax",
+                      made_of=f"deducted from the employees in {name}")
+    form = RETURN_GOES_WITH_THE_TAX.get(state)
+    if paid.filed_on is None or form is None:
+        return paid
+    if submitted_on is None or submitted_on > today or submitted_on > due:
+        when = ("no day it was submitted is recorded" if submitted_on is None
+                else f"the entry says it was submitted on {day_text(submitted_on)}, when it was due by {day_text(due)}")
+        return esi.Decision(sentence=f"The {what} was left open: {name} takes the month's {form} with the tax; {when}. {FROM_COMPLIANCE}")
+    return esi.Decision(filed_on=max(paid.filed_on, submitted_on), reference=paid.reference,
+                        sentence=f"{name} takes the month's {form} with the tax, and this entry says it was submitted on "
+                                 f"{day_text(submitted_on)}. If only the money went, the obligation has to be reopened.")
+
+
+def _month_start(remittance: dict) -> Optional[date]:
+    try:
+        return date.fromisoformat(f"{str(remittance.get('wage_month') or '')[:7]}-01")
+    except ValueError as unreadable:
+        capture_soft_failure(unreadable, operation="pt_payment_closes_obligation.wage_month_unreadable",
+                             wage_month=str(remittance.get("wage_month"))[:20])
+        return None
+
+
+def close_for_recorded_remittance(*, db, firm_id: str, client_id: str, remittance: dict, actor: Optional[dict], may_write_compliance: bool,
+                                  may_read_payroll: bool = True) -> list[dict[str, Any]]:
+    """What became of the state's month when this payment was recorded, in the shape `esi.close_for_recorded_remittance` answers in."""
+    state = _state_of(remittance)
+    if remittance.get("scheme") != SCHEME or remittance.get("status") != "paid" or state not in ce.PT_DATED_STATES:
+        return []
+    start = _month_start(remittance)
+    if start is None:
+        return []
+    wage_month = start.isoformat()[:7]
+    what = _what(state, wage_month)
+    if state in ce.PT_STATES_ASKING_HOW_OFTEN and _the_yearly_row(firm_id, client_id, state, start) is not None:
+        return [{**answer(NOT_ON_THE_CALENDAR, f"This client files {ce.PT_DATED_STATES[state]} professional tax yearly, so one month's payment "
+                                               f"closes nothing. When the year is paid and its return filed: {FROM_COMPLIANCE}"),
+                 "month": wage_month, "needs_action": False}]
+
+    def rule() -> esi.Decision:
+        row = dates_in_force.professional_tax_for_month(state, start.year, start.month, ce.PT_MONTHLY)
+        if row is None:
+            return esi.Decision(sentence=f"The {what} was left open: no due date is held for it. {FROM_COMPLIANCE}")
+        return judge(
+            today=ist_today(), due=row["due_date"], month_start=start, state=state, what=what,
+            owed_paise=pt_owed(db, firm_id, client_id, wage_month, state), paid_paise=int(remittance.get("amount_paise") or 0),
+            paid_on=esi._as_date(remittance.get("paid_on")), submitted_on=esi._as_date(remittance.get("submitted_on")),
+            challan_number=remittance.get("challan_number"))
+    return esi.close_the_month(
+        what=what, obligation_type=ce.PT_OBLIGATION_TYPES[(state, ce.PT_MONTHLY)], month_start=start, wage_month=wage_month, judge=rule,
+        operation="pt_payment_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id, actor=actor,
+        may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
+
+
+def _the_yearly_row(firm_id: str, client_id: str, state: str, start: date) -> Optional[dict]:
+    kind = ce.PT_OBLIGATION_TYPES[(state, ce.PT_YEARLY)]
+    return next((r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, compliance_type=esi.COMPLIANCE_TYPE)
+                 if r.get("obligation_type") == kind
+                 and str(r.get("period_start") or "")[:10] <= start.isoformat() <= str(r.get("period_end") or "")[:10]), None)
+
+
+def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict) -> Optional[str]:
+    """The same sentence for a professional tax entry: a month this closed stays closed, and the person retracting is told."""
+    state = _state_of(remittance)
+    if remittance.get("scheme") != SCHEME or state not in ce.PT_DATED_STATES:
+        return None
+    return esi.note_that_the_month_stays_closed(
+        firm_id=firm_id, client_id=client_id, remittance=remittance, obligation_type=ce.PT_OBLIGATION_TYPES[(state, ce.PT_MONTHLY)],
+        what=lambda month: _what(state, month))

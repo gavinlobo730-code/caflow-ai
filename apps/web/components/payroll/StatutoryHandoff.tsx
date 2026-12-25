@@ -30,7 +30,7 @@
  *
  * ZERO LOGIC. Every sentence on this screen is composed in apps/api
  * (domain/payroll/handoff.py) and rendered verbatim. That is not tidiness:
- * professional tax shows no due date because each state fixes its own, ESI's
+ * professional tax takes its due date from its own state's rules, ESI's
  * period is not the wage month, and a blocked EPFO month still offers its file
  * because the file is correct. Rebuilding any of those sentences in the browser
  * would be deciding a statutory question in a place with no tests.
@@ -670,7 +670,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
         This removes {PRODUCT_NAME}&apos;s record that the return was filed and the
         challan paid. It does not undo anything at the portal, and it does not
         touch the ledger — if a bank entry paid this, that entry stays. It does not
-        change the compliance calendar either: if this entry closed an ESI deposit
+        change the compliance calendar either: if this entry closed the month&apos;s
         obligation there, that obligation stays filed until someone who may approve Compliance reopens it from
         Deadlines or the client&apos;s Compliance tab.
       </p>

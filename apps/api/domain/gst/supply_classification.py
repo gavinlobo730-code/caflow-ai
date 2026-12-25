@@ -92,3 +92,68 @@ def tax_conflict(
         )
 
     return None
+
+
+# ── The two boxes that decide the return's table, disagreeing (POST-A-854) ────────────────────────────────────────────────
+
+_SEZ_INVOICE_TYPES = frozenset({"SEZ_with_payment", "SEZ_without_payment"})
+#: GSTN's own code for a place of supply outside India (`classifier.EXPORT_PLACE_OF_SUPPLY`).
+_OUTSIDE_INDIA = "96"
+
+
+def classification_notice(
+    *,
+    supply_type: str | None,
+    invoice_type: str | None,
+    place_of_supply: str | None = None,
+    has_central_or_state_tax: bool = False,
+    has_cess: bool = False,
+) -> str | None:
+    """What to look at where an invoice's supply type, invoice type and place of supply say different things, or None.
+
+    A WARNING, NEVER A REFUSAL. Since 24-12-2026 both returns are built from the same reading (`gst_return_service.
+    _supply_type_on_the_gstr3b` follows GSTR-1's table), so most of these invoices are declared in the right row as they stand; what is
+    wrong is the invoice, which the CA can still change while it is a draft. IGST Act s.16(1) makes an export and a supply to a Special
+    Economic Zone zero-rated, s.7(5) makes both inter-State, so they bear integrated tax and not central and State tax, and a deemed
+    export (CGST s.147) is neither.
+    """
+    stype = (supply_type or "taxable").strip().lower()
+    itype = (invoice_type or "Regular").strip()
+    is_sez = itype in _SEZ_INVOICE_TYPES
+    is_outside_india = str(place_of_supply or "").strip()[:2] == _OUTSIDE_INDIA
+
+    if stype in UNTAXED_SUPPLY_TYPES:
+        if not is_sez and itype != "Deemed_export":
+            return None
+        what, table = ("a supply to a Special Economic Zone", "6B") if is_sez else ("a deemed export", "6C")
+        return (f"The Supply Type says {_LABEL[stype]} and the Invoice Type says {what}. As it stands GSTR-1 declares this invoice in Table "
+                f"8 and not in Table {table}. If it is {what}, set the Supply Type to {'Zero-rated' if is_sez else 'Taxable'}; if not, set "
+                "the Invoice Type to Regular.")
+
+    if itype == "Deemed_export":
+        return ("The Supply Type says Zero-rated and the Invoice Type says Deemed export. A deemed export (CGST Act section 147) is not "
+                "zero-rated: both returns declare it as a taxable supply. Set the Supply Type to Taxable."
+                if stype == "zero_rated" else None)
+
+    said = []
+    if stype == "taxable" and is_sez:
+        said.append("The Supply Type says Taxable and the Invoice Type says a supply to a Special Economic Zone, which is zero-rated (IGST "
+                    "Act section 16(1)). Set the Supply Type to Zero-rated, or the Invoice Type to Regular if the customer is not in a "
+                    "Special Economic Zone.")
+    elif stype == "taxable" and is_outside_india:
+        said.append("The Supply Type says Taxable and the place of supply is outside India, so GSTR-1 declares this invoice as an export, "
+                    "which is zero-rated (IGST Act section 16(1)). Set the Supply Type to Zero-rated, or correct the place of supply.")
+    if has_central_or_state_tax and (is_sez or is_outside_india or stype == "zero_rated"):
+        said.append("It also carries central or State tax. An export and a supply to a Special Economic Zone are inter-State (IGST Act "
+                    "section 7(5)), so they bear integrated tax or none, and the zero-rated row of GSTR-3B has no place for the other two.")
+    elif has_cess and stype == "taxable" and (is_sez or is_outside_india):
+        said.append("Because it carries a cess, GSTR-3B keeps it in the row for ordinary taxable supplies while the Supply Type says Taxable.")
+    return " ".join(said) or None
+
+
+def classification_notice_for(invoice: dict) -> str | None:
+    """`classification_notice` for a stored invoice."""
+    return classification_notice(
+        supply_type=invoice.get("supply_type"), invoice_type=invoice.get("invoice_type"), place_of_supply=invoice.get("supply_state_code"),
+        has_central_or_state_tax=bool(int(invoice.get("cgst_paise") or 0) or int(invoice.get("sgst_paise") or 0)),
+        has_cess=bool(int(invoice.get("cess_paise") or 0)))

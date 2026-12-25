@@ -65,6 +65,9 @@ DEADLINE_KINDS: dict[str, str] = {
     "MCA_ADT1": "Auditor's appointment (ADT-1)",
     "MCA_AOC4": "Financial statements (AOC-4)",
     "MCA_MGT7": "Annual return (MGT-7)",
+    "PT_MH_YEARLY_DEPOSIT": "Yearly professional tax, Maharashtra",
+    "PT_KA_RETURN": "Yearly professional tax return, Karnataka",
+    "PT_WB_RETURN": "Yearly professional tax return, West Bengal",
 }
 
 #: The days before a deadline a starter starts, unless the firm changes it.

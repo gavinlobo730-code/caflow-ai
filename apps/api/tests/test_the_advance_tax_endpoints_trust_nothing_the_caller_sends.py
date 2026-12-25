@@ -129,6 +129,27 @@ class TestSaveEndpoint:
         assert inst4["required_percent"] == 100
         assert inst4["paid_amount_paise"] == 0  # not supplied -- defaults, never guessed
 
+    def test_the_tax_deducted_and_the_relief_are_kept_and_a_box_left_blank_is_not_nil(self, at_app):
+        """POST-A-869 (migration 909): each instalment is measured net of both (Explanation 1 to s.234C), so the register keeps them
+        and reads them back; NULL says the CA did not say, and 0 says there was none."""
+        app, db = at_app
+        c = _client_for(app, PARTNER_F1)
+        body = {**COMPUTE_BODY, "client_id": "C1", "tds_tcs_paise": 25_000_00}
+        r = c.post("/api/income-tax/advance-tax", json=body)
+        assert r.status_code == 200
+        assert {(row["tds_tcs_paise"], row["relief_paise"]) for row in db.rows("advance_tax_payments")} == {(25_000_00, None)}
+        read = c.get("/api/income-tax/advance-tax", params={"client_id": "C1", "fy": COMPUTE_BODY["fy"]}).json()["data"]
+        assert {row["tds_tcs_paise"] for row in read} == {25_000_00}
+        c.post("/api/income-tax/advance-tax", json={**body, "tds_tcs_paise": 0, "relief_paise": 1_200_00})
+        assert {(row["tds_tcs_paise"], row["relief_paise"]) for row in db.rows("advance_tax_payments")} == {(0, 1_200_00)}
+
+    def test_the_screen_puts_both_back_and_sends_only_what_was_typed(self):
+        from pathlib import Path
+        src = (Path(__file__).resolve().parents[2] / "web/components/tax/AdvanceTaxTracker.tsx").read_text(encoding="utf-8")
+        assert "setTdsTcsRs((withCredit.tds_tcs_paise! / 100).toFixed(2))" in src
+        assert "setReliefRs((withRelief.relief_paise! / 100).toFixed(2))" in src
+        assert "tdsTcsRs.trim() ? { tds_tcs_paise: tdsTcsPaise } : {}" in src and "Not kept with the register" not in src
+
     def test_save_is_firm_scoped(self, at_app):
         app, db = at_app
         body = {**COMPUTE_BODY, "client_id": "C1"}

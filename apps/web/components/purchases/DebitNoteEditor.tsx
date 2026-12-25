@@ -678,7 +678,7 @@ export function DebitNoteEditor({
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         <input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
-                        <NoteLineBlockedCredit index={idx} line={line} disabled={isLocked} onChange={(patch) => setLine(idx, patch)} />
+                        <NoteLineBlockedCredit index={idx} line={line} documentDate={dnDate} disabled={isLocked} onChange={(patch) => setLine(idx, patch)} />
                       </td>
                       <td data-label="HSN/SAC" className="py-1.5 px-1">
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}

@@ -23,6 +23,8 @@ from typing import Any
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.ist_clock import fy_bounds, ist_fy_label, preceding_fy
+from domain.related_party import transfer_pricing as tp
 from domain.related_party.disclosure import (
     Dealings,
     Disclosure,
@@ -51,6 +53,8 @@ class RelatedPartyService:
 
     def __init__(self, db):
         self.db = db
+        #: Bills by the PAN of a supplier recorded as non-resident, kept from the one read `_dealings_by_pan` makes.
+        self._non_resident_bills: dict[str, list[dict]] = {}
 
     # ── roles ────────────────────────────────────────────────────────────
     def roles_for_client(self, firm_id: str, client_id: str) -> list[dict]:
@@ -129,12 +133,30 @@ class RelatedPartyService:
             for p in parties
         ]
 
+        this_year = ist_fy_label()
         return build(
             client_id=client_id,
             parties=parties,
             section_185_loans=self._loans(firm_id, client_id, flagged=True),
             entity_relationships=self._entity_edges(firm_id, entity_ids),
+            # The year being prepared for and the year whose report falls due in it.
+            transfer_pricing=[tp.assess(fy, self._non_resident_dealings(parties, fy)) for fy in (this_year, preceding_fy(this_year))],
+            financial_year=this_year,
         )
+
+    def _non_resident_dealings(self, parties: list[Party], fy: str) -> list[tp.NonResidentDealing]:
+        """What each party recorded as a non-resident supplier billed in `fy`: one entry per PAN, whatever number of roles it holds."""
+        start, end = fy_bounds(fy)
+        out: dict[str, tp.NonResidentDealing] = {}
+        for p in parties:
+            pan = _norm_pan(p.pan)
+            billed = sum(int(b.get("total_paise") or 0) for b in self._non_resident_bills.get(pan, [])
+                         if start <= str(b.get("bill_date") or "")[:10] <= end)
+            before = out.get(pan)
+            holding = max((h for h in (before.ownership_percent if before else None, p.ownership_percent) if h is not None), default=None)
+            if pan and billed:
+                out[pan] = tp.NonResidentDealing(name=p.name, ownership_percent=None if holding is None else float(holding), billed_paise=billed)
+        return list(out.values())
 
     # ── the pieces ───────────────────────────────────────────────────────
     def _entity_edges(self, firm_id: str, entity_ids: list[str]) -> list[dict]:
@@ -183,6 +205,7 @@ class RelatedPartyService:
         bills filtered by the ids those returned. A read per party would be
         proportional to the note's length rather than to its answer.
         """
+        self._non_resident_bills = {}
         wanted = sorted({_norm_pan(p) for p in pans if _norm_pan(p)})
         if not wanted:
             return {}
@@ -195,12 +218,13 @@ class RelatedPartyService:
         )
         vendors = fetch_all(
             lambda: self.db.table("vendors")
-            .select("id, pan").eq("firm_id", firm_id).eq("client_id", client_id)
+            .select("id, pan, residential_status").eq("firm_id", firm_id).eq("client_id", client_id)
             .in_("pan", wanted),
             label="vendors",
         )
         cust_pan = {c["id"]: _norm_pan(c.get("pan")) for c in customers}
         vend_pan = {v["id"]: _norm_pan(v.get("pan")) for v in vendors}
+        non_resident = {v["id"] for v in vendors if v.get("residential_status") == "non_resident"}
 
         sales: dict[str, list[dict]] = {}
         if cust_pan:
@@ -220,7 +244,7 @@ class RelatedPartyService:
         if vend_pan:
             rows = fetch_all(
                 lambda: self.db.table("purchase_bills")
-                .select("id, vendor_id, net_payable_paise, outstanding_paise, status")
+                .select("id, vendor_id, bill_date, total_paise, net_payable_paise, outstanding_paise, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
                 .in_("vendor_id", sorted(vend_pan)),
                 label="purchase_bills",
@@ -229,6 +253,8 @@ class RelatedPartyService:
                 if (r.get("status") or "") not in _COUNTED_BILL_STATUSES:
                     continue
                 bills.setdefault(vend_pan.get(r.get("vendor_id"), ""), []).append(r)
+                if r.get("vendor_id") in non_resident:
+                    self._non_resident_bills.setdefault(vend_pan.get(r.get("vendor_id"), ""), []).append(r)
 
         out: dict[str, Dealings] = {}
         for pan in wanted:
@@ -282,4 +308,5 @@ def as_payload(d: Disclosure) -> dict:
         "entity_relationships": d.entity_relationships,
         "gaps": d.gaps,
         "notes": d.notes,
+        "transfer_pricing": d.transfer_pricing,
     }

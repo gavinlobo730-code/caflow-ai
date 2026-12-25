@@ -349,6 +349,9 @@ export interface BlockedCreditReason {
   note?: string;
 }
 
+/** The proviso that closes clause (b), which reaches the whole of the clause (Circular 172/04/2022-GST, paragraph 3). */
+const EMPLOYER_PROVISO = "The credit stays where a law obliges an employer to provide it to its employees.";
+
 export const BLOCKED_CREDIT_REASONS: BlockedCreditReason[] = [
   { code: "17_5_a_motor_vehicle", clause: "§17(5)(a)",
     label: "Motor vehicle for transporting persons (≤13 seats)",
@@ -360,14 +363,14 @@ export const BLOCKED_CREDIT_REASONS: BlockedCreditReason[] = [
     label: "Insurance, servicing or repair of the above" },
   { code: "17_5_b_food_beverage", clause: "§17(5)(b)(i)",
     label: "Food, beverages, outdoor catering, health services",
-    note: "Unless the inward supply is used to make the same taxable outward supply." },
+    note: `Unless the inward supply is used to make the same taxable outward supply. ${EMPLOYER_PROVISO}` },
   { code: "17_5_b_club_membership", clause: "§17(5)(b)(ii)",
-    label: "Club, health or fitness centre membership" },
+    label: "Club, health or fitness centre membership", note: EMPLOYER_PROVISO },
   { code: "17_5_b_insurance", clause: "§17(5)(b)(i)",
     label: "Life or health insurance",
-    note: "Unless used to make an outward supply of the same category. Clause (b) closes with a proviso for what a law obliges an employer to provide." },
+    note: `Unless used to make an outward supply of the same category. ${EMPLOYER_PROVISO}` },
   { code: "17_5_b_travel_benefit", clause: "§17(5)(b)(iii)",
-    label: "Travel benefit to employees on vacation (LTC)" },
+    label: "Travel benefit to employees on vacation (LTC)", note: EMPLOYER_PROVISO },
   { code: "17_5_c_works_contract_immovable", clause: "§17(5)(c)",
     label: "Works contract for immovable property",
     note: "Unless it is an input service for a further works contract, or is plant and machinery." },
@@ -379,17 +382,32 @@ export const BLOCKED_CREDIT_REASONS: BlockedCreditReason[] = [
   { code: "17_5_f_non_resident", clause: "§17(5)(f)",
     label: "Received by a non-resident taxable person",
     note: "Except goods imported by them." },
+  { code: "17_5_fa_csr", clause: "§17(5)(fa)",
+    label: "Corporate social responsibility spending (Companies Act §135)",
+    note: "On a document dated 1 October 2023 or later." },
   { code: "17_5_g_personal_consumption", clause: "§17(5)(g)",
     label: "Goods or services for personal consumption" },
   { code: "17_5_h_gifts_samples_lost", clause: "§17(5)(h)",
     label: "Lost, stolen, destroyed, written off, or given as a gift or free sample" },
   { code: "17_5_i_demand", clause: "§17(5)(i)",
-    label: "Tax paid on a demand under §74, §129 or §130" },
+    label: "Tax paid on a demand under §74, for a period up to FY 2023-24",
+    note: "Until 31 October 2024 the clause also named §129 and §130." },
   { code: "other", clause: "§17(5)",
     label: "Other — recorded in the bill's notes" },
 ];
 
 const REASON_CODES = new Set(BLOCKED_CREDIT_REASONS.map((r) => r.code));
+
+/** Clause (fa) came into force on this day (Notification 28/2023-Central Tax). */
+const CSR_CLAUSE_FROM = "2023-10-01";
+
+/** The clauses to offer on a document of this date: clause (fa) only from the day it came into force. A line that already names it keeps it,
+ *  or the select would show a blank for a stored answer. With no date typed yet every clause is offered. */
+export function blockedCreditReasonsOn(documentDate: string | null | undefined, chosen?: string | null): BlockedCreditReason[] {
+  const day = (documentDate ?? "").slice(0, 10);
+  if (day === "" || day >= CSR_CLAUSE_FROM) return BLOCKED_CREDIT_REASONS;
+  return BLOCKED_CREDIT_REASONS.filter((r) => r.code !== "17_5_fa_csr" || r.code === chosen);
+}
 
 /** A line is eligible unless it has been explicitly marked otherwise.
  *
@@ -463,12 +481,12 @@ const BLOCKED_CREDIT_HINTS: { pattern: RegExp; label: string; note: string }[] =
   {
     pattern: /\b(food|beverage|catering|restaurant|canteen)\b/i,
     label: "Food & beverages",
-    note: "ITC on food, beverages and outdoor catering is blocked under §17(5)(b)(i) unless it's an inward supply used to make the same taxable outward supply.",
+    note: "ITC on food, beverages and outdoor catering is blocked under §17(5)(b)(i) unless it's an inward supply used to make the same taxable outward supply, or a law obliges the employer to provide it.",
   },
   {
     pattern: /\b(club|health\s*club|fitness|gym)\b/i,
     label: "Club / fitness membership",
-    note: "ITC on club, health and fitness centre membership is blocked under §17(5)(b)(ii).",
+    note: "ITC on club, health and fitness centre membership is blocked under §17(5)(b)(ii), unless a law obliges the employer to provide it.",
   },
   {
     pattern: /\b(life\s*insurance|health\s*insurance|medical\s*insurance)\b/i,

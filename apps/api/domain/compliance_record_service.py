@@ -32,13 +32,15 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 }
 
 
-#: The obligations that can be reopened after they were recorded as filed (POST-A-267, item 3): the statutory DEPOSITS. A deposit
+#: The obligations that can be reopened after they were recorded as filed (POST-A-267, item 3): the statutory DEPOSITS, and the
+#: professional tax returns, which leave no filing record either (POST-B-152). A deposit
 #: closes no period and has no filing record behind it (a payment register entry at most, and that entry stays where it is), so
 #: taking the calendar line back contradicts nothing. Every other obligation that can reach Filed has a record behind it (a GST
 #: return's `filings` row is what locks the period, an ITR's acknowledgement, a TDS statement, an MCA filing), and reopening only
 #: the calendar line would leave the two disagreeing, so those are refused in words.
 REOPENABLE_OBLIGATION_TYPES = frozenset({
     "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
+    "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN",
 })
 
 #: A reopened obligation goes back to the step before Filed, from which the ordinary mark-filed move records it again.
@@ -83,7 +85,10 @@ def _reason_or_refuse(reason: Optional[str], empty: str) -> str:
 #: because the truth differs: some closers re-close from a record that still stands, and a TDS challan recorded in error is retracted
 #: on the Challans tab (POST-A-362) before the month is reopened.
 #: A type without an entry here cannot be added to `REOPENABLE_OBLIGATION_TYPES` (a test).
+_PT_AFTERMATH = "Nothing closes it again by itself: record it as filed when it is."
 REOPEN_AFTERMATH: dict[str, str] = {
+    "PT_MH_DEPOSIT": _PT_AFTERMATH, "PT_MH_YEARLY_DEPOSIT": _PT_AFTERMATH, "PT_KA_DEPOSIT": _PT_AFTERMATH,
+    "PT_KA_RETURN": _PT_AFTERMATH, "PT_WB_DEPOSIT": _PT_AFTERMATH, "PT_WB_RETURN": _PT_AFTERMATH,
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",
     "EPF_DEPOSIT": "Nothing closes it again by itself: record it as filed when it is.",

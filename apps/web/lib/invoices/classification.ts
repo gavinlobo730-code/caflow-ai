@@ -120,6 +120,25 @@ export function toClassificationPayload(state: ClassificationState): Classificat
   };
 }
 
+/** GSTN's code for a place of supply outside India. */
+const OUTSIDE_INDIA = "96";
+
+/**
+ * The question the editor asks the server about these boxes (`/api/sales-invoices/classification-notice`), or null for an ordinary
+ * domestic taxable sale, where there is nothing that could disagree. The rule and the sentence are the server's.
+ */
+export function classificationQuestion(state: ClassificationState, placeOfSupply: string,
+                                       tax: { cgst_paise: number; sgst_paise: number; cess_paise: number }): string | null {
+  if (state.supplyType === DEFAULT_SUPPLY_TYPE && state.invoiceType === DEFAULT_INVOICE_TYPE && placeOfSupply !== OUTSIDE_INDIA) return null;
+  return new URLSearchParams({
+    supply_type: state.supplyType,
+    invoice_type: state.invoiceType,
+    place_of_supply: placeOfSupply,
+    has_central_or_state_tax: String(tax.cgst_paise > 0 || tax.sgst_paise > 0),
+    has_cess: String(tax.cess_paise > 0),
+  }).toString();
+}
+
 // ── Reading the classification out of an import file ─────────────────────────
 //
 // WHY THESE DO NOT BEHAVE LIKE classificationFrom

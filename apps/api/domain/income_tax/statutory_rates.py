@@ -65,7 +65,13 @@ class RebateRule:
     # the rates provided in sub-section (1A) of section 115BAC". The Finance Act 2025 inserted it with effect from 1-4-2026
     # (ita-1961-s87A.txt, footnote 5), so it reaches the new regime from FY 2025-26 (the 2025 Act's s.156(3) from 2026-27) and no
     # earlier year, and never the old regime, whose rebate has no proviso at all.
+    #
+    # The new regime of FY 2023-24 and FY 2024-25 has the same limit by the DEPARTMENT'S OWN FORM, not by the proviso: the ITR-2
+    # workbooks of both years take the rebate off the tax at the slab rates alone, and the later one says so in a message
+    # (itr2-utilities-rebate-87a-ay-2024-25-and-2025-26.txt, POST-A-871). `slab_tax_cap_is_the_departments` says which it is, so
+    # the engine can name the other reading.
     capped_at_slab_tax: bool = False
+    slab_tax_cap_is_the_departments: bool = False
 
 
 @dataclass(frozen=True)
@@ -171,8 +177,10 @@ _SURCHARGE_PARAGRAPH_A = (
 _OLD_REBATE = RebateRule(threshold_paise=500_000_00, max_rebate_paise=12_500_00, marginal_relief=False)
 # The first proviso as the Finance Act 2023 (s.44) inserted it with effect from 1-4-2024: Rs 7 lakh, Rs 25,000, and clause (b)'s
 # marginal relief. It stood so for AY 2024-25 and AY 2025-26; the Finance Act 2025 put "twelve" and "sixty" in its place, and
-# added the second proviso, only with effect from 1-4-2026 (ita-1961-s87A.txt, footnotes 2 to 5).
-_NEW_REBATE_FA_2023 = RebateRule(threshold_paise=700_000_00, max_rebate_paise=25_000_00, marginal_relief=True)
+# added the second proviso, only with effect from 1-4-2026 (ita-1961-s87A.txt, footnotes 2 to 5). The limit to the slab tax in
+# these two years is the Department's return form's (see `RebateRule.capped_at_slab_tax`).
+_NEW_REBATE_FA_2023 = RebateRule(threshold_paise=700_000_00, max_rebate_paise=25_000_00, marginal_relief=True,
+                                 capped_at_slab_tax=True, slab_tax_cap_is_the_departments=True)
 
 
 # ── FY 2023-24 (AY 2024-25) — VERIFIED 25-12-2026 ───────────────────────────────

@@ -1722,6 +1722,25 @@ def _cmp08_outward_classified(db, firm_id: str, client_id: str, start: str, end:
     return out
 
 
+#: Said on the statement of a composition registration that is not the client's main one. These two kinds of supply name no registration,
+#: so they are declared once, with the main registration (`_bank_lines_declaring_gst`, `_disposals_declaring_gst`).
+CMP08_NOT_THE_MAIN_REGISTRATION = (
+    "This statement is built from the invoices, bills and notes recorded under this registration. Bank lines that declare GST and "
+    "fixed-asset disposals do not record a registration, so they are in the statement of the client's main registration and not here.")
+
+
+def composition_outward_rows(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[dict]:
+    """The outward rows CMP-08's Table 3 and GSTR-4's Table 5 have from 1 November 2026 (Notification 05/2026-Central Tax, paras 27 and
+    50): goods, services, and services through an operator who pays the tax. None for a period that ends before then."""
+    from domain.gst import composition as cmp
+    if end < cmp.THREE_OUTWARD_ROWS_FROM:
+        return None
+    split = cmp.outward_rows(_cmp08_outward_classified(db, firm_id, client_id, start, end))
+    return {"goods_paise": split.goods_paise, "services_paise": split.services_paise,
+            "services_through_an_operator_paise": None, "unclassified_paise": split.unclassified_paise,
+            "notes": list(split.gaps), "form_from": cmp.THREE_OUTWARD_ROWS_FROM}
+
+
 def cmp08_statement(db, firm_id: str, client_id: str, period: str,
                     gstin: Optional[str] = None, *,
                     interest_paise: int = 0) -> dict:
@@ -1768,10 +1787,8 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
     could be). A `gstin` the client does not hold, or one that is not
     COMPOSITION, is refused rather than silently answered as GSTR-3B would be.
     """
-    from domain.gst.late_filing import CMP08_LATE_FEE_NOTE
     from services.client_gst_registration_service import resolve as _resolve_registration
-    from domain.gst.registrations import QUARTERLY, COMPOSITION
-    from domain.gst import composition as cmp
+    from domain.gst.registrations import COMPOSITION
 
     registration = _resolve_registration(db, firm_id, client_id, gstin)
     if registration.registration_type != COMPOSITION:
@@ -1780,6 +1797,18 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
             f"registration. CMP-08 is for a COMPOSITION registration (CGST "
             f"s.10) only — this one files "
             f"{'GSTR-1 and GSTR-3B instead' if registration.files_gstr1_and_3b else 'a different return'}.")
+
+    # ITS OWN DOCUMENTS ONLY. A person who opts for composition opts for every registration of the PAN (s.10(2) and (2A), provisos), so a client can
+    # hold two of these, and each one's statement carried the turnover of both until 26-12-2026.
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, registration.gstin):
+        return _cmp08_for(db, firm_id, client_id, period, registration, interest_paise)
+
+
+def _cmp08_for(db, firm_id: str, client_id: str, period: str, registration, interest_paise: int) -> dict:
+    """`cmp08_statement`'s figures, for the registration whose scope is open."""
+    from domain.gst import composition as cmp
+    from domain.gst.late_filing import CMP08_LATE_FEE_NOTE
+    from domain.gst.registrations import QUARTERLY
 
     window = return_period.resolve(period, QUARTERLY)
     # window.label is e.g. "Q1 Apr-Jun 2026 (quarter)" — the bare quarter is
@@ -1815,12 +1844,7 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
 
     # FORM GST CMP-08 Table 3 from 1 November 2026: row 1 goods, 1(a) services, 1(b) services through an e-commerce operator
     # under s.9(5) (POST-A-748, `domain/gst/composition.outward_rows`). A quarter that ends before then files the single row.
-    rows = None
-    if window.end >= cmp.THREE_OUTWARD_ROWS_FROM:
-        split = cmp.outward_rows(_cmp08_outward_classified(db, firm_id, client_id, window.start, window.end))
-        rows = {"goods_paise": split.goods_paise, "services_paise": split.services_paise,
-                "services_through_an_operator_paise": None, "unclassified_paise": split.unclassified_paise,
-                "notes": list(split.gaps), "form_from": cmp.THREE_OUTWARD_ROWS_FROM}
+    rows = composition_outward_rows(db, firm_id, client_id, window.start, window.end)
 
     return {
         "period": window.key,
@@ -1833,12 +1857,15 @@ def cmp08_statement(db, firm_id: str, client_id: str, period: str,
         "category": stmt.category,
         "rate_bps": stmt.rate_bps,
         "outward_supplies": _cmp_line_dict(stmt.outward_supplies),
+        # The part of row 1's value that bears no composition tax: a trader's exempt supplies (Rule 7 row 3). GSTR-4's Table 6 needs it.
+        "outward_not_charged_paise": (outward["exempt_paise"] if stmt.category in cmp.TAXABLE_SUPPLIES_ONLY else 0),
         "inward_rcm_supplies": _cmp_line_dict(stmt.inward_rcm_supplies),
         "tax_paid": _cmp_line_dict(stmt.tax_paid),
         "interest_paise": stmt.interest_paise,
-        "gaps": stmt.gaps + outward["caveats"] + _cmp08_reverse_charge_gap(outward),
-        "composition_rates_verified": cmp.VERIFIED,
-        "composition_rates_note": cmp.RATE_NOTE,
+        "gaps": (stmt.gaps + outward["caveats"] + _cmp08_reverse_charge_gap(outward)
+                 + ([] if gst_registration_scope.is_main() else [CMP08_NOT_THE_MAIN_REGISTRATION])),
+        "composition_rates_verified": cmp.rates_read(registration.gstin),
+        "composition_rates_note": cmp.rate_note(registration.gstin),
         "late_fee_note": CMP08_LATE_FEE_NOTE,
     }
 
@@ -1944,8 +1971,8 @@ def gstr8_statement(db, firm_id: str, client_id: str, period: str,
         "amendment_note": stmt.amendment_note,
         "amendments": amendment_rows,
         "unregistered_amendments": unregistered_amendment_rows,
-        "gstr8_rates_verified": gstr8.VERIFIED,
-        "gstr8_rates_note": gstr8.RATE_NOTE,
+        "gstr8_rates_verified": gstr8.rates_read(registration.gstin),
+        "gstr8_rates_note": gstr8.rate_note(registration.gstin),
     }
 
 

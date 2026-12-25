@@ -52,8 +52,12 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass, field
 from typing import Optional
 
-from domain.compliance_engine import ESI_REGULATIONS_STANDING
+from domain.compliance_engine import (
+    ESI_REGULATIONS_STANDING, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
+)
+from domain.compliance import dates_in_force
 from domain.payroll import pf_wage_election as pf_election
+from domain.payroll.professional_tax import LEVYING_STATES
 from domain.payroll.statutory import admin_charge_caveat
 
 EPF = "epf"
@@ -528,6 +532,30 @@ def esic_obligation(
     )
 
 
+_PT_NO_DATE = (
+    "No due date is shown because professional tax is a STATE levy and each state fixes its own, and this state's text has not been "
+    "read here. Read it off the state's own notification; a date guessed here would go straight into your calendar.")
+
+
+def _professional_tax_due(code: str, wage_month: str, registration: dict) -> tuple[Optional[str], str, Optional[str]]:
+    """(the due date, the sentence beside it, the rule it comes from) for one state's deduction of one month."""
+    year, month = int(wage_month[:4]), int(wage_month[5:7])
+    how_often = None
+    if code in PT_STATES_ASKING_HOW_OFTEN:
+        fy_end = professional_tax_year_end(code, year, month)
+        fy = f"{fy_end - 1}-{fy_end % 100:02d}"
+        how_often = registration.get("return_frequency") if registration.get("return_frequency_fy") == fy else None
+        if how_often is None:
+            return None, (f"No due date is shown: say under Payroll → Setup whether this client files professional tax in "
+                          f"{LEVYING_STATES[code]} monthly or yearly for FY {fy}. The date turns on it."), None
+    row = dates_in_force.professional_tax_for_month(code, year, month, how_often)
+    if row is None:
+        return None, _PT_NO_DATE, None
+    note = ("Paid with the yearly return, which covers the twelve months from March to February."
+            if row["kind"] == PT_YEARLY else "The day the State's own rules give for this month's deduction.")
+    return row["due_date"].isoformat(), note, row["statute"]
+
+
 def professional_tax_obligations(
     *,
     wage_month: str,
@@ -546,10 +574,10 @@ def professional_tax_obligations(
 
     TWO REFUSALS, BOTH DELIBERATE, BOTH NAMED ON THE PANEL:
 
-      * NO DUE DATE. services/compliance_engine.payroll_deposit_due_dates
-        excludes professional tax for the reason written there: each state fixes
-        its own and there is no rule to derive. A wrong date in a CA's calendar
-        is worse than a missing one.
+      * NO DUE DATE for a state whose own text has not been read, or where the
+        date turns on how often the employer files and nobody has said
+        (`_professional_tax_due`). A wrong date in a CA's calendar is worse
+        than a missing one.
       * NO FILE. Nothing in this product produces a professional-tax challan or
         return for any state (Track F, phase F5). The panel says so rather than
         offering a download that is not there.
@@ -564,25 +592,24 @@ def professional_tax_obligations(
 
     out: list[Obligation] = []
     for state in sorted(by_state):
-        reg = ptrc.get(state.strip().upper(), {})
+        code = state.strip().upper()
+        reg = ptrc.get(code, {})
         number = (reg.get("ptrc_number") or "").strip() or None
+        name = LEVYING_STATES.get(code, state.title())
+        due_date, due_note, rule = _professional_tax_due(code, wage_month, reg)
         out.append(Obligation(
             scheme=PROFESSIONAL_TAX,
             key=f"{PROFESSIONAL_TAX}:{state}",
-            title=f"Professional tax — {state.title()}",
-            authority=f"{state.title()} commercial tax department",
+            title=f"Professional tax — {name}",
+            authority=f"{name} commercial tax department",
             portal=PORTALS[PROFESSIONAL_TAX][0],
             portal_host=PORTALS[PROFESSIONAL_TAX][1],
             wage_month=wage_month,
             period_label=month_label(wage_month),
             state=state,
-            due_date=None,
-            due_note=(
-                "No due date is shown because professional tax is a STATE levy "
-                "and each state fixes its own — there is no rule to derive one "
-                "from. Read it off the state's own notification; a date guessed "
-                "here would go straight into your calendar."),
-            statute=f"the {state.title()} professional tax Act",
+            due_date=due_date,
+            due_note=due_note,
+            statute=rule or f"the {name} professional tax Act",
             identity=[IdentityField(
                 "PTRC number", number,
                 "the Registration Certificate — the employer's authority to "
@@ -603,7 +630,7 @@ def professional_tax_obligations(
                     "return for any state yet. The figure above is computed from "
                     "the payslips and is what you enter on the state's portal.")),
             blocking=[] if number else [
-                f"No PTRC is recorded for {state.title()}. The employer cannot "
+                f"No PTRC is recorded for {name}. The employer cannot "
                 f"deposit what it has deducted without one — record it under "
                 f"Payroll → Setup."],
             warnings=[],

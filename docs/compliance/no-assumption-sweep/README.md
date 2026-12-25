@@ -457,7 +457,7 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   against the tax before the tax deducted at source (Explanation 1 to sections 234B and 234C), asked no Rs 10,000 (section 208) and
   did not round the sum to Rs 100 (rule 119A(c); rule 269(c) of the 2026 Rules). And the keying sheet left a house-property loss off
   ITR-1 and ITR-4, whose House Property box takes it as a minus figure (the Department's schemas; rule 12(1)(a)(ii)). The credit
-  typed on the advance-tax screen is not stored yet (POST-A-869). Asked for: the notification that put a section 112A gain of up
+  typed on the advance-tax screen is stored since 26-12-2026 (POST-A-869). Asked for: the notification that put a section 112A gain of up
   to Rs 1,25,000 within ITR-1 and ITR-4 (POST-A-743, item 55).
 - **25-12-2026, the income-tax sentence pass, area 5 (`sentences-income-tax.md`).** 173 sentences of the income-tax routes and
   services. 167 right, 1 corrected (a loss carried forward is the 2025 Act's sections 110 to 113, not 110 to 112), 4 already say

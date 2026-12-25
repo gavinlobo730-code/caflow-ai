@@ -37,6 +37,7 @@ import {
 } from "@/lib/invoices/hub";
 import { CompliancePanel } from "@/components/invoices/CompliancePanel";
 import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
+import { SavedClassificationNotice } from "@/components/invoices/ClassificationNotice";
 import { INVOICE_RECORDS_WINDOW, recordsReadNote, recordsUrl } from "@/lib/einvoice/invoiceRecords";
 import { readWindow } from "@/lib/lists/readWindow";
 import { todayIstISO } from "@/lib/dates/format";
@@ -316,6 +317,7 @@ export function InvoiceViewDrawer({
 
           {/* ── Line items ──────────────────────────────────────────────── */}
           <SavedCessNotice notice={inv.cess_notice} />
+          <SavedClassificationNotice notice={inv.classification_notice} />
           <section>
             <h4 className="text-xs font-semibold text-ps-body mb-2">Line items</h4>
             <div className="overflow-x-auto border border-ps-border rounded-lg">

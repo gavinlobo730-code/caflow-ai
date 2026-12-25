@@ -104,19 +104,21 @@ def test_fy_2020_21_runs_from_the_date_rule_80_1a_gives_its_annual_return():
     assert R.RULES["gst_records"].retained_until(fy_label="2021-22") == date(2028, 12, 31)
 
 
-def test_the_gst_anchor_asks_compliance_engine_rather_than_restating_december():
+def test_the_gst_anchor_asks_compliance_engine_rather_than_restating_december(monkeypatch):
     """compliance_engine is the single source for every statutory date. If the
     annual-return due date is ever extended, this rule has to move with it —
     which it only does while it CALLS that function instead of copying it."""
-    import domain.dpdp.retention as module
+    from domain import compliance_engine
+    monkeypatch.setattr(compliance_engine, "gstr9_due_date", lambda year: date(year, 6, 30))
+    assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2027, 6, 30), (
+        "the GST rule restates the due date instead of asking for it")
 
-    original = module.gstr9_due_date
-    try:
-        module.gstr9_due_date = lambda year: date(year, 6, 30)
-        moved = R.RULES["gst_records"].retained_until(fy_label="2020-21")
-    finally:
-        module.gstr9_due_date = original
-    assert moved == date(2027, 6, 30), "the GST rule restates the due date instead of asking for it"
+
+def test_the_gst_period_runs_from_the_date_the_annual_return_was_extended_to():
+    """POST-A-888. CGST Act s.36: seventy-two months "from the due date of furnishing of annual return", and 06/2020, 80/2020 and
+    04/2021-Central Tax moved that date for the first three years. FY 2017-18's was set by State, and a record is kept to the later."""
+    until = lambda fy: R.RULES["gst_records"].retained_until(fy_label=fy)                                  # noqa: E731
+    assert (until("2017-18"), until("2018-19"), until("2019-20")) == (date(2026, 2, 7), date(2026, 12, 31), date(2027, 3, 31))
 
 
 def test_the_assessment_year_is_one_year_past_the_financial_year():

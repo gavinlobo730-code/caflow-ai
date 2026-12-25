@@ -443,7 +443,8 @@ def rebate_87a_paise(total_income_paise: int, *, slab_tax: int, other_tax: int, 
     `slab_tax` is the tax at the slab rates; `other_tax` the tax on s.111A and s.112 gains (s.112A(6) takes the s.112A tax out, so
     it is never passed). At or under the threshold the deduction is the lower of that tax and the cap; above it, only where the rule
     grants marginal relief, it is the amount by which that tax exceeds the income above the threshold (the first proviso's clause
-    (b)). `cap_at_slab_tax` is the second proviso of the new regime: the deduction never exceeds the slab tax. With no special-rate
+    (b)). `cap_at_slab_tax` is the new regime's limit (the second proviso; for FY 2023-24 and 2024-25 the Department's own return
+    form, POST-A-871): the deduction never exceeds the slab tax. With no special-rate
     tax this is exactly `statutory_rates.apply_rebate_87a`, which a test asserts.
     """
     tax_on_total = slab_tax + other_tax
@@ -1223,11 +1224,12 @@ class ITREngine:
                   if gets_87a else 0)
         result.rebate_87a_paise = rebate
         # The rebate comes off the slab tax first and only the rest off the
-        # s.111A and s.112 tax (the old regime, and the new regime of a year
-        # before the second proviso; from FY 2025-26 the new regime's cap keeps
-        # it within the slab tax).
+        # s.111A and s.112 tax (the old regime; the new regime's cap keeps it
+        # within the slab tax in every year held).
         rebate_on_gains = max(0, rebate - tax)
-        self._note_a_new_regime_rebate_on_gains(req, result, rebate_on_gains)
+        self._note_the_other_readings_of_the_rebate(
+            result, rebate_rule, rebate, applies=gets_87a and req.use_new_regime, slab_tax=tax, other_tax=stcg_tax + ltcg_other_tax,
+            total_income=taxable_income, special_rate_income=stcg + ltcg + ltcg_other)
         ordinary_tax_after_rebate = tax - (rebate - rebate_on_gains)
         capital_gains_tax = stcg_tax + ltcg_tax + ltcg_other_tax  # Sections 111A + 112A + 112
         result.capital_gains_tax_paise = capital_gains_tax
@@ -1810,16 +1812,29 @@ class ITREngine:
         return by_key["stcg"], by_key["ltcg"], by_key["ltcg_other"]
 
     @staticmethod
-    def _note_a_new_regime_rebate_on_gains(req: ITRComputeRequest, result: ITRComputeResult, rebate_on_gains: int) -> None:
-        """FY 2023-24 and FY 2024-25 only: the first proviso to s.87A without the second (POST-A-721). The rebate was set against
-        special-rate tax as the section's words give it; the other reading and what it would cost are said, not chosen."""
-        if req.use_new_regime and rebate_on_gains > 0:
+    def _note_the_other_readings_of_the_rebate(result: ITRComputeResult, rule, rebate: int, *, applies: bool, slab_tax: int,
+                                               other_tax: int, total_income: int, special_rate_income: int) -> None:
+        """FY 2023-24 and FY 2024-25, new regime, with gains (POST-A-721, POST-A-871). The rebate is limited to the tax at the slab
+        rates, as the Department's ITR-2 workbooks of both years limit it, and the Rs 7 lakh is tested on total income, as the
+        section words it. Each of the two other figures a CA can meet is said where it is a different one, never chosen: the section
+        read without the limit, and the workbook's own, which tests the Rs 7 lakh on the income without the gains."""
+        if not (applies and rule.slab_tax_cap_is_the_departments):
+            return
+        without_limit = rebate_87a_paise(total_income, slab_tax=slab_tax, other_tax=other_tax, rule=rule, cap_at_slab_tax=False)
+        if without_limit > rebate:
             result.warnings.append(
-                f"The section 87A rebate was set against the tax on section 111A and section 112 gains as well as the slab tax "
-                f"({rupee_whole_text(rebate_on_gains)} of it). For this year the first proviso gives the deduction from the "
-                "income-tax on total income, and the proviso that limits it to the tax at the section 115BAC(1A) rates applies "
-                f"only from assessment year 2026-27. If the rebate is read as limited to the slab tax for this year too, the tax "
-                f"is higher by {rupee_whole_text(rebate_on_gains)} before cess. Check it against the return utility before filing.")
+                f"The section 87A rebate was limited to the tax at the slab rates ({rupee_whole_text(rebate)}), which is how the "
+                "Income Tax Department's ITR-2 workbook for this year works it. The section's own words for this year set it against "
+                f"the tax on section 111A and section 112 gains too, which would lower the tax by "
+                f"{rupee_whole_text(without_limit - rebate)} before cess: the proviso that limits it applies only from assessment "
+                "year 2026-27. The workbook lets a different rebate be typed where total income is Rs 17,50,000 or less.")
+        workbooks = rebate_87a_paise(total_income - special_rate_income, slab_tax=slab_tax, other_tax=0, rule=rule, cap_at_slab_tax=True)
+        if workbooks > rebate:
+            result.warnings.append(
+                f"The Income Tax Department's ITR-2 workbook for this year fills in a section 87A rebate of {rupee_whole_text(workbooks)} "
+                f"here, and this figure uses {rupee_whole_text(rebate)}: the workbook compares the {rupee_whole_text(rule.threshold_paise)} "
+                "limit with the income without the gains, and section 87A compares it with total income. Check which one the return "
+                "is to claim before filing.")
 
     def _absorb_basic_exemption(self, req: ITRComputeRequest, rates: FYTaxRates,
                                 ordinary_taxable: int, result: ITRComputeResult,
