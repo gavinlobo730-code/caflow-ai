@@ -803,4 +803,10 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
   2(1) reaches an employee working in any part of the State wherever the employer or the place of payment is. Section 2(4) adds "the
   details of manpower hired and/ or supplied" to the employer's return.
 - `west-bengal-1406-ft-2026-08-18.txt`: section 2(1), 2(2)(a) and 2(4) are in force from 1-10-2026. Clause (c) says the new Schedule
-  comes into force on dates to be appointed; the Schedule itself is NOT in either document, so no salary slab can be read from them.
+  comes into force on dates to be appointed.
+- `west-bengal-1607-ft-2026-09-16-new-schedule.txt` (Notification 1607-F.T., Kolkata Gazette of 16-9-2026): the new Schedule under
+  section 3(2A). Part A Sl. 1, employees by MONTHLY salary, from 1-10-2026: nil up to Rs 20,000; Rs 100 a month up to 30,000; Rs 140 up
+  to 50,000; Rs 170 up to 1,00,000; Rs 208 above. Part B (nil, from 1-10-2026): persons with a physical handicap who are not liable to
+  income tax, on a medical certificate; the defence forces; the Border Security Force on active duty. Part A Sl. 2 and 3 and Part C (a
+  person's own enrolment, a company's Rs 2,500 among them) apply from FY 2027-28. Checked against the page image. It says nothing of
+  a month before October 2026, whose Schedule is still not held, nor of any due date.
