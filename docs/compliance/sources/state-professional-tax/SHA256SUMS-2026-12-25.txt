@@ -6,3 +6,5 @@ ccb7e0f02987df7c5ce7d27b33b524ca076fea4f624f8f0cf06a7b824158c237     149272  wes
 b02bf01450e5401d7f220b769dddbbb1f887801345b122e59adf74beed5a2e8a     133223  west-bengal-pt-rules-1979-department-copy-2008.txt  (from PT_Rule.pdf, comtax.wb.gov.in)
 d27f303c8ba6704eb831a191ab25f3ac7eec54176d4e4d75482628934fc8a2dc     478766  west-bengal-pt-schedule-from-2014-04-01.txt  (from Ptax-Schedule-New_w.e.f._1-4-2014.pdf, comtax.wb.gov.in)
 d2578fbecb23069b80e4f4f89af4244022ff3d4bc5a89fc21d5be2caea6c5e3b    1032515  chennai-corporation-press-release-2026-08-04.txt  (from PT_Press_Release.pdf, chennaicorporation.gov.in)
+# 26-12-2026 (IST), from India Code
+bc7d3cbf8c3f8b298b34a1287c5abc59acc778530608fd7e12e2b2a4ae333b55     556889  maharashtra-pt-rules-1975-india-code.txt  (item ff80f2bd)

@@ -1,2 +1,6 @@
 # SHA-256 and size of each ORIGINAL, 25-12-2026 (IST)
 8787444f2a6367c0bd0e39f4b83ce7799bc79e1f886cf7293552f7278c08f94d     492876  esi-general-regulations-1950-india-code.txt  (from India Code, indiacode.gov.in, item 2b15c30d)
+# 26-12-2026 (IST), from India Code; the originals' SHA-256 and size
+0da8ca4c702915e91cfa60a56c11db5fda2efb41aaf10d9ccdd6eeb78bd33c02     231277  esi-central-rules-1950-india-code.txt  (item a83978eb)
+cc55a7cc6d46b7e2bf42a756bdf7f9c28c9ac0d6de703540dbd93146016d57d9     1318116  esi-act-1948-india-code.txt  (item f5b5c0ea)
+73cba1178d76c8280506e5d3e42203ac228d567976ed6350c517caeb4958532b     814122  epf-act-1952-india-code.txt  (item f05ec976)

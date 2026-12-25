@@ -84,14 +84,14 @@ class Reconciliation:
 def _sentence(r: Reconciliation) -> str:
     if not r.mapped_count:
         return ("No mapped insurance numbers were read from what you pasted. "
-                "Copy the list from the ESIC portal's own screen — the upload "
-                "is checked against it, not against our records.")
+                "Copy the list from the ESIC portal's own screen — by ESIC's own "
+                "filing manual the upload is checked against it, not against our records.")
     if r.missing_from_file:
         n = len(r.missing_from_file)
         return (
             f"{n} insured {'person is' if n == 1 else 'people are'} mapped at "
-            f"ESIC and not in this month's file. The upload is ALL OR NOTHING — "
-            f"the whole file is rejected, not just {'that row' if n == 1 else 'those rows'} "
+            f"ESIC and not in this month's file. By ESIC's own filing manual the "
+            f"upload is ALL OR NOTHING — the whole file is rejected, not just {'that row' if n == 1 else 'those rows'} "
             f"— so fix this before you upload. Somebody mapped at ESIC with no "
             f"wages this month still needs a row, with a reason code.")
     if r.not_mapped_at_esic:
@@ -100,10 +100,11 @@ def _sentence(r: Reconciliation) -> str:
             f"Every mapped person is in the file. {n} "
             f"{'number is' if n == 1 else 'numbers are'} in the file and not in "
             f"the portal's list — check the number, or get them mapped at ESIC "
-            f"first; the portal will not accept a row for somebody it does not "
-            f"know.")
+            f"first; by ESIC's own filing manual the portal accepts a row only for "
+            f"somebody on that list.")
     return ("Every mapped insured person is in the file and nobody else is. "
-            "This is what the portal checks before it accepts the upload.")
+            "By ESIC's own filing manual this is what the portal checks before it "
+            "accepts the upload.")
 
 
 def normalise(raw: str) -> list[str]:

@@ -193,6 +193,14 @@ SALARY_PAID_LATER = ("The TDS on salary date is for salary paid within the month
                      "the run is recorded as paid.")
 
 
+def _esi_returns(fy_end: int) -> list[dict]:
+    """The half-yearly ESI returns as the two payroll calendars show them, each with the sentence on whether it is still taken."""
+    from services import compliance_engine as ce
+    return [{"label": r["label"], "authority": r["authority"], "statute": r["statute"], "note": ce.ESI_RETURN_STANDING,
+             "period_start": r["period_start"].isoformat(), "period_end": r["period_end"].isoformat(), "due_date": r["due_date"].isoformat()}
+            for r in ce.esi_returns_of_contributions(fy_end)]
+
+
 @router.get("/payroll-deposit-due-dates/fy")
 def payroll_deposit_due_dates_for_fy(
     financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
@@ -238,6 +246,7 @@ def payroll_deposit_due_dates_for_fy(
              "due_date": r["due_date"].isoformat()}
             for r in dates_in_force.tds_return_due_dates_for_fy(fy_end)
         ],
+        "esi_returns": _esi_returns(fy_end),
         "gaps": [
             "Professional tax is not in this calendar. Its due date is fixed by "
             "each state and there is no single rule, so a date shown here would "
@@ -319,6 +328,7 @@ def payroll_deposit_due_dates(
              "due_date": r["due_date"].isoformat()}
             for r in dates_in_force.tds_return_due_dates_for_fy(fy_end)
         ],
+        "esi_returns": _esi_returns(fy_end),
         "gaps": [
             "Professional tax is not in this list. Its due date is fixed by "
             "each state and there is no single rule, so a date shown here "

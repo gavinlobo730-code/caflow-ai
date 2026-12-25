@@ -3,23 +3,25 @@
 Started 25-12-2026 (IST), after the income-tax pass (`sentences-income-tax.md`) closed. Made the same way, with the same four
 columns (read "How it is made" in `sentences-tds.md`). The texts are the labour codes, schemes, notifications and Ministry and
 EPFO answers under `sources/labour-codes/`, the two state Acts under `sources/state-professional-tax/`, SBI's page under
-`sources/sbi/` and the income-tax Acts and Rules. **The ESI sentences and the employee form are not read here**: the owner set
-them aside on 24-12-2026 for the chat that was changing them, and they are listed as left, not as right.
+`sources/sbi/` and the income-tax Acts and Rules. The ESI sentences and the employee form were left on 24-12-2026 for the chat
+that was changing them, and read on 26-12-2026 once the owner said they could be (areas 4 and 5).
 
 ## The tally
 
 | Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
 |---|---|---|---|---|---|
-| 1. The payroll engine: gratuity, the wage definition, provident fund and its election, the pension age, the ECR and its order, bonus, perquisites, declarations, one-time earnings, arrears relief, leave encashment, the settlement, the salary statement and its annexure, professional tax and the welfare fund | 147 | 110 | 6 | 17 | 14 |
+| 1. The payroll engine: gratuity, the wage definition, provident fund and its election, the pension age, the ECR and its order, bonus, perquisites, declarations, one-time earnings, arrears relief, leave encashment, the settlement, the salary statement and its annexure, professional tax and the welfare fund | 147 | 112 | 7 | 17 | 11 |
 | 2. The payroll routes and services: the run and its release, the projection, the settlement, the bonus register's service, the ECR filing record, the salary challan that closes a month's deposit | 18 | 12 | 2 | 3 | 1 |
 | 3. The payroll screens: the firm's payroll pages (the month, people, attendance and one-time earnings, declarations, the statutory summary, reports), the client's payroll workspace, the employee drawer's leaver, revision, loan, perquisite and arrears sections, the bonus register, the portal hand-off, the employee portal | 42 | 37 | 3 | 1 | 1 |
-| **So far** | **207** | **159** | **11** | **21** | **16** |
+| 4. ESI: the contribution file, the mapped insured persons, the hand-off, the wage definition's ESI side, the disability relief and limit, the calendars, the run's one-off gap | 31 | 14 | 12 | 5 | 0 |
+| 5. The employee form | 14 | 11 | 2 | 1 | 0 |
+| **All** | **252** | **186** | **26** | **27** | **13** |
 
 Area 1 read 319 strings of the engine. 148 state no rule (how to type a month or an amount, a count of days that does not add
-up, a label, a fragment of the program, a statement of what the product did). 24 are ESI's and were left. Two sentences were
+up, a label, a fragment of the program, a statement of what the product did). 24 are ESI's and were left for area 4. Two sentences were
 written new, to say what no text held settles (the house valuation of a year before 1 September 2023). Area 2 read 166 strings
 of the routes and services; 147 state no rule (an audit line, a file name, a column list, a message about a month's format) and
-one is ESI's. Area 3 read 237 strings of the screens; 170 state no rule, 20 are the employee form's and 5 are ESI's, all left.
+one is ESI's. Area 3 read 237 strings of the screens; 170 state no rule, 20 are the employee form's and 5 are ESI's, read later as areas 4 and 5.
 Two screen sentences corrected with area 1 (the gratuity note, the arrears hint) are counted there and not again.
 
 ## What was corrected
@@ -73,6 +75,35 @@ Two screen sentences corrected with area 1 (the gratuity note, the arrears hint)
   alone. Section 29 of the Code on Wages, with the 1965 Act's section for the time before 21-11-2025 (the rule POST-A-655 set for
   the server's bonus sentences).
 
+### Area 4, ESI, and area 5, the employee form (26-12-2026)
+
+Texts fetched for it from India Code and stored under `sources/labour-codes/`: the ESI Act 1948, the ESI (Central) Rules 1950
+and the EPF Act 1952. The ESI (General) Regulations 1950 were already held.
+
+- **The half-yearly ESI return was dated 11 May, and it is 12 May** (both payroll calendars, which built it in the browser).
+  Regulation 26(1)(a): the return reaches ESIC "within 42 days of the termination of contribution period to which it relates";
+  regulation 4 ends the periods on 30 September and 31 March, so 11 November and 12 May. The date is the engine's now and both
+  calendars read it. In April and May the calendar had shown the return due in November and not the one due in May. The reports
+  page also said "no regulation or ESIC notice held here says this half-yearly return is still owed, or on this date": the
+  regulation says both. What no text says is whether ESIC still takes it now that each month is filed on its portal, and every
+  row says that.
+- **An employee's own ESI share on a very low wage, for a month before 8 May 2026** (`statutory.py`, the run). Section 42(1) of
+  the ESI Act with rule 52 of the ESI (Central) Rules 1950: no employee's contribution where the average daily wage is at or
+  below the prescribed figure, Rs 176 by ESIC's Contribution page (reviewed 04-04-2025). The run deducted 0.75%. Rule 2(1-B)
+  takes the average for a monthly wage as the full month's wage divided by 26. The Social Security (Central) Rules 2026
+  superseded those Rules on 8 May 2026 and hold no such exemption, so a later month is charged. Reaches nobody whose full
+  month pays more than Rs 4,576.
+- **Cover to the end of the contribution period** (the statutory page): it cited rule 50, which was superseded with the rest of
+  the 1950 Rules on 8 May 2026. It rests now on the Ministry's FAQs of 25-10-2026, question 124.
+- **What ESIC's portal does** (the hand-off's three warnings, the four sentences of the mapped-persons check and the reason-code
+  sentence): stated as fact, and all of it is ESIC's filing manual, read once and not stored, its age unknown. Each names the
+  manual now, as the template sentence already did. The manual is asked for as item (69).
+- **The employee form**: gratuity reaches "every factory, mine, oilfield, plantation, port and railway company" and not
+  factories alone beside shops (First Schedule to the Code); pension membership ends at 58 by paragraph 7(1) of the Employees'
+  Pension Scheme 2026, with section 2(82) fixing the age.
+- **Three sentences of area 1 that waited on section 2(b) of the EPF Act 1952** (item (60)) are read: two are right, and the
+  arrears sentence now cites section 6 for dearness allowance, which section 2(b) leaves out of basic wages.
+
 ## What says it is unconfirmed
 
 Seventeen sentences already say what no text settles, and stay: a wage that crosses Rs 21,000 inside a bonus year; which law
@@ -94,7 +125,8 @@ earlier year at 15%, 10% and 7.5% by the 2001 census, and a leased house at 10%,
 
 ## Waiting on a document
 
-Sixteen sentences rest on a text that is not stored. Asked for under POST-A-743 (the first six groups are area 1's fourteen):
+Thirteen sentences rest on a text that is not stored. Asked for under POST-A-743 (the first five groups are area 1's eleven;
+item (60) still asks for rule 3(1) of the 1962 Rules as it stood before 1 September 2023):
 
 - **S.O. 5109(E) of 17-09-2026**, the Rs 25,000 wage ceiling (three sentences; item (34), read on 19-11-2026 and not stored).
 - **Which certificates TRACES generates**, and Form 16 Part B (three sentences of the salary annexure; items (53) and (54)).
@@ -103,18 +135,6 @@ Sixteen sentences rest on a text that is not stored. Asked for under POST-A-743 
 - **CBDT Circular 04/2023**, on the regime an employee intimates to the employer (one sentence; item (58)).
 - **EPFO's Unified Portal User Manual**, the Active Member List, the upload form's contribution rate and when the TRRN is issued
   (three sentences; read on 19-11-2026 and not stored; item (59)).
-- **The Employees' Provident Funds and Miscellaneous Provisions Act 1952, section 2(b)**, for a one-time payment of a month
-  before 21-11-2025 (three sentences; item (60)). The same item asks for rule 3(1) of the 1962 Rules as it stood before
-  1 September 2023.
-
 - **The Payment of Bonus Act 1965, section 2(21)**, what counted as salary or wage for a bonus year before 21-11-2025 (one
   sentence of area 2; item (61)).
 - Area 3: the certificate files "downloaded from TRACES" (one sentence; items (53) and (54)).
-
-## Left, by the owner's instruction
-
-Twenty-four ESI sentences of the engine (the contribution file, the mapped insured persons, the disability exemption, the
-portal's rounding, ESI wages before the Code), one of the routes and five of the screens were not read, and nor were the twenty
-strings of the employee form. **One thing seen and not touched, for whoever takes ESI up:** the firm's payroll page states the
-half-yearly ESI return's dates (April to September by 11 November, October to March by 11 May) as fact, while the reports page
-says of the same return that no regulation or ESIC notice held says it is still owed or on that date.

@@ -38,7 +38,7 @@ import { SectionPlaceholder, PagePlaceholder } from "@/components/ui/page-frame"
  * relevant for the current month/quarter.
  *
  * PF ECR: monthly, due 15th of following month (Employees' Provident Funds Scheme, 2026 para 28(3))
- * ESI Return: half-yearly (Apr-Sep → Nov 11; Oct-Mar → May 11)
+ * ESI return of contributions: half-yearly, from the server (regulation 26: 42 days after 30 September and 31 March)
  * PT: monthly challan (Maharashtra example)
  * TDS 24Q: quarterly (IT Act Section 192)
  *   Q1 Apr-Jun → 31 Jul | Q2 Jul-Sep → 31 Oct | Q3 Oct-Dec → 31 Jan | Q4 Jan-Mar → 31 May
@@ -70,36 +70,9 @@ function getStatutoryDeadlines(today: Date): {
     portal: "EPFO Unified Portal",
   });
 
-  // ESI Return — half-yearly
-  // Apr-Sep period → due Nov 11; Oct-Mar period → due May 11
-  let esiDue: Date;
-  let esiPeriod: string;
-  if (m >= 3 && m <= 8) {
-    // Apr–Sep period, due Nov 11 this year
-    esiDue = new Date(y, 10, 11);
-    esiPeriod = `Apr–Sep ${y}`;
-  } else if (m >= 9) {
-    // Oct–Dec, due May 11 next year
-    esiDue = new Date(y + 1, 4, 11);
-    esiPeriod = `Oct ${y}–Mar ${y + 1}`;
-  } else {
-    // Jan–Mar, due May 11 this year
-    esiDue = new Date(y, 4, 11);
-    esiPeriod = `Oct ${y - 1}–Mar ${y}`;
-  }
-  deadlines.push({
-    id: "esi-return",
-    label: `ESI Return — ${esiPeriod}`,
-    description: "Half-yearly return — ESIC Portal (employees covered by ESI)",
-    dueDate: esiDue,
-    status: getDueDateStatus(esiDue, today),
-    portal: "ESIC Portal",
-  });
-
   // THE MONTHLY DEPOSITS AND THE QUARTERLY RETURNS COME FROM THE SERVER
   // (PAY-19) — see `engineDeadlines` below. What is left in this function is
-  // the PF ECR and the half-yearly ESI return, neither of which the engine
-  // models.
+  // the PF ECR, which the engine does not model.
   //
   // WHAT WAS HERE AND IS GONE:
   //
@@ -546,7 +519,15 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
             portal: "e-filing portal (incometax.gov.in)",
           }] : [];
         });
-        setEngineDeadlines([...rows, ...returns]);
+        // The half-yearly ESI return next due: the server gives the one for the half-year just ended and the year's own two.
+        const esiReturn = (res.data.esi_returns ?? []).flatMap((r) => {
+          const due = fromLocalISO(r.due_date);
+          return due && toLocalISO(due) >= toLocalISO(today) ? [{
+            id: "esi-return", label: `${r.label}: ${formatDate(r.period_start)} to ${formatDate(r.period_end)}`,
+            description: r.note, dueDate: due, status: getDueDateStatus(due, today), portal: "ESIC Portal",
+          }] : [];
+        }).slice(0, 1);
+        setEngineDeadlines([...rows, ...returns, ...esiReturn]);
         setDeadlineGaps(res.data.gaps ?? []);
       } catch {
         // A calendar that cannot reach the server shows what it can rather than
@@ -894,7 +875,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                 </div>
                 <div className="p-3 bg-ps-bg rounded-lg border border-ps-border">
                   <p className="font-medium text-ps-body mb-1">ESI Statement (.csv)</p>
-                  <p>Employee-wise ESI contribution data for ESIC portal. Half-yearly filing — Apr-Sep by Nov 11, Oct-Mar by May 11.</p>
+                  <p>Employee-wise ESI contribution data for the ESIC portal, one file for each month.</p>
                 </div>
                 <div className="p-3 bg-ps-bg rounded-lg border border-ps-border">
                   <p className="font-medium text-ps-body mb-1">TDS 24Q (.csv)</p>

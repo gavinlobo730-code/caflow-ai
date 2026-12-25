@@ -505,3 +505,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   engagement letters name the 2025 Act's sections and Form No. 26 beside the 1961 Act's; the DIN refusal cites s.152(3), the bar
   on appointing a director without one, and not s.153. One ask is new (POST-A-743 item (64))
   and one finding (POST-A-870, the assessment-year wording from 1 April 2027). No figure changed.
+- **26-12-2026 (IST), ESI and the employee form, the last of the sentence passes (`sentences-payroll.md`, areas 4 and 5).** The owner
+  said on 25-12-2026 that both could be read. 45 sentences state a rule: 25 right, 14 corrected, 6 say what is not settled. Two of the
+  corrections move a figure or a date: the half-yearly ESI return is due 12 May and not 11 May (regulation 26, 42 days), and an
+  employee's own ESI share was deducted, for a wage month before 8 May 2026, from somebody whose full month averages Rs 176 a day or
+  less (section 42(1) with rule 52). The rest name ESIC's own filing manual where only that says it, the Ministry's FAQs in place of
+  a superseded rule 50, and the two texts the employee form had left out. The ESI Act 1948, the ESI (Central) Rules 1950 and the EPF
+  Act 1952 were fetched from India Code; the last settles three sentences of area 1. The payroll pass ends at 252 sentences: 186
+  right, 26 corrected, 27 unconfirmed, 13 waiting on a document. **With it every area has been read, and POST-A-732 is closed.** What
+  still waits on a text is POST-A-743's.

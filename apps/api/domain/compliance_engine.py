@@ -440,6 +440,24 @@ def esi_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, ESI_DEPOSIT_DAY)
 
 
+#: Regulation 26(1)(a) of the ESI (General) Regulations 1950: the return of contributions reaches ESIC "within 42 days of the termination
+#: of contribution period to which it relates"; regulation 4 ends the two periods on 30 September and 31 March.
+ESI_RETURN_DAYS = 42
+
+#: Said on each of its rows: the regulation is read, and whether the return is still taken is not settled by any text held.
+ESI_RETURN_STANDING = (
+    "Regulation 26 of the ESI (General) Regulations 1950 asks for this return within 42 days of the end of each contribution period. No "
+    "text held here says whether ESIC still takes it now that each month's contribution is filed on its portal, so check there.")
+
+
+def esi_returns_of_contributions(financial_year_end: int) -> list[dict]:
+    """The half-yearly ESI returns that fall due from the first day of the financial year ending in `financial_year_end`, soonest first:
+    the one for the October to March just ended, then the year's own two. 42 days from 31 March is 12 May, and from 30 September 11 November."""
+    ends = (date(financial_year_end - 1, 3, 31), date(financial_year_end - 1, 9, 30), date(financial_year_end, 3, 31))
+    return [{"label": "ESI return of contributions", "authority": "ESIC", "period_start": date(e.year, 4, 1) if e.month == 9 else date(e.year - 1, 10, 1),
+             "period_end": e, "due_date": e + timedelta(days=ESI_RETURN_DAYS), "statute": "ESI (General) Regulations 1950, reg. 26"} for e in ends]
+
+
 def tds_deposit_due_date(period_year: int, period_month: int) -> date:
     """TDS deducted in a month — Rule 30(2). Salary and non-salary alike.
 

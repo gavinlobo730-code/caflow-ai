@@ -4,10 +4,11 @@ The §16(iii) professional-tax deduction in the §192 projection.
 IT Act §16(iii) allows a deduction for "any sum paid by the assessee on account
 of a tax on employments within the meaning of clause (2) of article 276 of the
 Constitution". It is the YEAR's professional tax — what will actually be paid —
-and neither state this codebase models levies the same amount in every month of
-it (both charge more in February). Tamil Nadu, whose half-yearly levy first
-showed the defect below, and West Bengal were modelled until 17-12-2026, when
-the sweep found no text behind their amounts (POST-A-732).
+and no state this codebase models can be taken as levying the same amount in
+every month of it (Maharashtra and Karnataka charge more in February, and West
+Bengal's rates changed inside FY 2026-27: its own test file). Tamil Nadu, whose
+half-yearly levy first showed the defect below, was modelled until 17-12-2026,
+when the sweep found no text behind its amounts (POST-A-732).
 
 WHAT WAS WRONG, AND WHY IT SURVIVED A ROUND OF FIXES
     routers/payroll.py projected the deduction as `pt * months_in_year`, this
@@ -37,15 +38,14 @@ def _pt_year(state, gross_paise, *, run_month, months=12, gender=None,
     )
 
 
-# ── Tamil Nadu and West Bengal are not computed: nil, and a reported gap ─────
+# ── Tamil Nadu is not computed: nil, and a reported gap ─────────────────────
 
-def test_tamil_nadu_and_west_bengal_deduct_nothing_and_say_so():
-    """Neither state's amounts rest on a stored text (Tamil Nadu's were marked
-    pending confirmation in the code; India Code holds only West Bengal's 1979
-    Act as enacted). Each is a levying state whose slabs a firm records."""
+def test_tamil_nadu_deducts_nothing_and_says_so():
+    """Its amounts were marked pending confirmation in the code, and each local
+    body sets its own. It is a levying state whose slabs a firm records."""
     from domain.payroll import professional_tax as pt
     from routers.payroll import _statutory_gaps
-    for code in ("TN", "WB"):
+    for code in ("TN",):
         assert code not in pt.MODELLED_STATES and code in pt.LEVYING_STATES
         assert _compute_pt(50_000 * 100, code, month=9) == 0
         assert _pt_year(code, 50_000 * 100, run_month=9) == 0

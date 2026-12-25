@@ -288,7 +288,7 @@ export default function StatutoryPage() {
                     ESI covers wages up to ₹21,000 a month, and ₹25,000 for an employee
                     recorded as a person with a disability. Someone whose wages cross the
                     limit part way through a contribution period stays in the scheme until
-                    that period ends (Rule 50).
+                    that period ends (the Labour Ministry&apos;s FAQs of 25 October 2026, question 124; rule 50 of the ESI Rules of 1950 for a month before May 2026).
                   </p>
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-ps-border">

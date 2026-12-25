@@ -205,6 +205,15 @@ def test_a_failed_position_read_keeps_the_coverage_the_released_runs_establish()
     assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
 
 
+def test_somebody_whose_own_share_the_law_leaves_out_is_covered_by_the_employers():
+    """A wage averaging Rs 176 a day or less bore no share of the employee's own before 08-05-2026 (POST-A-732); the employer's share
+    was still paid, so the person was insured and stays in to the end of the period."""
+    db = _DB(payroll_runs=[{"id": "r10", "month": "2026-10", "status": "finalized", "firm_id": FIRM, "client_id": CLIENT}],
+             payroll_slips=[{"run_id": "r10", "employee_id": EMP, "esi_employee_paise": 0, "esi_employer_paise": 14_900},
+                            {"run_id": "r10", "employee_id": "e2", "esi_employee_paise": 0, "esi_employer_paise": 0}])
+    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
+
+
 # ── the gap ───────────────────────────────────────────────────────────────────
 
 def test_an_employee_with_no_earlier_month_and_no_position_is_named():

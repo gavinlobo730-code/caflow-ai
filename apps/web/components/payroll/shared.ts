@@ -181,16 +181,16 @@ export function apiErr(e: unknown, fallback: string): string {
 
 // Professional Tax states offered on the employee form. The server computes
 // PT (routers/payroll.py; the frontend computes none — see R2.10) for the
-// states domain/payroll/professional_tax.MODELLED_STATES names, Maharashtra
-// and Karnataka. West Bengal and Tamil Nadu stay selectable, and their labels
-// say they are not built in: their amounts rest on no stored text (POST-A-732),
-// so a run deducts nothing there and names the gap unless the firm records
-// the state's slabs in Settings.
+// states domain/payroll/professional_tax.MODELLED_STATES names: Maharashtra,
+// Karnataka and West Bengal. Tamil Nadu stays selectable, and its label says
+// it is not built in: its amounts are set by each local body (POST-A-732), so
+// a run deducts nothing there and names the gap unless the firm records the
+// slabs in Settings.
 export const PT_STATES = [
   { code: "NONE", label: "No Professional Tax" },
   { code: "MH", label: "Maharashtra — Rs 175/200/mo (Feb Rs 300); women ≤ Rs 25k exempt" },
   { code: "KA", label: "Karnataka — Rs 200/month if ≥ Rs 25,000 (Feb Rs 300)" },
-  { code: "WB", label: "West Bengal — not built in: record its slabs in Settings" },
+  { code: "WB", label: "West Bengal — Rs 100 to 208/month above Rs 20,000 (from October 2026)" },
   { code: "TN", label: "Tamil Nadu — not built in: record its slabs in Settings" },
 ];
 

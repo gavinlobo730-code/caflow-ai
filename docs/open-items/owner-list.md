@@ -688,7 +688,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S9. Payroll statutory figures
 
-- **PARTLY ANSWERED (sweep of 17-12-2026, POST-A-732):** ESIC's coverage page (stored) gives Rs 21,000, and Rs 25,000 for a person with disability, "effective from 01.01.2017". Karnataka's Act is stored and matches the product; Maharashtra's schedules were stored before. Tamil Nadu and West Bengal are no longer computed (POST-C-124). Odisha's repeal, Punjab's tax and every Labour Welfare Fund figure stay open.
+- **PARTLY ANSWERED (sweep of 17-12-2026, POST-A-732):** ESIC's coverage page (stored) gives Rs 21,000, and Rs 25,000 for a person with disability, "effective from 01.01.2017". Karnataka's Act is stored and matches the product; Maharashtra's schedules were stored before. Tamil Nadu is no longer computed; West Bengal is again since 26-12-2026. Odisha's repeal, Punjab's tax and every Labour Welfare Fund figure stay open.
 - **Question:** The ESI wage ceiling for disabled employees (the ledger says Rs 25,000, graded `[S]`); each state's professional-tax slabs, return form and due date; each state's Labour Welfare Fund table; the minimum-wage figure the Bonus Act forms need; the gratuity formula for a year-end provision; the PF-on-actual-wages legal position; s.17(3) profits in lieu of salary; the valuation of a car used wholly privately.
 - **Needed:** The ESI Act and notification; the Code on Social Security; each state's notifications; the Payment of Bonus and Gratuity Acts.
 - **Who can supply it:** Claude once the government sites are reachable for the Acts; a practising CA for Rule 50 and the PF position; the owner or a CA for state notifications.
