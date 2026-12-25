@@ -875,7 +875,7 @@ def _typed_prior_before_a_rate_change(db, asked: bool, section, fy, pan, when, e
 
 
 def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, threshold_class=None,
-                               prior_before_split=None) -> tuple:
+                               prior_before_split=None, prior_by_key=None) -> tuple:
     """The charge on a deduction typed with no supplier named: (tax, applies, rate in basis points, why, the engine's reason).
 
     THE s.194Q BUYER TEST IS A FACT ABOUT THE CLIENT, so it is asked here too (the review of 18-12-2026): a client whose preceding
@@ -906,6 +906,8 @@ def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, 
             # The day, for a year that charged the section at two rates, with how the year so far divides (POST-A-721); and whether
             # the payee is a company, for s.194D's second rate.
             on=when, fy_prior_taxable_before_split_paise=prior_before_split, payee_is_a_company=pan_is_a_companys(pan),
+            # A sum typed under another clause of the section bears that clause's rate (POST-A-874).
+            fy_prior_by_key=prior_by_key,
         )
     except ValueError as ve:
         # The registry's own words, for what the question above does not name (section 195 is not in the resident registry and has
@@ -1000,7 +1002,10 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                 deductee_pan=pan, on=when, exclude_id=exclude_id)
         due, applies, rate_bps, why, reason = _charge_without_a_supplier(
             section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, payment_kind.limit_class(section, kind),
-            _typed_prior_before_a_rate_change(db, register_asked, section, fy, pan, when, exclude_id, firm_id, client_id))
+            _typed_prior_before_a_rate_change(db, register_asked, section, fy, pan, when, exclude_id, firm_id, client_id),
+            # Read only where there is an earlier sum to divide: the rows are the ones the figure above added up.
+            manual_register.prior_manual_by_key(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=pan,
+                                                on=when, exclude_id=exclude_id) if prior_taxable else None)
         is_lower, cert_no = False, None
         # WHOSE YEAR IT WAS: the typed deductions for its PAN that name no supplier (said with the pick it lacks), or, with no usable PAN
         # (blank, a placeholder, not a PAN), nobody's: the aggregate above is 0 because nothing was read, not because nothing was paid, and

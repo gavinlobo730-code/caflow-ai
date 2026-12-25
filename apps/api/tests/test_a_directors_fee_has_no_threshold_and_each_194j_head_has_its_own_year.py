@@ -96,6 +96,8 @@ def test_fy_2025_26_judges_a_professional_fee_on_its_own_head():
 def test_fy_2026_27_counts_the_heads_together_and_says_the_act_leaves_it_open():
     db, vendor = _two_bills("2026-06-10", "2026-07-10")
     got = resolve_resident_tds(vendor, "194J(B)", 20_000_00, "2026-07-10", FIRM, db, None, client_id=CLIENT)
-    assert got.applies and got.tds_paise > 0, "the 2025 Act's one ₹50,000 is crossed by ₹60,000 of the four heads together"
+    assert got.applies and got.tds_paise == 800_00 + 2_000_00, (
+        "the 2025 Act's one ₹50,000 is crossed by ₹60,000 of the four heads together, and each sum bears its own rate: the ₹40,000 "
+        "technical fee 2% and the ₹20,000 professional fee 10% (s.393(1) Table Sl. No. 6(iii); POST-A-874)")
     assert got.fy_prior_paise == 40_000_00
     assert aggregate_note("194J(B)", "2026-27") in got.why

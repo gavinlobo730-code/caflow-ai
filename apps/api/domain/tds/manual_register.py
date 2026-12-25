@@ -105,6 +105,18 @@ def prior_manual_aggregate(
             sum(int(r.get("tds_paise") or 0) for r in earlier))
 
 
+def prior_manual_by_key(db, *, firm_id: str, client_id: str, section: str, deductee_pan: Optional[str], on: date,
+                        exclude_id: Optional[str] = None) -> dict:
+    """`prior_manual_aggregate`'s taxable figure by the section key each row was typed under, because a sum bears the rate of its own
+    clause (POST-A-874): {key: paise}."""
+    out: dict = {}
+    for r in _prior_manual_rows(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=deductee_pan, on=on,
+                                exclude_id=exclude_id):
+        key = str(r.get("section") or "").upper().strip()
+        out[key] = out.get(key, 0) + int(r.get("payment_amount_paise") or 0)
+    return out
+
+
 def prior_manual_before(db, *, firm_id: str, client_id: str, section: str, deductee_pan: Optional[str], on: date, before: date,
                         exclude_id: Optional[str] = None) -> int:
     """How much of `prior_manual_aggregate`'s taxable figure was credited or paid before the day `before`: for a year that changed
