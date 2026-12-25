@@ -794,3 +794,13 @@ GST > Rules > MGST; GST > Notifications / GR > MGST, years 2018 and 2024; PT and
   (Amendment) Act, 2024 is in force from 1-9-2024. The site's list calls it an exemption for the central armed police forces; the
   notification itself does not say what section 5 does. The same list, read on the owner's screenshot, holds nothing dated 2025 and for
   2026 only the change to rule 11(3), so no later rate change is notified there than the 1-4-2023 schedule stored on 5-12-2026.
+
+### West Bengal, added to `state-professional-tax/` on 25-12-2026
+Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professiontax.wb.gov.in (which resets this container's connection).
+- `west-bengal-finance-act-2026.txt` (West Bengal Act XIII of 2026, Kolkata Gazette of 7-8-2026): section 2(2)(a) replaces the slabs of
+  section 3(2) of the 1979 Act with a flat "two thousand five hundred rupees per annum", and section 2(2)(b) adds section 3(2A): that rate
+  "shall not apply" to the persons for whom the State notifies a different rate in the Schedule, "whether per annum or per month". Section
+  2(1) reaches an employee working in any part of the State wherever the employer or the place of payment is. Section 2(4) adds "the
+  details of manpower hired and/ or supplied" to the employer's return.
+- `west-bengal-1406-ft-2026-08-18.txt`: section 2(1), 2(2)(a) and 2(4) are in force from 1-10-2026. Clause (c) says the new Schedule
+  comes into force on dates to be appointed; the Schedule itself is NOT in either document, so no salary slab can be read from them.

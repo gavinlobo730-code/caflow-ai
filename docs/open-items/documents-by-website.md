@@ -65,7 +65,7 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | The current PT slabs of West Bengal and Tamil Nadu, with their dates (Karnataka's Act is stored; Maharashtra was checked on 25-12-2026 and has no later change) | POST-C-124 |
+| **First** | West Bengal: the NEW Schedule notified under section 3(2A) of its Act (in force from 1-10-2026 or later) and the Schedule in force before it; Tamil Nadu: the current PT slabs with their dates (Karnataka's Act is stored; Maharashtra was checked on 25-12-2026 and has no later change) | POST-C-124 |
 | **First** | Each state's professional tax notification with its due dates: West Bengal and Tamil Nadu next (Maharashtra's is held) | POST-C-129 |
 |  | The PT slabs of the other 18 states that levy it | POST-C-134 |
 |  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
