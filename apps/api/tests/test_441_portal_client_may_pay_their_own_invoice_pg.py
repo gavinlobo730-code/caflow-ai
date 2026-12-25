@@ -66,6 +66,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATIONS_DIR = API_ROOT / "migrations"
@@ -170,6 +172,10 @@ def seeded(pg_template):
     dsn = f"{admin} dbname={dbname}"
     try:
         assert _THIS_MIGRATION not in pg_template.failed
+        # Migration 905 (POST-A-008) took the signed-in role's writes on the payment links: the API makes the portal's link with its
+        # privileged client now. The policies this module measures are the lock BEHIND that privilege, so the throwaway copy is handed
+        # the writes back; test_905_..._pg.py keeps them away.
+        assert hand_back(dsn, ("customer_payment_links",)) == ["customer_payment_links"]
         _seed(dsn)
         yield dsn
     finally:
@@ -408,6 +414,7 @@ def before_this_migration():
     name = _apply_migrations_without_this_one()
     dsn = f"{_ADMIN.strip()} dbname={name}"
     try:
+        assert hand_back(dsn, ("customer_payment_links",)) == ["customer_payment_links"]      # as in `seeded`, and for its reason
         _seed(dsn)
         yield dsn
     finally:

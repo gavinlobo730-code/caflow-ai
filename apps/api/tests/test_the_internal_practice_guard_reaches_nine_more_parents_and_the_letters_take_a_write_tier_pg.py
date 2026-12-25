@@ -52,6 +52,7 @@ from tests._tables_before_879 import put_the_dropped_tables_back
 
 from tests._cross_tenant_rows import allow_legacy_rows
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
+from tests._signed_in_writes_handed_back import hand_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -247,6 +248,9 @@ def seeded(pg_template):
         # Migration 563 took the signed-in write on the six document headers and their lines; this file measures the SECOND lock (the
         # policies and the triggers), so the write is given back on this throwaway copy once its rows are seeded.
         give_the_signed_in_writes_back(d)
+        # Migration 905 (POST-A-008) took the signed-in write on the payment events as well. The guard measured here is the lock behind
+        # that privilege, so the write is handed back the same way; test_905_..._pg.py keeps it away.
+        assert hand_back(d, ("customer_payment_events",)) == ["customer_payment_events"]
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

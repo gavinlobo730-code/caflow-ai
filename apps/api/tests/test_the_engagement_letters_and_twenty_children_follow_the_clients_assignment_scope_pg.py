@@ -44,6 +44,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_document_access import give_the_signed_in_document_access_back
+from tests._signed_in_writes_handed_back import hand_back
 from tests._tables_before_879 import put_the_dropped_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -352,6 +353,10 @@ def seeded(pg_template):
         # Migration 551 (POST-A-339) is the FIRST lock on `document_extractions` (no signed-in privilege at all); this module
         # measures the SECOND (the parent scope in the policy), so the privilege it took is given back in this throwaway database.
         give_the_signed_in_document_access_back(d)
+        # Migration 905 (POST-A-008) took the signed-in write on the payment events. Its write proofs are KEPT (a row with no parent
+        # stays open to the firm, a row under a client's payment follows the client): the policy is the lock behind that privilege, so
+        # the copy is handed the write back. What keeps the table closed is test_905_..._pg.py.
+        assert hand_back(d, ("customer_payment_events",)) == ["customer_payment_events"]
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
