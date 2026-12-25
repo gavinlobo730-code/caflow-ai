@@ -101,6 +101,21 @@ CREATE POLICY "payroll_other_employer_salary_internal_partner_only" ON public.pa
   WITH CHECK ((SELECT public.get_my_role()) = 'Partner'::text
               OR (client_id)::text IS DISTINCT FROM ((SELECT public.my_internal_client_id()))::text);
 
+-- A member made read-only on a client writes nothing in it (797), as on every table that asks the assignment scope.
+DROP POLICY IF EXISTS "payroll_other_employer_salary_ro_insert" ON public.payroll_other_employer_salary;
+CREATE POLICY "payroll_other_employer_salary_ro_insert" ON public.payroll_other_employer_salary
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+DROP POLICY IF EXISTS "payroll_other_employer_salary_ro_update" ON public.payroll_other_employer_salary;
+CREATE POLICY "payroll_other_employer_salary_ro_update" ON public.payroll_other_employer_salary
+  AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false))
+  WITH CHECK (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+DROP POLICY IF EXISTS "payroll_other_employer_salary_ro_delete" ON public.payroll_other_employer_salary;
+CREATE POLICY "payroll_other_employer_salary_ro_delete" ON public.payroll_other_employer_salary
+  AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (COALESCE(((client_id)::text IS NULL OR (client_id)::text NOT IN (SELECT public.my_read_only_client_ids())), false));
+
 REVOKE ALL ON public.payroll_other_employer_salary FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.payroll_other_employer_salary TO service_role;
 

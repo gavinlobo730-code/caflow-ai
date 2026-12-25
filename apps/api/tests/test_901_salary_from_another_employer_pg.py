@@ -84,11 +84,12 @@ def test_a_signed_in_session_holds_no_privilege_and_the_service_role_all_four(db
         assert _psql(db, f"SELECT has_table_privilege('service_role', '{T}', '{verb}')").stdout.strip() == "t"
 
 
-def test_row_security_is_on_with_the_three_policies(db):
+def test_row_security_is_on_with_the_policies_every_client_table_carries(db):
     assert _psql(db, f"SELECT relrowsecurity FROM pg_class WHERE oid = '{T}'::regclass").stdout.strip() == "t"
     names = _psql(db, f"SELECT string_agg(polname, ',' ORDER BY polname) FROM pg_policy WHERE polrelid = '{T}'::regclass").stdout.strip()
     assert names == ("payroll_other_employer_salary_assignment_scope,payroll_other_employer_salary_firm_isolation,"
-                     "payroll_other_employer_salary_internal_partner_only")
+                     "payroll_other_employer_salary_internal_partner_only,payroll_other_employer_salary_ro_delete,"
+                     "payroll_other_employer_salary_ro_insert,payroll_other_employer_salary_ro_update")
 
 
 def test_deleting_the_employee_takes_the_record_with_it(db):
