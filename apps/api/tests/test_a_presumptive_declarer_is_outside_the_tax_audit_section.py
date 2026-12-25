@@ -8,9 +8,8 @@ s.44ADA(1) on ₹60 lakh of receipts was told an audit was mandatory.
 
 What is held here: the proviso is applied only where the fact is stated, only where the declaration is one the law allows (no
 company; within the presumptive receipts limit, the higher limit only where cash receipts are stated and within 5%), and where the
-fact is not stated a "required" answer says what it would change. Before FY 2023-24 the proviso was the Finance Act 2017's (s.44AD(1)
-alone, up to two crore rupees); that it stood unamended in each year is not confirmed, so the answer says its wording and does not
-apply it.
+fact is not stated a "required" answer says what it would change. Before FY 2023-24 the proviso's wording is not held, so the fact
+is not decided on.
 """
 from __future__ import annotations
 
@@ -98,22 +97,10 @@ def test_a_fact_not_stated_is_asked_beside_a_required_answer_and_only_there():
     assert not any("presumptive" in c.lower() and "not stated" in c for c in said_no.caveats)
 
 
-def test_before_fy_2023_24_the_proviso_is_said_as_the_2017_act_wrote_it_and_is_not_applied():
-    fa17 = " ".join((SOURCES / "finance-act-2017-s20-section-44AB.txt").read_text(encoding="utf-8").split())
-    assert ("this section shall not apply to the person, who declares profits and gains for the previous year in accordance with "
-            "the provisions of sub-section (1) of section 44AD and his total sales, turnover or gross receipts, as the case may be, "
-            "in business does not exceed two crore rupees in such previous year") in fa17
-    # the margin note sits inside the sentence in the Gazette's layout
-    assert "sections 2 to 88 shall come into force on the" in fa17 and "1st day of April, 2017." in fa17
-    assert "44ADA" not in fa17.split("20. In section")[1]
+def test_before_fy_2023_24_the_proviso_is_not_held_and_the_fact_is_not_decided_on():
     a = ta.answer(nature="profession", turnover_paise=60 * LAKH, financial_year="2022-23", declares_presumptive=True)
     assert a.required is True
-    first = a.caveats[0]
-    assert "§44AD(1) with turnover up to ₹2,00,00,000" in first and "did not name §44ADA" in first
-    assert "is not confirmed here" in first and "not applied" in first
-    # and a business that says it declares under s.44AD(1) is still tested, not taken out on an unconfirmed wording
-    b = ta.answer(nature="business", turnover_paise=150 * LAKH, financial_year="2021-22", declares_presumptive=True)
-    assert b.required is True and b.clause == "44AB(a)" and "is not confirmed here" in b.caveats[0]
+    assert "not held here" in a.caveats[0] and "not decided" in a.caveats[0]
 
 
 def test_the_endpoint_takes_the_fact_and_carries_no_dates_when_the_section_does_not_apply():

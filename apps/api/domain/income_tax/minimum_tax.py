@@ -182,18 +182,7 @@ _FY_2026_27 = MinimumTaxRates(
     new_regime_cite="s. 202(1)",
 )
 
-# FY 2023-24 AND FY 2024-25 (read 25-12-2026, POST-A-721) are the 1961 Act's figures FY 2025-26 holds: s.115JB(1)'s proviso,
-# fifteen per cent. "for the previous year relevant to the assessment year commencing on or after the 1st day of April, 2020"
-# (ita-1961-s115JB.txt); s.115JC(1), eighteen and one-half per cent. (ita-1961-s115JC.txt); s.115JEE(2)'s twenty lakh rupees and
-# the fifteenth assessment year of ss.115JAA and 115JD (ita-1961-pages-0401-0500.txt). Neither the Finance (No. 2) Act 2024 nor
-# the Finance Act 2025, both stored whole, amends any of the five sections. s.115JC(5)(ii), which takes a person taxed under
-# s.115BAC(1A) out of the alternate minimum tax, speaks of a sub-section that begins with AY 2024-25, so it reaches both years.
-_FY_2023_24 = replace(_FY_2025_26, fy="2023-24")
-_FY_2024_25 = replace(_FY_2025_26, fy="2024-25")
-
 RATES_BY_FY: dict[str, MinimumTaxRates] = {
-    "2023-24": _FY_2023_24,
-    "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
@@ -358,7 +347,7 @@ def compute_amt(
             f"{rates.amt_credit_cite} credit for the year either. Since AY 2024-25 that regime "
             "is the DEFAULT, so this is the ordinary case and the old regime "
             f"is what has to be elected. A firm or LLP is unaffected — {rates.new_regime_cite} "
-            f"does not reach them, and AMT applies to one that claims a deduction under {rates.amt_added_back}.",
+            "does not reach them and AMT applies to them whatever they do.",
             base,
         )
 

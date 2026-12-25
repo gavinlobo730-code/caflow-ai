@@ -1,7 +1,6 @@
 "use client";
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
-import { GoodsCarriagesEditor, type Carriage } from "@/components/tax/GoodsCarriagesEditor";
 import { MatCreditRows, MinimumTaxAnswer, matCreditPayload, matCreditProblem, type MatCreditRow, type MinimumTaxAnswerData } from "@/components/tax/MinimumTaxAnswer";
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
@@ -48,7 +47,11 @@ const REFUND_LABEL = "Refund, before interest";
 
 const BASE =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/gainsBeforeSplit"; // the years offered are the server's
+// The years this build can actually compute are the server's to state — see
+// GET /api/income-tax/financial-years. Hard-coding them here is what let the
+// picker offer FY 2023-24 and FY 2024-25, which the engine has no rates for
+// and silently computed at the current year's instead.
+interface SupportedFY { fy: string; verified: boolean }
 
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
 
@@ -435,7 +438,7 @@ export default function TaxComputationPage() {
   // IT-16. §44AD / §44ADA / §44AE. The figure is COMPUTED by the server from
   // the turnover — 8%, 6% on the banked part, 50%, or the per-tonne rate — and
   // it REPLACES business income and every disallowance in the computation
-  // (§44AD(2), §44ADA(2), §44AE(3) each deem the deductions already allowed).
+  // (§44AD(2), §44ADA(3), §44AE(6) each deem the deductions already allowed).
   // So it is not a box a CA types into: they give the turnover, the server
   // says what the section deems, and the working comes back with it.
   const [presumptiveScheme, setPresumptiveScheme] = useState("");
@@ -444,8 +447,7 @@ export default function TaxComputationPage() {
   const [presCash, setPresCash] = useState("");
   const [presGross, setPresGross] = useState("");
   const [presDeclared, setPresDeclared] = useState("");
-  const [presVehicles, setPresVehicles] = useState<Carriage[]>([]);
-  const [presMostOwned, setPresMostOwned] = useState("");
+  const [presVehicles, setPresVehicles] = useState<{ weight: string; months: string }[]>([]);
   const [presResult, setPresResult] = useState<PresumptiveResult | null>(null);
   const [presError, setPresError] = useState<string | null>(null);
   const [presComputing, setPresComputing] = useState(false);
@@ -470,7 +472,6 @@ export default function TaxComputationPage() {
   // once, and the second could act on what the first was still changing.
   // A loss from the business head beside a capital gain: the only case in which how much of one goes against the other is the CA's to say.
   const typed = (v: string) => paiseFromRupeeInput(v || "0") ?? 0;
-  const gainsSplit = useGainsBeforeSplit(fyOptions, fy, { stcg, ltcgEquity, ltcgOther }); // FY 2024-25: two rates, by day of transfer
   const lossMayMeetAGain = !isEntity && [stcg, ltcgEquity, ltcgOther].some(v => typed(v) > 0)
     && ([businessIncome, housePropertyIncome, otherIncome].some(v => typed(v) < 0)
       || bfLosses.some(l => l.loss_type === "unabsorbed_depreciation" && l.remaining_amount_paise > 0));
@@ -784,7 +785,6 @@ export default function TaxComputationPage() {
               gross_vehicle_weight_kg: Number(v.weight),
               months_owned: Number(v.months),
             })),
-            most_owned_at_once: presVehicles.length > 10 && Number(presMostOwned) > 0 ? Number(presMostOwned) : null,
             declared_income_paise: declared };
     try {
       const r = await apiFetch(`/api/income-tax/presumptive/${presumptiveScheme}`, {
@@ -818,7 +818,7 @@ export default function TaxComputationPage() {
       ["House property income", housePropertyIncome],
       ["Short-term capital gains", stcg],
       ["Long-term capital gains (equity)", ltcgEquity],
-      ["Long-term capital gains (other)", ltcgOther], ...gainsSplit.fields,
+      ["Long-term capital gains (other)", ltcgOther],
       ...(lossMayMeetAGain ? GAINS_BOXES.map((b): [string, string] => [`Losses ${b.label.replace(" (₹)", "").toLowerCase()}`, againstGains[b.key]]) : []),
       ["Exempt income", exemptIncome],
       ["Section 80C", s80cTotal],
@@ -884,7 +884,7 @@ export default function TaxComputationPage() {
           house_property_income_paise: toP(housePropertyIncome),
           capital_gains_stcg_paise: toP(stcg),
           capital_gains_ltcg_paise: toP(ltcgEquity),
-          capital_gains_ltcg_other_paise: toP(ltcgOther), ...gainsSplit.payload(toP),
+          capital_gains_ltcg_other_paise: toP(ltcgOther),
           exempt_income_paise: toP(exemptIncome),
           is_senior_citizen: isSenior,
           is_very_senior_citizen: isVerySenior,
@@ -969,7 +969,7 @@ export default function TaxComputationPage() {
           // clears the deeming with it.
           presumptive_income_paise:
             presumptiveScheme && presResult?.eligible
-              ? presResult.declared_income_paise
+              ? presResult.presumptive_income_paise
               : null,
 
           losses_against_gains: lossMayMeetAGain
@@ -1405,7 +1405,7 @@ export default function TaxComputationPage() {
             )}
 
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-              {([
+              {[
                 { label: "Gross Salary (₹)", value: salary, set: setSalary, relief: "salary_head" },
                 { label: "Business Income (₹)", value: businessIncome, set: setBusinessIncome },
                 { label: "Other Income (₹)", value: otherIncome, set: setOtherIncome },
@@ -1421,9 +1421,9 @@ export default function TaxComputationPage() {
                   set: setHousePropertyIncome, hint: "Negative for a loss" },
                 { label: "Short-Term Capital Gains (₹)", value: stcg, set: setStcg },
                 { label: "LTCG — listed equity, §112A (₹)", value: ltcgEquity, set: setLtcgEquity },
-                { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther }, ...gainsSplit.boxes,
+                { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther },
                 { label: "Exempt Income (₹)", value: exemptIncome, set: setExemptIncome },
-              ] as GainBox[]).filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
+              ].filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
                 <div key={label}>
                   <label className="text-3xs text-ps-label mb-1 block">{label}</label>
                   <input aria-label={label}
@@ -1472,8 +1472,8 @@ export default function TaxComputationPage() {
                 <>
                   <p className="text-3xs text-ps-hint">
                     A presumptive figure REPLACES the business income above and
-                    every accepted disallowance — §44AD(2), §44ADA(2) and
-                    §44AE(3) each deem the deductions already allowed.
+                    every accepted disallowance — §44AD(2), §44ADA(3) and
+                    §44AE(6) each deem the deductions already allowed.
                   </p>
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {(presumptiveScheme === "44ad"
@@ -1511,15 +1511,51 @@ export default function TaxComputationPage() {
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="Blank uses the deemed figure" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        A lower figure is not taken under the scheme; the answer
-                        says when it needs books and an audit.
+                        Declaring LESS is refused — §44AD(5) then requires books
+                        under §44AA and an audit under §44AB.
                       </p>
                     </div>
                   </div>
 
                   {presumptiveScheme === "44ae" && (
-                    <GoodsCarriagesEditor vehicles={presVehicles} setVehicles={setPresVehicles}
-                      mostOwned={presMostOwned} setMostOwned={setPresMostOwned} />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-2xs font-semibold text-ps-body">
+                          Goods carriages
+                          <span className="font-normal text-ps-hint">
+                            {" "}— §44AE charges per vehicle per month
+                          </span>
+                        </p>
+                        <button type="button"
+                          onClick={() => setPresVehicles(v => [...v, { weight: "", months: "12" }])}
+                          className="text-2xs text-link hover:text-link-hover flex items-center gap-1">
+                          <Plus className="w-3 h-3" /> Add carriage
+                        </button>
+                      </div>
+                      {presVehicles.map((v, i) => (
+                        <div key={i} className="grid grid-cols-12 gap-2">
+                          <input aria-label={`Gross vehicle weight (kg), carriage ${i + 1}`} type="text" inputMode="numeric" value={v.weight}
+                            placeholder="Gross vehicle weight (kg)"
+                            onChange={e => setPresVehicles(rows => rows.map((r, j) =>
+                              j === i ? { ...r, weight: e.target.value } : r))}
+                            className="col-span-6 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+                          <input aria-label={`Months owned in the year, carriage ${i + 1}`} type="text" inputMode="numeric" value={v.months}
+                            placeholder="Months owned"
+                            onChange={e => setPresVehicles(rows => rows.map((r, j) =>
+                              j === i ? { ...r, months: e.target.value } : r))}
+                            className="col-span-5 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
+                          <button type="button" aria-label="Remove carriage"
+                            onClick={() => setPresVehicles(rows => rows.filter((_, j) => j !== i))}
+                            className="col-span-1 text-2xs text-ps-hint hover:text-state-problem">
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      <p className="text-3xs text-ps-hint">
+                        A part of a month counts as a whole one. Over 12,000 kg is
+                        charged per tonne of gross weight; at or under, a flat rate.
+                      </p>
+                    </div>
                   )}
 
                   <Button variant="plain" size="none" type="button" onClick={handlePresumptive}
@@ -1569,7 +1605,7 @@ export default function TaxComputationPage() {
                     Resident in India
                     <span className="block text-3xs text-ps-hint">
                       Unused basic exemption may be set against a capital gain only
-                      for a RESIDENT individual or HUF — the provisos to §111A(1),
+                      for a RESIDENT individual — the provisos to §111A(1),
                       §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.
                     </span>
                   </span>
@@ -1585,8 +1621,8 @@ export default function TaxComputationPage() {
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                       placeholder="0" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Allowed under the new regime too — §115BAC(2) leaves this,
-                      §80CCH(2) and §80JJAA, and withdraws the rest of Chapter VI-A.
+                      Allowed under the new regime too — §115BAC(2) withdraws the
+                      rest of Chapter VI-A and leaves this.
                     </p>
                   </div>
                   <div>
@@ -1759,7 +1795,7 @@ export default function TaxComputationPage() {
                         className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                         placeholder="0" />
                       <p className="text-3xs text-ps-hint mt-0.5">
-                        Taken off the deduction after the ceiling, not off the spend.
+                        Subtracted from the spend before the ceiling, not after.
                       </p>
                     </div>
                     <div hidden={!offers("s80gg")}>
@@ -1840,7 +1876,7 @@ export default function TaxComputationPage() {
                   <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {[
                       { label: "Basic salary + DA (₹)", value: hraBasic, set: setHraBasic,
-                        hint: "Rule 2A reads 'salary' as basic pay, with dearness allowance where the terms of employment count it" },
+                        hint: "Rule 2A reads 'salary' as basic plus dearness allowance" },
                       { label: "HRA received (₹)", value: hraReceived, set: setHraReceived },
                       { label: "Rent actually paid (₹)", value: hraRent, set: setHraRent },
                     ].map(({ label, value, set, hint }) => (
@@ -1922,7 +1958,7 @@ export default function TaxComputationPage() {
                             j === i ? { ...r, subjectToLimit: e.target.checked } : r))} />
                         Subject to the §80G(4) qualifying limit
                         <span className="text-ps-hint">
-                          — clear it only for a donee §80G(4) does not name, such as the
+                          — clear it only for a fund listed in §80G(1)(i), such as the
                           PM National Relief Fund
                         </span>
                       </label>
@@ -1947,7 +1983,7 @@ export default function TaxComputationPage() {
                         BACK, not the year being taxed. Left blank, the higher
                         rate is used: a concession has to be established. */}
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Two years back — not this year. Up to ₹400 crore gives 25%.
+                      Two years back — not this year. Under ₹400 crore gives 25%.
                     </p>
                   </div>
                 )}

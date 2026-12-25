@@ -125,27 +125,7 @@ _FY_2025_26 = EntityTaxRates(
 _FY_2026_27 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2026-27",
                                 "verified": True, "spv_concessional_surcharge_percent": 25})
 
-# FY 2023-24 AND FY 2024-25, each read on 25-12-2026 in the Part I of the Finance Act that charges its assessment year
-# (POST-A-721): the Finance (No. 2) Act 2024 for AY 2024-25 and the Finance Act 2025 for AY 2025-26
-# (docs/compliance/sources/income-tax/finance-no-2-act-2024.txt and finance-act-2025.txt).
-#   Paragraph C ... "every firm ... On the whole of the total income 30 per cent.", surcharge twelve per cent. above one crore
-#                   rupees, with the marginal relief, in both Acts.
-#   Paragraph E ... a domestic company 25 per cent. "where its total turnover or the gross receipt in the previous year 2021-22
-#                   does not exceed four hundred crore rupees" (2022-23 in the 2025 Act: two years before the year taxed, in
-#                   both) and 30 per cent. otherwise; surcharge seven and twelve per cent. above one and ten crore rupees.
-#                   A company other than a domestic company: 50 per cent. on the pre-1976 royalties and fees and, "on the
-#                   balance", 40 per cent. for AY 2024-25 and 35 per cent. for AY 2025-26; surcharge two and five per cent.
-#   s.2(3) ........ "every domestic company whose income is chargeable to tax under section 115BAA or section 115BAB ...
-#                   surcharge ... at the rate of ten per cent.", a proviso in both Acts.
-#   ss.115BAA, 115BAB ... twenty-two and fifteen per cent., "for any previous year relevant to the assessment year beginning on
-#                   or after the 1st day of April, 2020" (ita-1961-pages-0401-0500.txt).
-_FY_2023_24 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2023-24", "verified": True,
-                                "foreign_company_rate_percent": 40})
-_FY_2024_25 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2024-25", "verified": True})
-
 RATES_BY_FY: dict[str, EntityTaxRates] = {
-    "2023-24": _FY_2023_24,
-    "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }

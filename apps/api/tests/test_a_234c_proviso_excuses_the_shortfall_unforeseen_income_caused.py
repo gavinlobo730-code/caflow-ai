@@ -232,7 +232,7 @@ def test_the_excluded_tax_is_capped_at_the_estimate_and_says_so():
     out = compute_234c_interest(FY, T, pays, unforeseen=[big])
     assert all(i.base_paise >= 0 for i in out.installments)
     assert out.installments[0].unforeseen_excluded_paise == T
-    assert any("exceeds the tax due" in c for c in out.caveats)
+    assert any("exceeds the estimated tax" in c for c in out.caveats)
 
 
 # ── what it refuses ──────────────────────────────────────────────────────────

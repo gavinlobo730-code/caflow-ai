@@ -140,12 +140,11 @@ def build_bridge(
     if depreciation_under_section_32_paise is None:
         missing.append("Depreciation allowable under IT Act §32")
         reasons.append(
-            "Depreciation under IT Act §32 is not available, so the bridge is "
+            "Depreciation under IT Act §32 was not supplied, so the bridge is "
             "INCOMPLETE. §32 works on blocks of assets at block rates, while "
             "the accounts carry Companies Act Schedule II depreciation per "
-            "asset over its useful life — two different systems, and the §32 "
-            "figure is worked out from the block register, which is not "
-            "complete for this year. The two depreciation lines "
+            "asset over its useful life — two different systems, and nothing "
+            "in this product computes the second. The two depreciation lines "
             "are omitted rather than assumed equal: assuming that would make "
             "the bridge foot perfectly while understating the difference to "
             "nil."

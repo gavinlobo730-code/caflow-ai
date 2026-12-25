@@ -60,10 +60,9 @@ NET_IS_NOT_COST = (
 
 TWO_DEBITS = (
     "Salaries and the employer's contributions are shown apart because they "
-    "are two debits and two accounts (Schedule III Division I Part II, "
-    "paragraph 5(i)(a): salaries and wages, and contribution to provident and "
-    "other funds), which is what lets this table be checked against the profit "
-    "and loss account."
+    "are two debits and two accounts (Schedule III Division I Part II (a) and "
+    "(b)), which is what lets this table be checked against the profit and "
+    "loss account."
 )
 
 UNRECORDED_IS_ITS_OWN_ROW = (

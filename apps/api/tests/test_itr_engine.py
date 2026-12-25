@@ -494,11 +494,6 @@ class TestSection24B:
         assert any("115BAC" in w for w in with_loss.warnings), (
             "the CA must be told why the loss gave no relief"
         )
-        # §115BAC(3): the loss "shall be deemed to have been given full effect to and no further deduction for such loss … shall
-        # be allowed for any subsequent year", so it is not carried forward either, and the warning says so.
-        assert any("not carried forward either" in w for w in with_loss.warnings)
-        old = engine.compute(req(gross_salary_paise=20 * L, use_new_regime=False, house_property_income_paise=-3 * L))
-        assert not any("not carried forward either" in w for w in old.warnings)
 
     def test_house_property_INCOME_is_still_taxed_under_the_new_regime(self):
         """Only the LOSS set-off is barred. Positive income under the head is

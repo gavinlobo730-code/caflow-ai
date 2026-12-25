@@ -501,7 +501,7 @@ def test_the_tds_flag_can_only_summon_a_human_never_dismiss_one():
     THAT HOLDS ONLY WHILE THE WRITE IS ONE-WAY. If a rule could CLEAR
     `tds_decision_needed`, a broad rule written in April would silently
     dismiss the outstanding withholding questions on every line it matched —
-    and an under-deduction disallows 30% of the expenditure under s.40(a)(ia),
+    and an under-deduction disallows the whole expenditure under s.40(a)(ia),
     puts the tax on the client under s.201(1), and shows up in an assessment
     order rather than on any screen.
 

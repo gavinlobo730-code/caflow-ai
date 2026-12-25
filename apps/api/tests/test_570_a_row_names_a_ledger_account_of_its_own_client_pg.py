@@ -39,8 +39,6 @@ from pathlib import Path
 
 import pytest
 
-from tests._signed_in_writes_handed_back import hand_back
-
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -121,9 +119,6 @@ def db(pg_template):
     dsn = f"{admin} dbname={name}"
     try:
         assert MIGRATION.name not in pg_template.failed, "migration 570 did not apply, so everything below would pass vacuously"
-        # Migration 904 (POST-A-008) took the signed-in role's writes on the budgets one test here writes as a signed-in Partner. The
-        # trigger it measures is the lock BEHIND that privilege, so the copy is handed the writes back; test_904_..._pg.py keeps them away.
-        assert hand_back(dsn, ("account_budgets",)) == ["account_budgets"]
         seed = _psql(dsn, f"""
             INSERT INTO auth.users (id, email) VALUES ('{PARTNER_AUTH}', 'partner@m570.test');
             INSERT INTO firms (id, name, email) VALUES ('{F}', 'M570 F', 'f@m570.test'), ('{G}', 'M570 G', 'g@m570.test');

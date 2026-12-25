@@ -48,7 +48,7 @@ MAX_REOPEN_REASON_CHARS = 500
 
 #: The obligations a CA may record as NOT REQUIRED of the client (POST-A-267, item 4). Advance tax alone: the calendar generates all four
 #: instalments for every client with the engagement, and whether a client owes an instalment turns on facts the calendar does not hold
-#: (a §44AD or §44ADA assessee pays the whole amount by 15 March, §211(1)(b)). Every other generated obligation follows from a
+#: (a §44AD or §44ADA assessee pays the whole amount by 15 March, §211(1) proviso). Every other generated obligation follows from a
 #: registration or an engagement the client has, and one that does not apply is corrected there, not hidden here. The product holds
 #: no threshold and decides nothing: the CA states the reason.
 #:
@@ -630,7 +630,7 @@ class ComplianceRecordService:
         """Record that an obligation the calendar carries is not owed by this client (POST-A-267, item 4; migration 670).
 
         The calendar generates the four advance-tax instalments for every client with the engagement, while a §44AD or §44ADA
-        assessee pays the whole amount by 15 March under §211(1)(b), so three of the four stood open and turned overdue
+        assessee pays the whole amount by 15 March under the proviso to §211(1), so three of the four stood open and turned overdue
         with nothing that could take them off: "Filed" would claim a payment that was never made, and the only other way off the
         calendar was deleting a row the generator puts back. This is that third state. It is the CA's statement, not the
         product's: the product decides nothing about who owes what, holds no threshold, and asks for a written REASON, kept on the

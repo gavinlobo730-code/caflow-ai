@@ -352,7 +352,7 @@ def notices(decl: Declaration) -> list[str]:
             )
         if decl.house_property_loss_declared_paise > 0:
             out.append(
-                "A house property loss is declared but §115BAC(2)(ii)(b) bars setting it "
+                "A house property loss is declared but §115BAC(2)(i) bars setting it "
                 "against salary under the new regime, so it reduces nothing."
             )
 

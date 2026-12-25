@@ -1,3 +1,1 @@
 d7fb67a45946f38812cb2eb145d4d075dc1e223e5a7ddf69af340a02b4bcc28f     436811  general-clauses-act-1897-sections-6-8-24.txt  (from the repository's search answer for the Act's id, JSON; indiacode.gov.in)
-a1395aabd711486208785b7ad69d30f6cea8a87f2115813859cdd1465779ed90     406617  indian-trusts-act-1882-sections-1-3.txt  (from a1882-02.pdf; India Code's central record "The Indian Trusts Act, 1882")
-26db6b33b3900e8f34faf5c4fd7bf262cfe98a90e538d2787a006717ac8b0c57     414546  societies-registration-act-1860-sections-1-3.txt  (from a1860-21.pdf; India Code's central record "The Societies Registration Act, 1860")

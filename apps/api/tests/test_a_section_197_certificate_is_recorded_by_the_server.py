@@ -114,7 +114,7 @@ def test_every_reason_is_said_at_once():
 
 @pytest.mark.parametrize("over, fragment", [
     ({"rate_bps": -1}, "reduction"), ({"rate_bps": 10001}, "reduction"), ({"ceiling_paise": 0}, "amount specified in it"),
-    ({"valid_to": date(2026, 3, 31)}, "cannot end before"), ({"certificate_no": "   "}, "what the TDS statement reports"), ({"section": "194Q"}, "does not apply a certificate to it"),
+    ({"valid_to": date(2026, 3, 31)}, "cannot end before"), ({"certificate_no": "   "}, "Form 26Q"), ({"section": "194Q"}, "does not apply a certificate to it"),
 ])
 def test_a_refused_certificate_is_a_422_with_the_sentence_and_nothing_is_written(database, over, fragment):
     with pytest.raises(HTTPException) as refused:

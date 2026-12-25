@@ -545,8 +545,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
             <option value="deceased">Deceased</option>
           </select>
           <span className="text-3xs text-ps-hint">
-            Section 29 of the Code on Wages (§9 of the Bonus Act before 21-11-2025) turns on
-            dismissal, so this is not cosmetic.
+            §9 of the Bonus Act turns on dismissal, so this is not cosmetic.
           </span>
         </label>
       </div>
@@ -1369,8 +1368,8 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         receipt_fy: receiptFy,
         total_income_receipt_year_paise: paiseFromRupeeInput(totalIncome) ?? 0,
         use_new_regime: useNewRegime,
-        // Absent, not empty string: an employer gives the relief on the form
-        // (§192(2A) with Rule 21AA), and the server says so rather than
+        // Absent, not empty string: the proviso to §89 with Rule 21AA bars
+        // relief without a Form 10E, and the server says so rather than
         // returning a zero that reads as "no relief due".
         form_10e_acknowledgement: form10e.trim() || null,
         arrears: slices
@@ -1408,8 +1407,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
             placeholder="filed on the e-filing portal"
             className={`${FIELD} mt-1`} />
           <span className="text-3xs text-ps-hint">
-            §192(2A) with Rule 21AA: the employer gives the relief on Form 10E (Form
-            No. 39 from tax year 2026-27, rule 73 of the 2026 Rules). Nothing here
+            The proviso to §89 with Rule 21AA: no Form 10E, no relief. Nothing here
             files it.
           </span>
         </label>

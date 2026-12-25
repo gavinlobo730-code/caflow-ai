@@ -212,7 +212,7 @@ interface ScheduleRow {
 function scheduleIINote(cat: AssetCategory | undefined, cls: ScheduleIIClass | undefined, method: "WDV" | "SL"): string {
   if (!cat || !cls) return "Companies Act 2013, Schedule II Part C.";
   if (!cat.depreciable) {
-    return `${cat.category} is not depreciated (AS 10 paragraph 60) — Schedule II lists no useful life for it.`;
+    return `${cat.category} is not depreciated under Schedule II — there is no useful life to spread a cost over.`;
   }
   if (cls.useful_life_years == null) {
     return `Schedule II prescribes no useful life for ${cat.category}, so there is no rate to pre-fill — `
@@ -1296,7 +1296,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
                   </select>
                   <p className="mt-1 text-3xs text-ps-hint">
                     {form.additional_depreciation_eligible === "yes"
-                      ? "This asserts the whole second proviso: not used by anybody before you installed it, not in office premises, residential accommodation or a guest house, not an office appliance or a road transport vehicle, and its whole cost is not allowed as a deduction in one year."
+                      ? "This asserts the whole first proviso: not used by anybody before you installed it, not in office premises, residential accommodation or a guest house, not an office appliance or a road transport vehicle, and its whole cost is not allowed as a deduction in one year."
                       : form.additional_depreciation_eligible === "no"
                       ? "No additional depreciation is claimed on this asset."
                       : "Leave this until the CA has decided. The §32 working names an unanswered addition rather than refusing it — an unanswered asset is not a refused one, and 20% of cost is worth going back for."}

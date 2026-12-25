@@ -295,7 +295,7 @@ class Phase2JournalService:
     def receipt_journal_lines(self, db, receipt: dict, firm_id: str, client_id: str) -> list[dict]:
         """Build (but do not post) the double-entry lines for a receipt:
         Dr Bank Account      = amount_paise (cash received)
-        Dr TDS Receivable    = tds_paise    (the tax the customer deducted, IT Act §199)
+        Dr TDS Receivable    = tds_paise    (if the client deducted TDS — IT Act §194J)
         Cr Trade Receivables = amount_paise + tds_paise (total settlement)
         The invoice can be fully settled even when cash < invoice value because the
         TDS portion is recorded as a receivable (claimable against the firm's IT,
@@ -356,7 +356,7 @@ class Phase2JournalService:
                 "account_id": tds_recv_id,
                 "debit_paise": tds_paise,
                 "credit_paise": 0,
-                "narration": "TDS deducted by the customer — receivable",
+                "narration": "TDS deducted by client — receivable (IT Act §194J)",
             })
         if writeoff_paise > 0:
             # No GST line: a write-off at settlement does not change the supply or the tax declared on it (a CGST s.34 credit note
@@ -1287,7 +1287,7 @@ class Phase2JournalService:
         if pt > 0:
             credits.append((account_ids["pt"], pt, "Professional Tax payable — IT Act §16(iii)"))
         if tds > 0:
-            credits.append((account_ids["tds"], tds, "TDS on salary payable — IT Act §192"))
+            credits.append((account_ids["tds"], tds, "TDS on salary payable 24Q — IT Act §192"))
         if loans > 0:
             credits.append((account_ids["loans"], loans,
                             "Advances recovered from net pay — reduces the receivable"))

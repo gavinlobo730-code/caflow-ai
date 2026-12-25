@@ -12,9 +12,8 @@ WHAT WAS WRONG
 
 THE RULE (`decide_instalment`, a pure function, holds it)
     An instalment is paid when the CUMULATIVE tax paid on or before its due date reaches the cumulative percentage of the
-    advance tax that the instalment requires: the estimated tax less the tax deducted or collected at source and the relief
-    given with the saving (§209(1)(d); the register does not keep those two, so they come with the request and are nil where
-    it sends none). That is §211's requirement and it is the measure the §234C engine already uses, so the engine supplies it (`compute_234c_interest`: `required_cumulative_paise`, `actual_cumulative_paid_paise`)
+    estimated tax that the instalment requires. That is §211's requirement and it is the measure the §234C engine already
+    uses, so the engine supplies it (`compute_234c_interest`: `required_cumulative_paise`, `actual_cumulative_paid_paise`)
     and this module decides nothing about the arithmetic:
 
       * a payment counts toward an instalment only if it is dated on or before THAT instalment's due date, so one paid
@@ -35,7 +34,7 @@ THE RULE (`decide_instalment`, a pure function, holds it)
     here, because the register does not store it. So an instalment that the proviso would excuse stays open with the
     sentence, which is the safe direction: nothing is closed that the full requirement did not meet.
 
-    A presumptive assessee (§44AD or §44ADA) pays the whole amount by 15 March under §211(1)(b), and the register
+    A presumptive assessee (§44AD or §44ADA) pays the whole amount by 15 March under the proviso to §211(1), and the register
     then holds that one instalment. The calendar still carries all four obligations. Since POST-A-267 item 4 an obligation can
     be recorded as NOT REQUIRED (with the CA's written reason, `compliance_record_service.mark_not_required`), and that is a
     statement this module does not make by itself: a register holding only the March row is evidence, not the CA's decision. So
@@ -164,7 +163,7 @@ def _what(percent: int, due: date, financial_year: str) -> str:
 
 def close_for_saved_register(
     *, firm_id: str, client_id: str, financial_year: str, rows: list[dict], actor: Optional[dict],
-    may_write_compliance: bool, tds_tcs_paise: int = 0, relief_paise: int = 0,
+    may_write_compliance: bool,
 ) -> list[dict[str, Any]]:
     """Close the instalment obligations the saved register shows paid, and say what became of each one that was not.
 
@@ -188,7 +187,7 @@ def close_for_saved_register(
         financial_year, estimate,
         [InstallmentPayment(int(r["installment_number"]), int(r.get("paid_amount_paise") or 0),
                             _parse_date(r.get("paid_date"))) for r in rows],
-        is_presumptive_44ad_44ada=presumptive, tds_tcs_paise=tds_tcs_paise, relief_paise=relief_paise)
+        is_presumptive_44ad_44ada=presumptive)
 
     obligations = {str(r.get("period_start") or "")[:10]: r
                    for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id,
@@ -231,7 +230,7 @@ def close_for_saved_register(
         out.append(_with_action({**closed, "instalment": inst.installment_number, "due_date": inst.due_date.isoformat()}))
 
     if presumptive:
-        # The three dates a general assessee would have paid on, which this one need not (§211(1)(b)).
+        # The three dates a general assessee would have paid on, which this one need not (§211(1) proviso).
         not_required = [obligations[d.isoformat()] for n, d in installment_schedule(financial_year)
                         if n != _PRESUMPTIVE_INSTALMENT and d.isoformat() in obligations
                         and not is_settled(obligations[d.isoformat()].get("status"))]
@@ -239,7 +238,7 @@ def close_for_saved_register(
             out.append(_with_action(answer(
                 NOT_CLOSED,
                 f"This client's register holds only the 15 March instalment (a §44AD or §44ADA assessee pays the whole "
-                f"amount by then, §211(1)(b)), so the {len(not_required)} earlier advance-tax obligation(s) of "
+                f"amount by then, §211(1) proviso), so the {len(not_required)} earlier advance-tax obligation(s) of "
                 f"FY {financial_year} on the compliance calendar are not required of them. They were left as they are: "
                 f"someone with Compliance approval can record each one as not required, with the reason, from Deadlines or the "
                 f"client's Compliance tab.")))

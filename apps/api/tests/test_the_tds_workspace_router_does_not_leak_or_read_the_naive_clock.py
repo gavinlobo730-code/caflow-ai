@@ -168,17 +168,15 @@ def test_the_key_scan_detects_a_repeat():
 
 def test_the_194j_b_limb_still_carries_the_professional_fee_figures():
     """Removing the repeated key changed no figure: the surviving entry is the
-    professional-fee limb of s.194J — 10%, both limbs ₹50,000 (₹30,000 in the
-    years before the Finance Act 2025's s.65) — under its parent, in every year
-    the registry holds."""
+    professional-fee limb of s.194J — 10%, both limbs ₹50,000 — under its
+    parent, in every year the registry holds."""
     from domain.tds import section_rates as sr
     for fy, year in sr.TDS_RATES_BY_FY.items():
         rule = year.sections["194J(B)"]
-        limit = 30_000_00 if fy in ("2023-24", "2024-25") else 50_000_00
         assert (rule.individual_rate_bps, rule.company_rate_bps) == (1000, 1000), fy
         assert rule.parent_section == "194J", fy
-        assert rule.single_threshold_paise == limit, fy
-        assert rule.aggregate_threshold_paise == limit, fy
+        assert rule.single_threshold_paise == 50_000_00, fy
+        assert rule.aggregate_threshold_paise == 50_000_00, fy
     assert sr.parent_of("194J(B)") == "194J"
 
 

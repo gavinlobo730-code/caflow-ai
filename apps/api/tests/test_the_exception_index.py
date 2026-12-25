@@ -89,8 +89,7 @@ def test_no_valid_pan_blocks_the_24q_and_says_why():
     """The note has to carry §206AA, because "missing PAN" reads as paperwork
     and a short deduction under §201(1) is not paperwork."""
     out = exc.for_employee(_emp(pan=""), fy="2026-27")
-    assert out[0]["kind"] == "pan" and out[0]["blocks"] == "Form 138", "24Q's own number for a FY 2026-27 quarter"
-    assert exc.for_employee(_emp(pan=""), fy="2025-26")[0]["blocks"] == "Form 24Q"
+    assert out[0]["kind"] == "pan" and out[0]["blocks"] == "Form 24Q"
     assert "206AA" in out[0]["note"] and "201(1)" in out[0]["note"]
     assert "pan" in _kinds(_emp(pan="NOTAPAN"))
 

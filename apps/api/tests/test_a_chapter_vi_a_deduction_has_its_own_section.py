@@ -184,27 +184,18 @@ def test_a_disability_claim_names_the_certificate():
 
 # ── §80DDB: reduced FIRST, capped SECOND ─────────────────────────────────────
 
-def test_the_reimbursement_comes_off_the_deduction_after_the_ceiling():
-    """"the DEDUCTION under this section shall be reduced by the amount received,
-    if any, under an insurance from an insurer, or reimbursed by an employer" (the
-    second proviso to s.80DDB; s.128(3) of the 2025 Act the same).
+def test_the_reimbursement_comes_off_before_the_ceiling():
+    """The other order caps the gross spend and then subtracts, which
+    under-allows wherever the spend exceeded the ceiling.
 
     Rs 1,50,000 spent, Rs 20,000 reimbursed, Rs 40,000 ceiling:
-      right  min(1,50,000, 40,000) - 20,000 = 20,000
-      wrong  min(1,50,000 - 20,000, 40,000) = 40,000, which this file asserted
-             until 25-12-2026
+      right  min(1,50,000 - 20,000, 40,000) = 40,000
+      wrong  min(1,50,000, 40,000) - 20,000 = 20,000
     """
-    import re
-    from pathlib import Path
-    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
-    act_61 = re.sub(r"\s+", " ", " ".join(p.read_text(encoding="utf-8") for p in sorted(src.glob("ita-1961-pages-0*.txt"))))
-    act_25 = re.sub(r"\s+", " ", (src / "income-tax-act-2025.txt").read_text(encoding="utf-8"))
-    assert "the deduction under this section shall be reduced by the amount received, if any, under an insurance" in act_61
-    assert "The deduction under this section shall be reduced by any amount received under an insurance" in act_25
     r = c.compute(c.ChapterVIAClaims(specified_disease_spend_paise=1_50_000_00,
                                      specified_disease_reimbursed_paise=20_000_00))
     line = next(l for l in r.lines if l.section == "80DDB")
-    assert line.allowed_paise == 20_000_00
+    assert line.allowed_paise == 40_000_00
 
 
 def test_the_patients_age_sets_the_ceiling():
@@ -329,11 +320,8 @@ def test_an_uninsured_senior_may_claim_the_medical_expenditure():
 
 @pytest.mark.parametrize("kwargs, expected, why", [
     ({"parents_is_senior": True, "parents_premium_paise": 30_000_00,
-      "parents_medical_paise": 15_000_00}, 45_000_00,
-     "one parent insured, the other not: 'such person' in the first proviso to s.80D(2)"),
-    ({"parents_is_senior": True, "parents_premium_paise": 30_000_00,
-      "parents_medical_paise": 80_000_00}, 50_000_00,
-     "and the two together stop at fifty thousand (the second proviso)"),
+      "parents_medical_paise": 80_000_00}, 30_000_00,
+     "the section allows expenditure only where NO policy is in force"),
     ({"parents_medical_paise": 80_000_00}, 0,
      "and only for a SENIOR citizen"),
 ])

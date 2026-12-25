@@ -147,7 +147,6 @@ payroll_loan_recoveries
 payroll_loans
 payroll_one_time_earnings
 payroll_opening_positions
-payroll_other_employer_salary
 payroll_perquisites
 payroll_run_transitions
 payroll_salary_revisions

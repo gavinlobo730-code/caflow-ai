@@ -26,7 +26,6 @@ from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLO
                            StatutoryIdentityIn, PTRegistrationIn,
                            AttendanceIn, LeaveBalanceIn, PayrollSettingsIn, PTSlabSetIn,
                            OneTimeEarningsIn, PayrollEnablementIn, OpeningPositionIn, OpeningPositionsIn, OpeningPositionsImportIn,
-                           OtherEmployerSalaryIn,
                            ReleaseIn, ApplyStructureIn, EmployeeImportIn)
 from core.authz import assert_client_access, filter_by_client
 from core.db_paging import fetch_all
@@ -143,7 +142,6 @@ def _fy_for_month(month: str) -> Optional[str]:
     start = y if m >= 4 else y - 1
     return f"{start}-{str(start + 1)[2:]}"
 from domain.payroll import opening_position as opening_domain
-from domain.payroll import other_employer as other_employer_domain
 from domain.income_tax.statutory_rates import (
     rates_for, slab_tax_paise, apply_rebate_87a,
     apply_surcharge_with_marginal_relief, cess_paise, current_fy,
@@ -1344,52 +1342,6 @@ def _with_opening_positions(db, firm_id: str, client_id: str, month: str, fy: st
     return opening_domain.add_to_ytd(ytd, {str(r["employee_id"]): opening_domain.as_opening(r) for r in rows})
 
 
-_OTHER_EMPLOYER_COLUMNS = ("id, employee_id, financial_year, employer_name, employer_tan, period_from, period_to, salary_paise, "
-                           "tds_paise, professional_tax_paise, furnished_on, proof_attachments, source_note, entered_by, "
-                           "created_at, updated_at")
-
-
-def _other_employer_records(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
-    """The client's records of salary from another employer for a financial year (migration 901, POST-A-084), through the API's
-    privileged client, naming the firm and the client. A failed read raises: no caller may take it for "nothing was furnished"."""
-    return fetch_all(
-        lambda: db.table("payroll_other_employer_salary").select(_OTHER_EMPLOYER_COLUMNS)
-        .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy),
-        "id", label="payroll_other_employer_salary", strict=True)
-
-
-def _other_employer_reported(db, firm_id: str, client_id: str, month: str, fy: str) -> tuple[dict, bool]:
-    """({employee id: Reported} over the records that count for the run month, whether the read FAILED).
-
-    A draft run is not failed by a read that did not come back: the month is then worked on this employer's salary alone, which is
-    what it was before the record existed, and the run names it so nobody takes the figure for one that took the record in."""
-    try:
-        return other_employer_domain.reported_for(_other_employer_records(db, firm_id, client_id, fy), month), False
-    except Exception:
-        _logger.exception("could not read the other-employer salary records for %s %s", client_id, fy)
-        return {}, True
-
-
-def _other_employer_gaps(slips: list[dict], names: dict, month: str, fy: str, reported: dict) -> list[str]:
-    """What a run says about salary reported from another employer, read off the SLIPS so the draft and the release ask alike:
-    a month held at this employer's own figure (the open reading of s.392(4)(b) of the 2025 Act), and a slip that did not take in
-    a record that now counts for the month (recorded after the slip was computed)."""
-    out: list[str] = []
-    for slip in slips:
-        emp_id = str(slip.get("employee_id"))
-        who = names.get(emp_id) or "An employee"
-        with_particulars, own = slip.get("tds_with_other_employer_paise"), slip.get("tds_on_own_salary_alone_paise")
-        if with_particulars is None or own is None:
-            if emp_id in reported:
-                form = other_employer_domain.form_for(fy)[0]
-                out.append(f"{who}: salary from another employer ({form}) is recorded for this year and this slip was computed "
-                           f"without it. Recompute the run so the {month} tax takes it into account.")
-            continue
-        if other_employer_domain.floor_applies(fy) and int(with_particulars) < int(own):
-            out.append(other_employer_domain.held_sentence(who, month, int(with_particulars), int(own)))
-    return out
-
-
 def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
                 eps_eligible: bool = True,
                 on_actual_wages: bool = False,
@@ -1905,8 +1857,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                   pt_on: Optional[date] = None,
                   perquisites_paise: int = 0,
                   one_time: Optional["one_time_domain.Bundle"] = None,
-                  employer_pf_counted: bool = False,
-                  other_employer: Optional["other_employer_domain.Reported"] = None) -> dict:
+                  employer_pf_counted: bool = False) -> dict:
     """
     Compute a single payroll slip in integer paise. No floating point on final values.
     IT Act Section 192: TDS on salary — simplified monthly deduction (annual
@@ -1928,12 +1879,6 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     the four bases they feed. It is NOT prorated by attendance and it does NOT
     recur in the §192 projection; both of those are the point of the type. See
     domain/payroll/one_time_earnings.py.
-
-    `other_employer` is what the employee furnished of salary from another employer
-    in the same year and the tax deducted from it (s.192(2), Form 12B; s.392(4) of
-    the 2025 Act, Form 122), added up over the records that count for this month.
-    See domain/payroll/other_employer.py, which also says what is done where the
-    particulars would LOWER the month's tax in a year under the 2025 Act.
     """
     working_days  = (attendance or {}).get("working_days", 26)
     days_present  = (attendance or {}).get("days_present", 26)
@@ -2093,21 +2038,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     # employee whose joining date falls after this year ends — the projection is
     # then zero salary, and a relief against nothing is nothing.
     months_in_year = max(0, months_employed_in_fy)
-    # THE YEAR'S PROFESSIONAL TAX ON THIS EMPLOYER'S PAY.
-    # NOT `pt * months_in_year`. Professional tax is not the same amount in
-    # every month of the year in two of the four states this file models —
-    # see _annual_pt_paise, which is where the whole argument is written.
-    own_annual_pt = _annual_pt_paise(
-        monthly_gross_paise=recurring,
-        run_month_gross_paise=gross,
-        state=emp.get("pt_state"),
-        gender=emp.get("gender"),
-        firm_slabs=firm_pt_slabs,
-        on=pt_on,
-        run_month=pt_month,
-        months_employed_in_fy=months_in_year,
-    ) if emp.get("pt_applicable") else 0
-    tds_on_own_salary = _monthly_tds(
+    tds_monthly = _monthly_tds(
         declaration=declaration,
         annual_gross_paise=annual_gross,
         # Deliberately the RECURRING basic and DA, with no one-time amount in
@@ -2126,49 +2057,25 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         # month cannot enlarge the cap and under-withhold.
         salary_for_80ccd2_paise=(basic + da) * months_in_year,
         hra_received_paise=hra * months_in_year,
-        professional_tax_paise=own_annual_pt,
+        # NOT `pt * months_in_year`. Professional tax is not the same amount in
+        # every month of the year in two of the four states this file models —
+        # see _annual_pt_paise, which is where the whole argument is written.
+        professional_tax_paise=_annual_pt_paise(
+            monthly_gross_paise=recurring,
+            run_month_gross_paise=gross,
+            state=emp.get("pt_state"),
+            gender=emp.get("gender"),
+            firm_slabs=firm_pt_slabs,
+            on=pt_on,
+            run_month=pt_month,
+            months_employed_in_fy=months_in_year,
+        ) if emp.get("pt_applicable") else 0,
         fy=fy,
         month=pt_month,
         tds_already_deducted_paise=tds_already_deducted_paise,
         months_already_paid=months_already_paid,
         date_of_birth=emp.get("date_of_birth"),
-        months_employed_in_fy=months_in_year,
     )
-    # SALARY FROM ANOTHER EMPLOYER IN THE SAME YEAR (POST-A-084). s.192(2): the
-    # employer "shall take into account the details so furnished for the purposes
-    # of making the deduction under sub-section (1)"; s.392(4)(a) of the 2025 Act
-    # the same. The statement's own arithmetic is followed (24Q Q4 salary detail,
-    # columns 338 + 339 and 374 + 388): the reported salary is added to this
-    # employer's BEFORE the section 16 deductions, so the standard deduction is
-    # given once on the year's total, and the tax the other employer deducted is
-    # counted with what this one has. It is NOT added to the months this employer
-    # has paid: the s.192(3) spread is over this employer's remaining months.
-    # The reliefs measured on THIS employer's pay (HRA's salary base, the
-    # s.80CCD(2) cap) keep this employer's figures; professional tax paid through
-    # the other employer is the employee's own s.16(iii) deduction and is added.
-    tds_monthly = tds_on_own_salary
-    other_employer_tax = None
-    if other_employer is not None and other_employer.employers:
-        tds_with_particulars = _monthly_tds(
-            declaration=declaration,
-            annual_gross_paise=annual_gross + max(0, other_employer.salary_paise),
-            basic_plus_da_paise=(basic + da) * months_in_year,
-            salary_for_80ccd2_paise=(basic + da) * months_in_year,
-            hra_received_paise=hra * months_in_year,
-            professional_tax_paise=own_annual_pt + max(0, other_employer.professional_tax_paise),
-            fy=fy,
-            month=pt_month,
-            tds_already_deducted_paise=tds_already_deducted_paise + max(0, other_employer.tds_paise),
-            months_already_paid=months_already_paid,
-            date_of_birth=emp.get("date_of_birth"),
-            months_employed_in_fy=months_in_year,
-        )
-        # Which of the two is withheld: the particulars as furnished, except where
-        # they would LOWER the month's tax in a year under the 2025 Act, whose
-        # s.392(4)(b) is not settled on the point (the module says why).
-        other_employer_tax = other_employer_domain.month_tax(
-            with_particulars_paise=tds_with_particulars, stand_alone_paise=tds_on_own_salary, fy=fy or current_fy())
-        tds_monthly = other_employer_tax.tds_paise
 
     statutory_deductions = pf["employee"] + esi["employee"] + pt + tds_monthly
 
@@ -2232,18 +2139,6 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
         # whose TDS moved can see why (migration 368). Deliberately NOT in
         # gross_paise — a perquisite is a benefit, not cash.
         "perquisites_in_tds_estimate_paise": perquisites_in_estimate,
-        # What another employer reported that this month's tax took in, kept on the
-        # slip because the record can be edited after the month is released
-        # (migration 901). Nil where no record counted, and nil where a record
-        # counted but the month was held at this employer's own figure. The pair
-        # below is NULL unless a record counted: the month's tax with the
-        # particulars, and on this employer's salary alone.
-        "other_employer_salary_in_tds_estimate_paise": (
-            other_employer.salary_paise if other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
-        "other_employer_tds_credited_paise": (
-            other_employer.tds_paise if other_employer_tax and not other_employer_tax.held_at_stand_alone else 0),
-        "tds_with_other_employer_paise": other_employer_tax.with_particulars_paise if other_employer_tax else None,
-        "tds_on_own_salary_alone_paise": other_employer_tax.stand_alone_paise if other_employer_tax else None,
         "loan_recovery_paise": loan_recovery,
         "net_paise":          net,
         "working_days":       working_days,
@@ -2252,23 +2147,8 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
     }
 
 
-def _months_remaining_for_spread(months_already_paid: int, months_employed_in_fy: int = 12) -> int:
+def _months_remaining_for_spread(months_already_paid: int) -> int:
     """Months to spread the year's outstanding tax over, this one included.
-
-    THE MONTHS THIS EMPLOYER PAYS THE EMPLOYEE IN THE YEAR, LESS THE MONTHS IT HAS
-    PAID (POST-A-876). s.192(1) deducts "on the amount payable at the average rate
-    of income-tax ... on the estimated income of the assessee under this head for
-    that financial year", and s.2(10) makes the average rate the tax on the income
-    divided by the income (s.392(1) and s.2(16) of the Income-tax Act 2025 say the
-    same; all read 25-12-2026 in docs/compliance/sources/income-tax/). So the whole
-    of the year's tax is deducted across the payments this employer makes in the
-    year. An employee who JOINED in October is paid six times, and until
-    25-12-2026 the year's tax was still divided by twelve for them: Rs 12,566 a
-    month on a year's tax of Rs 1,50,800, so half of it was never deducted and
-    s.192(1) leaves that with the employer. `months_employed_in_fy` is
-    `_months_employed_in_fy`'s count from the joining month to March, and 12 for
-    an employee employed all year or whose joining date is not known, which is
-    the reasoning below unchanged.
 
     Deliberately counted from what THIS EMPLOYER has already paid in the
     financial year, not from the calendar. §192(3) adjusts for "excess or
@@ -2288,8 +2168,7 @@ def _months_remaining_for_spread(months_already_paid: int, months_employed_in_fy
     history for the year, which is precisely the case where it cannot know what
     was withheld earlier.
     """
-    employed = min(12, max(0, int(12 if months_employed_in_fy is None else months_employed_in_fy)))
-    return max(1, employed - max(0, int(months_already_paid or 0)))
+    return max(1, 12 - max(0, int(months_already_paid or 0)))
 
 
 def _monthly_tds(
@@ -2305,7 +2184,6 @@ def _monthly_tds(
     tds_already_deducted_paise: int = 0,
     months_already_paid: int = 0,
     date_of_birth=None,
-    months_employed_in_fy: int = 12,
 ) -> int:
     """This month's TDS under §192, after §192(3).
 
@@ -2372,7 +2250,7 @@ def _monthly_tds(
         date_of_birth=date_of_birth,
     )
 
-    remaining_months = _months_remaining_for_spread(months_already_paid, months_employed_in_fy)
+    remaining_months = _months_remaining_for_spread(months_already_paid)
     outstanding = annual_tax - max(0, tds_already_deducted_paise)
     if outstanding <= 0:
         return 0
@@ -3174,9 +3052,6 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         db, firm_id, client_id, fy)
     tds_ytd = _tds_already_deducted_this_fy(
         db, firm_id, client_id, month, fy)
-    # What each employee furnished of salary from another employer in the year
-    # (s.192(2), Form 12B; s.392(4) of the 2025 Act, Form 122), for this month.
-    other_reported, other_unread = _other_employer_reported(db, firm_id, client_id, month, fy)
     # The year's §17(2) valuations, which §192 estimates on and which nothing
     # but the 24Q Annexure II builder had ever read (PAY-07).
     perquisites = _perquisites_for_run(db, firm_id, client_id, fy)
@@ -3190,10 +3065,6 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # for Delhi and a zero PT for Gujarat are the same number meaning opposite
     # things, and only one of them is a liability nobody has settled.
     statutory_gaps: list[str] = []
-    if other_unread:
-        statutory_gaps.append(
-            f"The records of salary from another employer could not be read, so the {month} tax of every employee was worked on "
-            f"this employer's salary alone. Recompute the run before releasing it.")
 
     # The firm's own reading of the state PT notifications (migration 327), read
     # ONCE for the whole run rather than per employee — a 200-employee run in
@@ -3263,8 +3134,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              firm_pt_slabs=firm_pt_slabs, pt_on=pt_on,
                              perquisites_paise=perquisites.get(emp["id"], 0),
                              one_time=one_time_by_emp.get(str(emp["id"])),
-                             employer_pf_counted=bool(employer_pf_reading),
-                             other_employer=other_reported.get(str(emp["id"])))
+                             employer_pf_counted=bool(employer_pf_reading))
         statutory_gaps.extend(_statutory_gaps(emp, pt_covered))
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
@@ -3293,7 +3163,6 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
 
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
-    statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
 
     # THE HEADER ROW IS THE CALLER'S, so a failure here simply propagates.
     # `create_run` deletes the run it just inserted — without that, a failed
@@ -4093,17 +3962,10 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
-                                              "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
-                                              "tds_with_other_employer_paise, tds_on_own_salary_alone_paise")
+                                              "pf_wages_employer_pf_counted, pf_wages_other_reading_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
-    # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
-    # back raises, because the release door does not let a run through on a read it could not make.
-    run_fy = current_fy(on)
-    gaps.extend(_other_employer_gaps(
-        slips, {i: e.get("name") for i, e in by_id.items()}, month, run_fy,
-        other_employer_domain.reported_for(_other_employer_records(db, firm_id, client_id, run_fy), month)))
     contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
@@ -5940,7 +5802,7 @@ _OPENING_CARRIES = ("The months already paid, the gross, the tax withheld, the e
                     "as read off the old system. The tax calculation, the s.192(3) spread and the ESI coverage rule read it.")
 _OPENING_DOES_NOT_CARRY = (
     "It is not a payroll run: nothing is posted to the ledger, no payslip is made and nothing is remitted from it. It holds no "
-    "salary or tax of another employer (Form 12B or Form 122): that is a different fact, recorded under Other employers. It holds no gratuity or leave-"
+    "previous-employer salary or tax (Form 12B): that is a different fact, not built yet. It holds no gratuity or leave-"
     "encashment exemption already used. It is not yet printed in Annexure II, the 24Q source or Form 16, which still show "
     "only the months run here. A payroll run already released keeps the figures it was computed with.")
 
@@ -6161,205 +6023,6 @@ def delete_opening_position(
     log_event(firm_id, "payroll_opening_position", employee_id, "delete",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data=gone[0], new_data=None, metadata={"client_id": client_id, "financial_year": financial_year})
-    return api_response(True, {"deleted": len(gone)})
-
-
-# ── Salary from another employer in the same year (POST-A-084, migration 901) ───────────────────────────────────────────
-def _other_employer_notes(fy: str) -> dict:
-    """What a record of another employer's salary is and is not, in the words the screen shows beside the form."""
-    form, rule, section = other_employer_domain.form_for(fy)
-    return {
-        "form": form, "rule": rule, "section": section,
-        "which_figure": (
-            "Enter the salary the other employer reported for the year AFTER any exemption that employer allowed and BEFORE the "
-            "standard deduction and professional tax: the deductions from salary are made once, on the year's total, here. If "
-            "the paper shows income chargeable under the head Salaries, add back the standard deduction and professional tax "
-            "it took off. Enter the tax that employer deducted, and any professional tax it deducted, separately."),
-        "carries": (
-            f"From the month the employee furnished it ({form}, {rule}; {section}), the salary is added to the year's "
-            "estimated salary and the tax to what has already been deducted, and what is left is spread over this employer's "
-            "remaining months. Professional tax the other employer deducted is allowed with this employer's where the regime "
-            "allows it. The year's salary detail carries the salary and the tax in their own columns."),
-        "does_not_carry": (
-            "It is a fact about somebody else's payroll: nothing is posted to the ledger, no payslip is made and nothing is "
-            "remitted from it, and it changes no contribution worked here. It is not the opening position, which is this "
-            "employer's own pay before this product ran. Provident fund the other employer deducted is not read from here: it "
-            "is claimed like any other section 80C sum, on the employee's declaration. If the regime intimated here differs "
-            "from the one the other employer applied, an exemption that employer allowed may not be available: enter the "
-            "salary as it stands under the regime intimated here. A payroll run already released keeps the figures it was "
-            "computed with; a draft takes the record in when it is recomputed."),
-        "open_reading": (
-            "Where the other employer deducted so much that its figures would LOWER this employer's monthly deduction below "
-            "what its own salary bears, the month is withheld on this employer's salary alone and the run says so. Section "
-            "392(4)(b) of the Income-tax Act 2025 says the tax deductible from salary shall not be reduced except for a "
-            "house-property loss and tax deducted under other provisions of the Chapter, and whether that reaches another "
-            "employer's particulars is not confirmed." if other_employer_domain.floor_applies(fy) else None),
-    }
-
-
-def _other_employer_row(db, firm_id: str, client_id: str, record_id: str) -> dict:
-    """The record, read under the firm AND the client the caller named, so a missing record and one of another client say the
-    same words. The caller has already asserted the client."""
-    rows = (db.table("payroll_other_employer_salary").select(_OTHER_EMPLOYER_COLUMNS)
-            .eq("id", record_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
-    if not rows:
-        raise HTTPException(status_code=404, detail="That record of another employer's salary was not found.")
-    return rows[0]
-
-
-def _other_employer_values(db, current_user: dict, body: OtherEmployerSalaryIn, emp: dict, *,
-                           replacing: Optional[dict] = None) -> dict:
-    """The row to write, or the refusal: every problem at once (422), a record already there for that employer and period (409).
-    `emp` is the employee as the HANDLER read it under the firm and the client; an uploaded proof must be a document of this
-    client."""
-    firm_id = current_user["firm_id"]
-    data = body.model_dump()
-    data["employer_name"] = (body.employer_name or "").strip()
-    data["employer_tan"] = (body.employer_tan or "").strip().upper() or None
-    problems = other_employer_domain.validate(data, fy=body.financial_year, today=ist_today())
-    if problems:
-        raise HTTPException(status_code=422, detail=" ".join(problems))
-    same = [r for r in _other_employer_records(db, firm_id, body.client_id, body.financial_year)
-            if str(r["employee_id"]) == str(body.employee_id) and str(r["id"]) != str((replacing or {}).get("id"))
-            and str(r.get("employer_name") or "").strip().casefold() == data["employer_name"].casefold()
-            and str(r.get("period_from"))[:10] == body.period_from and str(r.get("period_to"))[:10] == body.period_to]
-    if same:
-        raise HTTPException(
-            status_code=409,
-            detail=f"{emp.get('name') or 'This employee'} already has a record for {data['employer_name']} for that period in "
-                   f"{body.financial_year}. Change that record, or give this one its own period.")
-    values = {k: data[k] for k in ("employer_name", "employer_tan", "period_from", "period_to", "salary_paise", "tds_paise",
-                                   "professional_tax_paise", "furnished_on")}
-    values["source_note"] = (body.source_note or "").strip() or None
-    if body.proof_attachments is not None:
-        from services import named_row_ownership
-        named_row_ownership.attachments_are_the_clients(db, firm_id, body.client_id, body.proof_attachments)
-        values["proof_attachments"] = body.proof_attachments
-    return values
-
-
-@router.get("/other-employer-salary")
-def get_other_employer_salary(
-    client_id: str,
-    financial_year: Annotated[FYLabel, Query()],
-    current_user: dict = Depends(rbac("payroll", "read")),
-):
-    """What each employee of the client furnished of salary from another employer in the year, and what a record does."""
-    assert_client_access(current_user, client_id)
-    db = _db()
-    firm_id = current_user["firm_id"]
-    notes = _other_employer_notes(financial_year)
-    if not db:
-        return api_response(True, {"client_id": client_id, "financial_year": financial_year, "rows": [], "employees": [], **notes})
-    assert_practice_payroll_is_the_partners(client_id, current_user)
-    roster = _roster_all(db, firm_id, client_id)
-    rows = sorted(_other_employer_records(db, firm_id, client_id, financial_year),
-                  key=lambda r: (str((roster.get(str(r["employee_id"])) or {}).get("name") or ""), str(r.get("period_from")),
-                                 str(r.get("id"))))
-    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="payroll", what="each employee's salary from another employer for the year",
-                                route="/api/payroll/other-employer-salary", client_id=client_id)
-    have = {str(r["employee_id"]) for r in rows}
-    return api_response(True, {
-        "client_id": client_id, "financial_year": financial_year,
-        "rows": [{**r, "employee_name": (roster.get(str(r["employee_id"])) or {}).get("name")} for r in rows],
-        # Who a record can be made for: the client's active roster (and anyone who already has one), read by firm and client.
-        "employees": sorted(({"employee_id": i, "employee_name": e.get("name"), "joining_date": e.get("joining_date")}
-                             for i, e in roster.items() if e.get("status") == "active" or i in have),
-                            key=lambda e: (str(e["employee_name"] or ""), e["employee_id"])),
-        **notes,
-    })
-
-
-@router.post("/other-employer-salary")
-def record_other_employer_salary(
-    body: OtherEmployerSalaryIn,
-    current_user: dict = Depends(rbac("payroll", "write")),
-):
-    """Record what an employee furnished of salary from another employer in the year. Refused whole, with every problem at once.
-    Posts nothing; a draft run takes it in when it is recomputed."""
-    assert_client_access(current_user, body.client_id)
-    db = _db()
-    firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": body.client_id, "saved": 1})
-    assert_practice_payroll_is_the_partners(body.client_id, current_user)
-    assert_payroll_enabled(db, firm_id, body.client_id)
-    emp = _employee_of_client(db, current_user, body.employee_id, body.client_id, "id, name")
-    values = _other_employer_values(db, current_user, body, emp)
-    row = (db.table("payroll_other_employer_salary").insert({
-        "firm_id": firm_id, "client_id": body.client_id, "employee_id": body.employee_id,
-        "financial_year": body.financial_year, **values, "entered_by": current_user.get("id"),
-    }).execute().data or [{}])[0]
-    from services.audit_service import log_event
-    log_event(firm_id, "payroll_other_employer_salary", str(row.get("id") or body.employee_id), "create",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              old_data=None, new_data={"employee_id": body.employee_id, "financial_year": body.financial_year, **values},
-              metadata={"client_id": body.client_id, "financial_year": body.financial_year})
-    timeline_service.log(
-        body.client_id, "work", "Salary From Another Employer Recorded",
-        "Salary an employee reported from another employer was recorded for the year's tax", "info", firm_id=firm_id,
-        entity_type="client", entity_id=body.client_id, actor_id=current_user.get("auth_user_id"))
-    return api_response(True, {**row, **_other_employer_notes(body.financial_year)})
-
-
-@router.put("/other-employer-salary/{record_id}")
-def change_other_employer_salary(
-    record_id: str,
-    body: OtherEmployerSalaryIn,
-    current_user: dict = Depends(rbac("payroll", "write")),
-):
-    """Replace a record's particulars. The employee and the year it belongs to do not change: take the record back and record
-    it again for those. A released run keeps what it was computed with."""
-    assert_client_access(current_user, body.client_id)
-    db = _db()
-    firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": body.client_id, "saved": 1})
-    assert_practice_payroll_is_the_partners(body.client_id, current_user)
-    assert_payroll_enabled(db, firm_id, body.client_id)
-    emp = _employee_of_client(db, current_user, body.employee_id, body.client_id, "id, name")
-    before = _other_employer_row(db, firm_id, body.client_id, record_id)
-    if str(before["employee_id"]) != str(body.employee_id) or before["financial_year"] != body.financial_year:
-        raise HTTPException(status_code=422, detail="A record keeps its employee and its financial year. Take this one back and "
-                                                    "record it again for the other.")
-    values = _other_employer_values(db, current_user, body, emp, replacing=before)
-    saved = (db.table("payroll_other_employer_salary")
-             .update({**values, "updated_at": datetime.now(timezone.utc).isoformat()})
-             .eq("id", record_id).eq("firm_id", firm_id).eq("client_id", body.client_id).execute().data) or []
-    if not saved:
-        raise HTTPException(status_code=404, detail="That record of another employer's salary was not found.")
-    from services.audit_service import log_event
-    log_event(firm_id, "payroll_other_employer_salary", record_id, "update",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              old_data={k: before.get(k) for k in values}, new_data=values,
-              metadata={"client_id": body.client_id, "financial_year": body.financial_year})
-    return api_response(True, {**saved[0], **_other_employer_notes(body.financial_year)})
-
-
-@router.delete("/other-employer-salary/{record_id}")
-def delete_other_employer_salary(
-    record_id: str,
-    client_id: str,
-    current_user: dict = Depends(rbac("payroll", "write")),
-):
-    """Take a record back. A released run keeps what it was computed with; a draft is recomputed."""
-    assert_client_access(current_user, client_id)
-    db = _db()
-    firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"deleted": 0})
-    assert_practice_payroll_is_the_partners(client_id, current_user)
-    assert_payroll_enabled(db, firm_id, client_id)
-    gone = (db.table("payroll_other_employer_salary").delete().eq("id", record_id).eq("firm_id", firm_id)
-            .eq("client_id", client_id).execute().data) or []
-    if not gone:
-        raise HTTPException(status_code=404, detail="That record of another employer's salary was not found.")
-    from services.audit_service import log_event
-    log_event(firm_id, "payroll_other_employer_salary", record_id, "delete",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              old_data=gone[0], new_data=None,
-              metadata={"client_id": client_id, "financial_year": gone[0].get("financial_year")})
     return api_response(True, {"deleted": len(gone)})
 
 
@@ -7953,8 +7616,7 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
                   .eq("id", client_id).eq("firm_id", current_user["firm_id"])
                   .maybe_single().execute().data) or {}
     identity, _pt = _read_statutory_identity(db, current_user["firm_id"], client_id)
-    deductor, deductor_problems = identity_domain.deductor_block(
-        identity, client_row, form_no=tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year))
+    deductor, deductor_problems = identity_domain.deductor_block(identity, client_row)
     src.problems.extend(deductor_problems)
     return src, months, deductor
 
@@ -8220,9 +7882,8 @@ def form_24q_from_payroll(
     src, months, deductor = _assemble_24q_source(
         db, current_user, client_id, financial_year, quarter)
 
-    form_no = tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="payroll", what=f"each employee's Form {form_no} figures",
+    personal_data_access.record(current_user, kind="payroll", what="each employee's Form 24Q figures",
                                 route="/api/payroll/24q-source", client_id=client_id)
     return api_response(True, {
         "deductor": deductor,
@@ -8238,7 +7899,7 @@ def form_24q_from_payroll(
         "totals": src.totals(),
         "ready": src.is_ready,
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Review every row, "
-                      "then file it yourself on the e-filing portal under the deductor's TAN.",
+                      "then file on TRACES yourself.",
     })
 
 
@@ -8300,7 +7961,7 @@ def form_24q_csv(
     form_no = tds_vocabulary.statement_form(tds_vocabulary.SALARY,
                                             fy_label=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="export", what=f"each employee's Form {form_no} figures (CSV)",
+    personal_data_access.record(current_user, kind="export", what="each employee's Form 24Q figures (CSV)",
                                 route="/api/payroll/24q-source.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
@@ -8417,10 +8078,6 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
         declarations_by_employee=declarations,
         perquisites_by_employee=perquisites,
         settlements_by_employee=settlements,
-        # Every record of the year, whichever month it was furnished in: the detail is the year's, and a record's own
-        # validation keeps the day it was furnished inside the year. Read strictly, so a failed read is not a nil column.
-        other_employer_by_employee=other_employer_domain.reported_for(
-            _other_employer_records(db, current_user["firm_id"], client_id, financial_year), "9999-12"),
     )
     missing_months = sorted(set(months) - {r["month"] for r in usable})
     if missing_months:
@@ -8447,8 +8104,7 @@ def form_24q_annexure_ii(
     """
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    heading = annexure2_domain.salary_detail_heading(financial_year)
-    personal_data_access.record(current_user, kind="payroll", what=f"{heading} (each employee's year)",
+    personal_data_access.record(current_user, kind="payroll", what="Form 24Q Annexure II (each employee's year)",
                                 route="/api/payroll/24q-annexure-ii", client_id=client_id)
     return api_response(True, {
         "client_id": client_id,
@@ -8456,8 +8112,6 @@ def form_24q_annexure_ii(
         "rows": [{**r.__dict__,
                   "regime": "new" if r.uses_new_regime else "old",
                   "gross_salary_paise": r.gross_salary_paise,
-                  "total_salary_paise": r.total_salary_paise,
-                  "total_tds_paise": r.total_tds_paise,
                   "net_salary_paise": r.net_salary_paise,
                   "allowable_professional_tax_paise": r.allowable_professional_tax_paise,
                   "income_under_salaries_paise": r.income_under_salaries_paise}
@@ -8467,8 +8121,11 @@ def form_24q_annexure_ii(
         "totals": ann.totals(),
         "ready": ann.is_ready,
         # What the year's detail is called and what TRACES makes of it, by the year's Act (POST-A-629).
-        "heading": heading,
+        "heading": annexure2_domain.salary_detail_heading(financial_year),
         "note": annexure2_domain.salary_detail_note(financial_year),
+        "form_16_note": "Form 16 itself is downloaded from TRACES after this Annexure "
+                        "II is filed with Q4 — CBDT Notification 09/2019. Nothing here "
+                        "issues a certificate.",
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.",
     })
 
@@ -8500,12 +8157,12 @@ def form_24q_annexure_ii_csv(
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
     blob = annexure2_domain.to_csv(ann, financial_year=financial_year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
-    personal_data_access.record(current_user, kind="export", what=f"{annexure2_domain.salary_detail_heading(financial_year)} (CSV)",
+    personal_data_access.record(current_user, kind="export", what="Form 24Q Annexure II (CSV)",
                                 route="/api/payroll/24q-annexure-ii.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
         headers={"Content-Disposition":
-                 f'attachment; filename="annual-salary-detail-{financial_year}.csv"'},
+                 f'attachment; filename="24Q-AnnexureII-{financial_year}.csv"'},
     )
 
 
@@ -9069,20 +8726,13 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
     opening = next((opening_domain.as_opening(r) for r in _opening_positions(db, firm_id, client_id, fy)
                     if str(r["employee_id"]) == str(employee_id)), None)
     opening_first = opening.first_month if opening else None
-    # A MONTH BEFORE THE EMPLOYEE JOINED IS NOT A MONTH TO COME (POST-A-876): nothing is paid for it, so it is neither projected
-    # nor counted among the months the year's tax is spread over. Only for a joining date that falls inside this year; one that
-    # cannot be read keeps all twelve months, which is `_months_employed_in_fy`'s own direction.
-    employed = _months_employed_in_fy(emps[0].get("joining_date"), fy)
-    joined_month = months[12 - employed] if 0 < employed < 12 else None
-    next_month = next((mo for mo in months if mo not in actual and (opening_first is None or mo >= opening_first)
-                       and (joined_month is None or mo >= joined_month)), None)
+    next_month = next((mo for mo in months if mo not in actual and (opening_first is None or mo >= opening_first)), None)
 
     deducted = sum(a["tds_paise"] for a in actual.values()) + (opening.tds_paise if opening else 0)
     months_paid = len(actual) + (opening.months_paid if opening else 0)
 
     projected_monthly = 0
     projected_gross = 0
-    other_employer = None
     if next_month is None:
         gaps.append(
             f"Every month of FY {fy} has a released payroll run, so there is "
@@ -9099,9 +8749,6 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
                 "projection is the §115BAC(1A) default — new regime, standard "
                 "deduction only. A declaration submitted later changes it, and "
                 "§192(3) then settles the difference inside the year.")
-        # What the employee furnished of salary from another employer, as the RUN for this month would read it: the same
-        # reader, the same month, so the projection stays the run's own figure. A failed read is said, never a nil.
-        reported = _other_employer_reported(db, firm_id, client_id, next_month, fy)
         slip = _compute_slip(
             emp, None, fy=fy, pt_month=m,
             esi_covered_at_period_start=False,
@@ -9115,9 +8762,7 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
             perquisites_paise=_perquisites_for_run(db, firm_id, client_id, fy).get(employee_id, 0),
             one_time=None,
             employer_pf_counted=bool(_employer_pf_reading(db, firm_id, client_id)),
-            other_employer=reported[0].get(str(employee_id)),
         )
-        other_employer = _other_employer_in_projection(slip, reported, str(employee_id), emp.get("name"), next_month, fy, gaps)
         projected_monthly = int(slip.get("tds_paise") or 0)
         # The GROSS the projection rests on, served too. The screen showed an
         # "Est. Annual Gross" of its own — the last slip's gross times twelve,
@@ -9135,21 +8780,18 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
     for mo in months:
         a = actual.get(mo)
         before_opening = opening_first is not None and mo < opening_first and a is None
-        before_joining = joined_month is not None and mo < joined_month and a is None and not before_opening
         rows.append({
             "month": mo,
             "actual": a is not None or before_opening,
-            # Not employed here yet: no pay, no tax and nothing projected, sent as null and said by the flag.
-            "before_joining": before_joining,
             # A month before the product ran carries no figure of its own: its pay is the opening position's, IN TOTAL, so
             # the month's own gross and tax are unknown and are sent as null, never as a paid zero. A screen shows the
             # position's totals (`opening_position`) once, beside the months it covers.
             "opening": before_opening,
-            "gross_paise": a["gross_paise"] if a else (None if before_opening or before_joining else projected_gross),
-            "tds_paise": a["tds_paise"] if a else (None if before_opening or before_joining else projected_monthly),
+            "gross_paise": a["gross_paise"] if a else (None if before_opening else projected_gross),
+            "tds_paise": a["tds_paise"] if a else (None if before_opening else projected_monthly),
         })
 
-    remaining = sum(1 for r in rows if not r["actual"] and not r["before_joining"])
+    remaining = sum(1 for r in rows if not r["actual"])
     return {
         "financial_year": fy,
         "employee_id": employee_id,
@@ -9162,43 +8804,11 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
         # will withhold — NOT twelve times the monthly figure, which double
         # counts the months already run.
         "estimated_annual_tds_paise": deducted + projected_monthly * remaining,
-        "estimated_annual_gross_paise": sum(r["gross_paise"] or 0 for r in rows) + (opening.gross_paise if opening else 0),
+        "estimated_annual_gross_paise": sum(r["gross_paise"] for r in rows if not r["opening"]) + (opening.gross_paise if opening else 0),
         "opening_position": ({"first_month_here": opening.first_month, "months_paid": opening.months_paid,
                               "gross_paise": opening.gross_paise, "tds_paise": opening.tds_paise} if opening else None),
-        # What another employer reported and the projected month took in (POST-A-084); None where nothing counts.
-        "other_employer": other_employer,
         "gaps": gaps,
     }
-
-
-def _other_employer_in_projection(slip: dict, reported: tuple, employee_id: str, name, month: str, fy: str,
-                                  gaps: list) -> Optional[dict]:
-    """What the projection says about salary reported from another employer, and the sentences it adds to `gaps`."""
-    by_employee, unread = reported
-    if unread:
-        gaps.append("The records of salary from another employer could not be read, so this projection is on this employer's "
-                    "salary alone.")
-        return None
-    r = by_employee.get(employee_id)
-    if r is None:
-        return None
-    form, rule, section = other_employer_domain.form_for(fy)
-    held = bool(other_employer_domain.floor_applies(fy)
-                and int(slip.get("tds_with_other_employer_paise") or 0) < int(slip.get("tds_on_own_salary_alone_paise") or 0))
-    if held:
-        gaps.append(other_employer_domain.held_sentence(
-            name or "This employee", month, int(slip.get("tds_with_other_employer_paise") or 0),
-            int(slip.get("tds_on_own_salary_alone_paise") or 0)))
-    else:
-        gaps.append(
-            f"The projection takes into account {rupee_text(r.salary_paise)} of salary and {rupee_text(r.tds_paise)} of tax "
-            f"reported from {r.employers} other employer{'s' if r.employers != 1 else ''} ({form}, {rule}; {section}): the "
-            f"salary is added to the year's estimate and the tax to what has been deducted.")
-    return {"form": form, "employers": r.employers, "salary_paise": r.salary_paise, "tds_paise": r.tds_paise,
-            "professional_tax_paise": r.professional_tax_paise,
-            "tds_with_other_employer_paise": slip.get("tds_with_other_employer_paise"),
-            "tds_on_own_salary_alone_paise": slip.get("tds_on_own_salary_alone_paise"),
-            "held_at_own_salary": held}
 
 
 @router.get("/statutory-position")
@@ -9842,36 +9452,16 @@ def record_settlement(
     declarations = _declarations_for_run(
         db, current_user["firm_id"], body.client_id, fy)
 
-    def _settlement_tax(extra_salary_paise: int, extra_tds_paise: int) -> int:
-        annual_tax = decl_domain.withholding_tax_paise(
-            decl=declarations.get(employee_id),
-            projected_annual_salary_paise=gross_paid + s.taxable_paise + extra_salary_paise,
-            fy=fy,
-            # A settlement is the end of the employment, so nothing is coming that
-            # could still be proved. Only what was verified counts.
-            verified_only=True,
-            date_of_birth=emp.get("date_of_birth"),
-        )
-        return max(0, annual_tax - max(0, tds_paid) - extra_tds_paise)
-
-    tds = _settlement_tax(0, 0)
-    # Salary the employee furnished from another employer in the year is taken into the last deduction as it is into a month's
-    # (POST-A-084; s.192(2), s.392(4) of the 2025 Act), by the same rule for the year where the 2025 Act's s.392(4)(b) is open.
-    # Read strictly: a settlement releases money, and one worked without a record that exists is not put right by a later month.
-    other = other_employer_domain.reported_for(
-        _other_employer_records(db, current_user["firm_id"], body.client_id, fy or ""), leaving.isoformat()[:7]).get(str(employee_id))
-    other_employer_note = None
-    if other is not None:
-        taken = other_employer_domain.month_tax(
-            with_particulars_paise=_settlement_tax(max(0, other.salary_paise), max(0, other.tds_paise)),
-            stand_alone_paise=tds, fy=fy)
-        tds = taken.tds_paise
-        other_employer_note = (
-            other_employer_domain.held_sentence(emp.get("name") or "This employee", "settlement", taken.with_particulars_paise,
-                                                taken.stand_alone_paise)
-            if taken.held_at_stand_alone else
-            f"The tax on this settlement takes into account {rupee_text(other.salary_paise)} of salary and "
-            f"{rupee_text(other.tds_paise)} of tax reported from another employer ({other_employer_domain.form_for(fy)[0]}).")
+    annual_tax = decl_domain.withholding_tax_paise(
+        decl=declarations.get(employee_id),
+        projected_annual_salary_paise=gross_paid + s.taxable_paise,
+        fy=fy,
+        # A settlement is the end of the employment, so nothing is coming that
+        # could still be proved. Only what was verified counts.
+        verified_only=True,
+        date_of_birth=emp.get("date_of_birth"),
+    )
+    tds = max(0, annual_tax - max(0, tds_paid))
     net_paid = max(0, s.net_payable_paise - tds)
 
     # ── Store ────────────────────────────────────────────────────────────────
@@ -9970,8 +9560,6 @@ def record_settlement(
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Recorded and "
                       "posted; nothing has been filed with any authority.",
     })
-    if other_employer_note:
-        payload["gaps"] = list(payload.get("gaps") or []) + [other_employer_note]
     if not journal_id:
         payload["problems"] = list(payload.get("problems") or []) + [
             "The settlement is recorded but its ledger entry did not post. It is "
@@ -10055,8 +9643,6 @@ class ArrearSliceIn(BaseModel):
     # The employee's total income for that year AS ORIGINALLY ASSESSED. It comes
     # off their own return, not from payroll — the employer never held it.
     total_income_that_year_paise: Optional[int] = None
-    # The regime the employee was taxed under in THAT year, where it is known. None: the receipt year's is used and a note says so.
-    use_new_regime: Optional[bool] = None
 
 
 class ArrearsReliefIn(BaseModel):
@@ -10065,8 +9651,7 @@ class ArrearsReliefIn(BaseModel):
     total_income_receipt_year_paise: int
     arrears: list[ArrearSliceIn] = []
     use_new_regime: bool = True
-    # §192(2A) with Rule 21AA (Form No. 10E); rule 73 of the 2026 Rules (Form No. 39) from tax year 2026-27: the employer gives the
-    # relief on the form's particulars.
+    # The proviso to §89 read with Rule 21AA: no Form 10E, no relief.
     form_10e_acknowledgement: Optional[str] = None
 
 
@@ -10091,11 +9676,10 @@ def arrears_relief(
         convention — and §89 is a comparison of years AT THEIR OWN RATES, so a
         substitute turns the whole computation into a fiction that looks
         reasonable.
-      * no Form 10E (Form No. 39 from tax year 2026-27). An employer takes the
-        relief into account on the particulars the employee furnishes in it
-        (§192(2A) with Rule 21AA; s.392(4)(a) and rule 73 of the 2026 Rules,
-        whose sub-rule (3) asks for them by the due date of the return). The
-        amount is still computed and shown, so the CA can see what the form is
+      * no Form 10E. The proviso to §89, read with Rule 21AA, bars relief
+        unless it was filed before the return; a return claiming §89 without one
+        draws a §143(1) intimation disallowing the relief in full. The amount is
+        still computed and shown, so the CA can see what filing the form is
         worth.
 
     Computes and returns; writes nothing.
@@ -10109,8 +9693,7 @@ def arrears_relief(
         total_income_receipt_year_paise=body.total_income_receipt_year_paise,
         arrears=[arrears_domain.ArrearSlice(
             fy=a.fy, amount_paise=a.amount_paise,
-            total_income_that_year_paise=a.total_income_that_year_paise,
-            use_new_regime=a.use_new_regime)
+            total_income_that_year_paise=a.total_income_that_year_paise)
             for a in body.arrears],
         use_new_regime=body.use_new_regime,
         form_10e_acknowledgement=body.form_10e_acknowledgement,
@@ -10127,9 +9710,8 @@ def arrears_relief(
         "difference_b_paise": result.difference_b_paise,
         "per_year": result.per_year,
         "gaps": result.gaps,
-        "notes": result.notes,
-        "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Form No. 10E (Form No. 39 "
-                      "from tax year 2026-27) is the employee's to furnish; nothing "
+        "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Form 10E must be "
+                      "filed on the e-filing portal before the return; nothing "
                       "here files it.",
     })
 

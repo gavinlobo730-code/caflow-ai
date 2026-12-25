@@ -31,16 +31,10 @@ from typing import Optional
 
 from domain.income_tax import statutory_rates as sr
 from domain.income_tax.assessee import SLAB_KINDS, is_entity
-from domain.money_sentence import rupee_whole_text
 
+# Sections whose surcharge the registry caps (the registry's own comment on `capital_gains_surcharge_cap_percent`).
+_CAPPED = ("Section 111A", "Section 112A", "Section 112")
 _S112A = "Section 112A"
-
-
-def _is_capped(section_ref: str) -> bool:
-    """Whether the gain is one of the three sections whose surcharge the registry caps (its own comment on
-    `capital_gains_surcharge_cap_percent`). The engine words s.112 with the law of the day of sale, "Section 112 (Finance (No. 2)
-    Act 2024)", so an exact match missed every s.112 gain from 23-07-2024: no surcharge was offered on one until 25-12-2026."""
-    return section_ref in ("Section 111A", _S112A, "Section 112") or section_ref.startswith("Section 112 (")
 
 
 @dataclass(frozen=True)
@@ -63,69 +57,6 @@ class Offer:
 
 def _round_half_up(numerator: int, denominator: int) -> int:
     return (numerator * 2 + denominator) // (2 * denominator)
-
-
-def _percent(bps: int) -> str:
-    """A rate held in basis points as a person reads it: 1250 -> "12.5%"."""
-    from domain.money_text import percent_text
-    return percent_text(bps)
-
-
-def _s112a_tax_by_transfer(transfers: list[Transfer], held: sr.FYTaxRates, fy: str, notes: list[str]) -> dict[int, int]:
-    """The tax before surcharge each s.112A transfer carries, by its place in `transfers`, with the year's exemption used once.
-
-    A year whose rates changed on a day inside it (FY 2024-25, 23-07-2024; POST-A-721) charges each transfer the rate of its own
-    date. A net loss at one rate and the annual exemption both come off the higher-rate gains first: the Act fixes no order
-    between the two limbs of s.112A(2)(i), so this is the allocation that charges least, and a note says so."""
-    order = sorted((i for i, t in enumerate(transfers) if t.section_ref == _S112A),
-                   key=lambda i: (transfers[i].sale_date, str(transfers[i].register_id)))
-    split = held.capital_gains_before_split
-    split_day = split.transfers_before.isoformat() if split is not None else ""
-
-    def rate_of(i: int) -> int:
-        if split is not None and transfers[i].sale_date[:10] < split_day:
-            return split.ltcg_112a_rate_bps
-        return held.ltcg_112a_rate_bps
-
-    def tax_on(sums: dict[int, int]) -> int:
-        """The tax on the year's s.112A gains so far, given as rate -> net gain at that rate. With one rate it is
-        max(0, total - exemption) x rate."""
-        cut = held.ltcg_112a_exemption_paise - sum(v for v in sums.values() if v < 0)
-        numerator = 0
-        for r in sorted((r for r, v in sums.items() if v > 0), reverse=True):
-            take = min(cut, sums[r])
-            cut -= take
-            numerator += (sums[r] - take) * r
-        return _round_half_up(numerator, 10_000)
-
-    # A high-water mark capped at the year's own figure: what a gain carries is what the running total's tax reaches above the
-    # most already offered. A running DIFFERENCE fell with a loss and so offered the same tax again on the next gain.
-    year_sums: dict[int, int] = {}
-    for i in order:
-        year_sums[rate_of(i)] = year_sums.get(rate_of(i), 0) + transfers[i].gain_paise
-    year_tax = tax_on(year_sums)
-    before: dict[int, int] = {}
-    running: dict[int, int] = {}
-    offered = 0
-    for i in order:
-        running[rate_of(i)] = running.get(rate_of(i), 0) + transfers[i].gain_paise
-        reached = min(tax_on(running), year_tax)
-        before[i] = max(0, reached - offered)
-        offered = max(offered, reached)
-    if order:
-        notes.append(
-            f"The {rupee_whole_text(held.ltcg_112a_exemption_paise)} §112A exemption is annual: it is used once, by the first "
-            "listed-equity long-term gains of the year "
-            "in date order, and a §112A loss nets against them in its place, so the amounts add up to the tax on the year's "
-            "net §112A gain and a gain that only makes good an earlier loss carries nothing. Set-off of other losses and "
-            "brought-forward losses is not known to the register and is not applied.")
-    if order and split is not None:
-        notes.append(
-            f"FY {fy} charges a §112A gain {_percent(split.ltcg_112a_rate_bps)} on a transfer before "
-            f"{split.transfers_before.day} {split.transfers_before.strftime('%B %Y')} and "
-            f"{_percent(held.ltcg_112a_rate_bps)} from that day. The exemption and a §112A loss are taken against the gains "
-            "at the higher rate first; the Act fixes no order between the two.")
-    return before
 
 
 def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int], *,
@@ -152,7 +83,27 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         for i, t in enumerate(transfers):
             before[i] = t.engine_tax_paise
     else:
-        before.update(_s112a_tax_by_transfer(transfers, held, fy, notes))
+        order = sorted((i for i, t in enumerate(transfers) if t.section_ref == _S112A),
+                       key=lambda i: (transfers[i].sale_date, str(transfers[i].register_id)))
+
+        def tax_on(total: int) -> int:
+            return _round_half_up(max(0, total - held.ltcg_112a_exemption_paise) * held.ltcg_112a_rate_bps, 10_000)
+
+        # A high-water mark capped at the year's own figure: what a gain carries is what the running total's tax reaches above the
+        # most already offered. A running DIFFERENCE fell with a loss and so offered the same tax again on the next gain.
+        year_tax = tax_on(sum(transfers[i].gain_paise for i in order))
+        running = offered = 0
+        for i in order:
+            running += transfers[i].gain_paise
+            reached = min(tax_on(running), year_tax)
+            before[i] = max(0, reached - offered)
+            offered = max(offered, reached)
+        if order:
+            notes.append(
+                "The ₹1,25,000 §112A exemption is annual: it is used once, by the first listed-equity long-term gains of the year "
+                "in date order, and a §112A loss nets against them in its place, so the amounts add up to the tax on the year's "
+                "net §112A gain and a gain that only makes good an earlier loss carries nothing. Set-off of other losses and "
+                "brought-forward losses is not known to the register and is not applied.")
         for i, t in enumerate(transfers):
             before.setdefault(i, t.engine_tax_paise)
 
@@ -161,12 +112,12 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         tax = max(0, before[i])
         rate: Optional[int] = None
         surcharge = 0
-        if held is not None and ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
+        if held is not None and ladder_applies and total_income_paise is not None and t.section_ref in _CAPPED:
             rate, _ = sr.resolve_surcharge_bracket(total_income_paise, held.surcharge_brackets, held.capital_gains_surcharge_cap_percent)
             surcharge = tax * rate // 100
         out.append(Offer(t.register_id, tax, surcharge, tax + surcharge + sr.cess_paise(tax + surcharge, rates), rate))
 
-    if any(_is_capped(t.section_ref) for t in transfers) and not (assessee_kind is not None and is_entity(assessee_kind)):
+    if any(t.section_ref in _CAPPED for t in transfers) and not (assessee_kind is not None and is_entity(assessee_kind)):
         notes.append(
             "It leaves out any basic exemption the slab income did not use, so the tax shown can be higher than the computation's.")
     if held is not None:
@@ -183,8 +134,7 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
             notes.append(
                 "Surcharge is included at the registry's bracket for the total income given, capped for §111A, §112A and §112 "
                 "gains; marginal relief is not modelled.")
-            if any(not _is_capped(t.section_ref) for t in transfers):
+            if any(t.section_ref not in _CAPPED for t in transfers):
                 notes.append(
-                    "A gain taxed at the assessee's own slab, or a crypto asset's under section 115BBH, carries no surcharge here: it "
-                    "depends on the regime, which is not known.")
+                    "A gain taxed at the assessee's own slab carries no surcharge here: it depends on the regime, which is not known.")
     return out, notes

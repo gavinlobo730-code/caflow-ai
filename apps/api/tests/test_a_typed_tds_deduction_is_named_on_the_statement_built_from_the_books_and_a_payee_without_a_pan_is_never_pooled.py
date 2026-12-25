@@ -44,7 +44,7 @@ PAN_COMPANY = "AAACA1234A"
 #: A day in FY 2025-26, the latest year the registry's rates are confirmed for; 2026-06-15 is FY 2026-27 (not confirmed) and 2024-06-15 is FY 2024-25 (not held).
 CONFIRMED_DAY = "2025-06-15"
 UNCONFIRMED_DAY = "2026-06-15"
-NOT_HELD_DAY = "2022-06-15"   # FY 2022-23: FY 2023-24 and FY 2024-25 are held since 25-12-2026 (POST-A-721)
+NOT_HELD_DAY = "2024-06-15"
 
 
 # ── a PAN is a key only if it is one ─────────────────────────────────────────
@@ -214,27 +214,25 @@ def test_a_2025_act_statement_labels_a_typed_row_by_its_own_act_and_keeps_the_ro
     db = FakeDB()
     db.seed("tds_deductions", _typed("a", day="2026-05-12", section="194J"))
     db.seed("tds_deductions", _typed("b", day="2026-05-20", section="193"))
-    db.seed("tds_deductions", _typed("c", day="2026-05-21", section="196D"))
     out = _books(db, bill=False, fy="2026-27", quarter="Q1")
     rows = {d["id"]: d for d in out["typed_on_statement"]["deductions"]}
     assert (rows["a"]["section"], rows["a"]["section_1961"]) == ("393(1)", "194J")
-    assert (rows["b"]["section"], rows["b"]["section_1961"]) == ("393(1)", "193"), "interest on securities is Table Sl. No. 5(i) of s.393(1)"
-    assert (rows["c"]["section"], rows["c"]["section_1961"]) == ("196D", "196D")
-    assert len([g for g in out["statutory_gaps"] if "recorded for 196D" in g]) == 1
+    assert (rows["b"]["section"], rows["b"]["section_1961"]) == ("193", "193")
+    assert len([g for g in out["statutory_gaps"] if "recorded for 193" in g]) == 1
     assert not [g for g in out["statutory_gaps"] if "recorded for 194J" in g]
 
 
 def test_a_section_missing_from_both_the_deductees_and_the_typed_rows_is_named_once():
     """One call labels both lists, so one gap sentence covers a section wherever it appears."""
     db = FakeDB()
-    db.seed("tds_deductions", _typed("a", day="2026-05-12", section="196D"))
+    db.seed("tds_deductions", _typed("a", day="2026-05-12", section="193"))
     db.seed("vendors", {"id": "v9", "firm_id": FIRM, "name": "Odd Co", "pan": "AAGCP7788R", "residential_status": "resident"})
     db.seed("purchase_bills", {"id": "b9", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": "v9", "bill_no": "B-9", "bill_date": "2026-05-15",
                                "status": "received", "taxable_amount_paise": 18_000_00, "tds_paise": 360_00, "tds_rate_bps": 200,
-                               "tds_section": "196D", "journal_entry_id": None})
+                               "tds_section": "193", "journal_entry_id": None})
     out = _books(db, bill=False, fy="2026-27", quarter="Q1")
-    assert out["deductee_count"] == 2 and {d["section_1961"] for d in out["deductees"]} == {"196D"}
-    assert len([g for g in out["statutory_gaps"] if "recorded for 196D" in g]) == 1
+    assert out["deductee_count"] == 2 and {d["section_1961"] for d in out["deductees"]} == {"193"}
+    assert len([g for g in out["statutory_gaps"] if "recorded for 193" in g]) == 1
 
 
 def test_the_listing_is_in_date_order_when_the_ids_run_the_other_way():
@@ -494,7 +492,7 @@ def test_the_year_is_said_to_be_added_up_exactly_for_the_sections_that_have_a_ye
 
 
 def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db, monkeypatch):
-    """The review's reproduction, in a year still not held: s.194J at Rs 40,000 typed for FY 2022-23 comes back nil from the substituted year's bar, and the typed door said
+    """The review's reproduction: s.194J at Rs 40,000 typed for FY 2024-25 comes back nil from the substituted year's bar (Rs 4,000 was due), and the typed door said
     nothing, as the bill and advance paths do. A year held but not confirmed (FY 2026-27 until 06-12-2026, rebuilt here) is the other case. Both get the gap and
     neither is told the year was added up."""
     from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED

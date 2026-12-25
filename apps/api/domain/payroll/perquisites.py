@@ -221,19 +221,9 @@ def value_accommodation(
     months = max(0, min(12, int(months)))
     salary = max(0, salary_for_rule_3_paise) * months // 12
 
-    if fy < ACCOMMODATION_NEW_RATES_FROM_FY:
-        # Said, not assumed (25-12-2026): the stored rule 3(1) is the Table substituted from 01-09-2023; the Table before it is not held.
-        gaps.append(
-            ("The rates used for a year before 01-09-2023 (15%, 10% and 7.5% of salary, by population at the 2001 census) are not "
-             "read from a text held here" if employer_owns else
-             "The 10% of salary used for a leased house is the rate of the rule in force from 01-09-2023, and the rate before it is "
-             "not read from a text held here")
-            + ": the rule 3(1) held is the one substituted from that date. Check the figure against the rule as it stood for the year."
-        )
-
     if fy == ACCOMMODATION_TRANSITION_FY:
         gaps.append(
-            "The Income-tax (Eighteenth Amendment) Rules, 2023 substituted the accommodation rates with effect "
+            "Notification 65/2023 substituted the accommodation rates with effect "
             "from 01-09-2023, part way through FY 2023-24. A full-year valuation "
             "for that year needs apportioning between the old and new rates; the "
             "pre-amendment table was used here for the whole year. Check the "

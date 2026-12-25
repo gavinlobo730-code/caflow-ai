@@ -49,10 +49,8 @@ resolve_tds = TDSComputer().resolve_tds
 
 
 def test_a_year_the_registry_does_not_hold_is_not_verified():
-    assert rates_are_verified("2022-23") is False
+    assert rates_are_verified("2024-25") is False
     assert rates_are_verified("2019-20") is False
-    # FY 2023-24 and FY 2024-25 are held, each read against its own Acts, since 25-12-2026 (POST-A-721).
-    assert rates_are_verified("2024-25") is True and rates_are_verified("2023-24") is True
 
 
 def test_the_latest_verified_year_is_verified_and_carries_no_gap():
@@ -75,31 +73,25 @@ def test_a_PAST_year_says_the_substitution_may_have_UNDER_deducted():
     # The direction matters and the sentence has to carry it: for a future year
     # last year's figures are an estimate, for a past year they are the wrong
     # law, and Finance Act 2025 moved the thresholds UP.
-    gap = fy_rate_gap("2022-23")
-    assert gap and "UNDER-deducted" in gap and "2022-23" in gap
-    assert fy_rate_gap("2024-25") is None, "a year the registry now holds has no substitution to name"
+    gap = fy_rate_gap("2024-25")
+    assert gap and "UNDER-deducted" in gap and "2024-25" in gap
 
 
 def test_the_substitution_itself_is_unchanged_and_still_answers():
     # Refusing outright would make a late-entered prior-year bill unbookable.
     # The engine still answers; the gap is how the caller learns it substituted.
-    assert tds_rates_for("2022-23") is TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY]
-    out = resolve_tds("194J", 40_000_00, fy="2022-23")
+    assert tds_rates_for("2024-25") is TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY]
+    out = resolve_tds("194J", 40_000_00, fy="2024-25")
     assert out is not None                     # it answers rather than raising
 
 
 def test_the_worked_example_that_makes_this_worth_a_gap():
-    # FY 2025-26's §194J threshold is ₹50,000; before the Finance Act 2025 it was
-    # ₹30,000. A ₹40,000 professional fee in an earlier year is below one and above
-    # the other, so the substitution turns ₹4,000 of tax into nil — silently, until
-    # the gap named it. FY 2022-23 is still substituted:
-    out = resolve_tds("194J", 40_000_00, fy="2022-23")
+    # FY 2025-26's §194J threshold is ₹50,000; FY 2024-25's was ₹30,000. A
+    # ₹40,000 professional fee in FY 2024-25 is below one and above the other,
+    # so the substitution turns ₹4,000 of tax into nil — silently, until now.
+    out = resolve_tds("194J", 40_000_00, fy="2024-25")
     assert out.applies is False                # the wrong answer, still given
-    assert fy_rate_gap("2022-23")              # and named
-    # FY 2024-25, the year the finding met it in, is held since 25-12-2026
-    # (POST-A-721) and gives the right answer with nothing to name.
-    held = resolve_tds("194J", 40_000_00, fy="2024-25")
-    assert held.applies is True and held.tds_paise == 4_000_00
+    assert fy_rate_gap("2024-25")              # and now named
 
 
 # ---------------------------------------------------------------------------

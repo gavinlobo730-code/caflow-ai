@@ -1110,7 +1110,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
             {residentialStatus === "non_resident" && (
               <div>
                 <label htmlFor="foreign-tin" className="block text-xs font-medium text-ps-label mb-1">
-                  Tax identification number {pan.trim() ? "(optional — PAN is on file)" : "(needed without a PAN where the rate is below 20%)"}
+                  Tax identification number {pan.trim() ? "(optional — PAN is on file)" : "(required on 27Q without a PAN)"}
                 </label>
                 <input
                   id="foreign-tin"
@@ -1200,7 +1200,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={trcOnFile} onChange={(e) => setTrcOnFile(e.target.checked)} className="rounded" />
-                    Tax Residency Certificate on file (§90(4); s.159(8) of the 2025 Act)
+                    Tax Residency Certificate on file (§90(4))
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={form10fOnFile} onChange={(e) => setForm10fOnFile(e.target.checked)} className="rounded" />
@@ -1258,9 +1258,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 {trcOnFile && !treatyRate.trim() && (
                   <p className="text-xs text-state-attention">
                     §90(2) gives this vendor whichever of the Act and the DTAA is more beneficial,
-                    but no treaty rate is supplied with the software. Read the relevant article and enter the
-                    rate here, or record it for the country under Settings, Treaty rates. With neither, a bill
-                    on which the treaty could change the tax is refused rather than deducted at the
+                    but the software holds no treaty rates. Read the relevant article and enter the
+                    rate, or bills for this vendor will be refused rather than deducted at the
                     higher Act rate.
                   </p>
                 )}
@@ -1283,7 +1282,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
           <div className="bg-brand-surface border border-brand-light rounded-lg p-3 space-y-2">
             <div className="flex items-center gap-2">
               <input type="checkbox" id="tds-toggle" checked={tdsApplicable} onChange={(e) => setTdsApplicable(e.target.checked)} className="rounded" />
-              <label htmlFor="tds-toggle" className="text-xs font-medium text-ps-body">TDS Applicable (IT Act Chapter XVII-B; Chapter XIX-B of the 2025 Act)</label>
+              <label htmlFor="tds-toggle" className="text-xs font-medium text-ps-body">TDS Applicable (IT Act §194C/I/J)</label>
             </div>
             {tdsApplicable && (
               <div className="grid grid-cols-2 gap-3 pt-1 max-sm:grid-cols-1">

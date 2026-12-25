@@ -183,8 +183,8 @@ def test_a_section_with_no_2025_code_is_kept_and_named():
     return build must not die on one deductee row. The stored code is kept —
     never guessed — and the omission is named beside the payment-code gap."""
     # §192A — TDS on a premature PF withdrawal. A real section, storable in
-    # `tds_deductions.tds_section`, and one the vocabulary does not carry:
-    # it is not "192" exactly and it is in none of s.393's three Tables.
+    # `tds_deductions.tds_section`, and one `_SECTION_2025_ONE_TO_ONE` does not
+    # carry: it is not "192" exactly and it does not start with "194".
     labels, gaps = trs._section_labels(NEW_FY, ["194J", "192A"])
     assert labels["194J"] == "393(1)"
     assert labels["192A"] == "192A", "an unmapped section must not be invented"

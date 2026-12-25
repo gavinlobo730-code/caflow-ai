@@ -49,7 +49,6 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all_ordered
-from core.db_provider import privileged_for
 from core.ist_clock import ist_today, ist_date_of
 from core.observability import capture_posting_failure
 from domain.inventory import costing
@@ -1549,12 +1548,8 @@ def _blocked_tax_on_line(line: dict) -> int:
             + int(line.get("cess_paise") or 0))
 
 
-def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id: str, client_id: str):
+def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict):
     """This bill's unapplied landed costs, and each goods line's share.
-
-    The charges are read under the firm and the client the receipt is posted for (POST-A-008): `_mark_landed_costs_applied` stamps them
-    under the same two, so the charges taken into the cost and the charges marked as spent are one set. A charge recorded under another
-    client against this bill, which no route has written since POST-A-338, is neither.
 
     Returns `(charges, plan)` where `plan` maps a line id to a list of
     `(expense_account_id, paise)` — one entry per charge that reached it, so
@@ -1570,7 +1565,6 @@ def _landed_costs_for(db, *, bill: dict, lines: list, goods_by_id: dict, firm_id
         charges = (
             db.table("purchase_bill_landed_costs")
             .select("id, description, amount_paise, expense_account_id, source, applied_at")
-            .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("bill_id", bill["id"]).is_("applied_at", "null")
             .execute().data
         ) or []
@@ -1655,11 +1649,8 @@ def _refuse_a_purchase_retry_that_cannot_be_exact(db, prior, *, bill_id, firm_id
     prior.rehearse(owed, refuse=stock_resume.REFUSE_ANY_SHORT)
 
 
-def _mark_landed_costs_applied(db, charges: list, *, firm_id: str, client_id: str) -> None:
+def _mark_landed_costs_applied(db, charges: list) -> None:
     """Stamp `applied_at` once the receipt has actually posted.
-
-    Written with the privileged client, naming the firm and the client the receipt was posted for (POST-A-008, the accounting working
-    tables): the charges were read under the same two.
 
     AFTER the journal, never before: a charge marked applied on a receipt that
     failed would be silently left out of the cost for ever, with nothing
@@ -1670,8 +1661,8 @@ def _mark_landed_costs_applied(db, charges: list, *, firm_id: str, client_id: st
     stamp = datetime.now(timezone.utc).isoformat()
     for charge in charges:
         try:
-            privileged_for(db).table("purchase_bill_landed_costs").update(
-                {"applied_at": stamp}).eq("id", charge["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute()
+            db.table("purchase_bill_landed_costs").update(
+                {"applied_at": stamp}).eq("id", charge["id"]).execute()
         except Exception as e:
             capture_posting_failure(e, operation="_mark_landed_costs_applied",
                                     landed_cost_id=charge.get("id"))
@@ -1715,7 +1706,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
         # per-line loop, because the split is over the whole bill's goods lines
         # and a line cannot know its own share.
         charges, plan = _landed_costs_for(db, bill=bill, lines=lines,
-                                          goods_by_id=goods_by_id, firm_id=firm_id, client_id=client_id)
+                                          goods_by_id=goods_by_id)
         # Stock-ledger rows keep the human-facing bill number; the JOURNAL
         # reference must be system-unique (vendor bill numbers collide across
         # vendors — see phase2_journal_service.purchase_bill_journal_ref).
@@ -1813,7 +1804,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
             # The receipt is posted, so the charges it carried are spent. ONLY then (no charges are passed when it did not post): a charge
             # marked applied on a receipt that did not post is left out of the cost for ever, which is the outcome
             # `_mark_landed_costs_applied` says it exists to prevent.
-            _mark_landed_costs_applied(db, charges if journal_id else [], firm_id=firm_id, client_id=client_id)
+            _mark_landed_costs_applied(db, charges if journal_id else [])
         # Separate COGS true-up journal (own reference suffix, see
         # post_inventory_trueup_journal_entry) — posted independently of the
         # receipt journal above since a bill fully absorbed into a prior

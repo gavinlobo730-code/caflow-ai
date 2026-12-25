@@ -190,17 +190,16 @@ def _metro_renter(monthly_rent_paise: int, months: int):
 def _annual_tax_for(months_employed: int) -> int:
     """The year's tax the run is withholding towards.
 
-    _months_remaining_for_spread counts the months THIS employer pays the
-    employee in the year less the months it has already paid, so with nothing
-    paid yet a joiner's month is the year's tax over the months they are
-    employed. It multiplied by twelve until 25-12-2026 (POST-A-876): the year's
-    tax was right and half of it was never deducted from an October joiner.
+    _months_remaining_for_spread deliberately counts what THIS employer has
+    already paid, so with nothing paid yet the month's deduction is exactly a
+    twelfth of the year's tax — see its docstring for why that is not the
+    calendar.
     """
     slip = pr._compute_slip(
         OCTOBER_JOINER, fy="2026-27", pt_month=10,
         declaration=_metro_renter(20_000_00, months_employed),
         months_employed_in_fy=months_employed)
-    return slip["tds_paise"] * months_employed
+    return slip["tds_paise"] * 12
 
 
 def test_an_october_joiners_hra_is_annualised_over_the_months_they_work():

@@ -75,16 +75,6 @@ class AnnexureIIRow:
     chapter_vi_a_paise: int = 0         # employee's declarations, see gaps
     tds_deducted_paise: int = 0
 
-    # WHAT THE EMPLOYEE FURNISHED OF SALARY FROM ANOTHER EMPLOYER IN THE YEAR (POST-A-084): the statement's "Reported Taxable
-    # Amount on which tax is deducted by previous employer(s)" and "Reported amount of tax deducted at source by other
-    # employer(s)", read 25-12-2026 in Protean's file format for the Q4 salary detail record (docs/compliance/sources/protean/),
-    # whose "Total amount of salary" is this employer's taxable amount plus the reported one, with the section 16 deductions
-    # taken once from that total. Nil where nothing was furnished. The professional tax is what the other employer deducted,
-    # s.16(iii) being "any sum paid by the assessee on account of a tax on employment".
-    other_employer_salary_paise: int = 0
-    other_employer_tds_paise: int = 0
-    other_employer_professional_tax_paise: int = 0
-
     # 24Q Annexure II carries "Whether opting for taxation u/s 115BAC" as a
     # field of its own, and every deduction above has to be consistent with it.
     # Defaults to the new regime because §115BAC(1A) is the default and an
@@ -97,18 +87,8 @@ class AnnexureIIRow:
                 + self.profits_in_lieu_17_3_paise)
 
     @property
-    def total_salary_paise(self) -> int:
-        """This employer's salary and the salary reported from another employer: the statement's "Total amount of salary"."""
-        return self.gross_salary_paise + self.other_employer_salary_paise
-
-    @property
     def net_salary_paise(self) -> int:
-        return self.total_salary_paise - self.exempt_under_10_paise
-
-    @property
-    def total_tds_paise(self) -> int:
-        """Tax deducted for the whole year: this employer's and what another employer reported deducting."""
-        return self.tds_deducted_paise + self.other_employer_tds_paise
+        return self.gross_salary_paise - self.exempt_under_10_paise
 
     @property
     def allowable_professional_tax_paise(self) -> int:
@@ -125,7 +105,7 @@ class AnnexureIIRow:
         annexure disagrees with TRACES' own computation of Part B — a Form 16
         that is wrong in the employee's favour and traceable to the employer.
         """
-        return 0 if self.uses_new_regime else (self.professional_tax_16_iii_paise + self.other_employer_professional_tax_paise)
+        return 0 if self.uses_new_regime else self.professional_tax_16_iii_paise
 
     @property
     def income_under_salaries_paise(self) -> int:
@@ -155,9 +135,6 @@ class AnnexureII:
             "gross_salary_paise": sum(r.gross_salary_paise for r in self.rows),
             "income_under_salaries_paise": sum(r.income_under_salaries_paise for r in self.rows),
             "tds_paise": sum(r.tds_deducted_paise for r in self.rows),
-            # Reported from other employers, apart: this employer deducted none of it and remits none of it.
-            "other_employer_salary_paise": sum(r.other_employer_salary_paise for r in self.rows),
-            "other_employer_tds_paise": sum(r.other_employer_tds_paise for r in self.rows),
         }
 
 
@@ -229,7 +206,6 @@ def build_annexure_ii(
     declarations_by_employee: Optional[dict] = None,
     perquisites_by_employee: Optional[dict] = None,
     settlements_by_employee: Optional[dict] = None,
-    other_employer_by_employee: Optional[dict] = None,
 ) -> AnnexureII:
     """Aggregate a financial year's finalised payslips into Annexure II rows.
 
@@ -260,12 +236,6 @@ def build_annexure_ii(
     the row keeps the figure that was given and the annexure says so as a gap
     — a wrong number nobody is told about is the thing this module exists to
     avoid.
-
-    `other_employer_by_employee` maps employee id to what the employee furnished
-    of salary from another employer in the year (`other_employer.Reported`): the
-    salary, the tax that employer deducted and any professional tax it deducted.
-    They are carried in their own columns and the section 16 deductions are
-    taken once, from the total (see the row).
     """
     out = AnnexureII()
     by_emp: dict[str, list[dict]] = {}
@@ -275,7 +245,6 @@ def build_annexure_ii(
     declarations_by_employee = declarations_by_employee or {}
     perquisites_by_employee = perquisites_by_employee or {}
     settlements_by_employee = settlements_by_employee or {}
-    other_employer_by_employee = other_employer_by_employee or {}
     any_undeclared = False
     any_unvalued_perquisites = False
 
@@ -288,8 +257,8 @@ def build_annexure_ii(
         if not PAN_RE.match(pan):
             out.problems.append(
                 f"{label}: PAN {pan or 'missing'!r} is not valid. TRACES generates "
-                f"the salary certificate (Form 16, or Form 130 from FY 2026-27) "
-                f"against the PAN, so it cannot be issued at all without it."
+                f"Form 16 Part B against the PAN, so the certificate cannot be "
+                f"issued at all without it."
             )
             continue
 
@@ -352,9 +321,6 @@ def build_annexure_ii(
             else:
                 standard_deduction = old_regime_standard_deduction_paise
 
-        reported = other_employer_by_employee.get(str(emp_id))
-        other_salary = max(0, int(getattr(reported, "salary_paise", 0) or 0))
-
         out.rows.append(AnnexureIIRow(
             employee_id=str(emp_id),
             name=name.upper(),
@@ -366,23 +332,16 @@ def build_annexure_ii(
             perquisites_17_2_paise=perquisite_value,
             exempt_under_10_paise=exempt_10,
             chapter_vi_a_paise=chapter_vi_a,
-            # s.16(ia): the figure "or the amount of the salary, whichever is less", and the salary is the year's, from
-            # every employer the detail carries.
-            standard_deduction_16_ia_paise=min(standard_deduction, salary + other_salary),
+            standard_deduction_16_ia_paise=min(standard_deduction, salary),
             professional_tax_16_iii_paise=pt,
             tds_deducted_paise=tds,
-            other_employer_salary_paise=other_salary,
-            other_employer_tds_paise=max(0, int(getattr(reported, "tds_paise", 0) or 0)),
-            other_employer_professional_tax_paise=max(0, int(getattr(reported, "professional_tax_paise", 0) or 0)),
         ))
 
         if len(emp_slips) < months_expected:
             out.gaps.append(
                 f"{label}: {len(emp_slips)} months of payroll, not {months_expected}. "
-                + ("The salary and tax reported from another employer are carried in their own columns."
-                   if reported is not None else
-                   "If they joined mid-year, salary from the PREVIOUS employer that the employee furnished "
-                   "belongs in this annexure: record it under Other employers and it is carried here.")
+                f"If they joined mid-year, salary from the PREVIOUS employer reported "
+                f"under §192(2) belongs in this annexure and is not in these books."
             )
 
     if any_unvalued_perquisites:
@@ -429,8 +388,6 @@ ANNEXURE_II_COLUMNS: tuple[tuple[str, str], ...] = (
     ("Perquisites u/s 17(2)", "perquisites_17_2_paise"),
     ("Profits in lieu u/s 17(3)", "profits_in_lieu_17_3_paise"),
     ("Gross Salary", "gross_salary_paise"),
-    ("Salary reported by other employer(s)", "other_employer_salary_paise"),
-    ("Total Salary", "total_salary_paise"),
     ("Exempt u/s 10", "exempt_under_10_paise"),
     ("Net Salary", "net_salary_paise"),
     ("Standard Deduction u/s 16(ia)", "standard_deduction_16_ia_paise"),
@@ -438,7 +395,6 @@ ANNEXURE_II_COLUMNS: tuple[tuple[str, str], ...] = (
     ("Income under the head Salaries", "income_under_salaries_paise"),
     ("Chapter VI-A", "chapter_vi_a_paise"),
     ("TDS Deducted", "tds_deducted_paise"),
-    ("TDS reported by other employer(s)", "other_employer_tds_paise"),
 )
 
 _MONEY_COLUMNS = frozenset(k for _h, k in ANNEXURE_II_COLUMNS if k.endswith("_paise"))
@@ -473,9 +429,10 @@ def to_csv(ann: "AnnexureII", *, financial_year: str) -> bytes:
     buf = _io.StringIO()
     writer = _csv.writer(buf)
 
-    # The year's own form and certificate, as the screen shows them: a file headed "Form 24Q" for FY 2026-27 names a form that year has not got.
-    writer.writerow([f"# {salary_detail_heading(financial_year)} — {financial_year}"])
-    writer.writerow([f"# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. {salary_detail_note(financial_year)}"])
+    writer.writerow([f"# Form 24Q Annexure II (annual salary detail) — {financial_year}"])
+    writer.writerow(["# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Not a Form 16: "
+                     "Part B is downloaded from TRACES after Q4 is filed "
+                     "(CBDT Notification 09/2019)."])
     for problem in ann.problems:
         writer.writerow([f"# NOT READY: {problem}"])
     for gap in ann.gaps:

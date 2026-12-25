@@ -10,12 +10,11 @@ entry, which s.139(1) due date — is exercised separately.
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
 from datetime import date
 from typing import Any, Optional
 
 from domain.income_tax import reinvestment_exemption as rex
-from domain.income_tax.capital_gains_engine import compute_register_entry, fy_for_date, is_long_term, section_48_gain_paise
+from domain.income_tax.capital_gains_engine import fy_for_date, is_long_term
 from services import compliance_obligation_service as cos
 
 _logger = logging.getLogger("caflow.capital_gain_exemption")
@@ -124,33 +123,24 @@ def _due_date(client_id: str, firm_id: Optional[str], transfer_date: date) -> tu
         return None, False
 
 
-#: s.54F(1)(a) says the gain "shall not be charged under section 45"; s.115BBH(1) charges the income from a virtual digital asset
-#: "notwithstanding anything contained in any other provision of this Act", and (2)(a) allows no "deduction ... or allowance". Read
-#: together 25-12-2026, the words do not say which wins, so the working is given and the question is put to the CA.
-_VDA_54F = (
-    "This is a crypto asset. Whether section 54F reaches a gain that section 115BBH charges is not settled by the words of the Act: "
-    "115BBH charges it whatever any other section says, and allows only the cost of acquisition. If 54F does not reach it, nothing "
-    "here is exempt and the whole gain is taxed at 30%. Decide this before relying on the figure.")
-
-
 def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
                         client_id: str, firm_id: Optional[str] = None) -> rex.ExemptionResult:
     """The s.54-family working for one register entry and its recorded claims.
 
-    THE GAIN IS s.48'S, WORKED OUT BY THE ENGINE FROM THE ROW'S OWN FACTS
-    (`section_48_gain_paise`), never off the stored `indexed_cost_paise`, which
-    is NULL whenever the index was a fallback (IT-29). It was the sale value
-    less the two costs as typed until 25-12-2026, so a holding bought before
-    01-02-2018 was exempted on its actual cost and not on the s.55(2)(ac) one.
+    THE GAIN IS THE REGISTER'S OWN s.48 FIGURE — sale value less cost less
+    improvement — and NOT the indexed one. That is deliberate: post
+    23-07-2024 s.112 charges without indexation, `indexed_cost_paise` is left
+    NULL whenever the index was a fallback (IT-29), and a reader that silently
+    picked whichever of the two happened to be present would give two clients
+    different exemptions on identical facts.
     """
     sale_value = int(entry.get("sale_value_paise") or 0)
+    cost = int(entry.get("purchase_cost_paise") or 0)
+    improvement = int(entry.get("improvement_cost_paise") or 0)
+    gain = sale_value - cost - improvement
+
     purchase_date = _d(entry.get("purchase_date"))
     transfer_date = _d(entry.get("sale_date"))
-    try:
-        gain = section_48_gain_paise(compute_register_entry(entry), transfer_date)
-    except (KeyError, TypeError, ValueError):   # no asset type or no date: the costs as typed, and the gap below names the date
-        gain = (sale_value - int(entry.get("purchase_cost_paise") or 0)
-                - int(entry.get("improvement_cost_paise") or 0))
     if transfer_date is None:
         return rex.ExemptionResult(
             gain_paise=gain, total_exemption_paise=0, taxable_gain_paise=max(0, gain),
@@ -196,12 +186,11 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
         return_due_date_is_decided=decided,
         net_consideration_is_gross=True,
     )
-    if entry.get("asset_type") == "vda" and any(r.get("section") == "54F" for r in claim_rows):
-        result = replace(result, caveats=[*result.caveats, _VDA_54F])
     # The deposit is tied to "the due date ... under sub-section (1) of section 139", and a recorded extension of this year's
     # RETURN date (CBDT Circular No. 07/2026) does not say whether it moves too, so the rule's date stays and the answer says
     # why (POST-A-718).
     if due_date is not None:
+        from dataclasses import replace
         from domain.compliance.due_date_extensions import return_date_extended_note
         fy = fy_for_date(transfer_date)
         note = return_date_extended_note(int(fy[:4]) + 1, due_date,

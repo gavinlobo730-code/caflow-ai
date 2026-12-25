@@ -1803,24 +1803,6 @@ export async function openApplyStructure(env) {
   await page.getByLabel("Gross salary (₹) — Asha Rao").fill("80000");
 }
 
-/** Payroll > Opening with one employee, "Record" under Other employers open and everything but its three dates filled in. */
-async function openOtherEmployerSalary(env) {
-  const { page, stub } = env;
-  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write", "approve", "finalize"] } }) });
-  stub.route({ method: "GET", re: /api\/payroll\/other-employer-salary\?/, reply: () => ok({
-    financial_year: "2026-27", form: "Form 122", rule: "rule 204 of the Income-tax Rules 2026", section: "section 392(4) of the Income-tax Act 2025",
-    which_figure: "stub", carries: "stub", does_not_carry: "stub", open_reading: null, rows: [],
-    employees: [{ employee_id: "emp-1", employee_name: "Asha Rao", joining_date: "2026-10-01" }] }) });
-  stub.route({ method: "POST", re: /api\/payroll\/other-employer-salary$/, reply: () => ok({ id: "oe-1" }) });
-  await page.goto(env.at("/payroll/?tab=opening"), { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Record", exact: true }).click();
-  await page.locator("#oe-employee").selectOption("emp-1");
-  await page.locator("#oe-name").fill("Earlier Employer Pvt Ltd");
-  await page.locator("#oe-salary").fill("900000");
-  await page.locator("#oe-tds").fill("45000");
-  await page.locator("#oe-pt").fill("0");
-}
-
 /** Payroll > Bonus with one employee, the dismissal form open and everything but its date chosen. */
 export async function openBonusDismissal(env) {
   const { page, stub } = env;
@@ -3021,17 +3003,6 @@ const EDITORS = [
     id: "apply-salary-structure", title: "Payroll > Inputs: the date a salary structure is applied from", open: openApplyStructure, heldWhileUnreadable: true,
     fields: [{ box: (p) => p.locator("#apply-structure-effective-from"), label: "Effective from", key: "effective_from", full: "01/10/2026", iso: "2026-10-01" }],
     save: (p) => p.getByRole("button", { name: "Preview", exact: true }), write: /salary-structures\/st-1\/apply$/,
-  },
-  {
-    id: "other-employer-salary-dates", title: "Payroll > Opening > Other employers: the day the particulars were furnished and the period of the other employment",
-    open: openOtherEmployerSalary, eachField: true, clearedFields: [1, 2],
-    cleared: "Not saved: enter all three dates (furnished on, employed there from, employed there to).",
-    fields: [
-      { box: (p) => p.locator("#oe-furnished"), label: "Furnished on", key: "furnished_on", full: "12/10/2026", iso: "2026-10-12" },
-      { box: (p) => p.locator("#oe-from"), label: "Employed there from", key: "period_from", full: "01/04/2026", iso: "2026-04-01" },
-      { box: (p) => p.locator("#oe-to"), label: "Employed there to", key: "period_to", full: "30/09/2026", iso: "2026-09-30" },
-    ],
-    save: (p) => p.getByRole("button", { name: "Save record", exact: true }), write: /api\/payroll\/other-employer-salary$/,
   },
   {
     id: "bonus-dismissal-date", title: "Payroll > Bonus: the date of a dismissal that forfeits the bonus", open: openBonusDismissal,

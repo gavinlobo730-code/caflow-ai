@@ -40,8 +40,8 @@ A HUF, AN AOP AND A BOI ARE NOT INDIVIDUALS (TDS-INCOME-TAX-16)
     an unstated one is REFUSED rather than assumed.
 
 WHAT IS REFUSED, AND WHY REFUSING IS THE ANSWER
-    A TRUST is taxed under §§11-13 and §164(2) where it is charitable and under
-    §§161-164 where it is private (the refusal below says how); a SOCIETY (a co-operative
+    A TRUST is taxed under §§11-13 where registered under §12AB, and at the
+    maximum marginal rate under §164 where it is not; a SOCIETY (a co-operative
     society) has its own rate schedule and §80P. Neither is modelled anywhere in
     this codebase. Running either through the individual slabs or through the
     firm rate would produce a confident number with no statute behind it, which
@@ -111,12 +111,10 @@ _KIND_BY_ENTITY_TYPE: dict[str, AssesseeKind] = {
 #: reading it knows what is missing rather than that something is.
 _REFUSED: dict[str, str] = {
     "trust": (
-        "A charitable trust's income is exempt so far as §§11 to 13 allow, and "
-        "the rest is charged under §164(2): as an association of persons, or at "
-        "the maximum marginal rate where §13(1)(c) or (d) is what took the "
-        "exemption away. A private trust is charged under §§161 to 164. None of "
-        "this is worked out here, and the individual slabs would give a figure "
-        "with no section behind it."
+        "A trust is taxed under §§11 to 13 where it is registered under §12AB, "
+        "and at the maximum marginal rate under §164 where it is not. Neither "
+        "basis is modelled here, and computing it on the individual slabs would "
+        "produce a figure with no section behind it."
     ),
     "society": (
         "A co-operative society has its own rate schedule and the §80P "

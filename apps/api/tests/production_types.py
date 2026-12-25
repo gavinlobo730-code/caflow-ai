@@ -80,10 +80,6 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("fixed_deposits", "compounding_months"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
     ("fixed_deposits", "days_left_terms"): "migration 882 (POST-A-266): the terms a deposit's maturity amount is worked out from",
     ("payroll_employees", "person_with_disability"): "migration 883 (POST-B-145): recorded by the CA, so the ESI wage limit is Rs 25,000",
-    ("payroll_slips", "other_employer_salary_in_tds_estimate_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
-    ("payroll_slips", "other_employer_tds_credited_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
-    ("payroll_slips", "tds_with_other_employer_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
-    ("payroll_slips", "tds_on_own_salary_alone_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
 }
 
 

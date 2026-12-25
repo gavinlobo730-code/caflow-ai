@@ -335,7 +335,6 @@ const DRIVEN: Record<string, string[]> = {
   "components/payroll/ApplyStructureModal.tsx": ["#apply-structure-effective-from"],
   // 23-12-2026: the bonus screen's dismissal and the PF months declared as run elsewhere (POST-A-666, POST-B-165).
   "components/payroll/BonusRegister.tsx": ["#bonus-dismissed-on"],
-  "components/payroll/OtherEmployerSalary.tsx": ["#oe-furnished", "#oe-from", "#oe-to"],
   "components/payroll/EpfoFilingOrder.tsx": ["#declared-on"],
   "components/fixed-assets/AmortisationReclassification.tsx": ["[Reclassify as at]"],
   // The ninth slice (5-11-2026): the payroll File tab, the tax worksheets, the ITR and GST trackers and a GST registration.

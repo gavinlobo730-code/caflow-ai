@@ -127,7 +127,7 @@ def test_an_employee_without_a_valid_pan_is_refused(bad):
     cannot be issued at all — this is not a cosmetic field."""
     a = _build(emps=[_emp(pan=bad)])
     assert a.rows == []
-    assert any("Form 16, or Form 130 from FY 2026-27" in p for p in a.problems), a.problems
+    assert any("Form 16 Part B" in p for p in a.problems), a.problems
     assert not a.is_ready
 
 

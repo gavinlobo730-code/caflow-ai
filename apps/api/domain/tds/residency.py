@@ -636,13 +636,6 @@ def deduction_section_refusal(section: Optional[str],
             return _REGISTER_ONLY_AND_WHY[code]
         return None
 
-    # A key the year does not hold FOR A REASON OF ITS OWN (POST-A-721): s.194T before it began, and rent of the two years whose
-    # limit is in no text held. Said in the registry's words, not as a section the software has never computed.
-    from domain.tds.section_rates import not_held_reason
-    of_the_year = not_held_reason(code, fy)
-    if of_the_year:
-        return of_the_year
-
     # s.192 and s.206C are excluded from the suggestion for the same reason
     # they are refused above: offering either would answer one refusal with
     # another. s.192's failure is silent and s.206C's is on the wrong return.

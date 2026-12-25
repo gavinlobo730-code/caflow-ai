@@ -3001,10 +3001,9 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     except Exception as _cause:
         raise HTTPException(status_code=422, detail=f"Invalid email address: {to_email}") from _cause
 
-    # 5. Create delivery record (status=sending). Written with the privileged client (POST-A-008, the payment and delivery records):
-    # both routes asked the person's invoice permission and that the invoice is a client's they may act for.
+    # 5. Create delivery record (status=sending)
     delivery = (
-        privileged_for(db).table("invoice_deliveries")
+        db.table("invoice_deliveries")
         .insert({
             "firm_id":       firm_id,
             "client_id":     inv["client_id"],
@@ -3025,10 +3024,10 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
         raise
     except Exception as e:
         _logger.error("PDF gen failed for invoice %s: %s", invoice_id, e)
-        privileged_for(db).table("invoice_deliveries").update({
+        db.table("invoice_deliveries").update({
             "status":        "failed",
             "error_message": f"PDF generation failed: {str(e)[:200]}",
-        }).eq("id", delivery_id).eq("firm_id", firm_id).eq("client_id", inv["client_id"]).execute()
+        }).eq("id", delivery_id).execute()
         raise HTTPException(status_code=500, detail="PDF generation failed") from e
 
     # 7. WHOSE INVOICE THIS IS, for the email body.
@@ -3084,8 +3083,7 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
         update_data["sent_at"] = now_iso
     else:
         update_data["error_message"] = GENERIC_SEND_FAILURE_MESSAGE
-    privileged_for(db).table("invoice_deliveries").update(update_data).eq("id", delivery_id).eq(
-        "firm_id", firm_id).eq("client_id", inv["client_id"]).execute()
+    db.table("invoice_deliveries").update(update_data).eq("id", delivery_id).execute()
 
     # 10. Audit log
     log_event(

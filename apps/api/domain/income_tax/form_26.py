@@ -6,7 +6,7 @@ WHAT CHANGES AND WHEN
     section 44AB of the 1961 Act. From tax year 2026-27 it is one form, Form No. 26, headed "Audit report and Statement of particulars
     required to be furnished under section 63" and "[See rule 47]": the report where the accounts are audited under another law is
     Part A, any other is Part B, and the particulars are Part C (the assessee) and Part D. The form is stored under
-    docs/compliance/sources/income-tax/, and so is rule 47 (income-tax-rules-2026-pages-001-100.txt), which says the same.
+    docs/compliance/sources/income-tax/; rule 47's own text is not, so nothing here is said on its authority alone.
 
 WHAT THIS MODULE IS
 
@@ -58,14 +58,6 @@ ITEM_WORDS: dict[str, str] = {
     "53": "Whether the assessee has a trading unit",
 }
 
-#: The form numbers two items one way where it asks and the other way where the particulars are entered. Part D asks at 20 for the
-#: "Amount chargeable to income-tax under the head 'income from other sources' as per section 92(2)(m) but not credited to profit &
-#: loss account" and at 21 for "Amounts chargeable to income-tax (other than covered in Sl. No. 20 above)"; the Schedule – Computation
-#: of receipt/income heads its table of the other amounts 20 and its section 92(2)(m) table 21. The schedule's numbers are used here.
-ITEMS_20_AND_21 = ("Items 20 and 21 are given as the form's schedule numbers them, where the particulars are entered: 20 is the table of "
-                   "amounts not credited to the profit and loss account and 21 is the amount under section 92(2)(m). Part D's own two "
-                   "questions carry the numbers the other way round.")
-
 #: Clause of Form 3CD -> the items of Form 26 its answer goes to, in the form's order.
 CLAUSE_ITEMS: dict[str, tuple[str, ...]] = {
     "1": ("1",), "2": ("2",), "3": ("3",), "4": ("52",), "5": ("4",), "6": ("8",), "7": ("8",), "8": ("9",), "8A": ("10",),
@@ -78,11 +70,7 @@ CLAUSE_ITEMS: dict[str, tuple[str, ...]] = {
     "21": ("26", "27(a)", "27(c)", "27(d)", "28", "30", "31", "51"),
     "22": ("33(a)",), "23": ("29",),
     # Clauses 24 and 25 are the deemed profits of item 20's schedule, rows (iv) to (vi): sections 38, 48 and 49.
-    "24": ("20",), "25": ("20",), "26": ("32", "33(b)", "33(c)"), "27": ("35",),
-    # Clause 29A is row (vii) of item 20's schedule (section 92(2)(h), "Advance Forfeiture"); clause 29B is item 21, the amount
-    # chargeable under section 92(2)(m) and not credited to the profit and loss account.
-    "29A": ("20",), "29B": ("21",),
-    "30": ("24", "25"), "30A": ("40",), "30B": ("41",),
+    "24": ("20",), "25": ("20",), "26": ("32", "33(b)", "33(c)"), "27": ("35",), "30": ("24", "25"), "30A": ("40",), "30B": ("41",),
     "31": ("45",), "32": ("37",), "33": ("38",), "34": ("49", "50"), "35": ("53",),
     # Rows (i) and (ii) of item 20's schedule: sections 2(40)(e) and 2(40)(f).
     "36A": ("20",), "36B": ("20",), "37": ("12(c)",), "40": ("12(d)",), "42": ("46",), "44": ("52",),
@@ -122,7 +110,6 @@ def notice(financial_year: str) -> Optional[dict]:
         "form": FORM_NAME,
         "sentence": (f"For tax year {financial_year} the audit report is {FORM_NAME} under section 63 of the Income-tax Act 2025 (see rule "
                      f"47 of the Income-tax Rules 2026), not Forms 3CA, 3CB and 3CD. This register keeps Form 3CD's clauses and shows, beside "
-                     f"each, the item of {FORM_NAME} its answer goes to. The section numbers in the clauses are the 1961 Act's. "
-                     f"{ITEMS_20_AND_21}"),
+                     f"each, the item of {FORM_NAME} its answer goes to. The section numbers in the clauses are the 1961 Act's."),
         "asked_only_here": [{"item": item, "asks": asks} for item, asks in ASKED_ONLY_BY_FORM_26],
     }

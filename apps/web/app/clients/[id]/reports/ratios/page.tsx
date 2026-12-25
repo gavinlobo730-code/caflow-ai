@@ -16,7 +16,7 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 /**
  * The eleven Schedule III ratios — Division I, General Instructions, Additional
- * Regulatory Information item (xii), inserted by MCA Notification G.S.R. 207(E)
+ * Regulatory Information clause (Q), inserted by MCA Notification G.S.R. 207(E)
  * of 24 March 2021.
  *
  * ZERO BUSINESS LOGIC. Every figure, every numerator label, the preceding-year
@@ -25,7 +25,7 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
  * ratio means, and must not learn.
  *
  * WHAT THIS SCREEN IS FOR, WHICH IS NOT "SHOWING RATIOS"
- * Item (xii) makes two demands beyond the numbers, and both are why the page
+ * Clause (Q) makes two demands beyond the numbers, and both are why the page
  * looks the way it does:
  *
  *   1. "The company shall explain the items included in numerator and
@@ -157,7 +157,7 @@ export default function ClientRatioNotePage() {
           <ReportHeader id="ratios" />
           <p className="text-2xs text-ps-hint mt-1">
             {note?.statute ??
-              "Schedule III to the Companies Act 2013, Division I — Additional Regulatory Information, item (xii)"}
+              "Schedule III to the Companies Act 2013, Division I — Additional Regulatory Information, clause (Q)"}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
@@ -215,7 +215,7 @@ export default function ClientRatioNotePage() {
                 )}
               </p>
               <p className="text-3xs text-ps-hint mt-0.5">
-                The items in each numerator and denominator are shown because item (xii)
+                The items in each numerator and denominator are shown because clause (Q)
                 requires them to be explained — they are part of the disclosure.
               </p>
             </div>
@@ -337,7 +337,7 @@ function RatioRow({
         </div>
       )}
 
-      {/* Item (xii)'s second demand. */}
+      {/* Clause (Q)'s second demand. */}
       {(r.needs_explanation || r.explanation) && (
         <div className="mt-2">
           {editing ? (

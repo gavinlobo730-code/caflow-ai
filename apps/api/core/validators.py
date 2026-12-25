@@ -108,14 +108,11 @@ def validate_cin(value: Optional[str]) -> Optional[str]:
 
 def validate_din(value: Optional[str]) -> Optional[str]:
     """Return None if valid, error message string if invalid.
-    Companies Act 2013 §152(3), §153 and §154: nobody is appointed a director
-    without a DIN, which the Central Government allots on the application an
-    individual intending to be a director makes. The 8 digits are the number's
-    form as the portal issues it; the Act gives no format.
+    Companies Act 2013 §153/154: DIN is an 8-digit number allotted by the
+    Central Government to every individual intending to be a director.
     """
     if not value:
-        return ("DIN is required. Companies Act 2013 §152(3): no person is appointed a director without a DIN allotted under §154 "
-                "(or a number prescribed under §153).")
+        return "DIN is required. Companies Act 2013 §153: every director must hold a valid DIN."
     v = value.strip()
     if not _DIN_RE.match(v):
         return "DIN format is invalid. Expected: 8 digits (e.g. 00012345)."

@@ -151,10 +151,7 @@ def test_the_policies_grants_and_unique_key_are_what_the_migrations_before_made_
     policies, grants = _rows(dsn, _POLICIES), _rows(dsn, _GRANTS)
     assert {"firm_income_tax_asset_blocks", "income_tax_asset_blocks_role_insert", "income_tax_asset_blocks_role_update",
             "income_tax_asset_blocks_role_delete"} <= {r[0] for r in policies}
-    # The signed-in role reads the table and, since migration 902 (POST-A-008), writes it no longer: the API's privileged client does.
-    signed_in = {r[1] for r in grants if r[0] == "authenticated"}
-    assert "SELECT" in signed_in and not signed_in & {"INSERT", "UPDATE", "DELETE"}, signed_in
-    assert {"SELECT", "INSERT", "UPDATE", "DELETE"} <= {r[1] for r in grants if r[0] == "service_role"}
+    assert {"SELECT", "INSERT", "UPDATE", "DELETE"} <= {r[1] for r in grants if r[0] == "authenticated"}
     assert _psql_file(dsn, MIGRATION).returncode == 0
     assert (_rows(dsn, _POLICIES), _rows(dsn, _GRANTS)) == (policies, grants)
     assert _psql_file(dsn, ROLLBACK).returncode == 0

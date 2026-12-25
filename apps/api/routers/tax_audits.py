@@ -86,11 +86,7 @@ def _obligation(current_user: dict, audit: dict, old_status: Optional[str]) -> O
 def list_tax_audits(financial_year: Annotated[FYLabel, Query()], current_user: dict = Depends(rbac("income_tax", "read"))):
     """One financial year's audits of the clients the caller reaches, newest first."""
     rows = audits.list_audits(_reader(), current_user["firm_id"], financial_year, allowed_client_ids=None)
-    # What the report is called in the row's own year: Form 3CA or 3CB with 3CD, Form No. 26 from tax year 2026-27.
-    from domain.income_tax.tax_audit import report_form_name
-    named = [{**r, "form_name": report_form_name(r.get("form_type"), str(r.get("financial_year") or financial_year))}
-             for r in filter_by_client(current_user, rows)]
-    return api_response(True, {"audits": named})
+    return api_response(True, {"audits": filter_by_client(current_user, rows)})
 
 
 @router.get("/existing")

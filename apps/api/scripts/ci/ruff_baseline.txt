@@ -19,10 +19,11 @@ domain/gst/gstr2b.py :: C901 :: parse_gstr2b :: 22
 domain/gst/gstr9_builder.py :: C901 :: _table_4_and_5 :: 22
 domain/income_tax/advance_tax_interest_engine.py :: C901 :: _apply_proviso :: 17
 domain/income_tax/itr_engine.py :: C901 :: ITREngine.compute :: 21
-domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 139
-domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 34
+domain/income_tax/itr_engine.py :: PLR0915 :: ITREngine.compute :: 147
+domain/income_tax/reinvestment_exemption.py :: C901 :: _one_claim :: 35
 domain/income_tax/reinvestment_exemption.py :: PLR0915 :: _one_claim :: 92
 domain/income_tax/section_43b_h.py :: C901 :: compute :: 19
+domain/income_tax/tax_audit.py :: C901 :: answer :: 16
 domain/payroll/declarations.py :: C901 :: validate :: 16
 domain/payroll/employee_import.py :: C901 :: validate :: 23
 domain/tally/migration_service.py :: C901 :: execute_import :: 19

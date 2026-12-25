@@ -125,18 +125,17 @@ def test_month_end_purchase_does_not_shift_the_boundary():
 
 
 def test_other_assets_boundary_is_twenty_four_months_from_23_jul_2024():
-    for t in ("property", "unlisted", "gold", "other"):
+    for t in ("property", "unlisted", "gold", "bonds", "other"):
         assert is_long_term(t, date(2023, 8, 1), date(2025, 8, 1)) is False   # exactly 24m
         assert is_long_term(t, date(2023, 8, 1), date(2025, 8, 2)) is True
 
 
 def test_non_property_assets_needed_thirty_six_months_before_23_jul_2024():
-    """Section 2(42A) knew a 36-month period for an asset outside its
-    provisos until the Finance (No. 2) Act 2024 collapsed it to 24. Applying
-    24 to a 2023 transfer called a two-year holding long-term when it was
-    short-term. An UNLISTED SHARE is not one of them (see the next file:
-    s.3(e) of the Finance Act 2016 gave it 24)."""
-    for t in ("gold", "bonds", "other"):
+    """Section 2(42A) knew a 36-month period for an asset that was neither a
+    listed security nor immovable property until the Finance (No. 2) Act
+    2024 collapsed it to 24. Applying 24 to a 2023 transfer called a
+    two-year holding long-term when it was short-term."""
+    for t in ("unlisted", "gold", "bonds", "other"):
         assert long_term_threshold_months(t, BEFORE) == 36
         assert long_term_threshold_months(t, ON_OR_AFTER) == 24
         assert is_long_term(t, date(2021, 1, 1), date(2023, 6, 1)) is False   # 29 months
@@ -317,11 +316,10 @@ def test_other_asset_stcg_is_flagged_slab_rate_estimate():
 def test_non_property_ltcg_from_23_jul_2024_is_flat_12_5_no_indexation_choice():
     """R3.1b fix: the pre-existing register logic hardcoded 20% for every
     non-equity LTCG asset type, never computing the 12.5% flat alternative
-    at all. Unlisted/gold/other must get 12.5% flat with NO indexation
+    at all. Unlisted/gold/bonds/other must get 12.5% flat with NO indexation
     choice (only immovable property gets that choice) — for a transfer from
-    23-07-2024, which is when the 12.5% rate begins. A bond gets it only where
-    it is LISTED: s.50AA deems an unlisted one short-term from that date."""
-    for t in ("unlisted", "gold", "other"):
+    23-07-2024, which is when the 12.5% rate begins."""
+    for t in ("unlisted", "gold", "bonds", "other"):
         r = compute_capital_gains(t, date(2020, 1, 1), date(2025, 6, 1), 1 * L, 4 * L)
         assert r.tax_rate_percent == 12.5
         assert r.tax_with_indexation_percent is None

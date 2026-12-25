@@ -328,7 +328,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES AND CODES AGAINST THE WHOLE FIRM'S CHART, BECAUSE
 
-### `docs/design-record/payroll.md` (17 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (16 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -346,7 +346,6 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FIXED-TERM EMPLOYEE'S FIVE YEARS ARE WAIVED ON THE EXPIRY OF THE TERM, GRATUITY IS NAMED UNDER THE CODE,
 - A PERQUISITE IS VALUED BY THE RULES OF ITS OWN YEAR, AND SBI'S PUBLISHED LOAN RATES ARE SHOWN, NOT CHOSEN
 - THE ONE-HALF TEST COUNTS COMMISSION AND STATUTORY BONUS, MONTH BY MONTH
-- ANOTHER EMPLOYER'S SALARY AND TAX JOIN THE YEAR'S ESTIMATE, AND A JOINER'S TAX IS SPREAD OVER THE MONTHS PAID
 
 ### `docs/design-record/reporting.md` (13 entries): Reporting: Schedule III captions, report performance, paging, exports
 
@@ -445,7 +444,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CESS ON A DOCUMENT DATED AFTER ITS RATE WENT NIL IS QUESTIONED, NEVER REFUSED
 - FORM GST ITC-04 HAS ITS OWN LIST OF STATES, AND A JOB WORKER IT CANNOT TAKE IS A NAMED GAP
 
-### `docs/design-record/tax-income-tax.md` (20 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (19 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -466,9 +465,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE BOOKS ARE LAID OUT AS PART A OF ITR-3, ITR-5 AND ITR-6 WITHOUT APPORTIONING A RUPEE, AND A COLUMN THE FORM'S NAMES DO NOT SETTLE IS
 - ITR-6'S GROSS BLOCK IS FILLED ONLY WHERE EACH LEDGER LINE TIES
 - A BROUGHT-FORWARD LOSS IS OFFERED FROM ITS RECORD, USED PER FILING AND PER YEAR, AND A REVISED OR UPDATED RETURN REPLACES THE YEAR'S USE
-- A YEAR IS OFFERED ONLY WHEN EVERY RATE REGISTRY HOLDS IT, AND A GAIN OF A YEAR WITH TWO RATES IS SPLIT BY THE DAY OF TRANSFER OR REFUSED
 
-### `docs/design-record/tax-tds.md` (32 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (31 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -501,7 +499,6 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A 2025-ACT DEDUCTEE ROW CARRIES ITS s.393 PAYMENT CODE, OR NAMES WHY NOT
 - THE TDS WORKSPACE ANSWERS A FAILURE WITH ITS OWN SENTENCE, AND A CONTENDED SNAPSHOT SAVE TAKES THE NEXT VERSION
 - WHAT A LOWER-DEDUCTION CERTIFICATE REACHES IS THE YEAR'S OWN ACT, AND A SECTION IT REACHES CAN STILL BE NOT APPLIED
-- A SUM BEARS THE TDS RATE OF THE DAY IT WAS CREDITED OR PAID, AND A YEAR WITH TWO RATES IS TAXED EACH PART AT ITS OWN
 
 ### `docs/design-record/tenancy-and-security.md` (98 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
@@ -1301,10 +1298,9 @@ the response. Adding any of them is a human step, like the ITR schemas.
 **§89 also refuses a year the rate registry does not hold**, and that is worth
 knowing: `rates_for()` substitutes `LATEST_VERIFIED_FY` for a missing year, and
 §89 is a comparison of years AT THEIR OWN RATES — so a substitute makes the
-whole relief a fiction that looks entirely reasonable. The registries hold FY
-2023-24 to 2026-27 (POST-A-721); an arrear of an earlier year is refused.
-**FY 2024-25 has two capital-gains rates, split on 23-07-2024: read them through
-`gains_by_rate.rows_for`, never off the three rate fields alone.**
+whole relief a fiction that looks entirely reasonable. Since the registry holds
+only 2025-26 and 2026-27, §89 does not work for most real arrears until the
+earlier years' Finance Acts are added.
 
 ### 4. What does NOT need an annual edit
 

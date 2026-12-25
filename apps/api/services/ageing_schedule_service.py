@@ -37,7 +37,6 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.ist_clock import ist_today
-from core.db_provider import privileged_for
 from domain.reporting import ageing
 from core.db_paging import fetch_all
 
@@ -416,9 +415,7 @@ def classify(db, firm_id: str, client_id: str, target: str, target_id: str,
                     detail=f"msme_status must be null or one of "
                            f"{list(ageing.MSME_STATUSES)}; got {v!r}. Micro and "
                            f"small are row (i) of the Schedule III payables "
-                           f"ageing schedule; medium is Others. The row is headed MSME and "
-                           f"is read with the balance sheet's own line, total outstanding dues "
-                           f"of micro enterprises and small enterprises (MSMED s.22, s.2(n)).")
+                           f"ageing schedule; medium is Others (MSMED s.22, s.2(n)).")
             update[k] = v
         elif k == "unbilled_dues_side":
             # None is the un-marking, and it has to stay available: an account
@@ -504,10 +501,8 @@ def review_unbilled(db, firm_id: str, client_id: str, reviewed: bool,
     if not client_id:
         raise HTTPException(status_code=422, detail="client_id is required")
 
-    # Written with the privileged client (POST-A-008, the accounting working tables): the route asked the person's accounting permission and
-    # the client.
     if not reviewed:
-        (privileged_for(db).table("schedule_iii_unbilled_reviews").delete()
+        (db.table("schedule_iii_unbilled_reviews").delete()
          .eq("firm_id", firm_id).eq("client_id", client_id).execute())
         return {"reviewed": False, "reviewed_on": None, "note": None}
 
@@ -517,7 +512,7 @@ def review_unbilled(db, firm_id: str, client_id: str, reviewed: bool,
     on = ist_today().isoformat()
     text = (note or "").strip() or None
     # Payload written INLINE with literal keys — see _write() for why.
-    privileged_for(db).table("schedule_iii_unbilled_reviews").upsert(
+    db.table("schedule_iii_unbilled_reviews").upsert(
         {"firm_id": firm_id, "client_id": client_id, "reviewed_on": on,
          "reviewed_by": actor_id, "note": text,
          "updated_at": datetime.now(timezone.utc).isoformat()},

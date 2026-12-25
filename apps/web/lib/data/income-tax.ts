@@ -45,7 +45,7 @@ export interface Donation80G {
    *
    *  Omitted, the backend defaults it to true (subject to the limit), which is
    *  the residual category the section itself puts an unlisted donee in and
-   *  the direction that cannot over-claim. A donee s.80G(4) does not name — the
+   *  the direction that cannot over-claim. A fund listed in s.80G(1)(i) — the
    *  PM National Relief Fund and its neighbours — must be marked false. */
   subject_to_qualifying_limit?: boolean;
   /** s.80G(5D) bars a deduction for a cash donation over Rs 2,000. Omitted OR
@@ -213,8 +213,7 @@ export async function saveTaxPlanningRecord(record: TaxPlanningRecord): Promise<
 // client-side with no server-side validation.
 
 export type CapitalGainsAssetType = "equity" | "debt_mf" | "property" | "unlisted" | "vda" | "gold";
-export type CapitalGainsRegisterAssetType =
-  "equity_shares" | "mutual_funds" | "property" | "bonds" | "other" | "debt_mf" | "unlisted" | "vda" | "gold";
+export type CapitalGainsRegisterAssetType = "equity_shares" | "mutual_funds" | "property" | "bonds" | "other";
 
 /** Who the assessee is. The second proviso to IT Act s.112(1)(a) lets a RESIDENT
  *  INDIVIDUAL OR HUF pay the lower of 12.5% without indexation and 20% with
@@ -294,9 +293,6 @@ export interface CapitalGainsComputeResult {
   /** The server's sentence where an index year used is in its table but has not been read off its CBDT notification
    *  (POST-A-732); empty where both years were read. Shown beside the indexed cost, as given. */
   index_source_note?: string | null;
-  /** The Cost Inflation Index used for each year; an asset bought before 2001-02 takes that year's. */
-  cii_purchase?: number | null;
-  cii_sale?: number | null;
 }
 
 export interface CapitalGainsRecord {
@@ -312,8 +308,6 @@ export interface CapitalGainsRecord {
   indexed_cost_paise: number | null;
   gain_type: "STCG" | "LTCG" | null;
   tax_rate_percent: number | null;
-  /** The gain section 48 gives, worked out by the server on every read; null where the row cannot be read. */
-  gain_paise?: number | null;
   transferred_asset_nature: TransferredAssetNature | null;
   /** Migration 402. Both nullable with no default and nothing back-filled —
    *  `null` is NOT RECORDED, never a guess. */
@@ -583,19 +577,11 @@ export interface ComputeAdvanceTaxRequest {
   /** §234C(1)'s proviso (IT-21). Omitted or empty is the answer this endpoint
    *  always gave; a figure moves only for a caller that sends income here. */
   unforeseen_income?: UnforeseenIncomeInput[];
-  /** §211(1)(b) — a §44AD/§44ADA assessee pays the whole advance tax by
+  /** §211(1) proviso — a §44AD/§44ADA assessee pays the whole advance tax by
    *  15 March, so there is ONE instalment and §234C(1)(b) is the charging limb.
    *  Sent, never inferred: whether the presumptive scheme is opted into is the
    *  CA's determination, not something a tax figure reveals (IT-06). */
   is_presumptive_44ad_44ada?: boolean;
-  /** What Explanation 1 to §234C takes off the estimated tax to reach "the tax
-   *  due on the returned income", which every instalment is a percentage of:
-   *  the tax deducted or collected at source, and the reliefs and credits. Sent
-   *  whenever the screen holds them; the server says what it measured against. */
-  tds_tcs_paise?: number;
-  relief_paise?: number;
-  /** Decides one sentence and no figure (§207(2)). */
-  entity_type?: string | null;
 }
 
 export interface AdvanceTaxInstallmentResult {
@@ -614,8 +600,6 @@ export interface AdvanceTaxInstallmentResult {
    *  were therefore taken of. Optional for a frontend ahead of the backend. */
   unforeseen_excluded_paise?: number;
   base_paise?: number;
-  /** The shortfall the 1% was applied to, rounded down to a multiple of ₹100. */
-  interest_base_paise?: number;
 }
 
 export interface AdvanceTaxComputeResult {
@@ -632,13 +616,6 @@ export interface AdvanceTaxComputeResult {
   /** IT-21. One line per income handed to the proviso. Empty where none was. */
   unforeseen_income?: UnforeseenIncomeLine[];
   caveats?: string[];
-  /** The tax due on the returned income the instalments were measured against,
-   *  and whether advance tax was payable at all (§208). Optional for a frontend
-   *  ahead of the backend. */
-  tax_due_paise?: number;
-  liable?: boolean;
-  /** The server's sentences on what the instalments were measured against. */
-  notes?: string[];
 }
 
 export interface AdvanceTaxRecord {
@@ -721,9 +698,6 @@ export interface SectionInterestResult {
   applies: boolean;
   base_paise: number;
   months: number;
-  /** What the 1% was applied to: the base rounded down to a multiple of ₹100.
-   *  Optional for a frontend ahead of the backend. */
-  rounded_base_paise?: number;
   interest_paise: number;
   from_date: string | null;
   to_date: string | null;

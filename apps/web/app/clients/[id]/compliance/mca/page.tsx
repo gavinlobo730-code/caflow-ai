@@ -149,7 +149,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
     if (dates.first) { refusal.refuse(); return; }
     const cinUp = form.cin.trim().toUpperCase();
     if (cinUp && !/^[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(cinUp)) {
-      toast({ title: "Invalid CIN. Format: U74999MH2020PTC123456 (21 chars, starts with L or U).", variant: "destructive" });
+      toast({ title: "Invalid CIN. Format: U74999MH2020PTC123456 (21 chars, starts with L or U). Companies Act 2013.", variant: "destructive" });
       return;
     }
     const authorised = paiseFromRupeeInput(form.authorized_capital_rupees);

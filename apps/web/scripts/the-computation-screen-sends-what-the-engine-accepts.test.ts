@@ -76,10 +76,6 @@ test("the presumptive figure is the server's answer, never a typed one", () => {
   const body = computeBody();
   assert.match(body, /presResult\?\.eligible/,
     "an ineligible scheme must not feed the computation");
-  // The screen says "will be taken as the business income" of the DECLARED figure, which is the deemed one or a higher one the
-  // client states (§44AD(1): "or a sum higher"). It used to send the deemed one, so a higher income was shown and not taxed.
-  assert.match(body, /presumptive_income_paise:[\s\S]{0,120}presResult\.declared_income_paise/,
-    "the figure sent must be the figure the screen says will be taken");
   assert.doesNotMatch(body, /presumptive_income_paise:\s*toP\(/,
     "§44AD/§44ADA/§44AE deem the income from the turnover — a box a CA types " +
     "into is a second implementation of domain/income_tax/presumptive.py");

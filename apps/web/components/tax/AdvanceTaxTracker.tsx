@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Advance Tax Tracker — IT Act Sections 207 to 211 and 234C
- * Advance tax is payable where it comes to ₹10,000 or more (§208), in 4 instalments (§211(1)(a)).
+ * Advance Tax Tracker — IT Act Section 207/208/234C
+ * Taxpayers with annual tax liability > ₹10,000 must pay advance tax in 4 instalments.
  * Due dates: 15 Jun (15%), 15 Sep (45%), 15 Dec (75%), 15 Mar (100%)
  *
  * R3.13a: all schedule/interest computation now happens on the backend
@@ -101,7 +101,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
 
   const [result, setResult] = useState<AdvanceTaxComputeResult | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
-  // IT-06. §211(1)(b) gives a §44AD/§44ADA assessee ONE instalment —
+  // IT-06. §211(1)'s proviso gives a §44AD/§44ADA assessee ONE instalment —
   // the whole amount by 15 March — so §234C had been charging such a client
   // for deferring three instalments that were never due. It is a fact about
   // the assessee, not a figure, so the CA says so and the backend decides
@@ -111,11 +111,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   // §234A AND §234B, WHICH THE SERVER HAS COMPUTED ALL ALONG (IT-13).
   // `POST /api/income-tax/interest/234ab` existed with no caller, so this
   // screen showed §234C alone — while §234A charges 1% a month for filing
-  // late and §234B 1% a month where the advance tax fell short of 90% of the
-  // assessed tax, both on figures already on this page. What the screen
-  // could not know are the four facts below. The first two also decide what
-  // each §234C instalment is measured against (Explanation 1 to §234C), so
-  // they are sent with that request too.
+  // late and §234B 1% a month where advance tax plus TDS fell short of 90% of
+  // the assessed tax, both on figures already on this page. What the screen
+  // could not know are the four facts below.
   const [tdsTcsRs, setTdsTcsRs] = useState("");
   // §90/§91 foreign tax credit and §89 relief REDUCE the base both sections
   // charge on, so leaving it at nil over-states the interest for any client
@@ -198,9 +196,6 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       setEditChallan(challan);
       const withEstimate = rows.find(r => r.estimated_tax_paise > 0);
       if (withEstimate) setEstimatedTaxRs((withEstimate.estimated_tax_paise / 100).toFixed(2));
-      // A presumptive register holds the 15 March instalment alone (the server deletes the other three), so one that does is
-      // read back as presumptive; it used to reopen on the four-instalment schedule and show interest on three never due.
-      if (rows.length > 0) setPresumptive(rows.every(r => r.installment_number === 4));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
@@ -211,24 +206,12 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   useEffect(() => { loadData(); }, [loadData]);
   // An answer is about the client and year it was given for.
   useEffect(() => { setCalendarAnswers(null); }, [clientId, fy]);
-  // So is everything typed here. Only the estimate and the instalments are kept with the register, and `loadData` puts those
-  // back: the rest stayed in its boxes when the client or the year changed, so one client's estimate and credit for tax
-  // deducted at source were worked into the next client's interest.
-  useEffect(() => {
-    setEstimatedTaxRs(""); setPresumptive(false); setTdsTcsRs(""); setReliefRs(""); setFurnishedOn("");
-    setHasAudit(false); setHasTP(false); setUnforeseenRows([]);
-  }, [clientId, fy]);
 
   // Every figure on this screen drives s.234B and s.234C interest, which is
   // charged per month on a shortfall — so an estimate read as ₹1 does not just
   // understate the tax, it manufactures interest.
   const estimatedTaxPaise = paiseFromRupeeInput(estimatedTaxRs || "0") ?? 0;
   const paidPaiseOf = (n: number | string) => paiseFromRupeeInput(editPaidRs[n as never] || "0");
-  // Read once, for both workings: the credit and the relief come off the tax before an instalment (§234C) or the ninety per
-  // cent (§234B) is measured. Text that is not an amount is null and stops both; it is never read as nil.
-  const tdsTcsPaise = paiseFromRupeeInput(tdsTcsRs || "0");
-  const reliefPaise = paiseFromRupeeInput(reliefRs || "0");
-  const entityType = clients.find(c => c.id === clientId)?.entity_type ?? null;
   const badPaidInstalment = [1, 2, 3, 4].find((n) => paidPaiseOf(n) === null);
 
   // IT-21. A row with nothing in it is ignored; one with a date and no amount, or
@@ -272,9 +255,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       setComputeError(unforeseenProblem);
       return;
     }
-    if (estimatedTaxPaise <= 0 || tdsTcsPaise === null || reliefPaise === null) {
-      // A credit or relief that is not an amount is said beside its own box (the §234A effect below); here it only stops the
-      // working, because an instalment measured against a credit read as nil is measured against the wrong tax.
+    if (estimatedTaxPaise <= 0) {
       setResult(null);
       setComputeError(null);
       return;
@@ -297,19 +278,20 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         fy, estimated_tax_paise: estimatedTaxPaise, installments,
         is_presumptive_44ad_44ada: presumptive,
         unforeseen_income: unforeseenIncome,
-        tds_tcs_paise: tdsTcsPaise, relief_paise: reliefPaise, entity_type: entityType,
       })
         .then(r => { if (!cancelled) { setResult(r); setComputeError(null); } })
         .catch(e => { if (!cancelled) { setResult(null); setComputeError(e instanceof Error ? e.message : "Failed to compute"); } });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fy, estimatedTaxPaise, editPaidRs, editPaidDate, editChallan, presumptive, unforeseenKey, unforeseenProblem, advDates.first,
-      tdsTcsPaise, reliefPaise, entityType]);
+  }, [fy, estimatedTaxPaise, editPaidRs, editPaidDate, editChallan, presumptive, unforeseenKey, unforeseenProblem, advDates.first]);
 
   // §234A / §234B. Same debounce and the same refusal to compute on a coerced
   // zero: a TDS credit read as nil manufactures a §234B shortfall on tax the
   // client has already suffered deduction on.
+  const tdsTcsPaise = paiseFromRupeeInput(tdsTcsRs || "0");
+  const reliefPaise = paiseFromRupeeInput(reliefRs || "0");
+  const entityType = clients.find(c => c.id === clientId)?.entity_type ?? null;
   useEffect(() => {
     if (estimatedTaxPaise <= 0 || badPaidInstalment !== undefined
         || tdsTcsPaise === null || reliefPaise === null) {
@@ -480,10 +462,6 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       return;
     }
     if (advDates.first) { advRefusal.refuse(); return; }
-    if (tdsTcsPaise === null || reliefPaise === null) {
-      setError("The TDS / TCS credit and the relief under Interest must each be an amount in rupees, or left blank.");
-      return;
-    }
     setSaving(true);
     try {
       const installments: AdvanceTaxInstallmentInput[] = [1, 2, 3, 4].map(n => ({
@@ -495,8 +473,6 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       const saved = await saveAdvanceTaxPayments({
         client_id: clientId, fy, estimated_tax_paise: estimatedTaxPaise, installments,
         is_presumptive_44ad_44ada: presumptive,
-        // Not kept with the register: sent so the calendar's instalments are judged against the same tax due as the table.
-        tds_tcs_paise: tdsTcsPaise, relief_paise: reliefPaise,
       });
       setCalendarAnswers(saved.compliance_obligations ?? null);
       setSaveMsg("Saved");
@@ -518,8 +494,8 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         subtitle={
           <span title={result?.basis ?? undefined}>
             {presumptive
-              ? "IT Act Section 211(1)(b) — one instalment, the whole amount by 15 March"
-              : "IT Act Section 211(1)(a) — 4 installments per FY"}
+              ? "IT Act Section 211(1) proviso — one instalment, the whole amount by 15 March"
+              : "IT Act Section 207/208 — 4 installments per FY"}
           </span>
         }
       />
@@ -546,14 +522,14 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
           <YearPicker value={fy} onChange={setFy} className="mt-1 w-auto" />
         </div>
         <div>
-          <label className="text-xs text-ps-label" title="The tax on the year's income before TDS, TCS and reliefs, which are entered under Interest.">Estimated Annual Tax (₹)</label>
+          <label className="text-xs text-ps-label">Estimated Annual Tax (₹)</label>
           <input aria-label="Estimated Annual Tax (₹)" type="number" min="0" step="0.01" value={estimatedTaxRs}
             onChange={e => setEstimatedTaxRs(e.target.value)}
             className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-48"
             placeholder="Enter tax amount" />
         </div>
         <label className="flex items-center gap-1.5 text-xs text-ps-label pb-2"
-               title="IT Act §211(1)(b) — the whole advance tax by 15 March, and §234C(1)(b) charges only on that.">
+               title="IT Act §211(1) proviso — the whole advance tax by 15 March, and §234C(1)(b) charges only on that.">
           <input type="checkbox" checked={presumptive}
                  onChange={e => setPresumptive(e.target.checked)} />
           Presumptive (§44AD / §44ADA)
@@ -719,13 +695,6 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 })}
               </tbody>
             </table>
-            {/* What the instalments were measured against, in the server's own sentences (Explanation 1 to §234C; §208). */}
-            {(result?.notes?.length ?? 0) > 0 && (
-              <div className="px-5 py-3 border-t border-ps-border space-y-1">
-                {result?.notes?.map((n, i) => <p key={i} className="text-2xs text-ps-label">{n}</p>)}
-                <p className="text-2xs text-ps-hint">The TDS / TCS credit and the relief are entered under Interest.</p>
-              </div>
-            )}
           </div>
         )}
       </Card>
@@ -771,9 +740,6 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 onChange={e => setTdsTcsRs(e.target.value)}
                 className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-40"
                 placeholder="0.00" />
-              <p className="text-3xs text-ps-hint mt-1 max-w-[14rem]">
-                Not kept with the register: enter it again when you reopen the client.
-              </p>
             </div>
             <div>
               <label className="text-xs text-ps-label">Relief u/s 89 / 90 / 91 (₹)</label>
@@ -1051,7 +1017,7 @@ function InterestBlock({ r }: { r: SectionInterestResult }) {
       </div>
       {r.applies && (
         <p className="text-2xs text-ps-label tabular-nums">
-          {formatPaise(r.rounded_base_paise ?? r.base_paise)} × 1% × {r.months} month{r.months === 1 ? "" : "s"}
+          {formatPaise(r.base_paise)} × 1% × {r.months} month{r.months === 1 ? "" : "s"}
           {r.from_date && r.to_date ? ` · ${formatDate(r.from_date)} to ${formatDate(r.to_date)}` : ""}
         </p>
       )}

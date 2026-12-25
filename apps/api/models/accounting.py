@@ -540,7 +540,7 @@ class FixedAssetIn(BaseModel):
     rule_43_use: Optional[str] = None
 
     #: IT Act §32(1)(iia) (IT-09, migration 406). TRUE where this is NEW plant
-    #: or machinery the second proviso does not exclude: not used by anybody
+    #: or machinery the first proviso does not exclude: not used by anybody
     #: before the assessee installed it, not installed in office premises,
     #: residential accommodation or a guest house, not an office appliance or a
     #: road transport vehicle, and not plant whose whole actual cost is allowed

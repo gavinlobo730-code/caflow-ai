@@ -2,7 +2,7 @@
 The Schedule III ratio note, served.
 
 Schedule III Division I, General Instructions — Additional Regulatory
-Information, item (xii), inserted by MCA Notification G.S.R. 207(E) of
+Information, clause (Q), inserted by MCA Notification G.S.R. 207(E) of
 24-03-2021. Eleven ratios, the numerator and denominator disclosed with each,
 and an explanation required for any change over 25% from the preceding year.
 
@@ -30,7 +30,6 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.ist_clock import fy_bounds as _fy_bounds, ist_fy_label, preceding_fy
-from core.db_provider import privileged_for
 from domain.reporting import ratios as ratio_rules
 
 _logger = logging.getLogger("caflow.ratios")
@@ -41,7 +40,7 @@ def _current_period_label(db, firm_id: str, client_id: str, fy: str) -> Optional
 
     A closed year's `current` Components cover the whole 1 April - 31 March
     window, so comparing it against a full prior year is the comparison
-    item (xii) actually asks for and needs no caveat. `fy` still in progress
+    clause (Q) actually asks for and needs no caveat. `fy` still in progress
     is the case ratios.py's own docstring names (apex-accounting-reports-20):
     `current` is really whatever has posted so far, and comparing THAT
     against a full prior year makes an ordinary seasonal or not-yet-finished
@@ -125,7 +124,7 @@ def _principal_repaid(db, firm_id: str, client_id: str, fy: str) -> Optional[int
 
 def ratio_note(reporting, db, firm_id: str, client_id: str,
                fy: Optional[str] = None) -> dict:
-    """The item (xii) table for one client and one financial year."""
+    """The clause (Q) table for one client and one financial year."""
     if not client_id:
         raise HTTPException(status_code=422,
                             detail="client_id is required — the ratio note is a note to "
@@ -162,7 +161,7 @@ def valid_ratio_keys() -> frozenset:
 
 def save_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str,
                      explanation: str, actor_id: Optional[str] = None) -> dict:
-    """Record why a ratio moved. Item (xii) requires this for a change over 25%,
+    """Record why a ratio moved. Clause (Q) requires this for a change over 25%,
     and it is the CA's sentence, not a derivation."""
     fy_bounds(fy)
     if ratio_key not in valid_ratio_keys():
@@ -182,9 +181,7 @@ def save_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str,
     # tests/test_backend_columns_exist_pg.py can only check the columns of a
     # query it can read, and a dict held in a variable hides every one of them.
     # Same choice as services/ageing_schedule_service._write.
-    # Written with the privileged client (POST-A-008, the accounting working tables): the route asked the person's accounting permission and
-    # the client. The same holds for the delete and the inputs below.
-    privileged_for(db).table("schedule_iii_ratio_explanations").upsert(
+    db.table("schedule_iii_ratio_explanations").upsert(
         {"firm_id": firm_id, "client_id": client_id, "fy_label": fy,
          "ratio_key": ratio_key, "explanation": text,
          "recorded_by": actor_id, "updated_at": _now()},
@@ -196,7 +193,7 @@ def delete_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str
     fy_bounds(fy)
     if db is None:
         raise HTTPException(status_code=503, detail="No database configured")
-    (privileged_for(db).table("schedule_iii_ratio_explanations").delete()
+    (db.table("schedule_iii_ratio_explanations").delete()
      .eq("firm_id", firm_id).eq("client_id", client_id)
      .eq("fy_label", fy).eq("ratio_key", ratio_key).execute())
     return {"fy": fy, "ratio_key": ratio_key, "explanation": None}
@@ -224,7 +221,7 @@ def save_principal_repaid(db, firm_id: str, client_id: str, fy: str,
         raise HTTPException(status_code=503,
                             detail="No database configured — the figure cannot be recorded")
 
-    privileged_for(db).table("schedule_iii_ratio_inputs").upsert(
+    db.table("schedule_iii_ratio_inputs").upsert(
         {"firm_id": firm_id, "client_id": client_id, "fy_label": fy,
          "principal_repaid_paise": principal_repaid_paise,
          "recorded_by": actor_id, "updated_at": _now()},

@@ -1870,7 +1870,7 @@ def put_unbilled_review(
 
 
 class RatioExplanationIn(BaseModel):
-    """One item (xii) explanation, or its removal. `explanation: null` deletes."""
+    """One clause (Q) explanation, or its removal. `explanation: null` deletes."""
     client_id: str
     fy: FYLabel
     ratio_key: str
@@ -1878,7 +1878,7 @@ class RatioExplanationIn(BaseModel):
 
 
 class RatioInputsIn(BaseModel):
-    """The figures item (xii) needs that the ledger does not hold. `null` puts
+    """The figures clause (Q) needs that the ledger does not hold. `null` puts
     the ratio back into its gap; 0 is a real answer and computes the ratio."""
     client_id: str
     fy: FYLabel
@@ -1893,10 +1893,10 @@ def get_schedule_iii_ratios(
 ):
     """
     The eleven Schedule III ratios — Division I, General Instructions,
-    Additional Regulatory Information item (xii), as inserted by MCA
+    Additional Regulatory Information clause (Q), as inserted by MCA
     Notification G.S.R. 207(E) dated 24 March 2021.
 
-    Item (xii) requires more than the numbers: the items included in the
+    Clause (Q) requires more than the numbers: the items included in the
     numerator and denominator must be explained, and any change of MORE than
     25% from the preceding year needs its own explanation. So every ratio
     carries both amounts in paise and the words describing them, the preceding
@@ -1965,7 +1965,7 @@ def get_schedule_iii_trend(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """
-    The Schedule III captions and the item (xii) ratios across several financial
+    The Schedule III captions and the clause (Q) ratios across several financial
     years, with the movement between them.
 
     NOT A STATUTORY STATEMENT. Schedule III General Instructions para 5 requires

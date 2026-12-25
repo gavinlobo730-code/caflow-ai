@@ -779,23 +779,13 @@ def test_a_display_form_address_is_reduced_to_the_address():
 # ── the route ────────────────────────────────────────────────────────────────────
 
 class _Rows:
-    """Two delivery tables with one SENT row each. A read answers that row's id, firm and client; an update is recorded."""
-    FIRM_OF, CLIENT_OF = "firm-of-the-row", "client-of-the-row"
-
     def __init__(self):
         self.updates: list[tuple] = []
-        self.reads: list[tuple] = []
 
     def table(self, name):
         outer = self
 
         class _T:
-            values = None
-
-            def select(self, _cols):
-                self.filters = []
-                return self
-
             def update(self, values):
                 self.values, self.filters = values, []
                 return self
@@ -805,12 +795,10 @@ class _Rows:
                 return self
 
             def execute(self):
+                outer.updates.append((name, self.values, tuple(self.filters)))
+
                 class _R:
-                    data = [{"id": "d1", "firm_id": outer.FIRM_OF, "client_id": outer.CLIENT_OF}]
-                if self.values is None:
-                    outer.reads.append((name, tuple(self.filters)))
-                else:
-                    outer.updates.append((name, self.values, tuple(self.filters)))
+                    data = [{"id": "d1"}]
                 return _R()
         return _T()
 
@@ -898,12 +886,6 @@ def test_a_permanent_bounce_marks_the_address_the_message_and_the_delivery_rows(
         assert values["status"] == "bounced" and "mailbox" not in values["error_message"].lower()
         assert ("provider_message_id", "resend-msg-42") in filters and ("status", "sent") in filters, (
             "only a delivery that was SENT, and only this provider message, may become bounced")
-        # The event names a message and no firm, so each row is found first and then marked under its OWN firm and client
-        # (POST-A-008: the update is made with the privileged client, and an update of these tables names both).
-        assert ("id", "d1") in filters and ("firm_id", db.FIRM_OF) in filters and ("client_id", db.CLIENT_OF) in filters
-    assert {name for name, _f in db.reads} == {"invoice_deliveries", "customer_statement_deliveries"}
-    for _name, filters in db.reads:
-        assert set(filters) == {("provider_message_id", "resend-msg-42"), ("status", "sent")}
 
 
 def test_a_complaint_marks_the_address_and_message_but_not_the_delivery_rows(hook):

@@ -91,10 +91,10 @@ def test_a_year_not_held_is_not_called_verified_and_says_why():
     """For a year the registry does not hold, the figures used are another
     year's. The flag is asked of the year requested, never of the table used,
     and the sentence names the substitution (POST-A-732)."""
-    r = _compute(section="194J", payment_amount_paise=60_000_00, fy="2022-23")
+    r = _compute(section="194J", payment_amount_paise=60_000_00, fy="2024-25")
     assert r["data"]["rates_verified"] is False
-    assert "2022-23" in r["data"]["rate_gap"] and "not held" in r["data"]["rate_gap"]
-    listed = list_tds_sections(fy="2022-23", user=USER)
+    assert "2024-25" in r["data"]["rate_gap"] and "not held" in r["data"]["rate_gap"]
+    listed = list_tds_sections(fy="2024-25", user=USER)
     assert listed["data"]["rates_verified"] is False and listed["data"]["rate_gap"]
     held = _compute(section="194J", payment_amount_paise=60_000_00, fy="2026-27")
     assert held["data"]["rates_verified"] is True and held["data"]["rate_gap"] is None

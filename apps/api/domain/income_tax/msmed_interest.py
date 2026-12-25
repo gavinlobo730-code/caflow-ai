@@ -147,27 +147,16 @@ BANK_RATE_PROVISIONAL = (
 
 SECTION_23_DISALLOWS_IT = (
     "MSMED §23 denies a deduction for this interest outright — \"shall not, for "
-    "the purposes of computation of income under the Income-tax Act, 1961, be "
-    "allowed as deduction\" — so it is added back in full and, unlike "
+    "the purposes of the computation of income under the Income-tax Act, be "
+    "allowed as a deduction\" — so it is added back in full and, unlike "
     "§43B(h), PAYING IT NEVER RELEASES IT. The two add-backs are independent: "
     "§43B(h) defers a deduction, §23 denies one."
 )
 
 SECTION_22_DISCLOSURE = (
-    "MSMED §22 requires a buyer whose accounts are audited under any law to "
-    "disclose the principal and the interest due, the interest paid and the "
-    "interest still payable in the annual statement of accounts. This working "
-    "is the source for that note; it is not the note."
-)
-
-#: §16 runs the interest "from the appointed day" and "with monthly rests", and says nothing of the days after the last
-#: whole month. The working charges whole months only, so it SAYS the days it left out (POST-A-732, POST-A-865).
-PART_OF_A_MONTH_IS_NOT_CHARGED = (
-    "The days after the last whole month of a delay are not charged in these "
-    "figures. MSMED §16 runs compound interest with monthly rests from the "
-    "appointed day and does not say how the days short of a month are charged, "
-    "so the interest for those days is the CA's to add and each figure is the "
-    "least the charge could be."
+    "MSMED §22 requires the principal and the interest due, the interest paid "
+    "and the interest still payable to be disclosed in the annual statement of "
+    "accounts. This working is the source for that note; it is not the note."
 )
 
 NOTHING_IS_POSTED = (
@@ -300,11 +289,9 @@ def whole_months_between(start: date, end: date) -> tuple:
 
     A REST IS A MONTH THAT HAS FALLEN DUE. §16 compounds "with monthly rests",
     so a delay of 45 days is one rest and fifteen days of a second that has not
-    arrived. The section runs the interest "from the appointed day" and does
-    not say how those fifteen days are charged, so they are counted and
-    returned and NOT charged, and the working says so on the row and in a
-    caveat (`PART_OF_A_MONTH_IS_NOT_CHARGED`): a proportion of a rest and a
-    whole extra rest are each a reading nobody has confirmed.
+    arrived — charging a proportion of it would be simple interest wearing a
+    compound name, and charging a whole extra rest would charge a period that
+    has not elapsed.
 
     Counted on the CALENDAR, anniversary to anniversary, so the answer cannot
     disagree with itself across a leap year — the same arithmetic
@@ -537,12 +524,11 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
             total += charge
 
         if months == 0:
-            reason = (f"{part_days} day(s) past the appointed day. No monthly "
-                      f"rest has fallen due, so nothing is charged here for these days; "
-                      f"§16 does not say how the days short of a month are charged.")
+            reason = (f"{part_days} day(s) past the appointed day — no monthly "
+                      f"rest has fallen due yet, so §16 charges nothing so far.")
         else:
             reason = (f"{months} monthly rest(s) since {day_text(start)}"
-                      + (f", plus {part_days} day(s) of a rest not yet due, which are not charged here"
+                      + (f", plus {part_days} day(s) of a rest not yet due"
                          if part_days else "")
                       + ("; still accruing." if still_running else ".")
                       + rate_note)
@@ -558,8 +544,6 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
     if rate_unknown:
         total = None
     caveats = [SECTION_23_DISALLOWS_IT, SECTION_22_DISCLOSURE, NOTHING_IS_POSTED]
-    if any(r.part_days for r in rows):
-        caveats.insert(0, PART_OF_A_MONTH_IS_NOT_CHARGED)
     if used_table:
         caveats.insert(0, BANK_RATE_FROM_THE_RBI)
     if provisional:

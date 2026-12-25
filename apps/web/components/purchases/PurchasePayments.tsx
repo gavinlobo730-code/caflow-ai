@@ -455,7 +455,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     // beside it rather than folded into it, because 26Q reports both.
     { key: "tds", header: "TDS Withheld", accessor: (p) => Number(p.tds_paise ?? 0), sortable: true, align: "right",
       render: (p) => Number(p.tds_paise ?? 0) > 0 ? (
-        <span className="font-mono text-state-attention" title={`Section ${p.tds_section ?? ""} — deducted on the advance (credit or payment, whichever is earlier)`}>
+        <span className="font-mono text-state-attention" title={`Section ${p.tds_section ?? ""} — deducted on the advance, IT Act §194/§195 (credit or payment, whichever is earlier)`}>
           {fmt(Number(p.tds_paise))}
         </span>
       ) : <span className="text-ps-hint">—</span> },

@@ -15,7 +15,7 @@ from core.validators import validate_pan
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from models.fy import FYLabel
-from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
+from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
 
 
@@ -1157,38 +1157,6 @@ class OpeningPositionsIn(BaseModel):
     month falls in."""
     client_id: str
     rows: list[OpeningPositionIn] = Field(..., min_length=1, max_length=500)
-
-
-class OtherEmployerSalaryIn(BaseModel):
-    """Salary an employee reported from ANOTHER employer in the same year and the tax that employer deducted (migration 901,
-    POST-A-084): Form 12B under Rule 26A for a year to FY 2025-26, Form 122 under rule 204 of the Income-tax Rules 2026 after.
-    Every figure is required: a missing one is not a nil. Judged by `domain/payroll/other_employer.validate`."""
-    client_id: str
-    employee_id: str
-    financial_year: FYLabel
-    employer_name: str
-    employer_tan: Optional[str] = None
-    period_from: IsoDate
-    period_to: IsoDate
-    salary_paise: int = Field(..., description="The salary the other employer reported for the year, after the exemptions it "
-                                               "allowed and BEFORE the standard deduction and professional tax")
-    tds_paise: int
-    professional_tax_paise: int
-    furnished_on: IsoDate = Field(..., description="The day the employee furnished the particulars; they count from that month")
-    # None is unchanged, [] removes: the shape `DeclarationItemIn.proof_attachments` takes, for the reason written there.
-    proof_attachments: Optional[list[dict]] = None
-    source_note: Optional[str] = None
-
-    @field_validator("proof_attachments")
-    @classmethod
-    def proof_attachments_are_safe(cls, v):
-        if v is None:
-            return None
-        from domain.attachments import AttachmentError, parse_attachments
-        try:
-            return [a.to_dict() for a in parse_attachments(v)]
-        except AttachmentError as e:
-            raise ValueError(str(e)) from e
 
 
 class OpeningPositionsImportIn(BaseModel):

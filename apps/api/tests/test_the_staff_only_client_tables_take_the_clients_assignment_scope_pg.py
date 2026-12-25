@@ -46,8 +46,6 @@ from pathlib import Path
 
 import pytest
 
-from tests._signed_in_writes_handed_back import hand_back
-
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATIONS = API_ROOT / "migrations"
@@ -211,12 +209,6 @@ _spec(
 #: Tables a signed-in session no longer writes at all (the API writes them as the server): the write proofs below have nothing to try
 #: on them, and what keeps them closed is test_562_..._pg.py. The READ proofs still run.
 NOT_WRITABLE_BY_A_SIGNED_IN_SESSION = {"recurring_invoice_templates"}
-#: Migration 902 (POST-A-008) took the signed-in role's writes on the first four as well, and migration 904 on the three Schedule III
-#: working tables. Their write proofs are KEPT: the assignment scope in the policy is the second lock behind that privilege, so each
-#: throwaway copy is handed the writes back and the proofs measure the policy. What keeps the seven closed is test_902_..._pg.py and
-#: test_904_..._pg.py.
-HANDED_BACK = ("ais_uploads", "ais_records", "ais_reconciliations", "income_tax_asset_blocks",
-               "schedule_iii_ratio_explanations", "schedule_iii_ratio_inputs", "schedule_iii_unbilled_reviews")
 CLIENT_TABLES = [t for t, s in SPECS.items() if t not in {"ais_records", "ais_reconciliations", "tally_migration_items",
                                                           "onboarding_checklist_steps", "recurring_invoice_runs"}]
 CHILD_TABLES = {t: s["parent"] for t, s in SPECS.items() if t not in CLIENT_TABLES}
@@ -299,7 +291,6 @@ def dsn(pg_template):
         pytest.skip("could not create throwaway db")
     d = f"{admin} dbname={name}"
     try:
-        assert hand_back(d, HANDED_BACK) == sorted(HANDED_BACK)
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r, _f) in PEOPLE.items())
         members = ", ".join(
             f"('{i}', '{f}', '{a}', '{n}@t.in', '{n}', '{r}', {'false' if n == 'suspended' else 'true'})"

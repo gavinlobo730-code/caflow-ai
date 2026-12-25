@@ -16,8 +16,7 @@ docs/compliance/sources/icai/README.md records the file read):
     78.6  finished goods produced = raw materials + stores and spare parts + wages + other manufacturing expenses except depreciation,
           plus the opening and less the closing stock in process;
     78.7  the working of each ratio is stated with it;
-    78.9  the preceding year's figures come from its own audit report, or are restated to compare with this year, and nothing is given
-          where that year was not audited.
+    78.9  the preceding year's figures come from its own audit report, and nothing is given where that year was not audited.
 
 WHAT THE BOOKS CANNOT SAY IS THE CA'S TO MARK, once for a client: what the business is, and which ledgers are which part of 78.6. Nothing is
 assumed from a caption, because a ledger reaches "Cost of materials consumed" by its subtype alone and cost of goods sold is one of them. A
@@ -63,8 +62,8 @@ NOT_STATED = ("What this client's business is has not been recorded, so it is no
               "and net profit (ICAI Guidance Note on Tax Audit, paragraph 78.1). Record it under \"Clause 40\" on this page.")
 NOTHING_MARKED = ("Material consumed to finished goods produced is not computed: no ledger is marked as wages or as another manufacturing expense, and "
                   "both are part of the value of goods produced (paragraph 78.6). Mark them under \"Clause 40\" on this page.")
-PRECEDING_YEAR = ("The preceding year is worked out here from its books. The Guidance Note takes it from that year's own audit report, or from "
-                  "figures restated to compare with this year, and leaves it blank where that year was not audited (paragraph 78.9).")
+PRECEDING_YEAR = ("The preceding year is worked out here from its books. The Guidance Note takes it from that year's own audit report, and leaves it "
+                  "blank where that year was not audited (paragraph 78.9).")
 NOT_ASKED = {
     TRADING: "Material consumed to finished goods produced is not asked of a trading concern (paragraph 78.1).",
     SERVICES: "The gross profit, stock and material ratios are not asked of a service provider (paragraph 78.1).",

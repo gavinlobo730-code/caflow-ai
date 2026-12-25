@@ -35,8 +35,6 @@ from pathlib import Path
 
 import pytest
 
-from tests._signed_in_writes_handed_back import hand_back
-
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -105,9 +103,6 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
     try:
-        # Migration 904 (POST-A-008) took the signed-in role's writes on the godowns this module uses as its example. The trigger it
-        # measures is the lock BEHIND that privilege, so the throwaway copy is handed the writes back; test_904_..._pg.py keeps them away.
-        assert hand_back(dsn, ("godowns",)) == ["godowns"]
         seed = _psql(dsn, f"""
             INSERT INTO auth.users (id, email) VALUES ('{PARTNER_AUTH}', 'partner@m566.test');
             INSERT INTO firms (id, name, email) VALUES ('{F}', 'M566 F', 'f@m566.test'), ('{G}', 'M566 G', 'g@m566.test');

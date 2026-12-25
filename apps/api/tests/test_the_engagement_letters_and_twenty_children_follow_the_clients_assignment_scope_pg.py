@@ -44,7 +44,6 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_document_access import give_the_signed_in_document_access_back
-from tests._signed_in_writes_handed_back import hand_back
 from tests._tables_before_879 import put_the_dropped_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -104,13 +103,12 @@ CHILDREN: dict[str, list[tuple[str, str]]] = {
     "task_tags": [("tasks", "task_id")],
     "task_timeline_events": [("tasks", "task_id")],
 }
-# a signed-in session is granted SELECT and nothing else on these ten (their rows are written with the API's privileged client; migration
-# 559, POST-A-336, took the writes of the three note-allocation tables the way 513 took `credit_note_allocations`'s, and migration 902,
-# POST-A-008, took `itr_filing_versions`'s):
+# a signed-in session is granted SELECT and nothing else on these nine (their rows are written with the API's privileged client; migration
+# 559, POST-A-336, took the writes of the three note-allocation tables the way 513 took `credit_note_allocations`'s):
 # the proof for them is the reads, the policies and the plan, and `test_the_tables_a_signed_in_session_cannot_write_are_the_ones_
 # this_file_says` fails the day a write grant is added, so that the write proof applies to them from then on
 READ_ONLY = {"credit_note_allocations", "debit_note_allocations", "purchase_credit_note_allocations", "sales_debit_note_allocations",
-             "itr_filing_versions", "task_tags", "task_timeline_events", "workflow_approvals", "workflow_executions", "workflow_failures"}
+             "task_tags", "task_timeline_events", "workflow_approvals", "workflow_executions", "workflow_failures"}
 WRITABLE_CHILDREN = [t for t in CHILDREN if t not in READ_ONLY]
 WRITABLE = ["engagements", *WRITABLE_CHILDREN]
 NULLABLE_PARENT = {"customer_payment_events", "onboarding_tasks"}          # a row with no parent stays open to the firm
@@ -353,10 +351,6 @@ def seeded(pg_template):
         # Migration 551 (POST-A-339) is the FIRST lock on `document_extractions` (no signed-in privilege at all); this module
         # measures the SECOND (the parent scope in the policy), so the privilege it took is given back in this throwaway database.
         give_the_signed_in_document_access_back(d)
-        # Migration 905 (POST-A-008) took the signed-in write on the payment events. Its write proofs are KEPT (a row with no parent
-        # stays open to the firm, a row under a client's payment follows the client): the policy is the lock behind that privilege, so
-        # the copy is handed the write back. What keeps the table closed is test_905_..._pg.py.
-        assert hand_back(d, ("customer_payment_events",)) == ["customer_payment_events"]
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
@@ -381,7 +375,7 @@ def world(seeded):
 # ── WHAT A SIGNED-IN SESSION CAN WRITE ──────────────────────────────────────────
 
 def test_the_tables_a_signed_in_session_cannot_write_are_the_ones_this_file_says(world):
-    """The write proof below covers the tables the `authenticated` role is granted a write on. The ten that are read-only
+    """The write proof below covers the tables the `authenticated` role is granted a write on. The nine that are read-only
     today are named in READ_ONLY; if a grant is added to one, this fails and the write proof must cover it, and if one of the
     others loses its write grants this fails too, so the list is not a place where a table can hide."""
     rows = _rows(world.dsn, "SELECT c.relname, (has_table_privilege('authenticated', c.oid, 'INSERT') "

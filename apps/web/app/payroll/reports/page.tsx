@@ -563,7 +563,7 @@ function YtdTab({ employees, runs, fyOptions }: {
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Year-to-Date (YTD)</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Month-by-month breakdown — used for Form 16 preparation (IT Act Section 203; Form 130 from FY 2026-27)</p>
+          <p className="text-xs text-ps-label mt-0.5">Month-by-month breakdown — used for Form 16 preparation (IT Act Section 203)</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <select aria-label="Financial year"
@@ -888,7 +888,7 @@ function TdsProjectionTab({ employees, fyOptions }: {
   const estimatedAnnualTds = proj?.estimated_annual_tds_paise ?? 0;
   const cumulativeActual = proj?.deducted_so_far_paise ?? 0;
   const suggestedMonthlyTds = proj?.projected_monthly_paise ?? 0;
-  const remainingMonths = (proj?.months ?? []).filter(m => !m.actual && !m.before_joining).length;
+  const remainingMonths = (proj?.months ?? []).filter(m => !m.actual).length;
 
   type ProjectionRow = {
     month: string;
@@ -899,8 +899,6 @@ function TdsProjectionTab({ employees, fyOptions }: {
     /** A month before the product ran this client's payroll (POST-A-082): its pay and tax are the opening position's, in
      *  total, and the server sends no figure of the month's own. */
     opening: boolean;
-    /** A month before the employee joined (POST-A-876): nothing is paid for it and nothing is projected. */
-    beforeJoining: boolean;
     cumulativeActual: number;
     cumulativeRemaining: number;
   };
@@ -924,7 +922,6 @@ function TdsProjectionTab({ employees, fyOptions }: {
         projectedTds: m.actual ? (m.tds_paise ?? 0) : (proj?.projected_monthly_paise ?? 0),
         hasActual: m.actual && !opening,
         opening,
-        beforeJoining: Boolean(m.before_joining),
         cumulativeActual: running,
         cumulativeRemaining: Math.max(0, estimatedAnnualTds - running),
       });
@@ -1020,10 +1017,6 @@ function TdsProjectionTab({ employees, fyOptions }: {
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-ps-muted text-ps-label">
                             Before this product (opening position)
                           </span>
-                        ) : r.beforeJoining ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-ps-muted text-ps-label">
-                            Before joining
-                          </span>
                         ) : r.hasActual ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-state-ready-surface text-state-ready">
                             <CheckCircle size={10} />Processed
@@ -1036,7 +1029,7 @@ function TdsProjectionTab({ employees, fyOptions }: {
                       </td>
                       <td className="py-3 px-4 text-right font-mono">{r.hasActual ? formatPaise(r.actualGross) : "—"}</td>
                       <td className="py-3 px-4 text-right font-mono text-money-out">{r.hasActual ? formatPaise(r.actualTds) : "—"}</td>
-                      <td className="py-3 px-4 text-right font-mono text-ps-label">{r.opening || r.beforeJoining ? "—" : formatPaise(r.projectedTds)}</td>
+                      <td className="py-3 px-4 text-right font-mono text-ps-label">{r.opening ? "—" : formatPaise(r.projectedTds)}</td>
                       <td className={`py-3 px-4 text-right font-mono ${varianceColor}`}>
                         {r.hasActual ? `${variance > 0 ? "+" : variance < 0 ? "−" : ""}${formatPaise(Math.abs(variance))}` : "—"}
                       </td>
@@ -1182,7 +1175,7 @@ function YearEndSummaryTab({ fyOptions, clientId }: { fyOptions: string[]; clien
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Year End Summary</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Annual totals per employee — for the year&apos;s salary detail in the TDS statement (Form 24Q; Form 138 from FY 2026-27) &amp; employer reconciliation (IT Act Section 192)</p>
+          <p className="text-xs text-ps-label mt-0.5">Annual totals per employee — for Form 24Q annual return &amp; employer reconciliation (IT Act Section 192)</p>
         </div>
         <div className="flex items-center gap-3 max-sm:flex-wrap">
           <select aria-label="Financial year"

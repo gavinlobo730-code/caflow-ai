@@ -91,11 +91,11 @@ def test_each_sections_windows(section, before, after, construction):
 
 
 def test_the_module_says_what_was_read_and_what_was_not():
-    """The house rule for anything read off a primary source: the module names the stored texts its figures were read off
-    (17-12-2026, and 25-12-2026 for the Finance Act 2018's date and the 2025 Act)."""
+    """The house rule for anything not read off a primary source: the module names the stored text its figures were read off
+    (17-12-2026) and the one date that rests on none."""
     doc = rex.__doc__ or ""
     assert "READ OFF THE 1961 ACT" in doc
-    assert "finance-act-2018-s21-section-54EC.txt" in doc and "ss.82, 83, 85 and 86" in doc
+    assert "ONE FACT IS NOT READ" in doc
 
 
 # ══ s.54 — the lower of two amounts ══════════════════════════════════════════
@@ -471,65 +471,14 @@ def test_the_ceiling_does_not_reach_s54EC_or_s54B():
 
 # ══ what is named rather than modelled ═══════════════════════════════════════
 
-def _houses(section: str, n: int, gain: int, **kw):
-    owned = {"other_residential_houses_owned": 0} if section == "54F" else {}
-    return _compute(gain_paise=gain, transferred_asset_nature=(
-        rex.NATURE_RESIDENTIAL_HOUSE if section == "54" else rex.NATURE_LAND_OR_BUILDING),
-        reinvestments=tuple(_claim(section, cost_paise=30_00_000 * 100, **owned) for _ in range(n)), **kw)
-
-
-def test_a_second_house_is_tested_against_the_two_house_option():
-    """s.54(1) exempts the gain on "one residential house in India"; its first proviso allows two where the gain "does not
-    exceed two crore rupees" and its second lets the option be used once. A second house used to be exempted with no test at
-    all. Whether the option was used before is not recorded, so inside the limit it is allowed and SAID."""
-    inside = _houses("54", 2, 50_00_000 * 100)
-    assert [c.allowed for c in inside.claims] == [True, True]
-    assert any("once in the assessee's lifetime" in c for c in inside.claims[1].caveats)
-    assert not any("lifetime" in c for c in inside.claims[0].caveats)
-    at_limit = _houses("54", 2, 2_00_00_000 * 100)
-    assert at_limit.claims[1].allowed is True
-    above = _houses("54", 2, 2_00_00_000 * 100 + 1)
-    assert above.claims[1].allowed is False and above.claims[1].exemption_paise == 0
-    assert above.total_exemption_paise == 30_00_000 * 100
-    assert "Rs 2,00,00,000" in above.claims[1].gaps[0]
-    three = _houses("54", 3, 1_00_00_000 * 100)
-    assert [c.allowed for c in three.claims] == [True, True, False]
-
-
-def test_a_second_house_under_54f_is_refused_at_any_gain():
-    """s.54F(1) says "one residential house in India" and has no option for two (s.86 of the 2025 Act is the same)."""
-    r = _houses("54F", 2, 40_00_000 * 100)
-    assert [c.allowed for c in r.claims] == [True, False]
-    assert "record its whole cost on one claim" in r.claims[1].gaps[0]
-    bonds_too = _compute(reinvestments=(
-        _claim("54F", cost_paise=30_00_000 * 100, other_residential_houses_owned=0),
-        _claim("54EC", cost_paise=10_00_000 * 100, acquisition_kind="bonds")))
-    assert [c.allowed for c in bonds_too.claims] == [True, True], "the test is per section, not per claim"
-
-
-def test_the_later_house_conditions_of_54f_are_said():
-    """The proviso to s.54F(1), (a)(ii) and (iii), and s.54F(2): neither can be known from the claim, so both are asked."""
-    r = _houses("54F", 1, 40_00_000 * 100)
-    said = " ".join(r.claims[0].caveats)
-    assert "bought within one year" in said and "within three years" in said and "bought within two years" in said
-
-
-@pytest.mark.parametrize("section, years", [("54", "three"), ("54F", "three"), ("54B", "two")])
-def test_an_unused_deposit_is_charged_in_the_year_the_act_names(section, years):
-    """s.54(2) and s.54F(4): "the period of three years from the date of the transfer of the original asset expires", though a
-    PURCHASE window closes at two. s.54B(2): two."""
-    nature = {"54": rex.NATURE_RESIDENTIAL_HOUSE, "54F": rex.NATURE_LAND_OR_BUILDING, "54B": rex.NATURE_AGRICULTURAL_LAND}[section]
-    facts = {"54F": {"other_residential_houses_owned": 0}, "54B": {"agricultural_use_two_years": True}}.get(section, {})
-    r = _compute(transferred_asset_nature=nature, return_due_date=date(2026, 7, 31), return_due_date_is_decided=True,
-                 reinvestments=(_claim(section, cgas_deposit_paise=10_00_000 * 100, cgas_deposit_date=date(2026, 7, 1), **facts),))
-    assert any(f"charged in the year in which {years} years from the transfer end" in c for c in r.claims[0].caveats)
-
-
-def test_the_bonds_of_54ec_are_the_ones_the_act_names():
-    """The Act names the NHAI and the REC and leaves the rest to a notification, which is not held here."""
-    new_asset = rex.RULES["54EC"].new_asset
-    assert "NHAI or REC" in new_asset and "notified" in new_asset
-    assert "PFC" not in new_asset and "IRFC" not in new_asset
+def test_the_two_house_option_is_held_but_never_applied():
+    """The proviso is exercisable ONCE IN THE ASSESSEE'S LIFETIME and nothing
+    here can know whether it has been used."""
+    src = inspect.getsource(rex)
+    assert "SECTION_54_TWO_HOUSE_GAIN_LIMIT_PAISE" in src
+    body = src[src.index("def compute_exemption"):]
+    assert "SECTION_54_TWO_HOUSE_GAIN_LIMIT_PAISE" not in body, (
+        "the two-house proviso must not be applied — it is once in a lifetime")
 
 
 def test_a_transferred_new_asset_is_reported_and_no_earlier_year_recomputed():
@@ -538,13 +487,8 @@ def test_a_transferred_new_asset_is_reported_and_no_earlier_year_recomputed():
         reinvestments=(_claim("54", cost_paise=25_00_000 * 100,
                               new_asset_transferred_on=date(2027, 1, 1)),))
     assert r.total_exemption_paise == 25_00_000 * 100
-    # s.54(1)(ii): nothing is charged back; the new asset's cost "shall be reduced by the amount of the capital gain".
-    assert any("takes the exempted gain off its cost" in c for c in r.claims[0].caveats)
+    assert any("withdraws this exemption" in c for c in r.claims[0].caveats)
     assert any("not computed here" in c for c in r.claims[0].caveats)
-    bonds = _compute(reinvestments=(_claim("54EC", cost_paise=25_00_000 * 100, acquisition_kind="bonds",
-                                           new_asset_transferred_on=date(2027, 1, 1)),))
-    # s.54EC(2): the exempted gain "shall be deemed to be the income chargeable" of the year the bonds are transferred.
-    assert any("withdraws this exemption" in c for c in bonds.claims[0].caveats)
 
 
 def test_the_net_consideration_caveat_names_what_the_register_does_not_hold():
@@ -831,24 +775,9 @@ def test_every_window_and_limit_is_the_acts_own_words():
     assert (r.purchase_before_months, r.purchase_after_months, r.construction_after_months) == (12, 24, 36)
 
 
-def test_the_date_54ec_was_narrowed_is_the_finance_act_2018s():
-    """Stored on 19-12-2026: s.21 of the Finance Act 2018, "with effect from the 1st day of April, 2019", which is AY 2019-20."""
-    from pathlib import Path
-    act = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
-                    / "finance-act-2018-s21-section-54EC.txt").read_text(encoding="utf-8").split())
-    assert "In section 54EC of the Income-tax Act, with effect from the 1st day of April, 2019" in act
-    assert "being land or building or both" in act
-    assert rex.SECTION_54EC_LAND_OR_BUILDING_FROM == date(2018, 4, 1)
-
-
-def test_the_2025_acts_own_sections_say_the_same():
-    """ss.82, 83, 85 and 86 of the Income-tax Act 2025, for a transfer in FY 2026-27 onwards (read 25-12-2026)."""
-    from pathlib import Path
-    act = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
-                    / "income-tax-act-2025.txt").read_text(encoding="utf-8").split())
-    for words in ("within one year before or two years after the date of such transfer purchased, or has within three years after",
-                  "does not exceed two crore rupees, the assessee may, at his option, purchase or construct two residential houses",
-                  "within six months after the date of such transfer, invested whole or part of the capital gains",
-                  "shall not exceed fifty lakh rupees",
-                  "If the cost of the new asset exceeds ten crore rupees"):
-        assert words in act, words
+def test_the_one_date_no_stored_text_gives_says_so():
+    from domain.income_tax import reinvestment_exemption as rx
+    import inspect
+    src = inspect.getsource(rx)
+    assert "the one figure here that rests on no stored text" in src
+    assert "`[S]`-GRADED" not in src

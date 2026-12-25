@@ -25,8 +25,7 @@ EVERY SENTENCE IS FROM A TEXT READ, OR SAYS IT IS NOT (docs/compliance/sources/c
       or other key managerial personnel (rule 8(5)). AOC-4 of a company other than a One Person Company or a small company is
       certified by a chartered accountant, company secretary or cost accountant in whole-time practice (rule 8(12)(b)(iv), as
       substituted on 7-11-2016; read 22-12-2026, POST-A-759).
-    * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification. Read 25-12-2026: rule 3 of the
-      XBRL Rules 2015 as substituted by G.S.R. 1372(E) of 06-11-2017 (stored 19-12-2026); its proviso is cut off in the copy held.
+    * XBRL: rule 12(2) of the Accounts Rules leaves the classes to a Central Government notification, not read here (correction (40)).
     * Paying: rule 13 of the Fees Rules, by credit card, internet banking or at an authorised bank's counter, or another mode the
       Central Government approves. The windows a form's own instruction kit gives for uploading and paying against its reference
       (POST-A-734 (3)) are portal behaviour, read form by form: no kit for AOC-4 or MGT-7 is held, so none is stated.
@@ -76,10 +75,7 @@ def _what(form: str) -> str:
                 "Form AOC-4 CFS (rule 12(1) of the Companies (Accounts) Rules 2014).")
     return ("The annual return is filed in Form MGT-7, except by a One Person Company or a small company, which file Form MGT-7A "
             "from FY 2020-21 (rule 11(1) of the Companies (Management and Administration) Rules 2014). Whether the company is small "
-            "is the CA's statement. Section 2(85) makes it a company other than a public company whose paid-up share capital is at most "
-            "four crore rupees and whose turnover in the preceding financial year is at most forty crore rupees (rule 2(1)(t) of the "
-            "Companies (Specification of Definitions Details) Rules 2014, as substituted in 2022), and never a holding or subsidiary "
-            "company, a section 8 company or one governed by a special Act.")
+            "is the CA's statement: the definition's limits are not held here.")
 
 
 def _who(form: str) -> str:
@@ -113,13 +109,8 @@ def annual_filing_pack(*, form: str, financial_year: str, agm_date: Optional[dat
         notes.append("A One Person Company holds no annual general meeting. Its financial statements, adopted by its member, are due "
                      "within one hundred and eighty days of the close of the financial year (the third proviso to section 137(1)): by "
                      f"{by_close.day} {by_close:%B %Y} for FY {financial_year}.")
-        notes.append("Form AOC-4 XBRL is filed by a company listed in India and its Indian subsidiaries, a company with paid-up "
-                     "capital of five crore rupees or more, one with turnover of one hundred crore rupees or more, and one that must "
-                     "prepare its statements under the Companies (Indian Accounting Standards) Rules 2015 (rule 3 of the Companies "
-                     "(Filing of Documents and Forms in Extensible Business Reporting Language) Rules 2015, as substituted in 2017, "
-                     "under rule 12(2) of the Accounts Rules). The 2015 rule's proviso exempted companies in banking, insurance, the "
-                     "power sector and non-banking financial companies; the words after the list in the 2017 substitution are cut off "
-                     "in the copy held, and a change after 2017 was not checked: confirm the class before filing.")
+        notes.append("Whether the financial statements must be filed in XBRL is decided by a Central Government notification of the "
+                     "classes of company (rule 12(2) of the Accounts Rules), which is not read here.")
     return {
         "form": form, "financial_year": financial_year,
         "what": _what(form),

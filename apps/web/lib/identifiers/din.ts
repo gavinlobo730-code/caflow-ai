@@ -12,7 +12,7 @@
  * intending to be a director. `core/validators.validate_din` opens
  * `if not value: return "DIN is required…"` where `validate_pan` and
  * `validate_tan` return None — a director without a DIN is not a director, so
- * §152(3) makes it mandatory in a way §139A and §203A do not. That is the
+ * §153 makes it mandatory in a way §139A and §203A do not. That is the
  * SERVER's rule, reproduced, not a choice made here.
  *
  * It also does not uppercase: a DIN is digits, so there is no case to fold.
@@ -29,8 +29,8 @@ export const DIN_LENGTH = 8;
 /** What is wrong with this DIN, or `null`. Blank is an error — see above. */
 export function dinProblem(din: string | null | undefined): string | null {
   if (!din || !din.trim()) {
-    return "DIN is required. Companies Act 2013 §152(3): no person is appointed a director "
-      + "without a DIN allotted under §154 (or a number prescribed under §153).";
+    return "DIN is required. Companies Act 2013 §153: every director must hold "
+      + "a valid DIN.";
   }
   const d = din.trim();
   if (!DIN_SHAPE.test(d)) {

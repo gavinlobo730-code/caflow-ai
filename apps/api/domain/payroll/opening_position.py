@@ -7,7 +7,7 @@ old system's records, and the checks are arithmetic on those facts and on the ca
 
 WHAT IT DOES NOT CARRY (the screen says so beside the form):
   * a previous EMPLOYER's salary and tax (s.192(2), Form 12B). That is a different fact with its own proof and its own reading
-    (POST-A-084) and is a table of its own (`other_employer.py`, migration 901); this record's `months_paid` and `gross_paise` are THIS employer's, paid before
+    (POST-A-084) and will be a table of its own; this record's `months_paid` and `gross_paise` are THIS employer's, paid before
     the product, and must not be used for the previous employer's;
   * the lifetime exemptions already used (gratuity, leave encashment);
   * any month this product has run.

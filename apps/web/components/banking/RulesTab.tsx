@@ -449,9 +449,9 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
             </label>
             <p className="text-3xs text-ps-hint mt-1">
               The line is still posted; it is also listed for someone to decide
-              the withholding. The rule never picks a section or a rate — tax not
-              deducted disallows 30% of a payment to a resident (IT Act s.40(a)(ia);
-              s.35(b)(i) of the 2025 Act), so that decision stays with a person.
+              the withholding. The rule never picks a section or a rate — an
+              under-deduction disallows the whole expense under IT Act
+              s.40(a)(ia), so that decision stays with a person.
             </p>
           </div>
           {formError && <p role="alert" className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{formError}</p>}

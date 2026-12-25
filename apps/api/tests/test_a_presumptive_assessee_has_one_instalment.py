@@ -9,11 +9,11 @@ on 15 June, 15 September, 15 December and 15 March — to every caller.
 had no field for one. The module's own header said the presumptive case was "out
 of scope here" and then computed it anyway, on the wrong schedule.
 
-§211(1)(b) says it plainly (clause (b) of the sub-section, not its proviso, which
-is about an amount paid by 31 March): an assessee who declares profits under
-§44AD(1) or §44ADA(1) pays "to the extent of the whole amount of such advance
-tax during each financial year on or before the 15th March". There are no
-earlier instalments to defer, so §234C has nothing to charge on those dates. §234C(1)(b) is the matching charging limb and
+The PROVISO to §211(1) says it plainly: an eligible assessee in respect of an
+eligible business under §44AD, or an eligible profession under §44ADA, "shall
+pay the whole amount of such advance tax during each financial year on or before
+the 15th day of March". There are no earlier instalments to defer, so §234C has
+nothing to charge on those dates. §234C(1)(b) is the matching charging limb and
 it is a different sentence from §234C(1)(a): 1% on the shortfall from the tax
 due on the returned income, one month, no tolerance.
 
@@ -153,18 +153,17 @@ def test_no_liability_is_no_interest_on_either_basis():
 # The answer says which branch it took
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_the_basis_names_the_clause_and_the_limb():
+def test_the_basis_names_the_proviso_and_the_limb():
     got = compute_234c_interest(FY, LAKH, [], is_presumptive_44ad_44ada=True)
     assert got.is_presumptive_44ad_44ada is True
-    assert "211(1)(b)" in got.basis and "44AD" in got.basis and "234C(1)(b)" in got.basis
-    assert "proviso" not in got.basis
+    assert "211(1)" in got.basis and "44AD" in got.basis and "234C(1)(b)" in got.basis
     assert "15 March" in got.basis
 
 
 def test_the_general_basis_names_the_other_limb():
     got = compute_234c_interest(FY, LAKH, [])
     assert got.is_presumptive_44ad_44ada is False
-    assert "§211(1)(a)" in got.basis and "234C(1)(a)" in got.basis
+    assert "§208" in got.basis and "234C(1)(a)" in got.basis
 
 
 # ══════════════════════════════════════════════════════════════════════════════

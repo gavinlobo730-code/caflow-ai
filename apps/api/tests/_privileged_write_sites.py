@@ -104,22 +104,3 @@ def census(tables: frozenset) -> dict[str, int]:
             for table, *_rest in write_sites(text, tables):
                 found[table] += 1
     return found
-
-
-def reached_through_a_constant(tables: frozenset) -> list[str]:
-    """Every `.table(NAME)` where `NAME` is a module constant bound to one of `tables`. The census and the two rules read a table named
-    in the call, so a write through a constant (`db.table(LOANS_TABLE)`) is invisible to them; a group that asks this is one whose
-    every writer the census can see."""
-    hidden = []
-    for rel, text in runtime_sources():
-        if not any(t in text for t in tables):
-            continue
-        tree = ast.parse(text)
-        constants = {n.targets[0].id for n in ast.walk(tree)
-                     if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
-                     and isinstance(n.value, ast.Constant) and n.value.value in tables}
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "table" and node.args
-                    and isinstance(node.args[0], ast.Name) and node.args[0].id in constants):
-                hidden.append(f"{rel}:{node.lineno} .table({node.args[0].id})")
-    return hidden

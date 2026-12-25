@@ -448,9 +448,7 @@ function BreachRegister() {
           2027, rule 7 of the DPDP Rules 2025 has the people affected and the Board told without delay, and the Board given the full
           details within seventy-two hours of the firm becoming aware, or a longer period the Board allows on a written request.
           {" "}{PRODUCT_NAME} does not compute these moments: record each as
-          it happens. CERT-In&apos;s Directions of 28 April 2022 have a service provider, intermediary, data centre, body corporate or
-          Government organisation report a data breach or a data leak within 6 hours of noticing it or being told of it; whether
-          your firm is one of those is for your adviser.
+          it happens. CERT-In&apos;s own directions are not read here, so confirm them with your adviser.
         </p>
       </div>
       <div className="px-5 py-4 border-b border-ps-border grid grid-cols-1 md:grid-cols-3 gap-3">

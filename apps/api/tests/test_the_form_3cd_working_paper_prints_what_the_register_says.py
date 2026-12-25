@@ -397,7 +397,7 @@ def test_a_cleared_box_is_not_an_answer(blank):
     doc = form_3cd_document(out)
     row = next(r for r in _first_rows(doc) if r[0] == "31")
     assert row[3] == "Not answered here" and row[2] == "Not answered here."
-    assert dict(doc.meta)["Clauses"].startswith("0 from the books, 0 recorded by the CA, 52 not answered")
+    assert dict(doc.meta)["Clauses"].startswith("0 from the books, 0 recorded by the CA, 50 not answered")
 
 
 def test_a_register_with_only_a_blank_in_a_derivable_clause_prints_it_as_unanswered():

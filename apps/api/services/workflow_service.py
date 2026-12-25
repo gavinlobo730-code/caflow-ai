@@ -79,7 +79,7 @@ WORKFLOW_TEMPLATES = [
     {
         "id": "wf-tpl-005",
         "name": "TDS Return Filing",
-        "description": "Quarterly TDS return (Form 24Q / 26Q; Form 138 / 140 from FY 2026-27)",
+        "description": "Quarterly TDS return (Form 24Q / 26Q)",
         "compliance_type": "TDS26Q",
         "is_template": True,
         "steps": [

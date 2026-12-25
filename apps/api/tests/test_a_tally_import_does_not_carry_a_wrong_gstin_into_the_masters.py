@@ -20,7 +20,7 @@ THE DEFECT
     BULK-IMPORT paths as ones that must ask it. And the PAN was never looked
     at, although `domain/tds/tds_computer.has_pan` read any non-empty value
     as a PAN on file until POST-A-638, so a malformed one suppressed the s.206AA floor and
-    s.40(a)(ia) disallows 30% of the expenditure for the under-deduction.
+    s.40(a)(ia) disallows the whole expenditure for the under-deduction.
 
 THE DECISIONS THIS PINS, BECAUSE EACH IS TEMPTING TO REVERSE
 

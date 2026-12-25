@@ -13,7 +13,7 @@ WHAT IS HELD
     The bounds are the record's own years and the Act's first year: the loss's `assessment_year` (the year it arose) and its stored
     `expiry_assessment_year` (the last year the record says it may be set off in, which `loss_set_off._is_available` already refuses a
     computation past). Every carry-forward section carries the loss "to the following assessment year" (1961 Act ss.71B, 72(1), 73(2), 74(1);
-    2025 Act ss.110 to 113, "the following tax year"; read 18-12-2026, and section 113, the speculation loss, on 25-12-2026), so the loss's OWN year is refused too, with its own sentence; the
+    2025 Act ss.110 to 112, "the following tax year"; read 18-12-2026), so the loss's OWN year is refused too, with its own sentence; the
     expiry's is not. A record with no readable year on a side is not checked on that side. A nil amount is never refused (it only takes away a hand entry), so an entry stored before this check can still be removed.
 
 Runs in mock mode; the database half of (3) is `test_567_a_brought_forward_loss_records_each_filings_use_pg.py`.
@@ -83,7 +83,7 @@ def test_the_refusal_of_the_own_year_says_why_in_the_acts_words():
     from services.bf_loss_service import _outside_sentence
     said = _outside_sentence("2023-24", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True, own_year=True))
     assert "the year this loss arose in" in said and "following assessment year" in said and "section 71" in said
-    assert "sections 71B, 72, 73 and 74" in said and "110 to 113 of the 2025 Act" in said
+    assert "sections 71B, 72, 73 and 74" in said and "110 to 112 of the 2025 Act" in said
     before = _outside_sentence("2022-23", lu.OutsideTheRecordsYears("2024-25", "2031-32", too_early=True))
     assert "is before this loss arose, in AY 2024-25" in before
 

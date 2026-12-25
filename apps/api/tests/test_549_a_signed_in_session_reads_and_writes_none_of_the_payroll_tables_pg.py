@@ -78,7 +78,7 @@ def _payroll_tables_by_migration() -> tuple[set[str], set[str]]:
 def _closed_at_birth() -> set[str]:
     """The `payroll_` tables a LATER migration creates already closed to the signed-in role. 549 has nothing to take back from
     them, so they are not in its group; they are still payroll tables, and the database tests below hold them closed too:
-    payroll_opening_positions, migration 641 (POST-A-082), and payroll_other_employer_salary, migration 901 (POST-A-084)."""
+    payroll_opening_positions, migration 641 (POST-A-082)."""
     return _payroll_tables_by_migration()[1]
 
 

@@ -285,7 +285,7 @@ def _basis_note(out: GratuityResult, basic_plus_da_paise: int, on_the_other_read
         return ("Gratuity is worked on basic pay and dearness allowance, the wages of the Payment of Gratuity Act, 1972, which governed "
                 "an employment that ended before 21-11-2025.")
     note = (f"Gratuity is worked on the Code's wages, {rupee_text(out.wages_paise)} a month, because the employment ended on or after "
-            f"21-11-2025. Of the monthly pay recorded here they are everything except house rent allowance and travel concession, and whatever part of those two is "
+            f"21-11-2025. They are everything paid except house rent allowance and travel concession, and whatever part of those two is "
             f"above one-half of all pay counts as well (Code on Social Security, 2020, section 2(88)). That this covers the whole of the "
             f"service is the Ministry of Labour's published answer of 25-10-2026 (questions 106 and 107), not the law's own words.")
     if out.wages_paise != basic_plus_da_paise:

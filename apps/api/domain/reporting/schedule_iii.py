@@ -562,7 +562,7 @@ def bucket_amounts(pl: dict, bs: dict) -> tuple[dict[str, int], dict[str, int]]:
     Schedule III captions. Returns (bs_buckets, pl_buckets).
 
     Extracted from build_schedule_iii so the Schedule III ratios
-    (domain/reporting/ratios.py, Division I General Instructions item (xii))
+    (domain/reporting/ratios.py, Division I General Instructions clause (Q))
     read the SAME numbers the statements present. A ratio computed from a second
     bucketing of the same ledger would drift from the balance sheet it is a note
     to — and the CA signs both.

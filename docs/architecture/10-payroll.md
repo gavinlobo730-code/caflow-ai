@@ -443,10 +443,11 @@ Defects 1–4 above shipped inside items 5, 6 and 1; defect 5 is item 3.
 
 ### Still to build
 
-- **Printing the opening position in Annexure II, the 24Q source and Form 16** (`payroll_opening_positions`, migration 641:
-  what THIS employer paid before the product ran). The previous employer's salary and tax under §192(2) are built
-  (`payroll_other_employer_salary`, migration 901, POST-A-084): they join the year's estimate, the tax already deducted and
-  Annexure II; see `docs/design-record/payroll.md`.
+- **The previous employer's salary and TDS under §192(2)** (Form 12B, POST-A-084), a
+  record of its own beside `payroll_opening_positions` (built, migration 641: what THIS
+  employer paid before the product ran; printing it in Annexure II, the 24Q source and
+  Form 16 is still to do). Without the previous employer's figures §192 withholds from a
+  position that omits what came before.
 - **The client portal's payroll surface**: register to review, statutory dues, approve
   or return.
 - **The grade on the client-month queue.** The queue itself shipped (`MonthQueueTab`,

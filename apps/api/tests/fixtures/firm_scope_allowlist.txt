@@ -106,10 +106,10 @@ routers/service_catalogue.py | _resolve_opening_balance_date | call:_default_ope
 routers/service_catalogue.py | bulk_create_services | call:_resolve_opening_balance_date | read | 1 | gated-in-function | gate=_assert_batch_scope chain=8b7decfa31
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=24a0964c4e
 services/document_acceptance_service.py | by_token | document_acceptance_requests | read | 1 | bearer-token | token=token_hash chain=7a817cb16b
-services/email_events_service.py | _mark_deliveries_bounced | customer_statement_deliveries | read | 1 | provider-callback | signature=process chain=ecc34665fc
-services/email_events_service.py | _mark_deliveries_bounced | invoice_deliveries | read | 1 | provider-callback | signature=process chain=6a241e9431
-services/email_events_service.py | handle | call:_mark_deliveries_bounced | read | 1 | provider-callback | signature=process chain=6e10c389dc
-services/email_events_service.py | process | call:handle | read | 1 | provider-callback | signature=process chain=76ee13929b
+services/email_events_service.py | _mark_deliveries_bounced | customer_statement_deliveries | update | 1 | provider-callback | signature=process chain=1b3a888eaa
+services/email_events_service.py | _mark_deliveries_bounced | invoice_deliveries | update | 1 | provider-callback | signature=process chain=63eb199cf0
+services/email_events_service.py | handle | call:_mark_deliveries_bounced | update | 1 | provider-callback | signature=process chain=6e10c389dc
+services/email_events_service.py | process | call:handle | update | 1 | provider-callback | signature=process chain=76ee13929b
 services/email_outbox_service.py | PostgrestOutboxStore.by_provider_message | email_outbox | read | 1 | system-job | chain=be5dfcfd20
 services/email_outbox_service.py | PostgrestOutboxStore.mark_final | email_outbox | update | 1 | system-job | chain=ca00f8e0f0
 services/email_outbox_service.py | PostgrestOutboxStore.mark_retry | email_outbox | update | 1 | system-job | chain=fd3303cb23
@@ -135,10 +135,13 @@ services/notification_service.py | NotificationService.notify_task_assigned | re
 services/notification_service.py | NotificationService.notify_task_reassigned | repo:client_repo.find_by_id | read | 1 | from-scoped-row | source=routers/tasks.py::create_task chain=de7baf1fd9
 services/numbering.py | insert_with_number | <dynamic> | insert | 1 | unreachable-code | symbol=insert_with_number chain=5ea43e429e
 services/numbering.py | next_sequence | <dynamic> | read | 1 | numbering-series | chain=68c02b050e
+services/payment_service.py | _apply_event | customer_payment_links | update | 1 | provider-callback | signature=process_webhook chain=9d0a36c99a
+services/payment_service.py | _apply_event | customer_payments | update | 4 | provider-callback | signature=process_webhook chain=6c3eb8fbcd
 services/payment_service.py | _event_seen | customer_payment_events | read | 1 | provider-callback | signature=process_webhook chain=a977338fba
 services/payment_service.py | _find_link | customer_payment_links | read | 2 | provider-callback | signature=process_webhook chain=21a1f62593
 services/payment_service.py | _resolve_payment | call:_find_link | read | 1 | provider-callback | signature=process_webhook chain=b99d61abd2
 services/payment_service.py | _resolve_payment | customer_payments | read | 1 | provider-callback | signature=process_webhook chain=df3160aa6f
+services/payment_service.py | process_webhook | call:_apply_event | update | 1 | provider-callback | signature=process_webhook chain=c1eeee5560
 services/payment_service.py | process_webhook | call:_event_seen | read | 1 | provider-callback | signature=process_webhook chain=b6e608e728
 services/payment_service.py | process_webhook | call:_resolve_payment | read | 1 | provider-callback | signature=process_webhook chain=e166a7af51
 services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note_keyed via=create_debit_note chain=0ba6d36b11

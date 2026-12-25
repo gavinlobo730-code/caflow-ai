@@ -13,7 +13,7 @@ export const group = "interest-payee-institution";
 const CHOICES = [
   { key: "none", label: "None of these", clause: null },
   { key: "banking_company", label: "A banking company to which the Banking Regulation Act, 1949 applies", clause: "s.393(4), Table Sl. No. 7(a)(i) of the 2025 Act, with s.402(5)" },
-  { key: "cooperative_bank", label: "A co-operative society carrying on the business of banking (including a co-operative land mortgage bank)", clause: "s.393(4), Table Sl. No. 7(a)(i) of the 2025 Act, as amended by s.84(b) of the Finance Act 2026" },
+  { key: "cooperative_bank", label: "A co-operative society carrying on the business of banking (including a co-operative land mortgage bank)", clause: "not named by the 2025 Act's row; open from tax year 2026-27" },
   { key: "lic", label: "The Life Insurance Corporation of India", clause: "s.393(4), Table Sl. No. 7(a)(iii) of the 2025 Act" },
 ];
 
@@ -55,7 +55,7 @@ export const scenarios = [
       const options = (await picker.locator("option").allInnerTexts()).map((t) => t.trim());
       assert.deepEqual(options.slice(0, 2), ["Not stated", "None of these"]);
       assert.ok(options.some((t) => t.includes("Life Insurance Corporation") && t.includes("Sl. No. 7(a)(iii)")), options.join(" | "));
-      assert.ok(options.some((t) => t.includes("co-operative society") && t.includes("s.84(b) of the Finance Act 2026")), options.join(" | "));
+      assert.ok(options.some((t) => t.includes("co-operative society") && t.includes("open from tax year 2026-27")), options.join(" | "));
       await picker.selectOption("lic");
       await env.page.getByRole("button", { name: "Save Changes", exact: true }).click();
       await until(async () => env.stub.writesTo(/api\/vendors\/v-int-1$/, "PATCH").length === 1, "the save");

@@ -59,12 +59,9 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from domain.income_tax.current_year_set_off import HEAD_WORDS
 from domain.income_tax.itr_json import (
-    FIELD_MAPPINGS, INCOME_HEAD_KEYS, build_itr_payload,
+    INCOME_HEAD_KEYS, build_itr_payload,
     itr_field_placements)
-from domain.income_tax.itr_schema import SchemaUnavailable, resolve
-from domain.money_sentence import rupee_whole_text
 
 #: A filing with no pinned snapshot has no computation to key. Refused rather
 #: than answered with zeros: a sheet of zeros reads as a computed return.
@@ -227,75 +224,6 @@ def tax_figures_from_computation(
     }
 
 
-#: The engine's key for a loss of the year, and the payload key of the head whose box it belongs to.
-_LOSS_HEAD_KEYS = {"house_property": "house_property", "other_sources": "other_sources", "business": "business_income"}
-
-#: What rule 12 of the Income-tax Rules 1962 says of a loss to be carried forward, for the two forms that take none (read 25-12-2026
-#: in the stored Rules: clause (a)(ii) of sub-rule (1), and item (IH) of the proviso to clause (ca)).
-_NO_LOSS_TO_CARRY = {
-    "ITR-1": "rule 12(1)(a)(ii) of the Income-tax Rules 1962 gives ITR-1 to a person who \"does not have any brought forward loss "
-             "or loss to be carried forward under the head\"",
-    "ITR-4": "the proviso to rule 12(1)(ca) of the Income-tax Rules 1962 shuts ITR-4 to a person who \"has any brought forward "
-             "loss or loss to be carried forward under any head of income\"",
-}
-
-
-def _takes_a_minus_figure(form: str, path: Optional[str]) -> bool:
-    """Whether the Department's schema lets this box hold a figure below nil: an integer field with no minimum, or one below nil."""
-    if not path:
-        return False
-    try:
-        leaf = resolve(form, path)
-    except SchemaUnavailable:
-        return False
-    if not leaf or leaf.get("type") != "integer":
-        return False
-    floor = leaf.get("minimum")
-    return not isinstance(floor, (int, float)) or floor < 0
-
-
-def losses_of_the_year_in_their_own_box(form: str, computation: Optional[dict]) -> tuple[dict[str, int], list[str]]:
-    """A loss of the year on a form with no line for one: the minus figure for the head's own box, and what the sheet says of it.
-
-    ITR-2, 3, 5 and 6 take a loss of the year off BELOW the heads (Part B-TI's `CurrentYearLoss`), and their head boxes are nil
-    where the head is a loss: `IncomeFromHP` carries "minimum": 0. ITR-1 and ITR-4 have no such line, and their House Property
-    field (`TotalIncomeChargeableUnHP`) carries no minimum: the loss is keyed there as a minus figure, which is the commonest
-    loss there is (the interest on a home loan for a house the client lives in). Until 25-12-2026 the sheet showed that box as
-    nil with the loss on a line the form does not have, so a CA keying it left the loss out. Which box takes a minus figure is
-    ASKED OF THE SCHEMA, never listed by form.
-
-    Nothing is derived: the figure is the engine's own set-off, read off the computation's `current_year` lines.
-    """
-    mapping = FIELD_MAPPINGS.get(form)
-    if not mapping or "current_year_set_off" in mapping.paths:
-        return {}, []
-    by_words = {HEAD_WORDS[k]: (k, payload_key) for k, payload_key in _LOSS_HEAD_KEYS.items()}
-    own_box: dict[str, int] = {}
-    said: list[str] = []
-    for line in ((computation or {}).get("current_year") or {}).get("lines") or []:
-        words = str(line.get("head") or "")
-        if words not in by_words:
-            continue
-        _, payload_key = by_words[words]
-        set_off = sum(int(a.get("amount_paise") or 0) for a in line.get("against") or [])
-        left = int(line.get("left_paise") or 0)
-        if set_off > 0 and _takes_a_minus_figure(form, mapping.paths.get(payload_key)):
-            own_box[payload_key] = -set_off
-            said.append(
-                f"The {words} loss of {rupee_whole_text(set_off)} set off this year is on this sheet as a minus figure in the head's "
-                f"own box: {form} has no separate line for a loss of the year, and the Department's schema lets that box take one.")
-        elif set_off > 0:
-            said.append(
-                f"The {words} loss of {rupee_whole_text(set_off)} set off this year has no place on {form}: the form has no line "
-                f"for a loss of the year, and the Department's schema lets the head's own box take no minus figure. Check that "
-                f"{form} is the form for this client.")
-        if left > 0 and form in _NO_LOSS_TO_CARRY:
-            said.append(
-                f"{rupee_whole_text(left)} of the {words} loss is left after the year's set-off. If it is to be carried forward, "
-                f"{form} is not the form for this client: {_NO_LOSS_TO_CARRY[form]}.")
-    return own_box, said
-
-
 def keying_sheet(
     *,
     form: str,
@@ -328,9 +256,6 @@ def keying_sheet(
             + ". The figures are on the computation and have to be keyed by "
               "hand.")
     heads = income_heads_from_computation(computation)
-    own_box, said_of_losses = losses_of_the_year_in_their_own_box(form, computation)
-    heads.update({k: v for k, v in own_box.items() if k in heads})
-    gaps.extend(said_of_losses)
     missing_heads = [k for k in INCOME_HEAD_KEYS if k not in heads]
     if missing_heads:
         gaps.append(

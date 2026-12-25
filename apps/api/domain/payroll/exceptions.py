@@ -43,7 +43,6 @@ from domain.payroll import age as age_domain
 from domain.payroll.professional_tax import (
     classify_for_employee as classify_pt_for_employee,
 )
-from domain.tds import vocabulary as tds_vocabulary
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 UAN_RE = re.compile(r"^\d{12}$")
@@ -97,7 +96,7 @@ def for_employee(emp: dict, *, fy: str | None = None,
     if not pan or not PAN_RE.match(pan):
         out.append({
             "kind": "pan", "employee_id": emp.get("id"), "employee": who,
-            "blocks": f"Form {tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=fy)}" if fy else "Form 24Q",
+            "blocks": "Form 24Q",
             "note": "No valid PAN. §206AA requires tax at the HIGHER of the "
                     "specified rate or 20% where PAN is not furnished, so a "
                     "deductee row at slab rates against no PAN declares a short "

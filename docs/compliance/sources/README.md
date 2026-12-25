@@ -744,34 +744,3 @@ Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in): sectio
 that was repealed and re-enacted "with or without modification" as a reference to the provision re-enacted, "unless a different
 intention appears", so the Income-tax Acts' references to section 4(2) and (3) of the Payment of Gratuity Act, 1972 reach section 53
 of the Code on Social Security, 2020 (POST-C-132).
-
-### Added to `income-tax/` on 25-12-2026
-Section 3 of the Finance Act 2016 and of the Finance Act 2017, as far as each amends section 2(42A) (the twenty-four months of an unlisted
-share, and of land or building), taken by Claude from the Acts on India Code (indiacode.gov.in); hashes in `SHA256SUMS-2026-12-25.txt`.
-Used by `domain/income_tax/capital_gains_engine.py`.
-Also sections 1 and 33 of the Finance Act 2018 (`finance-act-2018-s33-section-112A.txt`): section 112A as it was inserted from
-1 April 2019, ten per cent. on long-term capital gains "exceeding one lakh rupees". It is the figure for FY 2023-24 and for a
-transfer before 23 July 2024 in `domain/income_tax/statutory_rates.py` (POST-A-721); the consolidated section stored shows only
-the amended words.
-
-### Added to `companies-act/`, `accounting-standards/`, `partnership-and-llp/` and `central-acts/` on 25-12-2026
-Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in) for the company-law sentence pass of the no-assumption
-sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has its line in the `SHA256SUMS-2026-12-25.txt` beside it.
-- `companies-act/companies-act-2013-s2-definitions-extract.txt` (section 2, whole) and
-  `companies-act/companies-act-2013-ss64-73-129-134-143-185-188.txt` (sections 64, 73 to 74, 129 to 130, 134 to 135, 143 to 144
-  and 185 to 188), from the Act as on 01-09-2026.
-- `companies-act/companies-act-2013-ss152-155.txt` (sections 152 to 155, the Director Identification Number), from the same file,
-  for the DIN refusal (`../no-assumption-sweep/sentences-banking-privacy-assistant.md`).
-- `companies-act/auditors-report-order-2020-so-849e.txt`: the Companies (Auditor's Report) Order 2020.
-- `companies-act/msme-form-i-order-2019-so-368e.txt`: the Order of 22-01-2019 under section 405 (MSME Form I, by 31 October and
-  30 April).
-- `companies-act/registration-of-charges-rules-2014-rule-3.txt` (Form CHG-1),
-  `companies-act/audit-and-auditors-rules-2014-rule-4.txt` (Form ADT-1) and
-  `companies-act/incorporation-fourth-amendment-rules-2018-gsr-1219e.txt` (rule 23A, Form INC-20A). India Code holds two records
-  named for that amendment and one carries another notification; the sums file says which was used.
-- `accounting-standards/as-5-10-11-26-from-the-2021-rules.txt`: AS 5, AS 10, AS 11 and AS 26 from the same Rules PDF as before
-  (identical SHA-256).
-- `partnership-and-llp/llp-rules-2009-rules-24-25-as-notified.txt`: rule 3 and rules 24 to 26 of the LLP Rules 2009 as notified
-  (a scanned Gazette, so the print is poor; amendments not checked).
-- `central-acts/indian-trusts-act-1882-sections-1-3.txt` and `central-acts/societies-registration-act-1860-sections-1-3.txt`:
-  what the client's MCA tab tells a trust and a society. India Code prints State amendments inside the 1860 Act's sections.

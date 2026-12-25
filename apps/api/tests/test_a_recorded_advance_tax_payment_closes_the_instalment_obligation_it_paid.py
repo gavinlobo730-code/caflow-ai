@@ -240,7 +240,7 @@ def test_a_presumptive_assessee_closes_the_15_march_obligation_and_is_told_about
     answers = _close([_row(4, LAKH, date(2026, 3, 10), "CH-9")])
     assert _now(ob[4])["status"] == "Filed" and _now(ob[4])["filed_date"] == "2026-03-10"
     note = [a for a in answers if "instalment" not in a]
-    assert len(note) == 1 and note[0]["needs_action"] and "§211(1)(b)" in note[0]["message"]
+    assert len(note) == 1 and note[0]["needs_action"] and "§211(1) proviso" in note[0]["message"]
     assert "3 earlier" in note[0]["message"]
     assert all(_now(ob[n])["status"] == "Not Started" for n in (1, 2, 3))
 

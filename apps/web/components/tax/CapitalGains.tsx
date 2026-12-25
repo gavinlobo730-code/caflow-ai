@@ -7,9 +7,7 @@
  * Section 45: Chargeability of capital gains
  * Section 48: Mode of computation
  * Section 2(42A), proviso: a security LISTED in a recognised stock exchange in
- *   India is long-term after 12 months where everything else needs 24 (IT-28),
- *   except that s.50AA(b) makes an UNLISTED bond or debenture transferred from
- *   23-07-2024 short-term however long it was held.
+ *   India is long-term after 12 months where everything else needs 24 (IT-28).
  *   The asset type cannot carry it, so it is its own tri-state field; blank is
  *   NOT RECORDED, takes the unlisted period — more tax, never less — and comes
  *   back as a named gap rather than a silent answer.
@@ -30,7 +28,7 @@
  *   aggregate for all of FY 2024-25 (Rs 1,00,000 for an earlier year); s.112 20%-with-
  *   indexation -> 12.5%-without. THE HOLDING PERIODS CHANGED TOO — s.2(42A)
  *   went to 12/24 months, and a non-property, non-listed asset needed 36
- *   months before that date (an unlisted share, 24). An earlier version of this header said "holding
+ *   months before that date. An earlier version of this header said "holding
  *   periods unchanged"; it was wrong, and the engine now forks on the date of
  *   transfer rather than applying one law to every year.
  * Finance Act 2023: Debt MF taxed as per slab (removed indexation benefit)
@@ -78,13 +76,12 @@ type AnyCapitalGainsAssetType = CapitalGainsAssetType | CapitalGainsRegisterAsse
 //
 // `bonds` and `other` are the register's values and are offered here too
 // (IT-28): a plain bond or debenture had nowhere to go on this form, so a CA
-// computing one reached for "Debt MF / Bonds", which routes to s.50AA's limb for
-// a specified mutual fund, and could never say the bond was LISTED. That is what
-// decides it: listed is twelve months, and unlisted is short-term under s.50AA(b)
-// for a transfer from 23-07-2024.
+// computing one reached for "Debt MF / Bonds", which routes to s.50AA — the
+// wrong section for a bond — and could never say the bond was LISTED, which
+// is what decides whether twelve months or twenty-four apply to it.
 const ASSET_TYPES_CALC: { value: AnyCapitalGainsAssetType; label: string }[] = [
   { value: "equity",     label: "Listed Equity / Equity MF" },
-  { value: "debt_mf",    label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
+  { value: "debt_mf",    label: "Debt MF / Bonds (post Apr 2023)" },
   { value: "bonds",      label: "Bonds / Debentures" },
   { value: "property",   label: "Immovable Property" },
   { value: "unlisted",   label: "Unlisted Shares" },
@@ -103,14 +100,10 @@ function listedFromChoice(choice: string): boolean | null {
 
 // Asset types for register (matches DB constraint)
 const ASSET_TYPES_REG: { value: CapitalGainsRegisterAssetType; label: string }[] = [
-  { value: "equity_shares", label: "Equity shares (listed)" },
-  { value: "mutual_funds",  label: "Equity mutual funds" },
+  { value: "equity_shares", label: "Equity Shares" },
+  { value: "mutual_funds",  label: "Mutual Funds" },
   { value: "property",      label: "Immovable Property" },
   { value: "bonds",         label: "Bonds" },
-  { value: "debt_mf",       label: "Debt mutual fund (s. 50AA if bought from 1 Apr 2023)" },
-  { value: "unlisted",      label: "Unlisted Shares" },
-  { value: "vda",           label: "Cryptocurrency / VDA" },
-  { value: "gold",          label: "Gold / Jewellery" },
   { value: "other",         label: "Other" },
 ];
 
@@ -601,8 +594,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
                     Section 2(42A), proviso: a security listed in a recognised stock exchange
-                    in India is long-term after 12 months; another asset needs 24. An unlisted bond or
-                    debenture sold on or after 23 July 2024 is short-term however long it was held (section 50AA).
+                    in India is long-term after 12 months; anything else needs 24.
                   </p>
                 </div>
               )}
@@ -617,8 +609,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                     <option value="no">No</option>
                   </select>
                   <p className="text-2xs text-ps-label mt-1">
-                    Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
-                    after 12 months whether or not it is listed; from that date an unlisted one is short-term (section 50AA).
+                    Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
+                    or not it is listed.
                   </p>
                 </div>
               )}
@@ -784,7 +776,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <div className="mt-3 border-t border-dashed border-ps-border pt-3">
                           <p className="text-xs font-medium text-ps-label mb-2">With Indexation ({result.tax_with_indexation_percent}%)</p>
                           <div className="flex justify-between text-sm">
-                            <span className="text-ps-label">Indexed Cost (CII {result.cii_purchase ?? "—"} → {result.cii_sale ?? "—"})</span>
+                            <span className="text-ps-label">Indexed Cost (CII {ciiByFy[purchaseFY] ?? "—"} → {ciiByFy[saleFY] ?? "—"})</span>
                             <span>{formatPaise(result.indexed_cost_paise)}</span>
                           </div>
                           <div className="flex justify-between text-sm font-semibold mt-1">
@@ -986,7 +978,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {records.map(r => {
-                      const gain = r.gain_paise;
+                      const gain = r.sale_value_paise - r.purchase_cost_paise - r.improvement_cost_paise;
                       return (
                         <tr key={r.id} className="hover:bg-ps-bg">
                           <td className="px-4 py-3 font-medium text-ps-ink max-w-[160px] truncate">{r.asset_description}</td>
@@ -1010,9 +1002,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex flex-col items-end gap-1">
-                              {gain == null ? <span className="text-xs text-ps-hint">—</span> : (
-                                <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
-                              )}
+                              <span className={`text-xs font-semibold ${gain >= 0 ? "text-state-ready" : "text-state-problem"}`}>{gain >= 0 ? "+" : ""}{fmtRs(gain)}</span>
                               <Button variant="plain" size="none" onClick={() => handleDeleteRecord(r.id)} aria-label={`Delete ${r.asset_description}`} className="text-ps-hint hover:text-state-problem transition-colors">
                                 <Trash2 className="w-3 h-3" />
                               </Button>
@@ -1242,13 +1232,11 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </div>
 
                   <p className="text-2xs text-ps-hint border-t pt-3">
-                    The limits and windows here are those of sections 54, 54B, 54EC and 54F of
-                    the Income-tax Act 1961 (sections 82, 83, 85 and 86 of the Income-tax Act 2025
-                    for a transfer from 1 April 2026): ₹50 lakh of bonds under s. 54EC within six months,
-                    across the year of the transfer and the next; a house bought within one year
-                    before or two years after the transfer, or built within three years; land
-                    bought within two years under s. 54B; and ₹10 crore as the most of a new
-                    house&apos;s cost that ss. 54 and 54F count.
+                    Every figure and window here is written from knowledge and has not been
+                    read against the Act itself.
+                    Check s. 54EC&apos;s ₹50 lakh, the six-month and two- and three-year
+                    windows and the Finance Act 2023 ₹10 crore cap against the section
+                    before relying on them.
                   </p>
                 </div>
             </Modal>
@@ -1309,10 +1297,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="unlisted">Not listed</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(42A), proviso — a listed security is long-term after 12 months,
-                        another asset after 24. An unlisted bond or debenture sold on or after 23 July 2024
-                        is short-term however long it was held (section 50AA). &quot;Bonds&quot; above cannot
-                        say which this is.
+                        Section 2(42A), proviso — a listed security (other than a unit) is
+                        long-term after 12 months, everything else after 24. &quot;Bonds&quot; above
+                        cannot say which this is.
                       </p>
                     </div>
                   )}
@@ -1328,9 +1315,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         <option value="no">No</option>
                       </select>
                       <p className="text-2xs text-ps-label mt-1">
-                        Section 2(48): a bond the Central Government has notified. Sold before 23 July 2024, it is long-term
-                        after 12 months whether or not it is listed; from that date an unlisted one is short-term (section
-                        50AA). The answer is kept on the entry.
+                        Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
+                        or not it is listed, and is kept on the entry.
                       </p>
                     </div>
                   )}

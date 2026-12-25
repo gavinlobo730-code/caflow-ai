@@ -510,7 +510,7 @@ export default function ClientAgeingSchedulePage() {
                   </p>
                   <p className="text-3xs text-ps-hint mt-0.5">
                     Four prescribed columns, from one year — deliberately not the receivables&apos;
-                    five. Row (i), headed MSME, is read with the balance sheet&apos;s own line, dues of micro enterprises and small enterprises.
+                    five. Row (i) is micro and small enterprises only.
                   </p>
                 </div>
                 <ScheduleTable table={schedule.payables} />

@@ -1,8 +1,8 @@
 """
-The eleven Schedule III ratios — Division I item (xii).
+The eleven Schedule III ratios — Division I clause (Q).
 
 MCA Notification G.S.R. 207(E) of 24-03-2021 inserted Additional Regulatory
-Information into Schedule III Division I's General Instructions. Item (xii)
+Information into Schedule III Division I's General Instructions. Clause (Q)
 prescribes eleven named ratios and then two obligations that are not
 arithmetic: the items in numerator and denominator must be explained, and any
 change of MORE than 25% from the preceding year needs its own explanation.
@@ -67,7 +67,7 @@ def test_all_eleven_ratios_are_present_in_the_statutory_order():
 
 
 def test_every_ratio_discloses_its_numerator_and_denominator():
-    """Item (xii): "The company shall explain the items included in numerator
+    """Clause (Q): "The company shall explain the items included in numerator
     and denominator". A bare number is not the disclosure — the words are part
     of what gets filed, so no ratio may ship without them."""
     doc = R.build(CURRENT, PRIOR, principal_repaid_paise=2 * L)
@@ -163,7 +163,7 @@ def test_a_move_over_25_percent_needs_an_explanation():
 
 
 def test_exactly_25_percent_does_not():
-    """Item (xii) says "more than 25%"."""
+    """Clause (Q) says "more than 25%"."""
     change, needs = R.variance(12_500, 10_000)
     assert change == 25 * 100
     assert needs is False

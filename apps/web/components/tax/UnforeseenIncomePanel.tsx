@@ -119,8 +119,7 @@ export function UnforeseenIncomePanel({
   return (
     <div className="space-y-3">
       <p className="text-xs text-ps-label">
-        §234C(1)&apos;s proviso: a capital gain, winnings, a dividend or business income arising for
-        the first time that arose AFTER an instalment
+        §234C(1)&apos;s proviso: a capital gain, winnings or dividend that arose AFTER an instalment
         fell due is left out of what that instalment is measured against — provided its own tax is
         then paid in the instalments that remain, or by 31 March where none does. Enter each with
         the tax it adds to the year&apos;s tax.

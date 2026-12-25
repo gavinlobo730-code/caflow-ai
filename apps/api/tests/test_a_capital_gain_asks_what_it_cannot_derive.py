@@ -160,17 +160,15 @@ def test_an_unrecorded_listing_takes_the_unlisted_period_and_says_so():
     gap = r.gaps[0]
     assert "not recorded" in gap
     assert "2(42A)" in gap
-    assert "12 months" in gap and "s.50AA" in gap
+    assert "12" in gap and "24" in gap
     assert "over-states" in gap
 
 
 def test_the_gap_is_reported_only_where_the_answer_would_move_the_classification():
     """The `hsn_digits` discipline: a sentence telling a CA to record something
     that decides nothing is how these sentences come to be ignored."""
-    # Six years — long-term either way for an ordinary asset; for a BOND the answer decides it at any
-    # length, because s.50AA deems an unlisted one short-term from 23-07-2024 (POST-A-732).
-    assert listing_gap("other", date(2019, 1, 1), date(2025, 6, 2), None) is None
-    assert listing_gap("bonds", date(2019, 1, 1), date(2025, 6, 2), None) is not None
+    # Six years — long-term either way.
+    assert listing_gap("bonds", date(2019, 1, 1), date(2025, 6, 2), None) is None
     # Six months — short-term either way.
     assert listing_gap("bonds", date(2025, 1, 1), date(2025, 6, 2), None) is None
     # Seventeen months — the answer decides it.
@@ -191,12 +189,8 @@ def test_the_zero_coupon_bond_limb_is_named_rather_than_modelled():
     """s.2(42A) also reaches a notified zero coupon bond (s.2(48)) whatever its
     listing. That is a THIRD fact nobody holds, so it is named on the gap and
     the answer stays at the longer period — over-taxing, never under."""
-    gap = listing_gap("bonds", date(2022, 6, 1), date(2024, 1, 2), None)
+    gap = listing_gap("bonds", date(2024, 1, 1), date(2025, 6, 2), None)
     assert gap is not None and "zero coupon bond" in gap and "2(48)" in gap
-    # From 23-07-2024 the shorter period reaches a LISTED bond only: s.50AA takes every unlisted one, a zero
-    # coupon bond included, so the sentence no longer sends a CA to record a fact that decides nothing.
-    after = listing_gap("bonds", date(2024, 1, 1), date(2025, 6, 2), None)
-    assert after is not None and "zero coupon" not in after and "50AA" in after
 
 
 # ══ s.55(2)(ac) — the grandfathered cost ═════════════════════════════════════

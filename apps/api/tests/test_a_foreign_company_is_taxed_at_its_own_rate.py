@@ -49,9 +49,8 @@ def test_income_under_a_pre_1976_agreement_is_taxed_at_50_percent_and_asked_for_
 
 
 def test_a_year_whose_rates_were_not_read_is_refused_in_words():
-    # FY 2022-23: FY 2023-24 (40%) and FY 2024-25 (35%) are held since POST-A-721, each read in its own Finance Act.
-    with pytest.raises(ValueError, match="not held for FY 2022-23"):
-        compute_entity_tax(total_income_paise=CRORE, entity="foreign_company", fy="2022-23")
+    with pytest.raises(ValueError, match="not held for FY 2024-25"):
+        compute_entity_tax(total_income_paise=CRORE, entity="foreign_company", fy="2024-25")
 
 
 def test_the_domestic_company_is_unchanged():

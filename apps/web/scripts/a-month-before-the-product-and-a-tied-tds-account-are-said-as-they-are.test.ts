@@ -42,9 +42,7 @@ test("the staff projection starts its running total at the opening tax and adds 
   assert.match(page, /if \(m\.actual && !opening\) running \+= m\.tds_paise \?\? 0;/);
   assert.match(page, /hasActual: m\.actual && !opening,/, "an opening month is not a processed one");
   assert.match(page, /\{r\.opening \? \(\s*<span[^>]*>\s*Before this product \(opening position\)/);
-  // A month before the employee joined (POST-A-876) is the same kind of row: no figure of its own, so a dash and never a projected nil.
-  assert.match(page, /\{r\.opening \|\| r\.beforeJoining \? "—" : formatPaise\(r\.projectedTds\)\}/);
-  assert.match(page, /filter\(m => !m\.actual && !m\.before_joining\)\.length/, "a month before joining is not one of the months left to deduct in");
+  assert.match(page, /\{r\.opening \? "—" : formatPaise\(r\.projectedTds\)\}/);
 });
 
 test("both TDS screens say the server's sentence when the tie-out could not choose an account", () => {

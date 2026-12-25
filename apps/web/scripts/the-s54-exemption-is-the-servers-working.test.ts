@@ -106,18 +106,11 @@ test("every call goes through the API, never over PostgREST", () => {
     + "computed server-side — rbac() runs only through /api");
 });
 
-test("the screen states the limits the sections give, and no longer says they were not read", () => {
-  const src = code(SCREEN).replace(/\s+/g, " ");
-  // Until 25-12-2026 the note said every figure here was written from knowledge and told the CA to check each before relying on it.
-  // Sections 54, 54B, 54EC and 54F were read against the stored Act on 24-12-2026 and the 2025 Act's sections on 25-12-2026 (the
-  // working's own module records the words, and apps/api holds each figure to them), so that note had become untrue. It now states
-  // the limits, and the Python test of the income-tax sentences holds each to the Act's words.
-  assert.doesNotMatch(src, /written from knowledge|has not been read against the Act itself/,
-    "the limits were read against the Act; the note must not say they were not");
-  assert.match(src, /sections 54, 54B, 54EC and 54F of the Income-tax Act 1961 \(sections 82, 83, 85 and 86 of the Income-tax Act 2025/,
-    "the note names the sections its limits come from, under both Acts");
-  for (const said of ["₹50 lakh of bonds under s. 54EC within six months", "within one year before or two years after the transfer",
-    "built within three years", "land bought within two years under s. 54B", "₹10 crore"]) {
-    assert.ok(src.includes(said), `the note states: ${said}`);
-  }
+test("the screen says its figures were not read off the Act", () => {
+  const src = code(SCREEN);
+  // The note used to give the reason in the build container's words ("this environment cannot reach incometax.gov.in"), and this test
+  // found it by that phrase. What a CA must be told is the fact and the instruction, in whatever environment they read it (23-11-2026).
+  assert.match(src, /has not been\s+read against the Act itself/,
+    "every window and cap here is [S]-graded; a CA relying on one must be told");
+  assert.match(src, /before relying on them/, "the note no longer says to check the figures before relying on them");
 });

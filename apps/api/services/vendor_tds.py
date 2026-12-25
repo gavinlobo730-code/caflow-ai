@@ -26,7 +26,7 @@ WHAT IS AND IS NOT HERE
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
@@ -109,9 +109,6 @@ class Aggregate:
     #: How many OTHER records of this client holding the same PAN were added in (POST-A-444): already inside every figure above, kept
     #: so the bill's sentence can say the year is the person's across their registrations.
     other_records: int = 0
-    #: `base_paise` by the section key each sum was recorded under (POST-A-874), because a sum bears the rate of its own clause. An
-    #: adjustment put back for an advance that has gone is under no key, and bears the rate of the document that picks it up.
-    base_by_key: dict = field(default_factory=dict)
 
 
 def aggregate_so_far(
@@ -188,7 +185,6 @@ def aggregate_so_far(
     advance_charged = 0
     advance_absorbed = 0
     in_window = 0
-    by_key: dict = {}
     w_from, w_to = (window or (None, None))
 
     def _inside(on) -> bool:
@@ -225,7 +221,6 @@ def aggregate_so_far(
         # paid and is already in the payments loop below.
         own = max(0, int(b.get("taxable_amount_paise") or 0) - adjusted)
         base += own
-        _add_by_key(by_key, {b.get("tds_section"): own})
         withheld += int(b.get("tds_paise") or 0)
         advance_absorbed += adjusted
         if _inside(b.get("bill_date")):
@@ -250,7 +245,6 @@ def aggregate_so_far(
         if not aggregate_counts(section, p.get("tds_section") or "", label):
             continue
         base += charged
-        _add_by_key(by_key, {p.get("tds_section"): charged})
         withheld += int(p.get("tds_paise") or 0)
         advance_charged += charged
         if _inside(p.get("payment_date")):
@@ -264,7 +258,7 @@ def aggregate_so_far(
     typed_count, typed_base, typed_tds, typed_in_window = _typed_in_year(
         _typed_rows_for(db, firm_id=firm_id, vendor_id=vendor_id, client_id=client_id, vendor_pan=vendor_pan,
                         fy_start=fy_start, fy_end=fy_end, exclude_deduction_id=exclude_deduction_id),
-        section, label, _inside, by_key)
+        section, label, _inside)
     base += typed_base
     withheld += typed_tds
     in_window += typed_in_window
@@ -273,7 +267,6 @@ def aggregate_so_far(
     # the amount counts toward the limit and the tax withheld on it is credited (s.200). It is on no statement built here.
     carried = _carried_in(db, firm_id=firm_id, vendor_id=vendor_id, section=section, label=label, year_start=fy_start, window=window)
     base += carried.base_paise
-    _add_by_key(by_key, carried.base_by_key)
     withheld += carried.tds_paise
     in_window += carried.base_in_window_paise
 
@@ -301,7 +294,6 @@ def aggregate_so_far(
         carried_in_tds_paise=carried.tds_paise,
         carried_in_up_to=carried.carried_in_up_to,
         carried_in_window_known=carried.carried_in_window_known,
-        base_by_key=by_key,
     )
     if not _with_the_same_payee:
         return own
@@ -316,11 +308,10 @@ def aggregate_so_far(
                               exclude_deduction_id=exclude_deduction_id, _with_the_same_payee=False) for v in others]
     # Where one active resident record holds the PAN, `_typed_rows_for` has already given it the rows that name no supplier, and they are
     # inside that record's part: adding them again would count them twice.
-    everyones = _by_key_of([own, *parts])
     loose_count, loose_base, loose_tds, loose_in_window = (0, 0, 0, 0) if typed_rows_have_a_record else _typed_in_year(
         _typed_for_the_payee(db, firm_id=firm_id, client_id=client_id, vendor_pan=vendor_pan, fy_start=fy_start, fy_end=fy_end,
                              exclude_deduction_id=exclude_deduction_id),
-        section, label, _inside, everyones)
+        section, label, _inside)
     return Aggregate(
         base_paise=own.base_paise + sum(p.base_paise for p in parts) + loose_base,
         tds_paise=own.tds_paise + sum(p.tds_paise for p in parts) + loose_tds,
@@ -334,24 +325,7 @@ def aggregate_so_far(
         carried_in_up_to=max((d for d in [own.carried_in_up_to, *(p.carried_in_up_to for p in parts)] if d), default=None),
         carried_in_window_known=own.carried_in_window_known and all(p.carried_in_window_known for p in parts),
         other_records=len(others),
-        base_by_key=everyones,
     )
-
-
-def _by_key_of(parts: list) -> dict:
-    """The split by section key of several records' years, added together (one payee across its registrations)."""
-    out: dict = {}
-    for part in parts:
-        _add_by_key(out, part.base_by_key)
-    return out
-
-
-def _add_by_key(into: dict, more: dict) -> None:
-    """Add `{section key: paise}` into the running split of an aggregate by the key each sum was recorded under (POST-A-874)."""
-    for key, paise in (more or {}).items():
-        k = str(key or "").upper().strip()
-        if k and paise:
-            into[k] = into.get(k, 0) + int(paise)
 
 
 def _carried_in(db, *, firm_id: str, vendor_id: str, section: str, label: Optional[str], year_start: str, window: Optional[tuple]) -> Aggregate:
@@ -368,7 +342,6 @@ def _carried_in(db, *, firm_id: str, vendor_id: str, section: str, label: Option
     rows = (privileged_for(db).table("vendor_tds_carried_in").select("id, section, credited_paise, tds_paise, up_to")
             .eq("firm_id", firm_id).eq("vendor_id", vendor_id).eq("financial_year", label).execute().data) or []
     base = withheld = in_window = 0
-    by_key: dict = {}
     last: Optional[str] = None
     known = True
     w_from, w_to = (window or (None, None))
@@ -377,7 +350,6 @@ def _carried_in(db, *, firm_id: str, vendor_id: str, section: str, label: Option
             continue
         credited, up_to = int(r.get("credited_paise") or 0), str(r.get("up_to") or "")[:10]
         base += credited
-        _add_by_key(by_key, {r.get("section"): credited})
         withheld += int(r.get("tds_paise") or 0)
         last = max(last or "", up_to)
         if w_from and w_to and w_from <= up_to and w_to >= year_start:
@@ -385,8 +357,7 @@ def _carried_in(db, *, firm_id: str, vendor_id: str, section: str, label: Option
                 in_window += credited
             else:
                 known = False
-    return Aggregate(base_paise=base, tds_paise=withheld, base_in_window_paise=in_window, carried_in_up_to=last, carried_in_window_known=known,
-                     base_by_key=by_key)
+    return Aggregate(base_paise=base, tds_paise=withheld, base_in_window_paise=in_window, carried_in_up_to=last, carried_in_window_known=known)
 
 
 def _day_words(iso: Optional[str]) -> str:
@@ -491,9 +462,9 @@ def _typed_for_the_payee(db, *, firm_id: str, client_id: Optional[str], vendor_p
             and str(r.get("id")) != str(exclude_deduction_id) and manual_register.usable_pan_key(r.get("deductee_pan")) == pan]
 
 
-def _typed_in_year(rows: list, section: str, label: str, inside, by_key: Optional[dict] = None) -> tuple[int, int, int, int]:
+def _typed_in_year(rows: list, section: str, label: str, inside) -> tuple[int, int, int, int]:
     """How many typed rows count toward this section's year there are (`section_rates.aggregate_counts`), what they paid, what they
-    withheld and what of it falls in the window. What they paid is added to `by_key` under each row's own section key."""
+    withheld and what of it falls in the window."""
     from domain.tds.section_rates import aggregate_counts
 
     count = base = withheld = in_window = 0
@@ -503,8 +474,6 @@ def _typed_in_year(rows: list, section: str, label: str, inside, by_key: Optiona
         paid = int(t.get("payment_amount_paise") or 0)
         count += 1
         base += paid
-        if by_key is not None:
-            _add_by_key(by_key, {t.get("section"): paid})
         withheld += int(t.get("tds_paise") or 0)
         if inside(t.get("transaction_date")):
             in_window += paid
@@ -642,15 +611,13 @@ def month_words(key: str) -> str:
 @dataclass
 class MonthRent:
     """What other documents put in one month: the rent, the tax they withheld FOR that month, what of the rent was credited inside a
-    s.197 certificate's window, and the section keys they were under with the rent under each (two clauses in one month are each
-    charged at their own rate, POST-A-874)."""
+    s.197 certificate's window, and the section keys they were under (two clauses in one month are charged at this document's rate)."""
     base: int = 0
     tds: int = 0
     in_window: int = 0
     documents: int = 0
     keys: tuple = ()
     typed: int = 0
-    by_key: dict = field(default_factory=dict)
 
 
 def _shift_month(key: str, by: int) -> str:
@@ -694,7 +661,6 @@ def rent_by_month(
             r.in_window += base
         if key not in r.keys:
             r.keys = (*r.keys, key)
-        _add_by_key(r.by_key, {key: base})
 
     # Two reads, each scoped in its own chain and naming its columns where the column check can read them: bills that recorded
     # their months (a bill for up to twelve months can reach the first month from eleven months before it), and bills that recorded
@@ -906,7 +872,7 @@ def resolve_resident_tds(
             status_code=422,
             detail="Vendor is marked TDS-applicable but has no TDS section set.",
         )
-    from domain.tds.tds_computer import TDSComputer, is_company_pan, pan_is_a_companys
+    from domain.tds.tds_computer import TDSComputer, is_company_pan
     from domain.tds.residency import deduction_section_refusal
     from domain.tds import lower_deduction
 
@@ -948,7 +914,8 @@ def resolve_resident_tds(
     # rupees (the Explanation to s.194Q(1); s.402(6) of the 2025 Act). A recorded turnover at or under it withholds nothing; an
     # unrecorded one leaves the section applied as the supplier is marked, and says so.
     # And INTEREST PAID TO AN INSTITUTION THE ACT NAMES (POST-A-737): a bank, a financial corporation, LIC, the UTI, an insurer or a
-    # notified body bears no s.194A deduction (s.194A(3)(iii); s.393(4), Table Sl. No. 7(a) of the 2025 Act).
+    # notified body bears no s.194A deduction (s.194A(3)(iii); s.393(4), Table Sl. No. 7(a) of the 2025 Act); a co-operative bank is
+    # open from 2026-27 and the section then applies as marked, said on the document.
     stop, buyer_tail = _payee_gates(vendor, tds_section, on_date, firm_id, client_id or vendor.get("client_id"), agg,
                                     adjusted=adjusted, event_noun=event_noun, db=db)
     if stop is not None:
@@ -986,12 +953,6 @@ def resolve_resident_tds(
     # Resolve thresholds/rates for the FY the EVENT falls in, not "today" —
     # a bill entered late for a prior FY must use that year's law.
     event_fy = fy_label(on_date)
-    # A YEAR THAT CHARGED THE SECTION AT TWO RATES (POST-A-721: FY 2024-25 and ss.194G, 194H and 194-O, from 1-10-2024). The year's
-    # tax is each part at the rate of its own day, so the engine is told how much of the year so far fell before the day.
-    prior_before_split = _prior_before_a_rate_change(
-        db, tds_section, event_fy, fy_prior, firm_id=firm_id, vendor=vendor, on_date=on_date, client_id=client_id,
-        exclude_bill_id=exclude_bill_id, exclude_payment_id=exclude_payment_id, exclude_deduction_id=exclude_deduction_id,
-        payee_cache=payee_cache)
     try:
         _tds = TDSComputer().resolve_tds(
             section=tds_section,
@@ -999,10 +960,6 @@ def resolve_resident_tds(
             fy_prior_taxable_paise=fy_prior,
             fy_prior_tds_paise=fy_prior_tds,
             is_company=is_company_pan(vendor.get("pan")),
-            on=on_date, fy_prior_taxable_before_split_paise=prior_before_split,
-            payee_is_a_company=pan_is_a_companys(vendor.get("pan")),
-            # A sum recorded under another clause of the section bears that clause's rate (POST-A-874).
-            fy_prior_by_key=agg.base_by_key,
             fy=event_fy,
             # IT Act §206AA: no real PAN on file floors the rate at
             # 20% (R3.10) — previously computed with zero PAN
@@ -1054,8 +1011,9 @@ def resolve_resident_tds(
         earlier = ("what was credited earlier in the year" if agg.carried_in_base_paise
                    else "earlier bills, advances and deductions typed on the TDS screen" if agg.typed_count
                    else "earlier bills and advances")
-        why = _year_aggregate_sentence(tds_section, event_fy, on_date, own_base, fy_prior, prior_before_split, fy_prior_tds, earlier,
-                                       rate_pct=_tds.rate_pct, above=above, resolution=_tds)
+        why = (f"§{tds_section} at {_tds.rate_pct:g}% on the year's aggregate of "
+               f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
+               f"already withheld on {earlier}.")
     else:
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}{above}."
     why += _other_records_sentence(agg, vendor) + _carried_in_sentence(agg, cert.certificate_no if cert else None)
@@ -1069,7 +1027,13 @@ def resolve_resident_tds(
     # looks, from the figure alone, exactly like the software ignoring a
     # certificate they know they recorded.
     if _tds.applies and _tds.certified_base_paise and cert is not None:  # noqa: E501
-        why += _certificate_sentence(_tds, cert, fy_prior + own_base)
+        why += (f" §197 certificate {cert.certificate_no} at "
+                f"{cert.rate_bps / 100:g}% on {rupee_whole_text(_tds.certified_base_paise)} "
+                f"of that.")
+        if _tds.certified_base_paise < (fy_prior + own_base):
+            why += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling "
+                    f"is used up, so the excess is at the "
+                    f"section rate.")
     elif position.refusal:
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
@@ -1149,8 +1113,7 @@ def _resolve_rent_by_month(
            + " ".join(_rent_month_line(m, res, rent[m], shares[m], event_noun) for m, res, _ in charged))
     no_pan = "" if payee_has_pan else _no_pan_sentence(vendor, _payee_pan(vendor, on_date)[1], event_fy, section)
     why += _rent_why_tail(section, months, own_base, adjusted, event_noun, rent, cert, position, applied=bool(applied),
-                          certified_any=certified_any, all_certified=all_certified, no_pan=no_pan, fy=event_fy,
-                          two_clauses_part_certified=any(res.uncertified_part_is_a_ceiling for _, res, _ in applied))
+                          certified_any=certified_any, all_certified=all_certified, no_pan=no_pan, fy=event_fy)
     used_certificate = bool(applied and certified_any and this_inside)
     rate_bps = applied[-1][1].rate_bps if applied else 0
     if used_certificate and all_certified and cert is not None:
@@ -1180,8 +1143,7 @@ def _charge_rent_month(vendor: dict, section: str, own_m: int, r: "MonthRent", f
         return TDSComputer().resolve_tds(
             section=section, taxable_paise=own_m, fy_prior_taxable_paise=r.base, fy_prior_tds_paise=r.tds,
             is_company=is_company_pan(vendor.get("pan")), fy=fy, has_pan=payee_has_pan,
-            certified_base_paise=cert_m, certificate_rate_bps=(cert.rate_bps if cert is not None else None),
-            fy_prior_by_key=r.by_key)
+            certified_base_paise=cert_m, certificate_rate_bps=(cert.rate_bps if cert is not None else None))
     except ValueError as ve:
         named = deduction_section_refusal(section, fy)
         raise HTTPException(status_code=422, detail=named or str(ve)) from ve
@@ -1195,19 +1157,12 @@ def _rent_month_line(m: str, res, r: "MonthRent", own_m: int, event_noun: str) -
         return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, within the month's limit, so nothing "
                 f"is withheld for it.")
     credit = f", less {rupee_whole_text(r.tds)} already withheld for the month" if r.tds else ""
-    if res.other_key_parts:
-        # Two clauses in the month (POST-A-874): each clause's rent at its own rate.
-        rest = total - sum(paise for _, paise, _ in res.other_key_parts)
-        return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, over the month's limit, so the whole "
-                f"month is charged, {_other_clauses_words(res.other_key_parts)} and the other {rupee_whole_text(rest)} at "
-                f"{res.rate_pct:g}%{credit}: {rupee_whole_text(res.tds_paise)} on this {event_noun}.")
     return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, over the month's limit, so the whole month "
             f"is charged at {res.rate_pct:g}%{credit}: {rupee_whole_text(res.tds_paise)} on this {event_noun}.")
 
 
 def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int, event_noun: str, rent: dict, cert, position, *,
-                   applied: bool, certified_any: bool, all_certified: bool, no_pan: str, fy: Optional[str],
-                   two_clauses_part_certified: bool = False) -> str:
+                   applied: bool, certified_any: bool, all_certified: bool, no_pan: str, fy: Optional[str]) -> str:
     """What a rent document's explanation says after its months: the spread, a second clause, an advance, a certificate, no PAN."""
     out = ""
     if len(months) > 1:
@@ -1215,8 +1170,8 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
                 f"rent differs from month to month, record one bill for each month.")
     key = section.upper().strip()
     if any(k != key for m in months for k in rent[m].keys):
-        out += (" Rent recorded under the other clause of s.194-I in the same month is added in, and each clause's rent is charged at "
-                "its own rate.")
+        out += (" Rent recorded under the other clause of s.194-I in the same month is added in, and this document is charged at its "
+                "own clause's rate.")
     if adjusted:
         out += (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
                 f"(tax is deducted at credit or payment, whichever is earlier).")
@@ -1225,8 +1180,6 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
         if not all_certified:
             out += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling or its window does not reach "
                     f"all of it, so the rest is at the section rate.")
-            if two_clauses_part_certified:
-                out += _CEILING_SENTENCE
     elif position.refusal:
         out += " " + position.detail
     if applied:
@@ -1253,12 +1206,12 @@ def _payee_gates(vendor: dict, tds_section: Optional[str], on_date, firm_id: str
     if (tds_section or "").upper().strip() == SECTION:
         institution, read_from = _institution_of_the_person(vendor, db, firm_id=firm_id, client_id=client_id)
     inst = reading(institution, tds_section, fy_label(on_date))
-    if inst is not None:
+    if inst is not None and inst.bears_no_tds:
         return ResidentWithholding(tds_paise=0, rate_bps=0, why=inst.sentence + read_from + _adjusted_sentence(adjusted, event_noun),
                                    applies=False, fy_prior_paise=agg.base_paise, fy_prior_tds_paise=agg.tds_paise,
                                    typed_count=agg.typed_count, advance_adjusted_paise=adjusted), ""
     stop, tail = _buyer_gate(tds_section, on_date, firm_id, client_id, agg, adjusted=adjusted, event_noun=event_noun)
-    return stop, tail + read_from
+    return stop, (tail + (" " + inst.sentence if inst is not None else "") + read_from)
 
 
 def buyer_test_reading(tds_section: Optional[str], on_date, firm_id: str, client_id: Optional[str]):
@@ -1292,88 +1245,6 @@ def _buyer_gate(tds_section: Optional[str], on_date, firm_id: str, client_id: Op
     return None, " " + buyer.sentence
 
 
-def _prior_before_a_rate_change(db, section: str, fy: Optional[str], fy_prior: int, *, firm_id: str, vendor: dict, on_date: str,
-                                client_id: Optional[str], exclude_bill_id: Optional[str], exclude_payment_id: Optional[str],
-                                exclude_deduction_id: Optional[str], payee_cache: Optional[dict]) -> Optional[int]:
-    """How much of the year's earlier sums to this payee fell BEFORE the day the year changed the section's rate, or None for a
-    section and year with one rate (every one but ss.194G, 194H and 194-O in FY 2024-25, POST-A-721).
-
-    Read with the aggregate's own window, the way a certificate's validity is: the days from the year's first to the day before
-    the change. A figure the CA recorded as credited before the books came here covers a run of days; where that run crosses the
-    day, how much fell on each side is not known, and the deduction is refused in words rather than divided by a guess."""
-    from datetime import timedelta
-    from domain.tds.section_rates import split_for, split_note
-    split = split_for(section, fy)
-    if split is None:
-        return None
-    if not fy_prior:
-        return 0
-    fy_start, _ = fy_bounds(on_date)
-    before = aggregate_so_far(
-        db, firm_id=firm_id, vendor_id=vendor.get("id"), section=section, on_date=on_date, exclude_bill_id=exclude_bill_id,
-        exclude_payment_id=exclude_payment_id, window=(fy_start, (split[0] - timedelta(days=1)).isoformat()),
-        client_id=(client_id or vendor.get("client_id")), vendor_pan=vendor.get("pan"), payee_cache=payee_cache,
-        exclude_deduction_id=exclude_deduction_id)
-    if not before.carried_in_window_known:
-        raise HTTPException(status_code=422, detail=(
-            f"{split_note(section, fy)} The amount recorded as credited to this supplier before the books came here covers days on "
-            "both sides of that day, so how much of it bears each rate is not known. Work this deduction out by hand."))
-    return before.base_in_window_paise
-
-
-def _other_clauses_words(parts: tuple) -> str:
-    """ "₹40,000 recorded under §194J(A) at 2%" for each earlier part charged at another clause's rate, joined."""
-    from domain.money_text import percent_text
-    return " and ".join(f"{rupee_whole_text(paise)} recorded under §{key} at {percent_text(bps)}" for key, paise, bps in parts)
-
-
-def _certificate_sentence(resolution, cert, year_total: int) -> str:
-    """What a s.197 certificate did to a year's aggregate, said on the document: the slice it reached, and what was left outside."""
-    said = (f" §197 certificate {cert.certificate_no} at "
-            f"{cert.rate_bps / 100:g}% on {rupee_whole_text(resolution.certified_base_paise)} "
-            f"of that.")
-    if resolution.certified_base_paise < year_total:
-        said += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling "
-                 f"is used up, so the excess is at the "
-                 f"section rate.")
-        if resolution.uncertified_part_is_a_ceiling:
-            said += _CEILING_SENTENCE
-    return said
-
-
-#: Said after the certificate's own sentence, where it reached only part of sums recorded under two clauses (POST-A-874).
-_CEILING_SENTENCE = (" The sums it does not reach are under two clauses with different rates, and which clause's sums the certificate "
-                     "reached is not worked out here: the part outside it is charged at the higher rate first, which cannot "
-                     "under-deduct and may over-deduct. Check it.")
-
-
-def _year_aggregate_sentence(section: str, fy: Optional[str], on_date: str, own_base: int, fy_prior: int, prior_before: Optional[int],
-                             fy_prior_tds: int, earlier: str, *, rate_pct: float, above: str, resolution=None) -> str:
-    """What was charged on a document that follows earlier ones in its year: the rate on the year's aggregate, less what was withheld.
-
-    A YEAR WITH TWO RATES (POST-A-721, `prior_before` is not None): one rate times the year's total is not the tax, so the aggregate
-    is named in its two parts, each at the rate of its own day (the two rates are said by `split_note`, which follows on the same
-    document)."""
-    from domain.tds.section_rates import split_for
-    others = tuple(getattr(resolution, "other_key_parts", ()) or ())
-    if prior_before is None and others:
-        # TWO CLAUSES IN ONE AGGREGATE (POST-A-874): one rate times the total is not the tax, so each clause's part is named.
-        rest = fy_prior + own_base - sum(paise for _, paise, _ in others)
-        return (f"§{section} on the year's aggregate of {rupee_whole_text(fy_prior + own_base)}: {_other_clauses_words(others)}, and "
-                f"the other {rupee_whole_text(rest)} at {rate_pct:g}%, each sum at the rate of its own clause, less "
-                f"{rupee_whole_text(fy_prior_tds)} already withheld on {earlier}.")
-    if prior_before is None:
-        return (f"§{section} at {rate_pct:g}% on the year's aggregate of "
-                f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
-                f"already withheld on {earlier}.")
-    day = split_for(section, fy)[0]
-    before = prior_before + (own_base if str(on_date)[:10] < day.isoformat() else 0)
-    words = f"{day.day} {day.strftime('%B %Y')}"
-    return (f"§{section} on the year's aggregate of {rupee_whole_text(fy_prior + own_base)}: {rupee_whole_text(before)} credited or "
-            f"paid before {words} and {rupee_whole_text(fy_prior + own_base - before)} from that day, each at the rate of its own "
-            f"day, less {rupee_whole_text(fy_prior_tds)} already withheld on {earlier}.")
-
-
 def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:
     """Two sentences about the SECTION rather than this document, each said on the document it affects.
 
@@ -1383,14 +1254,11 @@ def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> st
     (POST-A-722): said whether or not this document is charged, because a payment left uncharged since an earlier one under
     another head was not counted is the case the CA most needs to see.
     """
-    from domain.tds.section_rates import aggregate_note, rate_gap_for, split_note
+    from domain.tds.section_rates import aggregate_note, rate_gap_for
     said = ""
     gap = rate_gap_for(section, fy)
     if applies and gap:
         said += " " + gap
-    two_rates = split_note(section, fy)
-    if two_rates:
-        said += " " + two_rates
     counted = aggregate_note(section, fy)
     if counted:
         said += " " + counted

@@ -120,8 +120,7 @@ const FITS_AS_IT_IS: Record<string, [number, string]> = {
   "app/clients/[id]/overview/page.tsx": [2, "three counts, and the shape drawn while they load"],
   "app/tds/page.tsx": [1, "three counts under one word each"],
   "app/calendar/page.tsx": [3, "the seven days of a week"],
-  "app/clients/[id]/tax/computation/page.tsx": [1, "a donation whose boxes take rows of their own on a phone"],
-  "components/tax/GoodsCarriagesEditor.tsx": [1, "a goods carriage's two short boxes"],
+  "app/clients/[id]/tax/computation/page.tsx": [2, "a goods carriage's two short boxes, and a donation whose boxes take rows of their own on a phone"],
   "components/CsvImportModal.tsx": [1, "three counts of rows"],
   "components/shell/SideMenu.tsx": [1, "five areas drawn as icons"],
 };

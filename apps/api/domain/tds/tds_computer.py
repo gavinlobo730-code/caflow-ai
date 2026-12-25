@@ -25,7 +25,7 @@ from typing import Optional
 
 from domain.tds.section_rates import (
     LATEST_VERIFIED_TDS_FY, THRESHOLD_CLASS_ORDINARY, TDSSectionRule,
-    class_thresholds_in_force, fy_rate_gap, no_pan_floor_bps, not_held_reason, quarter_dates, split_for, split_note, tds_rates_for,
+    class_thresholds_in_force, fy_rate_gap, no_pan_floor_bps, quarter_dates, tds_rates_for,
 )
 from domain.money_sentence import rupee_text
 from domain.tds import vocabulary
@@ -236,12 +236,6 @@ class TDSResolution:
     #: The single-payment limit this resolution was tested against, which is
     #: the section's own unless a class replaced it.
     threshold_paise: int = 0
-    #: POST-A-874. The earlier sums of the aggregate that were charged at ANOTHER clause's rate: ((key, paise, rate_bps), ...).
-    #: Empty where every sum bore this document's rate, which is every section with one rate.
-    other_key_parts: tuple = ()
-    #: True where a s.197 certificate reached only part of an aggregate that holds two rates: which clause's sums it reached is
-    #: not worked out, so the part outside it was charged at the higher rate first. It cannot under-deduct, and the caller says so.
-    uncertified_part_is_a_ceiling: bool = False
 
 
 #: A PAN's shape: five letters, four digits, a letter.
@@ -282,8 +276,8 @@ def has_pan(pan: Optional[str]) -> bool:
     furnished his Permanent Account Number" (stored,
     docs/compliance/sources/income-tax/ita-1961-s206AA.txt). Until 7-12-2026 any
     non-empty value counted, so a malformed one suppressed the floor and the bill
-    was under-deducted, which s. 40(a)(ia) answers by disallowing 30% of
-    the expenditure. What this cannot see is the other half of (6), a well-formed PAN
+    was under-deducted, which s. 40(a)(ia) answers by disallowing the whole
+    expenditure. What this cannot see is the other half of (6), a well-formed PAN
     that belongs to somebody else: only the department's records can say that."""
     value = (pan or "").strip().upper()
     return bool(value) and value not in ("PANNOTAVBL", "PANAPPLIED") and bool(_PAN_SHAPE.fullmatch(value))
@@ -300,31 +294,6 @@ def is_company_pan(pan: Optional[str]) -> bool:
     if not pan or len(pan) < 4:
         return True
     return pan[3].upper() not in ("P", "H")
-
-
-def _tax_outside_a_certificate(uncertified: int, charge_base: int, own_rate_bps: int, others: list) -> tuple[int, bool]:
-    """(tax in paise TIMES 10,000 on the part of the charge base no certificate reached, whether that figure is a ceiling).
-
-    With no certificate the part is the whole base and each sum bears its own rate: exact. Where a certificate reached SOME of a
-    base that holds two rates, which sums it reached is not known here, so the part outside it is taken from the higher rate
-    first; the figure cannot be too low, and the second answer says it may be too high."""
-    parts = [(own_rate_bps, charge_base - sum(p for _, p, _ in others))] + [(bps, p) for _, p, bps in others]
-    left, total = max(0, uncertified), 0
-    for bps, paise in sorted(parts, reverse=True):
-        take = min(max(0, paise), left)
-        total += take * bps
-        left -= take
-    return total, bool(others) and 0 < uncertified < charge_base
-
-
-def pan_is_a_companys(pan: Optional[str]) -> Optional[bool]:
-    """Whether the PAN is a COMPANY's (its fourth character is 'C'), or None where no PAN is held to read it from.
-
-    Not `is_company_pan`, which answers "not an individual or HUF" and is True for a firm. The one section that needs this is
-    s.194D, whose second rate is a company's only (`TDSSectionRule.second_rate_is_a_companys_only`)."""
-    if not pan or len(pan) < 4:
-        return None
-    return pan[3].upper() == "C"
 
 
 # Quarter period/due dates are FY-derived — see section_rates.quarter_dates()
@@ -455,11 +424,6 @@ class TDSComputer:
         certified_base_paise: int = 0,
         certificate_rate_bps: Optional[int] = None,
         threshold_class: Optional[str] = None,
-        *,
-        on=None,
-        fy_prior_taxable_before_split_paise: Optional[int] = None,
-        payee_is_a_company: Optional[bool] = None,
-        fy_prior_by_key: Optional[dict] = None,
     ) -> "TDSResolution":
         """Resolve TDS for a single purchase bill — the single source of TDS rules.
 
@@ -535,49 +499,12 @@ class TDSComputer:
                                   financial year the raised limits do not reach
                                   (`class_thresholds_in_force`), which is the old
                                   behaviour exactly.
-          on:                     the day the sum was credited or paid (a date or an
-                                  ISO string). Needed only where the year charged the
-                                  section at two rates, by that day: FY 2024-25 and
-                                  ss.194G, 194H and 194-O, whose rates the Finance
-                                  (No. 2) Act 2024 changed with effect from 1-10-2024
-                                  (POST-A-721). Such a section with no day is REFUSED:
-                                  the earlier rate is the higher one, and nothing is
-                                  assumed about when a sum was paid.
-          fy_prior_taxable_before_split_paise:
-                                  how much of `fy_prior_taxable_paise` was credited or
-                                  paid BEFORE that day. The year's tax is each part at
-                                  its own rate, so a caller that passes a prior
-                                  aggregate for such a section must say how it divides.
-          fy_prior_by_key:        how much of `fy_prior_taxable_paise` was recorded under
-                                  each key of the section, {key: paise} (POST-A-874). A
-                                  sum recorded under ANOTHER clause bears that clause's
-                                  rate: a technical fee is 2% and a professional fee 10%
-                                  whichever of them brings the year over the limit, and
-                                  so with the two clauses of rent in a month. What the
-                                  map does not account for bears this document's rate,
-                                  so a caller that passes none gets the old answer.
-          payee_is_a_company:     whether the payee is a COMPANY, for the one section
-                                  whose second rate is a company's only (s.194D, "the
-                                  rates in force": Part II of the First Schedule divides
-                                  payees into a person other than a company and a
-                                  company). None, a caller that does not know, keeps
-                                  `is_company`, which gives a firm the second rate and
-                                  cannot under-deduct.
         """
         section = (section or "").upper().strip()
         rates = tds_rates_for(fy)
         rule: Optional[TDSSectionRule] = rates.sections.get(section)
         if rule is None:
-            raise ValueError(not_held_reason(section, fy) or f"Unknown TDS section '{section}'")
-        if rule.second_rate_is_a_companys_only and payee_is_a_company is not None:
-            is_company = payee_is_a_company
-        split = split_for(section, fy)
-        if split is not None:
-            return self._resolve_in_a_year_with_two_rates(
-                section, rule, split, rates, taxable_paise=taxable_paise, fy_prior_taxable_paise=fy_prior_taxable_paise,
-                fy_prior_tds_paise=fy_prior_tds_paise, is_company=is_company, fy=fy, has_pan=has_pan,
-                certificate_given=(certificate_rate_bps is not None and int(certified_base_paise) > 0),
-                threshold_class=threshold_class, on=on, prior_before=fy_prior_taxable_before_split_paise)
+            raise ValueError(f"Unknown TDS section '{section}'")
         fy_total = fy_prior_taxable_paise + taxable_paise
 
         # §194A(3)(i)'s class limits (TDS-30). The class replaces BOTH limbs
@@ -651,17 +578,12 @@ class TDSComputer:
         # certificate without a PAN in the first place, so the two cannot both
         # be live (lower_deduction.position_for refuses that combination).
         certified = max(0, min(int(certified_base_paise), charge_base))
-        if certificate_rate_bps is None or certified <= 0:
+        if certificate_rate_bps is not None and certified > 0:
+            cumulative_tds = (certified * int(certificate_rate_bps) // 10000
+                              + (charge_base - certified) * rate_bps // 10000)
+        else:
             certified = 0
-        # A SUM RECORDED UNDER ANOTHER CLAUSE OF THE SECTION BEARS THAT CLAUSE'S RATE (POST-A-874). The year's (for rent, the
-        # month's) aggregate decides WHETHER tax is due; the rate belongs to the nature of each sum (s.194J(1) and s.194-I name a
-        # rate for each; s.393(1) Table Sl. Nos. 2(ii) and 6(iii) of the 2025 Act). One rate times the whole aggregate charged a
-        # ₹40,000 technical fee at a professional fee's 10% when the professional fee crossed the limit, and after a professional
-        # fee taxed at 10% it credited that tax against a year priced at 2% and deducted nothing from the technical fee.
-        others = [] if rule.charge_on_excess_only else self._prior_at_another_rate(
-            fy_prior_by_key, section, rates, rate_bps, is_company=is_company, has_pan=has_pan, prior_paise=fy_prior_taxable_paise)
-        outside_certificate, is_a_ceiling = _tax_outside_a_certificate(charge_base - certified, charge_base, rate_bps, others)
-        cumulative_tds = certified * int(certificate_rate_bps or 0) // 10000 + outside_certificate // 10000
+            cumulative_tds = charge_base * rate_bps // 10000
         # IT Act §200: what earlier bills already deducted and paid to the credit
         # of the Central Government is not deducted a second time. Floored at zero
         # because a credit note or a mid-year rate change can leave more withheld
@@ -674,80 +596,7 @@ class TDSComputer:
             certified_base_paise=certified,
             threshold_class=applied_class,
             threshold_paise=single_threshold,
-            other_key_parts=tuple(others),
-            uncertified_part_is_a_ceiling=is_a_ceiling,
         )
-
-    @staticmethod
-    def _prior_at_another_rate(by_key: Optional[dict], section: str, rates, own_rate_bps: int, *, is_company: bool, has_pan: bool,
-                               prior_paise: int) -> list:
-        """[(key, paise, rate_bps)] for the earlier sums recorded under another key of the section whose rate is not this
-        document's. A key the year does not hold, or one at the same rate, is left to the document's own rate (the old answer)."""
-        out: list = []
-        left = max(0, int(prior_paise))
-        for key, paise in sorted((by_key or {}).items()):
-            other = rates.sections.get(str(key or "").upper().strip())
-            take = min(max(0, int(paise or 0)), left)
-            if other is None or str(key or "").upper().strip() == section or not take:
-                continue
-            bps = other.company_rate_bps if is_company else other.individual_rate_bps
-            if not has_pan:
-                bps = max(bps, other.no_pan_rate_bps if other.no_pan_rate_bps is not None else rates.section_206aa_floor_rate_bps)
-            if bps != own_rate_bps:
-                out.append((str(key).upper().strip(), take, bps))
-                left -= take
-        return out
-
-    def _resolve_in_a_year_with_two_rates(self, section: str, rule: TDSSectionRule, split, rates, *, taxable_paise: int,
-                                          fy_prior_taxable_paise: int, fy_prior_tds_paise: int, is_company: bool,
-                                          fy: Optional[str], has_pan: bool, certificate_given: bool,
-                                          threshold_class: Optional[str], on, prior_before: Optional[int]) -> "TDSResolution":
-        """A section whose rate the year changed on a day inside it (POST-A-721): FY 2024-25 and ss.194G, 194H and 194-O.
-
-        THE YEAR'S TAX IS EACH PART AT ITS OWN RATE. The substitution took effect on 1-10-2024, so a sum credited or paid before
-        that day bears the earlier rate and one from that day the later; the limit is the year's and is the same on both sides.
-        Charging the whole year at the rate of the document in hand, as the one-rate path does, would re-rate the earlier sums:
-        after October it credits tax withheld at 5% against a year priced at 2% and deducts nothing until the difference is used up.
-        The earlier sums that a later document brings over the limit are charged at the rate of THEIR days, because that is the
-        rate the section fixed when they were credited.
-
-        THREE THINGS ARE REFUSED IN WORDS, NEVER GUESSED: no day, a prior aggregate with no statement of how it divides, and a
-        s.197 certificate (the certified slice and two section rates together are not worked out here)."""
-        day, before_rule = split
-        label = fy or rates.fy
-        note = split_note(section, label) or ""
-        if on is None:
-            raise ValueError(f"{note} State the day this sum was credited or paid.")
-        if certificate_given:
-            raise ValueError(f"{note} A lower-deduction certificate over such a year is not worked out here: compute the deduction by "
-                             "hand, the certified part at the certificate's rate and the rest at the rate of its own day.")
-        if threshold_class is not None and threshold_class != THRESHOLD_CLASS_ORDINARY:
-            raise ValueError(f"Section {section} has no threshold class '{threshold_class}'.")
-        if fy_prior_taxable_paise and prior_before is None:
-            raise ValueError(f"{note} The earlier sums of the year were given as one figure; how much of it was credited or paid before "
-                             "that day has to be stated.")
-        prior_before = max(0, min(int(prior_before or 0), fy_prior_taxable_paise))
-        is_before = str(on)[:10] < day.isoformat()
-        own_rule = before_rule if is_before else rule
-        fy_total = fy_prior_taxable_paise + taxable_paise
-        before_base = prior_before + (taxable_paise if is_before else 0)
-        after_base = fy_total - before_base
-
-        def rate_of(r: TDSSectionRule) -> int:
-            bps = r.company_rate_bps if is_company else r.individual_rate_bps
-            if not has_pan:
-                bps = max(bps, r.no_pan_rate_bps if r.no_pan_rate_bps is not None else rates.section_206aa_floor_rate_bps)
-            return bps
-
-        rate_bps = rate_of(own_rule)
-        applies = taxable_paise > own_rule.single_threshold_paise or (
-            own_rule.aggregate_threshold_paise is not None and fy_total > own_rule.aggregate_threshold_paise)
-        if not applies:
-            return TDSResolution(False, section, 0, rate_bps / 100, rate_bps, is_company, "below_threshold",
-                                 threshold_paise=own_rule.single_threshold_paise)
-        cumulative = before_base * rate_of(before_rule) // 10000 + after_base * rate_of(rule) // 10000
-        return TDSResolution(True, section, max(0, cumulative - fy_prior_tds_paise), rate_bps / 100, rate_bps, is_company, "applied",
-                             threshold_paise=own_rule.single_threshold_paise)
 
     @staticmethod
     def _quarter_end(financial_year: str, quarter: str) -> str:

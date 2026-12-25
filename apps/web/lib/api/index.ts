@@ -1353,9 +1353,7 @@ export interface PayrollTdsProjection {
   employee_id: string;
   /** `opening` (POST-A-082): a month before the product ran this client's payroll. Its pay and tax are the opening
    *  position's, in total, so the month's own `gross_paise` and `tds_paise` are null (unknown), never a paid zero. */
-  months: { month: string; actual: boolean; opening?: boolean; gross_paise: number | null; tds_paise: number | null;
-    /** A month before the employee joined (POST-A-876): nothing is paid for it and nothing is projected, so both figures are null. */
-    before_joining?: boolean }[];
+  months: { month: string; actual: boolean; opening?: boolean; gross_paise: number | null; tds_paise: number | null }[];
   deducted_so_far_paise: number;
   months_paid: number;
   projected_monthly_paise: number;
@@ -1364,9 +1362,6 @@ export interface PayrollTdsProjection {
   estimated_annual_gross_paise: number;
   /** What the employee had been paid and had withheld before the first month here, as the CA recorded it; null when none. */
   opening_position?: { first_month_here: string; months_paid: number; gross_paise: number; tds_paise: number } | null;
-  /** What another employer reported for the year and the projected month took in (POST-A-084); null when nothing counts. */
-  other_employer?: { form: string; employers: number; salary_paise: number; tds_paise: number; professional_tax_paise: number;
-    tds_with_other_employer_paise: number | null; tds_on_own_salary_alone_paise: number | null; held_at_own_salary: boolean } | null;
   gaps: string[];
 }
 
@@ -1391,8 +1386,6 @@ export interface TaxAuditApplicability {
   caveats: string[];
   limbs_not_tested: string[];
   form_type: string | null;
-  /** What the report is called for the year: Form 3CA or 3CB with Form 3CD, or Form No. 26 (Part A or B) from FY 2026-27. */
-  form_name?: string | null;
   report_due_date: string | null;
   return_due_date: string | null;
   /** Which of the two dates a recorded CBDT extension moved, from what and by which notification; null where neither moved. */
@@ -2093,10 +2086,6 @@ export type AnnexureIIRow = {
   income_under_salaries_paise: number;
   chapter_vi_a_paise: number;
   tds_deducted_paise: number;
-  /** What the employee furnished from another employer in the year (POST-A-084): reported, not paid or deducted here. Gross salary
-   *  and TDS above stay this employer's own; the income under the head Salaries is worked on both. */
-  other_employer_salary_paise?: number;
-  other_employer_tds_paise?: number;
 };
 
 export type AnnexureIIResponse = {
@@ -2113,9 +2102,9 @@ export type AnnexureIIResponse = {
    *  for someone who declared none. */
   gaps: string[];
   totals: { employees?: number; gross_salary_paise?: number;
-            income_under_salaries_paise?: number; tds_paise?: number;
-            other_employer_salary_paise?: number; other_employer_tds_paise?: number };
+            income_under_salaries_paise?: number; tds_paise?: number };
   ready: boolean;
+  form_16_note?: string;
   disclaimer?: string;
 };
 
@@ -3148,8 +3137,8 @@ export type AgeingParty = {
 };
 
 // ── The Schedule III ratios ──────────────────────────────────────────────────
-// Division I, General Instructions, Additional Regulatory Information item
-// (xii) — MCA G.S.R. 207(E) of 24-03-2021. Amounts are integer paise; a ratio is
+// Division I, General Instructions, Additional Regulatory Information clause
+// (Q) — MCA G.S.R. 207(E) of 24-03-2021. Amounts are integer paise; a ratio is
 // basis points, 10,000 bps = 1.00, and `unit` says whether to read it as
 // "x times" or as a percentage.
 
@@ -3160,7 +3149,7 @@ export type ScheduleIiiRatio = {
   clause: string;                       // (a) … (k), as Schedule III lists them
   label: string;
   unit: "times" | "percent";
-  /** Both sides are disclosed with the ratio — item (xii) requires explaining
+  /** Both sides are disclosed with the ratio — clause (Q) requires explaining
    *  what went into each, so the labels are part of the filing, not commentary.
    *  Absent where the ratio could not be computed. */
   numerator: RatioComponent | null;
@@ -3170,7 +3159,7 @@ export type ScheduleIiiRatio = {
   /** Signed change against the preceding year, in bps of the prior magnitude.
    *  null where there is no prior year, or where the prior year was zero. */
   variance_bps: number | null;
-  /** Item (xii): a change of MORE than 25% needs its own explanation. */
+  /** Clause (Q): a change of MORE than 25% needs its own explanation. */
   needs_explanation: boolean;
   unavailable_reason: string | null;
   explanation: string | null;
@@ -6589,7 +6578,7 @@ export const api = {
         "/api/accounting/schedule-iii/ageing/unbilled-review",
         { method: "PUT", body: JSON.stringify(body) }),
     /**
-     * The eleven Schedule III ratios (Division I item (xii)). Both years are
+     * The eleven Schedule III ratios (Division I clause (Q)). Both years are
      * computed server-side, so the 25% variance test the statute requires is a
      * fact rather than something the CA re-derives.
      */
@@ -6638,7 +6627,7 @@ export const api = {
       "/api/accounting/schedule-iii/ratios/inputs",
       { method: "PUT", body: JSON.stringify(body) }),
     /**
-     * Several financial years of Schedule III captions and item (xii) ratios
+     * Several financial years of Schedule III captions and clause (Q) ratios
      * side by side. One backend call for the whole window: the service reads
      * the client's buckets once and projects every year from them, so ten years
      * costs what one costs. Asking for the years one at a time would undo that.
@@ -7569,22 +7558,6 @@ export const api = {
       request<ApiResp<{ deleted: number }>>(
         `/api/payroll/opening-positions/${encodeURIComponent(employeeId)}?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`,
         { method: "DELETE" }),
-    /** POST-A-084 — salary an employee reported from ANOTHER employer in the same year and the tax that employer deducted
-     *  (Form 12B, or Form 122 from tax year 2026-27). A record the CA enters; the server says which figure to enter, what the
-     *  record does and what it does not. */
-    otherEmployerSalary: (clientId: string, financialYear: string) =>
-      request<ApiResp<OtherEmployerSalaryList>>(
-        `/api/payroll/other-employer-salary?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`),
-    recordOtherEmployerSalary: (body: OtherEmployerSalaryInput) =>
-      request<ApiResp<OtherEmployerSalaryRow>>(
-        "/api/payroll/other-employer-salary", { method: "POST", body: JSON.stringify(body) }),
-    changeOtherEmployerSalary: (id: string, body: OtherEmployerSalaryInput) =>
-      request<ApiResp<OtherEmployerSalaryRow>>(
-        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
-    deleteOtherEmployerSalary: (clientId: string, id: string) =>
-      request<ApiResp<{ deleted: number }>>(
-        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`,
-        { method: "DELETE" }),
     /** PAY-23 — the annual statutory bonus register (Payment of Bonus Act
      *  1965). Who is owed, who is out and why, §19's due date and the
      *  employer's own §10/§11 rate. Every sentence is the server's; the
@@ -8201,7 +8174,7 @@ export const api = {
       downloadFile(
         `/api/payroll/24q-annexure-ii.csv?client_id=${encodeURIComponent(clientId)}`
         + `&financial_year=${encodeURIComponent(financialYear)}`,
-        `annual-salary-detail-${financialYear}.csv`),
+        `24Q-AnnexureII-${financialYear}.csv`),
 
     /** Record that a run's ECR was filed. This transmits NOTHING and files
      *  nothing: there is no EPFO API, so the product cannot observe a filing
@@ -9576,7 +9549,7 @@ export const api = {
    *  retired it. Every purchase path — bill creation, TDS withholding, AP
    *  ageing, the Schedule III payables note, GSTR-2B matching, s.43B(h) —
    *  reads `vendors`, so a TDS section recorded anywhere else withholds nothing
-   *  and s.40(a)(ia) disallows 30% of the payment. PUR-16. */
+   *  and s.40(a)(ia) disallows the whole expenditure. PUR-16. */
   customers: {
     /** The client's customers. `/api/customers/` has served this since the
      *  first sales work; the frontend reached it over PostgREST instead, which
@@ -11561,43 +11534,6 @@ export interface OpeningPositions {
   without: { employee_id: string; employee_name: string | null; joining_date: string | null }[];
   carries: string;
   does_not_carry: string;
-}
-
-/** Salary an employee reported from another employer in the year (POST-A-084, `POST /api/payroll/other-employer-salary`). */
-export interface OtherEmployerSalaryInput {
-  client_id: string;
-  employee_id: string;
-  financial_year: string;
-  employer_name: string;
-  employer_tan: string | null;
-  period_from: string;
-  period_to: string;
-  salary_paise: number;
-  tds_paise: number;
-  professional_tax_paise: number;
-  furnished_on: string;
-  source_note: string | null;
-}
-
-export interface OtherEmployerSalaryRow extends Omit<OtherEmployerSalaryInput, "client_id"> {
-  id: string;
-  employee_name?: string | null;
-}
-
-export interface OtherEmployerSalaryList {
-  client_id: string;
-  financial_year: string;
-  rows: OtherEmployerSalaryRow[];
-  /** Who a record can be made for: the client's active roster, and anyone who already has a record. */
-  employees: { employee_id: string; employee_name: string | null; joining_date: string | null }[];
-  /** The year's own form, rule and section, and the server's sentences: nothing of them is spelled in the browser. */
-  form: string;
-  rule: string;
-  section: string;
-  which_figure: string;
-  carries: string;
-  does_not_carry: string;
-  open_reading: string | null;
 }
 
 /** One client's row of `GET /api/itr/season`. */

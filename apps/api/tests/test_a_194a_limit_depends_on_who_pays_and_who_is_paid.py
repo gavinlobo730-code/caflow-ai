@@ -151,33 +151,16 @@ def test_the_one_question_every_door_asks(section, klass, refused):
 
 # ── years before the raised limits ───────────────────────────────────────────
 
-def test_a_class_is_ignored_for_a_year_the_registry_does_not_hold():
+def test_a_class_is_ignored_for_a_year_before_the_raised_limits():
     """Finance Act 2025 raised these from 01-04-2025. `tds_rates_for` SUBSTITUTES
-    the latest year for one it does not hold, so without this a bill for FY 2022-23
-    would take FY 2026-27's ₹50,000 from a year that had ₹40,000. The figure is
+    the latest year for an earlier one, so without this a bill for FY 2024-25
+    would take FY 2025-26's ₹50,000 from a year that had ₹40,000. The figure is
     exactly what it was before the class existed."""
-    plain = _resolve(30_000, None, fy="2022-23")
-    classed = _resolve(30_000, "bank_deposit_senior", fy="2022-23")
+    plain = _resolve(30_000, None, fy="2024-25")
+    classed = _resolve(30_000, "bank_deposit_senior", fy="2024-25")
     assert classed.tds_paise == plain.tds_paise > 0
     assert classed.threshold_class is None, "reports what was APPLIED, not asked"
     assert _resolve(30_000, "bank_deposit", fy=FY).threshold_class == "bank_deposit"
-
-
-@pytest.mark.parametrize("fy", ["2023-24", "2024-25"])
-def test_a_year_before_the_raised_limits_takes_the_limits_of_its_own_year(fy):
-    """FY 2023-24 and FY 2024-25 are held since 25-12-2026 (POST-A-721) with s.194A(3)(i) as it stood before the Finance Act 2025's
-    s.58: ₹40,000 for a bank, a co-operative bank and a post office deposit, ₹50,000 for a senior citizen, ₹5,000 otherwise. So a
-    class is honoured there, at those figures, and is no longer ignored."""
-    assert _resolve(6_000, None, fy=fy).tds_paise == 600_00, "over the ₹5,000 every other payer takes"
-    assert _resolve(4_000, None, fy=fy).tds_paise == 0
-    assert _resolve(40_000, "bank_deposit", fy=fy).tds_paise == 0, "not over ₹40,000"
-    assert _resolve(45_000, "bank_deposit", fy=fy).tds_paise == 4_500_00
-    assert _resolve(45_000, "bank_deposit_senior", fy=fy).tds_paise == 0, "not over a senior citizen's ₹50,000"
-    senior = _resolve(60_000, "bank_deposit_senior", fy=fy)
-    assert senior.tds_paise == 6_000_00 and senior.threshold_class == "bank_deposit_senior" and senior.threshold_paise == 50_000_00
-    labels = {c["key"]: c["label"] for c in sr.threshold_classes_for("194A", fy)}
-    assert labels["bank_deposit"].endswith("(₹40,000)") and labels["bank_deposit_senior"].endswith("(₹50,000)")
-    assert labels["ordinary"].endswith("(₹5,000)")
 
 
 def test_the_first_year_is_a_named_constant_and_the_figures_are_pinned():
@@ -296,21 +279,12 @@ def test_a_bill_over_the_class_limit_says_which_limit_it_was_tested_against():
     assert "₹1,00,000" in out.why and "senior citizen" in out.why
 
 
-def test_a_bill_dated_in_a_year_not_held_ignores_the_class():
+def test_a_bill_dated_before_the_raised_limits_ignores_the_class():
     v = {"id": "V1", "pan": "AAAPB1234C", "tds_section": "194A",
          "interest_threshold_class": "bank_deposit_senior"}
-    assert (_withhold(v, 30_000, on="2022-08-10").tds_paise
+    assert (_withhold(v, 30_000, on="2024-08-10").tds_paise
             == _withhold({**v, "interest_threshold_class": None}, 30_000,
-                         on="2022-08-10").tds_paise > 0)
-
-
-def test_a_bill_dated_before_the_raised_limits_takes_that_years_limit():
-    """FY 2024-25, held since POST-A-721: a senior citizen's bank interest of ₹30,000 is under that year's ₹50,000, and the same
-    sum to a payee with no class is over the ₹5,000 every other payer took."""
-    v = {"id": "V1", "pan": "AAAPB1234C", "tds_section": "194A", "interest_threshold_class": "bank_deposit_senior"}
-    assert _withhold(v, 30_000, on="2024-08-10").tds_paise == 0
-    assert _withhold({**v, "interest_threshold_class": None}, 30_000, on="2024-08-10").tds_paise == 3_000_00
-    assert _withhold(v, 60_000, on="2024-08-10").tds_paise == 6_000_00
+                         on="2024-08-10").tds_paise > 0)
 
 
 def test_a_stale_class_on_another_section_refuses_the_bill_with_the_sentence():

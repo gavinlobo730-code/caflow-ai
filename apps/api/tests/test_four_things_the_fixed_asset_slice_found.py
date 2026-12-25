@@ -228,7 +228,7 @@ _CREATE = dict(client_id="c1", asset_name="Lathe", purchase_date="2026-04-01",
 def test_a_life_below_one_year_is_refused_at_every_door(model, extra, life):
     """A validator only on the create door is one PATCH away from being none,
     and the life is a tier-C field — exactly the one a CA revises later under
-    AS 10 paragraph 53."""
+    Schedule II Part C Note 7."""
     with pytest.raises(pydantic.ValidationError):
         model(**extra, useful_life_years=life)
 

@@ -1051,7 +1051,7 @@ export default function IncomeTaxPage() {
                   },
                   {
                     form: "ITR-4",
-                    desc: "Presumptive taxation — IT Act Sections 44AD / 44ADA / 44AE",
+                    desc: "Presumptive taxation — IT Act Sections 44AD / 44ADA",
                     tag: "Individual / HUF / Firm",
                   },
                   {

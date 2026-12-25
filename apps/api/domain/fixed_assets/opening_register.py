@@ -394,7 +394,7 @@ def _read_year_opening(r: ImportRow, as_at: date, bought: Optional[date], accum:
     if category in schedule_ii.NOT_DEPRECIABLE or (bought is not None and bought >= opened):
         if given:
             return None, (f"The accumulated depreciation at {day_text(opened)} is {_r(given)}, but "
-                          + (f"{category} is not depreciated (AS 10 paragraph 60)." if category in schedule_ii.NOT_DEPRECIABLE else "the asset was bought after that day."))
+                          + (f"{category} is never depreciated." if category in schedule_ii.NOT_DEPRECIABLE else "the asset was bought after that day."))
         return 0, None
     if given is None:
         return None, (f"The accumulated depreciation at {day_text(opened)} is blank or not an amount. The position is inside FY {fy}, and the "
@@ -531,8 +531,8 @@ def plan(rows: Iterable[ImportRow], existing_by_code: dict[str, dict],
                     "salvage value, so this position cannot be real — check the figures, or "
                     "the salvage value.")
         if category in schedule_ii.NOT_DEPRECIABLE and accum:
-            problems.append(f"{category} is not depreciated (AS 10 paragraph 60, which excepts a quarry or a landfill site; "
-                            "Schedule II lists no useful life for land) — its accumulated depreciation is nil.")
+            problems.append(f"{category} is never depreciated (Schedule II) — its "
+                            "accumulated depreciation is nil.")
 
         extras = _read_extras(r, as_at, bought, accum, category, held_blocks)
         problems.extend(extras.problems)

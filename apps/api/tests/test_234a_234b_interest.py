@@ -14,9 +14,8 @@ share is the shape:
   §234A  from the day AFTER the §139(1) due date to the date the return is
          furnished, on tax net of TDS, advance tax and relief.
   §234B  from 1 APRIL OF THE ASSESSMENT YEAR to the date of assessment, on the
-         shortfall, and only where the advance tax is BELOW 90% of the
-         assessed tax, which Explanation 1 to the section makes the tax LESS
-         the tax deducted or collected at source and the reliefs.
+         shortfall, and only where advance tax plus TDS is BELOW 90% of
+         assessed tax.
   §234C  fixed notional periods per instalment, regardless of actual delay.
 """
 from datetime import date
@@ -113,7 +112,7 @@ def test_234b_charges_the_shortfall_from_the_first_of_april():
     """1 April 2026 to 15 November 2026 is eight months or parts. The period
     starts at the ASSESSMENT year, not at the financial year end."""
     r = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=5 * L,
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=5 * L,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
     assert r.applies is True
     assert r.months == 8
@@ -126,7 +125,7 @@ def test_exactly_ninety_percent_is_compliant_not_marginally_in_default():
     §234B at all — treating the threshold as a floor to clear rather than a
     line not to fall below charges interest to people who owe none."""
     r = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=9 * L,
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=9 * L,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
     assert r.applies is False
     assert r.interest_paise == 0
@@ -134,7 +133,7 @@ def test_exactly_ninety_percent_is_compliant_not_marginally_in_default():
 
 def test_a_paise_below_ninety_percent_triggers_the_charge():
     r = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=9 * L - 1,
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=9 * L - 1,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
     assert r.applies is True
     # And once triggered it is charged on the WHOLE shortfall, not on the
@@ -142,34 +141,19 @@ def test_a_paise_below_ninety_percent_triggers_the_charge():
     assert r.base_paise == 10 * L - (9 * L - 1)
 
 
-def test_tds_comes_off_the_tax_and_the_ninety_percent_is_of_what_is_left():
-    """Explanation 1 to §234B: the assessed tax is the tax "as reduced by" the
-    tax deducted or collected at source, and the test is whether the ADVANCE TAX
-    is less than ninety per cent of THAT. This test used to add the two and
-    compare the sum with 90% of the tax before credits, and so said an assessee
-    with ₹10 lakh of tax, ₹8 lakh deducted and ₹1 lakh of advance tax owed
-    nothing: 9 of 10 by that sum, and 1 of the 2 lakh the Act measures."""
-    short = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=1 * L,
+def test_tds_counts_towards_the_ninety_percent():
+    """Advance tax and TDS are added before the test. Ignoring TDS would put
+    every salaried taxpayer with a small other-income liability into default."""
+    r = compute_234b_interest(
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=1 * L,
         tds_tcs_paise=8 * L,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
-    assert short.applies is True
-    assert short.base_paise == 1 * L                       # the assessed tax of 2 lakh less the 1 lakh paid
-    enough = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=180_000_00,
-        tds_tcs_paise=8 * L,
-        assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
-    assert enough.applies is False                         # exactly 90% of the 2 lakh
-    # And a salaried taxpayer whose tax is covered by what was deducted owes nothing, with no advance tax at all.
-    covered = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, tds_tcs_paise=10 * L,
-        assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
-    assert covered.applies is False
+    assert r.applies is False
 
 
 def test_no_assessed_tax_means_no_interest():
     r = compute_234b_interest(
-        tax_on_total_income_paise=0, assessment_year_start=date(2026, 4, 1),
+        assessed_tax_paise=0, assessment_year_start=date(2026, 4, 1),
         assessment_date=date(2026, 11, 15))
     assert r.applies is False
 
@@ -185,7 +169,7 @@ def test_234a_and_234b_run_over_different_periods_on_the_same_facts():
         tax_on_total_income_paise=10 * L, advance_tax_paid_paise=5 * L,
         due_date=date(2026, 7, 31), return_furnished_on=date(2026, 11, 15))
     b = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=5 * L,
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=5 * L,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 11, 15))
     assert a.months == 4
     assert b.months == 8
@@ -195,7 +179,7 @@ def test_234a_and_234b_run_over_different_periods_on_the_same_facts():
 
 def test_every_amount_is_integer_paise():
     r = compute_234b_interest(
-        tax_on_total_income_paise=1_23_45_678, advance_tax_paid_paise=12_345,
+        assessed_tax_paise=1_23_45_678, advance_tax_paid_paise=12_345,
         assessment_year_start=date(2026, 4, 1), assessment_date=date(2026, 9, 7))
     for v in (r.base_paise, r.interest_paise, r.months):
         assert isinstance(v, int)
@@ -212,7 +196,7 @@ def test_234b_starts_on_the_first_of_april_not_the_last_of_march():
     counts an extra whole month the section does not charge."""
     end = date(2026, 11, 1)
     correct = compute_234b_interest(
-        tax_on_total_income_paise=10 * L, advance_tax_paid_paise=5 * L,
+        assessed_tax_paise=10 * L, advance_tax_paid_paise=5 * L,
         assessment_year_start=date(2026, 4, 1), assessment_date=end)
     assert correct.months == 7, (
         "1 April to 1 November is seven months or parts"

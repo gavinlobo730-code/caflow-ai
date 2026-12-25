@@ -69,18 +69,11 @@ def world(monkeypatch):
 def _snapshot(db):
     return {t: [dict(r) for r in db.rows(t)] for t in
             ("payroll_employees", "payroll_it_declarations", "payroll_salary_revisions", "payroll_loans",
-             "payroll_perquisites", "bonus_disqualifications", "payroll_settlements", "payroll_other_employer_salary")}
+             "payroll_perquisites", "bonus_disqualifications", "payroll_settlements")}
 
 
 def _settlement_in(cls, **over):
     return cls(client_id=CLIENT_A, leaving_date="2026-09-30", **over)
-
-
-def _other_employer_in():
-    """Salary from another employer (POST-A-084), naming client A beside employee B."""
-    return pr.OtherEmployerSalaryIn(client_id=CLIENT_A, employee_id=EMP_B, financial_year="2026-27", employer_name="Old Co",
-                                    period_from="2026-04-01", period_to="2026-06-30", salary_paise=300_000_00, tds_paise=10_000_00,
-                                    professional_tax_paise=0, furnished_on="2026-07-05")
 
 
 def _calls():
@@ -117,10 +110,6 @@ def _calls():
         ("delete_bonus_disqualification",
          lambda: pr.delete_bonus_disqualification(client_id=CLIENT_A, employee_id=EMP_B, accounting_year="2025-26",
                                                   current_user=USER)),
-        ("record_other_employer_salary",
-         lambda: pr.record_other_employer_salary(_other_employer_in(), current_user=USER)),
-        ("change_other_employer_salary",
-         lambda: pr.change_other_employer_salary("0e000000-0000-0000-0000-00000000000a", _other_employer_in(), current_user=USER)),
     ]
 
 
@@ -193,7 +182,6 @@ WIRING = {
     "record_perquisites": (EMP_B, CLIENT_A), "add_salary_revision": (EMP_B, CLIENT_A), "list_salary_revisions": (EMP_B, CLIENT_A),
     "add_employee_loan": (EMP_B, CLIENT_A), "list_employee_loans": (EMP_B, CLIENT_A),
     "put_bonus_disqualification": (EMP_B, CLIENT_A), "delete_bonus_disqualification": (EMP_B, CLIENT_A),
-    "record_other_employer_salary": (EMP_B, CLIENT_A), "change_other_employer_salary": (EMP_B, CLIENT_A),
 }
 
 
@@ -235,7 +223,6 @@ EXEMPT = {
     "put_attendance": "the roster is read by firm and client and an id outside it is refused",
     "get_one_time_earnings": "the rows are read by firm, client and month",
     "get_opening_positions": "the positions and the roster are read by firm and client; no employee id comes from the request",
-    "get_other_employer_salary": "the records and the roster are read by firm and client; no employee id comes from the request (POST-A-084)",
     "put_opening_positions": "the roster is read by firm and client and an employee id outside it is refused with its own sentence (POST-A-082)",
     "put_one_time_earnings": "the roster is read by firm and client; an id outside it is refused (`strangers`)",
     "payroll_employee_exceptions": "reads the firm's employees and narrows the result to the caller's clients at the end",

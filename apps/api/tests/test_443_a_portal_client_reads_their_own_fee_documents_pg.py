@@ -438,12 +438,12 @@ def test_a_portal_client_still_cannot_write_any_of_the_eight(post_fix_db):
 
 
 def test_the_authenticated_grants_are_the_documented_set(post_fix_db):
-    """SELECT alone on all eight (migration 559 took every write from the two receipt tables, which only the API writes, POST-A-336;
-    migration 563 took every write from the invoice, credit note and sales debit note headers, POST-A-335; migration 823 took every
-    write from `customers`, which only the API writes, POST-A-619; migration 905 took every write from invoice_deliveries and
-    customer_statement_deliveries, the last two a signed-in session could write, POST-A-008)."""
-    read_only = {"receipts", "receipt_allocations", "client_sales_invoices", "credit_notes", "sales_debit_notes", "customers",
-                 "invoice_deliveries", "customer_statement_deliveries"}
+    """SELECT/INSERT/UPDATE/DELETE on two of the eight, SELECT alone on the other six — matches what this environment's own
+    information_schema shows today (194's grant sweep gave invoice_deliveries and customer_statement_deliveries DELETE on top of
+    their own creating migrations' SELECT/INSERT/UPDATE; migration 559 took every write from the two receipt tables, which only
+    the API writes, POST-A-336; migration 563 took every write from the invoice, credit note and sales debit note headers,
+    POST-A-335; migration 823 took every write from `customers`, which only the API writes, POST-A-619)."""
+    read_only = {"receipts", "receipt_allocations", "client_sales_invoices", "credit_notes", "sales_debit_notes", "customers"}
     for table in ("client_sales_invoices", "invoice_deliveries", "customers",
                   "receipts", "receipt_allocations", "credit_notes",
                   "sales_debit_notes", "customer_statement_deliveries"):

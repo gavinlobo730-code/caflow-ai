@@ -186,9 +186,9 @@ const OUTSIDE_THE_COMPANIES_ACT: Record<string, string> = {
   "partnership":
     "A partnership firm is registered with the Registrar of FIRMS under the Indian Partnership Act 1932 — a different registrar from the Registrar of Companies, and outside the MCA's filing regime altogether.",
   "trust":
-    "A trust is created under trust law — the Indian Trusts Act 1882 for a private trust (section 1 leaves religious and charitable endowments, public or private, outside it), a State's public-trust law for a public one where the State has one — and is not a company under the Companies Act 2013.",
+    "A trust is created under trust law — the Indian Trusts Act 1882 for a private trust, the relevant State public-trust Act for a public one — and is not registered with the Registrar of Companies.",
   "society":
-    "A society is formed under the Societies Registration Act 1860 (or the State's own Act) by filing its memorandum with the registrar that Act names, and is not a company under the Companies Act 2013.",
+    "A society is registered under the Societies Registration Act 1860 (or the equivalent State Act), not with the Registrar of Companies.",
 };
 
 const COMPANY_FORMS_SENTENCE =

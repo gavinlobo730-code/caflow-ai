@@ -353,7 +353,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   that does not exist). **The TDS SECTION was not**: a CA who picked 194J on
   that screen wrote `suppliers.tds_section`, the bill read
   `vendors.tds_section`, found NULL and withheld nothing — and §40(a)(ia)
-  disallows 30% of the expenditure for an under-deduction, with §201(1) putting
+  disallows the WHOLE expenditure for an under-deduction, with §201(1) putting
   the tax on the deductor and §201(1A) interest on top. The screen goes through
   `/api/vendors` now, so `rbac()` runs. **Three field names differ and one is a
   different UNIT** — `supplier_name`→`name`, `payment_terms_days`→`credit_days`,

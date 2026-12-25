@@ -25,7 +25,6 @@ import threading
 from typing import Mapping, Optional
 
 from core.rate_window import SlidingWindowLimiter
-from core.db_provider import privileged_for
 from domain import email_events
 from services import email_outbox_service
 
@@ -66,26 +65,16 @@ def _refuse(reason: str, client_ip: Optional[str]) -> dict:
 
 
 def _mark_deliveries_bounced(db, message_id: str) -> int:
-    """Set `bounced` on the delivery rows that carry this provider message id.
-
-    The event names a message and never a firm, so the rows are found by the mail service's own id, and each is then marked under its
-    own firm and client with the privileged client (POST-A-008, the payment and delivery records): an update of these tables names
-    both, like every other."""
+    """Set `bounced` on the delivery rows that carry this provider message id."""
     n = 0
-    for row in (db.table("invoice_deliveries").select("id, firm_id, client_id")
-                .eq("provider_message_id", message_id).eq("status", "sent").execute().data or []):
-        res = (privileged_for(db).table("invoice_deliveries")
-               .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
-               .eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"])
-               .eq("provider_message_id", message_id).eq("status", "sent").execute())
-        n += len(res.data or [])
-    for row in (db.table("customer_statement_deliveries").select("id, firm_id, client_id")
-                .eq("provider_message_id", message_id).eq("status", "sent").execute().data or []):
-        res = (privileged_for(db).table("customer_statement_deliveries")
-               .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
-               .eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"])
-               .eq("provider_message_id", message_id).eq("status", "sent").execute())
-        n += len(res.data or [])
+    res = (db.table("invoice_deliveries")
+           .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
+           .eq("provider_message_id", message_id).eq("status", "sent").execute())
+    n += len(res.data or [])
+    res = (db.table("customer_statement_deliveries")
+           .update({"status": "bounced", "error_message": _BOUNCED_MESSAGE})
+           .eq("provider_message_id", message_id).eq("status", "sent").execute())
+    n += len(res.data or [])
     return n
 
 
