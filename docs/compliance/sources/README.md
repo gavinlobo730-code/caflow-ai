@@ -823,3 +823,13 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
 - `west-bengal-pt-schedule-from-2014-04-01.txt` (440-L and 848-F.T. of 2014, with the change of 1-8-2016): an employee's month before
   October 2026: nil up to Rs 10,000, then Rs 110 up to 15,000, Rs 130 up to 25,000, Rs 150 up to 40,000 and Rs 200 above. The file was made on
   22-8-2016, so a change between then and 30-9-2026 would not be in it; the FAQ's Rs 10,000 limit agrees with it.
+
+### Greater Chennai, added to `state-professional-tax/` on 25-12-2026
+- `chennai-corporation-press-release-2026-08-04.txt` (R.D. PT C.No/3555/2026, fetched by the owner on 25-12-2026 (IST) from
+  chennaicorporation.gov.in): the half-yearly tax by half-yearly GROSS income "w.e.f. II/2024-2025": nil up to Rs 21,000; Rs 180 to
+  30,000; Rs 425 to 45,000; Rs 930 to 60,000; Rs 1,025 to 75,000; Rs 1,250 above; and the older column from 1-4-2018 (135, 315, 690,
+  1,025, 1,250). Checked against the page image. It cites rule 277(2) of the Tamil Nadu Urban Local Bodies Rules, 2023 (deducted from
+  the salaries of August and January) and rule 277(3) (what is deducted in August 2026 is paid by 30-9-2026 with Form 14). It does NOT
+  say by when January's deduction is paid, and the Rules themselves are not stored. It binds employers within the Corporation's limits
+  only; every other local body in the State fixes its own.
+
