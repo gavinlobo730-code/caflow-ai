@@ -15,3 +15,7 @@
 | POST-C-150 | hours | Watch for changes to the PF and ESI wage limits | A new notification; there is none to build today | A notification that changes a limit |
 | POST-C-192 | hours | Watch for an official Udyam or Shram Suvidha service | The Ministry opening one | An official service appearing |
 | POST-A-881 | days | Attack the finished product on a private copy with free tools | The rest of the ledger being built (the owner's timing, 25-12-2026); the AI attacker's paid key is also his to approve | The ledger's builds done, before the first firm's data goes in |
+| POST-C-008 | hours | Try the strict security policy in three browser engines | POST-C-016, the browser error tracking, which is set up with the owner first (his order of 25-12-2026) | POST-C-016 done |
+| POST-A-806 | days | Record an employee's PF contribution above what the employer matches | The employee form, which the owner set aside | His word that the form may be changed |
+| POST-A-872 | hours | A regime for each earlier year on the arrears-relief panel | The employee form, which the owner set aside | His word that the form may be changed |
+| POST-A-879 | hours | One rule for who may write a billing schedule | Which areas a role may open, which the owner set aside | His word that it may be settled |

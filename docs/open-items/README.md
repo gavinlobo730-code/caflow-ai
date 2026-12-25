@@ -64,14 +64,14 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **THE BACKLOG: 190 open items** (21 before the demo, 169 after); 1 after-demo items are `high` priority; 4 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 158 of the 311 open items** (112 in the backlog, 46 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 149 can be started today and 9 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 153 need the owner**: 57 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 52 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 40 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 153 of the 311 open items** (112 in the backlog, 41 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 140 can be started today and 13 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 158 need the owner**: 57 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 57 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 40 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|
 | backlog | 112 | 38 | 0 | 4 | 36 | 190 |
-| new findings | 46 | 14 | 0 | 0 | 4 | 64 |
+| new findings | 41 | 19 | 0 | 0 | 4 | 64 |
 | documents group | 0 | 0 | 57 | 0 | 0 | 57 |
-| **all** | 158 | 52 | 57 | 4 | 40 | 311 |
+| **all** | 153 | 57 | 57 | 4 | 40 | 311 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
