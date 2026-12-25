@@ -689,11 +689,11 @@ again.
 
 | Sentence | What it states | The document that would settle it |
 |---|---|---|
-| The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | Notification 11/2017-Central Tax (Rate), the entry for financial services |
-| The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | The notification that brings section 119 of that Act into force (already listed) |
+| The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | RECEIVED 25-12-2026 (IST): Notification 11/2017-Central Tax (Rate), heading 9971(v), 9 per cent central tax, so 18 per cent with the State half, as issued; later amendments of the heading are not checked. The sentence stays, a hint |
+| The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | RECEIVED 25-12-2026 (IST): Notification 17/2024-Central Tax, from 1-11-2024. The words are corrected with POST-A-886 |
 
-Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (Circular
-172/04/2022-GST is not stored; the two insurance sentences say where the proviso stands and no more). And the cess on a
+Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (SETTLED 25-12-2026 IST: Circular
+172/04/2022-GST says the whole of clause (b); the words are widened with POST-A-886). And the cess on a
 zero-rated supply made on payment of tax: the zero-rated row of GSTR-3B is built with a value and integrated tax only,
 the form has a cess column on every row, and neither the GST (Compensation to States) Act nor a text saying which cells
 the portal opens is stored, so that is not changed.
@@ -719,7 +719,7 @@ already listed under area 1).
 | Interest on a rule 37A credit not reversed, counted from 1 December | The proviso to rule 37A states no day; the sentence says so and calls the Council's record persuasive | The 48th GST Council meeting's agenda and minutes |
 | The State half of the composition rate | Taken at the central rate of rule 7 | Each State's GST Rules |
 | The State half of the tax an e-commerce operator collects (two sentences) | Taken at the central rate | Each State's notification under section 52(1) |
-| Tax collected between two Union Territories without a legislature | Notification 13/2018-Union Territory Tax says one per cent and no 2024 change to it was found | CBIC's amendment history of 13/2018-Union Territory Tax |
+| Tax collected between two Union Territories without a legislature | Notification 13/2018-Union Territory Tax says one per cent and no 2024 change to it was found | SEEN 25-12-2026 (IST): CBIC's list shows nothing in the History column of 13/2018, so CBIC records no amendment to it. The panel's sentence is corrected with POST-A-882 |
 | GSTR-4, the summary of outward supplies by rate (rows 7 to 12) | The offline tool's macros do not say what the rows mean | FORM GSTR-4 as notified |
 | The IFF's "cumulative value" of fifty lakh rupees a month | Rule 59(2) does not define it; the invoice value is used and said to be a reading | No document found; a circular would |
 

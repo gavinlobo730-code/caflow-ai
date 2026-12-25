@@ -158,13 +158,13 @@ def test_the_flag_is_a_different_fact_from_the_slab_estimate():
 
 
 def test_an_index_held_but_not_read_off_its_notification_says_so():
-    """2018-19 to 2021-22 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
+    """2018-19 to 2020-21 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
     read year says nothing; a not-yet-notified year keeps its own provisional note."""
     unread = compute_capital_gains("property", date(2019, 5, 1), date(2025, 5, 1),
                                    10_00_000_00, 30_00_000_00)
     assert unread.index_source_note.startswith("The Cost Inflation Index for 2019-20 is in this")
     assert "not been read off its CBDT notification" in unread.index_source_note
-    assert "except 2018-19, 2019-20, 2020-21, 2021-22" in unread.index_source_note
+    assert "except 2018-19, 2019-20, 2020-21." in unread.index_source_note
     read = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
                                  10_00_000_00, 30_00_000_00)
     assert read.index_source_note == ""

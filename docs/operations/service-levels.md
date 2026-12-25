@@ -51,8 +51,9 @@ repository measures how long a CA will wait, and no screen has been timed with o
   not how long it takes to get out of bed.
 * **A client with a real ledger.** The targets assume the client named by the `SMOKE_CLIENT_ID` secret holds
   about 12,000 entries, the volume the 57-second incident was measured on. **The repository cannot see which
-  client the secret names. A person must confirm it**: if it names a small client, every number is flattering
-  and proves nothing.
+  client the secret names.** On 25-12-2026 (IST) the live database was asked instead: one client had any ledger at
+  all, with 3,235 entries, about a quarter of that volume. So whichever live client is named, every number is
+  flattering until a client of the assumed size is loaded.
 * **From a GitHub-hosted runner.** Its region is not chosen by this repository, so a figure includes the
   network distance from wherever that runner is to Render in Singapore, and says nothing exact about what a
   CA in Mumbai sees.
@@ -166,4 +167,4 @@ target is the owner's decision.
   download through the API with the run's token, and the summary page are first exercised by the first
   scheduled run after merge. If the last step fails it is `continue-on-error` and the run's own result is
   unaffected, so the signal is a missing table, not a red run: look for it on the first run.
-* **Not verified: that the client behind `SMOKE_CLIENT_ID` has a real ledger** (§2).
+* **Verified on 25-12-2026 (IST): no live client has a ledger of the size the targets assume** (§2).

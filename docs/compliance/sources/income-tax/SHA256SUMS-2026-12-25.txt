@@ -3,3 +3,4 @@ e1c987a2cbfa0ff8c690040bed4d02b3b5c204ef1b8c618e352b5a6788c0c50a      872250  fi
 7a5551bab08518a7f52eb60c6cb08dc775726a8b2f5b89369413af771d173766     1454572  finance-act-2017-s3-section-2-42A.txt  (indiacode.gov.in, the Finance Act, 2017, No. 7 of 2017, file 2017-07.pdf, fetched by Claude)
 7a5551bab08518a7f52eb60c6cb08dc775726a8b2f5b89369413af771d173766     1454572  finance-act-2017-s20-section-44AB.txt  (indiacode.gov.in, the Finance Act, 2017, No. 7 of 2017, file 2017-07.pdf, fetched by Claude)
 907cc21fae645950e73585b835453fe12ae91ce2f7ed084d551e78aec176e1e4      324109  finance-act-2018-s33-section-112A.txt  (indiacode.gov.in, the Finance Act, 2018, No. 13 of 2018, fetched by Claude)
+4ccf2da66a1255533518677e14e949d23f69004c99b26a08b98faff009922bbd     611065  cii-notification-73-2021.txt  (from Notification_73_2021.pdf, incometaxindia.gov.in, sent by the owner)

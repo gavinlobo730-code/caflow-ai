@@ -858,3 +858,37 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
   reference". Anybody else's limit is section 22(1) itself (`gst-acts/`, as on 28-09-2022): Rs 20 lakh, and Rs 10 lakh for a supply from a
   special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (not stored) less seven States it
   names, and the second proviso lets a notification raise the Rs 10 lakh for a State; whether one has is not checked.
+- `17-2024-central-tax.txt` (27-09-2024): the GST sections of the Finance (No. 2) Act 2024 (stored) in force: sections 118, 142, 148 and 150 from
+  the day the notification was published, and 114 to 117, 119 to 141, 143 to 147, 149 and 151 to 157 from 1-11-2024. So from 1-11-2024 clause
+  (i) of section 17(5) blocks "section 74 in respect of any period up to Financial Year 2023-24" and no longer names sections 129 and 130
+  (section 119), and the time of supply of a reverse-charge service whose invoice the recipient issues looks to that invoice's date (section 117).
+- `circular-172-04-2022-gst.txt` (06-07-2022): the proviso that closes section 17(5)(b), credit allowed for what a law obliges an employer to
+  provide, reaches the whole of clause (b); "leasing" in it means motor vehicles, vessels and aircraft only; perquisites under the contract of
+  employment bear no GST; the credit ledger pays output tax only, never reverse-charge tax, interest, fee or penalty.
+
+### Fetched by Claude from India Code on 25-12-2026
+From `indiacode.gov.in` (its search answered from here), each the PDF the site holds, extracted with pdftotext; the `SHA256SUMS-2026-12-25.txt`
+beside each records the original and the item it came from. India Code gives no promise that a later amendment is on it.
+- `gst-notifications/31-2019-central-tax.txt` (28-06-2019), paragraph 23: FORM GSTR-4 as the annual return, with its instructions. Table 6 is the
+  "tax rate wise details of outward supplies / inward supplies attracting reverse charge during the year", net of advances, notes and
+  amendments; Table 7 is the TDS and TCS credit, auto-populated; Table 8 the tax, interest and late fee payable and paid; Table 9 the refund from
+  the cash ledger. The amendments of 2024 and 2026 were already stored.
+- `gst-notifications/39-2018-central-tax.txt` (04-09-2018): FORM GSTR-9 as first notified. `49-2018-central-tax.txt` (13-09-2018): FORM GSTR-9C as
+  first notified, whole. `74-2018-central-tax.txt` (31-12-2018): both forms substituted.
+- `gst-notifications/11-2017-central-tax-rate.txt` (28-06-2017): the rates on services as issued, heading 9971 (financial and related services) among
+  them. Later amendments of that heading are not checked.
+- The annual return's extended dates. FY 2017-18: `removal-of-difficulties-order-01-2018`, `03-2018`, `06-2019`, `08-2019` and `10-2019` take it from
+  31-12-2018 to 31-01-2020, and `06-2020-central-tax.txt` to 05-02-2020 or 07-02-2020 by State. FY 2018-19: `08-2019` to 31-03-2020, then `15-2020`,
+  `41-2020`, `69-2020` and `80-2020` to 31-12-2020. FY 2019-20: `95-2020` to 28-02-2021 and `04-2021` to 31-03-2021 (both from
+  CBIC's site, sent by the owner the same day with the history page, which lists no later change; India Code's file under 04/2021 is a
+  different document).
+- `gst-acts/gst-compensation-to-states-act-2017.txt` (15 of 2017): section 8 levies the cess, section 9 gives its returns, section 11 applies the
+  CGST and IGST Acts to it.
+- `labour-codes/esi-general-regulations-1950-india-code.txt`: regulation 31 (contributions within 15 days of the last day of the month they fall
+  due in) and regulation 32(2) (the register of employees is kept five years from its last entry). The copy carries amendments that name the
+  Insolvency and Bankruptcy Code 2016 and does not say the date it is corrected to.
+- `partnership-and-llp/llp-second-amendment-rules-2022.txt`: LLP Forms 8 and 11 (with fourteen others) as substituted in 2022, field by field.
+
+### Added to `income-tax/` on 25-12-2026, sent by the owner from incometaxindia.gov.in
+- `cii-notification-73-2021.txt` (S.O. 2336(E) of 15-06-2021): the cost inflation index for FY 2021-22 is 317, for AY 2022-23 and after. Its note
+  names the notification before it, S.O. 1879(E) of 12-06-2020.
