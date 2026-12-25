@@ -178,11 +178,11 @@ CII_BY_FY: dict[str, int] = {
 LATEST_CII_FY = "2026-27"
 
 #: The years whose index was READ off its own notification, all stored under docs/compliance/sources/income-tax/
-#: (POST-A-767): 44/2017 (S.O. 1790(E) of 05-06-2017) for 2001-02 to 2017-18, 62/2022 for 2022-23, 39/2023 for 2023-24
+#: (POST-A-767): 44/2017 (S.O. 1790(E) of 05-06-2017) for 2001-02 to 2017-18, 73/2021 for 2021-22, 62/2022 for 2022-23, 39/2023 for 2023-24
 #: (21/2023 had inserted the same figure in April as "provisional"), 44/2024, 70/2025 and 85/2026. The notifications for
-#: the four years below are not held; those entries were checked only against secondary publishers, and an answer whose
+#: the three years below are not held; those entries were checked only against secondary publishers, and an answer whose
 #: indexation rests on one of them says so (POST-A-732).
-CII_NOT_READ = frozenset({"2018-19", "2019-20", "2020-21", "2021-22"})
+CII_NOT_READ = frozenset({"2018-19", "2019-20", "2020-21"})
 CII_READ_FROM_NOTIFICATION = frozenset(CII_BY_FY) - CII_NOT_READ
 
 #: The newest year the TABLE holds, which is a different fact from the newest
