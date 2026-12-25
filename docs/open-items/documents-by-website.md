@@ -8,9 +8,9 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below):** 51 rows to fetch from websites, in them a few I try myself first, two Account
-Aggregator lines and two customs rows that wait, and some that repeat another download; 17 files of your own; 5 that are an enquiry, a login, a test or a
-contract rather than a download; and 6 that need no document (I move them out).
+**What it comes to (25-12-2026 IST, counted from the rows below):** 48 rows to fetch from websites, in them a few I try myself first, two Account
+Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
+contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
 container and holds many central notifications beside the Acts (found 25-12-2026): search it before a row is handed to the owner.
 
@@ -20,11 +20,11 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 17 | 2 |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 10 | 2 |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
 | EPFO: epfo.gov.in | 7 | 2 |
 | ESIC: esic.gov.in | 4 | 1 |
 | MCA: mca.gov.in | 3 |  |
-| CBIC: cbic.gov.in | 2 |  |
+| CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 9 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
@@ -33,8 +33,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 1 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| Not a document at all | 6 |  |
-| **All** | **79** | **7** |
+| **All** | **70** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -60,19 +59,17 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | Real statement files from more banks | POST-C-164 |
 |  | S.O. 5109(E) of 17-09-2026 (the Rs 25,000 PF wage ceiling) again: you sent it on 19-11-2026 and it was read, but it was never stored | POST-A-743 (34) |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (10)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (8)
 
 Each state's own commercial-tax or labour department site. Start with Maharashtra.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Another Tamil Nadu local body's PT rates: only when a client has staff there (Maharashtra, Karnataka, West Bengal and Greater Chennai are held, 25-12-2026) | POST-C-124 |
 | **First** | Each state's professional tax notification with its due dates: Greater Chennai's pay date for the January deduction, then the States where a client has staff (Maharashtra's and West Bengal's are held) | POST-C-129 |
-|  | The PT slabs of the other 18 states that levy it | POST-C-134 |
+|  | The PT slabs of the other 18 states that levy it, and of another Tamil Nadu town's local body: when a client has staff there | POST-C-134 |
 |  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
-|  | Each state's PT due dates (same notifications as the Maharashtra one) | POST-B-152 |
 |  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
@@ -87,7 +84,7 @@ The same circulars page you used today, plus the revamped ECR page.
 | **First** | EPFO's circular on the new wage ceiling of Rs 25,000 from 17-09-2026 and how the portal treats September's wage month | POST-A-656 |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Each portal's own steps for filing (EPFO, ESIC, MCA), to extend the hand-off screen beyond payroll: the user manuals | POST-B-253 |
-|  | The documents that may settle the open points of POST-A-726: EPFO's re-engineered ECR manual and three EPF notifications of 2026 (the same item also asks for the GST quarterly-scheme notification and two CBDT papers) | POST-A-731 |
+|  | Three documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge), CBDT's FAQ on Form 121, and CBDT Circular 2/2011 | POST-A-731 |
 |  | EPFO's Pension Manual | POST-A-743 (33) |
 |  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
 
@@ -106,11 +103,11 @@ This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Only if Form 8 or Form 11 of an LLP has changed since 2022: the present form with its instructions (both are held as substituted in 2022, from India Code) | POST-A-614, POST-B-338 |
+|  | Whether Form 8 or Form 11 of an LLP has changed since 2022, and if so the present form with its instructions (both are held as substituted in 2022, from India Code) | POST-A-743 (68) |
 |  | The current XBRL tool, validator and taxonomies | POST-C-170 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (2)
+## CBIC: cbic.gov.in (1)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -123,12 +120,11 @@ central, integrated and Union Territory tax; the compensation cess tables in ful
 notification (searched). What each settled is on the ledger: POST-C-047, POST-C-050, POST-C-055 and POST-C-199 are closed, POST-A-059,
 POST-A-064 is back on my list. The code the documents correct was built on 22-12-2026 (POST-A-415, POST-A-432, POST-A-762, POST-A-763, POST-A-764 and POST-A-765, closed).
 
-Added on 24-12-2026 (IST), from the re-check of the owner's list and from reading the GST and TDS sentences against the law. Everything else was fetched by 25-12-2026 (IST). These two rows wait until a client actually imports goods:
+Added on 24-12-2026 (IST), from the re-check of the owner's list and from reading the GST and TDS sentences against the law. Everything else was fetched by 25-12-2026 (IST). This row waits until a client actually imports goods:
 
 | | What to fetch | Item |
 |---|---|---|
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
-|  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
 
 ## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (9)
 
@@ -138,7 +134,7 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 |---|---|---|
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
 |  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
-|  | Four TDS texts the readings of 15-12-2026 found missing: the field lists of Form 141 and Form 143, the challan minor heads and the PAN structure (the item names each) | POST-A-727 |
+|  | The challan minor heads (200 and 400), and how a PAN is made up (which well-formed PANs can never be a real person's) | POST-A-727, POST-A-078 |
 |  | The cost inflation index notifications for FY 2018-19 to 2020-21 (2021-22 came on 25-12-2026). Next: S.O. 1879(E) of 12-06-2020, then the ones of 2019 and 2018 | POST-A-743 (18) |
 |  | The amendments made in 2026 to the Income-tax Rules 2026, seen on the Department's list on 25-12-2026: Notifications 97, 120, 121, 134, 139, 155 and 161 of 2026 (the third, fourth, fifth, ninth and eleventh amendments among them), and the sixth, seventh, eighth and tenth | POST-A-743 (67) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
@@ -211,16 +207,3 @@ The four Account Aggregator lines are part of your filing research, not urgent.
 ## Fetched by Claude on 19-12-2026: nothing to bring
 
 Stored under `docs/compliance/sources/` (its README, the sections dated 19-12-2026): the TDS statement file formats, samples and FVU notes from Protean (POST-C-107, POST-B-137, POST-C-199's spreadsheets); the GST portal's manuals and FAQs for GSTR-1, ITC-04 and GSTR-3B with the offline tools and the UQC list (POST-A-415, POST-A-432, POST-A-059, POST-A-743 (27)); from India Code the IGST Act, the Companies Act's s.128, the PMLA's s.12, the Finance Acts 2018 (s.54EC), 2020 (First Schedule, TDS sections) and 2021 (TDS sections), AS 3, 15, 18 and 23, the Accounts Rules' rule 3 with the edit-log amendments, rule 2(1)(t) and the XBRL Rules (POST-A-743 (9), (10), (11), (13), (16), (35), (36), POST-C-110, POST-C-136, POST-B-256); the PML Rules with their amendments; CERT-In's Directions and FAQs and the IT SPDI Rules 2011 (POST-A-743 (17), (37)); from labour.gov.in the Code on Wages (Central) Rules 2026, the Ministry's FAQs and the gratuity authorities (POST-A-666, POST-A-524, POST-B-163; the bonus-forms item closed, as the Rules prescribe none); RBI's cheque-validity circulars and the FBIL press releases (POST-B-179, part); SBI's MCLR history (POST-A-761); and the ITR-3, ITR-5 and ITR-6 validation rules and schemas (POST-A-657, part). POST-A-743 (28) was already stored.
-
-## Not a document at all (6)
-
-These were filed here but need no download: I will move them out of the documents group.
-
-| | What to fetch | Item |
-|---|---|---|
-|  | Probably no document: the PAN rules are in the Income-tax Rules I hold; I check and move it to my list | POST-A-078 |
-|  | No document: entering each supplier's MSME status (data entry) | POST-C-075 |
-|  | No single document: the leftover research lists; replaced by this checklist | POST-C-200 |
-|  | No document: a judgment on the transfer-pricing test (a CA's or lawyer's) | POST-C-204 |
-|  | No document: a setting (which demo client the nightly check uses). You repointed it between 17 and 18 December (the check has answered since); whether that client's ledger is large enough for the speed targets is the open part | POST-C-018 |
-|  | No document: re-typing HUF, AOP and BOI clients recorded as Individual (data entry) | POST-C-095 |
