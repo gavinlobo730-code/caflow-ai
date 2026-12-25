@@ -189,7 +189,21 @@ def test_delivery_tracking_records_send():
     did = SVC.record_delivery(d, FIRM, CLIENT, CUST, START, END, "ap@acme.test", "u1", "u@firm.test")
     row = d.store["customer_statement_deliveries"][0]
     assert row["status"] == "sending" and row["sent_to"] == "ap@acme.test"
-    SVC.finish_delivery(d, did, True, provider_id="msg-1")
+    SVC.finish_delivery(d, FIRM, CLIENT, did, True, provider_id="msg-1")
     assert row["status"] == "sent" and row["sent_at"] and row["provider_message_id"] == "msg-1"
     rows = SVC.deliveries(d, FIRM, CLIENT, CUST, limit=50)
     assert len(rows) == 1 and rows[0]["status"] == "sent"
+
+
+def test_a_delivery_is_finished_only_under_its_own_firm_and_client():
+    """The write is made with the privileged client (POST-A-008), which carries no row security, so the update names the firm and the
+    client beside the row id: a delivery id of another client's, or another firm's, matches nothing and the row stays as it was."""
+    d = _seed_db()
+    did = SVC.record_delivery(d, FIRM, CLIENT, CUST, START, END, "ap@acme.test", "u1", "u@firm.test")
+    row = d.store["customer_statement_deliveries"][0]
+    SVC.finish_delivery(d, FIRM, "another-client", did, True, provider_id="msg-1")
+    assert row["status"] == "sending" and not row.get("provider_message_id")
+    SVC.finish_delivery(d, "another-firm", CLIENT, did, True, provider_id="msg-1")
+    assert row["status"] == "sending" and not row.get("provider_message_id")
+    SVC.finish_delivery(d, FIRM, CLIENT, did, False, error="could not be sent")
+    assert row["status"] == "failed" and row["error_message"] == "could not be sent"

@@ -57,20 +57,9 @@ def test_the_census_finds_the_writes_there_are():
 def test_no_table_of_the_group_is_named_through_a_constant():
     """The census reads a table named in the call. A write through a module constant (`db.table(BUDGETS)`) would be invisible to it, so
     no module may bind one of the ten names to a constant it then hands to `.table(`."""
-    import ast
-    hidden = []
-    for rel, text in pw.runtime_sources():
-        if not any(t in text for t in TABLES):
-            continue
-        tree = ast.parse(text)
-        constants = {n.targets[0].id for n in ast.walk(tree)
-                     if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
-                     and isinstance(n.value, ast.Constant) and n.value.value in TABLES}
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "table" and node.args
-                    and isinstance(node.args[0], ast.Name) and node.args[0].id in constants):
-                hidden.append(f"{rel}:{node.lineno} .table({node.args[0].id})")
+    hidden = pw.reached_through_a_constant(TABLES)
     assert hidden == [], f"a table of the group is reached through a constant the census cannot read: {hidden}"
+    assert pw.reached_through_a_constant(frozenset({"related_party_loans"})), "the check can see the one constant the tree has"
 
 
 def test_the_rules_can_fail():
