@@ -133,6 +133,22 @@ NO_ASSET_IS_MARKED = (
     "depreciation is nil because nobody has said, not because there is none."
 )
 
+NONE_IS_CLAIMED = (
+    "Every addition this year is recorded as claiming no additional "
+    "depreciation under §32(1)(iia), so the line is nil because that is the "
+    "answer recorded, not because nobody has said."
+)
+
+#: READ 25-12-2026 (POST-A-891) in the stored Acts. The 1961 Act: §115BA(2)(c)(i), §115BAA(2)(i), §115BAB(2)(c)(i), §115BAC(2)(i),
+#: §115BAD(2)(i) and §115BAE(2)(c)(i) each compute total income "without any deduction under the provisions of ... clause (iia) of
+#: sub-section (1) of section 32". The 2025 Act: s.205(1)(a) for the company and co-operative rates, and s.202(2)(a)(vi), name s.33(8).
+THE_CONCESSIONAL_RATES_BAR_IT = (
+    "A client taxed at a concessional rate cannot claim it: §115BA, §115BAA, "
+    "§115BAB, §115BAC (the new regime), §115BAD and §115BAE each compute "
+    "income without §32(1)(iia). Mark the additions as not eligible for a "
+    "year taxed under one of them. This working does not know the client's rate."
+)
+
 SOME_ASSETS_UNMARKED = (
     "addition(s) acquired this year have no §32(1)(iia) answer recorded, so "
     "they claim no additional depreciation. An unanswered asset is not a "
@@ -188,10 +204,13 @@ def assessee_is_within_the_section(
         return Eligibility(reaches_the_assessee=False,
                            gaps=(BUSINESS_NOT_RECORDED,))
     if not section_32_1_iia_business:
+        # A CAVEAT, NOT A GAP (POST-A-891): it says why the line is nil, and there is nothing left for anybody to record. As a gap it
+        # kept `is_complete` false for ever, so a trader who bought one computer could never have a complete section 32 working.
         return Eligibility(reaches_the_assessee=False,
-                           gaps=(BUSINESS_OUTSIDE_THE_SECTION,))
+                           caveats=(BUSINESS_OUTSIDE_THE_SECTION,))
     return Eligibility(reaches_the_assessee=True,
                        caveats=(THE_TICK_ASSERTS_THE_PROVISO,
+                                THE_CONCESSIONAL_RATES_BAR_IT,
                                 COMMENCEMENT_NOT_TESTED))
 
 
@@ -233,6 +252,11 @@ def report(
     # this is a gate rather than a shorter sentence.
     if not additions:
         return Eligibility(reaches_the_assessee=False)
+
+    # EVERY ADDITION ANSWERED "NO", NO QUESTION EITHER (POST-A-891): whatever the business is, none of them claims. An answer that was
+    # reported as a gap could never be given, so a manufacturer taxed under §115BAA had no way to complete the year.
+    if all(flag is False for _, flag in additions):
+        return Eligibility(reaches_the_assessee=bool(section_32_1_iia_business), caveats=(NONE_IS_CLAIMED,))
 
     who = assessee_is_within_the_section(section_32_1_iia_business)
     if not who.reaches_the_assessee:

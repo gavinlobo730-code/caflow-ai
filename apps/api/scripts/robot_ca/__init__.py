@@ -9,11 +9,11 @@ doing is the point of it: the owner's tester found a broken password screen that
 real work every night finds that kind of thing first. The company it keeps becomes the demo company, so the demo shows a year of
 real work rather than a seeded snapshot.
 
-THE FOUR STAGES, built one at a time (`__main__.WORKS_UP_TO` keeps the live robot inside October 2025 until all four exist):
+THE FOUR STAGES, built one at a time (all four exist, so nothing limits the live robot but yesterday in India):
   1. the books (`books.py`): purchases, production, sales, the weekly bank statement matched to them, the bank reconciliation;
   2. GST: GSTR-1 and GSTR-3B for each month by its due date, filed through the filing walk-through (POST-A-649);
   3. TDS and payroll: the monthly payroll, deductions, deposits and the quarterly statements;
-  4. the year end: depreciation, the statements, the tax computation and Form 3CD.
+  4. the year end: depreciation, the statements, the tax computation (`year_end.py`) and Form 3CD (`tax_audit.py`).
 
 WHAT IT NEVER DOES. It sends no mail (its people have no addresses, and it calls no route that mails), spends no AI credit, deletes
 nothing, files nothing with any government (each filing is recorded under the SIM-NOT-FILED reference, which says so on its face), and writes only into its own

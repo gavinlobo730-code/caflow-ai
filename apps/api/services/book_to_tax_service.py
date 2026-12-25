@@ -20,12 +20,19 @@ WHY THIS EXISTS (FA-06 ≡ IT-09)
     before GST-04: the number drifts from the ledger the moment anything is
     corrected, and nobody can tell which of the two is right.
 
-WHAT IS DERIVED, AND WHAT IS NOT
+WHAT IS DERIVED, AND WHAT IS NOT (four inputs since POST-A-890)
 
     book profit          the P&L's own `net_profit_paise` for the year, through
                          the SAME `ReportingService` the Profit & Loss screen
                          renders — so the bridge opens on the figure the client
                          has already seen, not a second opinion about it.
+    income tax           the P&L's own Tax expense, which that net profit is
+                         struck after (POST-A-890). Until 25-12-2026 nothing
+                         added it back or said so: a client whose year-end tax
+                         provision was posted was shown a taxable income lower
+                         by the whole provision, under a sentence calling the
+                         bridge complete. The robot CA's return for FY 2025-26
+                         found it.
     depreciation (books) `fixed_asset_movement.posted_depreciation_paise`,
                          which reads what was actually POSTED to the ledger.
                          Imported rather than restated: FA-05 records why this
@@ -70,6 +77,7 @@ import logging
 from typing import Optional
 
 from domain.day_text import day_text
+from domain.income_tax import form_3cd_clause_40 as _c40
 from domain.reporting import fixed_asset_movement as _mv
 
 _logger = logging.getLogger("caflow.book_to_tax")
@@ -98,6 +106,8 @@ class DerivedInput:
 
 CALLER_SUPPLIED = "Supplied on the request; not taken from these books."
 
+TAX_UNREAD = DerivedInput(None, "Income tax charged in the accounts could not be read, so none is added back.", True)
+
 BF_LOSS_IS_NOT_DERIVED = (
     "Brought-forward loss set-off is not derived. §72, §73(4), §74 and §71B each "
     "allow a loss to reach only certain HEADS of income, and this bridge holds "
@@ -107,9 +117,17 @@ BF_LOSS_IS_NOT_DERIVED = (
 )
 
 
-def book_profit(db, firm_id: str, client_id: str, fy_start: str,
-                fy_end: str, current_user: dict) -> DerivedInput:
-    """Profit per the accounts, from the same P&L the client has already read.
+TAX_NOT_ADDED_BACK = (
+    "The profit per the accounts was entered, so no income tax is added back to "
+    "it here. Tax on the year's own income is never a deduction: if the figure "
+    "entered is after tax, enter the profit before tax instead."
+)
+
+
+def book_profit_and_tax(db, firm_id: str, client_id: str, fy_start: str,
+                        fy_end: str, current_user: dict) -> tuple[DerivedInput, DerivedInput]:
+    """Profit per the accounts, from the same P&L the client has already read,
+    and the income tax that P&L charged in reaching it. ONE read for both.
 
     Through `routers.accounting._reporting_service` so the CALLER'S SCOPE
     applies: a report built without it spans the whole firm for an Executive
@@ -123,14 +141,20 @@ def book_profit(db, firm_id: str, client_id: str, fy_start: str,
         _logger.warning("book profit for %s %s: %s", client_id, fy_end, e)
         return DerivedInput(None, (
             "Profit per the accounts could not be read from the ledger for this "
-            "year. Enter it from the financial statements."), True)
+            "year. Enter it from the financial statements."), True), TAX_UNREAD
     value = pl.get("net_profit_paise")
     if value is None:
         return DerivedInput(None, (
-            "The Profit & Loss for this year returned no net profit figure."), True)
+            "The Profit & Loss for this year returned no net profit figure."), True), TAX_UNREAD
+    lines = [ln for part in ("cost_of_sales", "operating_expenses") for ln in (pl.get(part) or {}).get("lines") or []]
+    # The caption, never a name: a chart holds GST Input, TDS Receivable and Professional Tax, and none is tax on income. The one
+    # reader of it that Form 3CD clause 40's profit before tax uses.
+    tax = _c40.net_profit_before_tax(int(value), lines) - int(value)
     return DerivedInput(int(value), (
         f"Net profit per the Profit & Loss for {day_text(fy_start)} to {day_text(fy_end)}, accrual "
-        f"basis — the same statement the Accounting module renders."), True)
+        f"basis — the same statement the Accounting module renders."), True), DerivedInput(tax, (
+        "Tax expense per the same Profit & Loss: what the accounts charged for the year's own income tax, "
+        "current and deferred." if tax else "The same Profit & Loss charges no income tax."), True)
 
 
 def depreciation_per_books(db, firm_id: str, client_id: str, fy_start: str,
@@ -195,7 +219,7 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
                    book_profit_paise: Optional[int] = None,
                    disallowances_paise: Optional[int] = None,
                    depreciation_per_books_paise: Optional[int] = None) -> dict:
-    """Each of the three derivable inputs, with its provenance.
+    """Each of the derivable inputs, with its provenance.
 
     A CALLER'S VALUE WINS and is marked `derived: False`. That is not a
     fallback — a CA may be bridging a client whose accounts were prepared
@@ -208,7 +232,7 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
         unusable = DerivedInput(None, (
             f"'{financial_year}' could not be read as a financial year, so "
             f"nothing was derived from the books."), True)
-        return {"book_profit": unusable, "disallowances": unusable,
+        return {"book_profit": unusable, "tax_on_income": unusable, "disallowances": unusable,
                 "depreciation_per_books": unusable}
 
     def _or_caller(supplied, derive):
@@ -216,11 +240,16 @@ def resolve_inputs(db, firm_id: str, client_id: str, financial_year: str,
             return DerivedInput(int(supplied), CALLER_SUPPLIED, False)
         return derive()
 
+    if book_profit_paise is None:
+        profit, tax = book_profit_and_tax(db, firm_id, client_id, fy_start, fy_last, current_user)
+    else:
+        # A figure somebody typed says nothing about what it was struck after, so these books' tax is not laid on it.
+        profit = DerivedInput(int(book_profit_paise), CALLER_SUPPLIED, False)
+        tax = DerivedInput(0, TAX_NOT_ADDED_BACK, False)
+
     return {
-        "book_profit": _or_caller(
-            book_profit_paise,
-            lambda: book_profit(db, firm_id, client_id, fy_start, fy_last,
-                                current_user)),
+        "book_profit": profit,
+        "tax_on_income": tax,
         "disallowances": _or_caller(
             disallowances_paise,
             lambda: section_43bh_disallowance(db, firm_id, client_id,

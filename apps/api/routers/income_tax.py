@@ -3064,7 +3064,8 @@ def book_to_tax_bridge(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
     """
     assert_client_access(current_user, req.client_id)
-    from domain.income_tax.book_to_tax_bridge import build_bridge
+    from domain.income_tax.book_to_tax_bridge import TAX_ON_INCOME_1961, TAX_ON_INCOME_2025, build_bridge
+    from domain.tds.vocabulary import ACT_2025, act_for_fy
     from services import book_to_tax_service as _b2t
 
     section_32 = None
@@ -3094,10 +3095,13 @@ def book_to_tax_bridge(
                          ("depreciation_per_books",
                           req.depreciation_per_books_paise or 0))
         }
+        resolved["tax_on_income"] = _b2t.DerivedInput(0, _b2t.TAX_NOT_ADDED_BACK, False)
     unreadable = [d.source for d in resolved.values() if d.value is None]
 
     bridge = build_bridge(
         book_profit_paise=resolved["book_profit"].value or 0,
+        tax_on_income_paise=resolved["tax_on_income"].value or 0,
+        tax_on_income_reference=(TAX_ON_INCOME_2025 if act_for_fy(req.fy) == ACT_2025 else TAX_ON_INCOME_1961),
         disallowances_paise=resolved["disallowances"].value or 0,
         depreciation_per_books_paise=(
             resolved["depreciation_per_books"].value or 0),
@@ -3121,6 +3125,7 @@ def book_to_tax_bridge(
         "is_complete": bridge.is_complete and not unreadable,
         "missing": list(bridge.missing),
         "reasons": list(bridge.reasons) + unreadable
+                   + ([] if resolved["tax_on_income"].derived else [resolved["tax_on_income"].source])
                    + [_b2t.BF_LOSS_IS_NOT_DERIVED],
         "foots": bridge.foots(),
         # Where each input came from, so a reader can tell a figure this

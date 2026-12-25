@@ -18,7 +18,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_ordered
 
 from domain.banking import reconciliation as recon
 from domain.banking import brs as brs_domain
@@ -466,14 +466,15 @@ class BankReconciliationService:
     def list_sessions(self, db, firm_id, client_id: Optional[str],
                       bank_account_id: Optional[str] = None,
                       allowed_client_ids: Optional[set] = None) -> list[dict]:
-        q = privileged_for(db).table("bank_reconciliations").select("*").eq("firm_id", firm_id)
-        if client_id:
-            q = q.eq("client_id", client_id)
-        else:
-            q = scope_query_to_clients(q, allowed_client_ids)
-        if bank_account_id:
-            q = q.eq("bank_account_id", bank_account_id)
-        rows = q.order("period_end", desc=True).execute().data or []
+        def query():
+            q = privileged_for(db).table("bank_reconciliations").select("*").eq("firm_id", firm_id)
+            if client_id:
+                q = q.eq("client_id", client_id)
+            else:
+                q = scope_query_to_clients(q, allowed_client_ids)
+            return q.eq("bank_account_id", bank_account_id) if bank_account_id else q
+        # Every page (POST-A-889): a month of each account of each client is over a thousand in a year for a practice of a hundred clients.
+        rows = fetch_all_ordered(query, [("period_end", True)], label="banking.reconciliations")
         return [self._session_view(r) for r in rows]
 
     def _frozen_snapshot(self, session: dict) -> Optional[dict]:

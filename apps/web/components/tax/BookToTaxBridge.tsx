@@ -81,7 +81,7 @@ interface Bridge {
 const DERIVED_BOXES = [
   { key: "book_profit", field: "book_profit_paise",
     label: "Profit per the accounts",
-    hint: "Blank derives it from this year's Profit & Loss" },
+    hint: "Blank derives it from this year's Profit & Loss and adds back the income tax charged there; if you type it, type the profit before tax" },
   { key: "disallowances", field: "disallowances_paise",
     label: "Disallowances",
     hint: "Blank derives the §43B(h) add-back only; add your own on top" },

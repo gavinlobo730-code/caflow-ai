@@ -93,8 +93,10 @@ def test_an_unrecorded_business_is_not_a_refusal():
 def test_a_recorded_no_is_an_answer_and_says_so():
     e = ad.assessee_is_within_the_section(False)
     assert e.reaches_the_assessee is False
-    assert e.gaps == (ad.BUSINESS_OUTSIDE_THE_SECTION,)
-    assert "not because nothing was bought" in e.gaps[0]
+    # An answer is not a gap (POST-A-891): it is said, and it asks for nothing.
+    assert e.gaps == ()
+    assert e.caveats == (ad.BUSINESS_OUTSIDE_THE_SECTION,)
+    assert "not because nothing was bought" in e.caveats[0]
 
 
 def test_the_two_reasons_are_not_interchangeable():
@@ -253,7 +255,38 @@ def test_the_business_gap_comes_first_because_it_settles_every_asset():
 def test_a_client_outside_the_section_gets_the_other_sentence():
     out = _svc_answer(business=False, asset_flag=True)
     assert out["additional_depreciation_paise"] == 0
-    assert ad.BUSINESS_OUTSIDE_THE_SECTION in out["statutory_gaps"]
+    assert ad.BUSINESS_OUTSIDE_THE_SECTION in out["additional_depreciation"]["caveats"]
+
+
+def test_a_year_whose_questions_are_all_answered_is_complete():
+    """POST-A-891. "No" used to be reported as a gap, so a trader who bought one machine, and a manufacturer who marked every addition
+    as not claiming, could never have a complete section 32 working, and the bridge to taxable income left depreciation out for ever."""
+    trader = _svc_answer(business=False, asset_flag=None)
+    assert trader["statutory_gaps"] == [] and trader["is_complete"] is True
+    for business in (True, False, None):
+        said_no = _svc_answer(business=business, asset_flag=False)
+        assert said_no["statutory_gaps"] == [] and said_no["is_complete"] is True, business
+        assert said_no["additional_depreciation"]["caveats"] == [ad.NONE_IS_CLAIMED]
+        assert said_no["additional_depreciation_paise"] == 0
+    # The questions nobody has answered still hold the year open.
+    for business, flag in ((None, None), (None, True), (True, None)):
+        assert _svc_answer(business=business, asset_flag=flag)["is_complete"] is False, (business, flag)
+
+
+def test_the_rates_that_bar_the_claim_are_named_and_read():
+    """Each section the caveat names computes income without clause (iia), in the stored Act's own words."""
+    import re
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    act = re.sub(r"\s+", " ", (src / "ita-1961-pages-0401-0500.txt").read_text(encoding="utf-8"))
+    named = re.findall(r"115BA[A-Z]?", ad.THE_CONCESSIONAL_RATES_BAR_IT)
+    assert named == ["115BA", "115BAA", "115BAB", "115BAC", "115BAD", "115BAE"]
+    for section in named:
+        body = act[act.index(f"{section}. (1"):]
+        assert re.search(r"without any (exemption or )?deduction under the provisions of .{0,700}?clause \(iia\) of sub-section \(1\) of section 32", body[:9000]), section
+    new = re.sub(r"\s+", " ", (src / "income-tax-act-2025.txt").read_text(encoding="utf-8"))
+    assert "(a) section 33(8), determined in such manner, as may be prescribed;" in new and "(vi) section 33(8);" in new
+    assert ad.THE_CONCESSIONAL_RATES_BAR_IT in ad.assessee_is_within_the_section(True).caveats
 
 
 def test_the_working_is_served_in_mock_mode_too():

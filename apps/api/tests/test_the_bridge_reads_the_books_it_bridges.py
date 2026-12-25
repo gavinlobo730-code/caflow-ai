@@ -77,7 +77,7 @@ def test_a_zero_is_a_figure_and_suppresses_the_derivation():
 
 def test_an_unreadable_financial_year_derives_nothing_and_says_so():
     out = b2t.resolve_inputs(object(), FIRM, CLIENT, "not-a-year", USER)
-    for key in ("book_profit", "disallowances", "depreciation_per_books"):
+    for key in ("book_profit", "tax_on_income", "disallowances", "depreciation_per_books"):
         assert out[key].value is None
         assert "financial year" in out[key].source
 
@@ -148,7 +148,7 @@ def test_the_43bh_figure_comes_from_the_module_that_decides_it():
 def test_the_book_profit_is_scoped_to_the_caller():
     """ACC-17: a reporting call built without the caller's scope spans the
     whole firm for an Executive, and a bridge is a per-client document."""
-    src = blank_python_docstrings(inspect.getsource(b2t.book_profit))
+    src = blank_python_docstrings(inspect.getsource(b2t.book_profit_and_tax))
     assert "_reporting_service" in src
     assert "current_user" in src
 
@@ -198,9 +198,10 @@ def _endpoint_with(monkeypatch, resolved, *, section_32_complete: bool):
         current_user=USER)["data"]
 
 
-def _readable(book=10_00_000, disallow=1_00_000, depn=3_00_000):
+def _readable(book=10_00_000, disallow=1_00_000, depn=3_00_000, tax=2_50_000):
     return {
         "book_profit": b2t.DerivedInput(book, "from the P&L", True),
+        "tax_on_income": b2t.DerivedInput(tax, "from the same P&L", True),
         "disallowances": b2t.DerivedInput(disallow, "§43B(h)", True),
         "depreciation_per_books": b2t.DerivedInput(depn, "from the ledger", True),
     }
@@ -225,7 +226,7 @@ def test_a_figure_that_could_not_be_read_makes_the_bridge_incomplete(monkeypatch
     whatever the endpoint did.
     """
     unreadable = {k: b2t.DerivedInput(None, "could not be read", True)
-                  for k in ("book_profit", "disallowances",
+                  for k in ("book_profit", "tax_on_income", "disallowances",
                             "depreciation_per_books")}
     data = _endpoint_with(monkeypatch, unreadable, section_32_complete=True)
     assert data["foots"] is True, "the arithmetic still works on zeros"
@@ -252,7 +253,7 @@ def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
                                     book_profit_paise=10_00_000)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
     inputs = out["data"]["inputs"]
-    assert set(inputs) == {"book_profit", "disallowances",
+    assert set(inputs) == {"book_profit", "tax_on_income", "disallowances",
                            "depreciation_per_books"}
     assert inputs["book_profit"]["value_paise"] == 10_00_000
     assert inputs["book_profit"]["derived"] is False

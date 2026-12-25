@@ -3,11 +3,14 @@ AGM, its MCA forms and the return of income (POST-A-648, stage 5).
 
 ON DAYS A CA WOULD CHOOSE, FROM THE PRODUCT'S OWN FIGURES. For a year that ended on 31 March:
   30 April  the income-tax blocks: each asset is put in its section 32 block at the rate Appendix I to the Income-tax Rules
-            gives (read in the stored copy: III(1) machinery and plant, 15 per cent; III(5) computers, 40 per cent);
+            gives (read in the stored copy: III(1) machinery and plant, 15 per cent; III(5) computers, 40 per cent). A block opens
+            at nil in the first year and at the last year's closing written-down value in every later one, read from the product's
+            own section 32 working (section 43(6)(c): what is left of the block is what the next year begins with);
   29 May    the closing: the year-end engagement, the bridge from the books' profit to taxable income (the product's, which
             reads the section 32 working itself and says when it is incomplete), the tax on it from the engine, the provision
             for it posted as a year-end adjustment dated 31 March, the statements, and the engagement taken through review and
             approval to locked, which closes the year;
+  19 Sep    the Form 3CD register: every clause the product does not work out, answered (`tax_audit.py`);
   25 Sep    the AGM, recorded on the company (POST-A-664), which dates its AOC-4 and MGT-7;
   ADT-1 on 5 October, AOC-4 on 20 October and MGT-7 on 20 November, each created and recorded as filed through the MCA
             tracker's own completion, under the SIM-NOT-FILED reference (the MCA walk-through that recorded them was retired on
@@ -22,16 +25,25 @@ A day that falls on a Sunday moves to the working day before it.
 
 LOOKS BEFORE IT WRITES. Every step reads what is there first, so a night that stopped resumes without a duplicate.
 
-WHAT IT DOES NOT DO YET: the second year's opening written-down values are read when that year comes.
+AND LOOKS BACK AT THE END OF EACH NIGHT (`look_back`), at the last year that ended: the Form 3CD register if its day has gone by with
+nothing saved, and whether the return of income on record still says what the product works out from the books today. Where it does
+not, the robot does what a CA does until 31 December of the assessment year, while a revised return carries no fee: a revised
+return under section 139(5) (section 263(5) of the 2025 Act) on today's figure, walked through and recorded like the first. It was
+built for FY 2025-26, whose return of 15 October 2026 was wrong twice over: the product took the year's income tax off the profit
+and never added it back (POST-A-890), and a recorded "no" about additional depreciation held the whole depreciation claim back
+(POST-A-891). It revises a year ONCE, and never where more tax would have to be paid first: it says so, for a person.
 """
 from __future__ import annotations
 
 from datetime import date
+
+from domain.money_sentence import rupee_text
 from scripts.robot_ca import company as co
 from scripts.robot_ca.api import free_account_code, id_of, rows
 from scripts.robot_ca.payroll import BSR_CODE, challan_serial, on_or_before
 from scripts.robot_ca.reference import honest_reference
 from scripts.robot_ca.tax import fy_of
+from scripts.robot_ca.tax_audit import TaxAudit
 
 CURRENT_TAX = "Current Tax"
 PROVISION = "Provision for Income Tax"
@@ -52,7 +64,7 @@ def schedule(fy: str) -> dict[str, date]:
     """The days of a year's year end, each moved to the working day before a Sunday."""
     y = int(fy[:4]) + 1
     days = {"blocks": date(y, 4, 30), "close": date(y, 5, 29), "agm": date(y, 9, 25), "ADT-1": date(y, 10, 5),
-            "sa_tax": date(y, 10, 12), "itr": date(y, 10, 15), "AOC-4": date(y, 10, 20), "MGT-7": date(y, 11, 20)}
+            "3cd": date(y, 9, 19), "sa_tax": date(y, 10, 12), "itr": date(y, 10, 15), "AOC-4": date(y, 10, 20), "MGT-7": date(y, 11, 20)}
     return {k: on_or_before(v) for k, v in days.items()}
 
 
@@ -76,15 +88,19 @@ class YearEnd:
         self.client = ""
         self.accounts: dict[str, str] = {}
         self.sa_paid: list[dict] = []
+        self.sa_challans: dict[str, list[dict]] = {}
         self._computed: tuple[dict, dict] = ({}, {})
-        self.done = {"years_closed": 0, "agm": 0, "mca_forms": 0, "returns_of_income": 0}
+        self.audit = TaxAudit(api, books, say)
+        self.done = {"years_closed": 0, "agm": 0, "mca_forms": 0, "returns_of_income": 0, "revised_returns": 0}
 
     def setup(self, client_id: str, until: date) -> None:
         self.client = client_id
+        self.audit.setup(client_id)
+        self._additional_depreciation()
         for fy in self._years_ended_before(until):
             self.api.doing = f"reading the self-assessment tax paid for {fy}"
-            for c in rows(self.api.get("/api/income-tax/self-assessment", {"client_id": client_id, "fy": fy}),
-                          "challans"):
+            self.sa_challans[fy] = rows(self.api.get("/api/income-tax/self-assessment", {"client_id": client_id, "fy": fy}), "challans")
+            for c in self.sa_challans[fy]:
                 self.sa_paid.append({"paid_date": str(c.get("deposit_date"))[:10], "challan_number": c.get("challan_serial_no"),
                                      "paid_amount_paise": int(c.get("total_paise") or 0)})
         self.api.doing = "setting up the tax accounts"
@@ -104,6 +120,8 @@ class YearEnd:
                 self.blocks(fy)
             if d == days["close"]:
                 self.close(fy)
+            if d == days["3cd"]:
+                self.audit.prepare(fy, lambda year=fy: self.bridge(year))
             if d == days["agm"]:
                 self.agm(fy, days["agm"])
             for form in ("ADT-1", "AOC-4", "MGT-7"):
@@ -124,19 +142,47 @@ class YearEnd:
         return out
 
     # ── the income-tax blocks ─────────────────────────────────────────────────────────────────────────────────────────────
+    def _additional_depreciation(self) -> None:
+        """The two facts section 32(1)(iia) turns on. The company makes goods, so the clause reaches it; and it claims nothing under
+        it, on either asset, because it is taxed under section 115BAA, whose sub-section (2)(i) works its income out "without any
+        deduction under the provisions of ... clause (iia) of sub-section (1) of section 32". Recorded where nobody has, so that the
+        product can tell "none is claimed" from "nobody has said"."""
+        if any((self.assets.register.get(a.name) or {}).get("additional_depreciation_eligible") is None
+               for a in co.ASSETS if a.name in self.assets.register):
+            self.api.doing = "recording that the company makes goods, for section 32(1)(iia)"
+            self.api.put("/api/income-tax/section-32/business", {"client_id": self.client, "section_32_1_iia_business": True})
+        for asset in co.ASSETS:
+            row = self.assets.register.get(asset.name)
+            if row and row.get("id") and row.get("additional_depreciation_eligible") is None:
+                self.api.doing = f"recording that no additional depreciation is claimed on the {asset.name}"
+                self.api.patch(f"/api/fixed-assets/{row['id']}", {"additional_depreciation_eligible": False})
+                row["additional_depreciation_eligible"] = False
+
+    def _openings(self, fy: str) -> list[tuple[str, int, int]]:
+        """Each block of a year with its rate and its opening written-down value: (key, rate, paise)."""
+        if fy == fy_of(co.START):
+            return [(key, rate, 0) for key, rate in BLOCKS.values()]
+        y = int(fy[:4])
+        before = f"{y - 1}-{y % 100:02d}"
+        self.api.doing = f"reading what was left of each block at the end of {before}"
+        working = self.api.get("/api/income-tax/section-32", {"client_id": self.client, "fy": before}) or {}
+        left = rows(working, "blocks")
+        if working.get("is_complete") is not True or not left:
+            raise SystemExit(f"robot: the product's section 32 working for {before} is not complete, so {fy} has no opening written-down "
+                             f"values, and a CA would stop here: {'; '.join(str(g) for g in working.get('statutory_gaps') or [])[:300]}")
+        return [(str(b["block_key"]), int(b["rate_percent"]), int(b["closing_wdv_paise"])) for b in left]
+
     def blocks(self, fy: str) -> None:
-        if fy != fy_of(co.START):
-            raise SystemExit(f"robot: the blocks of {fy} need the last year's closing written-down values, which this stage "
-                             "does not read yet; stopping")
-        for key, rate in BLOCKS.values():
+        self._additional_depreciation()
+        for key, rate, opening in self._openings(fy):
             self.api.doing = f"recording the {key} block for {fy}"
             self.api.put("/api/income-tax/section-32/blocks", {
                 "client_id": self.client, "financial_year": fy, "block_key": key, "rate_percent": rate,
-                "opening_wdv_paise": 0, "assets_remain": True})
+                "opening_wdv_paise": opening, "assets_remain": True})
         for asset in co.ASSETS:
             row = self.assets.register.get(asset.name) or {}
             key = BLOCKS[asset.category][0]
-            if row.get("id") and row.get("it_block_key") != key:
+            if row.get("id") and not row.get("it_block_key"):
                 self.api.doing = f"putting the {asset.name} in its block"
                 self.api.patch(f"/api/fixed-assets/{row['id']}", {"it_block_key": key})
                 row["it_block_key"] = key
@@ -151,12 +197,18 @@ class YearEnd:
         self.api.doing = f"opening the year end of {fy}"
         return self.api.post("/api/year-end/engagements", {"client_id": self.client, "financial_year": fy}) or {}
 
-    def tax_for(self, fy: str) -> int:
+    def bridge(self, fy: str) -> dict:
+        """The product's bridge from the books' profit to taxable income. It says itself whether it is complete, and the robot takes
+        nothing from one that is not (until 25-12-2026 it asked for a word the product never sends, so it never stopped)."""
         self.api.doing = f"bridging the books' profit for {fy} to taxable income"
         bridge = self.api.post("/api/income-tax/book-to-tax-bridge", {"client_id": self.client, "fy": fy}) or {}
-        if bridge.get("incomplete"):
+        if bridge.get("is_complete") is not True:
             raise SystemExit(f"robot: the product's bridge to taxable income for {fy} is incomplete, and a CA would stop here: "
-                             f"{str(bridge.get('gaps') or bridge.get('why_incomplete') or '')[:300]}")
+                             f"{'; '.join(str(w) for w in [*(bridge.get('missing') or []), *(bridge.get('reasons') or [])])[:400]}")
+        return bridge
+
+    def tax_for(self, fy: str) -> int:
+        bridge = self.bridge(fy)
         self.api.doing = f"computing the tax for {fy}"
         computed = self.api.post("/api/income-tax/compute", {
             "entity_type": "Private Limited", "company_regime": co.TAX_REGIME, "fy": fy, "client_id": self.client,
@@ -280,15 +332,25 @@ class YearEnd:
             "client_id": self.client, "financial_year": fy, "bsr_code": BSR_CODE, "deposit_date": d.isoformat(),
             "challan_serial_no": serial, "tax_paise": owed, "interest_paise": interest, "total_paise": owed + interest})
         self.sa_paid.append({"paid_date": d.isoformat(), "paid_amount_paise": owed + interest, "challan_number": serial})
+        self.sa_challans.setdefault(fy, []).append({"tax_paise": owed})
+
+    def _returns(self, fy: str, kind: str) -> list[dict]:
+        self.api.doing = f"looking for the {'' if kind == 'original' else kind + ' '}return of income for {fy}"
+        return [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client}))
+                if f.get("financial_year") == fy and (f.get("return_type") or "original") == kind]
 
     def return_of_income(self, fy: str, d: date) -> None:
-        ay = f"{int(fy[:4]) + 1}-{(int(fy[:4]) + 2) % 100:02d}"
-        self.api.doing = f"looking for the return of income for {fy}"
-        filings = [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client}))
-                   if f.get("financial_year") == fy]
+        filings = self._returns(fy, "original")
         filing = filings[0] if filings else None
         if filing and filing.get("status") == "filed":
             return
+        self._furnish(fy, d, filing)
+        self.done["returns_of_income"] += 1
+
+    def _furnish(self, fy: str, d: date, filing, original=None) -> None:
+        """A return computed, reviewed, prepared, walked through and recorded: the year's first, or with `original` the one that revises it."""
+        ay = f"{int(fy[:4]) + 1}-{(int(fy[:4]) + 2) % 100:02d}"
+        kind = "revised return" if original else "return"
         if filing is None:
             self.tax_for(fy)
             bridge, computed = self._computed
@@ -299,23 +361,68 @@ class YearEnd:
                 "computation_result": computed}) or {}
             sid = id_of(snapshot)
             self.api.post(f"/api/itr/snapshots/{sid}/review", {})
-            self.api.doing = f"preparing the return of income for {fy}"
+            self.api.doing = f"preparing the {kind} of income for {fy}"
             filing = self.api.post("/api/itr/filings", {
                 "client_id": self.client, "financial_year": fy, "assessment_year": ay, "itr_form": "ITR-6",
-                "computation_snapshot_id": sid}) or {}
+                "computation_snapshot_id": sid,
+                **({"return_type": "revised", "original_filing_id": str(original["id"])} if original else {})}) or {}
         fid = str(filing["id"])
         for status in ("review", "partner_review", "ready_for_filing"):
             order = ("draft", "review", "partner_review", "ready_for_filing")
             if order.index(filing.get("status") or "draft") < order.index(status):
-                self.api.doing = f"moving the return of income for {fy} to {status.replace('_', ' ')}"
+                self.api.doing = f"moving the {kind} of income for {fy} to {status.replace('_', ' ')}"
                 self.api.post(f"/api/itr/filings/{fid}/transition", {"new_status": status})
                 filing["status"] = status
         ref = {"client_id": self.client, "ref": {"filing_id": fid}}
-        self.api.doing = "walking the return of income through the income-tax portal's steps"
+        self.api.doing = f"walking the {kind} of income through the income-tax portal's steps"
         self.api.post("/api/filing-demo/itr/preview", ref)
-        self.api.doing = f"recording the return of income for {fy} as filed (a simulation) on {d}"
+        self.api.doing = f"recording the {kind} of income for {fy} as filed (a simulation) on {d}"
         self.api.post("/api/filing-demo/itr/record", {**ref, "filed_date": d.isoformat()})
-        self.done["returns_of_income"] += 1
+
+    # ── the end of a night ────────────────────────────────────────────────────────────────────────────────────────────────
+    def look_back(self, last: date) -> None:
+        """The last year that ended, looked at again when a night's days are done (the module's header)."""
+        ended = self._years_ended_before(last)
+        if not ended:
+            return
+        fy = ended[-1]
+        if last > schedule(fy)["3cd"]:
+            self.audit.prepare(fy, lambda: self.bridge(fy))
+        if schedule(fy)["itr"] < last <= date(int(fy[:4]) + 1, 12, 31):
+            self._keep_the_return_right(fy, last)
+
+    def _keep_the_return_right(self, fy: str, d: date) -> None:
+        filed = next((f for f in self._returns(fy, "original") if f.get("status") == "filed"), None)
+        if filed is None:
+            return
+        revised = self._returns(fy, "revised")
+        if any(f.get("status") != "filed" for f in revised):          # a night that stopped part way through it
+            self._revise(fy, d, next(f for f in revised if f.get("status") != "filed"), filed)
+            return
+        standing = revised[-1] if revised else filed
+        self.api.doing = f"reading the computation the return of income for {fy} was made on"
+        made_on = next((s for s in rows(self.api.get("/api/itr/snapshots", {"client_id": self.client, "financial_year": fy}))
+                        if str(s.get("id")) == str(standing.get("computation_snapshot_id"))), None)
+        if made_on is None:
+            self.say(f"robot: the return of income for {fy} names no computation the product still holds; left for a person")
+            return
+        declared, due = int(made_on.get("business_income_paise") or 0), self.tax_for(fy)
+        today = int(self._computed[0].get("taxable_income_paise") or 0)
+        if declared == today:
+            return
+        said = f"robot: the return of income for {fy} declared {rupee_text(declared)} and the books now give {rupee_text(today)}"
+        paid = self._paid(fy) + sum(int(c.get("tax_paise") or 0) for c in self.sa_challans.get(fy, []))
+        if revised:
+            self.say(f"{said}; it was revised once already, so this is left for a person")
+        elif due > paid:
+            self.say(f"{said}; {rupee_text(due - paid)} more tax has to be paid before a revised return, so this is left for a person")
+        else:
+            self.say(f"{said}; a revised return is made")
+            self._revise(fy, d, None, filed)
+
+    def _revise(self, fy: str, d: date, filing, original: dict) -> None:
+        self._furnish(fy, d, filing, original)
+        self.done["revised_returns"] += 1
 
     # The self-assessment challan comes back on the bank statement, and is posted as tax paid.
     def lines(self, until: date) -> list:

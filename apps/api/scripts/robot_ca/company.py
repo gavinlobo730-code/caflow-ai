@@ -138,7 +138,7 @@ SUPPLIER_OF = {item: s for s in SUPPLIERS for item in s.sells}
 
 BANK = {"bank_name": "Demo Co-operative Bank", "account_no": "000120004821", "account_type": "Current"}
 
-#: The promoters' money, credited to the bank on the first day.
+#: The promoters' money, credited to the bank on the first day: the two directors' (`DIRECTORS`), half each.
 SHARE_CAPITAL_PAISE = 50_00_000_00
 SHARE_CAPITAL_ACCOUNT = "Equity Share Capital"
 
