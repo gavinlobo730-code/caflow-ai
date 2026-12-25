@@ -42,6 +42,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 API = Path(__file__).resolve().parents[1]
 FACTOR = "10ca1000-0000-4000-8000-0000000000c1"
+#: An older app on the same account, listed first, which takes no code made here: the live robot's account is like that, and the sign-in page then asks which app.
+OTHER_FACTOR = "10ca1000-0000-4000-8000-0000000000c0"
 #: role -> (the id the sign-in service knows the person by, their address, their name)
 PEOPLE = {
     "Partner": ("10ca1000-0000-4000-8000-0000000000b1", "partner@local-stack.example.com", "Local Partner"),
@@ -81,7 +83,8 @@ class SignIn:
         at = "2026-01-01T00:00:00Z"
         return {"id": who, "aud": "authenticated", "role": "authenticated", "email": BY_ID[who], "email_confirmed_at": at, "created_at": at,
                 "updated_at": at, "app_metadata": {"provider": "email"}, "user_metadata": {}, "identities": [],
-                "factors": [{"id": FACTOR, "factor_type": "totp", "status": "verified", "friendly_name": "Phone", "created_at": at, "updated_at": at}]}
+                "factors": [{"id": f, "factor_type": "totp", "status": "verified", "friendly_name": name, "created_at": at, "updated_at": at}
+                            for f, name in ((OTHER_FACTOR, "Old phone"), (FACTOR, "Phone"))]}
 
     def token(self, role: str = "authenticated", **claims) -> str:
         import jwt
@@ -117,8 +120,10 @@ class SignIn:
             return 200, self.user(claims["sub"])
         if path == "/logout":
             return 200, {}
-        if path == f"/factors/{FACTOR}/challenge":
+        if path in (f"/factors/{FACTOR}/challenge", f"/factors/{OTHER_FACTOR}/challenge"):
             return 200, {"id": str(uuid.uuid4()), "type": "totp", "expires_at": int(time.time()) + 300}
+        if path == f"/factors/{OTHER_FACTOR}/verify":
+            return 422, {"error_code": "mfa_verification_failed", "msg": "Invalid TOTP code entered"}
         if path == f"/factors/{FACTOR}/verify":
             if body.get("code") not in {totp_code(TOTP_SECRET, time.time() + drift) for drift in (-30, 0, 30)}:
                 return 422, {"error_code": "mfa_verification_failed", "msg": "Invalid TOTP code entered"}

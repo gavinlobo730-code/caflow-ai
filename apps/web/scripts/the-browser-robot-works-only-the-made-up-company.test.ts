@@ -69,10 +69,26 @@ test("figures and days are written as the screens write them", () => {
   assert.equal(rules.yearOf("2026-04-01"), "2026-27");
 });
 
-test("two refusals are questions, and every other one is a finding", () => {
+test("where the account has several authenticator apps, each is tried until one takes the code, and none taking it stops the night", () => {
+  // The night of 25 December 2026: the account held three, the page asked which, and the page's own choice was left standing, so a right code was refused.
+  const signIn = CODE.slice(CODE.indexOf("async function signIn("), CODE.indexOf("async function choose("));
+  assert.match(signIn, /getByLabel\("Authenticator app"/);
+  assert.match(signIn, /for \(const app of apps\)[\s\S]*selectOption\(app\)[\s\S]*oneTimeCode\([\s\S]*if \(taken\) break;/);
+  assert.match(signIn, /if \(!taken\) throw/);
+  // The label it looks for is the one the sign-in page gives the choice.
+  const page = readFileSync(join(import.meta.dirname, "..", "app", "login", "page.tsx"), "utf8");
+  assert.match(page, /<label htmlFor="login-mfa-app"[^>]*>Authenticator app<\/label>/);
+  assert.equal(rules.isTheCodesAnswer("POST", "/auth/v1/factors/d67f6b49-89ec-4a01-9ab1-a521cdfd4ab3/verify"), true);
+  assert.equal(rules.isTheCodesAnswer("POST", "/auth/v1/factors/d67f6b49-89ec-4a01-9ab1-a521cdfd4ab3/challenge"), false);
+});
+
+test("three refusals are expected, and every other one is a finding", () => {
   const release = "/api/payroll/runs/920c76e1-5c17-4b0c-b6aa-b2158eae61a2/finalize";
   assert.equal(rules.isExpectedRefusal("sign in", 403, "/__api/api/identity/permissions"), true);
   assert.equal(rules.isExpectedRefusal("run the payroll", 409, release), true);
+  assert.equal(rules.isExpectedRefusal("sign in", 422, "/auth/v1/factors/d67f6b49-89ec-4a01-9ab1-a521cdfd4ab3/verify"), true);
+  assert.equal(rules.isExpectedRefusal("sign in", 429, "/auth/v1/factors/d67f6b49-89ec-4a01-9ab1-a521cdfd4ab3/verify"), false);
+  assert.equal(rules.isExpectedRefusal("read the statements", 422, "/auth/v1/factors/d67f6b49-89ec-4a01-9ab1-a521cdfd4ab3/verify"), false);
   assert.equal(rules.isExpectedRefusal("read the statements", 403, "/api/identity/permissions"), false);
   assert.equal(rules.isExpectedRefusal("run the payroll", 500, release), false);
   assert.equal(rules.isExpectedRefusal("raise the invoice", 409, "/api/sales-invoices"), false);
