@@ -775,3 +775,22 @@ sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has 
   (a scanned Gazette, so the print is poor; amendments not checked).
 - `central-acts/indian-trusts-act-1882-sections-1-3.txt` and `central-acts/societies-registration-act-1860-sections-1-3.txt`:
   what the client's MCA tab tells a trust and a society. India Code prints State amendments inside the 1860 Act's sections.
+
+### Added to `state-gst/` (new) and `state-professional-tax/` on 25-12-2026
+Fetched by the owner on 25-12-2026 (IST) from the Maharashtra GST Department's site (mahagst.gov.in, which refuses this container):
+GST > Rules > MGST; GST > Notifications / GR > MGST, years 2018 and 2024; PT and Other Acts > Notifications. Each file's sum is in the
+`SHA256SUMS-2026-12-25.txt` beside it. The Marathi headings are in a font that does not extract; the English text of each is complete.
+- `state-gst/maharashtra-gst-rules-2017-as-on-2026-07-31.txt`: the whole Rules, "last amended by the notification 20/2025- State Tax
+  dated 05.02.2026", the Department's own consolidation (it says it has no legal force). Rule 7, the STATE half of the composition rate:
+  half per cent of the turnover in the State (a manufacturer), two and a half per cent (a supplier under paragraph 6(b) of Schedule II),
+  half per cent of the turnover of TAXABLE supplies (any other supplier under s.10(1) and (2)) and three per cent (s.10(2A)): the same
+  rates and bases as the central Rule 7. POST-A-743 (25).
+- `state-gst/maharashtra-52-2018-state-tax.txt` (20-09-2018): an electronic commerce operator collects half per cent under s.52(1) of the
+  State Act; `state-gst/maharashtra-15-2024-state-tax.txt` (12-08-2024): "0.25 per cent." in its place, "on the 10th of July 2024".
+  The State half of GSTR-8's rate, for Maharashtra. POST-C-042.
+- `state-gst/maharashtra-26-2024-state-tax.txt` (9-12-2024): FORM GSTR-3B for October 2024 is due on 21-11-2024 for a monthly filer
+  whose principal place of business is in Maharashtra. The STATE half; Notification 26/2024-Central Tax is not stored.
+- `state-professional-tax/maharashtra-tax-laws-amendment-act-2024-s5-commencement.txt` (9-8-2024): section 5 of the Maharashtra Tax Laws
+  (Amendment) Act, 2024 is in force from 1-9-2024. The site's list calls it an exemption for the central armed police forces; the
+  notification itself does not say what section 5 does. The same list, read on the owner's screenshot, holds nothing dated 2025 and for
+  2026 only the change to rule 11(3), so no later rate change is notified there than the 1-4-2023 schedule stored on 5-12-2026.

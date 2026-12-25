@@ -19,11 +19,11 @@ once, with no limit of five uploads.
 | Website | Items | First |
 |---|---:|---:|
 | Your own files (not a website) | 17 | 2 |
-| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 11 | 3 |
+| State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 10 | 2 |
 | EPFO: epfo.gov.in | 7 | 2 |
 | ESIC: esic.gov.in | 5 | 1 |
 | MCA: mca.gov.in | 4 |  |
-| CBIC: cbic.gov.in | 11 |  |
+| CBIC: cbic.gov.in | 12 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 8 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
@@ -33,7 +33,7 @@ once, with no limit of five uploads.
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
 | Not a document at all | 6 |  |
-| **All** | **89** | **8** |
+| **All** | **89** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -59,23 +59,22 @@ From a client's books or a login you hold. Nothing here can be found on a public
 |  | Real statement files from more banks | POST-C-164 |
 |  | S.O. 5109(E) of 17-09-2026 (the Rs 25,000 PF wage ceiling) again: you sent it on 19-11-2026 and it was read, but it was never stored | POST-A-743 (34) |
 
-## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (11)
+## State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules (10)
 
 Each state's own commercial-tax or labour department site. Start with Maharashtra.
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | The current PT slabs of Tamil Nadu and West Bengal, and any Maharashtra change after 2024, with their dates (Karnataka's Act is stored, 17-12-2026) | POST-C-124 |
-| **First** | Each state's professional tax notification with its due dates, starting with Maharashtra | POST-C-129 |
+| **First** | The current PT slabs of West Bengal and Tamil Nadu, with their dates (Karnataka's Act is stored; Maharashtra was checked on 25-12-2026 and has no later change) | POST-C-124 |
+| **First** | Each state's professional tax notification with its due dates: West Bengal and Tamil Nadu next (Maharashtra's is held) | POST-C-129 |
 |  | The PT slabs of the other 18 states that levy it | POST-C-134 |
 |  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |
 |  | Each state's PT return and challan format | POST-B-151 |
 |  | Each state's PT due dates (same notifications as the Maharashtra one) | POST-B-152 |
 |  | The Labour Welfare Fund amounts of the 16 states that levy it | POST-C-147 |
-|  | One State's GST Rules, rule 7 (the State half of the composition rate), Maharashtra first | POST-A-743 (25) |
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
-| **First** | The same State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), under section 52 of its SGST Act, and its 2024 amendment (CBIC's halves are read) | POST-C-042 |
+|  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
 ## EPFO: epfo.gov.in (7)
 
@@ -83,7 +82,7 @@ The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | EPFO's User Manual Re-Engineered ECR v3.0 (epfo.gov.in, the revamped ECR page): how arrears of wages are filed now | POST-A-522 |
+| **First** | How arrears of wages are filed on the revamped portal: a screenshot of its "File Arrear Return" page or its Help page, from an employer login, or an EPFO note dated after September 2025. (The User Manual v3.0 was sent and read in full on 19-11-2026 and has no arrears section, so it is not needed again) | POST-A-522 |
 | **First** | EPFO's circular on the new wage ceiling of Rs 25,000 from 17-09-2026 and how the portal treats September's wage month | POST-A-656 |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Each portal's own steps for filing (EPFO, ESIC, MCA), to extend the hand-off screen beyond payroll: the user manuals | POST-B-253 |
@@ -112,7 +111,7 @@ This site refuses me completely, so every MCA item waits on you.
 |  | Same LLP forms as the line above (this item is the decision to prepare them) | POST-B-338 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (11)
+## CBIC: cbic.gov.in (12)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -134,6 +133,7 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 |  | FORM GSTR-9 as first notified, and a complete FORM GSTR-9C | POST-A-743 (40) |
 |  | Notifications 70/2019, 28/2023 and 34/2023-Central Tax, and the one bringing section 119 of the Finance (No. 2) Act 2024 into force | POST-A-743 (42) |
 |  | Circular 172/04/2022-GST | POST-A-743 (43) |
+|  | Notification 26/2024-Central Tax (GSTR-3B for October 2024, Maharashtra and Jharkhand; Maharashtra's own half is held) | POST-A-882 |
 |  | Notification 11/2017-Central Tax (Rate), the entry for financial services | POST-A-743 (44) |
 |  | The notifications that moved the annual return's date for 2017-18 to 2019-20 | POST-A-743 (47) |
 |  | The registration-limit notifications: 10/2019-Central Tax and those for the special category States | POST-A-743 (48) |
