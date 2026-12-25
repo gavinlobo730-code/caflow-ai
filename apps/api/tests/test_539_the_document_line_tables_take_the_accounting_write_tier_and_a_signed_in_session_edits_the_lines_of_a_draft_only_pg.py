@@ -47,6 +47,7 @@ import shutil
 import subprocess
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -503,29 +504,36 @@ def test_the_link_exception_changes_nothing_else_on_a_cancelled_documents_line(w
 
 def test_a_line_write_that_races_the_issuing_of_its_document_waits_and_is_then_refused(world):
     """The trigger reads the parent's status FOR SHARE. Without it the writer reads `draft` (the issuing transaction has not
-    committed) and the line lands in a document that is issued a moment later."""
+    committed) and the line lands in a document that is issued a moment later.
+
+    The issuing transaction is held open until the database itself says the write is waiting for it, so what is asked is whether the
+    write waits and not how long it took: timed against a six-second sleep, it failed on 25-12-2026 on a machine that was slow to
+    start the writer."""
     table = "client_sales_invoice_lines"
     pid = world.ids["parent_of"][f"{table}:draft"]
-    issuing = subprocess.Popen(
-        ["psql", world.dsn, "-X", "-q", "-c",
-         f"BEGIN; UPDATE client_sales_invoices SET status = 'issued' WHERE id = '{pid}'; SELECT pg_sleep(6); COMMIT;"],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    try:
-        for _ in range(60):
-            held = _rows(world.dsn, "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%pg_sleep(6)%' "
-                                    "AND pid <> pg_backend_pid()")
-            if held == [["1"]]:
-                break
-            time.sleep(0.2)
-        else:
-            pytest.fail("the issuing transaction never started")
-        began = time.monotonic()
-        out = _op(world.dsn, "manager_a", _new_line(world, table, "draft"))
-        waited = time.monotonic() - began
-    finally:
-        issuing.communicate(timeout=60)
+    issuing = subprocess.Popen(["psql", world.dsn, "-X", "-q", "-tA", "-v", "ON_ERROR_STOP=1"],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            issuing.stdin.write(f"BEGIN;\nUPDATE client_sales_invoices SET status = 'issued' WHERE id = '{pid}';\nSELECT pg_backend_pid();\n")
+            issuing.stdin.flush()
+            holder = issuing.stdout.readline().strip()
+            assert holder.isdigit(), "the issuing transaction never started"
+            writing = pool.submit(_op, world.dsn, "manager_a", _new_line(world, table, "draft"))
+            for _ in range(300):
+                if _rows(world.dsn, f"SELECT count(*) FROM pg_stat_activity WHERE {holder} = ANY (pg_blocking_pids(pid))") == [["1"]]:
+                    break
+                if writing.done():
+                    pytest.fail(f"the write did not wait for the issue: {writing.result()}")
+                time.sleep(0.2)
+            else:
+                pytest.fail("the write neither finished nor waited for the issue")
+            issuing.stdin.write("COMMIT;\n")
+            issuing.stdin.flush()
+            out = writing.result(timeout=60)
+        finally:
+            issuing.communicate(timeout=60)
     assert _refused(out) and "cannot be changed from a signed-in session" in out, out
-    assert waited > 2, f"the write did not wait for the issue ({waited:.2f}s)"
 
 
 # ── THE OWNER, THE SERVICE ROLE AND A DELETE THAT CASCADES ──────────────────
