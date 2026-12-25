@@ -56,7 +56,6 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("gst.py", "gstr1_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)",
     ("gst.py", "gstr1_with_amendments_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst.py", "gstr3b_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
-    ("gst_workspace.py", "compute_cmp08"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst_workspace.py", "compute_iff"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst_workspace.py", "rule42_inputs"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (the period's outward turnover, for E and F of Rule 42)",
     ("gst_workspace.py", "gstr1_advances"): "the customers are the ones on this client's own receipts",

@@ -2,6 +2,11 @@
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { GoodsCarriagesEditor, type Carriage } from "@/components/tax/GoodsCarriagesEditor";
+import { PartnerPaymentsEditor } from "@/components/tax/PartnerPaymentsEditor";
+import { partnerPaymentsBody, type PartnerRow } from "@/lib/tax/partnerPayments";
+import type { DonationRow } from "@/lib/tax/donations";
+import type { PresumptiveResult } from "@/lib/tax/presumptive";
+import { NO_80D_CLAIMS, section80dAmounts, section80dBody, section80dFields } from "@/lib/tax/section80dClaims";
 import { MatCreditRows, MinimumTaxAnswer, matCreditPayload, matCreditProblem, type MatCreditRow, type MinimumTaxAnswerData } from "@/components/tax/MinimumTaxAnswer";
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
@@ -208,39 +213,6 @@ interface ComputeResult {
   rates_verified: boolean;
 }
 
-/** One §80G donation as the form holds it. Every field is a fact about the
- *  DONEE, not a preference: §80G's four categories are the product of the
- *  percentage and whether the qualifying limit applies, and §80G(5D) bars a
- *  cash donation over ₹2,000 outright. `paidInCash` is tri-state — "" is "the
- *  CA did not say", which the engine allows with a warning, because a zero for
- *  "paid by cheque" and a zero for "nobody stated the mode" are not the same
- *  answer. */
-interface DonationRow {
-  description: string;
-  amount: string;
-  pct: number;
-  subjectToLimit: boolean;
-  paidInCash: "" | "yes" | "no";
-}
-
-/** What POST /api/income-tax/presumptive/{scheme} answers. `workings` is the
- *  point: a presumptive figure is a statutory computation on the turnover, not
- *  a number a CA types, and it has to be checkable. */
-interface PresumptiveResult {
-  section: string;
-  eligible: boolean;
-  presumptive_income_paise: number;
-  /** What will actually be taken as the business income: the deemed figure,
-   *  or a higher one the assessee declared, or ZERO where the scheme is
-   *  refused — `PresumptiveResult` sets it to 0 when `eligible` is false, so
-   *  it must never be read without checking that flag. */
-  declared_income_paise: number;
-  turnover_limit_paise: number;
-  enhanced_limit_applied: boolean;
-  reasons: string[];
-  workings: string[];
-}
-
 /** A loss record as the list draws it; the assessment fields are `AssessedLoss`'s (POST-A-367, migration 856). */
 type BFLoss = AssessedLoss & { original_amount_paise: number; remaining_amount_paise: number; expiry_assessment_year: string | null };
 
@@ -313,6 +285,7 @@ export default function TaxComputationPage() {
   const isEntity = assesseeKind === "firm" || assesseeKind === "llp"
                    || assesseeKind === "domestic_company";
   const isCompany = assesseeKind === "domestic_company";
+  const isFirm = assesseeKind === "firm" || assesseeKind === "llp";
   // Whether the entity type carries business income BY DEFINITION (a
   // Proprietorship, Partnership or LLP) — answered by the SAME
   // /api/income-tax/assessee-kind call below, never decided here: a
@@ -383,6 +356,8 @@ export default function TaxComputationPage() {
   const [s80dSelfSenior, setS80dSelfSenior] = useState(false);
   const [s80dParents, setS80dParents] = useState("");
   const [s80dParentsSenior, setS80dParentsSenior] = useState(false);
+  const [s80dClaims, setS80dClaims] = useState(NO_80D_CLAIMS);
+  const s80dSeniors = { self: s80dSelfSenior, parents: s80dParentsSenior };
   const [savingsInterest80tta, setSavingsInterest80tta] = useState("");
   const [homeLoanInterest24b, setHomeLoanInterest24b] = useState("");
   const [otherDeductions, setOtherDeductions] = useState("");
@@ -446,6 +421,8 @@ export default function TaxComputationPage() {
   const [presDeclared, setPresDeclared] = useState("");
   const [presVehicles, setPresVehicles] = useState<Carriage[]>([]);
   const [presMostOwned, setPresMostOwned] = useState("");
+  const [presPartners, setPresPartners] = useState<PartnerRow[]>([]);
+  const [presBookProfit, setPresBookProfit] = useState("");
   const [presResult, setPresResult] = useState<PresumptiveResult | null>(null);
   const [presError, setPresError] = useState<string | null>(null);
   const [presComputing, setPresComputing] = useState(false);
@@ -764,6 +741,12 @@ export default function TaxComputationPage() {
                    + "months owned, 0 to 12 — a part month counts as a whole one.");
       return;
     }
+    // The proviso to §44AE(3) is a firm's alone, so rows typed before the assessee was changed are not sent.
+    const partners = partnerPaymentsBody(isFirm ? presPartners : [], presBookProfit);
+    if (presumptiveScheme === "44ae" && "problem" in partners) {
+      setPresError(partners.problem);
+      return;
+    }
     setPresComputing(true);
     setPresError(null);
     const toP = (v: string) => paiseFromRupeeInput(v || "0") as number;
@@ -785,6 +768,7 @@ export default function TaxComputationPage() {
               months_owned: Number(v.months),
             })),
             most_owned_at_once: presVehicles.length > 10 && Number(presMostOwned) > 0 ? Number(presMostOwned) : null,
+            ...("body" in partners ? partners.body : {}),
             declared_income_paise: declared };
     try {
       const r = await apiFetch(`/api/income-tax/presumptive/${presumptiveScheme}`, {
@@ -824,6 +808,7 @@ export default function TaxComputationPage() {
       ["Section 80C", s80cTotal],
       ["Section 80D — self and family", s80dSelf],
       ["Section 80D — parents", s80dParents],
+      ...section80dAmounts(s80dClaims, s80dSeniors),
       ["Savings interest (80TTA)", savingsInterest80tta],
       ["Home loan interest (24b)", homeLoanInterest24b],
       ["Other deductions", otherDeductions],
@@ -905,6 +890,7 @@ export default function TaxComputationPage() {
             self_family_is_senior: s80dSelfSenior,
             parents_premium_paise: toP(s80dParents),
             parents_is_senior: s80dParentsSenior,
+            ...section80dBody(s80dClaims, s80dSeniors, toP),
           },
           savings_interest_80tta_paise: toP(savingsInterest80tta),
           home_loan_interest_24b_paise: toP(homeLoanInterest24b),
@@ -969,7 +955,7 @@ export default function TaxComputationPage() {
           // clears the deeming with it.
           presumptive_income_paise:
             presumptiveScheme && presResult?.eligible
-              ? presResult.declared_income_paise
+              ? presResult.business_income_paise ?? presResult.declared_income_paise
               : null,
 
           losses_against_gains: lossMayMeetAGain
@@ -1521,6 +1507,10 @@ export default function TaxComputationPage() {
                     <GoodsCarriagesEditor vehicles={presVehicles} setVehicles={setPresVehicles}
                       mostOwned={presMostOwned} setMostOwned={setPresMostOwned} />
                   )}
+                  {presumptiveScheme === "44ae" && isFirm && (
+                    <PartnerPaymentsEditor rows={presPartners} setRows={setPresPartners}
+                      bookProfit={presBookProfit} setBookProfit={setPresBookProfit} />
+                  )}
 
                   <Button variant="plain" size="none" type="button" onClick={handlePresumptive}
                     disabled={actionInFlight}
@@ -1537,7 +1527,7 @@ export default function TaxComputationPage() {
                         : "border-state-attention-border bg-state-attention-surface"}`}>
                       <p className="text-xs font-semibold text-ps-ink">
                         {presResult.eligible
-                          ? `${presResult.section} — ${paise(presResult.declared_income_paise)} will be taken as the business income`
+                          ? `${presResult.section} — ${paise(presResult.business_income_paise ?? presResult.declared_income_paise)} will be taken as the business income`
                           : `${presResult.section} is not available`}
                       </p>
                       {presResult.workings.map((w, i) => (
@@ -1633,6 +1623,7 @@ export default function TaxComputationPage() {
                       relief: "s80d" },
                     { label: "80D — parents (₹)", value: s80dParents, set: setS80dParents,
                       relief: "s80d" },
+                    ...section80dFields(s80dClaims, setS80dClaims, s80dSeniors),
                     { label: "80TTA — savings interest (₹)", value: savingsInterest80tta,
                       set: setSavingsInterest80tta, relief: "s80tta" },
                     { label: "§24(b) — home loan interest (₹)", value: homeLoanInterest24b,

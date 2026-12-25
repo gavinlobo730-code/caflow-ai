@@ -974,6 +974,8 @@ EXEMPT: dict[str, str] = {
     # ── /api/accounting: the loans screen's EMI calculator (POST-A-266) ──────
     "/api/accounting/fixed-deposits/maturity":
         "arithmetic on the terms typed on the form (POST-A-266): it takes no client, reads no row and stores nothing",
+    "/api/sales-invoices/classification-notice":
+        "takes the boxes typed on the invoice form (POST-A-854): it takes no client, reads no row and stores nothing",
     "/api/accounting/emi":
         "arithmetic on three numbers the caller typed (principal, rate, months): it reads no table, takes no "
         "client_id and stores nothing, so there is no client to check. domain/loans/emi.py.",

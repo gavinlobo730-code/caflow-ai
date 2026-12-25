@@ -17,10 +17,12 @@ carry the notification's own number). Nothing is entered from a news item, a por
 
 HOW IT REACHES A DATE WORKED OUT ON THE SPOT (POST-A-624). `in_force` below, through `domain/compliance/dates_in_force`: the
 workspaces, the late-fee and interest working, the compliance and income-tax routers, the payroll hand-off and the filing
-walk-throughs. Three readers keep the rule's date on purpose, because whether an extension of the return's date also moves them
-is a question of each notification's own words: the GST record-keeping period (`domain/dpdp/retention`, CGST Act s.36 counts
-from the due date of the annual return), the Form 10-IEA date (`domain/income_tax/regime_election`) and the capital-gains
-deposit deadline (`services/capital_gain_exemption_service`). Read those against the text when an extension is added.
+walk-throughs. Two readers keep the rule's date on purpose, because whether an extension of the return's date also moves them
+is a question of each notification's own words: the Form 10-IEA date (`domain/income_tax/regime_election`) and the capital-gains
+deposit deadline (`services/capital_gain_exemption_service`). Read those against the text when an extension is added. The GST
+record-keeping period was the third until 26-12-2026 (POST-A-888): CGST Act s.36 counts "from the due date of furnishing of annual
+return", and each annual-return notification below extends "the time limit for furnishing of the annual return specified under
+section 44", which one of them prints as the "Due date for furnishing return under section 44". So `domain/dpdp/retention` reads them.
 
 WHAT IS HELD (POST-A-718, read 15-12-2026 IST from the circulars the owner downloaded):
   * CBDT Circular No. 07/2026 of 28-09-2026 moves the AY 2026-27 return of the persons in Sl. No. 2 of the Table in Explanation 2
@@ -40,7 +42,14 @@ WHAT IS HELD (POST-A-718, read 15-12-2026 IST from the circulars the owner downl
     business is in one of thirteen districts of Tamil Nadu. It is NOT an entry: no district is recorded for a registration, and an
     entry for the whole State would move a date the notification left alone.
 
-THE THREE READERS THAT KEEP THE RULE'S DATE, READ AGAINST CIRCULAR 07/2026's WORDS. The circular extends "the due date for
+  * The annual return of FY 2017-18, 2018-19 and 2019-20 (POST-A-888): 06/2020, 80/2020 and 04/2021-Central Tax. FY 2017-18's date is
+    set by State. FY 2018-19 was moved four times (15, 41, 69 and 80 of 2020) and FY 2019-20 twice (95/2020, 04/2021); the entry is the
+    last of each, which is the date the law ended with.
+  * Notification 26/2024-Central Tax of 18-11-2024 and Maharashtra's own 26/2024-State Tax move the GSTR-3B for October 2024 to
+    21-11-2024 for a registration whose principal place of business is in Maharashtra and that files monthly (POST-A-882). The central
+    one names Jharkhand too; Jharkhand's own half is not held, so no entry reaches it.
+
+THE READERS THAT KEEP THE RULE'S DATE, READ AGAINST CIRCULAR 07/2026's WORDS. The circular extends "the due date for
 furnishing Return of Income" and, "consequently", the audit report's specified date. It names nothing else. The GST record-keeping
 period is a GST date and is not touched by an income-tax circular. Form 10-IEA (s.115BAC(6), Rule 21AGA) and the capital-gains
 deposit (s.54(2) and its siblings) are each tied to "the due date ... under sub-section (1) of section 139"; whether a circular
@@ -88,8 +97,32 @@ class Extension:
 _CIRCULAR_07_2026 = "Circular No. 07/2026, F. No. 225/128/2026/ITA-II, dated 28-09-2026, Central Board of Direct Taxes"
 _CIRCULAR_07_2026_SOURCE = "docs/compliance/sources/income-tax/cbdt-circular-07-2026.txt"
 
+#: Notification 06/2020-Central Tax's two rows of States, by the first two digits of a GSTIN (each old code beside the one that replaced it).
+_GSTR9_2018_BY_5_FEBRUARY = ("01", "03", "04", "05", "06", "07", "08", "09", "24", "33", "38")
+_GSTR9_2018_BY_7_FEBRUARY = ("02", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "25", "26", "27", "28",
+                             "29", "30", "31", "32", "34", "35", "36", "37", "97")
+_06_2020 = "Notification No. 06/2020-Central Tax, dated 03-02-2020, CBIC"
+_06_2020_SOURCE = "docs/compliance/sources/gst-notifications/06-2020-central-tax.txt"
+
 #: The extensions in force, oldest first. Shrinks only by withdrawal, which is a commit that says why.
 EXTENSIONS: tuple[Extension, ...] = (
+    # GSTR-9 of FY 2017-18, by State, from the 31-01-2020 the Explanation to s.44 then gave. s.47(2)'s fee is for failing to furnish "by the
+    # due date", which is what the notification moves, so the late-fee clock moves with it; the annual return carries no interest. The same
+    # holds of the two entries after these.
+    Extension(obligation_type="GSTR9", covers_from=date(2017, 4, 1), covers_to=date(2017, 4, 1), extended_due_date=date(2020, 2, 5),
+              notification=_06_2020, notification_date=date(2020, 2, 3), source=_06_2020_SOURCE, read_on=date(2026, 12, 25),
+              also_moves=frozenset({CLOCK_LATE_FEE}), state_codes=_GSTR9_2018_BY_5_FEBRUARY, extends_from=date(2020, 1, 31)),
+    Extension(obligation_type="GSTR9", covers_from=date(2017, 4, 1), covers_to=date(2017, 4, 1), extended_due_date=date(2020, 2, 7),
+              notification=_06_2020, notification_date=date(2020, 2, 3), source=_06_2020_SOURCE, read_on=date(2026, 12, 25),
+              also_moves=frozenset({CLOCK_LATE_FEE}), state_codes=_GSTR9_2018_BY_7_FEBRUARY, extends_from=date(2020, 1, 31)),
+    Extension(obligation_type="GSTR9", covers_from=date(2018, 4, 1), covers_to=date(2018, 4, 1), extended_due_date=date(2020, 12, 31),
+              notification="Notification No. 80/2020-Central Tax, dated 28-10-2020, CBIC", notification_date=date(2020, 10, 28),
+              source="docs/compliance/sources/gst-notifications/80-2020-central-tax.txt", read_on=date(2026, 12, 25),
+              also_moves=frozenset({CLOCK_LATE_FEE}), extends_from=date(2020, 3, 31)),
+    Extension(obligation_type="GSTR9", covers_from=date(2019, 4, 1), covers_to=date(2019, 4, 1), extended_due_date=date(2021, 3, 31),
+              notification="Notification No. 04/2021-Central Tax, dated 28-02-2021, CBIC", notification_date=date(2021, 2, 28),
+              source="docs/compliance/sources/gst-notifications/04-2021-central-tax.txt", read_on=date(2026, 12, 25),
+              also_moves=frozenset({CLOCK_LATE_FEE}), extends_from=date(2020, 12, 31)),
     # GSTR-1 for April and May 2021: "the time limit ... shall be extended till the twenty-sixth day of the month succeeding". It is the
     # time limit of s.37(1) itself that moves, and s.47's fee is for failing to furnish "by the due date", so the late-fee clock moves
     # with it; GSTR-1 carries no interest. `extends_from` is the monthly 11th, so the April to June 2021 QUARTER, whose period starts on
@@ -102,6 +135,15 @@ EXTENSIONS: tuple[Extension, ...] = (
               extended_due_date=date(2021, 6, 26), notification="Notification No. 17/2021-Central Tax, dated 01-06-2021, CBIC",
               notification_date=date(2021, 6, 1), source="docs/compliance/sources/gst-notifications/17-2021-central-tax.txt",
               read_on=date(2026, 12, 22), also_moves=frozenset({CLOCK_LATE_FEE}), extends_from=date(2021, 6, 11)),
+    # GSTR-3B for October 2024, Maharashtra: "extends the due date for furnishing the return in FORM GSTR-3B", under s.39(6). s.47's fee
+    # runs from that due date, and s.50(1)'s interest from the day the tax was payable, which s.39(7) makes the last day the return may be
+    # furnished, so both clocks move with it. `extends_from` is the monthly 20th: the notification reaches a filer under rule
+    # 61(1)(i), so a quarterly filer's October to December return, whose period starts the same day, keeps its own date.
+    Extension(obligation_type="GSTR3B", covers_from=date(2024, 10, 1), covers_to=date(2024, 10, 1),
+              extended_due_date=date(2024, 11, 21), notification="Notification No. 26/2024-Central Tax, dated 18-11-2024, CBIC",
+              notification_date=date(2024, 11, 18), source="docs/compliance/sources/gst-notifications/26-2024-central-tax.txt",
+              read_on=date(2026, 12, 25), also_moves=frozenset({CLOCK_LATE_FEE, CLOCK_INTEREST}), state_codes=("27",),
+              extends_from=date(2024, 11, 20)),
     # AY 2026-27 (FY 2025-26, whose obligations start on 01-04-2025): the Sl. No. 2 return, 31-10-2026 -> 21-11-2026.
     Extension(obligation_type="ITR", covers_from=date(2025, 4, 1), covers_to=date(2025, 4, 1),
               extended_due_date=date(2026, 11, 21), notification=_CIRCULAR_07_2026, notification_date=date(2026, 9, 28),

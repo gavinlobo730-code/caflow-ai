@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 import httpx
 import pytest
@@ -176,7 +177,7 @@ def test_the_event_rule_and_the_refusals_are_stated():
     assert vocab.payment_code_position().note in p, "the payment-code position is the vocabulary's own"
     assert "ITR-1 to ITR-7 were not renumbered" in p
     assert "s.202(1) the new regime (1961: s.115BAC), s.156 the rebate (1961: s.87A)" in p
-    assert "rather than citing a 2025-Act section you have not been given" in p, "any other 2025-Act section must be refused, not guessed"
+    assert "say its place in the 2025 Act is not confirmed in this application" in p, "any other 2025-Act section must be refused, not guessed"
     assert "falls under the Income-tax Act, 2025" in p
 
 
@@ -331,15 +332,66 @@ def test_the_old_typed_einvoice_sentence_is_gone():
     assert "E-invoicing mandatory above Rs 5 crore turnover" not in _prompt()
 
 
-# ── GST registration thresholds: refused, not typed ──────────────────────────
+# ── GST registration limits: from the register, with what was not checked ─────
 
-def test_no_registration_threshold_figure_is_stated_as_fact():
-    """No registry holds them, and the typed line was imprecise ("Rs 10L special
-    category states" is not one figure). The prompt now says none is held."""
+SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+
+
+def _flat(name: str) -> str:
+    return " ".join((SOURCES / name).read_text(encoding="utf-8").split())
+
+
+def test_the_registration_limits_are_the_registers_and_say_what_was_not_checked(monkeypatch):
+    from domain.gst import registration_limit as rl
+    line = next(ln for ln in _prompt().splitlines() if ln.startswith("- GST registration"))
+    assert "above Rs 20,00,000, or above Rs 10,00,000 for a supply from Manipur, Mizoram, Nagaland or Tripura" in line
+    assert "up to Rs 40,00,000, except for supplies within" in line and "Telangana" in line and "pan masala" in line
+    assert rl.NOT_CHECKED in line
+    monkeypatch.setattr(rl, "GOODS_ONLY_LIMIT_PAISE", 45_00_000_00)
+    assert "up to Rs 45,00,000" in _prompt(), "the figure is typed in the prompt, not read"
+
+
+def test_the_register_is_what_the_stored_texts_say():
+    from domain.gst import registration_limit as rl
+    act = _flat("gst-acts/cgst-act-2017-consolidated-to-2022-09-28.txt")
+    assert "aggregate turnover in a financial year exceeds twenty lakh rupees" in act
+    assert "aggregate turnover in a financial year exceeds ten lakh rupees" in act
+    assert ("[except the State of Jammu and Kashmir] 4 [and States of Arunachal Pradesh, Assam, Himachal Pradesh, Meghalaya, Sikkim and "
+            "Uttarakhand.]") in act
+    article = _flat("central-acts/constitution-article-279A-as-on-2026-09-10.txt")
+    assert ("special provision with respect to the States of Arunachal Pradesh, Assam, Jammu and Kashmir, Manipur, Meghalaya, Mizoram, "
+            "Nagaland, Sikkim, Tripura, Himachal Pradesh and Uttarakhand") in article
+    assert set(rl.LEFT_OUT_BY_SECTION_22) < set(rl.ARTICLE_279A_STATES) and rl.SPECIAL_CATEGORY_STATES == ("Manipur", "Mizoram", "Nagaland", "Tripura")
+    goods = _flat("gst-notifications/10-2019-central-tax-as-amended-to-2022-07-13-cbic-reference-text.txt")
+    assert "does not exceed forty lakh rupees" in goods and ", ".join(rl.GOODS_ONLY_NOT_IN[:9]) in goods
+    assert "twenty lakh rupees in a financial year" in _flat("gst-notifications/65-2017-central-tax.txt").replace(" aC ", " ")
+
+
+# ── the 2025 Act's section numbers, for more than TDS (POST-C-024) ───────────
+
+def test_the_prompt_gives_the_2025_section_of_what_the_table_confirms_and_nothing_else(monkeypatch):
+    from domain.income_tax import act_2025
     p = _prompt()
-    assert "Rs 40L" not in p and "Rs 20L" not in p and "Rs 10L" not in p
-    line = next(ln for ln in p.splitlines() if ln.startswith("- GST registration"))
-    assert "holds no register" in line and "do NOT state a figure" in line
+    assert "s.80C -> s.123" in p and "s.139 -> s.263" in p and "s.44AB -> s.63" in p
+    assert "No other 2025-Act section" not in p, "the prompt still says none is given"
+    real = act_2025.section_2025
+    monkeypatch.setattr(act_2025, "section_2025", lambda s: None if s == "80C" else real(s))
+    assert "s.80C ->" not in _prompt(), "a row that is not confirmed must leave the prompt"
+
+
+@pytest.mark.parametrize("question,has,hasnt", [
+    ("What is the limit under section 80C?", "s.80C is s.123 of the Income-tax Act 2025", "not confirmed"),
+    ("Explain §44AA please", "the place of s.44AA in the 2025 Act is not confirmed", "s.62"),
+    ("u/s 54F and s. 194J", "s.54F is s.86", "194J"),
+    ("Is ITC blocked u/s 80C or section 16 of the CGST Act?", "s.80C is s.123", "s.16 is")])
+def test_a_section_a_question_names_is_answered_with_its_2025_place_or_that_none_is_confirmed(question, has, hasnt):
+    said = sb.section_brief(question)
+    assert has in said and hasnt not in said and "If it is a section of the Income-tax Act 1961" in said
+
+
+@pytest.mark.parametrize("question", ["When is GSTR-1 due?", "", "TDS under section 194C", "credit under section 16 of the CGST Act"])
+def test_a_question_that_names_no_other_income_tax_section_adds_nothing(question):
+    assert sb.section_brief(question) is None
 
 
 # ── the pieces ───────────────────────────────────────────────────────────────

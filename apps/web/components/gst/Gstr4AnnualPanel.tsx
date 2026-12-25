@@ -19,12 +19,14 @@ import { Loader2, Trash2, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import {
   api,
   type Gstr4AnnualWorking,
+  type Gstr4AnnualTable6,
   type Gstr4AnnualB2BSupply,
   type Gstr4AnnualUrpSupply,
   type Gstr4AnnualImportOfService,
 } from "@/lib/api";
 import { Callout, GapList, type GapLike } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
+import { CompositionOutwardRows } from "@/components/gst/CompositionOutwardRows";
 import { paiseFromRupeeInput, bpsFromPercentInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { objectOrNull, arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -315,7 +317,8 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
           CGST Act s.39(2), Rule 62(1)(ii) — the annual return a COMPOSITION
           registration files, alongside CMP-08 filed quarterly. Tables 4A-4D
           are the dealer&apos;s own inward supplies for the year; Table 5 is
-          the year&apos;s four CMP-08 statements, summed automatically.
+          the year&apos;s four CMP-08 statements, summed automatically, and
+          Table 6 is both by rate.
         </p>
       </div>
 
@@ -597,11 +600,65 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
                   </tbody>
                 </table>
               </div>
+              {statement.table_5.outward_rows && (
+                <div className="mt-2"><CompositionOutwardRows rows={statement.table_5.outward_rows} row="The outward row" /></div>
+              )}
               <GapList gaps={statement.table_5.gaps} tone="note" />
             </div>
+
+            {statement.table_6 && (
+              <div className="pt-2 border-t border-ps-border">
+                <h6 className="text-2xs font-semibold text-ps-body mb-1.5">Table 6 — the year&apos;s supplies by rate</h6>
+                <Table6Rows table={statement.table_6} />
+                <GapList gaps={statement.table_6.gaps} tone="note" />
+              </div>
+            )}
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+const TAX_HEADS = ["igst_paise", "cgst_paise", "sgst_paise", "cess_paise"] as const;
+
+function Table6Rows({ table }: { table: Gstr4AnnualTable6 }) {
+  const heads = (label: string, by: Gstr4AnnualTable6["payable"], strong = false) => (
+    <tr className="border-t border-ps-border">
+      <td className={`py-1.5 pr-3 text-ps-body ${strong ? "font-medium" : ""}`} colSpan={3}>{label}</td>
+      {TAX_HEADS.map((h) => (
+        <td key={h} className={`py-1.5 pr-3 text-right font-mono ${strong ? "font-medium" : ""}`}>{formatPaise(by[h])}</td>
+      ))}
+    </tr>
+  );
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-2xs">
+        <thead>
+          <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
+            <th className="py-1.5 pr-3 font-semibold">Type of supply</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">Rate</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">Value</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">IGST</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">CGST</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">SGST/UTGST</th>
+            <th className="py-1.5 pr-3 font-semibold text-right">Cess</th>
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((r) => (
+            <tr key={`${r.supply}-${r.rate_bps}`} className="border-b border-ps-border">
+              <td className="py-1.5 pr-3 text-ps-body">{r.supply === "Inward" ? "Inward, reverse charge" : r.supply}</td>
+              <td className="py-1.5 pr-3 text-right font-mono">{r.rate_bps === null ? "not recorded" : `${(r.rate_bps / 100).toFixed(2)}%`}</td>
+              <td className="py-1.5 pr-3 text-right font-mono">{formatPaise(r.taxable_value_paise)}</td>
+              {TAX_HEADS.map((h) => <td key={h} className="py-1.5 pr-3 text-right font-mono">{formatPaise(r[h])}</td>)}
+            </tr>
+          ))}
+          {heads("Tax payable (Table 8, as per Table 6)", table.payable)}
+          {heads("In the four CMP-08 statements", table.in_cmp08)}
+          {heads("Balance", table.balance, true)}
+        </tbody>
+      </table>
     </div>
   );
 }

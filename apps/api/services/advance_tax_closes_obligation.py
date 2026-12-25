@@ -13,8 +13,8 @@ WHAT WAS WRONG
 THE RULE (`decide_instalment`, a pure function, holds it)
     An instalment is paid when the CUMULATIVE tax paid on or before its due date reaches the cumulative percentage of the
     advance tax that the instalment requires: the estimated tax less the tax deducted or collected at source and the relief
-    given with the saving (§209(1)(d); the register does not keep those two, so they come with the request and are nil where
-    it sends none). That is §211's requirement and it is the measure the §234C engine already uses, so the engine supplies it (`compute_234c_interest`: `required_cumulative_paise`, `actual_cumulative_paid_paise`)
+    given with the saving (§209(1)(d); the register keeps both since migration 909, and a saving that sends neither is judged
+    with nil). That is §211's requirement and it is the measure the §234C engine already uses, so the engine supplies it (`compute_234c_interest`: `required_cumulative_paise`, `actual_cumulative_paid_paise`)
     and this module decides nothing about the arithmetic:
 
       * a payment counts toward an instalment only if it is dated on or before THAT instalment's due date, so one paid

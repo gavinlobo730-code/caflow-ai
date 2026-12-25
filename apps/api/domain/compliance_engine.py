@@ -188,15 +188,22 @@ def iff_due_date(period_year: int, period_month: int) -> Optional[date]:
 #: annual return shall be furnished on or before the twenty-eighth day of February, 2022"; rule 80(3A) says the same of the
 #: reconciliation statement in FORM GSTR-9C, which takes its date from here. Read 24-12-2026 in the stored Rules (POST-A-732); until
 #: then this answered 31-12-2021 for that year, two months early, and the s.36 retention date measured from it was 31-12-2027 where
-#: the rule gives 28-02-2028. Any OTHER year's date moved by a notification outside the Rules (FY 2017-18 to 2019-20 are reported to
-#: have been) is an extension for `domain/compliance/due_date_extensions.py`, and none is held: their notifications are not stored.
+#: the rule gives 28-02-2028. A year's date moved by a notification outside the Act and the Rules is an extension, held in
+#: `domain/compliance/due_date_extensions.py` (FY 2017-18, 2018-19 and 2019-20 each have one; POST-A-888).
 GSTR9_DUE_FOR_FY_END_2021 = date(2022, 2, 28)
+
+#: The Explanation to section 44, as the Eighth and the Tenth Removal of Difficulties Orders of 2019 left it: the annual return for
+#: 1 July 2017 to 31 March 2018 "shall be furnished on or before the 31st January, 2020", and that for FY 2018-19 "on or before the 31st
+#: March, 2020". The section's own dates, so they are the rule's and not an extension's; read 25-12-2026 (POST-A-888).
+GSTR9_DUE_BY_SECTION_44S_EXPLANATION = {2018: date(2020, 1, 31), 2019: date(2020, 3, 31)}
 
 
 def gstr9_due_date(financial_year_end: int) -> date:
     # financial_year_end is the calendar year in which Mar 31 falls
     if financial_year_end == 2021:
         return GSTR9_DUE_FOR_FY_END_2021
+    if financial_year_end in GSTR9_DUE_BY_SECTION_44S_EXPLANATION:
+        return GSTR9_DUE_BY_SECTION_44S_EXPLANATION[financial_year_end]
     return date(financial_year_end, 12, 31)
 
 
@@ -303,7 +310,7 @@ def itr_due_date(financial_year_end: int, is_audit: bool = False,
     return date(financial_year_end, 7, 31)
 
 
-def tax_audit_report_due_date(financial_year_end: int) -> date:
+def tax_audit_report_due_date(financial_year_end: int, has_transfer_pricing_report: bool = False) -> date:
     """The s.44AB "specified date" — when Form 3CA/3CB with 3CD must be filed.
 
     IT ACT s.44AB, EXPLANATION (ii), as substituted by the Finance Act 2020
@@ -323,16 +330,23 @@ def tax_audit_report_due_date(financial_year_end: int) -> date:
     drift: Explanation (ii) defines this one BY REFERENCE to s.139(1), and if a
     CBDT notification moves the return the report moves with it.
 
-    THE s.92E CASE IS DELIBERATELY NOT MODELLED. Where a transfer-pricing
-    report is required the s.139(1) date is 30 November, and "one month prior"
-    to it is 30 October by calendar arithmetic while professional sources
-    commonly state 31 October. That is a one-day difference nobody here has
-    confirmed against the section, and this path never reaches it —
-    _tax_audit_obligation asks only the ordinary audit question. Add it when
-    somebody has read Explanation (ii) against a TP case, not before.
+    WHERE A TRANSFER-PRICING REPORT IS REQUIRED (s.92E; s.172 of the 2025 Act)
+    the s.139(1) date is 30 November, and the date one month prior to it is 30
+    October (POST-C-101). Advisers commonly state 31 October. The section says
+    "date one month prior to", and CBDT's Circular 07/2026 counts it to the
+    same day of the month: a return date of 21-11-2026 made the report due
+    21-10-2026. 30 October is also the earlier of the two, so it is the one
+    that cannot make a report late.
     """
-    ordinary = itr_due_date(financial_year_end, is_audit=True)   # 31 October
-    return _one_month_before(ordinary)
+    due = itr_due_date(financial_year_end, is_audit=True,                                 # 31 October, or 30 November
+                       has_transfer_pricing_report=has_transfer_pricing_report)
+    return _one_month_before(due)
+
+
+#: Said beside the two dates wherever they are shown. The dates in it are the engine's; see `tax_audit_report_due_date`.
+TAX_AUDIT_TRANSFER_PRICING_NOTE = (
+    "Where a transfer-pricing report is required (section 92E, section 172 of the 2025 Act), the return is due {ret} and the audit report "
+    "{report}, one month before it. Some advisers use 31 October; the section says the date one month before, so this uses the earlier day.")
 
 
 def _one_month_before(d: date) -> date:
@@ -555,11 +569,9 @@ ESI_REGULATIONS_STANDING = (
 def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]:
     """Every statutory deposit arising from one month's payroll, soonest first.
 
-    Professional tax is deliberately absent: its due date is fixed by each
-    state and there is no single rule — Maharashtra differs from Karnataka
-    differs from West Bengal. Inventing one would put a wrong date in a CA's
-    calendar, which is worse than the date being missing, and the states this
-    module models PT for are already only four of twenty-two.
+    Professional tax is not here: each state fixes its own dates, so a month
+    has no date until the client's states are known. `professional_tax_dates`
+    below gives them for the states whose text has been read.
     """
     return sorted(
         [
@@ -575,6 +587,102 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
         ],
         key=lambda d: d["due_date"],
     )
+
+
+# ── Professional tax: each state's own Act (POST-A-883, POST-B-152) ─────────
+#
+# The owner's decision of 01-12-2026: built-in dates, one state at a time, each
+# after its text is read; no date a firm types. Read 25-12-2026 from the copies
+# stored under docs/compliance/sources/state-professional-tax/:
+#
+#   Maharashtra  Rule 11(3) of the 1975 Rules, as amended on 28-02-2026. Tax and
+#                return go together (rule 11(1)). An employer whose tax of the
+#                previous year was below Rs 1,00,000 files once, by 15 March,
+#                for the twelve months from March to February; one whose tax was
+#                Rs 1,00,000 or more files every month, by the 15th, for the
+#                month before. Until the amendment the days were 31 March and
+#                the last day of the month. An employer registered during the
+#                year files monthly until it ends (rule 11A).
+#   Karnataka    Section 6A of the 1976 Act: a statement with the tax within
+#                twenty days of the expiry of the month; section 6: a return
+#                within sixty days of the expiry of the year.
+#   West Bengal  Rule 12 of the 1979 Rules (the Department's copy of 2008): the
+#                tax within twenty-one days of the expiry of each month; the
+#                yearly return within one month of the expiry of the year. The
+#                Department's own page (25-12-2026) says the same for all
+#                employers: the 21st of the next month, and 30 April.
+#
+# A state is added here when its own text has been read, and never before.
+#: The words `client_pt_registrations.return_frequency` stores (migration 907).
+PT_MONTHLY, PT_YEARLY = "monthly", "annual"
+PT_DATED_STATES: dict[str, str] = {"KA": "Karnataka", "MH": "Maharashtra", "WB": "West Bengal"}
+#: The states where how often an employer files decides the dates, and is a fact about the client that somebody records.
+PT_STATES_ASKING_HOW_OFTEN: frozenset[str] = frozenset({"MH"})
+#: The obligation each professional tax date is recorded under. The state is in the key, because one client can owe two states for the
+#: same month and the calendar keys a row on (type, period start); and Maharashtra's two kinds of filer are two keys, because a change
+#: from one to the other is what `_stale_professional_tax_rows` has to see. A test holds these to `PT_DATED_STATES`.
+PT_OBLIGATION_TYPES: dict[tuple[str, str], str] = {
+    ("MH", PT_MONTHLY): "PT_MH_DEPOSIT", ("MH", PT_YEARLY): "PT_MH_YEARLY_DEPOSIT",
+    ("KA", PT_MONTHLY): "PT_KA_DEPOSIT", ("KA", PT_YEARLY): "PT_KA_RETURN",
+    ("WB", PT_MONTHLY): "PT_WB_DEPOSIT", ("WB", PT_YEARLY): "PT_WB_RETURN",
+}
+#: Maharashtra's last change to the Rs 1,00,000 line before the one above was of 06-06-2019, so no earlier year is dated.
+PT_DATES_FROM_FY_END = 2020
+_MH_DAY_15_FROM = (2026, 3)
+
+
+def professional_tax_dates(state: str, financial_year_end: int, how_often: Optional[str] = None) -> list[dict]:
+    """What an employer owes one state for one financial year, soonest first: `kind`, `label`, `period_start`, `period_end`,
+    `due_date` and `statute`. [] for a state not read, a year before `PT_DATES_FROM_FY_END`, and for Maharashtra while `how_often`
+    is not known: the caller says why there is no date, and none is ever guessed."""
+    y = financial_year_end
+    if state not in PT_DATED_STATES or y < PT_DATES_FROM_FY_END:
+        return []
+    fy = [(y - 1, m) for m in range(4, 13)] + [(y, m) for m in range(1, 4)]
+    out: list[dict] = []
+
+    def add(kind, label, start, end, due, statute):
+        out.append({"kind": kind, "label": label, "period_start": start, "period_end": end, "due_date": due, "statute": statute})
+
+    if state == "MH":
+        statute = "Rule 11(3), Maharashtra State Tax on Professions, Trades, Callings and Employments Rules, 1975"
+        if how_often == PT_YEARLY:
+            due = date(y, 3, 15) if (y, 3) >= _MH_DAY_15_FROM else date(y, 3, 31)
+            add(PT_YEARLY, "tax and yearly return", date(y - 1, 3, 1), last_day_of_month(y, 2), due, statute)
+        elif how_often == PT_MONTHLY:
+            for ry, rm in fy:                                   # the RETURN month; it reports the month before
+                wy, wm = (ry, rm - 1) if rm > 1 else (ry - 1, 12)
+                due = date(ry, rm, 15) if (ry, rm) >= _MH_DAY_15_FROM else last_day_of_month(ry, rm)
+                add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), due, statute)
+        return out
+    days, monthly_statute, yearly_due, yearly_statute = {
+        "KA": (20, "Section 6A, Karnataka Tax on Professions, Trades, Callings and Employments Act, 1976",
+               date(y, 3, 31) + timedelta(days=60),
+               "Section 6, Karnataka Tax on Professions, Trades, Callings and Employments Act, 1976"),
+        "WB": (21, "Rule 12, West Bengal State Tax on Professions, Trades, Callings and Employments Rules, 1979",
+               date(y, 4, 30), "Rule 12, West Bengal State Tax on Professions, Trades, Callings and Employments Rules, 1979"),
+    }[state]
+    for wy, wm in fy:
+        add(PT_MONTHLY, "tax", date(wy, wm, 1), last_day_of_month(wy, wm), nth_of_month(*next_month(wy, wm), days), monthly_statute)
+    add(PT_YEARLY, "yearly return", date(y - 1, 4, 1), date(y, 3, 31), yearly_due, yearly_statute)
+    return sorted(out, key=lambda d: d["due_date"])
+
+
+def professional_tax_year_end(state: str, wage_year: int, wage_month: int) -> int:
+    """The calendar year in which the financial year whose list carries this wage month ends. Maharashtra's list runs March to
+    February, because a return reports the month before it; the others run April to March."""
+    first = 3 if state == "MH" else 4
+    return wage_year + 1 if wage_month >= first else wage_year
+
+
+def professional_tax_date_for_month(state: str, wage_year: int, wage_month: int, how_often: Optional[str] = None) -> Optional[dict]:
+    """The row of `professional_tax_dates` by which this month's deduction is paid, or None where there is no date."""
+    rows = professional_tax_dates(state, professional_tax_year_end(state, wage_year, wage_month), how_often)
+    start = date(wage_year, wage_month, 1)
+    monthly = next((r for r in rows if r["kind"] == PT_MONTHLY and r["period_start"] == start), None)
+    if monthly or state != "MH":
+        return monthly
+    return next((r for r in rows if r["period_start"] <= start <= r["period_end"]), None)
 
 
 # IT Act, Section 211 — Advance tax due dates

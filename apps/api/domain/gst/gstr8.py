@@ -46,8 +46,10 @@ SAME WAY
       15/2024-Central Tax halves the CENTRAL tax rate under s.52 to 0.25 per
       cent from 10-07-2024; 1/2024-Integrated Tax halves the integrated rate to
       0.5 per cent and 1/2024-Union Territory Tax the Union Territory's to 0.25,
-      the same day (all read, 19-12-2026). Each State's own notification is not
-      stored, so `VERIFIED` stays False and the sentence says which is unread.
+      the same day (all read, 19-12-2026). Maharashtra's own pair is held since
+      25-12-2026 and gives the central rate on both sides of the change
+      (52/2018 and 15/2024-State Tax); no other State's is, and `rate_note` says
+      so on a statement of any other State (POST-A-882).
 
 TABLE 4 / 4.1 — AN AMENDMENT OF AN EARLIER MONTH'S ROW (POST-A-056)
     The same utility's `tcsa` (Table 4) and `urda` (Table 4.1) arrays carry a
@@ -130,7 +132,8 @@ from datetime import date
 from typing import Optional, Sequence
 from domain.money_sentence import rupee_text
 
-VERIFIED = False
+#: The States whose own section 52 notifications are held: docs/compliance/sources/state-gst/ (POST-A-882).
+STATE_HALF_READ = frozenset({"27"})
 
 #: READ 05-12-2026 (POST-A-632): Notification 15/2024-Central Tax, dated 10 July
 #: 2024 and in force from its publication, substitutes "half per cent." with
@@ -142,7 +145,9 @@ VERIFIED = False
 #:
 #: READ 19-12-2026 (POST-A-765): 2/2018-Integrated Tax (1 per cent) amended by 1/2024-Integrated Tax (half per cent), and
 #: 12/2018-Union Territory Tax (half per cent) amended by 1/2024-Union Territory Tax (0.25 per cent). 13/2018-Union Territory Tax
-#: sets 1 per cent BETWEEN Union Territories without a legislature, and no 2024 change to it was found: said on such a row.
+#: sets 1 per cent BETWEEN Union Territories without a legislature, and CBIC's own list shows no amendment to it (the owner looked,
+#: 25-12-2026): said on such a row. It is made under s.52 with s.20 of the IGST Act, as 2/2018-Integrated Tax is, whose "inter-State
+#: taxable supplies" reach a supply between two Union Territories too (IGST Act s.7(1)(b)); no text says which of the two governs.
 TCS_RATE_BPS_BEFORE_CHANGE = 100   # 1% — 0.5% CGST + 0.5% SGST, or 1% IGST
 TCS_RATE_BPS_FROM_CHANGE = 50      # 0.5% — 0.25% + 0.25%, or 0.5% IGST
 
@@ -152,6 +157,21 @@ RATE_NOTE = (
     "2024 0.25, 0.5 and 0.25 per cent. The State half is set by each State's own notification, which is not held here, so it is taken "
     "at the central rate. Check it against the State's notification."
 )
+
+RATE_NOTE_READ = {
+    "27": ("Both halves are read. Maharashtra's is half per cent (Notification 52/2018-State Tax) and 0.25 per cent from 10 July 2024 "
+           "(Notification 15/2024-State Tax), the same as the central half."),
+}
+
+
+def rates_read(gstin: Optional[str]) -> bool:
+    """Whether both halves of the section 52 rate are read for the State this operator is registered in."""
+    return (gstin or "")[:2] in STATE_HALF_READ
+
+
+def rate_note(gstin: Optional[str]) -> str:
+    """What is read of this operator's rate, in words."""
+    return RATE_NOTE_READ.get((gstin or "")[:2], RATE_NOTE)
 
 #: The month the offline utility's own validation stops requiring an exact 1%
 #: and starts accepting a band — read from ValidateMod.bas.txt as "FY < 2024,
@@ -285,7 +305,8 @@ def _enrolment_problems(eid: str, collector_gstin: Optional[str], which: str) ->
                 "then one letter or digit."]
     if collector_gstin and e[:2] != collector_gstin.strip()[:2]:
         return [f"The {which} Enrolment ID is of State {e[:2]} and this operator's registration is of State "
-                f"{collector_gstin.strip()[:2]}; the offline utility refuses an Enrolment ID of another State."]
+                f"{collector_gstin.strip()[:2]}; the offline utility refuses an Enrolment ID of another State, and an unregistered "
+                "seller may sell through an operator in one State only (Notification 34/2023-Central Tax)."]
     return []
 
 
@@ -306,7 +327,8 @@ def _between_union_territories_note(row, period: str) -> str:
             or not {seller, pos} <= _UT_WITHOUT_LEGISLATURE):
         return ""
     return (" This supply is between two Union Territories without a legislature: Notification 13/2018-Union Territory Tax sets "
-            "1 per cent for it and no 2024 change to that notification was found, so check which rate applies.")
+            "1 per cent for it and has not been amended, while Notification 1/2024-Integrated Tax sets 0.5 per cent on inter-State "
+            "supplies. The texts do not say which applies here, so decide it before filing.")
 
 
 def _month_key(period: str) -> tuple[int, int]:
@@ -434,7 +456,7 @@ class Gstr8Statement:
     amendment_note: Optional[str] = None
 
 
-def _row_problems(row: SupplyRow, period: str, pos_required: bool) -> list[str]:
+def _row_problems(row: SupplyRow, period: str, pos_required: bool, collector_gstin: Optional[str] = None) -> list[str]:
     problems: list[str] = []
     net = row.net_liable_paise
     tax = row.tax_collected_paise
@@ -466,8 +488,9 @@ def _row_problems(row: SupplyRow, period: str, pos_required: bool) -> list[str]:
                     f"amount of {rupee_text(net)}). The range is the GST offline "
                     f"tool's. From 10 July 2024 the notified rates are 0.25 per "
                     f"cent central tax, 0.5 per cent integrated tax and 0.25 per "
-                    f"cent Union Territory tax; each State's own notification is "
-                    f"not held, so check the State half before relying on this."
+                    f"cent Union Territory tax; "
+                    + ("the State's own half is 0.25 per cent too." if rates_read(collector_gstin) else
+                       "each State's own notification is not held, so check the State half before relying on this.")
                     + _between_union_territories_note(row, period))
 
     if pos_required and not row.place_of_supply:
@@ -501,7 +524,7 @@ def _amendment_problems(row: AmendmentRow, statement_period: str, collector_gsti
         problems.append("The action is neither Add nor Delete.")
     # Table 3's own tax checks, read against the ORIGINAL month (the utility keys the exact-1% / band fork on the amended row's year and
     # month). The place of supply is asked below, with this table's own wording: it concerns the original month, not the statement's.
-    problems.extend(_row_problems(row, row.original_period, False))        # type: ignore[arg-type]  # same attributes as SupplyRow
+    problems.extend(_row_problems(row, row.original_period, False, collector_gstin))        # type: ignore[arg-type]  # same attributes as SupplyRow
     pos_required = pos_field_required(row.original_period)
     if pos_required:
         if not row.original_place_of_supply:
@@ -552,7 +575,7 @@ def compute_gstr8(*, period: str,
         total_igst += row.igst_paise
         total_cgst += row.cgst_paise
         total_sgst += row.sgst_paise
-        problems = _row_problems(row, period, pos_required)
+        problems = _row_problems(row, period, pos_required, collector_gstin)
         # POST-A-458: the utility's checks on who the supplier is and on how long an amount may be (see the module docstring).
         problems += _gstin_problems(row.supplier_gstin, collector_gstin, "supplier's")
         problems += _amount_problems((("The value of supplies to registered persons", row.gross_registered_paise),

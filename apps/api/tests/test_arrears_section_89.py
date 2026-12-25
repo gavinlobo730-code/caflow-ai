@@ -88,7 +88,7 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
         form_10e_acknowledgement="10E-1")
     assert not r.available
     assert r.relief_paise == 0
-    assert any("no entry for that year" in g for g in r.gaps)
+    assert any("no entry for that year" in g and ".py" not in g for g in r.gaps)
 
 
 def test_a_missing_receipt_year_is_refused_too():

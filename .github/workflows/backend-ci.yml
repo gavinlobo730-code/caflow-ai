@@ -830,10 +830,19 @@ jobs:
     # The scope condition keeps this exactly as selective as it was when the
     # filter lived in `on:` — a merge that touches no backend file has no
     # migration to apply, and this job connects to the production database.
+    #
+    # `!cancelled()` AND THE THREE RESULTS ARE WRITTEN OUT ON PURPOSE. A job with no status function in its `if` is skipped when ANY
+    # job up its chain was skipped, however far up and whatever the ones between did. `browser-contract` is skipped on every backend
+    # change and `test` has waited for it since #1803, so from that merge this job was skipped with every check green: no migration
+    # ran and nothing was deployed. `tests/test_a_job_after_a_skipped_one_still_runs.py` holds it.
     if: >-
-      github.event_name == 'push'
+      ${{ !cancelled()
+      && github.event_name == 'push'
       && github.ref == 'refs/heads/main'
       && needs.scope.outputs.api == 'true'
+      && needs.scope.result == 'success'
+      && needs.test.result == 'success'
+      && needs.migrations.result == 'success' }}
     needs: [scope, test, migrations]
 
     steps:
@@ -904,9 +913,10 @@ jobs:
     name: deploy the API to Render after the migrations
     runs-on: ubuntu-latest
     if: >-
-      github.event_name == 'push'
+      ${{ !cancelled()
+      && github.event_name == 'push'
       && github.ref == 'refs/heads/main'
-      && needs.deploy-migrations.result == 'success'
+      && needs.deploy-migrations.result == 'success' }}
     needs: [deploy-migrations]
     steps:
       - uses: actions/checkout@v7

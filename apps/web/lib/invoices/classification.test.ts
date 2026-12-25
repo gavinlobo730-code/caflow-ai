@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE, INVOICE_TYPES, SUPPLY_TYPES,
+  DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE, INVOICE_TYPES, SUPPLY_TYPES, classificationQuestion,
   classificationFrom, isNonStandard, toClassificationPayload,
 } from "./classification.ts";
 
@@ -139,4 +139,17 @@ test("every option carries a label and a statutory note", () => {
     assert.ok(o.label.trim().length > 0, `${o.value} has no label`);
     assert.ok(o.note.trim().length > 0, `${o.value} has no note`);
   }
+});
+
+test("the editor asks about these boxes only where they could disagree, and sends the server every fact it reads (POST-A-854)", () => {
+  const none = { cgst_paise: 0, sgst_paise: 0, cess_paise: 0 };
+  const plain = { supplyType: "taxable", invoiceType: "Regular", isReverseCharge: false } as const;
+  assert.equal(classificationQuestion(plain, "27", { cgst_paise: 900, sgst_paise: 900, cess_paise: 0 }), null);
+  assert.equal(classificationQuestion({ ...plain, isReverseCharge: true }, "", none), null);
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(classificationQuestion(plain, "96", none)!)), {
+    supply_type: "taxable", invoice_type: "Regular", place_of_supply: "96", has_central_or_state_tax: "false", has_cess: "false",
+  });
+  const sez = new URLSearchParams(classificationQuestion({ ...plain, invoiceType: "SEZ_with_payment" }, "27", { cgst_paise: 0, sgst_paise: 1, cess_paise: 5 })!);
+  assert.equal(sez.get("has_central_or_state_tax"), "true");
+  assert.equal(sez.get("has_cess"), "true");
 });

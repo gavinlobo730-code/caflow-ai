@@ -13,7 +13,11 @@ THE SAME CLAIM LIVED IN THE AS 18 NOTE
     `domain/related_party/disclosure.py` held `TRANSFER_PRICING_THRESHOLD_PAISE` ("an international transaction ... above this
     value") and `services/related_party_service._transfer_pricing` queried every "inter_company" loan at or above it, so the
     client's relationships page showed "N inter-company loan(s) above the s.92 threshold". A loan row records no residence at
-    all, so it was the same unknown shown as a value. It is gone from the note too, and the note says it does not assess it.
+    all, so it was the same unknown shown as a value. It is gone from the note too.
+
+WHAT CAME BACK ON 26-12-2026 (POST-C-204), once the tests had been read from the Acts and Rules
+    `domain/related_party/transfer_pricing.py`: the bills of a party the supplier master records as a NON-RESIDENT, totalled for the
+    year against rule 10D(2)'s Rs 1 crore. No loan is counted, and this file still holds that none is.
 
 WHAT IS HELD (a source scan of the screen, so it runs without a browser)
     * the screen calls the server's section-185 report and does not filter the flag itself;
@@ -90,18 +94,18 @@ def _without_comments(path: Path) -> str:
 
 
 @pytest.mark.parametrize("path", NOTE_FILES, ids=lambda p: p.name)
-def test_the_note_builds_no_transfer_pricing_flag(path):
+def test_the_note_flags_no_loan_for_transfer_pricing(path):
     code = _without_comments(path)
     assert "TRANSFER_PRICING_THRESHOLD" not in code
-    assert "transfer_pricing" not in code
+    assert not re.search(r"inter_company[\s\S]{0,400}transfer_pricing|transfer_pricing[\s\S]{0,400}inter_company", code)
 
 
-def test_the_served_note_has_no_transfer_pricing_key_and_says_it_is_not_assessed():
-    note = d.build(client_id="c1", parties=[], section_185_loans=[], entity_relationships=[])
-    payload = as_payload(note)
-    assert not [k for k in payload if "transfer" in k]
-    assert not hasattr(d, "TRANSFER_PRICING_THRESHOLD_PAISE")
-    assert any("Transfer pricing is not assessed" in g for g in payload["gaps"])
+def test_the_served_note_says_a_loan_is_not_counted_and_that_association_is_the_cas_to_decide():
+    loan = {"id": "l1", "entity_id": "e1", "loan_type": "inter_company", "principal_paise": 9_00_00_000_00}
+    payload = as_payload(d.build(client_id="c1", parties=[], section_185_loans=[loan], entity_relationships=[]))
+    assert payload["transfer_pricing"] == []
+    said = next(g for g in payload["gaps"] if "Transfer pricing" in g)
+    assert "a loan, a sale" in said and "is not counted" in said and "is yours to decide" in said
 
 
 @pytest.mark.skipif(not NOTE_PAGE.is_file(), reason="frontend not in this checkout")

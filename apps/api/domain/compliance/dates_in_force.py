@@ -17,7 +17,7 @@ from datetime import date
 from typing import Optional
 
 from domain import compliance_engine as ce
-from domain.compliance.due_date_extensions import CLOCK_DEADLINE, in_force
+from domain.compliance.due_date_extensions import CLOCK_DEADLINE, EXTENSIONS, in_force
 
 #: The quarter each TDS return covers, as its first day, for a financial year ending in `fye` (Rule 31A).
 _TDS_QUARTER_START = {"Q1": (-1, 4), "Q2": (-1, 7), "Q3": (-1, 10), "Q4": (0, 1)}
@@ -56,6 +56,16 @@ def gstr9(financial_year_end: int, state_code: Optional[str] = None, *, clock: s
     return in_force("GSTR9", date(financial_year_end - 1, 4, 1), ce.gstr9_due_date(financial_year_end), state_code, clock=clock)
 
 
+def gstr9_latest(financial_year_end: int) -> date:
+    """The latest due date any State's registration had for this year's annual return (POST-A-888). For a period counted FROM the due date
+    where the registration is not known: FY 2017-18's date was 5 February 2020 in some States and 7 February in the rest, and a record is
+    kept to the later of the two."""
+    start = date(financial_year_end - 1, 4, 1)
+    rule = ce.gstr9_due_date(financial_year_end)
+    return max([rule] + [in_force("GSTR9", start, rule, state, clock=CLOCK_DEADLINE) for e in EXTENSIONS if e.obligation_type == "GSTR9"
+                         and e.covers_from <= start <= e.covers_to for state in (e.state_codes or (None,))])
+
+
 def itr(financial_year_end: int, *, is_audit: bool = False, has_transfer_pricing_report: bool = False,
         business_income_not_audited: bool = False, state_code: Optional[str] = None, clock: str = CLOCK_DEADLINE) -> date:
     rule = ce.itr_due_date(financial_year_end, is_audit=is_audit, has_transfer_pricing_report=has_transfer_pricing_report,
@@ -88,9 +98,10 @@ def itr_extended_from(financial_year_end: int, shown: date, **kind) -> str:
     return f" (extended from {rule.strftime('%d %b %Y')} by CBDT {number})"
 
 
-def tax_audit_report(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
-    return in_force("TAX_AUDIT", date(financial_year_end - 1, 4, 1), ce.tax_audit_report_due_date(financial_year_end),
-                    state_code, clock=clock)
+def tax_audit_report(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE,
+                     has_transfer_pricing_report: bool = False) -> date:
+    return in_force("TAX_AUDIT", date(financial_year_end - 1, 4, 1),
+                    ce.tax_audit_report_due_date(financial_year_end, has_transfer_pricing_report), state_code, clock=clock)
 
 
 def tax_audit_extended_note(financial_year_end: int) -> Optional[str]:
@@ -165,6 +176,15 @@ def payroll_deposit_due_dates(period_year: int, period_month: int, state_code: O
         out.append({**d, "due_date": in_force(_PAYROLL_TYPE[d["label"]], date(period_year, period_month, 1), d["due_date"],
                                               state_code, clock=clock)})
     return sorted(out, key=lambda d: d["due_date"])
+
+
+def professional_tax_for_month(state: str, wage_year: int, wage_month: int, how_often: Optional[str] = None, *,
+                               clock: str = CLOCK_DEADLINE) -> Optional[dict]:
+    """The row by which one month's professional tax is paid (`ce.professional_tax_date_for_month`), or None where there is no date.
+    The state is in the obligation's own key, so an extension of it needs no state code."""
+    row = ce.professional_tax_date_for_month(state, wage_year, wage_month, how_often)
+    return row and {**row, "due_date": in_force(ce.PT_OBLIGATION_TYPES[(state, row["kind"])], row["period_start"], row["due_date"],
+                                                clock=clock)}
 
 
 def advance_tax_due_dates(financial_year_end: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> list[dict]:

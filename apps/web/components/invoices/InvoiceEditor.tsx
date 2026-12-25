@@ -48,7 +48,7 @@ import {
 import { addDaysISO, diffDaysISO } from "@/lib/sales/dateMath";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import {
-  INVOICE_TYPES, SUPPLY_TYPES, classificationFrom, isNonStandard,
+  INVOICE_TYPES, SUPPLY_TYPES, classificationFrom, classificationQuestion, isNonStandard,
   toClassificationPayload, type InvoiceType, type SupplyType,
 } from "@/lib/invoices/classification";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -64,6 +64,7 @@ import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
 import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
 import { CessInForceNotice } from "@/components/invoices/CessInForceNotice";
+import { ClassificationNotice } from "@/components/invoices/ClassificationNotice";
 import { IncomeLedgerPicker, IncomeLedgersUnread, useIncomeLedgers } from "@/components/invoices/incomeLedgers";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { documentOptions, registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
@@ -1539,6 +1540,7 @@ export function InvoiceEditor({
               it cannot be changed afterwards without a credit note.
             </p>
           )}
+          {!isLocked && <ClassificationNotice question={classificationQuestion({ supplyType, invoiceType, isReverseCharge }, supplyStateCode, totals)} />}
 
           {/* Multi-currency (create-only) */}
           {!mode.currencyIsFrozen && mcActive && (

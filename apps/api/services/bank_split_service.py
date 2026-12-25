@@ -74,13 +74,13 @@ class BankSplitService:
         return found
 
     @staticmethod
-    def _refuse_gst_that_does_not_fit(parsed: list[Split], accounts: dict[str, dict], *, is_credit: bool) -> None:
+    def _refuse_gst_that_does_not_fit(parsed: list[Split], accounts: dict[str, dict], *, is_credit: bool, on_day) -> None:
         """Each part's GST, by the rules a whole line's obeys (POST-B-230): the clause and the Table 3.2 facts fit the part, and tax goes
         beside an ordinary ledger and never a control account or another bank (`posting_map.gst_split_allowed`)."""
         for i, s in enumerate(parsed, start=1):
             refusal = facts_refusal(rate_bps=s.gst_rate_bps, is_credit=is_credit, is_interstate=s.gst_is_interstate,
                                     blocked_clause=s.gst_credit_blocked_clause, place_of_supply=s.gst_place_of_supply,
-                                    recipient_class=s.gst_recipient_class)
+                                    recipient_class=s.gst_recipient_class, on_day=on_day)
             if refusal:
                 raise HTTPException(status_code=422, detail=f"Part {i}: {refusal}")
             if s.gst_rate_bps is None:
@@ -161,7 +161,7 @@ class BankSplitService:
                 raise HTTPException(status_code=422, detail=str(e)) from e
             accounts = self._validate_accounts(db, firm_id, txn["client_id"],
                                                [s.account_id for s in parsed])
-            self._refuse_gst_that_does_not_fit(parsed, accounts, is_credit=is_credit)
+            self._refuse_gst_that_does_not_fit(parsed, accounts, is_credit=is_credit, on_day=txn.get("transaction_date"))
             payload = [{"account_id": s.account_id, "amount_paise": s.amount_paise, "narration": s.narration,
                         "gst_rate_bps": s.gst_rate_bps, "gst_is_interstate": s.gst_is_interstate,
                         "gst_credit_blocked_clause": s.gst_credit_blocked_clause,

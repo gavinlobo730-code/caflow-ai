@@ -170,9 +170,8 @@ def compute_relief(
 
     if not rates_exist_for(receipt_fy):
         out.blocked_reason = (
-            f"The statutory rate registry holds no entry for {receipt_fy}, the "
-            f"year of receipt, so the tax on it would be computed at another "
-            f"year's slabs. Add it from that year's Finance Act first."
+            f"The product holds no tax rates for {receipt_fy}, the year of receipt, so the tax on it would be worked at another "
+            f"year's. They have to be added from that year's Finance Act first."
         )
         out.gaps.append(out.blocked_reason)
         return out
@@ -190,12 +189,9 @@ def compute_relief(
     for slice_ in arrears:
         if not rates_exist_for(slice_.fy):
             out.gaps.append(
-                f"{slice_.fy}: the statutory rate registry holds no entry for that "
-                f"year, and asking for one returns the latest verified year's "
-                f"slabs instead. §89 compares years at THEIR OWN rates, so relief "
-                f"computed on a substitute is not relief — it is a plausible wrong "
-                f"number. Add {slice_.fy} to domain/income_tax/statutory_rates.py "
-                f"from that year's Finance Act before claiming this."
+                f"{slice_.fy}: the product holds no entry for that year's tax rates, and section 89 compares each year at its own "
+                f"rates. Working it at another year's would give a figure that looks right and is not, so no relief is worked out. "
+                f"The rates of {slice_.fy} have to be added from that year's Finance Act first."
             )
             continue
         if slice_.total_income_that_year_paise is None:

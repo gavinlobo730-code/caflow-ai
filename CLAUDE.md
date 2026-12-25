@@ -123,7 +123,7 @@ The long per-area design write-ups were moved out of this file on 10 October 202
 They are verbatim in `docs/design-record/`. **Before changing an area, open its record file** and read the entries
 listed for it below; each headline is the rule in one line. Entries that stayed in this file are not listed.
 
-### `docs/design-record/ai.md` (19 entries): AI providers, the model gateway, redaction, budgets and what a model may and may not do
+### `docs/design-record/ai.md` (20 entries): AI providers, the model gateway, redaction, budgets and what a model may and may not do
 
 - A MODEL MAY WORD A COMPUTED FACT AND MAY NOT ADD TO IT, AND A SCREEN THAT CANNOT COMPUTE A FIGURE SAYS SO
 - EVERY MODEL CALL GOES THROUGH ONE DOOR PER PROVIDER, AND A READING IS A PROPOSAL, NOT A WRITE
@@ -143,6 +143,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SET-ASIDE LINE IS NO GAP
 - THE AI IS PRESENTED AS PRACTICESYNC AI, THE PROVIDER IS NAMED ONLY WHERE A PERSON LOOKS FOR IT, AND A MODEL CODE
 - AN AI PROVIDER ACCOUNT WITH NO CREDIT LEFT IS SAID IN WORDS, STOPS AT ONCE, AND IS NOT A RATE LIMIT
+- THE ASSISTANT IS GIVEN THE NEW ACT'S SECTION NUMBERS AND THE REGISTRATION LIMITS FROM THE PRODUCT'S OWN TABLES
 
 ### `docs/design-record/annual-update-and-statutory-data.md` (4 entries): What changes every financial year and the statutory data a human must supply
 
@@ -181,7 +182,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A BROAD HANDLER ON A MONEY OR LEDGER PATH REPORTS WHAT IT SWALLOWS, AND A ROLLBACK THAT DID NOT RUN IS A POSTING FAILURE
 - THE HEALTH ANSWER NAMES THE BUILD THE API RUNS, SO A DEPLOY THAT LAGS THE WEBSITE IS VISIBLE FROM OUTSIDE
 
-### `docs/design-record/documents-sales-purchase.md` (27 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
+### `docs/design-record/documents-sales-purchase.md` (28 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
 - A RECEIPT RECORDED THROUGH THE DATABASE FUNCTION KEEPS THE ID ITS LEDGER ENTRY NAMES, THE BANK ACCOUNT IT WAS
 - A CREDIT OR DEBIT NOTE LINE RECORDED THROUGH THE NUMBERING FUNCTION KEEPS ITS UNIT AND ITS CATALOGUE ITEM,
 
@@ -210,6 +211,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FOREIGN-CURRENCY RECEIPT IS ONE DATABASE TRANSACTION, PLANNED FROM A READ THE FUNCTION CHECKS UNDER ITS LOCK
 - A SUPPLIER PAYMENT IS ONE DATABASE TRANSACTION IN EACH OF ITS FOUR SHAPES
 - A RUPEE RECEIPT DOES NOT SETTLE AN INVOICE BILLED IN A FOREIGN CURRENCY, AND RE-ALLOCATION REFUSES ANYTHING FOREIGN
+- A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13
 
 ### `docs/design-record/engineering-and-ci.md` (21 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
@@ -332,7 +334,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
 
-### `docs/design-record/payroll.md` (18 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (20 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -352,6 +354,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE ONE-HALF TEST COUNTS COMMISSION AND STATUTORY BONUS, MONTH BY MONTH
 - ANOTHER EMPLOYER'S SALARY AND TAX JOIN THE YEAR'S ESTIMATE, AND A JOINER'S TAX IS SPREAD OVER THE MONTHS PAID
 - A STATE'S PROFESSIONAL-TAX RATES ARE DATA WITH THE DAY EACH BEGAN
+- THE ARREARS-RELIEF SCREEN ASKS EACH EARLIER YEAR'S OWN REGIME
+- PROFESSIONAL TAX DATES ARE EACH STATE'S OWN, ADDED ONE STATE AT A TIME
 
 ### `docs/design-record/reporting.md` (13 entries): Reporting: Schedule III captions, report performance, paging, exports
 
@@ -369,7 +373,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A MEMBER'S HOURS FOR A PERIOD ARE SUMMED BY THE DATABASE
 - A PAYROLL REPORT IS SUMMED BY THE DATABASE AND RETURNED AS ONE DOCUMENT
 
-### `docs/design-record/screens-and-site.md` (35 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
+### `docs/design-record/screens-and-site.md` (36 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 
 - AN ABSENT VALUE IS UNKNOWN, AND A GENUINE ZERO IS A READING
 - A RETURN FOR ONE OF SEVERAL REGISTRATIONS SAYS ITS DOCUMENTS ARE NOT SPLIT
@@ -404,8 +408,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A REFUSAL SAYS WHAT TO CORRECT IN A PERSON'S WORDS
 - A BUTTON THAT SAVES TELLS THE PERSON WHEN IT FAILS, AND A SCAN OVER EVERY BUTTON HOLDS THE RULE WITH A LIST
 - A SENTENCE THAT SAYS WHO MAY NAMES THE PERMISSION THE CODE ASKS, AND NOBODY IS LEFT WITH A ROLE NAMED UNREAD
+- THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
 
-### `docs/design-record/tax-gst.md` (42 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
+### `docs/design-record/tax-gst.md` (48 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 
 - A CLIENT IS ONE LEGAL PERSON AND MAY HOLD SEVERAL GSTINs, and until migration 390 the return tables forbade it
 - FOUR RETURNS A REGULAR REGISTRATION NEVER FILES NOW HAVE A BUILDER, AND THREE OF THEM CHECK WHAT A CA RECORDS RATHER THAN COMPUTIN
@@ -449,8 +454,14 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A LIVE IRN IS CHECKED AGAINST THE GSTR-1 THE BOOKS BUILD FOR ITS PERIOD, AND A RECORD THAT NO LONGER NAMES ITS INVOICE IS SAID
 - A CESS ON A DOCUMENT DATED AFTER ITS RATE WENT NIL IS QUESTIONED, NEVER REFUSED
 - FORM GST ITC-04 HAS ITS OWN LIST OF STATES, AND A JOB WORKER IT CANNOT TAKE IS A NAMED GAP
+- INVOICES THAT OWE AN IRN AND HAVE NONE ARE LISTED, AND THE TWO LIMBS ARE NOT ONE
+- A GST SCREEN CHOOSES A REGISTRATION FROM THE SERVER'S LIST AND THE PICKER DOES NOT PRETEND TO FILTER
+- A COMPOSITION DEALER'S YEAR IS THE SUM OF ITS OWN REGISTRATION'S QUARTERS
+- THE ANNUAL RETURN'S EXTENDED DATES OF THE FIRST THREE YEARS ARE HELD
+- AN INVOICE WHOSE SUPPLY TYPE AND INVOICE TYPE DISAGREE IS QUESTIONED
+- THE BLOCKED-CREDIT CLAUSES CARRY THE DAY THEY BEGAN
 
-### `docs/design-record/tax-income-tax.md` (21 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (25 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -473,6 +484,10 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - ITR-6'S GROSS BLOCK IS FILLED ONLY WHERE EACH LEDGER LINE TIES
 - A BROUGHT-FORWARD LOSS IS OFFERED FROM ITS RECORD, USED PER FILING AND PER YEAR
 - A YEAR IS OFFERED ONLY WHEN EVERY RATE REGISTRY HOLDS IT, AND A GAIN OF A YEAR WITH TWO RATES IS SPLIT BY THE DAY OF TRANSFER OR REFUSED
+- THE NEW-REGIME REBATE OF FY 2023-24 AND FY 2024-25 STOPS AT THE SLAB TAX
+- A FIRM'S PARTNERS COME OFF ITS GOODS-CARRIAGE PRESUMPTIVE INCOME WITHIN THE SECTION'S LIMITS
+- THE AUDIT REPORT OF A CLIENT WITH A SECTION 92E REPORT IS DUE 30 OCTOBER
+- THE ADVANCE-TAX REGISTER KEEPS THE CREDIT AND THE RELIEF ITS INSTALMENTS ARE MEASURED NET OF
 
 ### `docs/design-record/tax-tds.md` (32 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
@@ -509,7 +524,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - WHAT A LOWER-DEDUCTION CERTIFICATE REACHES IS THE YEAR'S OWN ACT, AND A SECTION IT REACHES CAN STILL BE NOT APPLIED
 - A SUM BEARS THE TDS RATE OF THE DAY IT WAS CREDITED OR PAID, AND A YEAR WITH TWO RATES IS TAXED EACH PART AT ITS OWN
 
-### `docs/design-record/tenancy-and-security.md` (100 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
+### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
 - EVERY QUERY ON A FIRM TABLE CARRIES ITS FIRM'S SCOPE OR IS NAMED ON A FROZEN LIST, THE TABLE SET IS THE SNAPSHOT'S, AND HOW LITTLE
 - ACCESS IS DECIDED PER PERSON, AND A ROLE IS THE TEMPLATE IT FALLS BACK TO
@@ -610,6 +625,45 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A ROUTE THAT WRITES A TABLE WITH NO AUDIT TRIGGER RECORDS WHO WROTE, OR IS ON A LIST
 - NO DIGITAL SIGNATURE'S PRIVATE KEY IS STORED, AND A TEST HOLDS EVERY DOOR
 - A MEMBER MADE READ-ONLY ON A CLIENT IS REFUSED A CHANGE TO IT HOWEVER THE ROUTE FINDS THE CLIENT
+- A LOGIN TOKEN MUST HAVE BEEN ISSUED FOR THIS PRODUCT, AND A SESSION WE CANNOT VERIFY IS REFUSED
+- SEVENTEEN FIRM-LEVEL TABLES ARE WRITTEN BY THE API ONLY, BECAUSE THE BROWSER NEVER WRITES THEM AND A TIER WOULD HAVE LEFT THE
+- A STRING THAT IS NOT AN ID ANSWERS AS A MISSING ROW, BECAUSE THE DATABASE'S OWN TYPE ERROR SAYS SO AND A SHAPE CHECK IN THE
+- A TABLE WITH NO CLIENT AT ALL IS ON A REVIEWED LIST, SAYS WHAT KIND OF TABLE IT IS, AND HAS EVERY WRITE IT IS GRANTED HELD BY A
+- THE NAMED-ROW RULE READS A QUERY PARAMETER, A MODEL INSIDE A MODEL AND A BODY TAKEN AS A DICT, AND THE STATEMENT INSPECTOR NOW
+- THE NAMED-ROW RULE READS A STORED FILE, A LEDGER ENTRY, A PAYROLL EMPLOYEE AND THE THREE STOCK PLACES, AND THREE ROUTES THAT
+- TWO FIRMS DRIVE THE API AT ONCE IN A TEST, AND THE PROCESS-WIDE PARTS OF TENANCY ARE WHAT IT PROBES
+- THE WRITERS OF THE SIX DOCUMENT HEADERS AND THEIR SIX LINES TABLES ARE ON THE PRIVILEGED CLIENT, EACH HEADER STATEMENT NAMES
+- THE SIGNED-IN ROLE WRITES NONE OF THE SIX DOCUMENT HEADERS OR THEIR LINES TABLES, AND A SIGNED-IN CALL TO THE DRAFT-LINES
+- THE PEOPLE-AND-COMPANIES REGISTER IS READ BY EVERY MEMBER OF THE FIRM ON PURPOSE, AND THE SCREEN SAYS SO
+- A SECTION 197 CERTIFICATE IS WRITTEN BY THE API ONLY, AND THE TAB SAYS IT CANNOT BE CHANGED OR REMOVED
+- A ROW NAMES A CLIENT OF ITS OWN FIRM AND A PARTY OF ITS OWN CLIENT, THE DATABASE ASKS ON EVERY WRITE, AND ONE INSTALLER GIVES A
+- A ROW NAMES A MEMBER OF ITS OWN FIRM, THE DATABASE REFUSES ONE THAT NAMES ANOTHER FIRM'S, AND A COLUMN ADDED LATER ASKS THE
+- THE MEMBER CHECK LEAVES THE PORTAL CONTACT BARE AND NEVER RE-CHECKS A MEMBER WHO CHANGES FIRM, AND EACH OF THE TWO RESTS ON A
+- A PERSON NAMED ON A CLIENT'S WORK CAN OPEN THE CLIENT, A NOTICE ABOUT A CLIENT GOES ONLY TO SOMEONE WHO CAN, AND THE TWO SHARED
+- A FIGURE THAT COUNTS THE WHOLE FIRM SAYS SO TO A MEMBER WHO SEES SOME CLIENTS, AND A FIRM-WIDE READ NO SCREEN CALLS IS DELETED
+- THE MCA FILINGS ARE WRITTEN BY THE API ONLY, AND THE WRITERS MOVED BEFORE THE GRANT WAS TAKEN AWAY
+- WHO MAY PUT A MANUAL JOURNAL ON THE BOOKS IS ONE RULE AT EVERY DOOR, AND A FIRM MAY HAVE A PARTNER APPROVE EVERY ONE
+- THE FIRM'S OWN PRACTICE IS NOT ON A HUB WORKLIST OR THE FIRM'S RISK REGISTER, AND THE WORKLIST'S COUNT DOES NOT COUNT IT
+- A COMPLIANCE OBLIGATION IS WRITTEN BY THE API ALONE, SO FILED AND NOT REQUIRED CARRY THE DOOR'S REASON, APPROVER AND AUDIT ROW
+- THE FILING CALENDAR IS WRITTEN BY THE API ALONE, SO A RETURN IS NEVER TICKED FILED WITHOUT THE ROW THAT LOCKS ITS PERIOD
+- A FILE OF THE BOOKS ASKS THE BOOKS' OWN PAIR, WHATEVER DOOR HANDS IT OUT
+- A LOGIN SAYS WHICH DEVICES IT IS SIGNED IN ON, A SECOND ONE IS TOLD TO THE PARTNERS, AND SIGNING THE OTHERS OUT SPARES THIS ONE
+- A CONTACT OF A DELETED CLIENT IS NOBODY'S CONTACT, THE PORTAL SCREENS OFFER A WRITE ONLY TO SOMEONE ITS ROUTE ADMITS, AND WHAT
+- AN EMPLOYEE OF A DELETED CLIENT IS NOT AN EMPLOYEE PORTAL USER, AND THE RULE IS THE CLIENT PORTAL'S
+- THE PIPELINE AND THE ENGAGEMENT LETTERS ASK THEIR OWN PAIRS, THE WORKFLOW COUNTS ASK A MANAGER'S, AND THE RELATED-PARTY LOANS
+- A MEMBER WHO IS NOT FIRM-WIDE IS SHOWN THE RELATED-PARTY ENTITIES OF THEIR OWN CLIENTS, THE SERVER SAYS WHICH ANSWER IT GAVE
+- THE BROWSER WRITES NONE OF THE SEVEN TABLES IT USED TO WRITE BUT ONE, AND A SIGNED-IN SESSION HOLDS NO WRITE ON THE SIX THAT
+- A PERMANENT DELETE TELLS THE FIRM'S PEOPLE BEFORE AND AFTER, WAITS THIRTY MINUTES AFTER ITS CONFIRMATION, AND REMOVES THEIR
+- AN ACCESS LOG IS ERASED A YEAR ON, COUNTED FIRST, AND THE EDIT LOG IS NOT AN ACCESS LOG
+- AN EMPLOYEE'S REQUEST ABOUT THEIR DATA LANDS WITH THE FIRM, AND THE PAGE SAYS SO
+- THE INCOME-TAX WORKING TABLES ARE WRITTEN BY THE API ONLY, AND A REVOKE IS WRITTEN OUT SO THE COMPARISON WITH PRODUCTION CAN
+- SEVEN TABLES NO SIGNED-IN SESSION HAS A USE FOR WRITING ARE CLOSED TOO, AND THE PREMISE IS A TEST
+- THE ACCOUNTING WORKING TABLES ARE WRITTEN WITH THE PRIVILEGED CLIENT, AND A LANDED COST IS COSTED AND MARKED SPENT UNDER ONE
+- THE ACCOUNTING WORKING TABLES ARE WRITTEN BY THE API ONLY
+- THE PAYMENT AND DELIVERY RECORDS ARE WRITTEN WITH THE PRIVILEGED CLIENT, AND A BOUNCE MARKS EACH DELIVERY UNDER ITS OWN FIRM
+- THE PAYMENT AND DELIVERY RECORDS ARE WRITTEN BY THE API ONLY, AND THE PORTAL'S PAY LINK NEEDS NO WRITE OF ITS OWN
+- THE LINES AND THE RUN HISTORIES OF THE RECURRING DOCUMENTS ARE WRITTEN WITH THE PRIVILEGED CLIENT, AND A TABLE WHOSE POLICY
+- THE LINES AND THE RUN HISTORIES OF THE RECURRING DOCUMENTS ARE WRITTEN BY THE API ONLY
 - THE PRACTICE'S OWN BILLING IS A PARTNER'S BY THE ROLE, AND THE RESOLVER, THE TEAM SCREEN AND THE DATABASE SAY THE SAME
 
 ### `docs/design-record/workflow-and-team.md` (4 entries): Workflow engine slices and the Team screen's permission notice
@@ -921,7 +975,6 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   So it WARNS: `foreclosed_months` names them and the notice says to reverse
   and restart if the asset was acquired here. Same shape as Rule 46(b)'s
   invoice-number sequence gap, for the same reason.
-- **A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13** (practice_management-04). Every send used one From and no Reply-To. The finding asked for the FIRM's name and contact address on engagement letter, invoice, statement and reminder; that is right for the engagement letter alone (the practice writing to its own client). An invoice, statement or reminder is sent on a CLIENT's behalf to the CLIENT's customer, so those carry the CLIENT's name and `clients.email`. One mechanism (`from_header`, `reply_to_header`, one `_envelope` for both transports), the party decided by who the sender is. The address half of `from` never changes (a per-firm sending domain with DKIM needs DNS on each firm's side). No name keeps the default sender and no or malformed address sets no Reply-To, so a mail is never pointed at the wrong party to fill a gap; `from_header` strips controls, angle brackets, quotes, separators and `@` from a name so a typed client name cannot inject a header or pose as an address. Internal notifications are untouched.
 
 - **A §37(3) AMENDMENT RE-DECLARES THE WHOLE ENTRY, so an export amendment
   carries its shipping bill.** `domain/gst/amendments.build_invoice_amendment`
@@ -1434,8 +1487,6 @@ _Longer design records for this area were moved to `docs/design-record/frontend.
 
 - **WHAT A MEMBER OF STAFF IS OFFERED IS ONE TABLE, AND IT ASKS PERMISSIONS, NEVER A ROLE** (POST-A-543, the owner's rule of 21-11-2026: the Partner's ticks decide what a person sees and can open; a role only sets the ticks they start with). `apps/web/lib/access/screenAccess.ts` says which pair opens each area of the firm menu and each firm screen; the menu, every panel, the one gate in the shell (`ScreenAccessGate`) and the guide read it. **Do not add a list of roles that hides an area or an address, and do not gate a firm page in its own layout**: add its pair to the table. My practice is the one exception (a Partner's alone, by role, on the server too); the Settings pages still carry role guards (POST-A-545). The record is in `docs/design-record/screens-and-site.md`.
 
-- **A LOGIN TOKEN MUST HAVE BEEN ISSUED FOR THIS PRODUCT, AND A SESSION WE CANNOT VERIFY IS REFUSED** (SECURITY-PRIVACY-21). Both `get_current_user` and `get_jwt_user` decoded a Supabase JWT with `verify_aud` off and no issuer or required-claims check, so any validly signed token from the same signing key, including one minted for another audience, was accepted. `core/auth.decode_supabase_jwt` is now the ONE decode and both doors call it: audience `authenticated`, issuer `{SUPABASE_URL}/auth/v1` (or `SUPABASE_JWT_ISSUER` where the project has a custom auth domain) and `exp`, `sub`, `iat` required. **The revocation compare used to swallow an unreadable timestamp and let the request through; it now answers 401 and logs at ERROR**, because a check that fails open is not a check. A naive `iat` is read as UTC (`_instant_epoch`). ⚠️ **The issuer is the one value this code cannot confirm**: a human must decode a live token's `iss` before deploy, and a custom auth domain needs `SUPABASE_JWT_ISSUER`, or every login 401s. That fails CLOSED by design. HS256 is refused since POST-A-675; no check was relaxed for dev/test header-auth mode.
-
 _Longer design records for this area were moved to `docs/design-record/tenancy-and-security.md`; see the Design record index._
 
 ## Schedule III captions — one vocabulary, and the screen is served it
@@ -1752,10 +1803,6 @@ communicated to the recipient, and **GSTR-2B is that communication**.
   422s. An EMPTY 26AS is still correctly empty: `looks_unrecognised` is
   content-with-no-records, not no-records.
 
-- **A GST SCREEN CHOOSES A REGISTRATION FROM THE SERVER'S LIST AND THE PICKER DOES NOT PRETEND TO FILTER** (GST-17). `components/gst/RegistrationPicker` offers only registrations that file GSTR-1 and GSTR-3B, primary first, and `lib/gst/registrationChoice` holds the three rules (the list's order is kept; a GSTIN the client does not hold is REFUSED, never defaulted to the primary; a registration that files another return is not offered). Every registration in the server's listing carries `documents_not_split_caveat`, and the picker shows it beside the choice **because no invoice, bill or note records its registration (attributing each document to a registration is open work)**: choosing changes the GSTIN a return is filed under and not the documents in it. approve, mark-filed and the download act on the GSTIN the SERVER built the return for; the firm-level reads were keyed on (client, period) only. GSTR-2B has deliberately no picker (the upload names its own recipient GSTIN).
-
-- **INVOICES THAT OWE AN IRN AND HAVE NONE ARE LISTED, AND THE TWO LIMBS ARE NOT ONE** (GST-20). `GET /api/einvoice/missing-irn` applies `irn_scope.assess` to issued, live, non-opening invoices and drops those with a live IRN. Rule 48(5) makes an invoice that needed an IRN and has none not an invoice, so the recipient's credit goes with it. **Rule 48(4)'s Rs 5 crore decides whether an IRN is OWED; the IRP's Rs 10 crore decides whether there is a CLOCK**, so a client between them has invoices listed as `no_reporting_limit` with no deadline, never dropped and never given a clock nobody imposes. Five window states, none standing in for another; the thirty days, the floor and the 01-04-2025 start are read from GSTN's advisory of 05-11-2024, which counts D + 29 as the last day. **An unrecorded turnover is a third state and never 'below the floor'**: for one client the invoices are listed with the clock marked assumed, firm-wide the client is NAMED and not assessed. The e-invoicing ratchet (any preceding year from 2017-18) reaches the clock. `MissingIrnPanel` says in words when it could not check, because an empty panel means 'none do'. Prepare-only. Credit and debit notes are listed too (POST-A-067). **From 1 January 2027 an s.31(3)(f) self-invoice owes an IRN too** (Notification 04/2026-CT; INV-01 types RCMDOM and RCMIMP, 05/2026-CT item 67; POST-A-711): `irn_scope.assess_self_invoice` decides it by the document's own date (the IRP takes one from 15 December 2026, voluntarily), the list carries it, and its record names it by `einvoice_records.rcm_document_id` (migration 844), prepared and recorded on the self-invoice's own panel.
-
 _Longer design records for this area were moved to `docs/design-record/tax-gst.md`, `docs/design-record/tax-tds.md`; see the Design record index._
 
 ## Bank data — statement upload is the way in; the Account Aggregator route is closed
@@ -1999,8 +2046,6 @@ from them is a ledger line, and what they proved closed is in
 reached `[P]`, because egress to the government sites is refused from this
 container, so every claim in it rested on a search engine's summary of a page
 nobody opened.
-
-- **THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE** (9-10-2026). docs/open-items/coming-soon.md lists, one COMING-NNN row each, every statement a person is shown that something is planned, coming, not built or not switched on: where, exact words in guillemets, gate, owner letter, ledger ids. tests/test_the_coming_soon_register_is_well_formed.py checks it is TRUE (format, ids, ledger ids exist, paths exist, a shown row's words are still in its files, switch/flow/claim names exist) and that a filing row uses none of domain.filing_posture.FORBIDDEN_REGISTRATION_CLAIMS (held once; the posture test imports it) and says planned where a registration gates it. House words: coming soon for a product feature, planned plus the gate for filing, not switched on for an owner switch. NOT built: the scan that finds wording with no row. The row is edited in the feature's own commit. The guard is a browser reader: tests_reading_the_browser.py now matches a whole apps/web/... literal. Two rows were on a frozen no-ledger-line set until the ledger lines POST-B-338 and POST-B-339 were added, so that set is empty and the goal is to keep it so.
 
 _Longer design records for this area were moved to `docs/design-record/banking-and-multicurrency.md`, `docs/design-record/workflow-and-team.md`; see the Design record index._
 

@@ -92,6 +92,7 @@ Pure: rows in, figures out, no database handle — the same shape as
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Iterable
 
 from domain.banking.charge_gst import ChargeSplit, split_inclusive_charge
@@ -138,24 +139,32 @@ _BLOCKED = (
 
 #: CGST Act s.17(5), clause by clause, as the stored Act words each (read 18-12-2026; POST-A-615). The key is what a bank line stores
 #: (migration 857); the words are shown beside the choice so the CA picks the clause and not a paraphrase. Each clause has exceptions
-#: in the Act that the product cannot test, so the CA's choice is the statement and is never inferred.
+#: in the Act that the product cannot test, so the CA's choice is the statement and is never inferred. Clause (fa) is the Finance Act
+#: 2023's s.139, in force from `CSR_CLAUSE_FROM` (Notification 28/2023-Central Tax); clause (i) is as the Finance (No. 2) Act 2024's
+#: s.119 left it, in force from 1-11-2024 (Notification 17/2024-Central Tax); and the proviso that closes clause (b) reaches the whole
+#: of it (Circular 172/04/2022-GST, paragraph 3). All stored; read 26-12-2026 (POST-A-886).
+_EMPLOYER_PROVISO = "; the credit stays where a law obliges an employer to provide it to its employees"
+CSR_CLAUSE_FROM = date(2023, 10, 1)
 BLOCKED_CLAUSES: dict[str, str] = {
     "a": "s.17(5)(a): motor vehicles for transportation of persons with seating capacity of not more than thirteen (including the "
          "driver), except when used for further supply, transportation of passengers or driving training",
     "aa": "s.17(5)(aa): vessels and aircraft, except when used for the supplies the clause names or for transportation of goods",
     "ab": "s.17(5)(ab): general insurance, servicing, repair and maintenance of those motor vehicles, vessels or aircraft",
     "b_i": "s.17(5)(b)(i): food and beverages, outdoor catering, beauty treatment, health services, cosmetic and plastic surgery, "
-           "leasing, renting or hiring of those vehicles, vessels or aircraft, life insurance and health insurance",
-    "b_ii": "s.17(5)(b)(ii): membership of a club, health and fitness centre",
-    "b_iii": "s.17(5)(b)(iii): travel benefits extended to employees on vacation such as leave or home travel concession",
+           "leasing, renting or hiring of those vehicles, vessels or aircraft, life insurance and health insurance" + _EMPLOYER_PROVISO,
+    "b_ii": "s.17(5)(b)(ii): membership of a club, health and fitness centre" + _EMPLOYER_PROVISO,
+    "b_iii": "s.17(5)(b)(iii): travel benefits extended to employees on vacation such as leave or home travel concession"
+             + _EMPLOYER_PROVISO,
     "c": "s.17(5)(c): works contract services for construction of an immovable property (other than plant and machinery)",
     "d": "s.17(5)(d): goods or services for construction of an immovable property on the taxable person's own account",
     "e": "s.17(5)(e): goods or services on which tax has been paid under section 10",
     "f": "s.17(5)(f): goods or services received by a non-resident taxable person, except goods imported by him",
+    "fa": "s.17(5)(fa): goods or services used for the corporate social responsibility obligations of section 135 of the Companies Act "
+          "2013, on a payment dated 1 October 2023 or later",
     "g": "s.17(5)(g): goods or services used for personal consumption",
     "h": "s.17(5)(h): goods lost, stolen, destroyed, written off or disposed of by way of gift or free samples",
-    "i": "s.17(5)(i): tax paid in accordance with sections 74, 129 and 130 (the Finance (No. 2) Act 2024, s.119, narrows this to "
-         "section 74 for periods up to FY 2023-24 from a date the Government notifies; that notification is not held here)",
+    "i": "s.17(5)(i): tax paid in accordance with section 74 for a period up to FY 2023-24 (until 31 October 2024 the clause also named "
+         "sections 129 and 130)",
 }
 
 #: GSTR-3B Table 3.2's three recipients, as the form names them: an inter-State supply to one of these is broken out of 3.1(a) by
@@ -168,15 +177,19 @@ RECIPIENT_CLASSES: dict[str, str] = {
 
 
 def facts_refusal(*, rate_bps, is_credit: bool, is_interstate: bool, blocked_clause, place_of_supply,
-                  recipient_class) -> str | None:
+                  recipient_class, on_day) -> str | None:
     """The sentence refusing the GST facts a posting names that do not fit its line, or None (POST-A-615). The table's own checks
-    (migration 857) refuse the same shapes; this says why in words before anything is written."""
+    (migrations 857 and 908) refuse the same shapes; this says why in words before anything is written. `on_day` is the bank line's
+    own date, asked because clause (fa) did not exist before `CSR_CLAUSE_FROM`."""
     if blocked_clause is not None:
         if blocked_clause not in BLOCKED_CLAUSES:
             return "That is not a clause of section 17(5). Choose the clause that blocks the credit, or none."
         if not rate_bps or is_credit:
             return ("Only money paid out with a GST rate can have its credit blocked under section 17(5); a receipt carries output "
                     "tax, not credit.")
+        if blocked_clause == "fa" and str(on_day or "")[:10] < CSR_CLAUSE_FROM.isoformat():
+            return ("Credit on corporate social responsibility spending is blocked from 1 October 2023, so that clause cannot be "
+                    "chosen for an earlier payment.")
     if place_of_supply is not None or recipient_class is not None:
         if place_of_supply is None or recipient_class is None:
             return ("Table 3.2 needs both the place of supply and whom the supply was made to; give both, or neither to leave the "

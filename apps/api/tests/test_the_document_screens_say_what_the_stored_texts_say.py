@@ -79,9 +79,12 @@ def test_insurance_is_sub_clause_i_and_travel_benefits_sub_clause_iii():
     # The numbering before 1 February 2019, and the word the proviso does not use.
     assert "§17(5)(b)(iv)" not in BILL_EDITOR_RULES
     assert "notified as obligatory" not in BILL_EDITOR_RULES
-    # The two hints that were right stay as they were.
-    assert "is blocked under §17(5)(b)(i) unless it's an inward supply used to make the same taxable outward supply." in BILL_EDITOR_RULES
-    assert "ITC on club, health and fitness centre membership is blocked under §17(5)(b)(ii)." in BILL_EDITOR_RULES
+    # The proviso reaches the whole of clause (b) (Circular 172/04/2022-GST, paragraph 3), so all four hints and all four choices say so.
+    circular = " ".join((_SOURCES / "gst-notifications" / "circular-172-04-2022-gst.txt").read_text(encoding="utf-8").split())
+    assert "applicable to the whole of clause (b) of sub-section (5) of section 17 of the CGST Act" in circular
+    assert "to make the same taxable outward supply, or a law obliges the employer to provide it." in BILL_EDITOR_RULES
+    assert "is blocked under §17(5)(b)(ii), unless a law obliges the employer to provide it." in BILL_EDITOR_RULES
+    assert BILL_EDITOR_RULES.count("EMPLOYER_PROVISO") == 5                                                 # the constant and the four choices
 
 
 def test_inter_state_against_intra_state_is_the_igst_acts_sections_7_and_8():

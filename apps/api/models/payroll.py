@@ -8,13 +8,13 @@ All monetary amounts in integer paise.
 from datetime import date as _date
 from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 from pydantic_core import PydanticCustomError
-from typing import ClassVar, FrozenSet, Optional
+from typing import ClassVar, FrozenSet, Literal, Optional
 import re
 
 from core.validators import validate_pan
 from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
-from models.fy import FYLabel
+from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
 
@@ -845,6 +845,17 @@ class PTRegistrationIn(BaseModel):
     ptrc_number: Optional[str] = None
     ptec_number: Optional[str] = None
     note: Optional[str] = None
+    #: How often the employer files its return in this state, and the year that was read for (migration 907). Both, or both null to
+    #: clear: Maharashtra's rule 11(3) turns on the year before, so an answer belongs to one year and is asked again.
+    return_frequency: Optional[Literal["monthly", "annual"]] = None
+    return_frequency_fy: OptionalFYLabel = None
+
+    @model_validator(mode="after")
+    def _an_answer_names_its_year(self):
+        sent = {"return_frequency", "return_frequency_fy"} & self.model_fields_set
+        if sent and (self.return_frequency is None) != (self.return_frequency_fy is None):
+            raise ValueError("Say how often the return is filed and the financial year that is for, together.")
+        return self
 
     @field_validator("state")
     @classmethod

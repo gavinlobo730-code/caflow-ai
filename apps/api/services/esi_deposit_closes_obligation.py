@@ -37,8 +37,8 @@ What it deliberately does not do:
         RETURN uploaded to EPFO (a Regular, Supplementary or Revised ECR with the TRRN the portal gave back) and holds no payment
         date and no amount, so a filed ECR is not evidence that the contribution was deposited. Salary TDS is paid on a challan
         that carries a quarter and no month, which is the ambiguity `tds_deposit_closes_obligation` already has to live with;
-      * professional tax has no obligation on the calendar (its due date is each state's own) so a PT remittance answers
-        nothing;
+      * a professional tax payment closes its own state's month by the same rule, in `pt_payment_closes_obligation` (POST-A-894),
+        which uses `decide` and `close_the_month` from here;
       * a remittance edited or retracted later does not reopen an obligation it closed (a closed obligation says what was true
         when it was closed), and a deposit made outside the product and never recorded closes nothing;
       * it does not act for a caller without compliance access (closing an obligation is a compliance write, decided per person)
@@ -58,7 +58,7 @@ from domain.day_text import day_text
 from domain.practice.compliance_overdue import is_filed, is_settled
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from core.db_provider import privileged_for
 from core.db_paging import fetch_all
@@ -91,7 +91,7 @@ _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", 
 @dataclass(frozen=True)
 class Decision:
     """What to do with one month's open obligation: close it (`filed_on` set, with the challan number as `reference` when there
-    is one) or leave it, with a `sentence` for the CA."""
+    is one, and a `sentence` where closing it rests on something the CA should look at) or leave it, with a `sentence` for the CA."""
     filed_on: Optional[date] = None
     reference: Optional[str] = None
     sentence: Optional[str] = None
@@ -104,9 +104,12 @@ def _what(wage_month: str) -> str:
 
 def decide(*, today: date, due: date, month_start: date, what: str, owed_paise: Optional[int], employee_paise: int = 0,
            employer_paise: int = 0, paid_paise: int, paid_on: Optional[date],
-           challan_number: Optional[str]) -> Decision:
+           challan_number: Optional[str], levy: str = "ESI", made_of: Optional[str] = None) -> Decision:
     """The rule, as a pure function. `owed_paise` is None when payroll has no finalised run for the month. Checked in the order
-    of the module docstring; a month is closed only if it passes every one."""
+    of the module docstring; a month is closed only if it passes every one. `levy` and `made_of` are the words for what is paid and
+    for whose share the owed figure is."""
+    made_of = made_of or f"the employees' {rupee_text(employee_paise)} and the employer's {rupee_text(employer_paise)}"
+
     def leave(reason: str, remedy: str) -> Decision:
         return Decision(sentence=f"The {what} was left open: {reason} {remedy}")
 
@@ -115,12 +118,12 @@ def decide(*, today: date, due: date, month_start: date, what: str, owed_paise: 
                      "Once the month's payroll run is finalised, retract this entry and record it again, or mark the obligation "
                      "filed from Compliance.")
     if owed_paise <= 0:
-        return leave("payroll computed no ESI for that month.", FROM_COMPLIANCE)
+        return leave(f"payroll computed no {levy} for that month.", FROM_COMPLIANCE)
     if paid_paise <= 0:
         return leave("the amount paid was not recorded (it was left at nil).", RETRACT_AND_RECORD)
     if paid_paise < owed_paise:
         return leave(f"the amount recorded, {rupee_text(paid_paise)}, is less than the {rupee_text(owed_paise)} payroll computed "
-                     f"for the month (the employees' {rupee_text(employee_paise)} and the employer's {rupee_text(employer_paise)}).",
+                     f"for the month ({made_of}).",
                      "Check the amount. " + RETRACT_AND_RECORD)
     if paid_on is None:
         return leave("the remittance has no payment date.", "Retract this entry and record it again with the date it was paid.")
@@ -184,12 +187,31 @@ def close_for_recorded_remittance(
         capture_soft_failure(unreadable, operation="esi_deposit_closes_obligation.wage_month_unreadable", wage_month=wage_month[:20])
         return []
     what = _what(wage_month)
+
+    def judge() -> Decision:
+        owed = esi_owed(db, firm_id, client_id, wage_month)
+        employee, employer = owed if owed is not None else (0, 0)
+        return decide(
+            today=ist_today(), due=dates_in_force.esi_deposit(year, mon), month_start=month_start, what=what,
+            owed_paise=None if owed is None else employee + employer, employee_paise=employee, employer_paise=employer,
+            paid_paise=int(remittance.get("amount_paise") or 0), paid_on=_as_date(remittance.get("paid_on")),
+            challan_number=remittance.get("challan_number"))
+    return close_the_month(what=what, obligation_type=OBLIGATION_TYPE, month_start=month_start, wage_month=wage_month, judge=judge,
+                           operation="esi_deposit_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id, actor=actor,
+                           may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
+
+
+def close_the_month(*, what: str, obligation_type: str, month_start: date, wage_month: str, judge: Callable[[], Decision],
+                    operation: str, firm_id: str, client_id: str, actor: Optional[dict], may_write_compliance: bool,
+                    may_read_payroll: bool) -> list[dict[str, Any]]:
+    """Find the wage month's open obligation of this type, ask who may, ask the rule (`judge`, which reads payroll and so is asked last),
+    and close it through `mark_filed` or say why not."""
     if not firm_id or not client_id:
         return [{**answer(NOT_CLOSED, f"The {what} was not matched: the remittance names no client."), "month": wage_month,
                  "needs_action": True}]
 
     record = next((r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, compliance_type=COMPLIANCE_TYPE)
-                   if r.get("obligation_type") == OBLIGATION_TYPE and str(r.get("period_start") or "")[:10] == month_start.isoformat()),
+                   if r.get("obligation_type") == obligation_type and str(r.get("period_start") or "")[:10] == month_start.isoformat()),
                   None)
     if record is None:
         return [{**answer(NOT_ON_THE_CALENDAR, f"The client has no {what} on the compliance calendar, so none was closed."),
@@ -206,32 +228,36 @@ def close_for_recorded_remittance(
                                        "computed and was left open. Someone with payroll access can retract this entry and record "
                                        "it again, or mark the obligation filed from Compliance.", record.get("id")),
                  "month": wage_month, "needs_action": True}]
-    owed = esi_owed(db, firm_id, client_id, wage_month)
-    employee, employer = owed if owed is not None else (0, 0)
-    decision = decide(
-        today=ist_today(), due=dates_in_force.esi_deposit(year, mon), month_start=month_start, what=what,
-        owed_paise=None if owed is None else employee + employer, employee_paise=employee, employer_paise=employer,
-        paid_paise=int(remittance.get("amount_paise") or 0), paid_on=_as_date(remittance.get("paid_on")),
-        challan_number=remittance.get("challan_number"))
+    decision = judge()
     if decision.filed_on is None:
         return [{**answer(NOT_CLOSED, decision.sentence or f"The {what} was left open. {FROM_COMPLIANCE}", record.get("id")),
                  "month": wage_month, "needs_action": True}]
     result = mark_filed_and_answer(
-        record, what=what, operation="esi_deposit_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id,
+        record, what=what, operation=operation, firm_id=firm_id, client_id=client_id,
         compliance_type=COMPLIANCE_TYPE, filed_date=decision.filed_on.isoformat(), arn=decision.reference, actor=actor)
     if result.get("closed"):
         result = {**result, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
                   "message": f"{result['message']} Recorded as deposited on {day_text(decision.filed_on)}"
-                             + (f", challan {decision.reference}" if decision.reference else "") + "."}
+                             + (f", challan {decision.reference}" if decision.reference else "") + "."
+                             + (f" {decision.sentence}" if decision.sentence else "")}
     return [{**result, "month": wage_month, "needs_action": result.get("state") in (NOT_CLOSED, NOT_ALLOWED)}]
 
 
 def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict) -> Optional[str]:
-    """The sentence to answer a retraction with when the remittance retracted was an ESI one whose wage month's obligation reads
+    """What to tell somebody who retracted an ESI entry whose month the calendar shows as filed, or None."""
+    if remittance.get("scheme") != "esic":
+        return None
+    return note_that_the_month_stays_closed(firm_id=firm_id, client_id=client_id, remittance=remittance,
+                                            obligation_type=OBLIGATION_TYPE, what=_what)
+
+
+def note_that_the_month_stays_closed(*, firm_id: str, client_id: str, remittance: dict, obligation_type: str,
+                                     what: Callable[[str], str]) -> Optional[str]:
+    """The sentence to answer a retraction with when the wage month's obligation for the remittance retracted reads
     Filed on the calendar, or None. A retraction does not reopen the obligation (reopening is its own door, with a reason), and a person
     who retracts a wrong entry must not be left believing the calendar was corrected too. It says what the calendar holds and
     that a Manager or Partner can reopen it (POST-A-267, item 3), and does not guess whether this remittance is what closed it."""
-    if remittance.get("scheme") != "esic" or not firm_id or not client_id:
+    if not firm_id or not client_id:
         return None
     wage_month = str(remittance.get("wage_month") or "")
     try:
@@ -240,12 +266,12 @@ def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict)
         # No readable wage month on the remittance: there is no obligation to look up, so no sentence is added.
         return None
     record = next((r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, compliance_type=COMPLIANCE_TYPE)
-                   if r.get("obligation_type") == OBLIGATION_TYPE and str(r.get("period_start") or "")[:10] == month_start.isoformat()),
+                   if r.get("obligation_type") == obligation_type and str(r.get("period_start") or "")[:10] == month_start.isoformat()),
                   None)
     if record is None or not is_filed(record.get("status")):
         return None
     filed_on = str(record.get("filed_date") or "")[:10]
-    return (f"The compliance calendar still shows the {_what(wage_month)} as filed"
+    return (f"The compliance calendar still shows the {what(wage_month)} as filed"
             + (f" on {day_text(filed_on)}" if filed_on else "")
             + ". Retracting the entry does not reopen it, so the calendar keeps saying it was filed even though the entry is gone. "
               "If the entry was wrong, someone who may approve Compliance can reopen the obligation, with a reason, from Deadlines or the "

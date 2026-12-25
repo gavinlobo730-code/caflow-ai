@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isValidBillLine, previewBillTotals, validateBillEditor, findBlockedCreditHits,
-  BLOCKED_CREDIT_REASONS, blockedCreditProblems, ineligibleGstPaise,
+  BLOCKED_CREDIT_REASONS, blockedCreditReasonsOn, blockedCreditProblems, ineligibleGstPaise,
   buildLinePayload, lineIsItcEligible, reasonForHintLabel, supplySplitPreview,
   type PurchaseBillLine,
 } from "./billEditor.ts";
@@ -264,6 +264,24 @@ test("every clause the picker offers has a code, a clause number and a label", (
   // The residual. §17(5) is not the only way credit is blocked, and a CA who
   // cannot find their case must not be pushed into the nearest wrong clause.
   assert.ok(codes.has("other"));
+});
+
+test("the CSR clause is offered from 1 October 2023, and a line that already names it keeps it", () => {
+  // Clause (fa): Finance Act 2023 s.139, in force from 1-10-2023 (Notification 28/2023-Central Tax). POST-A-886.
+  const codes = (d: string | null, chosen?: string) => blockedCreditReasonsOn(d, chosen).map((r) => r.code);
+  assert.ok(codes("2023-10-01").includes("17_5_fa_csr"));
+  assert.equal(codes("2023-09-30").includes("17_5_fa_csr"), false);
+  assert.equal(codes("2023-09-30").length, BLOCKED_CREDIT_REASONS.length - 1, "only that clause is dated");
+  assert.ok(codes("2023-09-30", "17_5_fa_csr").includes("17_5_fa_csr"), "a stored answer must not show as a blank");
+  assert.ok(codes("").includes("17_5_fa_csr") && codes(null).includes("17_5_fa_csr"), "no date typed yet: every clause");
+  // Clause (i) as the Finance (No. 2) Act 2024 left it, from 1-11-2024 (Notification 17/2024-Central Tax).
+  const demand = BLOCKED_CREDIT_REASONS.find((r) => r.code === "17_5_i_demand")!;
+  assert.match(demand.label, /§74, for a period up to FY 2023-24/);
+  assert.match(demand.note!, /Until 31 October 2024 .* §129 and §130/);
+  // The employer proviso reaches the whole of clause (b) (Circular 172/04/2022-GST).
+  for (const r of BLOCKED_CREDIT_REASONS.filter((x) => x.clause.startsWith("§17(5)(b)"))) {
+    assert.match(r.note ?? "", /a law obliges an employer to provide it/, r.code);
+  }
 });
 
 test("every heuristic hint points at a clause the picker offers", () => {

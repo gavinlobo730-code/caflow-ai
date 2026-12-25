@@ -1755,6 +1755,23 @@ def _gst_treatment(inv: dict) -> str:
     )
 
 
+@router.get("/classification-notice")
+def classification_notice(
+    supply_type: Optional[str] = Query(None),
+    invoice_type: Optional[str] = Query(None),
+    place_of_supply: Optional[str] = Query(None),
+    has_central_or_state_tax: bool = Query(False),
+    has_cess: bool = Query(False),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """What to look at where the boxes that decide an invoice's GSTR-1 table say different things, or null (POST-A-854). The sentence is
+    `domain/gst/supply_classification`'s, asked as the invoice is typed so it is read before the invoice is issued and frozen. It reads
+    no row and refuses nothing."""
+    return api_response(True, {"notice": supply_classification.classification_notice(
+        supply_type=supply_type, invoice_type=invoice_type, place_of_supply=place_of_supply,
+        has_central_or_state_tax=has_central_or_state_tax, has_cess=has_cess)})
+
+
 @router.get("/{invoice_id}")
 def get_invoice(
     invoice_id: str,
@@ -1771,6 +1788,7 @@ def get_invoice(
             inv["eway_assessment"] = _eway_assessment(inv["lines"])
             inv["gst_treatment"] = _gst_treatment(inv)
             inv["cess_notice"] = cess_in_force.for_document(inv.get("invoice_date"), inv["lines"])
+            inv["classification_notice"] = supply_classification.classification_notice_for(inv)
             # No `db` in mock mode, so no recorded turnover: the answer is the
             # strict reading with the gap naming it, which is honest about a
             # fixture rather than asserting a figure nobody holds.
@@ -1802,6 +1820,7 @@ def get_invoice(
         invoice["eway_assessment"] = _eway_assessment(invoice["lines"])
         invoice["gst_treatment"] = _gst_treatment(invoice)
         invoice["cess_notice"] = cess_in_force.for_document(invoice.get("invoice_date"), invoice["lines"])
+        invoice["classification_notice"] = supply_classification.classification_notice_for(invoice)
         invoice["irn_assessment"] = _irn_assessment(
             invoice, invoice["gst_treatment"], db, current_user.get("firm_id"))
         # Resolve a human "Created By" for the detail view (UX only). Prefer the

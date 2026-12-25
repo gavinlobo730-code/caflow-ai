@@ -5,11 +5,13 @@
  * the clause list only once a line is marked. A note against a blocked bill line marks the same line, so the note moves the credit
  * ledgers by the creditable tax only. Nothing is inferred and no figure is computed here.
  */
-import { BLOCKED_CREDIT_REASONS } from "@/lib/purchases/billEditor";
+import { BLOCKED_CREDIT_REASONS, blockedCreditReasonsOn } from "@/lib/purchases/billEditor";
 import { noteLineIsBlocked, type NoteLineBlockedCredit } from "@/lib/purchases/noteBlockedCredit";
 
-export function NoteLineBlockedCredit({ index, line, disabled, onChange }: {
+export function NoteLineBlockedCredit({ index, line, documentDate, disabled, onChange }: {
   index: number;
+  /** The note's own date: a clause is offered only from the day it came into force. */
+  documentDate: string;
   line: NoteLineBlockedCredit;
   disabled?: boolean;
   onChange: (patch: NoteLineBlockedCredit) => void;
@@ -35,7 +37,7 @@ export function NoteLineBlockedCredit({ index, line, disabled, onChange }: {
             className={`mt-1 w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-3xs ${
               (line.blocked_credit_reason ?? "").trim() === "" ? "border-state-problem" : "border-ps-border"}`}>
             <option value="">— which clause? —</option>
-            {BLOCKED_CREDIT_REASONS.map((r) => (
+            {blockedCreditReasonsOn(documentDate, line.blocked_credit_reason).map((r) => (
               <option key={r.code} value={r.code}>{r.clause} · {r.label}</option>
             ))}
           </select>

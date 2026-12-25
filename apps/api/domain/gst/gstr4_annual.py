@@ -62,10 +62,20 @@ VALIDATION RULES, TRANSCRIBED FROM THE OFFLINE UTILITY
       named, because either the state was mistyped or the row belongs on
       a different registration's return.
 
-WHAT IS DELIBERATELY NOT HERE — see migration 422's own header for why:
-    Table 5 (below) and Table 7 (TDS/TCS credit) are both portal-populated;
-    the "outward supply by rate" summary (rows 7-12, JSON key "outsupply")
-    is CA-typed with no confirmed statutory shape to derive it from.
+TABLE 6 IS TABLES 4 AND 5 BY RATE (POST-C-049)
+    The form (Notification 31/2019-Central Tax, para 23, stored) heads it
+    "Tax rate wise details of outward supplies / inward supplies attracting
+    reverse charge during the year": one row per type and rate, with a value
+    and tax. Its outward rows are the year's CMP-08 turnover at the
+    composition rate, and its inward rows are Tables 4B, 4C (reverse charge)
+    and 4D by rate, so both halves are figures this module already holds.
+    Table 8 takes its "tax amount payable (as per table 6)" from it and sets
+    against it the tax "already paid (through FORM GST CMP-08)", so the
+    difference between the two, by head, is worked out here too.
+
+WHAT IS DELIBERATELY NOT HERE:
+    Table 7 (TDS/TCS credit) is auto-populated by the portal (the form's own
+    instruction 6).
 """
 from __future__ import annotations
 
@@ -81,12 +91,14 @@ TABLE_7_NOT_BUILT = (
     "integrates with the portal to read it, and a figure typed from memory "
     "would be worse than the honest gap.")
 
-TABLE_6_OUTWARD_SUMMARY_NOT_BUILT = (
-    "The outward-supply-by-rate summary (rows 7-12) is typed directly on "
-    "the offline utility's own worksheet and is not derived from anything "
-    "else in it — its statutory meaning could not be confirmed from the "
-    "VBA text, so it is not modelled here rather than guessed. Record it "
-    "directly on the portal's own form.")
+#: The form and its instructions say nothing about exempt turnover in Table 6, whose rows each carry a rate.
+TABLE_6_EXEMPT_ROW = (
+    "Exempt outward supplies bear no composition tax for this category (Rule 7), so they are shown as a row of their own at 0%. The "
+    "form's instructions do not say whether Table 6 should carry them; Table 5 does.")
+
+TABLE_6_PAID_IS_THE_STATEMENTS = (
+    "The tax in the CMP-08 statements is what the four statements come to from the books, not what was paid. Check it against the "
+    "payments before relying on the balance.")
 
 
 @dataclass(frozen=True)
@@ -305,8 +317,92 @@ def compute_gstr4_annual(*, financial_year: str,
         liability_taxable_paise=liability_taxable,
         liability_tax_paise=liability_tax,
         findings=findings,
-        gaps=[TABLE_6_OUTWARD_SUMMARY_NOT_BUILT, TABLE_7_NOT_BUILT],
+        gaps=[TABLE_7_NOT_BUILT],
     )
+
+
+_HEADS = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
+
+
+@dataclass(frozen=True)
+class Table6Row:
+    """One row of Table 6. `rate_bps` is None only for a reverse-charge row recorded with no rate."""
+    supply: str                    # "Outward" | "Inward", the form's own column 2
+    rate_bps: Optional[int]
+    taxable_value_paise: int
+    igst_paise: int
+    cgst_paise: int
+    sgst_paise: int
+    cess_paise: int
+
+    @property
+    def tax_paise(self) -> int:
+        return self.igst_paise + self.cgst_paise + self.sgst_paise + self.cess_paise
+
+
+@dataclass(frozen=True)
+class Table6:
+    rows: list[Table6Row]
+    #: By head: what Table 6 makes payable, what the CMP-08 statements carried, and the difference (Table 8, columns 3 to 5).
+    payable: dict[str, int]
+    in_cmp08: dict[str, int]
+    gaps: list[str]
+
+    @property
+    def balance(self) -> dict[str, int]:
+        return {h: self.payable[h] - self.in_cmp08[h] for h in _HEADS}
+
+
+def build_table_6(statement: Gstr4AnnualStatement, quarterly_statements: list[dict]) -> Table6:
+    """`quarterly_statements` are the ones `build_table_5` sums. A quarter with no rate (no composition category recorded) puts its
+    turnover in no row, and that quarter's own statement says why."""
+    outward: dict[Optional[int], list[int]] = {}
+    inward: dict[Optional[int], list[int]] = {}
+
+    def add(into: dict[Optional[int], list[int]], rate: Optional[int], *figures: int) -> None:
+        into[rate] = [a + int(b or 0) for a, b in zip(into.get(rate, [0] * 5), figures, strict=True)]
+
+    exempt = unrated = 0
+    for q in quarterly_statements:
+        line = q.get("outward_supplies") or {}
+        value, not_charged = int(line.get("taxable_value_paise") or 0), int(q.get("outward_not_charged_paise") or 0)
+        rate = q.get("rate_bps")
+        if rate is None:
+            unrated += value
+            continue
+        exempt += not_charged
+        add(outward, int(rate), value - not_charged, *(int(line.get(h) or 0) for h in _HEADS))
+    if exempt:
+        add(outward, 0, exempt, 0, 0, 0, 0)
+
+    for r in statement.b2b_rc_supplies:
+        add(inward, r.rate_bps, r.taxable_value_paise, r.igst_paise, r.cgst_paise, r.sgst_paise, r.cess_paise)
+    for u in statement.urp_supplies:
+        if u.reverse_charge:
+            add(inward, u.rate_bps, u.taxable_value_paise, u.igst_paise, u.cgst_paise, u.sgst_paise, u.cess_paise)
+    for i in statement.import_of_services:
+        add(inward, i.rate_bps, i.taxable_value_paise, i.igst_paise, 0, 0, i.cess_paise)
+
+    rows = [Table6Row(supply, rate, *figures) for supply, by_rate in (("Outward", outward), ("Inward", inward))
+            for rate, figures in sorted(by_rate.items(), key=lambda kv: (kv[0] is None, -(kv[0] or 0))) if any(figures)]
+    payable = {h: sum(getattr(r, h) for r in rows) for h in _HEADS}
+    in_cmp08 = {h: sum(int((q.get("tax_paid") or {}).get(h) or 0) for q in quarterly_statements) for h in _HEADS}
+
+    gaps = [TABLE_6_EXEMPT_ROW] if exempt else []
+    if unrated:
+        gaps.append(f"{rupee_text(unrated)} of outward supplies is in no row, because the registration has no composition category recorded "
+                    "and so no rate.")
+    if None in inward:
+        gaps.append("A reverse-charge row in Table 4C has no rate, so its row here has none. Record the rate.")
+    recorded = sum(r.taxable_value_paise for r in rows if r.supply == "Inward")
+    in_statements = sum(int((q.get("inward_rcm_supplies") or {}).get("taxable_value_paise") or 0) for q in quarterly_statements)
+    if recorded != in_statements:
+        gaps.append(f"Table 4 records {rupee_text(recorded)} of inward supplies under reverse charge, and the four CMP-08 statements carry "
+                    f"{rupee_text(in_statements)} from the purchase bills. Settle the difference before filing: a supply missing from "
+                    "Table 4 understates this return, and one missing from CMP-08 is tax still to pay.")
+    if any(in_cmp08.values()):
+        gaps.append(TABLE_6_PAID_IS_THE_STATEMENTS)
+    return Table6(rows=rows, payable=payable, in_cmp08=in_cmp08, gaps=gaps)
 
 
 @dataclass(frozen=True)

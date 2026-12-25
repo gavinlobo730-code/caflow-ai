@@ -48,6 +48,8 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
 import { formatMonthYear } from "@/lib/dates/format";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
+import { IdentityRow, type IdentityField } from "@/components/payroll/IdentityRow";
+import { PtRegistrationsTable, type PTFilingFrequency, type PTRegistration } from "@/components/payroll/PtRegistrationsTable";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { Button } from "@/components/ui/button";
 import { promptDialog } from "@/components/ui/confirm-dialog";
@@ -1805,15 +1807,15 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
 // copy the two would drift, and a registration added to the table would be
 // invisible until somebody remembered this file.
 
-type IdentityField = { name: string; label: string; used_for: string };
 type IdentityValues = Record<string, string | null>;
-type PTRegistration = { state: string; ptrc_number?: string | null; ptec_number?: string | null };
 
 function StatutoryIdentityTab({ clientId }: { clientId: string }) {
   const [fields, setFields] = useState<IdentityField[]>([]);
   const [values, setValues] = useState<IdentityValues>({});
   const [pt, setPt] = useState<PTRegistration[]>([]);
-  const [loading, setLoading] = useState(true);
+  // The skeleton for this client's first read only (POST-A-400): the professional tax table saves and asks for this read again, and a read
+  // that replaced the screen lost whatever was half-typed in it.
+  const { loading, reader: firstRead } = useFirstRead(clientId);
   // A failed load must not render as "this client has no registrations" — that
   // is the same mistake the 26/26 attendance default made, in the UI.
   const [loadFailed, setLoadFailed] = useState(false);
@@ -1821,23 +1823,30 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [ptForm, setPtForm] = useState({ state: "", ptrc_number: "", ptec_number: "" });
+  const [ptFiling, setPtFiling] = useState<PTFilingFrequency | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    const read = firstRead.begin();
     setLoadFailed(false);
     try {
-      const res = await apiFetch<{ identity: IdentityValues; pt_registrations: PTRegistration[]; fields: IdentityField[] }>(
+      const res = await apiFetch<{ identity: IdentityValues; pt_registrations: PTRegistration[]; fields: IdentityField[];
+                                   pt_filing_frequency?: PTFilingFrequency }>(
         `/api/payroll/statutory-identity?client_id=${clientId}`);
-      if (!res?.data) { setLoadFailed(true); return; }
+      if (!firstRead.isLatest(read)) return;
+      if (!res?.data) { firstRead.failed(read); setLoadFailed(true); return; }
       setFields(res.data.fields ?? []);
       setValues(res.data.identity ?? {});
       setPt(res.data.pt_registrations ?? []);
+      setPtFiling(objectOrNull<PTFilingFrequency>(res.data.pt_filing_frequency));
+      firstRead.landed(read);
     } catch {
+      if (!firstRead.isLatest(read)) return;
+      firstRead.failed(read);
       setLoadFailed(true);
     } finally {
-      setLoading(false);
+      firstRead.settled(read);
     }
-  }, [clientId]);
+  }, [clientId, firstRead]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -1982,28 +1991,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           </p>
         </div>
 
-        {pt.length > 0 && (
-          <div className="ps-table-scroll"><table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-3xs text-ps-label border-b border-ps-border bg-ps-bg">
-                <th className="py-1.5">State</th><th>PTRC</th><th>PTEC</th><th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {pt.map(r => (
-                <tr key={r.state} className="border-b border-ps-border">
-                  <td className="py-1.5 font-medium text-ps-ink">{r.state}</td>
-                  <td className="text-ps-body">{r.ptrc_number || <span className="text-ps-hint">—</span>}</td>
-                  <td className="text-ps-body">{r.ptec_number || <span className="text-ps-hint">—</span>}</td>
-                  <td className="text-right">
-                    <Button variant="plain" size="none" onClick={() => removePt(r.state)} disabled={saving === "pt"}
-                      className="text-2xs text-state-problem hover:underline disabled:opacity-50">Remove</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        )}
+        <PtRegistrationsTable clientId={clientId} rows={pt} filing={ptFiling} busy={saving === "pt"} onRemove={removePt} onSaved={load} />
 
         <div className="grid grid-cols-4 gap-2 items-end max-sm:grid-cols-1">
           <Field label="State code" value={ptForm.state} placeholder="MH"
@@ -2018,39 +2006,6 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** One registration, edited and saved on its own.
- *
- *  Deliberately not part of a single Save-all button: the endpoint writes only
- *  the field it is sent, and a form that posted every field would clear the
- *  ones this screen happened not to load. */
-function IdentityRow({ field, value, saving, justSaved, onSave }: {
-  field: IdentityField; value: string; saving: boolean; justSaved: boolean;
-  onSave: (v: string) => void;
-}) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => { setDraft(value); }, [value]);
-  const dirty = draft !== value;
-
-  return (
-    <div className="p-3 flex items-end gap-3">
-      <div className="flex-1">
-        <label className="block text-2xs font-medium text-ps-body">{field.label}</label>
-        <p className="text-3xs text-ps-hint mb-1">{field.used_for}</p>
-        <input aria-label={field.label}
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          placeholder="Not recorded"
-          className="w-full border border-ps-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-brand"
-        />
-      </div>
-      <button onClick={() => onSave(draft)} disabled={saving || !dirty}
-        className="px-3 py-1.5 text-xs rounded-lg border border-ps-border text-ps-body hover:bg-ps-bg disabled:opacity-40 shrink-0">
-        {saving ? "Saving…" : justSaved && !dirty ? "Saved" : "Save"}
-      </button>
     </div>
   );
 }

@@ -811,7 +811,8 @@ def create_asset(
         asset["journal_entry_id"] = journal_id
 
     timeline_service.log(client_id, "accounting", "Asset Created",
-        f"{asset_code}: {data.asset_name} added — {rupee_whole_text(capitalised_cost)}", "info")
+        f"{asset_code}: {data.asset_name} added — {rupee_whole_text(capitalised_cost)}", "info",
+        firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
 
     return api_response(True, asset)
 
@@ -923,7 +924,7 @@ def import_opening_register(
                 f"{out['created']} assets brought over as at {day_text(out['as_at'])} — cost "
                 f"{rupee_whole_text(out['cost_paise'])}, accumulated depreciation "
                 f"{rupee_whole_text(out['accumulated_paise'])}. Nothing was posted to the ledger.",
-                "info")
+                "info", firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
         except Exception as exc:  # noqa: BLE001 — never fail a completed import on its audit
             from core.observability import capture_posting_failure
             capture_posting_failure(
@@ -1300,7 +1301,7 @@ def _post_one_month(db, asset: dict, period: str, firm_id: str, created_by: Opti
     _carry_the_version(asset, written)
 
     timeline_service.log(asset["client_id"], "accounting", "Depreciation Posted",
-        f"{asset.get('asset_code')}: {rupee_whole_text(monthly)} depreciation for {period}", "info")
+        f"{asset.get('asset_code')}: {rupee_whole_text(monthly)} depreciation for {period}", "info", firm_id=firm_id)
 
     return {
         "asset_id":           asset["id"],
@@ -1902,7 +1903,8 @@ def dispose_asset(
 
     timeline_service.log(asset["client_id"], "accounting", "Asset Disposed",
         f"{asset.get('asset_code')}: {disposal_type} — {rupee_whole_text(sale_proceeds)} proceeds, "
-        f"{'gain' if gain_loss >= 0 else 'loss'} {rupee_whole_text(abs(gain_loss))}", "warning")
+        f"{'gain' if gain_loss >= 0 else 'loss'} {rupee_whole_text(abs(gain_loss))}", "warning",
+        firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
 
     return api_response(True, {
         "asset_id":        asset_id,
@@ -1942,7 +1944,8 @@ def take_back_disposal(asset_id: str, current_user: dict = Depends(rbac("account
     log_event(current_user["firm_id"], "fixed_asset", asset_id, "disposal_taken_back", actor_id=current_user.get("auth_user_id"),
               actor_email=current_user.get("email"), old_data=dict(asset), new_data=done)
     timeline_service.log(asset["client_id"], "accounting", "Disposal Taken Back",
-                         f"{asset.get('asset_code')}: the disposal recorded for {day_text(done['sold_on'])} was taken back", "warning")
+                         f"{asset.get('asset_code')}: the disposal recorded for {day_text(done['sold_on'])} was taken back", "warning",
+                         firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, done)
 
 
@@ -2432,7 +2435,7 @@ def correct_asset(
 
     timeline_service.log(client_id, "accounting", "Asset Corrected",
         f"{asset.get('asset_code')}: {', '.join(sorted(changes))}"
-        + (f" — {reason}" if reason else ""), "info")
+        + (f" — {reason}" if reason else ""), "info", firm_id=firm_id, actor_id=current_user.get("auth_user_id"))
 
     return api_response(True, {
         "asset_id": asset_id,
@@ -2548,7 +2551,7 @@ def delete_asset(
         + ("removed from the register; it was an opening asset, so nothing was posted "
            "for it and nothing is reversed" if untouched_opening
            else "acquisition reversed"),
-        "warning")
+        "warning", firm_id=firm_id, actor_id=current_user.get("auth_user_id"))
 
     return api_response(True, {"asset_id": asset_id, "deleted": True,
                                "acquisition_reversed": bool(asset.get("journal_entry_id"))})
@@ -3090,7 +3093,8 @@ def reverse_depreciation(
     )
 
     timeline_service.log(client_id, "accounting", "Depreciation Reversed",
-        f"{asset.get('asset_code')}: {rupee_whole_text(charge)} for {period} reversed", "warning")
+        f"{asset.get('asset_code')}: {rupee_whole_text(charge)} for {period} reversed", "warning",
+        firm_id=firm_id, actor_id=current_user.get("auth_user_id"))
 
     return api_response(True, {
         "asset_id": asset_id,
@@ -3506,7 +3510,7 @@ def amortisation_reclassification_post(
         timeline_service.log(
             data.client_id, "accounting", "Accumulated Amortisation Reclassified",
             f"{len(out['moved'])} intangible asset(s) moved to the Accumulated Amortisation ledger as at {day_text(out['as_at'])}: "
-            f"{rupee_text(out['total_moved_paise'])}.", "info")
+            f"{rupee_text(out['total_moved_paise'])}.", "info", firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, out)
 
 

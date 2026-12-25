@@ -339,6 +339,8 @@ export interface InvoiceDetail {
   irn_assessment?: import("@/lib/invoices/compliance").ServedIrnScope | null;
   /** The server's sentence when the invoice charges a compensation cess after the rate went Nil (POST-A-764). */
   cess_notice?: string | null;
+  /** Set where the supply type, invoice type and place of supply disagree. */
+  classification_notice?: string | null;
   /** The supply's treatment, DERIVED server-side from supply_type +
    *  invoice_type + the IGST charged (apps/api/domain/gst/treatment.py), in the
    *  vocabulary the compliance screens use. One answer, from the fields GSTR-1

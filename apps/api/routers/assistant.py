@@ -257,6 +257,8 @@ def build_system_prompt(today=None) -> str:
         + brief.income_tax_block(today)
         + "\n\n"
         + brief.act_transition_block(today)
+        + "\n\n"
+        + brief.sections_block()
         + _PROMPT_GST_DATES
         + "- " + brief.einvoice_block().replace("\n", "\n  ") + "\n"
         + brief.registration_threshold_block()
@@ -471,6 +473,10 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     dated = statutory_brief.event_brief(request.question)
     if dated:
         messages.append({"role": "system", "content": dated})
+    # And where it NAMES a section, that section's place in the 2025 Act, or that no place is confirmed (POST-C-024).
+    named = statutory_brief.section_brief(request.question)
+    if named:
+        messages.append({"role": "system", "content": named})
 
     if request.client_id:
         # The SECOND check. See the field's own note: the first is the mount

@@ -48,7 +48,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 
 import {
   isValidBillLine, previewBillTotals, validateBillEditor, findBlockedCreditHits,
-  BLOCKED_CREDIT_REASONS, ineligibleGstPaise, buildLinePayload,
+  BLOCKED_CREDIT_REASONS, blockedCreditReasonsOn, ineligibleGstPaise, buildLinePayload,
   lineIsItcEligible, reasonForHintLabel, supplySplitPreview,
   type PurchaseBillLine,
 } from "@/lib/purchases/billEditor";
@@ -1771,7 +1771,7 @@ export function PurchaseBillEditor({
                                 (line.blocked_credit_reason ?? "").trim() === ""
                                   ? "border-state-problem" : "border-ps-border"}`}>
                               <option value="">— which clause? —</option>
-                              {BLOCKED_CREDIT_REASONS.map((r) => (
+                              {blockedCreditReasonsOn(billDate, line.blocked_credit_reason).map((r) => (
                                 <option key={r.code} value={r.code}>{r.clause} · {r.label}</option>
                               ))}
                             </select>

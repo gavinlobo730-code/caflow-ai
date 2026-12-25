@@ -196,13 +196,12 @@ def test_import_of_services_always_feeds_the_liability():
     assert stmt.liability_tax_paise == 18_000
 
 
-def test_the_statement_names_table_6_and_table_7_as_gaps_always():
+def test_the_statement_names_table_7_as_a_gap_and_table_6_no_longer():
     stmt = g4.compute_gstr4_annual(
         financial_year="2025-26", b2b_supplies=[], b2b_rc_supplies=[],
         urp_supplies=[], import_of_services=[],
     )
-    assert g4.TABLE_6_OUTWARD_SUMMARY_NOT_BUILT in stmt.gaps
-    assert g4.TABLE_7_NOT_BUILT in stmt.gaps
+    assert stmt.gaps == [g4.TABLE_7_NOT_BUILT]
 
 
 def test_findings_accumulate_across_all_four_tables():

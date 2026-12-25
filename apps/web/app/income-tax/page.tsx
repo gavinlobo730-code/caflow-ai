@@ -57,7 +57,7 @@ import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import { daysBetweenLocalISO, currentFinancialYearLabel } from "@/lib/dateMath";
 import { isOverdue, isUpcoming } from "@/lib/compliance/overdue";
 import { useToast } from "@/components/ui/use-toast";
-import { financialYearChoicesAround } from "@/lib/dates/periods";
+import { financialYearChoicesAround, fyRangeFor, shiftFY } from "@/lib/dates/periods";
 import { Callout, GapList } from "@/components/ui/callout";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,7 @@ function itrFormLabel(entry: ITREntry): string {
  * THE YEAR ON THIS PAGE IS A FINANCIAL YEAR, and it was labelled "Assessment
  * Year" while behaving as one — which was the second half of the same bug.
  *
- * FY_PERIOD (below) maps "2025-26" to 1 Apr 2025 – 31 Mar 2026, which is the
+ * `fyRangeFor` maps "2025-26" to 1 Apr 2025 – 31 Mar 2026, which is the
  * FINANCIAL year, and that pair is what is written to the obligation's
  * period_start / period_end. fyFromPeriodStart reads the same label back off a
  * stored row, and the obligation generator writes the same pair. Only the
@@ -124,11 +124,11 @@ function itrFormLabel(entry: ITREntry): string {
 const FINANCIAL_YEARS = financialYearChoicesAround(null);
 type FY = (typeof FINANCIAL_YEARS)[number];
 
-const FY_PERIOD: Record<FY, { start: string; end: string }> = {
-  "2024-25": { start: "2024-04-01", end: "2025-03-31" },
-  "2025-26": { start: "2025-04-01", end: "2026-03-31" },
-  "2026-27": { start: "2026-04-01", end: "2027-03-31" },
-};
+// The return being prepared today is the one for the year that has ended, so the form opens on the financial year before the
+// current one (POST-A-868). It was the literal "2025-26", and the year's own dates were a table of three years beside a list of more.
+function addFormYear(): FY {
+  return shiftFY(currentFinancialYearLabel(), -1);
+}
 
 /** What the backend says about one client's ITR due date for one FY.
  *  `decided` false means `due_date` is the EARLIER of the two statutory dates
@@ -419,12 +419,12 @@ export default function IncomeTaxPage() {
 
   // Add ITR modal
   const [showAddModal, setShowAddModal] = useState(false);
-  const [addForm, setAddForm] = useState({
+  const [addForm, setAddForm] = useState(() => ({
     client_id: "",
     itr_form: "ITR-1" as ITRForm,
-    financial_year: "2025-26" as FY,
+    financial_year: addFormYear(),
     due_date: "",
-  });
+  }));
   const [addLoading, setAddLoading] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   // Text that is not a date reads as blank, and "No due date yet" would be said about a box with a date typed in it (frontend_ux-19).
@@ -617,7 +617,7 @@ export default function IncomeTaxPage() {
         return;
       }
       const fy = addForm.financial_year as FY;
-      const period = FY_PERIOD[fy];
+      const period = fyRangeFor(fy);
 
       // compliance_type is CHECK-constrained to the bare "ITR" — there is no per-form value in the constraint's vocabulary. The form the CA
       // picked goes in `notes`, the only column that can carry it without a migration; itrFormLabel() reads it back everywhere it is
@@ -633,7 +633,7 @@ export default function IncomeTaxPage() {
       });
       if (!added.success) throw new Error(added.error ?? "The ITR deadline was not added.");
       setShowAddModal(false);
-      setAddForm({ client_id: "", itr_form: "ITR-1", financial_year: "2025-26", due_date: "" });
+      setAddForm({ client_id: "", itr_form: "ITR-1", financial_year: addFormYear(), due_date: "" });
       setDueDate(null);
       setDueDateError(null);
       await loadData();
@@ -1278,7 +1278,7 @@ export default function IncomeTaxPage() {
 
               {/* Financial Year — the period the return reports on. The label
                   used to read "Assessment Year" while mapping to 1 Apr–31 Mar,
-                  which is the FY; see FY_PERIOD. */}
+                  which is the FY; see fyRangeFor. */}
               <div>
                 <label className="block text-xs font-medium text-ps-body mb-1.5">
                   Financial Year

@@ -86,7 +86,9 @@ def _check(entry) -> None:
     source = SOURCES / entry.source
     assert entry.source.startswith("docs/compliance/sources/") and source.is_file(), entry.source
     number = entry.notification.split(",")[0].split("dated")[0].strip()
-    assert " ".join(number.split()) in " ".join(source.read_text(encoding="utf-8").split()), (
+    # CBIC prints the head in several shapes: "NOTIFICATION No. 26/2024–Central Tax", "Notification No.06/2020 – Central Tax", "No. 80 /2020".
+    flat = lambda s: "".join(s.replace("–", "-").split()).lower()                                        # noqa: E731
+    assert flat(number) in flat(source.read_text(encoding="utf-8")), (
         f"the stored text does not carry the notification's own number: {number!r}")
 
 
@@ -99,10 +101,17 @@ def test_the_table_holds_what_was_read_and_the_entry_check_refuses_an_entry_with
     """The table held nothing until CBDT Circular No. 07/2026 was read (POST-A-718): the AY 2026-27 return of the persons in Sl. No. 2
     of the Table in Explanation 2 to s.139(1), 31-10-2026 -> 21-11-2026, and the s.44AB audit report with it, 30-09-2026 ->
     21-10-2026. Each names the date it extends FROM, so a 31 July or 31 August return is not moved. Then the monthly GSTR-1 of April and
-    May 2021, to the 26th (POST-A-763), from the monthly 11th only. The check above is real."""
+    May 2021, to the 26th (POST-A-763), from the monthly 11th only; and the monthly GSTR-3B of October 2024 for Maharashtra, 20-11-2024 ->
+    21-11-2024 (POST-A-882); and the annual returns of FY 2017-18 (by State), 2018-19 and 2019-20 (POST-A-888). The check above is
+    real."""
     held = {(e.obligation_type, e.covers_from, e.extends_from, e.extended_due_date, e.also_moves) for e in R.EXTENSIONS}
     assert held == {("GSTR1", date(2021, 4, 1), date(2021, 5, 11), date(2021, 5, 26), frozenset({R.CLOCK_LATE_FEE})),
                     ("GSTR1", date(2021, 5, 1), date(2021, 6, 11), date(2021, 6, 26), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR9", date(2017, 4, 1), date(2020, 1, 31), date(2020, 2, 5), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR9", date(2017, 4, 1), date(2020, 1, 31), date(2020, 2, 7), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR9", date(2018, 4, 1), date(2020, 3, 31), date(2020, 12, 31), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR9", date(2019, 4, 1), date(2020, 12, 31), date(2021, 3, 31), frozenset({R.CLOCK_LATE_FEE})),
+                    ("GSTR3B", date(2024, 10, 1), date(2024, 11, 20), date(2024, 11, 21), frozenset({R.CLOCK_LATE_FEE, R.CLOCK_INTEREST})),
                     ("ITR", date(2025, 4, 1), date(2026, 10, 31), date(2026, 11, 21), frozenset()),
                     ("TAX_AUDIT", date(2025, 4, 1), date(2026, 9, 30), date(2026, 10, 21), frozenset())}, held
     with pytest.raises(AssertionError):
@@ -202,6 +211,38 @@ def test_the_on_the_spot_rule_moves_only_the_date_an_extension_extends_from():
     assert R.in_force("TAX_AUDIT", fy, date(2026, 9, 30)) == date(2026, 10, 21)
     for clock in (R.CLOCK_LATE_FEE, R.CLOCK_INTEREST):
         assert R.in_force("ITR", fy, date(2026, 10, 31), clock=clock) == date(2026, 10, 31), "the circular moves no charge"
+
+
+def test_the_gstr3b_of_october_2024_is_a_day_later_for_a_monthly_filer_in_maharashtra_and_nobody_else():
+    from domain import compliance_engine as ce
+    from domain.compliance import dates_in_force as D
+    for clock in (R.CLOCK_DEADLINE, R.CLOCK_LATE_FEE, R.CLOCK_INTEREST):
+        assert D.gstr3b(2024, 10, ce.MONTHLY, "27", clock=clock) == date(2024, 11, 21), clock
+    for state in ("20", "29", None):                       # Jharkhand's own half is not held; Karnataka; a State nobody recorded
+        assert D.gstr3b(2024, 10, ce.MONTHLY, state) == date(2024, 11, 20), state
+    assert D.gstr3b(2024, 9, ce.MONTHLY, "27") == date(2024, 10, 20) and D.gstr3b(2024, 11, ce.MONTHLY, "27") == date(2024, 12, 20)
+    assert D.gstr3b(2024, 10, ce.QUARTERLY, "27") == ce.gstr3b_due_date(2024, 10, ce.QUARTERLY, "27"), "a quarterly filer keeps its own date"
+
+
+def test_the_annual_returns_of_the_first_three_years_have_the_dates_their_notifications_ended_with():
+    """06/2020 sets FY 2017-18's by State, 80/2020 FY 2018-19's and 04/2021 FY 2019-20's, each from the date the law gave before it."""
+    from domain import compliance_engine as ce
+    from domain.compliance import dates_in_force as D
+    assert [ce.gstr9_due_date(y) for y in (2018, 2019, 2020, 2021)] == [date(2020, 1, 31), date(2020, 3, 31), date(2020, 12, 31), date(2022, 2, 28)]
+    for clock in (R.CLOCK_DEADLINE, R.CLOCK_LATE_FEE):
+        assert (D.gstr9(2018, "07", clock=clock), D.gstr9(2018, "27", clock=clock)) == (date(2020, 2, 5), date(2020, 2, 7))
+        assert (D.gstr9(2019, clock=clock), D.gstr9(2020, clock=clock)) == (date(2020, 12, 31), date(2021, 3, 31))
+    assert D.gstr9(2018) == date(2020, 1, 31), "a State nobody recorded keeps the section's own date"
+    assert [D.gstr9_latest(y) for y in (2018, 2019, 2020, 2021, 2022)] == [
+        date(2020, 2, 7), date(2020, 12, 31), date(2021, 3, 31), date(2022, 2, 28), date(2022, 12, 31)]
+
+
+def test_every_state_and_union_territory_is_in_one_row_of_notification_06_2020_and_only_one():
+    from core.validators import _VALID_STATE_CODES
+    rows = [set(e.state_codes) for e in R.EXTENSIONS if e.obligation_type == "GSTR9" and e.state_codes]
+    assert len(rows) == 2 and not rows[0] & rows[1]
+    # 96 and 99 are no State: a foreign place of supply and the Centre's own jurisdiction.
+    assert set(_VALID_STATE_CODES) - (rows[0] | rows[1]) <= {"96", "99"}, sorted(set(_VALID_STATE_CODES) - (rows[0] | rows[1]))
 
 
 def test_a_reader_that_keeps_the_rules_date_says_the_return_date_was_extended():

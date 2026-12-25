@@ -39,8 +39,8 @@ def db(monkeypatch):
     return d
 
 
-def _txn(db, *, out=0, into=0, category="Expense"):
-    return db.seed("bank_transactions", {"firm_id": FIRM, "client_id": CLIENT, "transaction_date": "2025-06-14",
+def _txn(db, *, out=0, into=0, category="Expense", on="2025-06-14"):
+    return db.seed("bank_transactions", {"firm_id": FIRM, "client_id": CLIENT, "transaction_date": on,
                                          "description": "LINE", "debit_paise": out, "credit_paise": into, "category": category,
                                          "match_status": "unmatched"})
 
@@ -133,6 +133,28 @@ def test_facts_that_do_not_fit_the_line_are_refused_in_words_and_nothing_is_post
     assert not db.rows("journal_entries")
 
 
+def test_csr_spending_is_a_blocked_clause_from_1_october_2023(db):
+    """Clause (fa), Finance Act 2023 s.139, in force from 1-10-2023 (Notification 28/2023-Central Tax): POST-A-886."""
+    with pytest.raises(HTTPException) as seen:
+        _post(db, _txn(db, out=1_18_000, on="2023-09-30"), rate=1800, blocked_clause="fa")
+    assert seen.value.status_code == 422 and "blocked from 1 October 2023" in str(seen.value.detail)
+    assert not db.rows("journal_entries")
+    _post(db, _txn(db, out=1_18_000), rate=1800, blocked_clause="fa")
+    assert _gst_input_balance(db) == 0
+    r = _return(db)
+    assert r["working"]["itc_reversal"]["permanent_paise"]["cgst_paise"] == 9_000, "4(B)(1) takes it out"
+    assert (r["working"]["itc"]["net_cgst_paise"], r["working"]["itc"]["net_sgst_paise"]) == (0, 0)
+
+
+def test_a_part_of_a_split_payment_is_asked_the_same_date(db):
+    part = [bss.Split(account_id="ACC-MEALS", amount_paise=1_18_000, gst_rate_bps=1800, gst_credit_blocked_clause="fa")]
+    accounts = {"ACC-MEALS": {"id": "ACC-MEALS", "account_type": "Expense"}}
+    with pytest.raises(HTTPException) as seen:
+        bss.BankSplitService._refuse_gst_that_does_not_fit(part, accounts, is_credit=False, on_day="2023-09-30")
+    assert "Part 1: Credit on corporate social responsibility" in str(seen.value.detail)
+    bss.BankSplitService._refuse_gst_that_does_not_fit(part, accounts, is_credit=False, on_day="2023-10-01")
+
+
 def test_the_drawer_is_served_the_clauses_and_the_recipients():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -157,3 +179,22 @@ def test_the_clause_words_are_the_stored_acts():
                   "membership of a club, health and fitness centre", "goods or services or both used for personal consumption",
                   "goods lost, stolen, destroyed, written off or disposed of by way of gift or free samples"):
         assert words in act, words
+
+
+def test_the_clauses_changed_since_the_consolidated_act_are_the_amending_texts_own():
+    """POST-A-886: clause (fa) and the shorter clause (i) are later than the consolidated Act that is stored."""
+    import pathlib
+    import re
+    src = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+    read = lambda p: re.sub(r"\s+", " ", (src / p).read_text(encoding="utf-8", errors="replace"))
+    assert "used or intended to be used for activities relating to his obligations under corporate social responsibility" in \
+        read("income-tax/finance-act-2023.txt")
+    assert "sections 74, 129 and 130" in read("income-tax/finance-no-2-act-2024.txt")
+    assert "section 74 in respect of any period up to Financial Year 2023-24" in read("income-tax/finance-no-2-act-2024.txt")
+    assert "28/2023" in read("gst-notifications/28-2023-central-tax.txt")
+    assert re.search(r"1st day of November, 2024, as the date on which the provisions of sections 114 to 117, 119 to 141",
+                     read("gst-notifications/17-2024-central-tax.txt"))
+    clauses = bank_charge_gst.BLOCKED_CLAUSES
+    assert "section 74 for a period up to FY 2023-24" in clauses["i"] and "not held" not in clauses["i"]
+    assert all("obliges an employer" in clauses[k] for k in ("b_i", "b_ii", "b_iii"))
+    assert list(clauses).index("fa") == list(clauses).index("f") + 1

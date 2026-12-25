@@ -227,6 +227,7 @@ checksum and size of each original PDF.
 | `form-3ca.txt`, `form-3cb.txt`, `form-3cd.txt` | the tax-audit report forms under rule 6G |
 | `form-3ca-3cd-efiling-schema-v2.5.json`, `form-3cb-3cd-efiling-schema-v2.5.json`, `form-3ca-3cd-efiling-schema-change-document-v2.5.txt`, `form-3cb-3cd-efiling-schema-change-document-v2.5.txt` | added 14-12-2026 (IST), fetched by Claude from `www.incometax.gov.in` (Downloads, Income Tax Forms, the common offline utility for Form 3CA-3CD and 3CB-3CD): the e-filing JSON schema of the tax-audit report, version 2.5 of 31-03-2026, and its change documents; recorded in `SHA256SUMS-2026-12-14.txt` (POST-C-094) |
 | `income-tax-rules-2026-form-*.txt`, `income-tax-rules-2026-rule-215.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 (the whole Rules were added on 14-12-2026, below) |
+| `itr2-utilities-rebate-87a-ay-2024-25-and-2025-26.txt` | how the Department's ITR-2 workbooks of both years work the section 87A rebate: formulas and code extracted 26-12-2026, the workbooks themselves not stored (POST-A-871) |
 | `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
 
 **Added on the night of 6 to 7 December 2026 (IST)**, fetched by the owner from the e-Gazette and the
@@ -773,6 +774,8 @@ sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has 
   (identical SHA-256).
 - `partnership-and-llp/llp-rules-2009-rules-24-25-as-notified.txt`: rule 3 and rules 24 to 26 of the LLP Rules 2009 as notified
   (a scanned Gazette, so the print is poor; amendments not checked).
+- `central-acts/constitution-article-279A-as-on-2026-09-10.txt` (added 26-12-2026, India Code): the GST Council; clause (4)(g) is the list of
+  special category States the GST registration limit is read by.
 - `central-acts/indian-trusts-act-1882-sections-1-3.txt` and `central-acts/societies-registration-act-1860-sections-1-3.txt`:
   what the client's MCA tab tells a trust and a society. India Code prints State amendments inside the 1860 Act's sections.
 
@@ -856,8 +859,12 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
   left out. Neither moves the Rs 40 lakh or the list of States.
 - `10-2019-central-tax-as-amended-to-2022-07-13-cbic-reference-text.txt`: CBIC's own consolidation, "prepared only for the purpose of ease of
   reference". Anybody else's limit is section 22(1) itself (`gst-acts/`, as on 28-09-2022): Rs 20 lakh, and Rs 10 lakh for a supply from a
-  special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (not stored) less seven States it
-  names, and the second proviso lets a notification raise the Rs 10 lakh for a State; whether one has is not checked.
+  special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (stored since 26-12-2026, below) less
+  seven States it names, which leaves Manipur, Mizoram, Nagaland and Tripura; the second proviso lets a notification raise the Rs 10 lakh for
+  a State, and whether one has is not checked.
+- `65-2017-central-tax.txt` (15-11-2017) and `06-2019-central-tax.txt` (29-1-2019, in force 1-2-2019), from India Code on 26-12-2026: a person
+  supplying services through an operator who collects tax under section 52 (not a section 9(5) service) need not register while the year's
+  turnover is within Rs 20 lakh, or Rs 10 lakh for the special category States as section 22 reads them.
 - `17-2024-central-tax.txt` (27-09-2024): the GST sections of the Finance (No. 2) Act 2024 (stored) in force: sections 118, 142, 148 and 150 from
   the day the notification was published, and 114 to 117, 119 to 141, 143 to 147, 149 and 151 to 157 from 1-11-2024. So from 1-11-2024 clause
   (i) of section 17(5) blocks "section 74 in respect of any period up to Financial Year 2023-24" and no longer names sections 129 and 130

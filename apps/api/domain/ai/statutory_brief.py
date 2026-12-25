@@ -34,19 +34,13 @@ THE RULE
     sentence instead of being answered from another year's figures.
 
 WHAT IS DELIBERATELY NOT GENERATED, AND SAID SO IN THE PROMPT
-    * **GST registration thresholds.** No registry holds them (they differ by
-      supply type and by State and move by notification), and writing a table
-      from memory is exactly the confident-wrong-number this module exists to
-      stop. The old prompt typed "Rs 40L goods, Rs 20L services, Rs 10L special
-      category states", the last of which is not even a single figure. The brief
-      now says the application holds no such register and to give the section and
-      send the CA to confirm. Adding a verified registry is a human step, like the
-      PT slabs and the DTAA rates.
-    * **2025-Act section numbers for anything but TDS/TCS.** The vocabulary maps
-      TDS, TCS and the statements and certificates. The three sections behind the
-      rate block (§115BAC, §87A, §16(ia)) are given their 2025-Act numbers, read
-      from the Act (s.202(1), s.156, s.19(1)) on 25-12-2026; for any other the
-      brief tells the model to say it has not been given one, rather than guess.
+    * **A 2025-Act section number nobody confirmed.** The vocabulary maps TDS, TCS and the statements and certificates, and
+      `domain/income_tax/act_2025` maps the rest of the 1961 Act row by row, using only a row whose heading the 2025 Act itself
+      confirms. The standing brief gives the sections a CA asks about most (`_SECTIONS_ASKED`) and `section_brief` adds the ones a
+      question names; where a row is not confirmed the model is told to say so, never to guess (POST-C-024).
+
+    GST registration limits were on this list until 26-12-2026: no text of them was held. `domain/gst/registration_limit` holds them
+    now, with what was not checked.
 
 Pure: no database, no model call. `today` is injectable for the tests.
 """
@@ -184,15 +178,62 @@ def income_tax_block(today: Optional[date] = None) -> str:
         lines.append(
             f"For tax year {verified_fy} these figures stand in the Income-tax Act 2025: s.202(1) the new regime (1961: s.115BAC), "
             "s.156 the rebate (1961: s.87A) and s.19(1), Table serial 2, the standard deduction (1961: s.16(ia)). For income of a "
-            "year before it, cite the 1961 sections. No other 2025-Act section for these rates is given here — say so rather than "
-            "citing a 2025-Act section you have not been given.")
+            "year before it, cite the 1961 sections.")
     else:
         lines.append(
             "These slab and rebate figures are cited under the Income-tax Act 1961's "
             "sections (s. 115BAC, s. 87A, s. 16(ia)). The Income-tax Act 2025 renumbers "
-            "them for tax years from 2026-27 (s.202(1), s.156 and s.19(1) Table serial 2) — "
-            "say so rather than citing a 2025-Act section you have not been given.")
+            "them for tax years from 2026-27 (s.202(1), s.156 and s.19(1) Table serial 2).")
     return "\n".join(lines)
+
+
+#: The 1961 sections a CA asks about most, outside TDS and TCS (which `act_transition_block` gives). Only those the table confirms are
+#: printed, so a row whose confirmation is withdrawn leaves the prompt by itself.
+_SECTIONS_ASKED = (
+    "14", "15", "16", "22", "23", "24", "28", "32", "35", "37", "40", "43B", "44AB", "44AD", "44ADA", "44AE", "45", "47", "48", "49", "50",
+    "54", "54B", "54EC", "54F", "56", "64", "68", "69", "70", "71", "72", "73", "74", "79", "80C", "80CCD", "80D", "80DD", "80DDB", "80E",
+    "80G", "80GG", "80JJAA", "80P", "80TTA", "80U", "89", "90", "92C", "92E", "111A", "112", "112A", "115BAA", "115BAB", "115BBE", "115JB",
+    "115JC", "139", "140A", "142", "143", "144", "147", "148", "154", "201", "208", "211", "234A", "234B", "234C", "234E", "234F", "244A",
+    "246A", "253", "263", "264", "269SS", "269ST", "270A", "271B", "271C", "276B")
+
+
+def sections_block() -> str:
+    """Where the 1961 Act's sections stand in the 2025 Act, from the table that confirms each one."""
+    from domain.income_tax.act_2025 import section_2025
+
+    moved = "; ".join(f"s.{old} -> s.{new}" for old in _SECTIONS_ASKED if (new := section_2025(old)))
+    return (
+        f"OTHER INCOME-TAX SECTIONS (1961 -> 2025), each confirmed against the heading the 2025 Act prints: {moved}. A 2025-Act section "
+        f"governs income of tax year {_first_fy_under_2025_act()} and later; income of an earlier year keeps the 1961 section for good. "
+        "These are section numbers only: do not name a sub-section, clause or Table row of the 2025 Act unless it is given to you here. "
+        "For a section not listed, give the 1961 number and say its place in the 2025 Act is not confirmed in this application.")
+
+
+_SECTION_NAMED = re.compile(r"(?:\b(?:sections?|sec|u/s|s)\b\.?\s*|§\s*)(\d{1,3}[A-Z]{0,4})(?![A-Za-z0-9])")
+
+
+def section_brief(question: str) -> Optional[str]:
+    """A per-question note giving the 2025 place of each 1961 income-tax section the question names, or None.
+
+    A section number alone does not say which Act is meant (CGST Act s.16, CGST Act s.37), so the note says "if it is a section of
+    the Income-tax Act 1961", and where the question speaks of GST a bare number is left alone. TDS and TCS sections are left to `act_transition_block`, whose vocabulary is the engine's own."""
+    from domain.income_tax.act_2025 import section_2025
+    from domain.tds import vocabulary as v
+
+    about_gst = re.search(r"\b[CSI]?GST|\bITC\b|input tax credit", question or "", re.I)
+    said = []
+    for old in dict.fromkeys(_SECTION_NAMED.findall(question or "")):
+        if old in ("192", "195", "206C") or old.startswith("194") or (about_gst and old.isdigit()):
+            continue
+        new = section_2025(old)
+        if new:
+            said.append(f"s.{old} is s.{new} of the Income-tax Act 2025")
+        elif re.search(r"[A-Z]", old):
+            said.append(f"the place of s.{old} in the 2025 Act is not confirmed in this application: say so and do not give one")
+    if not said:
+        return None
+    return (f"The question names a section. If it is a section of the Income-tax Act 1961: {'; '.join(said)}. The 2025 number is for income "
+            f"of tax year {_first_fy_under_2025_act()} onwards ({day_text(v.COMMENCEMENT)}), the 1961 number for every earlier year.")
 
 
 # ── the two Acts ─────────────────────────────────────────────────────────────
@@ -375,13 +416,21 @@ def einvoice_block() -> str:
 
 
 def registration_threshold_block() -> str:
-    """What the prompt says about GST registration limits: that none is held."""
+    """The GST registration limits, from `domain/gst/registration_limit`, with what that module says it has not checked."""
+    from domain.gst import registration_limit as rl
+
     return (
-        "- GST registration (CGST Act s.22 with the notification in force): the "
-        "turnover limit depends on whether the supplier deals in goods or services and "
-        "on the State, and it moves by notification. This application holds no register "
-        "of those limits, so give the section, name the notification, do NOT state a "
-        "figure as current, and tell the CA to confirm the limit for the client's State.")
+        f"- GST registration ({rl.SOURCES}): aggregate turnover in the financial year above {_rupees(rl.LIMIT_PAISE)}, or above "
+        f"{_rupees(rl.SPECIAL_CATEGORY_LIMIT_PAISE)} for a supply from {_listed(rl.SPECIAL_CATEGORY_STATES)}. A person who supplies goods "
+        f"ONLY need not register up to {_rupees(rl.GOODS_ONLY_LIMIT_PAISE)}, except for supplies within {_listed(rl.GOODS_ONLY_NOT_IN)}, "
+        f"where the first limits apply, and except a supplier of {_listed(rl.GOODS_ONLY_NOT_FOR)}. Section 24 makes some persons register "
+        "whatever their turnover, a person making an inter-State taxable supply or owing tax under reverse charge among them, and "
+        "notifications this application does not hold excuse some of those: so ask before saying a client must or need not. "
+        f"{rl.NOT_CHECKED} Say that when a CA relies on a limit.")
+
+
+def _listed(names) -> str:
+    return ", ".join(names[:-1]) + " or " + names[-1]
 
 
 # The four limbs `section_rates` holds, each beside what it charges. The wording of

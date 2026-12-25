@@ -84,6 +84,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
+from core.ist_clock import ist_fy_label
+from domain.related_party import transfer_pricing as tp
+
 #: Whether the statutory positions below were read from a primary source.
 #: False — see the module docstring. A test pins every figure exactly.
 VERIFIED = False
@@ -265,6 +268,8 @@ class Disclosure:
     gaps: list[str] = field(default_factory=list)
     #: Standing positions this module takes, printed with the note.
     notes: list[str] = field(default_factory=list)
+    #: One entry a year, newest first (`transfer_pricing.assess`).
+    transfer_pricing: list[dict] = field(default_factory=list)
 
     @property
     def included(self) -> list[Party]:
@@ -293,9 +298,6 @@ STANDING_GAPS: tuple[str, ...] = (
     "records that its counterparty is a related party. They are not below.",
     "Key management personnel remuneration is in payroll and is not linked to "
     "an entity, so it is not totalled here.",
-    "Transfer pricing is not assessed here. A loan record holds neither the "
-    "other party's residence nor whether the two are associated enterprises, "
-    "so this note says nothing about it, either way.",
 )
 
 #: Positions this module takes deliberately, printed beside the note so a
@@ -317,11 +319,13 @@ def build(
     section_185_loans: list[dict],
     entity_relationships: list[dict],
     extra_gaps: Optional[list[str]] = None,
+    transfer_pricing: Optional[list[dict]] = None,
+    financial_year: Optional[str] = None,
 ) -> Disclosure:
     """Assemble the note. Decides nothing a caller has not already resolved
     through `standing_for` — this exists so the gap list cannot be forgotten
     by a caller building the dataclass directly."""
-    gaps = list(STANDING_GAPS)
+    gaps = [*STANDING_GAPS, tp.not_assessed(financial_year or ist_fy_label())]
     unmatched = [p.name for p in parties
                  if p.standing is Standing.INCLUDED
                  and (p.dealings is None or not p.dealings.matched_on_pan)]
@@ -347,4 +351,5 @@ def build(
         entity_relationships=entity_relationships,
         gaps=gaps,
         notes=list(STANDING_NOTES),
+        transfer_pricing=list(transfer_pricing or []),
     )

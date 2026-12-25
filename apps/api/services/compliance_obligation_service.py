@@ -23,11 +23,12 @@ import logging
 import re
 from calendar import month_name
 from datetime import date, datetime, timezone, timedelta
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from fastapi import HTTPException
 
 from core.ist_clock import ist_today, ist_fy_label, fy_bounds
+from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.ist_clock import fy_quarters as _fy_quarter_windows
 from services import compliance_engine as ce
@@ -82,6 +83,7 @@ RETURN_OBLIGATION_TYPES = frozenset({
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
+    "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN",
 })
 
 
@@ -464,6 +466,120 @@ def _salary_paid_on_for(service_type: str, client_id: str, firm_id: Optional[str
         return {}
 
 
+class PtState(NamedTuple):
+    """One state a client's payroll owes professional tax in, and, where the state asks it, how often the employer files there
+    (`client_pt_registrations.return_frequency`, migration 907) with the year that was recorded for."""
+    state: str
+    how_often: Optional[str] = None
+    how_often_fy: Optional[str] = None
+
+
+#: Said when the registrations or the staff could not be read: the dates are missing for that reason and not because none is owed.
+PT_NOT_READ = ("The professional tax registrations of this client could not be read just now, so no professional tax date was added. "
+               "Generate again.")
+
+
+def professional_tax_states_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Optional[list[PtState]]:
+    """The states a payroll engagement's client owes professional tax in: where it is registered to deduct (a PTRC), and where an
+    active employee is marked for it. Read once per engagement, on the server's own client naming the firm and the client (a
+    signed-in session holds nothing on either table). None when they could not be read, which the caller says."""
+    s = (service_type or "").lower()
+    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+        return []
+    try:
+        from core import db_provider
+        db = db_provider.service_db()
+        found: dict[str, PtState] = {}
+        for e in fetch_all(lambda: db.table("payroll_employees").select("id, pt_state").eq("firm_id", firm_id)
+                           .eq("client_id", client_id).eq("is_active", True).eq("pt_applicable", True),
+                           label="professional_tax_states"):
+            code = str(e.get("pt_state") or "").strip().upper()
+            if code:
+                found[code] = PtState(code)
+        for r in (db.table("client_pt_registrations").select("state, ptrc_number, return_frequency, return_frequency_fy")
+                  .eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []:
+            code = str(r.get("state") or "").strip().upper()
+            if code and (code in found or (r.get("ptrc_number") or "").strip()):
+                found[code] = PtState(code, r.get("return_frequency"), r.get("return_frequency_fy"))
+        return [found[c] for c in sorted(found)]
+    except Exception as exc:  # noqa: BLE001 - an unreadable registration must not stop the other dates; it is reported and said
+        capture_soft_failure(exc, operation="compliance.professional_tax_states", firm_id=firm_id, client_id=client_id)
+        return None
+
+
+#: The keys professional tax is recorded under, held with the dates (`compliance_engine.PT_OBLIGATION_TYPES`).
+PT_OBLIGATION_TYPES = ce.PT_OBLIGATION_TYPES
+
+PT_WEST_BENGAL_NOTE = (
+    "West Bengal professional tax is dated by the State's page: each month's tax by the 21st of the next month, and one return a year by "
+    "30 April. The copy of its rules held here is from 2008 and asks an employer whose tax is more than Rs 30,000 a year for a return "
+    "every quarter; the page does not mention that. Check on the portal which return it asks of this client.")
+
+
+def _names_of_states(codes: list[str]) -> str:
+    from domain.payroll.professional_tax import LEVYING_STATES
+    names = [LEVYING_STATES.get(c, c) for c in codes]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _professional_tax_obligations(financial_year: str, states: Optional[list[PtState]]) -> tuple[list[dict], list[str]]:
+    """(the dated obligations, the sentences for what has no date). Built-in dates only, for the states whose text has been read
+    (`compliance_engine.professional_tax_dates`); every other state is NAMED, because a calendar with no professional tax row
+    cannot be told apart from a client that owes none."""
+    if states is None:
+        return [], [PT_NOT_READ]
+    from domain.payroll.professional_tax import LEVYING_STATES
+    specs: list[dict] = []
+    gaps: list[str] = []
+    unread: list[str] = []
+    for st in states:
+        if st.state not in ce.PT_DATED_STATES:
+            if st.state in LEVYING_STATES:
+                unread.append(st.state)
+            continue
+        name = ce.PT_DATED_STATES[st.state]
+        how_often = st.how_often if st.how_often_fy == financial_year else None
+        if st.state in ce.PT_STATES_ASKING_HOW_OFTEN and how_often is None:
+            told = (f" What is recorded is for FY {st.how_often_fy}, and it is asked again each year."
+                    if st.how_often and st.how_often_fy else "")
+            gaps.append(f"No {name} professional tax date was added for FY {financial_year}: say under Payroll, Setup, whether "
+                        f"this client files there monthly or yearly.{told}")
+            continue
+        for d in ce.professional_tax_dates(st.state, fy_end_year(financial_year), how_often):
+            start, end = d["period_start"], d["period_end"]
+            when = (f"{month_name[start.month]} {start.year}" if d["kind"] == ce.PT_MONTHLY else f"FY {financial_year}")
+            specs.append(_spec(PT_OBLIGATION_TYPES[(st.state, d["kind"])], "Payroll",
+                               f"Professional tax {name}, {d['label']} {when}", start, end, d["due_date"]))
+        if st.state == "WB":
+            gaps.append(PT_WEST_BENGAL_NOTE)
+    if unread:
+        gaps.append(f"Professional tax for {_names_of_states(unread)} has no date here: each state fixes its own, and only those of "
+                    f"{_names_of_states(sorted(ce.PT_DATED_STATES))} have been read. Take the date from the state's own notification.")
+    return specs, gaps
+
+
+def _stale_professional_tax_rows(specs: list[dict], existing: list[dict]) -> tuple[list[dict], list[str]]:
+    """Maharashtra's rows of the OTHER kind of filer, for the same year, once the CA has said which kind this client is: (those not
+    started, to take off; a sentence for each that has work on it and stays). Only a year whose answer is recorded gets here, because a
+    year with none generates no Maharashtra spec at all, so an answer for a later year never touches an earlier one's rows."""
+    pair = {PT_OBLIGATION_TYPES[("MH", k)] for k in (ce.PT_MONTHLY, ce.PT_YEARLY)}
+    mine = [s for s in specs if s["obligation_type"] in pair]
+    if not mine:
+        return [], []
+    other = pair - {s["obligation_type"] for s in mine}
+    first, last = min(s["period_start"] for s in mine), max(s["period_end"] for s in mine)
+    drop, stay = [], []
+    for r in existing:
+        if r.get("obligation_type") not in other or not first <= str(r.get("period_start") or "")[:10] <= last:
+            continue
+        if (r.get("status") or "Not Started") == "Not Started":
+            drop.append(r)
+        else:
+            stay.append(f"{r.get('period_label')} is {r.get('status')} and was left on the calendar when the Maharashtra professional tax "
+                        "filing changed between monthly and yearly. Check whether it is still owed.")
+    return drop, stay
+
+
 def redate_salary_deposit_obligation(firm_id: str, client_id: str, wage_month: str, paid_on: Optional[date]) -> Optional[dict]:
     """Move the open salary TDS deposit obligation of `wage_month` to the date the payment sets (POST-A-466), or back to the wage
     month's own date when `paid_on` is None (the payment was taken back). The shape of `redate_roc_obligations`: a filed or
@@ -740,10 +856,10 @@ def _payroll_obligations(financial_year: str, salary_paid_on: Optional[dict] = N
     computed all three since the payroll module was built and which NOTHING has
     ever called. This is the caller.
 
-    PROFESSIONAL TAX IS DELIBERATELY ABSENT, and that is the same refusal
-    payroll_deposit_due_dates makes: its due date is fixed by each state and
-    there is no single rule, so inventing one would put a wrong date in a CA's
-    calendar. A missing date is a gap somebody notices; a wrong one is trusted.
+    PROFESSIONAL TAX IS NOT HERE because each state fixes its own dates:
+    `_professional_tax_obligations` gives them for the states the client has
+    staff or a registration in, where the state's own text has been read, and
+    names the rest.
 
     THE 24Q RETURN IS NOT HERE EITHER — it is emitted by `_tds_obligations`,
     quarterly, for a TDS engagement. Emitting it again from the payroll side
@@ -1214,6 +1330,11 @@ def _tax_audit_obligation(financial_year: str) -> list[dict]:
 
     ce.tax_audit_report_due_date derives it from the return's date rather than
     stating it, so a CBDT extension of one moves the other.
+
+    THE ORDINARY DATE, for every client: nothing in the product records that a
+    client needs a s.92E report, whose audit report is due 30 October. The
+    ordinary date is a month earlier, so it cannot make that report late; the
+    Tax Audit Tracker names both (POST-C-101).
     """
     fye = fy_end_year(financial_year)
     return [_spec("TAX_AUDIT", "Income Tax", f"Tax Audit FY {financial_year}",
@@ -1612,8 +1733,13 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     gst_registration_type=reg_type, gst_owes_9c=owes_9c,
                                     company_kinds=(company_kinds_for(client_id, firm_id)
                                                    if names_annual_mca_filings(engagement.get("service_type")) else (False, False)))
-    specs = owed_since(specs, client_began_on(client_id, firm_id))
+    pt_specs, pt_gaps = _professional_tax_obligations(
+        financial_year, professional_tax_states_for(engagement.get("service_type", ""), client_id, firm_id))
+    specs = owed_since(specs + pt_specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
+    stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
+    for r in stale_pt:
+        compliance_records_repo.soft_delete(r["id"], firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}
     # GSTR1/GSTR3B/PMT06 reconcile on the WIDER (obligation_type, period_start,
@@ -1670,7 +1796,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     # gap nobody ever sees. reconciliation_gaps join the same list — a row a
     # frequency switch could not safely replace is exactly that kind of gap.
     gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(reconciliation_gaps)
-                  | ({gstr9c_gap} if gstr9c_gap else set()))
+                  | set(pt_gaps) | set(pt_left) | ({gstr9c_gap} if gstr9c_gap else set()))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
@@ -1778,9 +1904,10 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     (`TDS24Q`, the same row `_tds_obligations` gives a TDS engagement, with the same date from `compliance_engine`). The
     statement is here because the practice has no TDS engagement to bring it and it is owed by whoever deducts under
     section 192; a practice that deducted nothing in a quarter records the row as not required, as a client would.
+    And its professional tax dates, by the rule a client's follow (`_professional_tax_obligations`).
     NOT GENERATED: 26Q and the non-salary deposit (the practice's own payments to contractors are its books' matter and no
     fact held here says it makes any), GST, income tax and ROC dates of the practice (no fact held here says what it is
-    registered for), and professional tax (no single date exists: `_payroll_obligations` says why).
+    registered for).
 
     THE ROWS ARE THE PRACTICE'S, so no list across the firm's clients carries them (`compliance_records_repo.find_all`
     leaves the practice out when no client is named). They are read by naming the practice, which only a Partner may."""
@@ -1789,7 +1916,12 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         return {"generated": 0, "skipped": 0, "generated_ids": []}
     specs = _payroll_obligations(financial_year, _salary_paid_on_for("payroll", practice, firm_id, financial_year)) + [
         s for s in _tds_obligations(financial_year) if s["obligation_type"] == "TDS24Q"]
+    pt_specs, pt_gaps = _professional_tax_obligations(financial_year, professional_tax_states_for("payroll", practice, firm_id))
+    specs += pt_specs
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=practice)
+    stale_pt, pt_left = _stale_professional_tax_rows(pt_specs, existing)
+    for r in stale_pt:
+        compliance_records_repo.soft_delete(r["id"], firm_id=firm_id, client_id=practice)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10]) for r in existing if r.get("obligation_type")}
     generated: list[str] = []
     skipped = 0
@@ -1809,7 +1941,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
         generated.append(rec["id"])
         _audit_timeline_generate(firm_id, rec, actor)
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
-    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())})
+    gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(pt_gaps) | set(pt_left))
     if gaps:
         out["statutory_gaps"] = gaps
     _note_extension_gap(out, _apply_extensions(firm_id, practice) if generated else None)

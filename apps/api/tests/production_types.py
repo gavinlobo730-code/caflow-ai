@@ -84,6 +84,10 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_slips", "other_employer_tds_credited_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
     ("payroll_slips", "tds_with_other_employer_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
     ("payroll_slips", "tds_on_own_salary_alone_paise"): "migration 901 (POST-A-084): what a slip's tax took in of salary reported from another employer",
+    ("client_pt_registrations", "return_frequency"): "migration 907 (POST-A-883): how often the employer files its professional tax return, and the year that was answered for",
+    ("client_pt_registrations", "return_frequency_fy"): "migration 907 (POST-A-883): how often the employer files its professional tax return, and the year that was answered for",
+    ("advance_tax_payments", "tds_tcs_paise"): "migration 909 (POST-A-869): what each instalment is measured net of",
+    ("advance_tax_payments", "relief_paise"): "migration 909 (POST-A-869): what each instalment is measured net of",
 }
 
 

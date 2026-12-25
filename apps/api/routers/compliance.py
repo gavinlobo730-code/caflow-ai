@@ -174,13 +174,19 @@ def tax_audit_due_dates(
     # and in `basis`, which is the one shape that is not that bug.
     # The dates in force, a recorded extension included (POST-A-624).
     from domain.compliance import dates_in_force
+    from domain.compliance_engine import TAX_AUDIT_TRANSFER_PRICING_NOTE
+    from domain.day_text import day_text
+    tp_report = dates_in_force.tax_audit_report(fy_end, has_transfer_pricing_report=True)
+    tp_return = dates_in_force.itr(fy_end, has_transfer_pricing_report=True)
     return api_response(True, {
         "financial_year": financial_year,
         "report_due_date": dates_in_force.tax_audit_report(fy_end).isoformat(),
         "return_due_date": dates_in_force.itr(fy_end, is_audit=True).isoformat(),
+        "transfer_pricing_report_due_date": tp_report.isoformat(),
+        "transfer_pricing_return_due_date": tp_return.isoformat(),
+        "transfer_pricing_note": TAX_AUDIT_TRANSFER_PRICING_NOTE.format(ret=day_text(tp_return), report=day_text(tp_report)),
         "basis": ("IT Act §44AB Explanation (ii) — the specified date is one "
-                  "month prior to the §139(1) due date. Assumes §44AB applies; "
-                  "a §92E transfer-pricing case is not modelled."),
+                  "month prior to the §139(1) due date. Assumes §44AB applies."),
     })
 
 
@@ -191,6 +197,18 @@ SALARY_PAID_LATER = ("The TDS on salary date is for salary paid within the month
                      "salary is paid, so where a month's salary is paid later its deposit is due by the seventh of the month after "
                      "the payment, or by 30 April for a payment made in March. A client's compliance calendar moves the date when "
                      "the run is recorded as paid.")
+
+
+def _pt_not_in_this_list() -> str:
+    """This list is for a month and names no client, and professional tax dates are the client's states' own."""
+    from services import compliance_engine as ce
+    *first, last = sorted(ce.PT_DATED_STATES.values())
+    return ("Professional tax is not in this list, because each state fixes its own dates and this list is for no one client. For "
+            f"{', '.join(first)} and {last} they are on the client's own compliance calendar, once it has a payroll engagement. For any "
+            "other state, take the date from the state's own notification.")
+
+
+_PT_NOT_IN_THIS_LIST = _pt_not_in_this_list()
 
 
 def _esi_returns(fy_end: int) -> list[dict]:
@@ -248,10 +266,7 @@ def payroll_deposit_due_dates_for_fy(
         ],
         "esi_returns": _esi_returns(fy_end),
         "gaps": [
-            "Professional tax is not in this calendar. Its due date is fixed by "
-            "each state and there is no single rule, so a date shown here would "
-            "be wrong for most clients. Check the state's own due date for any "
-            "employee whose state levies PT.",
+            _PT_NOT_IN_THIS_LIST,
             SALARY_PAID_LATER,
             ce.ESI_REGULATIONS_STANDING,
         ],
@@ -330,10 +345,7 @@ def payroll_deposit_due_dates(
         ],
         "esi_returns": _esi_returns(fy_end),
         "gaps": [
-            "Professional tax is not in this list. Its due date is fixed by "
-            "each state and there is no single rule, so a date shown here "
-            "would be wrong for most clients. Check the state's own due date "
-            "for any employee whose state levies PT.",
+            _PT_NOT_IN_THIS_LIST,
             SALARY_PAID_LATER,
             ce.ESI_REGULATIONS_STANDING,
         ],

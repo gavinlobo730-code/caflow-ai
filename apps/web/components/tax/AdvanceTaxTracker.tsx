@@ -198,6 +198,11 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       setEditChallan(challan);
       const withEstimate = rows.find(r => r.estimated_tax_paise > 0);
       if (withEstimate) setEstimatedTaxRs((withEstimate.estimated_tax_paise / 100).toFixed(2));
+      // The credit and the relief the register was saved with. Null is "not said" and leaves the box blank; a saved nil shows as 0.00.
+      const withCredit = rows.find(r => r.tds_tcs_paise != null);
+      if (withCredit) setTdsTcsRs((withCredit.tds_tcs_paise! / 100).toFixed(2));
+      const withRelief = rows.find(r => r.relief_paise != null);
+      if (withRelief) setReliefRs((withRelief.relief_paise! / 100).toFixed(2));
       // A presumptive register holds the 15 March instalment alone (the server deletes the other three), so one that does is
       // read back as presumptive; it used to reopen on the four-instalment schedule and show interest on three never due.
       if (rows.length > 0) setPresumptive(rows.every(r => r.installment_number === 4));
@@ -211,8 +216,8 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   useEffect(() => { loadData(); }, [loadData]);
   // An answer is about the client and year it was given for.
   useEffect(() => { setCalendarAnswers(null); }, [clientId, fy]);
-  // So is everything typed here. Only the estimate and the instalments are kept with the register, and `loadData` puts those
-  // back: the rest stayed in its boxes when the client or the year changed, so one client's estimate and credit for tax
+  // So is everything typed here. The estimate, the credit, the relief and the instalments are kept with the register, and
+  // `loadData` puts those back: the rest stayed in its boxes when the client or the year changed, so one client's estimate and credit for tax
   // deducted at source were worked into the next client's interest.
   useEffect(() => {
     setEstimatedTaxRs(""); setPresumptive(false); setTdsTcsRs(""); setReliefRs(""); setFurnishedOn("");
@@ -495,8 +500,9 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
       const saved = await saveAdvanceTaxPayments({
         client_id: clientId, fy, estimated_tax_paise: estimatedTaxPaise, installments,
         is_presumptive_44ad_44ada: presumptive,
-        // Not kept with the register: sent so the calendar's instalments are judged against the same tax due as the table.
-        tds_tcs_paise: tdsTcsPaise, relief_paise: reliefPaise,
+        // Kept with the register, and the calendar's instalments are judged against the same tax due as the table. A blank box is
+        // left out: "not said" is stored apart from nil.
+        ...(tdsTcsRs.trim() ? { tds_tcs_paise: tdsTcsPaise } : {}), ...(reliefRs.trim() ? { relief_paise: reliefPaise } : {}),
       });
       setCalendarAnswers(saved.compliance_obligations ?? null);
       setSaveMsg("Saved");
@@ -772,7 +778,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                 className="block mt-1 border border-ps-border rounded-lg px-3 py-2 text-sm outline-none focus:border-brand w-40"
                 placeholder="0.00" />
               <p className="text-3xs text-ps-hint mt-1 max-w-[14rem]">
-                Not kept with the register: enter it again when you reopen the client.
+                Saved with the register, and so is the relief.
               </p>
             </div>
             <div>

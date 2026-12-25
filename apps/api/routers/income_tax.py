@@ -46,7 +46,7 @@ from domain.income_tax.advance_tax_interest_engine import (
 from domain.income_tax.itr_json import build_itr_payload, itr_field_placements
 from domain.income_tax.loss_set_off import BroughtForwardLoss, KNOWN_LOSS_TYPES
 from domain.income_tax.presumptive import (
-    compute_44ad, compute_44ada, compute_44ae, GoodsCarriage,
+    compute_44ad, compute_44ada, compute_44ae, GoodsCarriage, PartnerPayment,
 )
 from services.compliance_obligation_service import itr_due_date_for_client, fy_end_year
 from models.fy import AYLabel, FYLabel, OptionalAYLabel, OptionalFYLabel
@@ -2010,6 +2010,14 @@ class GoodsCarriageInput(BaseModel):
     months_owned: int = Field(ge=0, le=12)
 
 
+class PartnerPaymentInput(BaseModel):
+    """One partner's salary and interest for the year (§40(b))."""
+    remuneration_paise: int = Field(default=0, ge=0)
+    is_working_partner: bool = True
+    interest_paise: int = Field(default=0, ge=0)
+    interest_rate_bps: Optional[int] = Field(default=None, gt=0)
+
+
 class Compute44AERequest(BaseModel):
     #: NO assessee_kind here, deliberately. §44AE reaches "an assessee who owns
     #: not more than ten goods carriages" — any person, a company included — so
@@ -2020,6 +2028,10 @@ class Compute44AERequest(BaseModel):
     declared_income_paise: Optional[int] = Field(default=None, ge=0)
     #: The most goods carriages owned at any one time, asked for where more than ten are listed because some were replaced.
     most_owned_at_once: Optional[int] = Field(default=None, ge=1)
+    #: A firm's partners (the proviso to §44AE(3), POST-A-863). Sent only for a firm; empty takes nothing off.
+    partners: list[PartnerPaymentInput] = Field(default_factory=list)
+    #: The book profit §40(b)(v) limits their remuneration on. A loss is negative; None = not stated, and no remuneration is deducted.
+    book_profit_paise: Optional[int] = None
 
 
 def _presumptive_payload(r, fy: Optional[str]) -> dict:
@@ -2035,6 +2047,9 @@ def _presumptive_payload(r, fy: Optional[str]) -> dict:
         "eligible": r.eligible,
         "presumptive_income_paise": r.presumptive_income_paise,
         "declared_income_paise": r.declared_income_paise,
+        # The declared figure less a firm's partners' salary and interest: what the return takes as the business income.
+        "partners_deduction_paise": r.partners_deduction_paise,
+        "business_income_paise": r.business_income_paise,
         "turnover_limit_paise": r.turnover_limit_paise,
         "enhanced_limit_applied": r.enhanced_limit_applied,
         "reasons": list(r.reasons),
@@ -2090,6 +2105,8 @@ def compute_presumptive_44ae(
                   for v in req.vehicles],
         declared_income_paise=req.declared_income_paise,
         most_owned_at_once=req.most_owned_at_once,
+        partners=[PartnerPayment(**p.model_dump()) for p in req.partners],
+        book_profit_paise=req.book_profit_paise,
         fy=req.fy,
     ), req.fy))
 
@@ -2246,7 +2263,8 @@ def save_advance_tax(
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
     """Persists the recorded payment facts (paid amount/date/challan) for
-    each instalment — due_date and required_percent are always derived
+    each instalment, with the CA's estimate and the tax deducted at source
+    and relief it is measured net of — due_date and required_percent are always derived
     server-side from the FY's advance-tax schedule, never trusted from the
     client. Interest itself is never stored (it is derived, not a fact);
     call /advance-tax/compute for the current computed breakdown.
@@ -2279,6 +2297,9 @@ def save_advance_tax(
             is_presumptive_44ad_44ada=req.is_presumptive_44ad_44ada)
     }
     by_number = {i.installment_number: i for i in req.installments}
+    # The tax deducted at source and the relief every instalment is measured net of (Explanation 1 to s.234C), kept with the register
+    # since migration 909 (POST-A-869). NULL where the request did not say: a blank box is not a statement that there was none.
+    credits = {f: (getattr(req, f) if f in req.model_fields_set else None) for f in ("tds_tcs_paise", "relief_paise")}
     rows = []
     for number, due_date in due_dates.items():
         inst = by_number.get(number)
@@ -2290,6 +2311,7 @@ def save_advance_tax(
             "due_date": due_date.isoformat(),
             "required_percent": required_percent[number],
             "estimated_tax_paise": req.estimated_tax_paise,
+            **credits,
             "paid_amount_paise": inst.paid_amount_paise if inst else 0,
             "paid_date": inst.paid_date.isoformat() if inst and inst.paid_date else None,
             "challan_number": inst.challan_number if inst else None,

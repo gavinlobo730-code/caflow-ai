@@ -179,14 +179,18 @@ class TimelineService:
         title: str,
         description: Optional[str] = None,
         severity: str = "info",
-        firm_id: str = "",
+        *,
+        firm_id: str,
         financial_year: str = "",
         entity_type: Optional[str] = None,
         entity_id: Optional[str] = None,
         amount_paise: Optional[int] = None,
         actor_id: Optional[str] = None,
     ) -> None:
-        """Convenience shorthand for log_timeline_event with minimal required args."""
+        """Convenience shorthand for log_timeline_event with minimal required args.
+
+        `firm_id` is required and named (POST-A-892). It used to default to "", which the table refuses, and the refusal is swallowed by
+        design, so thirteen callers wrote an event nobody ever saw."""
         if not financial_year:
             today = ist_today()
             fy_start = today.year if today.month >= 4 else today.year - 1

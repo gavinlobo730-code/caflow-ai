@@ -509,7 +509,7 @@ class BankPostingService:
         _, is_credit = _amount(txn)
         refusal = facts_refusal(rate_bps=gst_rate_bps, is_credit=is_credit, is_interstate=bool(is_interstate),
                                 blocked_clause=facts.get("blocked_clause"), place_of_supply=facts.get("place_of_supply"),
-                                recipient_class=facts.get("recipient_class"))
+                                recipient_class=facts.get("recipient_class"), on_day=txn.get("transaction_date"))
         if refusal:
             raise HTTPException(status_code=422, detail=refusal)
 

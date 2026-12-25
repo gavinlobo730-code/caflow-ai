@@ -32,6 +32,12 @@ export interface S80DInput {
   self_family_is_senior?: boolean;
   parents_premium_paise?: number;
   parents_is_senior?: boolean;
+  /** A preventive health check-up: ₹5,000 for both sides together, inside each side's ceiling (§80D(2A)). */
+  self_family_preventive_paise?: number;
+  parents_preventive_paise?: number;
+  /** Medical expenditure on a senior citizen with no policy, in the same ceiling as the premium. */
+  self_family_medical_paise?: number;
+  parents_medical_paise?: number;
 }
 
 export interface Donation80G {
@@ -649,6 +655,9 @@ export interface AdvanceTaxRecord {
   due_date: string;
   required_percent: number;
   estimated_tax_paise: number;
+  /** The tax deducted at source and the relief the register was saved with; null = not said (migration 909). */
+  tds_tcs_paise?: number | null;
+  relief_paise?: number | null;
   paid_amount_paise: number;
   paid_date: string | null;
   challan_number: string | null;

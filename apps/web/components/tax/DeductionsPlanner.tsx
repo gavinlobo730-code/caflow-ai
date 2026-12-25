@@ -49,6 +49,11 @@ interface S80DItems {
   selfFamilySenior: boolean;
   parentsPremium: number;
   parentsSenior: boolean;
+  // The two claims that are not a premium (POST-A-862): a check-up on either side, and medical expenditure on a senior with no policy.
+  selfFamilyCheckup: number;
+  parentsCheckup: number;
+  selfFamilyMedical: number;
+  parentsMedical: number;
 }
 
 interface DeductionState {
@@ -225,7 +230,8 @@ const DEFAULT_STATE: DeductionState = {
   employerNps80ccd2: 0,
   salaryFor80ccd2Paise: 0,
   isGovernmentEmployee: false,
-  s80d: { selfFamilyPremium: 0, selfFamilySenior: false, parentsPremium: 0, parentsSenior: false },
+  s80d: { selfFamilyPremium: 0, selfFamilySenior: false, parentsPremium: 0, parentsSenior: false,
+    selfFamilyCheckup: 0, parentsCheckup: 0, selfFamilyMedical: 0, parentsMedical: 0 },
   donations: [],
   savingsInterestPaise: 0,
   isSeniorCitizen: false,
@@ -305,6 +311,11 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
         self_family_is_senior: state.s80d.selfFamilySenior,
         parents_premium_paise: state.s80d.parentsPremium,
         parents_is_senior: state.s80d.parentsSenior,
+        self_family_preventive_paise: state.s80d.selfFamilyCheckup,
+        parents_preventive_paise: state.s80d.parentsCheckup,
+        // Counted for a senior citizen alone, so its box shows, and it is sent, only for a side marked senior.
+        self_family_medical_paise: state.s80d.selfFamilySenior ? state.s80d.selfFamilyMedical : 0,
+        parents_medical_paise: state.s80d.parentsSenior ? state.s80d.parentsMedical : 0,
       },
       donations_80g: state.donations.map(d => ({
         description: d.description,
@@ -436,7 +447,10 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
         other_80c_paise: state.s80c.fd5yr,
         hra_paise: hraExemption,
         nps_80ccd_paise: state.nps80ccd,
-        health_insurance_80d_paise: state.s80d.selfFamilyPremium + state.s80d.parentsPremium,
+        // What was entered for section 80D, in all, as the other fields of this record are.
+        health_insurance_80d_paise: baseReq.s80d.self_family_premium_paise + baseReq.s80d.parents_premium_paise
+          + baseReq.s80d.self_family_preventive_paise + baseReq.s80d.parents_preventive_paise
+          + baseReq.s80d.self_family_medical_paise + baseReq.s80d.parents_medical_paise,
         home_loan_interest_24b_paise: state.homeLoanInterestPaise,
         regime: recommended,
         tax_paise: recommended === "new" ? newRegimeTax : oldRegimeTax,
@@ -576,6 +590,14 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
           <PaiseInput label="Premium Amount" valuePaise={state.s80d.selfFamilyPremium}
             onChange={v => upd({ s80d: { ...state.s80d, selfFamilyPremium: v } })}
             note={`Limit: ${fmtP(selfLimit)}`} />
+          <PaiseInput label="Health Check-up, Self + Family" valuePaise={state.s80d.selfFamilyCheckup}
+            onChange={v => upd({ s80d: { ...state.s80d, selfFamilyCheckup: v } })}
+            note="₹5,000 in all with the parents' check-up, inside the limit" />
+          {state.s80d.selfFamilySenior && (
+            <PaiseInput label="Medical Expenditure, Self + Family" valuePaise={state.s80d.selfFamilyMedical}
+              onChange={v => upd({ s80d: { ...state.s80d, selfFamilyMedical: v } })}
+              note="On a senior citizen with no health insurance; shares the limit with the premium" />
+          )}
           <div className="flex items-center justify-between">
             <span className="text-sm text-ps-body">Parents Premium</span>
             <label className="flex items-center gap-1 text-xs text-ps-label">
@@ -587,6 +609,14 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
           <PaiseInput label="Parents Premium Amount" valuePaise={state.s80d.parentsPremium}
             onChange={v => upd({ s80d: { ...state.s80d, parentsPremium: v } })}
             note={`Limit: ${fmtP(parentsLimit)}`} />
+          <PaiseInput label="Health Check-up, Parents" valuePaise={state.s80d.parentsCheckup}
+            onChange={v => upd({ s80d: { ...state.s80d, parentsCheckup: v } })}
+            note="₹5,000 in all with your own side's check-up, inside the limit" />
+          {state.s80d.parentsSenior && (
+            <PaiseInput label="Medical Expenditure, Parents" valuePaise={state.s80d.parentsMedical}
+              onChange={v => upd({ s80d: { ...state.s80d, parentsMedical: v } })}
+              note="On a senior citizen parent with no health insurance; shares the limit with the premium" />
+          )}
         </div>
       </SectionCard>
 

@@ -11,8 +11,36 @@ from __future__ import annotations
 from domain.gst import gstr8
 
 
-def test_the_module_says_it_is_unverified():
-    assert gstr8.VERIFIED is False
+def _state_text(name: str) -> str:
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-gst" / name
+    return " ".join(p.read_text(encoding="utf-8").split())
+
+
+def test_the_state_half_is_read_for_maharashtra_alone_and_every_other_state_says_it_is_not():
+    """POST-A-882. The two notifications of Maharashtra are stored and give the central rate on both sides of 10 July 2024."""
+    assert "calculated at a rate of half per cent. of the net value of intra-State taxable supplies" in \
+        _state_text("maharashtra-52-2018-state-tax.txt")
+    later = _state_text("maharashtra-15-2024-state-tax.txt")
+    assert "0.25 per cent" in later and "come into force on the 10th of July 2024" in later
+    assert gstr8.rates_read("27AAPFU0939F1ZV") and "15/2024-State Tax" in gstr8.rate_note("27AAPFU0939F1ZV")
+    for gstin in ("29AAPFU0939F1ZR", "", None):
+        assert not gstr8.rates_read(gstin) and "not held here" in gstr8.rate_note(gstin)
+
+
+def test_a_row_outside_the_band_says_which_state_half_is_read():
+    row = _row(gross_registered_paise=1_000_000, cgst_paise=10, sgst_paise=10)
+    mh = " ".join(gstr8._row_problems(row, "082024", False, "27AAPFU0939F1ZV"))
+    ka = " ".join(gstr8._row_problems(row, "082024", False, "29AAPFU0939F1ZR"))
+    assert "the State's own half is 0.25 per cent too" in mh and "not held" not in mh
+    assert "each State's own notification is not held" in ka
+
+
+def test_a_supply_between_two_union_territories_names_both_rates_and_decides_neither():
+    row = _row(supplier_gstin="04AAPFU0939F1Z3", gross_registered_paise=1_000_000, igst_paise=1, place_of_supply="26")
+    said = " ".join(gstr8._row_problems(row, "082024", False))
+    assert "13/2018-Union Territory Tax sets 1 per cent" in said and "1/2024-Integrated Tax sets 0.5 per cent" in said
+    assert "do not say which applies" in said and "was found" not in said
 
 
 # ── financial year / period-key derivation ──────────────────────────────────

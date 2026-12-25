@@ -1,0 +1,46 @@
+HOW THE INCOME TAX DEPARTMENT'S OWN ITR-2 WORKBOOKS WORK THE SECTION 87A REBATE, ASSESSMENT YEARS 2024-25 AND 2025-26
+Extracted by Claude on 26-12-2026 (IST) from the two Excel utilities, which are not stored (9 MB each, with macros). Formulas and code
+are copied as they stand in the files; what is in square brackets was added.
+
+SOURCES
+  AY 2024-25: https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-09/ITR2_AY_24-25_V1.17.zip
+      zip sha256       c8e146b13442cf22e5dfcc38636269c488247189d0c6585f3d19b8782f53614a
+      workbook sha256  b113cb9f892ffd3c90ba09ec1f190ab83ecfe4591102bd2e0b5839d381b8a343  (ITR2_AY_24-25_V1.17.xlsm)
+  AY 2025-26: https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-12/ITR2_AY_25-26_V1.7.zip
+      zip sha256       238893d8a9eee5ecfa28ad9a5d98cee4bc47b082a55c291d70fbc6de755d701f
+      workbook sha256  247dfbdf91f738ed93ad1b6cc7cbda05f6cddb56d9e2c8312531cf23cca9c7db  (ITR2_AY_25-26_V1.7.xlsm)
+
+1. THE FORMULA (sheet "Part B - TI TTI"; the name Rebate87Aformula_new, cell O77 in AY 2024-25 and P80 in AY 2025-26; the same words in both)
+IF(MID(sheet1.Status,1,1)<>"H",IF(MID(sheet1.ResidentialStatus1,1,3)<>"NRI",IF(bacValue=2,IF((TotalIncome.INCD)<=500000,MIN(TotalTaxPayable.INCD,12500),0),IF(bacValue=1,IF((TotalIncome.INCD_New)<=700000,MIN(TotalTaxPayable.INCD_New,25000),IF(TotalIncome.INCD_New>700000,IF(Slab_NewTax_1>Cess_NewTax_1,MIN(TotalTaxPayable.INCD_New,(Slab_NewTax_1-Cess_NewTax_1)),0),0)),0)),0),0)
+  [bacValue 1 is the new regime, section 115BAC(1A); 2 is the old.]
+
+2. WHAT ITS NAMES ARE (AY 2024-25 cells; AY 2025-26 has the same formulas two rows lower)
+  TotalIncome.INCD_New (O67)       Sheet8b.TotalIncome+DTAA_INCOME_CG-SI.TotSplRateIncome
+      [the new regime's Rs 7 lakh is tested on total income LESS every income taxed at a special rate]
+  TotalTaxPayable.INCD_New (Q67)   MAX(0,sheet9.TaxPayableOnTotInc-SI.TotSplRateIncTax)
+      [the new regime's rebate comes off the tax LESS every special-rate tax, so off the tax at the slab rates alone]
+  Slab_NewTax_1 (O73)              IF(sheet9.RebateOnAgriInc>Sheet9.TaxAtNormalRatesOnAggrInc+sheet9.TaxAtSpecialRates,0,MAX(SUM(J56)-sheet9.RebateOnAgriInc,0))
+      [J56 is "Tax at normal rates on 15 of Part B-TI"]
+  Cess_NewTax_1 (Q69)              MAX((TotalIncome.INCD_New-700000),0)
+  TotalIncome.INCD (P57)           Sheet8b.TotalIncome+DTAA_INCOME_CG
+  TotalTaxPayable.INCD (P58)       sheet9.TaxPayableOnTotInc-SI_112A_Tax-'SPI - SI'!I64-SI_Section115AD
+      [the OLD regime's Rs 5 lakh is tested on the whole total income, and its rebate may come off section 111A and 112 tax]
+
+3. THE BOX THE TAXPAYER MAY CHANGE (macro WcalculateTax, both years; comments dated 06/01/2025 and 14/01/2025: "For Rebate 87A Changes",
+   "Newly added For Rebate 87A Editable"). In the new regime, where special-rate income is above nil and
+   TotalIncome.INCD is at most 1750000, the rebate cell is unlocked and a typed figure is kept:
+            Sheet7.Range("Sheet9.RebateUs88E").Locked = False
+            If rebate_flag = True Then
+                Sheet7.Range("Sheet9.RebateUs88E").formula = "=Rebate87Aformula_new"
+            ElseIf rebate_flag = False Then
+                Sheet7.Range("Sheet9.RebateUs88E").value = rebate_new
+            End If
+
+4. THE MESSAGE (AY 2025-26 only; macro comment "IPIP-71829 Warning message for 87A incase of new tax regime"), shown whenever a rebate
+   above nil is claimed in the new regime:
+   "Rebate under Section 87A will be available only on the income taxable at normal rates i.e. after exclusion of the income taxable at
+   special rates under New Tax Regime."
+
+WHAT THIS IS AND IS NOT. It is how the Department's own form fills the box, and what it tells the taxpayer. It is not the Act: section 87A's
+first proviso (ita-1961-s87A.txt) gives the deduction from the income-tax on total income, tests the Rs 7 lakh on total income, and got its
+limit to the slab tax only with effect from 1-4-2026.

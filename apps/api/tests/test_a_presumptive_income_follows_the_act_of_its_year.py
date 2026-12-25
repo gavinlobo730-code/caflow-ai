@@ -81,9 +81,9 @@ def test_eleven_listed_and_ten_at_one_time_is_inside_the_scheme():
 
 
 @pytest.mark.parametrize("fy,cite", [(OLD, "§40(b)"), (NEW, "section 35(e)")])
-def test_a_firms_partners_salary_and_interest_is_named_as_not_deducted(fy, cite):
+def test_a_firms_partners_salary_and_interest_is_named_when_none_was_entered(fy, cite):
     r = compute_44ae(vehicles=[GoodsCarriage(9_000, 12)], fy=fy)
-    assert any("partners" in x and cite in x and "not done here" in x for x in r.reasons)
+    assert any("partners" in x and cite in x and "None was entered" in x for x in r.reasons)
 
 
 # ── Losses against a presumptive income ──────────────────────────────────────
