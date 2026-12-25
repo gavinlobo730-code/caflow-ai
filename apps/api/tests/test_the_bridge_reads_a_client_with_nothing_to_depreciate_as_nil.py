@@ -148,7 +148,7 @@ def test_the_caller_s_figure_still_wins_over_a_derived_nil():
 
 
 def test_the_resolver_derives_the_nil_for_a_client_with_nothing_to_depreciate(monkeypatch):
-    monkeypatch.setattr(b2t, "book_profit", lambda *a, **k: b2t.DerivedInput(1, "x", True))
+    monkeypatch.setattr(b2t, "book_profit_and_tax", lambda *a, **k: (b2t.DerivedInput(1, "x", True), b2t.DerivedInput(0, "x", True)))
     monkeypatch.setattr(b2t, "section_43bh_disallowance", lambda *a, **k: b2t.DerivedInput(0, "x", True))
     db = FakeDB()
     _account(db)

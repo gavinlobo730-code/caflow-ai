@@ -26,7 +26,7 @@ holds the sentence, the long form, the forbidden words, the ids this file cites 
    screen of the day can take up to a minute.», say that this is exactly what it is, wait, and use Retry once
    it appears.
 2. The firm. The owner decided on 7-12-2026 (IST) that the demo is the robot CA's manufacturing company in
-   the demo account's firm (POST-A-648), whose books the robot has kept through the API and which was walked
+   the demo account's firm, whose books the robot has kept through the API and which was walked
    on the live site that night; the seeded practice (Sharma & Associates, written by
    `apps/api/scripts/seed_demo_firm.py`) is no longer the demo, and the seeder stays for the tests. The run of
    show below was written for the seeded practice and is walked again on the company before the day (what the
@@ -252,4 +252,4 @@ Why the others are on the list:
 | Pass | Result | Date | Notes |
 |---|---|---|---|
 | R1. A read-through with the console open (PRE-B-008) | not run | | |
-| R2. A timed run on the demo company (POST-A-648) | not run | | |
+| R2. A timed run on the demo company | not run | | |

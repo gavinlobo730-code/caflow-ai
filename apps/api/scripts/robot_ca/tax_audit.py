@@ -24,6 +24,7 @@ from datetime import date
 from core.brand import PRODUCT_NAME
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
+from domain.payroll.ledger_accounts import SALARIES_EXPENSE
 from scripts.robot_ca import company as co
 from scripts.robot_ca.api import rows
 
@@ -31,7 +32,7 @@ from scripts.robot_ca.api import rows
 OMITTED = ("28", "29", "36")
 
 #: Clause 40's cost of making goods: everybody on this payroll works on the factory floor, in its store or over both.
-WAGES_ACCOUNT = "Salaries Expense"
+WAGES_ACCOUNT = SALARIES_EXPENSE.name
 
 #: Rule 114E(2), row 6 of its table: a company that issues shares reports what it received for them from a person, from this much a year.
 SHARES_REPORTED_FROM_PAISE = 10_00_000_00
