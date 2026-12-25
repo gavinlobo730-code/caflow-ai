@@ -1,0 +1,6 @@
+# SHA-256 and size of each ORIGINAL the owner sent on 25-12-2026 (IST)
+90118503058709a4b0d966acbb81c10c9d03cecf81f84fc8958a57fb8d3480ca     200119  26-2024-central-tax.txt  (from 26-2024-ct-eng.pdf, CBIC tax information site)
+d82aa00bea946c34e39412fccc6ad9c2721ef58218a87a61d325cf10487149a0      82985  10-2019-central-tax.txt  (from notfctn-10-central-tax-english-2019.pdf, CBIC tax information site)
+7d19b1abdb49f8721fa4cc5d29e40027feddaeebab0ac1c4dc22a37bb95ddd74     203611  70-2019-central-tax.txt  (from download_35.pdf, CBIC tax information site)
+f2ab4a0c2fac72d5b6003c66c8e3d21591eb7e7fd6b43c1c1a3af6eee09f7a62     201530  28-2023-central-tax.txt  (from gst-ct-28-2023.pdf, CBIC tax information site)
+d4a12f8d62d717758f9829eed4bd2893d8557661d47a069bb97e3ef1b7211e06     115068  34-2023-central-tax.txt  (from gst-ct-34-2023.pdf, CBIC tax information site)

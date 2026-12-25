@@ -833,3 +833,21 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
   say by when January's deduction is paid, and the Rules themselves are not stored. It binds employers within the Corporation's limits
   only; every other local body in the State fixes its own.
 
+### Added to `gst-notifications/` on 25-12-2026
+Downloaded by the owner on 25-12-2026 (IST) from CBIC's tax information site (`taxinformation.cbic.gov.in` → GST → Notifications → Central
+Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals.
+- `26-2024-central-tax.txt` (18-11-2024): FORM GSTR-3B for October 2024 is due on 21-11-2024 for a monthly filer whose principal place of
+  business is in Maharashtra or Jharkhand. Maharashtra's own half is `state-gst/maharashtra-26-2024-state-tax.txt`; Jharkhand's is not held.
+- `28-2023-central-tax.txt` (31-07-2023): sections 137 to 162 of the Finance Act 2023 (stored), except 149 to 154, are in force from
+  1-10-2023, and 149 to 154 from 1-8-2023. Section 139 is among the first: clause (fa) of section 17(5), credit on goods or services for
+  corporate social responsibility under section 135 of the Companies Act, is blocked from 1-10-2023.
+- `70-2019-central-tax.txt` (13-12-2019): e-invoicing above Rs 100 crore from 1-4-2020. Superseded by 13/2020 (stored) of 21-3-2020, in force
+  1-10-2020, which CBIC's own history page describes as "the date for implementation of e-invoicing extended to 01.10.2020" (the owner's
+  screenshot, 25-12-2026).
+- `34-2023-central-tax.txt` (31-07-2023, in force 1-10-2023): a person selling goods through an operator who collects tax under section 52, at or
+  below the registration limit, need not register, on eight conditions, among them a PAN declared on the portal and an enrolment number
+  granted there (conditions (iii) to (vii)), no inter-State supply and one State only.
+- `10-2019-central-tax.txt` (7-3-2019, in force 1-4-2019): a person who supplies goods only need not register up to Rs 40 lakh in the year,
+  except those bound to register under section 24, makers of the goods in its Table (ice cream, pan masala, tobacco), and persons supplying
+  within Arunachal Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Puducherry, Sikkim, Telangana, Tripura or Uttarakhand. CBIC's history page
+  lists two amendments, 03/2022 (31-3-2022) and 15/2022 (13-7-2022), and a text as amended; none of the three is stored yet.
