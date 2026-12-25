@@ -887,6 +887,13 @@ beside each records the original and the item it came from. India Code gives no 
 - `labour-codes/esi-general-regulations-1950-india-code.txt`: regulation 31 (contributions within 15 days of the last day of the month they fall
   due in) and regulation 32(2) (the register of employees is kept five years from its last entry). The copy carries amendments that name the
   Insolvency and Bankruptcy Code 2016 and does not say the date it is corrected to.
+- `labour-codes/esi-act-1948-india-code.txt` (34 of 1948, as amended to 2010): section 2(9) and 2(22), and section 42(1), which exempts
+  a low-paid employee from their own share. `labour-codes/esi-central-rules-1950-india-code.txt`: rule 2(1-B) (the average daily
+  wage), rule 50 (the wage limit and the cover to the end of the contribution period) and rule 52 (the exemption); superseded on
+  08-05-2026 by G.S.R. 344(E). `labour-codes/epf-act-1952-india-code.txt` (19 of 1952): section 2(b), "basic wages", and section 6. All
+  three fetched 26-12-2026.
+- `state-professional-tax/maharashtra-pt-rules-1975-india-code.txt`, fetched 26-12-2026: rule 11 (who files monthly and who yearly, and
+  by when) and rule 11A (a new employer), before the amendments of 2019 and of 28-02-2026.
 - `partnership-and-llp/llp-second-amendment-rules-2022.txt`: LLP Forms 8 and 11 (with fourteen others) as substituted in 2022, field by field.
 
 ### Added to `income-tax/` on 25-12-2026, sent by the owner from incometaxindia.gov.in

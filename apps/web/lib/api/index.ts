@@ -1587,6 +1587,11 @@ export interface MSME43BHWorking {
   msmed_interest: MSMEDInterest;
 }
 
+/** One half-yearly ESI return of contributions (regulation 26), with the server's sentence on whether it is still taken. */
+export type EsiReturnDue = {
+  label: string; authority: string; statute: string; note: string; period_start: string; period_end: string; due_date: string;
+};
+
 /** GET /api/compliance/payroll-deposit-due-dates — what one payroll month owes.
  *  `gaps` names what is deliberately NOT dated (professional tax), because an
  *  absent row and a nil liability look the same on a calendar. */
@@ -1594,6 +1599,7 @@ export interface PayrollDepositDueDates {
   period: { year: number; month: number; quarter: string; financial_year_end: number };
   deposits: { label: string; authority: string; statute: string; due_date: string }[];
   returns: { label: string; quarter: string; authority: string; statute: string; due_date: string }[];
+  esi_returns?: EsiReturnDue[];
   gaps: string[];
 }
 
@@ -1605,6 +1611,7 @@ export interface PayrollDepositDueDates_FY {
   months: { year: number; month: number; quarter: string;
             deposits: { label: string; authority: string; statute: string; due_date: string }[] }[];
   returns: { label: string; quarter: string; authority: string; statute: string; due_date: string }[];
+  esi_returns?: EsiReturnDue[];
   gaps: string[];
 }
 

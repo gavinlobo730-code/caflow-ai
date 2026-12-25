@@ -260,6 +260,20 @@ RATES_BY_FY: dict[str, PayrollRates] = {
     "2026-27": _FY_2026_27,
 }
 
+#: Until the Social Security (Central) Rules, 2026 superseded the ESI (Central) Rules, 1950 on 08-05-2026, no employee's contribution was
+#: payable for somebody whose average daily wage was at or below the prescribed figure (ESI Act s.42(1) with rule 52), Rs 176 by ESIC's
+#: Contribution page as reviewed on 04-04-2025; the employer still paid its share. For a monthly-rated employee the average is what a FULL
+#: month would have paid, divided by 26 (rule 2(1-B)). The new Rules hold no such exemption, so a later month charges the share.
+ESI_EXEMPT_DAILY_WAGE_PAISE = 176_00
+ESI_EXEMPTION_ENDED = date(2026, 5, 8)
+
+
+def esi_employee_share_exempt(full_month_wage_paise: int, wage_month_end: date | None) -> bool:
+    """Whether the employee's own ESI share is not payable for this wage month because the wage is too low (s.42(1), rule 52)."""
+    return (wage_month_end is not None and wage_month_end < ESI_EXEMPTION_ENDED
+            and 0 < full_month_wage_paise <= 26 * ESI_EXEMPT_DAILY_WAGE_PAISE)
+
+
 # The last year a human checked these against the EPFO / ESIC notifications.
 LATEST_VERIFIED_FY = "2026-27"
 

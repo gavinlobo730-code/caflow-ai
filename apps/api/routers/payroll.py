@@ -553,10 +553,11 @@ def _members_contributing_earlier_this_period(db, firm_id: str, client_id: str,
                    and esi_contribution_period(r["month"]) == period]
         if not earlier:
             return opening_covered
-        slips = (db.table("payroll_slips").select("employee_id, esi_employee_paise")
+        slips = (db.table("payroll_slips").select("employee_id, esi_employee_paise, esi_employer_paise")
                  .in_("run_id", earlier).execute().data) or []
+        # Either share: the law may leave one of them out (`_esi_shares_payable`) and the person is covered all the same.
         return opening_covered | {s["employee_id"] for s in slips
-                                  if int(s.get("esi_employee_paise") or 0) > 0}
+                                  if int(s.get("esi_employee_paise") or 0) > 0 or int(s.get("esi_employer_paise") or 0) > 0}
     except Exception:
         _logger.exception("could not read ESI coverage history for %s %s", client_id, month)
         return set()
@@ -1489,6 +1490,24 @@ def _esi_with_disability_relief(emp: dict, esi: dict, fy: Optional[str], month: 
     return esi
 
 
+def _esi_shares_payable(emp: dict, esi: dict, fy: Optional[str], month: Optional[int]) -> dict:
+    """The two ESI shares with what the law does not charge taken off: the employer's for a person with disability under rule 19(2), and,
+    for a wage month before 08-05-2026, the employee's own where a FULL month's wage averages Rs 176 a day or less (ESI Act s.42(1) with
+    rule 52 of the 1950 Rules; `statutory.esi_employee_share_exempt`, POST-A-732). Days lost do not bring anybody under it."""
+    from domain.payroll.statutory import esi_employee_share_exempt
+    esi = _esi_with_disability_relief(emp, esi, fy, month)
+    end = wage_base.month_end(fy, month)
+    if not esi.get("employee") or not esi_employee_share_exempt(1, end):
+        return esi
+    basic = int(emp.get("basic_paise") or 0)
+    base = _pf_wage_base(basic_paise=basic, da_paise=_percent_of(basic, emp.get("da_percent")), hra_paise=_percent_of(basic, emp.get("hra_percent")),
+                         lta_paise=int(emp.get("lta_paise") or 0), medical_paise=int(emp.get("medical_paise") or 0),
+                         special_allowance_paise=int(emp.get("special_allowance_paise") or 0),
+                         other_allowances_paise=int(emp.get("other_allowances_paise") or 0), fy=fy, month=month)
+    full_month = _esi_wage_base(base, _full_month_gross_paise(emp), fy, month)
+    return {**esi, "employee": 0} if esi_employee_share_exempt(full_month, end) else esi
+
+
 def _esi_disability_gaps(emps: list, month: str) -> list[str]:
     """The run's gap for each insured employee whose three years of rule 19(2) relief ended with the month before this wage month
     ("YYYY-MM"): a longer period the Central Government may specify is not held (POST-A-746)."""
@@ -1961,7 +1980,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                          wage_limit_paise=_esi_wage_limit(emp, fy))
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
-    esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
+    esi = _esi_shares_payable(emp, esi, fy, pt_month)
     # Professional tax is on the whole of what is earned in the month. The state
     # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
     # carry, so gross here is gross — one-time earnings included.
@@ -9326,7 +9345,7 @@ def statutory_position(
             esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier, wage_limit_paise=_esi_wage_limit(emp, fy))
                    if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
-            esi = _esi_with_disability_relief(emp, esi, fy, m)
+            esi = _esi_shares_payable(emp, esi, fy, m)
             wb_wages_paise = _wb.wages_paise
             wb_addback_paise = _wb.deemed_addback_paise
             wb_rule_applied = _wb.rule_applied

@@ -463,7 +463,7 @@ export function AddEmployeeModal({
               <label htmlFor="eps-deferred" className="text-sm text-ps-body">
                 Opted to defer pension and keep contributing to 60
                 <span className="block text-2xs text-ps-hint">
-                  At 58 pension membership ends (Code on Social Security, section 2(82)), and from the month after the 58th
+                  At 58 pension membership ends (Employees&apos; Pension Scheme, 2026, paragraph 7(1), and the Code on Social Security, section 2(82)), and from the month after the 58th
                   birthday no pension share is computed unless this is ticked. Tick it only where the member has opted under the
                   Employees&apos; Pension Scheme, 2026 paragraph 12(9) to defer drawing pension and continue contributions; they
                   then stop after the month of the 60th birthday. The month of the birthday itself is named on the run.
@@ -533,7 +533,8 @@ export function AddEmployeeModal({
             <label htmlFor="gratuity" className="text-sm text-ps-body">
               Gratuity applies (Code on Social Security, 2020, section 53)
               <span className="block text-2xs text-ps-hint">
-                It reaches every factory, and every shop or establishment with
+                It reaches every factory, mine, oilfield, plantation, port and
+                railway company, and every shop or establishment with
                 ten or more employees on any day of the last twelve months
                 (First Schedule to the Code). One it has reached stays under it
                 when its numbers fall (section 1(8)), so check before clearing
