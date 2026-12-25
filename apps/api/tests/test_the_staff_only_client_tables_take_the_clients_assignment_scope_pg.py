@@ -211,11 +211,11 @@ _spec(
 #: Tables a signed-in session no longer writes at all (the API writes them as the server): the write proofs below have nothing to try
 #: on them, and what keeps them closed is test_562_..._pg.py. The READ proofs still run.
 NOT_WRITABLE_BY_A_SIGNED_IN_SESSION = {"recurring_invoice_templates"}
-#: Migration 902 (POST-A-008) took the signed-in role's writes on the first four as well, and migration 904 on the three Schedule III
-#: working tables. Their write proofs are KEPT: the assignment scope in the policy is the second lock behind that privilege, so each
-#: throwaway copy is handed the writes back and the proofs measure the policy. What keeps the seven closed is test_902_..._pg.py and
-#: test_904_..._pg.py.
-HANDED_BACK = ("ais_uploads", "ais_records", "ais_reconciliations", "income_tax_asset_blocks",
+#: Migration 902 (POST-A-008) took the signed-in role's writes on the first four as well, migration 904 on the three Schedule III
+#: working tables and migration 906 on the run history of the recurring invoices. Their write proofs are KEPT: the scope in the policy
+#: is the second lock behind that privilege, so each throwaway copy is handed the writes back and the proofs measure the policy. What
+#: keeps the eight closed is test_902_..._pg.py, test_904_..._pg.py and test_906_..._pg.py.
+HANDED_BACK = ("ais_uploads", "ais_records", "ais_reconciliations", "income_tax_asset_blocks", "recurring_invoice_runs",
                "schedule_iii_ratio_explanations", "schedule_iii_ratio_inputs", "schedule_iii_unbilled_reviews")
 CLIENT_TABLES = [t for t, s in SPECS.items() if t not in {"ais_records", "ais_reconciliations", "tally_migration_items",
                                                           "onboarding_checklist_steps", "recurring_invoice_runs"}]

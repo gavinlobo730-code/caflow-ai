@@ -355,8 +355,10 @@ def seeded(pg_template):
         give_the_signed_in_document_access_back(d)
         # Migration 905 (POST-A-008) took the signed-in write on the payment events. Its write proofs are KEPT (a row with no parent
         # stays open to the firm, a row under a client's payment follows the client): the policy is the lock behind that privilege, so
-        # the copy is handed the write back. What keeps the table closed is test_905_..._pg.py.
-        assert hand_back(d, ("customer_payment_events",)) == ["customer_payment_events"]
+        # the copy is handed the write back. What keeps the table closed is test_905_..._pg.py. Migration 906 took it on the run
+        # histories of the recurring journals and purchase bills, for the same reason and with the same answer (test_906_..._pg.py).
+        handed = ("customer_payment_events", "recurring_journal_runs", "recurring_purchase_bill_runs")
+        assert hand_back(d, handed) == sorted(handed)
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

@@ -308,3 +308,9 @@ workflow_triggers
 workflows
 xbrl_tag_mappings
 year_end_reports
+# 906 closes recurring_invoice_runs, recurring_invoice_template_lines, recurring_journal_runs, recurring_purchase_bill_runs and recurring_purchase_bill_template_lines (POST-A-008, the recurring-document records): written by the API's privileged client only, their templates closed by 562; billing_schedules waits for POST-A-879
+recurring_invoice_runs
+recurring_invoice_template_lines
+recurring_journal_runs
+recurring_purchase_bill_runs
+recurring_purchase_bill_template_lines
