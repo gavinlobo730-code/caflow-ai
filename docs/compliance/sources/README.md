@@ -888,3 +888,7 @@ beside each records the original and the item it came from. India Code gives no 
   due in) and regulation 32(2) (the register of employees is kept five years from its last entry). The copy carries amendments that name the
   Insolvency and Bankruptcy Code 2016 and does not say the date it is corrected to.
 - `partnership-and-llp/llp-second-amendment-rules-2022.txt`: LLP Forms 8 and 11 (with fourteen others) as substituted in 2022, field by field.
+
+### Added to `income-tax/` on 25-12-2026, sent by the owner from incometaxindia.gov.in
+- `cii-notification-73-2021.txt` (S.O. 2336(E) of 15-06-2021): the cost inflation index for FY 2021-22 is 317, for AY 2022-23 and after. Its note
+  names the notification before it, S.O. 1879(E) of 12-06-2020.

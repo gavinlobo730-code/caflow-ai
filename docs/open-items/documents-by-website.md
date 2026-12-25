@@ -139,7 +139,7 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
 |  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
 |  | Four TDS texts the readings of 15-12-2026 found missing: the field lists of Form 141 and Form 143, the challan minor heads and the PAN structure (the item names each) | POST-A-727 |
-|  | The cost inflation index notifications for FY 2018-19 to 2021-22 (44/2017 and the ones for 2022-23, 2023-24 and 2024-25 were fetched on 19-12-2026). Next: S.O. 2336(E) of 15-06-2021, under Notifications with 370142 in the Number box | POST-A-743 (18) |
+|  | The cost inflation index notifications for FY 2018-19 to 2020-21 (2021-22 came on 25-12-2026). Next: S.O. 1879(E) of 12-06-2020, then the ones of 2019 and 2018 | POST-A-743 (18) |
 |  | The amendments made in 2026 to the Income-tax Rules 2026, seen on the Department's list on 25-12-2026: Notifications 97, 120, 121, 134, 139, 155 and 161 of 2026 (the third, fourth, fifth, ninth and eleventh amendments among them), and the sixth, seventh, eighth and tenth | POST-A-743 (67) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
 |  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
