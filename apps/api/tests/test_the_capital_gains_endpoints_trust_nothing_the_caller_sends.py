@@ -101,19 +101,22 @@ class TestCreateEndpoint:
         assert row["tax_rate_percent"] == 12.5
         assert row["firm_id"] == "F1"
 
-    def test_rejects_calculator_only_asset_type_for_register(self, cg_app):
-        """'unlisted'/'vda'/'gold'/'debt_mf' are calculator-only types (the
-        real table's CHECK constraint doesn't accept them) -- must 422, not
-        succeed with a value the DB would then reject at insert time."""
-        app, _db = cg_app
+    def test_the_register_takes_a_crypto_asset_and_refuses_the_calculators_equity(self, cg_app):
+        """Migration 900 (POST-A-864) gave the register the calculator's "vda", "debt_mf", "unlisted" and "gold". Its "equity" is
+        the register's "equity_shares", which the table's CHECK still refuses, so it is a 422 and not a failed insert."""
+        app, db = cg_app
         body = {
             "client_id": "C1", "asset_description": "Some crypto",
             "asset_type": "vda",
-            "purchase_date": "2023-01-01", "sale_date": "2024-01-01",
+            "purchase_date": "2020-01-01", "sale_date": "2024-01-01",
             "purchase_cost_paise": 10_000_000, "sale_value_paise": 40_000_000,
         }
         r = _client_for(app, PARTNER_F1).post("/api/income-tax/capital-gains", json=body)
-        assert r.status_code == 422
+        assert r.status_code == 200
+        assert r.json()["data"]["tax_rate_percent"] == 30.0
+        assert db.rows("capital_gains")[0]["asset_type"] == "vda"
+        refused = _client_for(app, PARTNER_F1).post("/api/income-tax/capital-gains", json={**body, "asset_type": "equity"})
+        assert refused.status_code == 422
 
 
 class TestListAndDeleteAreFirmScoped:

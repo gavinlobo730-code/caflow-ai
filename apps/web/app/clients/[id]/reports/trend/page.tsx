@@ -16,7 +16,7 @@ import { istToday } from "@/lib/dateMath";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 /**
- * The multi-year trend — Schedule III captions and the clause (Q) ratios across
+ * The multi-year trend — Schedule III captions and the item (xii) ratios across
  * several financial years, with the movement between them.
  *
  * THE FIRST THING THIS PAGE SAYS IS THAT IT IS NOT THE STATEMENTS. Schedule III
@@ -304,7 +304,7 @@ function RatioTable({ fys, series }: { fys: string[]; series: TrendRatioSeries[]
       <div className="px-4 py-3 border-b border-ps-border">
         <p className="text-xs font-semibold text-ps-body">Ratios</p>
         <p className="text-3xs text-ps-hint mt-0.5">
-          The same eleven ratios as the clause (Q) note, so a figure here cannot mean
+          The same eleven ratios as the ratio note, so a figure here cannot mean
           something different from the same figure there. The note is where the 25%
           movements are explained; this is the movement across the whole window.
         </p>

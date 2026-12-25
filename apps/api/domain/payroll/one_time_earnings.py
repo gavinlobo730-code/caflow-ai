@@ -188,8 +188,8 @@ def _code_defaults(k: str) -> Defaults:
         pf_wages=True, esi_wages=True, taxable=True,
         reason="s.2(88) of the Code on Social Security counts \"all remuneration\" payable in respect of the "
                "employment unless one of its exclusions (a) to (k) names it, and none names this kind of payment. "
-               "The Ministry of Labour's FAQs of 30-12-2025 (question 3) say performance-based incentives and one-time "
-               "payments are not wages, which the Code's text does not say. Untick PF and ESI wages if you follow the "
+               "The Ministry of Labour's FAQs of 30-12-2025 (question 3) say performance-based incentives and the variable "
+               "part of pay are not wages, which the Code's text does not say. Untick PF and ESI wages if you follow the "
                "Ministry or if an exclusion applies: the payment then counts toward the one-half in "
                "s.2(88)'s first proviso for the month." + _CODE_SAME_FOR_ESI
                + " Salary under IT Act s.17(1)(iv).")

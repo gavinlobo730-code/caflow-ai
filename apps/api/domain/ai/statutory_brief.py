@@ -43,9 +43,10 @@ WHAT IS DELIBERATELY NOT GENERATED, AND SAID SO IN THE PROMPT
       send the CA to confirm. Adding a verified registry is a human step, like the
       PT slabs and the DTAA rates.
     * **2025-Act section numbers for anything but TDS/TCS.** The vocabulary maps
-      TDS, TCS and the statements and certificates. It does not map §87A,
-      §115BAC, §44AB or the rest, so the brief says the 2025 Act renumbers them
-      and the application does not hold how, rather than letting the model guess.
+      TDS, TCS and the statements and certificates. The three sections behind the
+      rate block (§115BAC, §87A, §16(ia)) are given their 2025-Act numbers, read
+      from the Act (s.202(1), s.156, s.19(1)) on 25-12-2026; for any other the
+      brief tells the model to say it has not been given one, rather than guess.
 
 Pure: no database, no model call. `today` is injectable for the tests.
 """
@@ -139,13 +140,18 @@ def income_tax_block(today: Optional[date] = None) -> str:
     ay = ist_clock.assessment_year_for(verified_fy)
     act_year = verified_fy[:4]
     current = _fy_of(today)
+    # The Income-tax Act 2025 defines a tax year (s.3) and has no assessment year, so a year under it is not headed with one.
+    under_2025_act = verified_fy >= _first_fy_under_2025_act()
+    year_words = (f"tax year {verified_fy}, the Income-tax Act 2025's name (s.3) for FY {verified_fy}; that Act has no assessment year"
+                  if under_2025_act else f"FY {verified_fy} / AY {ay}")
 
     lines = [
-        f"INCOME TAX RATES (Finance Act {act_year}, verified for FY {verified_fy} / AY {ay}):",
+        f"INCOME TAX RATES (Finance Act {act_year}, verified for {year_words}):",
         f"- New Tax Regime (default): {_slab_line(r.new_regime_slabs)}",
-        (f"- Rebate u/s 87A, new regime: no tax payable if total income <= "
+        (f"- Rebate u/s 87A (a resident individual only), new regime: no tax payable at the slab rates if total income <= "
          f"{_rupees(r.new_regime_rebate.threshold_paise)}, capped at "
-         f"{_rupees(r.new_regime_rebate.max_rebate_paise)}"
+         f"{_rupees(r.new_regime_rebate.max_rebate_paise)} and at the tax at the new regime's own slab rates, so tax charged "
+         f"at a special rate is not rebated"
          + ("; marginal relief applies just above the limit"
             if r.new_regime_rebate.marginal_relief else "")),
         (f"- Rebate u/s 87A, old regime: up to {_rupees(r.old_regime_rebate.threshold_paise)} "
@@ -158,7 +164,9 @@ def income_tax_block(today: Optional[date] = None) -> str:
         f"- Old Tax Regime slabs (60 to 79): {_slab_line(r.old_regime_slabs_senior)}",
         f"- Old Tax Regime slabs (80 and above): {_slab_line(r.old_regime_slabs_very_senior)}",
         (f"- Surcharge: {_surcharge_line(r.surcharge_brackets)} — old regime in full; "
-         f"capped at {r.new_regime_surcharge_cap_percent}% under the new regime"),
+         f"capped at {r.new_regime_surcharge_cap_percent}% under the new regime. The rates above 15% are reached only by income "
+         "other than dividend and gains under sections 111A, 112 and 112A, and the surcharge on the tax on those is never more than "
+         f"{r.capital_gains_surcharge_cap_percent}%"),
         f"- Health & Education Cess: {r.cess_percent}% on tax plus surcharge",
         "",
         (f"These rates are as enacted by the Finance Act {act_year}. If the user asks "
@@ -172,11 +180,18 @@ def income_tax_block(today: Optional[date] = None) -> str:
     else:
         lines.append(f"STATUS OF THE CURRENT YEAR (FY {current}): the registry holds "
                      f"this year's rates and has verified them against its Finance Act.")
-    lines.append(
-        "These slab and rebate figures are cited under the Income-tax Act 1961's "
-        "sections (s. 115BAC, s. 87A, s. 16(ia)). The Income-tax Act 2025 renumbers "
-        "them for tax years from 2026-27 and this application does not hold how — "
-        "say so rather than citing a 2025-Act section you have not been given.")
+    if under_2025_act:
+        lines.append(
+            f"For tax year {verified_fy} these figures stand in the Income-tax Act 2025: s.202(1) the new regime (1961: s.115BAC), "
+            "s.156 the rebate (1961: s.87A) and s.19(1), Table serial 2, the standard deduction (1961: s.16(ia)). For income of a "
+            "year before it, cite the 1961 sections. No other 2025-Act section for these rates is given here — say so rather than "
+            "citing a 2025-Act section you have not been given.")
+    else:
+        lines.append(
+            "These slab and rebate figures are cited under the Income-tax Act 1961's "
+            "sections (s. 115BAC, s. 87A, s. 16(ia)). The Income-tax Act 2025 renumbers "
+            "them for tax years from 2026-27 (s.202(1), s.156 and s.19(1) Table serial 2) — "
+            "say so rather than citing a 2025-Act section you have not been given.")
     return "\n".join(lines)
 
 
@@ -214,15 +229,21 @@ def act_transition_block(today: Optional[date] = None) -> str:
         for k in v.CERTIFICATE_KINDS)
     sections = "; ".join(
         f"s.{code} -> s.{v.section_code(code, fy_label=new_fy)}"
-        for code in ("192", "194C", "194J", "195", "206C"))
+        for code in ("192", "194C", "194J", "194T", "195", "206C"))
 
     gap = v.payment_code_position()
     event_act = v.vocabulary_for(ist_clock.ist_fy_label(today)).act_name
     return "\n".join([
         f"INCOME-TAX ACT 1961 AND INCOME-TAX ACT 2025 — the Income-tax Act 2025 with the "
         f"Income-tax Rules 2026 took effect on {commence} and renumbered the TDS and TCS "
-        f"statements, certificates and sections. Rates and thresholds did NOT change with "
-        f"the renumbering.",
+        f"statements, certificates and sections. The rates and limits of the TDS payments "
+        f"below did not change with the renumbering. The rates of tax COLLECTED at source "
+        f"DID: from {commence} s.394 (1961: s.206C), as amended by s.85 of the Finance Act "
+        f"2026, collects 2% on alcoholic liquor for human consumption, tendu leaves, timber "
+        f"and other forest produce, scrap, coal, lignite and iron ore, 2% on a remittance "
+        f"for education or medical treatment above Rs 10 lakh, and 2% on an overseas tour "
+        f"package of any amount; 20% stays for any other remittance under the Liberalised "
+        f"Remittance Scheme above Rs 10 lakh and 1% for a motor vehicle above Rs 10 lakh.",
         f"Which Act applies is decided by the EVENT — the credit or the payment, whichever "
         f"is EARLIER — never by the date of filing. An event before {commence} stays under "
         f"the 1961 Act's forms and sections for ever, belated and revised statements "
@@ -232,9 +253,11 @@ def act_transition_block(today: Optional[date] = None) -> str:
         f"and the 1961 label it replaces beside it. For an earlier event give the 1961 label.",
         f"- Statements (1961 -> 2025): {statements}",
         f"- Certificates (1961 -> 2025): {certificates}",
-        f"- Sections (1961 -> 2025): {sections}. The whole 194-series collapsed into "
-        f"s.393(1), so s.393(1) has NO single 1961 equivalent — never say which 194-series "
-        f"section a s.393(1) line was.",
+        f"- Sections (1961 -> 2025): {sections}. The 194-series collapsed into s.393: "
+        f"payments to a resident are s.393(1), payments to a non-resident s.393(2), and "
+        f"winnings, lottery commission, cash withdrawn from a bank and a partner's "
+        f"remuneration s.393(3). So s.393(1) has NO single 1961 equivalent — never say which "
+        f"194-series section a s.393(1) line was.",
         f"- {gap.note}",
         (f"A return of income is governed by the Act of the year the income was earned: "
          f"FY {old_fy} income is returned for AY {ist_clock.assessment_year_for(old_fy)} "
@@ -415,8 +438,8 @@ def two_limb_block(fy: str) -> str:
         f"Sections 194I and 194J each have TWO LIMBS with different rates — {limbs}. "
         "A payment recorded under the BARE section, with no limb chosen, withholds at "
         "the higher rate in the list above, which over-deducts if the lower limb "
-        "applies (the excess is the payee's to reclaim, whereas under-deducting "
-        "disallows the whole expenditure under s.40(a)(ia)). Say which limb the "
+        "applies (the excess is the payee's to reclaim, whereas tax not deducted "
+        "is the payer's default under s.201 and disallows 30% of the payment under s.40(a)(ia)). Say which limb the "
         "question is about and give that limb's rate, and say the limb should be "
         "recorded instead of the bare section so the engine applies it directly. "
         + call_centre

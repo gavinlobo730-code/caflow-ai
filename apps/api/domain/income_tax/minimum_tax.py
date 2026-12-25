@@ -347,7 +347,7 @@ def compute_amt(
             f"{rates.amt_credit_cite} credit for the year either. Since AY 2024-25 that regime "
             "is the DEFAULT, so this is the ordinary case and the old regime "
             f"is what has to be elected. A firm or LLP is unaffected — {rates.new_regime_cite} "
-            "does not reach them and AMT applies to them whatever they do.",
+            f"does not reach them, and AMT applies to one that claims a deduction under {rates.amt_added_back}.",
             base,
         )
 

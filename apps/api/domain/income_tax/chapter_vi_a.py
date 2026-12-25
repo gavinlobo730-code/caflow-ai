@@ -107,17 +107,28 @@ SECTION_80GG_INCOME_PCT = 25
 SECTION_80GG_RENT_OVER_PCT = 10
 
 FORM_10IA = (
-    "Rests on a Form 10-IA certificate of disability from a prescribed medical "
-    "authority. Nothing in these books records one — hold it on the file."
+    "Rests on a medical authority's certificate of the disability, and a copy goes "
+    "with the return: Form 10-IA (Form 30 from tax year 2026-27) for autism, "
+    "cerebral palsy or multiple disability, and the disability guidelines' own "
+    "form for any other. Nothing in these books records one."
 )
 FORM_10BA = (
-    "Rests on a Form 10BA declaration. §80GG is also unavailable where the "
-    "assessee, their spouse, their minor child or their HUF owns a residence at "
-    "the place where they ordinarily reside or work — a fact no ledger holds."
+    "Rests on a Form 10BA declaration (Form 31 from tax year 2026-27). §80GG is "
+    "also unavailable where the assessee, their spouse, their minor child or their "
+    "HUF owns a residence at the place where they ordinarily reside or work, or "
+    "where the assessee owns one elsewhere that is taxed as self-occupied — facts "
+    "no ledger holds."
 )
+#: §80EE(3)(ii) to (iv) and §80EEA(3)(ii) and (iii). None of these facts is recorded here, so each answer names them.
+SECTION_80EE_CONDITIONS = (
+    "Only where the loan sanctioned was within ₹35 lakh, the property's value within ₹50 lakh, and the assessee owned no "
+    "residential house on the date of sanction. Confirm all three.")
+SECTION_80EEA_CONDITIONS = (
+    "Only where the property's stamp duty value was within ₹45 lakh and the assessee owned no residential house on the date of "
+    "sanction. Confirm both.")
 SPECIALIST_PRESCRIPTION = (
-    "Rests on a prescription from a specialist, and is REDUCED by anything an "
-    "insurer or an employer reimbursed."
+    "Rests on a prescription from a specialist. The DEDUCTION, not the spend, is "
+    "reduced by anything an insurer or an employer reimbursed."
 )
 SECTION_80JJAA_NOT_COMPUTED = (
     "§80JJAA is not added here. Its 30% of additional employee cost over three "
@@ -287,7 +298,7 @@ def compute(claims: ChapterVIAClaims) -> ChapterVIAResult:
         amount = claims.education_loan_interest_paise
         basis = ("§80E allows the WHOLE interest with no monetary limit — only "
                  f"the PERIOD is capped, at {SECTION_80E_ASSESSMENT_YEARS} "
-                 "assessment years from the year repayment began, or until the "
+                 "assessment years from the year interest was first paid, or until the "
                  "interest is paid off, whichever is earlier.")
         caveats = ["Only INTEREST qualifies; a repayment of principal does not.",
                    "The loan must be from a financial institution or an approved "
@@ -342,7 +353,8 @@ def compute(claims: ChapterVIAClaims) -> ChapterVIAResult:
                        f"{rupee_whole_text(limit)}. Decided by the SANCTION date, "
                        f"which fixes the section for the life of the loan."),
                 caveats=("This is ON TOP of §24(b), and the same interest "
-                         "cannot be claimed under both.",)))
+                         "cannot be claimed under both.",
+                         SECTION_80EE_CONDITIONS if section == "80EE" else SECTION_80EEA_CONDITIONS)))
 
     # ── §80DD ───────────────────────────────────────────────────────────────
     if claims.has_disabled_dependant:
@@ -372,19 +384,19 @@ def compute(claims: ChapterVIAClaims) -> ChapterVIAResult:
     if claims.specified_disease_spend_paise > 0:
         limit = (SECTION_80DDB_SENIOR_LIMIT_PAISE if claims.patient_is_senior
                  else SECTION_80DDB_LIMIT_PAISE)
-        # Reduced FIRST, capped SECOND. The other order caps the gross spend and
-        # then subtracts the reimbursement from an already-limited figure, which
-        # under-allows wherever the spend exceeded the ceiling.
-        net = max(claims.specified_disease_spend_paise
-                  - claims.specified_disease_reimbursed_paise, 0)
+        # Capped FIRST, reduced SECOND: "the DEDUCTION under this section shall
+        # be reduced by the amount received ... under an insurance" (the second
+        # proviso to §80DDB; s.128(3) of the 2025 Act says the same). Until
+        # 25-12-2026 this took the reimbursement off the spend instead, which
+        # over-allowed wherever the spend exceeded the ceiling.
+        capped = min(claims.specified_disease_spend_paise, limit)
         out.lines.append(DeductionLine(
             section="80DDB", label="Treatment of a specified disease",
             claimed_paise=claims.specified_disease_spend_paise,
-            allowed_paise=min(net, limit),
-            basis=(f"Reduced by {rupee_text(claims.specified_disease_reimbursed_paise)} "
-                   f"reimbursed, then capped at {rupee_whole_text(limit)}"
-                   + (" (the PATIENT is a senior citizen)."
-                      if claims.patient_is_senior else ".")),
+            allowed_paise=max(capped - claims.specified_disease_reimbursed_paise, 0),
+            basis=(f"The spend up to {rupee_whole_text(limit)}"
+                   + (" (the PATIENT is a senior citizen)" if claims.patient_is_senior else "")
+                   + f", reduced by {rupee_text(claims.specified_disease_reimbursed_paise)} reimbursed."),
             caveats=(SPECIALIST_PRESCRIPTION,)))
 
     # ── §80GG's own precondition, checked here so the caller cannot forget ──

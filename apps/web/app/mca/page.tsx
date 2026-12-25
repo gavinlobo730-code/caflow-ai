@@ -91,7 +91,7 @@ interface CompanyClient {
 
 const FORM_TYPES = [
   { value: "AOC-4",      label: "AOC-4 — Annual Financial Statement (Section 137)" },
-  { value: "MGT-7",      label: "MGT-7 — Annual Return Pvt Ltd (Section 92)" },
+  { value: "MGT-7",      label: "MGT-7 — Annual Return (Section 92)" },
   { value: "MGT-7A",     label: "MGT-7A — Annual Return OPC/Small Co (Section 92)" },
   { value: "ADT-1",      label: "ADT-1 — Auditor Appointment (Section 139)" },
   { value: "INC-20A",    label: "INC-20A — Commencement of Business (Section 10A)" },

@@ -28,13 +28,16 @@ relieved.
            earlier years' own tax is not refunded. Only the current year's
            liability falls.
 
-  §89 proviso (inserted by Finance Act 2021, w.e.f. 01-04-2021) and Rule 21AA:
-           relief "shall not be granted" unless FORM 10E has been filed on the
-           e-filing portal BEFORE the return. This is not paperwork. A return
-           claiming §89 relief without a Form 10E on record draws an intimation
-           under §143(1) disallowing the relief in full, and the assessee then
-           has to file the form and rectify. It is one of the commonest §143(1)
-           adjustments there is.
+  THE FORM (read 25-12-2026, and this paragraph used to say something no text held says: that a proviso to §89 "inserted by
+           the Finance Act 2021" bars the relief unless Form 10E is filed on the portal before the return, and that a return
+           without one draws a §143(1) disallowance. The stored §89 has one proviso, about voluntary retirement.)
+           §192(2A): the employee "may furnish" the particulars "in such form ... as may be prescribed, and thereupon" the
+           employer "shall compute the relief on the basis of such particulars and take it into account in making the
+           deduction". Rule 21AA names the form, Form No. 10E. So an EMPLOYER gives the relief on the form and not without it.
+           From tax year 2026-27: section 157(1) of the Income-tax Act 2025; rule 73(3) of the Income-tax Rules 2026, "To claim
+           relief under section 157(1), the assessee shall furnish the particulars specified in Form No. 39 on or before the due
+           date specified under section 263(1)(c)"; rule 73(4) and section 392(4)(a)(ii) for the employer. What follows where a
+           return of a 1961-Act year claims the relief with no Form 10E filed is in no text held, and the answer says so.
 
 WHAT THIS MODULE DOES AND DOES NOT DO
 
@@ -60,6 +63,7 @@ from dataclasses import dataclass, field
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.income_tax.statutory_rates import RATES_BY_FY
 from domain.money_sentence import rupee_text
+from domain.tds import vocabulary
 
 
 @dataclass
@@ -122,6 +126,19 @@ def _tax(income_paise: int, fy: str, use_new_regime: bool) -> int:
         fy=fy,
         use_new_regime=use_new_regime,
     )).total_tax_paise
+
+
+def _without_the_form(relief_paise: int, receipt_fy: str) -> str:
+    """Why a relief with no form recorded is not applied, in the words of the receipt year's own Act and Rules (module docstring)."""
+    if vocabulary.act_for_fy(receipt_fy) == vocabulary.ACT_2025:
+        return (f"Relief of {rupee_text(relief_paise)} is computed but NOT AVAILABLE: no Form No. 39 is recorded. To claim relief under "
+                "section 157(1) of the Income-tax Act 2025 the employee furnishes its particulars on or before the due date of the return "
+                "(rule 73(3) of the Income-tax Rules 2026), and an employer takes the relief into account on the particulars furnished to "
+                "it (section 392(4)(a); rule 73(4)).")
+    return (f"Relief of {rupee_text(relief_paise)} is computed but NOT AVAILABLE: no Form No. 10E is recorded. An employer takes this "
+            "relief into account on the particulars the employee furnishes in Form No. 10E (section 192(2A) with Rule 21AA). No text "
+            "held here says what follows where a return claims the relief and the form was not filed, so have it filed before the "
+            "return.")
 
 
 def compute_relief(
@@ -209,16 +226,10 @@ def compute_relief(
     # Rule 21A(2): relief is A - B, and only where A exceeds B.
     out.relief_paise = max(0, out.difference_a_paise - out.difference_b_paise)
 
-    # ── Form 10E: the proviso to §89 ─────────────────────────────────────────
+    # ── The form: §192(2A) with Rule 21AA; rule 73 of the 2026 Rules from tax year 2026-27 ──
     if not (form_10e_acknowledgement or "").strip():
         out.available = False
-        out.blocked_reason = (
-            "Relief of {} is computed but NOT AVAILABLE: the proviso to §89, "
-            "read with Rule 21AA, bars relief unless Form 10E has been filed on "
-            "the e-filing portal BEFORE the return. A return claiming §89 without "
-            "a Form 10E on record draws a §143(1) intimation disallowing the "
-            "relief in full."
-        ).format(rupee_text(out.relief_paise))
+        out.blocked_reason = _without_the_form(out.relief_paise, receipt_fy)
         return out
 
     out.available = True

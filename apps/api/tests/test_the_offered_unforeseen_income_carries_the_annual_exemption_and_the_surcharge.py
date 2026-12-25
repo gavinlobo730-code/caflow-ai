@@ -16,11 +16,14 @@ WHAT IS HELD
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 import routers.income_tax as it
 from domain.income_tax import statutory_rates as sr
 from domain.income_tax import unforeseen_offer as uo
+from domain.income_tax.capital_gains_engine import compute_capital_gains
 
 S = "Section 112A"
 
@@ -199,3 +202,25 @@ def test_the_endpoint_reads_the_entity_type_of_the_callers_own_firm_only(registe
     out = it.advance_tax_unforeseen_income(client_id="C", fy="2025-26", total_income_paise=1_50_000_000_00,
                                            current_user={"firm_id": "F"})["data"]
     assert out["candidates"][0]["surcharge_paise"] == 0
+
+
+@pytest.mark.parametrize("asset_type,bought,sold,kw", [
+    ("property", "2015-06-01", "2025-06-02", {}),                                             # s.112 from 23-07-2024
+    ("bonds", "2020-06-01", "2025-06-02", {"is_listed_security": True}),                      # the same, a listed bond
+])
+def test_a_section_112_gain_carries_its_surcharge_in_the_words_the_engine_uses(asset_type, bought, sold, kw):
+    """The engine names s.112 with the law of the day of sale, and the offer matched "Section 112" alone, so a land or gold gain
+    from 23-07-2024 was offered with no surcharge and a sentence calling it a slab-rate gain."""
+    r = compute_capital_gains(asset_type, date.fromisoformat(bought), date.fromisoformat(sold), 10_00_000_00, 1_10_00_000_00, **kw)
+    assert r.section_ref.startswith("Section 112 (")
+    got, notes = _offer([_t("a", sold, r.gain_paise, r.section_ref, r.tax_liability_paise)], "2025-26", 1_50_00_000_00)
+    assert got[0].surcharge_rate_percent == 15
+    assert got[0].surcharge_paise == r.tax_liability_paise * 15 // 100
+    assert not any("own slab" in n for n in notes)
+
+
+def test_a_crypto_gain_is_offered_without_surcharge_and_is_not_called_a_slab_gain():
+    r = compute_capital_gains("vda", date(2024, 1, 1), date(2025, 6, 2), 10_00_000_00, 50_00_000_00)
+    got, notes = _offer([_t("a", "2025-06-02", r.gain_paise, r.section_ref, r.tax_liability_paise)], "2025-26", 1_50_00_000_00)
+    assert got[0].surcharge_rate_percent is None
+    assert any("section 115BBH" in n for n in notes)

@@ -415,7 +415,9 @@ def classify(db, firm_id: str, client_id: str, target: str, target_id: str,
                     detail=f"msme_status must be null or one of "
                            f"{list(ageing.MSME_STATUSES)}; got {v!r}. Micro and "
                            f"small are row (i) of the Schedule III payables "
-                           f"ageing schedule; medium is Others (MSMED s.22, s.2(n)).")
+                           f"ageing schedule; medium is Others. The row is headed MSME and "
+                           f"is read with the balance sheet's own line, total outstanding dues "
+                           f"of micro enterprises and small enterprises (MSMED s.22, s.2(n)).")
             update[k] = v
         elif k == "unbilled_dues_side":
             # None is the un-marking, and it has to stay available: an account

@@ -45,6 +45,8 @@ interface TaxAudit {
   client_id: string;
   financial_year: string;
   form_type: FormType;
+  /** What the report is called in the row's own year, from the server (Form No. 26 from FY 2026-27). */
+  form_name?: string | null;
   status: AuditStatus;
   auditor_name: string | null;
   audit_date: string | null;
@@ -437,8 +439,8 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
             <div>
               <label className={lbl}>Form Type</label>
               <select aria-label="Form Type" value={form.formType} onChange={e => upd({ formType: e.target.value as FormType })} className={inputCls}>
-                <option value="3CB-3CD">Form 3CB-3CD (Non-company)</option>
-                <option value="3CA-3CD">Form 3CA-3CD (Company)</option>
+                <option value="3CB-3CD">Form 3CB-3CD: no audit under another law (Form No. 26 Part B from FY 2026-27)</option>
+                <option value="3CA-3CD">Form 3CA-3CD: audited under another law (Form No. 26 Part A from FY 2026-27)</option>
               </select>
             </div>
           </div>
@@ -581,9 +583,9 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               <p className="text-xs font-medium text-ps-ink">{applicability.basis}</p>
               {applicability.required && applicability.report_due_date && (
                 <p className="text-xs text-ps-body">
-                  Report (Form {applicability.form_type}) due {formatDate(applicability.report_due_date)};
-                  return due {formatDate(applicability.return_due_date)}. Explanation (ii) to §44AB puts
-                  the report one month before the §139(1) date.
+                  Report ({applicability.form_name ?? `Form ${applicability.form_type}`}) due {formatDate(applicability.report_due_date)};
+                  return due {formatDate(applicability.return_due_date)}. The report is due one month before the
+                  return (Explanation (ii) to §44AB; section 63(5) of the 2025 Act from FY 2026-27).
                   {applicability.due_dates_extension_note && <> {applicability.due_dates_extension_note}</>}
                 </p>
               )}
@@ -734,7 +736,7 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
         title="Tax Audit Tracker"
         subtitle={
           <span title={dueDates?.basis ?? undefined}>
-            IT Act Section 44AB — Form 3CA/3CB/3CD
+            IT Act Section 44AB — Form 3CA/3CB/3CD (Form No. 26 from FY 2026-27)
             {dueDates
               ? <> | Report due {formatDate(dueDates.report_due_date)} · return due {formatDate(dueDates.return_due_date)}</>
               : <> | due dates unavailable</>}
@@ -804,7 +806,7 @@ export default function TaxAuditTracker({ clientId: fixedClientId }: { clientId?
                   return (
                     <tr key={a.id} className="hover:bg-ps-bg">
                       <td className="px-5 py-3 text-sm font-medium">{clientName(a.client_id)}</td>
-                      <td className="px-3 py-3 text-xs font-mono text-ps-label">{a.form_type}</td>
+                      <td className="px-3 py-3 text-xs font-mono text-ps-label">{a.form_name ?? a.form_type}</td>
                       <td className="px-3 py-3 text-sm tabular-nums text-right">
                         {a.turnover_paise > 0 ? formatPaise(a.turnover_paise) : "—"}
                       </td>

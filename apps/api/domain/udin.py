@@ -77,8 +77,10 @@ def describe_udin_format() -> str:
     """One line a UI or an error can show, so a rejected entry says what was
     expected rather than only that it was wrong."""
     return (
-        "A UDIN is 18 characters: two digits for the year, six for the ICAI "
+        "A UDIN is 18 characters (ICAI's Peer Review Guidelines 2022, paragraph 2(24)), "
+        "taken here as two digits for the year, six for the ICAI "
         "membership number, then ten alphanumeric characters issued by the "
-        "ICAI UDIN portal. It is generated on that portal by the signing "
+        "ICAI UDIN portal; that breakdown has not been read in a text of the Institute's. "
+        "It is generated on that portal by the signing "
         "member and cannot be produced here."
     )

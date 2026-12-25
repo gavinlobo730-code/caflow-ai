@@ -35,8 +35,8 @@ def _no_pe_declaration_day(v: Optional[str], *, a_blank_is_no_date: bool) -> Opt
 #: `routers/vendors.update_vendor` of the row an edit would leave, because a PATCH that clears only the country never sends the status.
 NON_RESIDENT_NEEDS_COUNTRY = (
     "A non-resident vendor needs a country_of_residence — Form 27Q "
-    "reports it on every deductee row, and Rule 37BC's relief from the "
-    "s.206AA 20% floor is conditional on holding it.")
+    "(Form 144 from FY 2026-27) reports it on every deductee row, and Rule 37BC's "
+    "(Rule 217's) relief from the s.206AA 20% floor is conditional on holding it.")
 
 
 def _normalise_interest_payee_institution(model) -> list[str]:

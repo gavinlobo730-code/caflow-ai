@@ -1,7 +1,7 @@
 """
 Advance tax interest computation — IT Act 1961 Section 234C (interest for
-deferment of advance tax) and Section 207/208 (advance-tax liability and
-the four-instalment schedule).
+deferment of advance tax), Sections 207 to 209 (who is liable to pay advance
+tax and on what) and Section 211 (the instalments).
 
 R3.13a (fixes a live correctness bug): apps/web/app/income-tax/advance-tax/
 page.tsx's compute234CInterest() computed interest as a function of the
@@ -40,16 +40,71 @@ arose after that instalment's date. The default is the empty list, which is
 exactly the behaviour this engine had: no figure moves for a caller that says
 nothing. See `_apply_proviso` for the rule and for what it refuses to assume.
 
+WHAT THE INSTALMENTS, AND THE NINETY PER CENT, ARE MEASURED AGAINST (read
+25-12-2026 in the stored Act, POST-A-732). Four things were wrong until then:
+
+  * §234C measures each instalment against "the tax due on the returned income",
+    and Explanation 1 to the section says what that is: the tax on the returned
+    income "as reduced by" the tax deductible or collectible at source, the
+    reliefs under §89, §90, §90A and §91 and the credit under §115JAA or §115JD.
+    The engine took the estimated tax as typed and had nowhere to take the tax
+    deducted at source off it, while the same screen sent the same figure to
+    §234A and §234B as the tax BEFORE that credit. A client with ₹10,00,000 of
+    tax and ₹5,00,000 deducted at source was asked for 15% of ₹10,00,000 by
+    15 June where the Act asks for 15% of ₹5,00,000.
+  * §234B's test is whether the advance tax paid "is less than ninety per cent
+    of the assessed tax", and Explanation 1 to THAT section makes the assessed
+    tax the tax on the total income less the same credits. The engine added the
+    tax deducted at source to the advance tax and compared the sum with 90% of
+    the tax before credits, which lets through an assessee the Act charges:
+    ₹10,00,000 of tax, ₹5,00,000 deducted, ₹4,20,000 of advance tax is 92% by
+    that sum and 84% of the assessed tax of ₹5,00,000. The relief was not taken
+    off at all.
+  * Both sections reach only an assessee "who is liable to pay advance tax
+    under section 208", and §208 makes it payable only where it is "ten thousand
+    rupees or more", computed under §209 after the tax deductible or collectible
+    at source. Nothing asked, so interest was charged on a tax due of ₹8,000.
+  * Rule 119A(c) of the 1962 Rules, and rule 269(c) of the 2026 Rules in the
+    same words, round the sum interest is charged on down to a multiple of ₹100.
+    `domain/tds/interest.rounded_tax` already did; these three did not.
+
+And a period that begins the day after a 30 November due date and ends on
+31 December is one month, not two: `_months_or_part` reckons from the day the
+period commences.
+
 Integer paise throughout — never float in any stored or returned amount.
 """
 from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional, Sequence
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
+from domain.tds.interest import rounded_tax
+
+#: IT Act §208: "Advance tax shall be payable during a financial year in every case where the amount of such tax payable by
+#: the assessee during that year, as computed in accordance with the provisions of this Chapter, is ten thousand rupees or
+#: more." §209(1)(d) computes it after the tax deductible or collectible at source. In paise.
+ADVANCE_TAX_LIABILITY_FLOOR_PAISE = 10_000 * 100
+
+#: IT Act §207(2). Whether a client is one is recorded nowhere, so the answer says it rather than assuming either way.
+SENIOR_WITHOUT_BUSINESS_INCOME = (
+    "A resident individual aged sixty or more who has no income under the head \"Profits and gains of business or "
+    "profession\" pays no advance tax (IT Act §207(2)), and so owes no interest under §234B or §234C. Nothing recorded "
+    "here says whether this client is one, so these figures take the client to be liable.")
+
+_ROUNDING_RULE = "Rule 119A(c) of the 1962 Rules; rule 269(c) of the 2026 Rules"
+
+
+def _rounding_said(amount_paise: int) -> str:
+    """The sentence a reason adds where the sum was not already a multiple of ₹100."""
+    rounded = rounded_tax(amount_paise)
+    if rounded == max(0, int(amount_paise)):
+        return ""
+    return (f" The interest is worked on {rupee_text(rounded)}: the sum is rounded down to a multiple of "
+            f"{rupee_text(100 * 100)} ({_ROUNDING_RULE}).")
 
 
 def _round_paise(numerator: int, denominator: int) -> int:
@@ -65,12 +120,12 @@ def _round_paise(numerator: int, denominator: int) -> int:
 @dataclass(frozen=True)
 class InstallmentRule:
     number: int
-    cumulative_required_percent: int  # % of estimated annual tax due by this date — Section 208
+    cumulative_required_percent: int  # % of the advance tax due by this date — Section 211(1)
     trigger_percent: int              # % below which Section 234C interest applies for this instalment
     interest_months: int              # fixed period Section 234C charges, regardless of actual payment date
 
 
-# Section 208 instalment schedule — applies to every assessee EXCEPT one under
+# Section 211(1)(a)'s instalment schedule — applies to every assessee EXCEPT one under
 # presumptive taxation u/s 44AD/44ADA, whose single instalment is below, since
 # the Finance Act 2016 amendment aligned the corporate and non-corporate
 # schedules onto the same 15/45/75/100 split.
@@ -88,12 +143,14 @@ INSTALLMENT_RULES: tuple[InstallmentRule, ...] = (
 
 #: THE PRESUMPTIVE ASSESSEE HAS ONE INSTALMENT, NOT FOUR (IT-06).
 #:
-#: The PROVISO to §211(1) says it plainly: an eligible assessee in respect of an
-#: eligible business under §44AD, or an eligible profession under §44ADA, "shall
-#: pay the whole amount of such advance tax during each financial year on or
-#: before the 15th day of March". There are no 15 June, 15 September or
-#: 15 December instalments to defer, so there is nothing for §234C to charge on
-#: those dates.
+#: §211(1)(b) says it plainly: "an assessee who declares profits and gains in
+#: accordance with the provisions of sub-section (1) of section 44AD or
+#: sub-section (1) of section 44ADA" pays "to the extent of the whole amount of
+#: such advance tax during each financial year on or before the 15th March".
+#: (It is clause (b) of the sub-section, not its proviso: the proviso treats an
+#: amount paid by 31 March as paid in the year.) There are no 15 June,
+#: 15 September or 15 December instalments to defer, so there is nothing for
+#: §234C to charge on those dates.
 #:
 #: §234C(1)(b) is the matching charging limb, and it is a different sentence
 #: from §234C(1)(a): where the advance tax paid on or before 15 March is less
@@ -120,7 +177,7 @@ _INTEREST_RATE_PERCENT_PER_MONTH = 1
 
 
 def installment_rules(*, is_presumptive_44ad_44ada: bool = False) -> tuple[InstallmentRule, ...]:
-    """Which schedule governs — §208's four, or §211(1)'s proviso's one."""
+    """Which schedule governs — §211(1)(a)'s four, or §211(1)(b)'s one."""
     return (PRESUMPTIVE_INSTALLMENT_RULES if is_presumptive_44ad_44ada
             else INSTALLMENT_RULES)
 
@@ -129,8 +186,8 @@ def installment_schedule(fy: str, *,
                          is_presumptive_44ad_44ada: bool = False) -> list[tuple[int, date]]:
     """Advance-tax due dates for a given FY string e.g. '2025-26'.
 
-    Four under §208; ONE, on 15 March, for a §44AD/§44ADA assessee under the
-    proviso to §211(1).
+    Four under §211(1)(a); ONE, on 15 March, for a §44AD/§44ADA assessee under
+    §211(1)(b).
     """
     start_year = int(fy.split("-")[0])
     if is_presumptive_44ad_44ada:
@@ -243,8 +300,11 @@ class InstallmentInterestResult:
     #: was applied.
     unforeseen_excluded_paise: int = 0
     #: The tax due on the returned income this instalment's percentages were
-    #: taken of — the estimated tax less the figure above.
+    #: taken of — the tax due less the figure above.
     base_paise: int = 0
+    #: The shortfall the 1% was applied to: `shortfall_paise` rounded down to a
+    #: multiple of ₹100 (Rule 119A(c); rule 269(c)).
+    interest_base_paise: int = 0
 
 
 @dataclass(frozen=True)
@@ -260,16 +320,49 @@ class AdvanceTaxInterestResult:
     #: granted and why not (IT-21). Empty where none was supplied.
     unforeseen_lines: tuple[UnforeseenLine, ...] = ()
     caveats: tuple[str, ...] = ()
+    #: "The tax due on the returned income" (Explanation 1 to §234C): the
+    #: estimated tax less the tax deducted or collected at source and the
+    #: reliefs. Every instalment is a percentage of it.
+    tax_due_paise: int = 0
+    tds_tcs_paise: int = 0
+    relief_paise: int = 0
+    #: False where the tax due is under ₹10,000, so no advance tax was payable
+    #: (§208) and no instalment is charged.
+    liable: bool = True
+    #: What the instalments were measured against, in a sentence a screen shows.
+    measured_against: str = ""
 
 
 _GENERAL_BASIS = (
-    "IT Act §208 — four instalments (15%/45%/75%/100%), with §234C(1)(a)'s "
+    "IT Act §211(1)(a) — four instalments (15%/45%/75%/100%), with §234C(1)(a)'s "
     "12%/36% tolerance on the first two and a fixed 3/3/3/1-month interest "
     "period.")
 _PRESUMPTIVE_BASIS = (
-    "IT Act §211(1) proviso — a §44AD/§44ADA assessee pays the whole advance "
+    "IT Act §211(1)(b) — a §44AD/§44ADA assessee pays the whole advance "
     "tax by 15 March, so there is one instalment. §234C(1)(b) charges 1% on the "
     "shortfall from 100%, for one month, with no tolerance.")
+
+
+def _measured_against(estimated: int, tds_tcs: int, relief: int, tax_due: int, liable: bool) -> str:
+    """What the instalments are percentages of, said with the figures (Explanation 1 to §234C; §208)."""
+    off = []
+    if tds_tcs:
+        off.append(f"{rupee_text(tds_tcs)} of tax deducted or collected at source")
+    if relief:
+        off.append(f"{rupee_text(relief)} of relief or tax credit")
+    if off:
+        said = (f"Each instalment is measured against the tax due on the returned income: the estimated tax of "
+                f"{rupee_text(estimated)} less {' and '.join(off)}, which is {rupee_text(tax_due)} "
+                f"(Explanation 1 to §234C).")
+    else:
+        said = (f"Each instalment is measured against the estimated tax of {rupee_text(estimated)} with nothing taken off "
+                f"it. §234C measures against the tax due on the returned income, which is the tax less the tax deducted or "
+                f"collected at source, the reliefs under §89, §90, §90A and §91 and any credit under §115JAA or §115JD "
+                f"(Explanation 1 to §234C), so give those where the client has them.")
+    if not liable:
+        said += (f" That is under {rupee_text(ADVANCE_TAX_LIABILITY_FLOOR_PAISE)}, so no advance tax was payable "
+                 f"(IT Act §208, on the tax computed under §209) and no §234C interest arises.")
+    return said
 
 
 def compute_234c_interest(
@@ -279,8 +372,21 @@ def compute_234c_interest(
     *,
     is_presumptive_44ad_44ada: bool = False,
     unforeseen: Sequence[UnforeseenIncome] = (),
+    tds_tcs_paise: int = 0,
+    relief_paise: int = 0,
 ) -> AdvanceTaxInterestResult:
     """Section 234C interest for deferment of advance tax.
+
+    `estimated_tax_paise` is the tax on the year's income BEFORE the tax deducted
+    or collected at source and the reliefs; `tds_tcs_paise` and `relief_paise`
+    are what Explanation 1 to §234C takes off it to reach "the tax due on the
+    returned income", which is what every instalment is a percentage of. Both
+    default to nil, which is the figure this engine always measured against, and
+    the answer's `measured_against` says in words which was done.
+
+    Where the tax due is under ₹10,000 no advance tax was payable (§208) and no
+    instalment is charged; the rows still carry what each instalment would have
+    been, because a payment can be recorded against one all the same.
 
     A payment's `paid_date` counts toward an instalment's cumulative total
     only if it is on or before THAT instalment's own due date — a lump
@@ -288,7 +394,7 @@ def compute_234c_interest(
     counts toward instalment N+1 (and later)'s cumulative-by-due-date
     total, since by then it has genuinely been paid.
 
-    `is_presumptive_44ad_44ada` selects §211(1)'s proviso instead of §208: one
+    `is_presumptive_44ad_44ada` selects §211(1)(b) instead of §211(1)(a): one
     instalment on 15 March, §234C(1)(b), no tolerance. It is a FACT ABOUT THE
     ASSESSEE that this engine cannot derive — whether §44AD or §44ADA is opted
     into is the CA's determination and no turnover figure here decides it — so
@@ -300,11 +406,18 @@ def compute_234c_interest(
     against, on the condition the proviso states. Empty — the default — is
     exactly the behaviour before it was applied.
     """
+    for name, value in (("tax deducted or collected at source", tds_tcs_paise), ("relief", relief_paise)):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"The {name} is integer paise, and not negative.")
     if estimated_tax_paise <= 0:
         return AdvanceTaxInterestResult(
             installments=tuple(), total_interest_paise=0,
             is_presumptive_44ad_44ada=is_presumptive_44ad_44ada,
             basis=_PRESUMPTIVE_BASIS if is_presumptive_44ad_44ada else _GENERAL_BASIS)
+    # Explanation 1 to §234C: "the tax due on the returned income".
+    tax_due = max(0, estimated_tax_paise - tds_tcs_paise - relief_paise)
+    # §234C(1) reaches an assessee "who is liable to pay advance tax under section 208".
+    liable = tax_due >= ADVANCE_TAX_LIABILITY_FLOOR_PAISE
 
     due_dates = dict(installment_schedule(
         fy, is_presumptive_44ad_44ada=is_presumptive_44ad_44ada))
@@ -322,14 +435,15 @@ def compute_234c_interest(
         # estimate: the figures are the caller's, and a total that exceeds the
         # tax it is a part of is a sign of an input error that must not turn
         # the base negative.
-        excluded = min(estimated_tax_paise, sum(
+        excluded = min(tax_due, sum(
             ln.tax_paise for ln in lines if ln.relief and ln.arose_on > due_date))
-        base = estimated_tax_paise - excluded
+        base = tax_due - excluded
         required_cumulative = _round_paise(base * rule.cumulative_required_percent, 100)
         trigger_amount = _round_paise(base * rule.trigger_percent, 100)
-        is_short = actual_cumulative < trigger_amount
+        is_short = liable and actual_cumulative < trigger_amount
         shortfall = max(0, required_cumulative - actual_cumulative) if is_short else 0
-        interest = _round_paise(shortfall * _INTEREST_RATE_PERCENT_PER_MONTH * rule.interest_months, 100)
+        interest_base = rounded_tax(shortfall)
+        interest = interest_base * _INTEREST_RATE_PERCENT_PER_MONTH * rule.interest_months // 100
         results.append(InstallmentInterestResult(
             installment_number=rule.number,
             due_date=due_date,
@@ -343,20 +457,23 @@ def compute_234c_interest(
             interest_paise=interest,
             unforeseen_excluded_paise=excluded,
             base_paise=base,
+            interest_base_paise=interest_base,
         ))
         total += interest
 
-    if sum(ln.tax_paise for ln in lines if ln.relief) > estimated_tax_paise:
+    if sum(ln.tax_paise for ln in lines if ln.relief) > tax_due:
         caveats = caveats + (
-            "The tax on the income handed to the proviso exceeds the estimated "
-            "tax it is part of, so what each instalment excluded was capped at "
-            "the estimate. Check the two figures against each other.",)
+            "The tax on the income handed to the proviso exceeds the tax due "
+            "it is part of, so what each instalment excluded was capped at "
+            "that tax. Check the two figures against each other.",)
 
     return AdvanceTaxInterestResult(
         installments=tuple(results), total_interest_paise=total,
         is_presumptive_44ad_44ada=is_presumptive_44ad_44ada,
         basis=_PRESUMPTIVE_BASIS if is_presumptive_44ad_44ada else _GENERAL_BASIS,
-        unforeseen_lines=lines, caveats=caveats)
+        unforeseen_lines=lines, caveats=caveats,
+        tax_due_paise=tax_due, tds_tcs_paise=tds_tcs_paise, relief_paise=relief_paise, liable=liable,
+        measured_against=_measured_against(estimated_tax_paise, tds_tcs_paise, relief_paise, tax_due, liable))
 
 
 def _apply_proviso(
@@ -488,8 +605,9 @@ def _apply_proviso(
 #         date the return is actually furnished. Base: tax on total income less
 #         TDS/TCS, advance tax paid and reliefs.
 #   234B  ADVANCE-TAX SHORTFALL. From 1 April of the ASSESSMENT year to the
-#         date of assessment. Base: the shortfall. Charged ONLY where advance
-#         tax plus TDS is BELOW 90% of assessed tax.
+#         date of assessment. Base: the shortfall from the ASSESSED TAX, which
+#         Explanation 1 makes the tax less TDS/TCS and the reliefs. Charged
+#         ONLY where the advance tax paid is BELOW 90% of that assessed tax.
 #   234C  DEFERMENT of individual instalments. Fixed 3/3/3/1-month periods,
 #         regardless of when payment was actually made.
 
@@ -501,18 +619,26 @@ _S234B_COMPLIANCE_THRESHOLD_PERCENT = 90
 
 
 def _months_or_part(from_date: date, to_date: date) -> int:
-    """Whole months between two dates, counting any PART of a month as a whole
-    one — the convention all three sections use ("every month or part of a
-    month").
+    """Months in the period that COMMENCES THE DAY AFTER `from_date` and ends on
+    `to_date`, counting any PART of a month as a whole one — the convention all
+    three sections use ("every month or part of a month").
 
-    A period ending on the same day of a later month is that many whole
-    months; one day beyond adds another. Nil where to_date is not after
-    from_date, so a return filed early cannot earn negative interest.
+    Reckoned from the day the period commences: the first month runs from that
+    day to the day before the same day of the next month, so a period ending on
+    the same day of a later month as `from_date` is that many whole months and
+    one day beyond adds another. Nil where to_date is not after from_date, so a
+    return filed early cannot earn negative interest.
+
+    It used to compare the END day with `from_date`'s own day, which is the same
+    thing except where `from_date` is the last day of a month shorter than the
+    one the period ends in: a return due on 30 November and furnished on
+    31 December is late for 1 to 31 December, one month, and was charged two.
     """
     if to_date <= from_date:
         return 0
-    months = (to_date.year - from_date.year) * 12 + (to_date.month - from_date.month)
-    if to_date.day > from_date.day:
+    start = from_date + timedelta(days=1)
+    months = (to_date.year - start.year) * 12 + (to_date.month - start.month)
+    if to_date.day >= start.day:
         months += 1
     return max(1, months)
 
@@ -527,6 +653,9 @@ class SectionInterestResult:
     from_date: date | None
     to_date: date | None
     reasons: tuple[str, ...]
+    #: The sum the 1% was applied to: `base_paise` rounded down to a multiple of
+    #: ₹100 (Rule 119A(c); rule 269(c)). Nil where nothing is charged.
+    rounded_base_paise: int = 0
 
 
 def compute_234a_interest(
@@ -582,35 +711,49 @@ def compute_234a_interest(
         )
 
     months = _months_or_part(due_date, end)
-    interest = net * _INTEREST_RATE_PERCENT_PER_MONTH * months // 100
+    charged_on = rounded_tax(net)
+    interest = charged_on * _INTEREST_RATE_PERCENT_PER_MONTH * months // 100
     reasons.append(
         f"§234A charges {_INTEREST_RATE_PERCENT_PER_MONTH}% per month or part "
         f"for {months} month(s) from the day after {day_text(due_date)} to "
         f"{day_text(end)}, on {rupee_text(net)} of tax net of TDS, advance tax and "
-        f"relief."
+        f"relief.{_rounding_said(net)}"
     )
     return SectionInterestResult(
         section="234A", applies=True, base_paise=net, months=months,
         interest_paise=interest, from_date=due_date, to_date=end,
-        reasons=tuple(reasons),
+        reasons=tuple(reasons), rounded_base_paise=charged_on,
     )
 
 
 def compute_234b_interest(
     *,
-    assessed_tax_paise: int,
+    tax_on_total_income_paise: int,
     advance_tax_paid_paise: int = 0,
     tds_tcs_paise: int = 0,
+    relief_paise: int = 0,
     assessment_year_start: date,
     assessment_date: date,
 ) -> SectionInterestResult:
     """Section 234B — interest for default in payment of advance tax.
 
-    Charged ONLY where advance tax plus TDS falls BELOW 90% of assessed tax.
-    At exactly 90% nothing arises: a taxpayer who has paid 90.0% is compliant,
-    not marginally in default, and treating the threshold as a floor to clear
-    rather than a line not to fall below charges interest to people who owe
-    none.
+    THE ASSESSED TAX IS THE TAX LESS THE CREDITS, AND THE NINETY PER CENT IS OF
+    THAT. Explanation 1 to §234B: "assessed tax" means the tax on the total
+    income "as reduced by" the tax deducted or collected at source, the reliefs
+    under §89, §90, §90A and §91 and the credit under §115JAA or §115JD. The
+    section then asks whether "the advance tax paid ... is less than ninety per
+    cent of the assessed tax", and charges "the amount by which the advance tax
+    paid as aforesaid falls short of the assessed tax". So the tax deducted at
+    source comes off the tax; it is not added to the advance tax before the
+    test, which is what this function did and which lets through an assessee
+    the section charges (see the module header for the figures).
+
+    Charged ONLY where the advance tax falls BELOW 90% of the assessed tax. At
+    exactly 90% nothing arises: a taxpayer who has paid 90.0% is compliant, not
+    marginally in default.
+
+    Not charged at all where the assessed tax is under ₹10,000: the section
+    reaches an assessee "who is liable to pay advance tax under section 208".
 
     The period runs from 1 APRIL OF THE ASSESSMENT YEAR — not from the end of
     the financial year, and not from any instalment date — to the date of
@@ -620,35 +763,57 @@ def compute_234b_interest(
     charges the actual elapsed months. That difference is the whole reason the
     two are separate sections.
     """
-    assessed = max(0, assessed_tax_paise)
-    paid = max(0, advance_tax_paid_paise) + max(0, tds_tcs_paise)
+    tax = max(0, tax_on_total_income_paise)
+    credits = max(0, tds_tcs_paise) + max(0, relief_paise)
+    assessed = max(0, tax - credits)
+    paid = max(0, advance_tax_paid_paise)
+    how = (f"which is the tax of {rupee_text(tax)} less {rupee_text(credits)} of tax deducted or collected at source and "
+           f"relief (Explanation 1 to §234B)" if credits
+           else "nothing being taken off the tax for tax deducted at source or relief")
 
-    # Compared by cross-multiplication so no division rounds a taxpayer across
-    # the 90% line.
-    compliant = paid * 100 >= assessed * _S234B_COMPLIANCE_THRESHOLD_PERCENT
-    if assessed <= 0 or compliant:
+    if assessed < ADVANCE_TAX_LIABILITY_FLOOR_PAISE:
         return SectionInterestResult(
             section="234B", applies=False, base_paise=0, months=0,
             interest_paise=0, from_date=assessment_year_start,
             to_date=assessment_date,
-            reasons=(f"Advance tax and TDS of {rupee_text(paid)} is at least "
-                     f"{_S234B_COMPLIANCE_THRESHOLD_PERCENT}% of assessed tax "
-                     f"of {rupee_text(assessed)}, so no §234B interest arises.",),
+            reasons=(f"The assessed tax is {rupee_text(assessed)}, {how}. That is under "
+                     f"{rupee_text(ADVANCE_TAX_LIABILITY_FLOOR_PAISE)}, so no advance tax was payable (IT Act §208) "
+                     f"and no §234B interest arises.",),
+        )
+
+    # Compared by cross-multiplication so no division rounds a taxpayer across
+    # the 90% line.
+    compliant = paid * 100 >= assessed * _S234B_COMPLIANCE_THRESHOLD_PERCENT
+    if compliant:
+        return SectionInterestResult(
+            section="234B", applies=False, base_paise=0, months=0,
+            interest_paise=0, from_date=assessment_year_start,
+            to_date=assessment_date,
+            reasons=(f"Advance tax of {rupee_text(paid)} is at least "
+                     f"{_S234B_COMPLIANCE_THRESHOLD_PERCENT}% of the assessed tax "
+                     f"of {rupee_text(assessed)}, {how}, so no §234B interest arises.",),
         )
 
     shortfall = assessed - paid
     months = _months_or_part(assessment_year_start, assessment_date)
-    interest = shortfall * _INTEREST_RATE_PERCENT_PER_MONTH * months // 100
+    charged_on = rounded_tax(shortfall)
+    interest = charged_on * _INTEREST_RATE_PERCENT_PER_MONTH * months // 100
+    reasons = [
+        f"Advance tax of {rupee_text(paid)} is below "
+        f"{_S234B_COMPLIANCE_THRESHOLD_PERCENT}% of the assessed tax of "
+        f"{rupee_text(assessed)}, {how}, so §234B charges "
+        f"{_INTEREST_RATE_PERCENT_PER_MONTH}% per month or part on the "
+        f"shortfall of {rupee_text(shortfall)} for {months} month(s) from "
+        f"{day_text(assessment_year_start)}.{_rounding_said(shortfall)}",
+    ]
+    if assessment_date.day == assessment_year_start.day and assessment_date > assessment_year_start:
+        reasons.append(
+            f"The period is counted from {day_text(assessment_year_start)} and ends on the same day of a later month, "
+            f"which is counted here as {months} whole month(s). Whether that last day is charged as a further month is "
+            f"not settled by the words of §234B, so check it against the Department's own computation.")
     return SectionInterestResult(
         section="234B", applies=True, base_paise=shortfall, months=months,
         interest_paise=interest, from_date=assessment_year_start,
         to_date=assessment_date,
-        reasons=(
-            f"Advance tax and TDS of {rupee_text(paid)} is below "
-            f"{_S234B_COMPLIANCE_THRESHOLD_PERCENT}% of assessed tax of "
-            f"{rupee_text(assessed)}, so §234B charges "
-            f"{_INTEREST_RATE_PERCENT_PER_MONTH}% per month or part on the "
-            f"shortfall of {rupee_text(shortfall)} for {months} month(s) from "
-            f"{day_text(assessment_year_start)}.",
-        ),
+        reasons=tuple(reasons), rounded_base_paise=charged_on,
     )

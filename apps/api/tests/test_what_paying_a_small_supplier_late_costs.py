@@ -354,3 +354,53 @@ def test_this_module_reads_nothing_and_posts_nothing():
     for forbidden in ("_create_journal", "post_journal_atomic", "get_supabase"):
         assert forbidden not in called, f"{forbidden} reached from a rule module"
     assert "compound_interest_paise" in called, "vacuity floor: it still computes"
+
+
+# ── the days after the last whole month are counted, not charged, and that is SAID (POST-A-732) ───────────────────────────
+
+def _stored_msmed_act() -> str:
+    from pathlib import Path
+    return " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/msmed-act/msmed-act-2006.txt")
+                    .read_text(encoding="utf-8").split())
+
+
+def test_section_16_runs_from_the_appointed_day_and_is_silent_on_part_of_a_month():
+    """The whole of the section, from the stored Act: it has no word for a period short of a monthly rest, so a sentence that says
+    the section charges nothing for those days says more than the Act does."""
+    act = _stored_msmed_act()
+    start = act.index("16. Date from which and rate at which interest is payable.—")
+    section = act[start:act.index("17. Recovery of amount due.—", start)]
+    assert "compound interest with monthly rests to the supplier on that amount from the appointed day" in section
+    assert "at three times of the bank rate notified by the Reserve Bank" in section
+    for word in ("part of a month", "fraction", "broken", "pro rata", "proportion"):
+        assert word not in section.casefold()
+
+
+def test_a_delay_short_of_a_month_says_its_days_are_not_charged_and_never_that_the_act_charges_nothing():
+    r = m.compute([_amount(due_by=date(2025, 4, 30), settled_on=date(2025, 5, 20))], financial_year="2025-26", bank_rate_bps=675)
+    row = r.amounts[0]
+    assert (row.months, row.part_days, row.interest_paise) == (0, 19, 0)
+    assert "nothing is charged here for these days" in row.reason and "does not say" in row.reason
+    assert "§16 charges nothing" not in row.reason
+    assert r.caveats[0] == m.PART_OF_A_MONTH_IS_NOT_CHARGED and "least the charge could be" in r.caveats[0]
+
+
+def test_the_days_after_the_last_whole_month_are_said_on_the_row_and_in_a_caveat():
+    r = m.compute([_amount(due_by=date(2025, 4, 30), settled_on=date(2025, 6, 15))], financial_year="2025-26", bank_rate_bps=675)
+    row = r.amounts[0]
+    assert (row.months, row.part_days) == (1, 14)
+    assert "14 day(s) of a rest not yet due, which are not charged here" in row.reason
+    assert m.PART_OF_A_MONTH_IS_NOT_CHARGED in r.caveats
+
+
+def test_a_delay_of_whole_months_carries_no_such_caveat():
+    r = m.compute([_amount(due_by=date(2025, 4, 30), settled_on=date(2025, 7, 1))], financial_year="2025-26", bank_rate_bps=675)
+    assert (r.amounts[0].months, r.amounts[0].part_days) == (2, 0)
+    assert m.PART_OF_A_MONTH_IS_NOT_CHARGED not in r.caveats
+
+
+def test_section_22_is_said_of_a_buyer_whose_accounts_are_audited():
+    act = _stored_msmed_act()
+    assert ("Where any buyer is required to get his annual accounts audited under any law for the time being in force, such buyer "
+            "shall furnish the following additional information in his annual statement of accounts") in act
+    assert "a buyer whose accounts are audited under any law" in m.SECTION_22_DISCLOSURE

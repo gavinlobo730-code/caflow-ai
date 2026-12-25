@@ -1275,7 +1275,8 @@ export function PurchaseBillEditor({
                         runs at 1% a month until it is deducted.</>}
                 </p>
               )}
-              {isForeign && <p className="text-3xs text-ps-hint">TDS is always deducted in ₹ per IT Act §194.</p>}
+              {isForeign && <p className="text-3xs text-ps-hint">TDS is worked in ₹ at this bill&apos;s own exchange rate. For income payable to a payee outside India the law wants
+                  State Bank of India&apos;s telegraphic transfer buying rate on the day the tax is required to be deducted (Rule 26 of the 1962 Rules; rule 207 from tax year 2026-27): check the bill&apos;s rate is that rate.</p>}
             </>
           )}
         </div>

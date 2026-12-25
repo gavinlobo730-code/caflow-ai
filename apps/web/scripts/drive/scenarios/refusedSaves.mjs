@@ -75,7 +75,7 @@ export const scenarios = [
     title: "A client's Ratios report: an explanation of a ratio that moved, refused by the server, says the server's sentence",
     async run(env) {
       const { page, stub } = env;
-      // One ratio moved by more than a quarter (Schedule III clause (Q)) and has no explanation yet.
+      // One ratio moved by more than a quarter (Schedule III item (xii)) and has no explanation yet.
       stub.route({ method: "GET", re: /schedule-iii\/ratios\?/, reply: () => ok({
         fy: "2025-26", preceding_fy: "2024-25", period: { start: "2025-04-01", end: "2026-03-31" }, statute: "Schedule III, Division I",
         variance_threshold_bps: 2500, has_prior_year: true, moved_count: 1, needs_explanation_count: 1, current_period_label: null, gaps: [],

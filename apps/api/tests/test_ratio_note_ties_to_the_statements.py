@@ -2,7 +2,7 @@
 The Schedule III ratio note must tie to the statements it is a note to.
 
 WHY THIS FILE EXISTS
-    Clause (Q) ratios are a NOTE to the balance sheet. If the "Trade
+    Item (xii) ratios are a NOTE to the balance sheet. If the "Trade
     Receivables" a ratio divides by differs from the "Trade receivables" printed
     on the face of the statement, the CA signs two numbers that contradict each
     other — and nothing on either page says which is wrong.
@@ -242,7 +242,7 @@ def test_an_explanation_for_an_unknown_ratio_is_refused():
 
 
 def test_a_blank_explanation_is_refused_rather_than_stored():
-    """An empty string would satisfy clause (Q) on paper and say nothing.
+    """An empty string would satisfy item (xii) on paper and say nothing.
     Clearing is a delete, and has its own path."""
     import routers.accounting as ac
     from routers.accounting import RatioExplanationIn

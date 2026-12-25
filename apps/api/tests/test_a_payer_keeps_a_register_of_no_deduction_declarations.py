@@ -1,7 +1,7 @@
 """A payer keeps a register of the no-deduction declarations it receives (POST-A-724; POST-A-726 point (1)).
 
 Read 18-12-2026 (IST) in the stored texts: 1961 Act s.197A(1), (1A), (1B), (1C) and (2) with rule 29C of the 1962 Rules; 2025
-Act s.393(6) with its Note and s.393(7), with rule 211 of the 2026 Rules. Which regime's exemption limit the test uses is
+Act s.393(6) with its Note and s.393(7) as the Finance Act 2026 s.84(d) substituted it (read 24-12-2026), with rule 211 of the 2026 Rules. Which regime's exemption limit the test uses is
 settled by no source (the Kerala High Court reads it as the basic exemption limit), so the CA records it and nothing defaults.
 """
 from __future__ import annotations
@@ -35,7 +35,11 @@ def test_the_rules_the_register_rests_on_are_in_the_stored_texts():
     assert "211. (1) A declaration under section 393(6) shall be furnished in Form No. 121." in rules26
     assert "regardless of the fact that no tax has been deducted in the said quarter" in rules26
     act25 = _flat("income-tax-act-2025.txt")
-    assert "on or before the seventh day of the month following the month in which the declaration is furnished to him" in act25
+    fa26 = _flat("finance-act-2026-part-1.txt")
+    assert "(d) for sub-section (7), the following sub-section shall be substituted" in fa26
+    assert ("on or before the seventh day of the month immediately following the end of each quarter in which declaration is "
+            "furnished to him as per sub-section (6)") in fa26
+    assert "sections 2 to 129, clause (b) of section 152 and section 156 shall come into force on the 1st day of April, 2026" in fa26
     assert "exceeds the maximum amount not chargeable to tax" in act25
     act61 = _flat("ita-1961-pages-0701-0800.txt")
     assert "on or before the seventh day of the month next following the month in which the" in act61
@@ -52,8 +56,21 @@ def test_a_year_takes_its_own_form(fy, form, aged, ok):
 
 def test_the_quarter_and_the_copy_due_date():
     assert rules.quarter_of(date(2026, 6, 30)) == "Q1" and rules.quarter_of(date(2027, 3, 1)) == "Q4"
-    assert rules.copy_due_on(date(2026, 12, 15)) == date(2027, 1, 7)
-    assert rules.copy_due_on(date(2026, 4, 1)) == date(2026, 5, 7)
+    # Tax year 2025-26: the month after the month of receipt (s.197A(2)).
+    assert rules.copy_due_on(date(2025, 4, 1), "2025-26") == date(2025, 5, 7)
+    assert rules.copy_due_on(date(2025, 12, 15), "2025-26") == date(2026, 1, 7)
+    assert "Commissioner by the seventh of the month after the one" in rules.copy_rule("2025-26")
+
+
+@pytest.mark.parametrize("received, due", [
+    ((2026, 4, 1), (2026, 7, 7)), ((2026, 6, 30), (2026, 7, 7)), ((2026, 7, 1), (2026, 10, 7)), ((2026, 11, 20), (2027, 1, 7)),
+    ((2026, 12, 31), (2027, 1, 7)), ((2027, 1, 1), (2027, 4, 7)), ((2027, 3, 31), (2027, 4, 7)),
+])
+def test_from_2026_27_the_declaration_goes_in_by_the_seventh_after_the_quarter_ends(received, due):
+    """s.393(7) as substituted: "the month immediately following the end of each quarter". It was dated by the Act's first
+    print, the month after the month of receipt, so a declaration of April 2026 read as overdue on 8 May."""
+    assert rules.copy_due_on(date(*received), "2026-27") == date(*due)
+    assert "after the quarter it was received in ends" in rules.copy_rule("2026-27")
 
 
 def test_no_regime_recorded_means_no_test_and_no_default():

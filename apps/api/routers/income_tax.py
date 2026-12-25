@@ -21,7 +21,7 @@ from domain.income_tax.itr_engine import (
     ITRComputeRequest, Deductions80C, Deductions80D, Donation80G, HRADetails, itr_engine,
 )
 from domain.income_tax.capital_gains_engine import (
-    compute_capital_gains, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
+    compute_capital_gains, compute_register_entry, section_48_gain_paise, ASSET_TYPES, REGISTER_ASSET_TYPES, CII_BY_FY, LATEST_CII_FY,
     ASSESSEE_TYPES, ASSESSEE_UNSPECIFIED,
 )
 from domain.income_tax.assessee import (
@@ -41,7 +41,7 @@ from services import capital_gain_exemption_service as cgx
 from domain.income_tax.advance_tax_interest_engine import (
     compute_234a_interest, compute_234b_interest, compute_234c_interest,
     installment_schedule, installment_rules, InstallmentPayment, INSTALLMENT_RULES,
-    UnforeseenIncome,
+    UnforeseenIncome, SENIOR_WITHOUT_BUSINESS_INCOME,
 )
 from domain.income_tax.itr_json import build_itr_payload, itr_field_placements
 from domain.income_tax.loss_set_off import BroughtForwardLoss, KNOWN_LOSS_TYPES
@@ -89,7 +89,8 @@ class S80DInput(BaseModel):
     #: §80D that may be paid in cash.
     self_family_preventive_paise: int = 0
     parents_preventive_paise: int = 0
-    #: MEDICAL EXPENDITURE on an UNINSURED senior citizen, against the same
+    #: MEDICAL EXPENDITURE on a senior citizen who has no policy (another
+    #: person's premium on the same side does not shut it out), against the same
     #: ceiling. The route a CA needs most often — an eighty-year-old parent no
     #: insurer will cover — and there was no field for it, so the spend went
     #: into the unlabelled "other deductions" figure with no cap at all.
@@ -180,7 +181,7 @@ class Donation80GInput(BaseModel):
     #
     # Default True, matching the engine: §80G(4) caps donations in the residual
     # category at 10% of adjusted gross total income, and an unlisted donee IS
-    # the residual category. A fund listed in §80G(1)(i) — the PM National
+    # the residual category. A donee §80G(4) does not name — the PM National
     # Relief Fund and its neighbours — has to be marked, because the direction
     # that guesses wrong here under-claims rather than over-claims.
     subject_to_qualifying_limit: bool = True
@@ -1016,7 +1017,8 @@ class ComputeCapitalGainsRequest(BaseModel):
     improvement_cost_paise: int = Field(default=0, ge=0)
     # IT-28. The proviso to §2(42A) gives a security LISTED in a recognised
     # stock exchange in India a 12-month holding period against 24 for
-    # everything else, and `asset_type` cannot carry it. A TRI-STATE: None
+    # everything else (an unlisted bond is short-term from 23-07-2024, §50AA),
+    # and `asset_type` cannot carry it. A TRI-STATE: None
     # means nobody recorded it, which takes the unlisted period — more tax,
     # not less — and comes back as a named gap on the response.
     is_listed_security: Optional[bool] = None
@@ -1087,6 +1089,10 @@ def _cg_response(r) -> dict:
         "indexation_is_estimated": r.indexation_is_estimated,
         "indexation_note": r.indexation_note,
         "index_source_note": r.index_source_note,
+        # The index each year was worked out with, so the screen does not look one up: an asset bought before 2001-02 takes that
+        # year's (Explanation (iii) to §48).
+        "cii_purchase": r.cii_purchase,
+        "cii_sale": r.cii_sale,
         # IT-19 / IT-28. The cost §48 was actually computed on — the actual
         # cost, or the §55(2)(ac) deemed cost where the substitution ran — and
         # the two lists that are NOT interchangeable: `gaps` are facts nobody
@@ -1137,7 +1143,18 @@ def list_capital_gains(
     res = (db.table("capital_gains").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
            .order("sale_date", desc=True).execute())
-    return api_response(True, res.data or [])
+    return api_response(True, [{**r, "gain_paise": _entry_gain(r)} for r in res.data or []])
+
+
+def _entry_gain(row: dict) -> Optional[int]:
+    """The gain s.48 gives on a register row, or None where the row cannot be read. The screen subtracted the costs itself, so a
+    holding bought before 01-02-2018 was listed with a larger gain than the one it is taxed on."""
+    try:
+        return section_48_gain_paise(compute_register_entry(row), date.fromisoformat(str(row["sale_date"])[:10]))
+    except (KeyError, TypeError, ValueError):
+        # A row with no readable date or cost has no gain to state: the screen shows None as a dash, never as nil, and the row
+        # itself is still listed so the CA can see it.
+        return None
 
 
 class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
@@ -1161,9 +1178,8 @@ class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
     @field_validator("asset_type")
     @classmethod
     def register_asset_type(cls, v: str) -> str:
-        # The persisted table's CHECK constraint only accepts the register's
-        # (coarser) vocabulary, not the calculator's finer "equity"/"unlisted"/
-        # "vda"/"gold"/"debt_mf" -- validate against that narrower set here.
+        # The table's CHECK takes the register's own list: its older words and, since migration 900, the calculator's
+        # "debt_mf", "unlisted", "vda" and "gold". The calculator's "equity" is the register's "equity_shares".
         if v not in REGISTER_ASSET_TYPES:
             raise ValueError(f"asset_type must be one of {sorted(REGISTER_ASSET_TYPES)} for a register entry")
         return v
@@ -1529,7 +1545,8 @@ class UnforeseenIncomeInput(BaseModel):
         if k not in UNFORESEEN_KINDS:
             raise ValueError(
                 f"kind must be one of {', '.join(UNFORESEEN_KINDS)} — §234C(1)'s proviso "
-                f"names capital gains, winnings under §2(24)(ix) and dividend income, "
+                f"names capital gains, winnings under §2(24)(ix), business or profession income "
+                f"arising under that head for the first time and dividend income, "
                 f"and 'casual income' in the loose sense is none of them.")
         return k
 
@@ -1542,12 +1559,22 @@ class ComputeAdvanceTaxRequest(BaseModel):
     #: (IT-21). Empty is the engine's behaviour before it was applied, so a
     #: caller that sends nothing gets exactly the figures it always got.
     unforeseen_income: list[UnforeseenIncomeInput] = Field(default_factory=list, max_length=50)
-    #: §211(1) proviso — a §44AD/§44ADA assessee pays the whole advance tax by
+    #: §211(1)(b) — a §44AD/§44ADA assessee pays the whole advance tax by
     #: 15 March, so there is ONE instalment and §234C(1)(b) is the charging
     #: limb. Supplied rather than inferred: whether §44AD or §44ADA is opted
     #: into is the CA's determination, and no figure this endpoint receives
     #: decides it (IT-06).
     is_presumptive_44ad_44ada: bool = False
+    #: What Explanation 1 to §234C takes off the tax to reach "the tax due on the
+    #: returned income", which every instalment is a percentage of: the tax
+    #: deducted or collected at source, and the reliefs under §89, §90, §90A and
+    #: §91 with any credit under §115JAA or §115JD. Nil is what this endpoint
+    #: always measured against, and the answer says in words which was done.
+    tds_tcs_paise: int = Field(default=0, ge=0)
+    relief_paise: int = Field(default=0, ge=0)
+    #: Decides one sentence and no figure: §207(2) frees a resident individual of
+    #: sixty or more with no business income, which nothing here records.
+    entity_type: Optional[str] = None
 
     @field_validator("installments")
     @classmethod
@@ -1558,14 +1585,21 @@ class ComputeAdvanceTaxRequest(BaseModel):
         return v
 
 
+def _may_be_free_of_advance_tax(entity_type: Optional[str]) -> bool:
+    """Whether §207(2) could reach this client: an individual, or one whose kind was not given."""
+    return (entity_type or "").strip().lower() in ("", "individual")
+
+
 def _at_response(estimated_tax_paise: int, req_installments: list[AdvanceTaxInstallmentInput],
                  fy: str, *, is_presumptive_44ad_44ada: bool = False,
-                 unforeseen_income: Optional[list[UnforeseenIncomeInput]] = None) -> dict:
+                 unforeseen_income: Optional[list[UnforeseenIncomeInput]] = None,
+                 tds_tcs_paise: int = 0, relief_paise: int = 0, entity_type: Optional[str] = None) -> dict:
     try:
         result = compute_234c_interest(
             fy, estimated_tax_paise,
             [InstallmentPayment(i.installment_number, i.paid_amount_paise, i.paid_date) for i in req_installments],
             is_presumptive_44ad_44ada=is_presumptive_44ad_44ada,
+            tds_tcs_paise=tds_tcs_paise, relief_paise=relief_paise,
             unforeseen=[UnforeseenIncome(kind=u.kind, arose_on=u.arose_on,
                                          tax_paise=u.tax_paise,
                                          description=u.description or "")
@@ -1579,6 +1613,17 @@ def _at_response(estimated_tax_paise: int, req_installments: list[AdvanceTaxInst
     return {
         "fy": fy,
         "estimated_tax_paise": estimated_tax_paise,
+        # Explanation 1 to §234C: what every instalment is a percentage of, and what was taken off the estimate to reach it.
+        "tds_tcs_paise": result.tds_tcs_paise,
+        "relief_paise": result.relief_paise,
+        "tax_due_paise": result.tax_due_paise,
+        # False where the tax due is under ₹10,000 (§208): no instalment is charged.
+        "liable": result.liable,
+        # Shown under the instalments: what they were measured against, and who pays no advance tax at all.
+        "notes": [n for n in (result.measured_against,
+                              SENIOR_WITHOUT_BUSINESS_INCOME
+                              if result.installments and result.liable and _may_be_free_of_advance_tax(entity_type) else "")
+                  if n],
         "total_interest_paise": result.total_interest_paise,
         # Which limb, not just which section. §234C(1)(a) and §234C(1)(b) are
         # different sentences with different schedules, and a response that says
@@ -1604,6 +1649,8 @@ def _at_response(estimated_tax_paise: int, req_installments: list[AdvanceTaxInst
                 # and the tax its percentages were therefore taken of.
                 "unforeseen_excluded_paise": i.unforeseen_excluded_paise,
                 "base_paise": i.base_paise,
+                # The shortfall the 1% was applied to, rounded down to a multiple of ₹100 (Rule 119A(c); rule 269(c)).
+                "interest_base_paise": i.interest_base_paise,
             }
             for i in result.installments
         ],
@@ -1634,8 +1681,8 @@ def compute_advance_tax_interest(
 ):
     """Stateless Section 234C interest estimator — does not persist anything.
 
-    TWO SCHEDULES, AND THE CALLER SAYS WHICH (IT-06). §208 gives four
-    instalments; the proviso to §211(1) gives a §44AD/§44ADA assessee ONE, the
+    TWO SCHEDULES, AND THE CALLER SAYS WHICH (IT-06). §211(1)(a) gives four
+    instalments; §211(1)(b) gives a §44AD/§44ADA assessee ONE, the
     whole amount by 15 March. This charged such an assessee for deferring three
     instalments that were never due — ₹1,00,000 paid in full on 15 March, exactly
     as the statute requires, came back with ₹4,050 of interest.
@@ -1644,7 +1691,8 @@ def compute_advance_tax_interest(
     return api_response(True, _at_response(
         req.estimated_tax_paise, req.installments, req.fy,
         is_presumptive_44ad_44ada=req.is_presumptive_44ad_44ada,
-        unforeseen_income=req.unforeseen_income))
+        unforeseen_income=req.unforeseen_income,
+        tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise, entity_type=req.entity_type))
 
 
 @router.get("/advance-tax/unforeseen-income")
@@ -1704,15 +1752,7 @@ def advance_tax_unforeseen_income(
     transfers, computed = [], []
     for r in rows:
         try:
-            res = compute_capital_gains(
-                r["asset_type"], date.fromisoformat(str(r["purchase_date"])[:10]),
-                date.fromisoformat(str(r["sale_date"])[:10]),
-                int(r.get("purchase_cost_paise") or 0), int(r.get("sale_value_paise") or 0),
-                int(r.get("improvement_cost_paise") or 0),
-                is_listed_security=r.get("is_listed_security"),
-                fmv_31_01_2018_paise=r.get("fmv_31_01_2018_paise"),
-                is_zero_coupon_bond=r.get("is_zero_coupon_bond"),
-            )
+            res = compute_register_entry(r)
         except (ValueError, KeyError, TypeError):
             # A register row the engine cannot recompute is left out and not
             # guessed at; the register screen is where it is repaired.
@@ -1757,8 +1797,9 @@ def advance_tax_unforeseen_income(
 # compute_234c_interest. So a CA saw the instalment-shortfall interest and
 # neither of the other two, and the three are not alternatives: §234C charges
 # fixed notional periods per instalment, §234B charges the actual months from
-# 1 April of the assessment year where advance tax plus TDS fell below 90% of
-# assessed tax, and §234A charges the delay in FURNISHING the return. A return
+# 1 April of the assessment year where the advance tax fell below 90% of the
+# assessed tax (the tax less TDS/TCS and reliefs, Explanation 1 to §234B), and
+# §234A charges the delay in FURNISHING the return. A return
 # filed late on fully-paid tax owes 234A and nothing else; a return filed on
 # time on half-paid tax owes 234B and nothing else.
 
@@ -1777,10 +1818,12 @@ class ComputeSection234ABRequest(BaseModel):
     """
     fy: FYLabel
     tax_on_total_income_paise: int = Field(ge=0)
-    #: §234B charges on ASSESSED tax. It is normally the same figure as the tax
-    #: on total income; it is a separate field because the two diverge after an
-    #: assessment, and silently reusing one for the other would charge the
-    #: wrong base on the section whose base is the whole argument.
+    #: The tax on the total income AS ASSESSED, before the credits, where an
+    #: assessment has changed it. §234B's "assessed tax" is this less TDS/TCS and
+    #: the reliefs (its Explanation 1), which the engine takes off. It is normally
+    #: the same figure as the tax on total income; it is a separate field because
+    #: the two diverge after an assessment, and silently reusing one for the other
+    #: would charge the wrong base on the section whose base is the whole argument.
     assessed_tax_paise: Optional[int] = Field(default=None, ge=0)
     tds_tcs_paise: int = Field(default=0, ge=0)
     advance_tax_paid_paise: int = Field(default=0, ge=0)
@@ -1813,6 +1856,8 @@ def _section_interest_payload(r) -> dict:
         "applies": r.applies,
         "base_paise": r.base_paise,
         "months": r.months,
+        # What the 1% was applied to: the base rounded down to a multiple of ₹100 (Rule 119A(c); rule 269(c)).
+        "rounded_base_paise": r.rounded_base_paise,
         "interest_paise": r.interest_paise,
         "from_date": r.from_date.isoformat() if r.from_date else None,
         "to_date": r.to_date.isoformat() if r.to_date else None,
@@ -1859,18 +1904,22 @@ def compute_234ab_interest(
     # §234B runs from 1 April of the ASSESSMENT year — not the end of the
     # financial year, and not any instalment date.
     s234b = compute_234b_interest(
-        assessed_tax_paise=(req.assessed_tax_paise
-                            if req.assessed_tax_paise is not None
-                            else req.tax_on_total_income_paise),
+        tax_on_total_income_paise=(req.assessed_tax_paise
+                                   if req.assessed_tax_paise is not None
+                                   else req.tax_on_total_income_paise),
         advance_tax_paid_paise=req.advance_tax_paid_paise,
         tds_tcs_paise=req.tds_tcs_paise,
+        relief_paise=req.relief_paise,
         assessment_year_start=date(fy_end_year(req.fy), 4, 1),
         assessment_date=assessment_date,
     )
+    b_payload = _section_interest_payload(s234b)
+    if s234b.applies and _may_be_free_of_advance_tax(req.entity_type):
+        b_payload["reasons"].append(SENIOR_WITHOUT_BUSINESS_INCOME)
     return api_response(True, {
         "fy": req.fy,
         "section_234a": _section_interest_payload(s234a),
-        "section_234b": _section_interest_payload(s234b),
+        "section_234b": b_payload,
         "total_interest_paise": s234a.interest_paise + s234b.interest_paise,
         # §140A(1)'s own figure — the tax payable on the basis of the return
         # after the credits the section names. Served from HERE because this
@@ -1949,6 +1998,8 @@ class Compute44AERequest(BaseModel):
     fy: OptionalFYLabel = None
     vehicles: list[GoodsCarriageInput] = Field(default_factory=list)
     declared_income_paise: Optional[int] = Field(default=None, ge=0)
+    #: The most goods carriages owned at any one time, asked for where more than ten are listed because some were replaced.
+    most_owned_at_once: Optional[int] = Field(default=None, ge=1)
 
 
 def _presumptive_payload(r, fy: Optional[str]) -> dict:
@@ -2018,6 +2069,7 @@ def compute_presumptive_44ae(
                                 months_owned=v.months_owned)
                   for v in req.vehicles],
         declared_income_paise=req.declared_income_paise,
+        most_owned_at_once=req.most_owned_at_once,
         fy=req.fy,
     ), req.fy))
 
@@ -2154,7 +2206,8 @@ def _close_the_instalment_obligations(current_user: dict, req, rows: list[dict])
     try:
         return closes.close_for_saved_register(
             firm_id=firm_id, client_id=req.client_id, financial_year=req.fy, rows=rows, actor=current_user,
-            may_write_compliance=can_user(current_user, "compliance", "write"))
+            may_write_compliance=can_user(current_user, "compliance", "write"),
+            tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise)
     except Exception as exc:                                    # noqa: BLE001
         capture_soft_failure(exc, operation="income_tax.close_the_instalment_obligations",
                              firm_id=firm_id, client_id=req.client_id)
@@ -2178,8 +2231,8 @@ def save_advance_tax(
     client. Interest itself is never stored (it is derived, not a fact);
     call /advance-tax/compute for the current computed breakdown.
 
-    WHICH SCHEDULE (IT-06). §208's four instalments, or the ONE the proviso to
-    §211(1) gives a §44AD/§44ADA assessee. Writing four rows for a presumptive
+    WHICH SCHEDULE (IT-06). §211(1)(a)'s four instalments, or the ONE
+    §211(1)(b) gives a §44AD/§44ADA assessee. Writing four rows for a presumptive
     client records three instalments the statute never required, and the
     register would then disagree with the interest computation beside it — which
     is worse than either being wrong alone.

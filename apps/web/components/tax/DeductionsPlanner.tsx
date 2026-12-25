@@ -630,10 +630,10 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
               <select value={d.subjectToLimit ? "limited" : "unlimited"}
                 onChange={e => { const ds = [...state.donations]; ds[i].subjectToLimit = e.target.value === "limited"; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} qualifying limit`}
-                title="Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. Funds listed in Section 80G(1)(i) — the PM National Relief Fund and its neighbours — are not capped."
+                title="Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. A donee that section does not name, such as the PM National Relief Fund, is not capped."
                 className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value="limited">Subject to 10% limit</option>
-                <option value="unlimited">No qualifying limit — s.80G(1)(i)</option>
+                <option value="unlimited">No qualifying limit</option>
               </select>
               {/* s.80G(5D): no deduction for a cash donation over Rs 2,000.
                   THREE options, not a checkbox. An unticked box said "not paid

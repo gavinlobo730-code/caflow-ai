@@ -46,6 +46,32 @@ def test_the_transition_year_is_flagged_rather_than_guessed():
     assert any("01-09-2023" in g and "apportioning" in g for g in gaps)
 
 
+def test_the_table_held_is_the_one_from_1_september_2023_and_an_earlier_years_rates_say_they_were_not_read():
+    """The stored rule 3(1) carries Table I as substituted "by the IT (Eighteenth Amdt.) Rules, 2023, w.e.f. 1-9-2023": 10%, 7.5% and
+    5% by the 2011 census. The Table before it is not held, so a year valued on 15%, 10% and 7.5% says those were not read, and the
+    transition year's sentence names the amending Rules the stored text names (it named a notification number nobody had read)."""
+    rules = re.sub(r"\s+", " ", " ".join(
+        f.read_text(encoding="utf-8") for f in sorted((SOURCES / "income-tax").glob("income-tax-rules-1962-part-*.txt"))))
+    table = rules[rules.index("(1) The value of residential accommodation provided by the employer"):][:2600]
+    assert "Substituted by the IT (Eighteenth Amdt.) Rules, 2023, w.e.f. 1-9-2023" in rules
+    assert "(i) 10% of salary in cities having" in table and "population exceeding 40 lakhs" in table and "as per 2011 census" in table
+    assert "(ii) 7.5% of salary in cities having" in table and "(iii) 5% of salary in other areas" in table
+    assert "15% of salary" not in table and "2001 census" not in table
+
+    _, old = P.value_accommodation(fy="2022-23", salary_for_rule_3_paise=SALARY, population_lakh=50)
+    assert any("are not read from a text held here" in g and "2001 census" in g for g in old)
+    _, mid = P.value_accommodation(fy="2023-24", salary_for_rule_3_paise=SALARY, population_lakh=50)
+    assert any("The Income-tax (Eighteenth Amendment) Rules, 2023 substituted" in g for g in mid)
+    assert not any("Notification 65/2023" in g for g in mid)
+    _, now = P.value_accommodation(fy="2025-26", salary_for_rule_3_paise=SALARY, population_lakh=50)
+    assert not any("not read from a text held here" in g for g in now)
+    _, leased = P.value_accommodation(fy="2022-23", salary_for_rule_3_paise=SALARY, population_lakh=50,
+                                      employer_owns=False, actual_lease_rent_paise=60_000 * 100)
+    assert any("The 10% of salary used for a leased house is the rate of the rule in force from 01-09-2023" in g for g in leased)
+    lease = rules[rules.index("(b) where the accommodation is taken"):][:420]
+    assert "Actual amount of lease rental paid or" in lease and "payable by the employer or 10% of" in lease and "salary, whichever is lower" in lease
+
+
 def test_leased_accommodation_is_the_lower_of_rent_and_ten_percent():
     cheap, _ = P.value_accommodation(
         fy="2025-26", salary_for_rule_3_paise=SALARY, population_lakh=50,

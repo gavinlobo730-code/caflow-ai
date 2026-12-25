@@ -60,7 +60,8 @@ def test_the_slab_block_reads_exactly_as_the_registry_says():
     assert "- Surcharge: 10% (50L-1Cr), 15% (1Cr-2Cr), 25% (2Cr-5Cr), 37% (above 5Cr)" in p
     assert "capped at 25% under the new regime" in p
     assert "- Health & Education Cess: 4% on tax plus surcharge" in p
-    assert "no tax payable if total income <= Rs 12,00,000, capped at Rs 60,000" in p
+    # The rebate reaches the tax at the slab rates only (s.156(3) of the 2025 Act; the proviso the Finance Act 2025 put in s.87A).
+    assert "no tax payable at the slab rates if total income <= Rs 12,00,000, capped at Rs 60,000" in p
     assert "Standard deduction for salaried: Rs 75,000 under the new regime, Rs 50,000 under the old" in p
     assert "no marginal relief" in p, "the old regime's rebate is a hard cliff and must say so"
 
@@ -77,7 +78,7 @@ def test_moving_the_registry_moves_the_prompt_with_no_other_edit(monkeypatch):
     )
     monkeypatch.setitem(sr.RATES_BY_FY, sr.LATEST_VERIFIED_FY, moved)
     p = _prompt()
-    assert "no tax payable if total income <= Rs 15,00,000" in p
+    assert "no tax payable at the slab rates if total income <= Rs 15,00,000" in p
     assert "New Tax Regime (default): 0-5L Nil, above 5L 35%" in p
     assert "Cess: 5% on tax plus surcharge" in p
     assert "Rs 12,00,000" not in p, "the old figure survived somewhere in the prose"
@@ -108,7 +109,8 @@ def test_a_verified_year_carries_no_gap_sentence(monkeypatch):
     monkeypatch.setitem(sr.RATES_BY_FY, "2026-27", verified)
     monkeypatch.setattr(sr, "LATEST_VERIFIED_FY", "2026-27")
     p = _prompt()
-    assert "verified for FY 2026-27 / AY 2027-28" in p
+    # The Income-tax Act 2025 has a tax year (s.3) and no assessment year, so a year under it is headed with none (POST-A-732).
+    assert "verified for tax year 2026-27, the Income-tax Act 2025's name (s.3) for FY 2026-27" in p and "AY 2027-28" not in p
     assert "Finance Act 2026" in p
     assert "carried forward" not in p.split("INCOME TAX RATES")[1].split("INCOME-TAX ACT 1961")[0]
     assert "has verified them against its Finance Act" in p
@@ -173,14 +175,15 @@ def test_the_event_rule_and_the_refusals_are_stated():
     assert "s.393(1) has NO single 1961 equivalent" in p
     assert vocab.payment_code_position().note in p, "the payment-code position is the vocabulary's own"
     assert "ITR-1 to ITR-7 were not renumbered" in p
-    assert "does not hold how" in p, "non-TDS 2025-Act sections must be refused, not guessed"
+    assert "s.202(1) the new regime (1961: s.115BAC), s.156 the rebate (1961: s.87A)" in p
+    assert "rather than citing a 2025-Act section you have not been given" in p, "any other 2025-Act section must be refused, not guessed"
     assert "falls under the Income-tax Act, 2025" in p
 
 
 def test_the_live_registry_heads_the_table_with_fy_2026_27_and_no_gap():
     p = _prompt()
     heading = next(ln for ln in p.splitlines() if ln.startswith("INCOME TAX RATES"))
-    assert "verified for FY 2026-27 / AY 2027-28" in heading and "Finance Act 2026" in heading
+    assert "verified for tax year 2026-27" in heading and "AY 2027-28" not in heading and "Finance Act 2026" in heading
     assert sr.fy_rate_gap("2026-27") is None
 
 

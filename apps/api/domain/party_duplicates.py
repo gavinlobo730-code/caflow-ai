@@ -32,8 +32,8 @@ figures, silently:
     payee. `resolve_tds` is given `fy_prior_taxable_paise` for that payee, and
     a payee split across two vendor rows has each half measured against the
     whole threshold — so a supplier who crossed ₹1,00,000 may cross it in
-    neither copy and nothing is withheld at all. §40(a)(ia) then disallows the
-    WHOLE expenditure, with §201(1) putting the tax on the deductor.
+    neither copy and nothing is withheld at all. §40(a)(ia) then disallows
+    30% of the expenditure, with §201(1) putting the tax on the deductor.
 
   * **`vendors.tds_section`** is per vendor, so one copy can carry §194J and
     the other nothing — which is PUR-06 = TDS-13's failure reached by a

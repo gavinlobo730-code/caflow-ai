@@ -3,6 +3,7 @@ POST-A-734 (3)). The texts are under docs/compliance/sources/companies-act/: ss.
 Administration Rules, rule 12 of the Accounts Rules, rules 8 and 10 and the Table of Fees of the Registration Offices and Fees Rules."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -41,7 +42,7 @@ def test_without_an_agm_date_no_date_is_invented():
 
 def test_what_the_texts_held_do_not_settle_is_said():
     p = pack(form="AOC-4", financial_year="2025-26")
-    assert any("XBRL" in n and "not read here" in n for n in p["notes"])
+    assert any("XBRL" in n and "are cut off in the copy held" in n and "confirm the class before filing" in n for n in p["notes"])
     assert "certified by a chartered accountant, a company secretary or a cost accountant in whole-time practice" in p["who"]
     assert "except for a One Person Company or a small company (rule 8(12)(b)(iv))" in p["who"]
     assert "not confirmed by any text read" in p["not_confirmed"] and "this form's kit is not held" in p["not_confirmed"]
@@ -81,3 +82,48 @@ def test_the_route_dates_from_an_agm_that_adopts_the_year_and_not_from_one_that_
     d = other.json()["data"]
     assert d["due_date"] is None and "adopts another year's accounts" in d["due_date_basis"]
     assert c.get("/api/mca-workspace/annual-filing-pack", params={"form": "AOC-4"}).status_code == 422   # the year is required
+
+
+def _stored(name: str) -> str:
+    from pathlib import Path
+    return " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/companies-act" / name).read_text(encoding="utf-8").split())
+
+
+def test_the_classes_that_file_in_xbrl_are_the_rules_own_and_what_the_copy_lacks_is_said():
+    """Rule 3 of the XBRL Rules 2015 as substituted by G.S.R. 1372(E) of 06-11-2017 (POST-A-732, 25-12-2026). The note said the
+    notification of the classes "is not read here"; the Rules were stored on 19-12-2026 and name them."""
+    rules = _stored("xbrl-rules-2015-with-2016-and-2017-amendments.txt")
+    assert ("(i) companies listed with stock exchanges in India and their Indian subsidiaries; (ii) companies having paid up capital of "
+            "five crore rupees or above; (iii) companies having turnover of one hundred crore rupees or above; (iv) all companies which "
+            "are required to prepare their financial statements in accordance with Companies (Indian Accounting Standards) Rules, 2015:") in rules
+    assert "The class of companies as may be notified by the Central Government from time to time, shall mandatorily file" in _stored(
+        "accounts-rules-2014-rule-12.txt")
+    note = next(n for n in pack(form="AOC-4", financial_year="2025-26")["notes"] if "XBRL" in n)
+    for words in ("listed in India and its Indian subsidiaries", "paid-up capital of five crore rupees or more",
+                  "turnover of one hundred crore rupees or more", "Indian Accounting Standards", "as substituted in 2017"):
+        assert words in note, words
+    assert "not read here" not in note
+    assert re.search(r"Provided that the companies in Banking. lnsurance. .{0,30}from XBRL filing. Banking Financial companies are exempted", rules)
+
+
+def test_what_a_small_company_is_comes_from_the_section_and_the_rule():
+    """Section 2(85) with rule 2(1)(t) of the Companies (Specification of Definitions Details) Rules 2014, as substituted by G.S.R.
+    700(E) of 2022: "paid up capital and turnover of the small company shall not exceed rupees four crore and rupees forty crore
+    respectively". Two sentences said "the definition's limits are not held here"; the rule was stored on 19-12-2026 and the section
+    on 25-12-2026 (POST-A-732)."""
+    from services.mca_filing_closes_obligation import MGT7A_IS_THE_CAS_STATEMENT as said_on_recording
+    rule = _stored("specification-of-definitions-details-rules-rule-2-1-t.txt")
+    assert ("for clause (t), the following clause shall be substituted, namely:- “(t) For the purposes of sub-clause (i) and sub-clause "
+            "(ii) of clause (85) of section 2 of the Act, paid up capital and turnover of the small company shall not exceed rupees four "
+            "crore and rupees forty crore respectively.”") in rule
+    what = pack(form="MGT-7A", financial_year="2025-26")["what"]
+    section = _stored("companies-act-2013-s2-definitions-extract.txt")
+    assert "(85) “small company” means a company, other than a public company,—" in section
+    assert re.search(r"\(ii\) turnover of which .{0,5}as per profit and loss account for the immediately preceding financial year", section)
+    assert ("Provided that nothing in this clause shall apply to— (A) a holding company or a subsidiary company; (B) a company "
+            "registered under section 8; or (C) a company or body corporate governed by any special Act;") in section
+    for said in (what, said_on_recording):
+        assert "four crore rupees" in said and "forty crore rupees" in said and "rule 2(1)(t)" in said
+        assert "Section 2(85)" in said and "other than a public company" in said and "in the preceding financial year" in said
+        assert "a holding or subsidiary company, a section 8 company or one governed by a special Act" in said
+        assert "not held" not in said

@@ -35,7 +35,8 @@ export interface TDSDeductee {
   deductee_pan: string;
   /** The section code for the PERIOD, not a routing key — the same rule as
    *  `form` above. `"194J"` up to 31-03-2026 and `"393(1)"` from FY 2026-27,
-   *  because the Income-tax Act 2025 collapsed the whole 194-series into it.
+   *  because the Income-tax Act 2025 collapsed the 194-series into s. 393
+   *  (a partner's 194T row, winnings and lottery commission are `"393(3)"`).
    *  The form number was already translated and this was not, so a FY 2026-27
    *  26Q came back as Form 140 with every line citing a section that Act does
    *  not contain (TDS-17). Display this; never store it, never route on it. */

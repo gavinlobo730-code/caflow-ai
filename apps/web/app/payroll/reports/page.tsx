@@ -563,7 +563,7 @@ function YtdTab({ employees, runs, fyOptions }: {
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Year-to-Date (YTD)</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Month-by-month breakdown — used for Form 16 preparation (IT Act Section 203)</p>
+          <p className="text-xs text-ps-label mt-0.5">Month-by-month breakdown — used for Form 16 preparation (IT Act Section 203; Form 130 from FY 2026-27)</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <select aria-label="Financial year"
@@ -1175,7 +1175,7 @@ function YearEndSummaryTab({ fyOptions, clientId }: { fyOptions: string[]; clien
       <CardHeader className="flex flex-row items-center justify-between pb-3 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <CardTitle className="text-base">Year End Summary</CardTitle>
-          <p className="text-xs text-ps-label mt-0.5">Annual totals per employee — for Form 24Q annual return &amp; employer reconciliation (IT Act Section 192)</p>
+          <p className="text-xs text-ps-label mt-0.5">Annual totals per employee — for the year&apos;s salary detail in the TDS statement (Form 24Q; Form 138 from FY 2026-27) &amp; employer reconciliation (IT Act Section 192)</p>
         </div>
         <div className="flex items-center gap-3 max-sm:flex-wrap">
           <select aria-label="Financial year"

@@ -65,7 +65,10 @@ from those words and from the sections they name:
       rule 589 adds it from row 2(ii), after salary;
     * §44AD(2) deems the year's §30-to-§38 deductions already allowed, and this
       is one, so a presumptive income takes none of it.
-§139(3) with §80 does not reach it: §80 names §72, §73, §73A, §74 and §74A.
+§139(3) with §80 does not reach it: §80 names §72, §73, §73A, §74 and §74A. Nor
+does it reach a HOUSE-PROPERTY loss, because §80 does not name §71B and §139(3)
+speaks only of business and capital-gains losses (read 25-12-2026; s.121 of the
+2025 Act leaves its house-property section, 110, out in the same way).
 
 THE NEW REGIME BARS PART OF SOME LOSSES. §115BAC(2)(ii)(a) and, for a company,
 §115BAA(2)(ii), do not set off a loss or depreciation "attributable to" the
@@ -99,6 +102,9 @@ KNOWN_LOSS_TYPES = frozenset({
     "capital_long_term", "house_property", "other",
     "unabsorbed_depreciation", "specified_business",
 })
+
+#: Carried forward whenever the return was filed: §80 names neither §71B nor §32(2). See the module docstring.
+_KEPT_WHATEVER_THE_RETURN_DATE = frozenset({"unabsorbed_depreciation", "house_property"})
 
 #: Each concessional regime that bars part of a loss: its words for a sentence, and the types that can come from a deduction it withdraws.
 #: §115BAC withdraws the §24(b) interest of a self-occupied house, so a house-property loss can; §115BAA does not. A capital loss never can.
@@ -320,7 +326,7 @@ def apply_brought_forward_losses(
                 "(additional depreciation and section 35AD among them), and treats it as already used. The record does not say whether "
                 "any part of these does, so the whole is offered. If part of one does, record that part on the loss as used by hand first.")
 
-        if loss.source_itr_ack in (None, "") and kind != "unabsorbed_depreciation":
+        if loss.source_itr_ack in (None, "") and kind not in _KEPT_WHATEVER_THE_RETURN_DATE:
             result.warnings.append(
                 f"The {kind.replace('_', ' ')} loss carries no acknowledgement of "
                 f"the return that first reported it. §139(3) with §80 allows a "

@@ -62,9 +62,15 @@ class RebateRule:
 
 @dataclass(frozen=True)
 class SurchargeBracket:
-    """Surcharge applies once total income STRICTLY EXCEEDS above_paise."""
+    """Surcharge applies once total income STRICTLY EXCEEDS above_paise.
+
+    `leaves_out_capped_income`: the step is tested on the total income "excluding the income by way of dividend or income under
+    the provisions of sections 111A, 112 and 112A" (Finance Act 2025, First Schedule Part I Paragraph A clauses (c) and (d);
+    Finance Act 2026, Part I-A Paragraph F Table 1 Sl. No. 1 (iii) and (iv)). It is true of the individual ladder's 25% and 37%
+    steps and of no other; an income those steps leave out is charged 15% instead (clause (e); (v))."""
     above_paise: int
     rate_percent: int
+    leaves_out_capped_income: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,8 +152,8 @@ _FY_2025_26 = FYTaxRates(
     surcharge_brackets=(
         SurchargeBracket(5_000_000_00, 10),
         SurchargeBracket(10_000_000_00, 15),
-        SurchargeBracket(20_000_000_00, 25),
-        SurchargeBracket(50_000_000_00, 37),
+        SurchargeBracket(20_000_000_00, 25, leaves_out_capped_income=True),
+        SurchargeBracket(50_000_000_00, 37, leaves_out_capped_income=True),
     ),
     new_regime_surcharge_cap_percent=25,
     capital_gains_surcharge_cap_percent=15,
@@ -304,16 +310,21 @@ def apply_rebate_87a(taxable_income_paise: int, tax_paise: int, rebate: RebateRu
 
 
 def resolve_surcharge_bracket(total_income_paise: int, brackets: tuple[SurchargeBracket, ...],
-                              cap_percent: int | None) -> tuple[int, int]:
+                              cap_percent: int | None, *,
+                              capped_income_paise: int = 0) -> tuple[int, int]:
     """Returns (rate_percent, bracket_threshold_paise) for the highest bracket
     total_income_paise falls into, or (0, 0) if below every bracket. Exposed
     (not just used internally) so a caller that needs to apply the SAME
     resolved bracket to more than one tax component (e.g. ordinary tax and a
-    separately-capped capital-gains tax) only resolves it once."""
+    separately-capped capital-gains tax) only resolves it once.
+
+    `capped_income_paise` is the dividend and the s.111A, 112 and 112A gains inside the total income, which the steps marked
+    `leaves_out_capped_income` do not count."""
     rate = 0
     threshold = 0
     for b in sorted(brackets, key=lambda x: x.above_paise):
-        if total_income_paise > b.above_paise:
+        counted = total_income_paise - (capped_income_paise if b.leaves_out_capped_income else 0)
+        if counted > b.above_paise:
             rate = b.rate_percent
             threshold = b.above_paise
     if cap_percent is not None:
@@ -334,6 +345,12 @@ def apply_surcharge_with_marginal_relief(
     over that threshold — otherwise crossing a surcharge threshold by ₹1
     could cost far more than ₹1 in extra tax.
 
+    THE AMOUNT PAYABLE AT THE THRESHOLD INCLUDES THE SURCHARGE ALREADY DUE THERE: "the total amount payable as income-tax and
+    surcharge, if applicable, on an amount as specified in column C" (Finance Act 2026, First Schedule Part I-A Paragraph F;
+    the Finance Act 2025's provisos say "income-tax and surcharge on a total income of one crore rupees"). At the first step
+    there is none. Taking the tax alone at a later step forgave the lower step's surcharge: a company with Rs 10.10 crore was
+    charged Rs 21 lakh less than the Act charges, and less than one with Rs 10 crore (POST-A-732).
+
     tax_at_income_fn(income_paise) -> int must return the SAME kind of tax
     (before surcharge) that tax_before_surcharge_paise is, evaluated at an
     arbitrary income level — the caller supplies it because the right "kind"
@@ -343,13 +360,50 @@ def apply_surcharge_with_marginal_relief(
     if rate == 0:
         return 0
     surcharge = tax_before_surcharge_paise * rate // 100
-    total_with_surcharge = tax_before_surcharge_paise + surcharge
     tax_at_threshold = tax_at_income_fn(threshold)
-    max_total = tax_at_threshold + (total_income_paise - threshold)
-    if total_with_surcharge > max_total:
-        total_with_surcharge = max(tax_at_threshold, max_total)
-        surcharge = total_with_surcharge - tax_before_surcharge_paise
-    return max(0, surcharge)
+    # An income of exactly the threshold does not exceed it, so this resolves to the step below and ends at the first one.
+    payable_at_threshold = tax_at_threshold + apply_surcharge_with_marginal_relief(
+        threshold, tax_at_threshold, brackets, cap_percent, tax_at_income_fn)
+    most_payable = payable_at_threshold + (total_income_paise - threshold)
+    return max(0, min(surcharge, most_payable - tax_before_surcharge_paise))
+
+
+def surcharge_where_gains_are_capped(
+    total_income_paise: int,
+    capped_income_paise: int,
+    ordinary_tax_paise: int,
+    capped_tax_paise: int,
+    brackets: tuple[SurchargeBracket, ...],
+    cap_percent: int | None,
+    capped_rate_percent: int,
+    top_rate_percent: int,
+) -> tuple[int, int]:
+    """(surcharge, how much lower it may be) where the total income includes gains whose surcharge is capped.
+
+    The Finance Act limits the total payable to "income-tax and surcharge" on the step's amount plus the income above it, and does
+    not say WHICH of the income makes up the step's amount where part of it is taxed at special rates. No stored text says it
+    either. So only what every reading gives is applied: the tax on the smaller income is never more than the tax on the whole,
+    which bounds the total payable at the whole tax with the lower step's surcharge plus the income above the step. What the
+    choice of income could still take off is the second figure (the income above the step at the top slab rate, with the lower
+    step's surcharge on it), for the caller to name and not to apply.
+    """
+    rate, threshold = resolve_surcharge_bracket(total_income_paise, brackets, cap_percent,
+                                                capped_income_paise=capped_income_paise)
+    if rate == 0:
+        return 0, 0
+    lower, _ = resolve_surcharge_bracket(threshold, brackets, cap_percent)
+
+    def at(percent: int) -> int:
+        return ordinary_tax_paise * percent // 100 + capped_tax_paise * min(percent, capped_rate_percent) // 100
+
+    surcharge = at(rate)
+    if capped_income_paise <= 0:
+        return surcharge, 0
+    above = total_income_paise - threshold
+    certain = min(surcharge, at(lower) + above)
+    could_come_off = above * top_rate_percent * (100 + lower) // 10_000
+    least = at(lower) + above - could_come_off
+    return certain, max(0, certain - least)
 
 
 def cess_paise(tax_plus_surcharge_paise: int, rates: FYTaxRates) -> int:

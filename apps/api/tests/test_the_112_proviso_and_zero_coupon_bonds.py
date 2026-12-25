@@ -2,7 +2,10 @@
 
 * The proviso to s.112(1): for a transfer "before the 23rd day of July, 2024, being listed securities (other than a unit) or zero
   coupon bond", tax above "ten per cent of the amount of capital gains before giving effect to the provisions of the second proviso
-  to section 48" is ignored. So such an asset pays the lower of 20% with indexation and 10% without; a unit does not.
+  to section 48" is ignored. So a listed security pays the lower of 20% with indexation and 10% without; a unit does not.
+* A bond or debenture has no indexation to compare: a proviso to s.48 (read 25-12-2026) says the second proviso, which indexes,
+  shall not apply to "a bond or debenture other than" two Government ones. So a listed bond pays 10%, and any other 20%, of the
+  gain as it stands. Until then these tests held a bond at the lower of 10% and 20% of an INDEXED gain it does not have.
 * The proviso to s.2(42A) gives "a zero coupon bond" twelve months whether or not it is listed; s.2(48)(c) makes it a bond the
   Central Government notifies, so whether a bond is one is a recorded fact, never inferred.
 """
@@ -20,23 +23,24 @@ def _ten_percent(paise: int) -> int:
     return (max(0, paise) * 10 + 50) // 100
 
 
-def test_a_listed_bond_sold_before_the_fork_pays_the_lower_of_the_two():
-    """Bought 10-04-2018 for Rs 10 lakh, sold 10-05-2024 for Rs 30 lakh: a Rs 20 lakh gain. 10% of it is Rs 2 lakh, below 20% of
-    the indexed gain, so the proviso caps the tax at Rs 2 lakh. Unlisted, the same bond pays 20% with indexation."""
+def test_a_listed_bond_sold_before_the_fork_pays_ten_per_cent_and_an_unlisted_one_twenty():
+    """Bought 10-04-2018 for Rs 10 lakh, sold 10-05-2024 for Rs 30 lakh: a Rs 20 lakh gain, Rs 2 lakh of tax listed. Unlisted, the
+    same bond pays 20% of the same gain, Rs 4 lakh: s.48 gives it no indexation."""
     listed = compute_capital_gains("bonds", date(2018, 4, 10), date(2024, 5, 10), 10 * L, 30 * L, is_listed_security=True)
     assert listed.is_long_term
     assert listed.tax_without_indexation_paise == _ten_percent(listed.gain_paise) == 2 * L
-    assert listed.tax_with_indexation_paise > 2 * L
+    assert listed.tax_with_indexation_paise is None
     assert listed.tax_liability_paise == 2 * L
     assert "proviso to Section 112(1)" in listed.note
     unlisted = compute_capital_gains("bonds", date(2018, 4, 10), date(2024, 5, 10), 10 * L, 30 * L, is_listed_security=False,
                                      is_zero_coupon_bond=False)
-    assert unlisted.tax_liability_paise == listed.tax_with_indexation_paise
+    assert unlisted.tax_liability_paise == 4 * L and unlisted.tax_with_indexation_paise is None
 
 
-def test_where_indexation_is_cheaper_the_indexed_figure_stands():
-    """Rs 10 lakh to Rs 15 lakh over the same years: 20% of the indexed gain is below 10% of the plain gain."""
-    r = compute_capital_gains("bonds", date(2018, 4, 10), date(2024, 5, 10), 10 * L, 15 * L, is_listed_security=True)
+def test_where_indexation_is_cheaper_the_indexed_figure_stands_for_a_listed_security_that_is_not_a_bond():
+    """Rs 10 lakh to Rs 15 lakh over the same years: 20% of the indexed gain is below 10% of the plain gain. A listed security
+    that is neither a unit nor a bond is recorded as another asset."""
+    r = compute_capital_gains("other", date(2018, 4, 10), date(2024, 5, 10), 10 * L, 15 * L, is_listed_security=True)
     assert r.tax_with_indexation_paise < r.tax_without_indexation_paise
     assert r.tax_liability_paise == r.tax_with_indexation_paise
 
@@ -55,22 +59,27 @@ def test_the_cap_ends_with_the_fork():
 
 
 def test_a_notified_zero_coupon_bond_is_long_term_after_twelve_months_listed_or_not():
-    """Bought 01-06-2023, sold 01-09-2024: fifteen months. Unlisted and not recorded as a zero coupon bond it is short-term; recorded
-    as one it is long-term."""
-    as_zcb = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+    """Bought 01-03-2023, sold 01-06-2024: fifteen months, before the fork. Unlisted and not recorded as a zero coupon bond it is
+    short-term; recorded as one it is long-term. From 23-07-2024 s.50AA(b) deems an unlisted bond short-term "Notwithstanding
+    anything contained in clause (42A) of section 2", and a zero coupon bond is a bond, so only a LISTED one keeps the period."""
+    as_zcb = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L,
                                    is_listed_security=False, is_zero_coupon_bond=True)
     assert as_zcb.is_long_term is True
-    not_zcb = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+    not_zcb = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L,
                                     is_listed_security=False, is_zero_coupon_bond=False)
     assert not_zcb.is_long_term is False and not not_zcb.gaps
+    for listed, long_term in ((False, False), (True, True)):
+        after = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L,
+                                      is_listed_security=listed, is_zero_coupon_bond=True)
+        assert after.is_long_term is long_term
 
 
 def test_an_unrecorded_zero_coupon_bond_is_named_only_where_it_changes_the_answer():
-    unrecorded = compute_capital_gains("bonds", date(2023, 6, 1), date(2024, 9, 1), 10 * L, 12 * L, is_listed_security=False)
+    unrecorded = compute_capital_gains("bonds", date(2023, 3, 1), date(2024, 6, 1), 10 * L, 12 * L, is_listed_security=False)
     assert unrecorded.is_long_term is False
     assert len(unrecorded.gaps) == 1 and "zero coupon bond" in unrecorded.gaps[0]
     long_held = compute_capital_gains("bonds", date(2015, 6, 1), date(2025, 9, 1), 10 * L, 12 * L, is_listed_security=False)
-    assert long_held.gaps == (), "after the fork a held-ten-years bond pays 12.5% either way"
+    assert long_held.gaps == (), "after the fork s.50AA reaches every unlisted bond, zero coupon or not"
 
 
 def test_a_zero_coupon_bond_sold_before_the_fork_takes_the_cap():

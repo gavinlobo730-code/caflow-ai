@@ -392,8 +392,8 @@ def cash_flow_document(cf: dict, *, basis: str = "accrual") -> ReportDocument:
     rows.append(Row(("Cash and bank at the end of the period", closing), EMPHASIS))
 
     notes = [
-        "Prepared under AS-3 (indirect method) as presented in Schedule III to "
-        "the Companies Act 2013. Investing and financing follow the actual cash "
+        "Prepared under AS 3 by the indirect method (paragraph 18(b)); Division I of Schedule III to "
+        "the Companies Act 2013 sets no form for it. Investing and financing follow the actual cash "
         "in posted entries; operating cash is presented as the indirect "
         "reconciliation. Non-cash entries are left out of every section.",
         *HOW_THE_CASH_IS_SORTED,
@@ -664,7 +664,7 @@ def _ratio_text(bps: Optional[int], unit: str) -> Optional[str]:
 
 def schedule_iii_trend_document(trend: dict) -> ReportDocument:
     """The multi-year trend the screen shows (POST-B-171): the Schedule III captions of the statement of profit and loss and the balance
-    sheet, and the clause (Q) ratios, one column a financial year. Every figure is the trend endpoint's own; a ratio is printed as the
+    sheet, and the item (xii) ratios, one column a financial year. Every figure is the trend endpoint's own; a ratio is printed as the
     screen words it, and one that is undefined (off a zero base) is an empty cell, never a nought."""
     fys = [str(f) for f in (trend.get("fys") or [])]
     unreadable = [str(d) for d in (trend.get("unreadable_fys") or [])]
@@ -698,7 +698,7 @@ def schedule_iii_trend_document(trend: dict) -> ReportDocument:
     tables = (
         Table(columns=columns, rows=money_rows(trend.get("profit_and_loss")), heading="Statement of profit and loss"),
         Table(columns=columns, rows=money_rows(trend.get("balance_sheet")), heading="Balance sheet"),
-        Table(columns=ratio_columns, rows=tuple(ratio_rows), heading="Ratios (Schedule III clause Q)"),
+        Table(columns=ratio_columns, rows=tuple(ratio_rows), heading="Ratios (Schedule III, item (xii))"),
     )
     # The trend's own sentence that it is a management view and not a statement leads, as it leads the screen.
     notes = [str(trend.get("basis") or "A management view, not a statutory statement.")]

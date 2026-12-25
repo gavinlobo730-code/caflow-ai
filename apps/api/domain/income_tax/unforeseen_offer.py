@@ -32,9 +32,14 @@ from typing import Optional
 from domain.income_tax import statutory_rates as sr
 from domain.income_tax.assessee import SLAB_KINDS, is_entity
 
-# Sections whose surcharge the registry caps (the registry's own comment on `capital_gains_surcharge_cap_percent`).
-_CAPPED = ("Section 111A", "Section 112A", "Section 112")
 _S112A = "Section 112A"
+
+
+def _is_capped(section_ref: str) -> bool:
+    """Whether the gain is one of the three sections whose surcharge the registry caps (its own comment on
+    `capital_gains_surcharge_cap_percent`). The engine words s.112 with the law of the day of sale, "Section 112 (Finance (No. 2)
+    Act 2024)", so an exact match missed every s.112 gain from 23-07-2024: no surcharge was offered on one until 25-12-2026."""
+    return section_ref in ("Section 111A", _S112A, "Section 112") or section_ref.startswith("Section 112 (")
 
 
 @dataclass(frozen=True)
@@ -112,12 +117,12 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         tax = max(0, before[i])
         rate: Optional[int] = None
         surcharge = 0
-        if held is not None and ladder_applies and total_income_paise is not None and t.section_ref in _CAPPED:
+        if held is not None and ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
             rate, _ = sr.resolve_surcharge_bracket(total_income_paise, held.surcharge_brackets, held.capital_gains_surcharge_cap_percent)
             surcharge = tax * rate // 100
         out.append(Offer(t.register_id, tax, surcharge, tax + surcharge + sr.cess_paise(tax + surcharge, rates), rate))
 
-    if any(t.section_ref in _CAPPED for t in transfers) and not (assessee_kind is not None and is_entity(assessee_kind)):
+    if any(_is_capped(t.section_ref) for t in transfers) and not (assessee_kind is not None and is_entity(assessee_kind)):
         notes.append(
             "It leaves out any basic exemption the slab income did not use, so the tax shown can be higher than the computation's.")
     if held is not None:
@@ -134,7 +139,8 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
             notes.append(
                 "Surcharge is included at the registry's bracket for the total income given, capped for §111A, §112A and §112 "
                 "gains; marginal relief is not modelled.")
-            if any(t.section_ref not in _CAPPED for t in transfers):
+            if any(not _is_capped(t.section_ref) for t in transfers):
                 notes.append(
-                    "A gain taxed at the assessee's own slab carries no surcharge here: it depends on the regime, which is not known.")
+                    "A gain taxed at the assessee's own slab, or a crypto asset's under section 115BBH, carries no surcharge here: it "
+                    "depends on the regime, which is not known.")
     return out, notes

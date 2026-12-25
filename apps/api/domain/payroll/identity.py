@@ -86,7 +86,8 @@ IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 #: with the label a CA would recognise and what it is used for.
 ENTITY_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("tan", "TAN",
-     "quoted on Form 24Q, every TDS challan and every Form 16 (IT Act s.203A)"),
+     "quoted on Form 24Q, every TDS challan and every Form 16 (IT Act s.203A); "
+     "on Form 138 and Form 130 from FY 2026-27 (s.397(1) of the 2025 Act)"),
     ("epf_establishment_code", "EPF establishment code",
      "the establishment the ECR is uploaded under at unifiedportal-emp.epfindia.gov.in"),
     ("esic_employer_code", "ESIC employer code",
@@ -177,8 +178,8 @@ def esic_gaps(identity: dict | None) -> list[Gap]:
                  "tell you which employer this file belongs to without it.")]
 
 
-def deductor_block(identity: dict | None, client: dict | None) -> tuple[dict, list[str]]:
-    """Form 24Q's deductor header, and what stops it being filed.
+def deductor_block(identity: dict | None, client: dict | None, *, form_no: str = "24Q") -> tuple[dict, list[str]]:
+    """Form 24Q's deductor header, and what stops it being filed. `form_no` is the year's own number for it (138 from FY 2026-27).
 
     Returns the four fields routers/tds.py's Compute24QRequest asks for —
     tan, deductor_name, deductor_pan, deductor_address — assembled from the
@@ -195,7 +196,7 @@ def deductor_block(identity: dict | None, client: dict | None) -> tuple[dict, li
     tan = ident.get("tan") or ""
     if not tan:
         problems.append(
-            "No TAN is recorded for this client, and Form 24Q is filed against "
+            f"No TAN is recorded for this client, and Form {form_no} is filed against "
             "the deductor's TAN (IT Act s.203A). Record it under Payroll -> "
             "Statutory identity before filing this quarter.")
 
@@ -203,12 +204,12 @@ def deductor_block(identity: dict | None, client: dict | None) -> tuple[dict, li
     # is the working name the firm calls them by. A return carries the former.
     name = (cl.get("legal_name") or cl.get("client_name") or "").strip()
     if not name:
-        problems.append("This client has no name recorded, which Form 24Q's "
+        problems.append(f"This client has no name recorded, which Form {form_no}'s "
                         "deductor block requires.")
 
     pan = (cl.get("pan") or "").strip().upper()
     if not pan:
-        problems.append("This client has no PAN recorded, which Form 24Q's "
+        problems.append(f"This client has no PAN recorded, which Form {form_no}'s "
                         "deductor block requires.")
 
     address = ", ".join(
@@ -220,7 +221,7 @@ def deductor_block(identity: dict | None, client: dict | None) -> tuple[dict, li
             (cl.get("pincode") or "").strip(),
         ) if part)
     if not address:
-        problems.append("This client has no address recorded, which Form 24Q's "
+        problems.append(f"This client has no address recorded, which Form {form_no}'s "
                         "deductor block requires.")
 
     return ({"tan": tan, "deductor_name": name, "deductor_pan": pan,

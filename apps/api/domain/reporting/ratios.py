@@ -1,5 +1,5 @@
 """
-The Schedule III ratios — Division I, General Instructions, clause (Q).
+The Schedule III ratios — Division I, General Instructions, item (xii).
 
 WHAT THIS IS
     MCA Notification G.S.R. 207(E) of 24 March 2021, with effect from 1 April
@@ -73,7 +73,7 @@ BPS = 10_000
 UNIT_TIMES = "times"
 UNIT_PERCENT = "percent"
 
-# Schedule III clause (Q) requires an explanation for a change of more than 25%
+# Schedule III item (xii) requires an explanation for a change of more than 25%
 # from the preceding year. More than, not at least: exactly 25% needs none.
 VARIANCE_THRESHOLD_BPS = 25 * 100
 
@@ -159,7 +159,7 @@ def pct_change_bps(current: Optional[int], prior: Optional[int]) -> Optional[int
 
 
 def variance(current_bps: Optional[int], prior_bps: Optional[int]) -> tuple[Optional[int], bool]:
-    """(signed change vs the preceding year in bps, whether clause (Q) needs an
+    """(signed change vs the preceding year in bps, whether item (xii) needs an
     explanation for it).
 
     Where the prior year is zero and this year is not, the change is undefined
@@ -368,7 +368,7 @@ def _avg(current: int, prior: Optional[int]) -> tuple[int, str]:
 
 # ── The eleven ─────────────────────────────────────────────────────────────
 # Order and clause letters as Schedule III lists them. The numerator and
-# denominator labels are the disclosure clause (Q) demands, not commentary.
+# denominator labels are the disclosure item (xii) demands, not commentary.
 
 GAP_DSCR = (
     "debt_service_principal_unknown",
@@ -389,7 +389,7 @@ GAP_ROI = (
 
 GAP_NO_PRIOR = (
     "no_preceding_year",
-    "No preceding year is on record, so the 25% variance test in clause (Q) "
+    "No preceding year is on record, so the 25% variance test in item (xii) "
     "cannot run and the turnover ratios use closing balances rather than "
     "averages. Both are noted on the ratios themselves.",
 )
@@ -399,7 +399,7 @@ def build(current: Components, prior: Optional[Components] = None,
           principal_repaid_paise: Optional[int] = None,
           explanations: Optional[dict[str, str]] = None,
           current_period_label: Optional[str] = None) -> dict:
-    """The clause (Q) ratio table for one year, against its preceding year.
+    """The item (xii) ratio table for one year, against its preceding year.
 
     `principal_repaid_paise` is the one figure a human supplies — see GAP_DSCR.
     `explanations` maps a ratio key to the CA's words for a >25% movement.
@@ -496,7 +496,7 @@ def build(current: Components, prior: Optional[Components] = None,
     #     trade receivables. The statute's measure is net CREDIT sales; nothing
     #     here separates cash from credit sales, so revenue from operations is
     #     used and the numerator label says exactly that — which is the
-    #     disclosure clause (Q) asks for.
+    #     disclosure item (xii) asks for.
     tr_avg, tr_basis = _avg(current.trade_receivables,
                             prior.trade_receivables if prior else None)
     add("receivables_turnover", "(f)", "Trade Receivables turnover ratio", UNIT_TIMES,
@@ -561,7 +561,7 @@ def build(current: Components, prior: Optional[Components] = None,
 
     return {
         "statute": ("Schedule III to the Companies Act 2013, Division I, General "
-                    "Instructions — Additional Regulatory Information, clause (Q), "
+                    "Instructions, paragraph 6 — Y. Additional Regulatory Information, item (xii), "
                     "as inserted by MCA Notification G.S.R. 207(E) dated "
                     "24 March 2021"),
         "variance_threshold_bps": VARIANCE_THRESHOLD_BPS,

@@ -196,15 +196,16 @@ party with 30 days' written notice.</p>
 <p>Date: {{engagement_date}}</p>
 <p>Dear {{client_name}},</p>
 <p>We, <strong>{{firm_name}}</strong>, confirm our engagement to prepare and file your
-Income Tax Return for the relevant Assessment Year.</p>
+Income Tax Return for the relevant Assessment Year (the tax year, for income of 2026-27 onwards).</p>
 <h3>Scope of Services</h3>
 <ul>
-  <li>Computation of total income and tax liability — IT Act Section 139</li>
+  <li>Computation of total income and tax liability for the return of income — IT Act Section 139
+      (Section 263 of the Income-tax Act 2025 from tax year 2026-27)</li>
   <li>Preparation of ITR in the applicable form (ITR-1 / ITR-2 / ITR-3 / ITR-4 as
       applicable to your situation)</li>
   <li>Verification and e-filing on the Income Tax portal</li>
   <li>Assistance with assessment proceedings if any notices are received under
-      IT Act Section 143(1) / 143(2)</li>
+      IT Act Section 143(1) / 143(2) (Section 270 of the Income-tax Act 2025)</li>
   <li>PAN verification and Form 26AS reconciliation</li>
 </ul>
 <h3>Fee</h3>
@@ -227,13 +228,15 @@ relevant financial documents within 7 days of our request.</p>
 <p>Date: {{engagement_date}}</p>
 <p>Dear {{client_name}},</p>
 <p>We, <strong>{{firm_name}}</strong>, confirm our appointment as Tax Auditors for your
-organisation under Section 44AB of the Income Tax Act, 1961.</p>
+organisation under Section 44AB of the Income Tax Act, 1961 (Section 63 of the Income-tax Act, 2025
+for a tax year from 2026-27).</p>
 <h3>Scope of Services</h3>
 <ul>
-  <li>Audit of books of accounts under IT Act Section 44AB</li>
-  <li>Preparation and certification of Form 3CA/3CB and Form 3CD</li>
+  <li>Audit of books of accounts under IT Act Section 44AB (Section 63 of the 2025 Act)</li>
+  <li>Preparation and certification of Form 3CA/3CB and Form 3CD (Form No. 26 for a tax year from 2026-27,
+      rule 47 of the Income-tax Rules 2026)</li>
   <li>Verification of tax computations, depreciation schedules, and deductions</li>
-  <li>Reporting of specified domestic transactions if applicable (IT Act Section 92E)</li>
+  <li>Reporting of specified domestic transactions if applicable (IT Act Section 92E; Section 172 of the 2025 Act)</li>
   <li>E-filing of Tax Audit Report on the Income Tax portal by 30th September</li>
 </ul>
 <h3>Fee</h3>

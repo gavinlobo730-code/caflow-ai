@@ -164,6 +164,24 @@ def test_a_loss_with_no_acknowledgement_is_set_off_and_warned_about():
 
 # ───────────────────────── never below zero ─────────────────────────
 
+def test_a_house_property_loss_does_not_hang_on_when_its_return_was_filed():
+    """s.80 names ss.72(1), 73(2), 73A(2), 74(1), 74(3) and 74A(3), and s.139(3) speaks of business and capital-gains losses.
+    Neither names s.71B, so a house-property loss is not lost by a late return and the CA was told that it might be. The 2025 Act
+    is the same: s.121 names 111(1), 112(1), 113(2), 114(2) and 115(2), and the house-property section is 110."""
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    act = " ".join((src / "ita-1961-pages-0201-0300.txt").read_text(encoding="utf-8").split())
+    s80 = act[act.index("80. Notwithstanding anything contained in this Chapter, no loss"):][:560]
+    assert "72" in s80 and "74A" in s80 and "71B" not in s80
+    new = " ".join((src / "income-tax-act-2025.txt").read_text(encoding="utf-8").split())
+    assert "set off under section 111(1) or 112(1) or 113(2) or 114(2) or 115(2)" in new
+    house = _set_off([BroughtForwardLoss("house_property", 1 * L)], house_property_income_paise=3 * L)
+    assert house.lines[0].set_off_paise == 1 * L
+    assert not any("acknowledgement" in w for w in house.warnings)
+    trade = _set_off([BroughtForwardLoss("business", 1 * L)], business_income_paise=3 * L)
+    assert any("acknowledgement" in w for w in trade.warnings)
+
+
 def test_a_loss_larger_than_the_head_does_not_make_it_negative():
     r = _set_off([BroughtForwardLoss("business", 20 * L)], business_income_paise=6 * L)
     assert r.business_income_paise == 0

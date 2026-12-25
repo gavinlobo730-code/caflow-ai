@@ -2,7 +2,7 @@
 
 WHAT WAS WRONG
     The compliance calendar generates all four advance-tax instalments for every client with the engagement. A §44AD or §44ADA
-    assessee pays the whole amount by 15 March (§211(1) proviso), so three of the four are not owed, and there was no state to put
+    assessee pays the whole amount by 15 March (§211(1)(b)), so three of the four are not owed, and there was no state to put
     them in: Filed would state a payment never made, and an open row turns overdue on Deadlines, the Compliance tab, the health
     score and the dashboard. The advance-tax closer could only say "they were left as they are".
 

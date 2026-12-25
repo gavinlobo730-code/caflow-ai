@@ -2,7 +2,7 @@
 The Schedule III ratio note, served.
 
 Schedule III Division I, General Instructions — Additional Regulatory
-Information, clause (Q), inserted by MCA Notification G.S.R. 207(E) of
+Information, item (xii), inserted by MCA Notification G.S.R. 207(E) of
 24-03-2021. Eleven ratios, the numerator and denominator disclosed with each,
 and an explanation required for any change over 25% from the preceding year.
 
@@ -40,7 +40,7 @@ def _current_period_label(db, firm_id: str, client_id: str, fy: str) -> Optional
 
     A closed year's `current` Components cover the whole 1 April - 31 March
     window, so comparing it against a full prior year is the comparison
-    clause (Q) actually asks for and needs no caveat. `fy` still in progress
+    item (xii) actually asks for and needs no caveat. `fy` still in progress
     is the case ratios.py's own docstring names (apex-accounting-reports-20):
     `current` is really whatever has posted so far, and comparing THAT
     against a full prior year makes an ordinary seasonal or not-yet-finished
@@ -124,7 +124,7 @@ def _principal_repaid(db, firm_id: str, client_id: str, fy: str) -> Optional[int
 
 def ratio_note(reporting, db, firm_id: str, client_id: str,
                fy: Optional[str] = None) -> dict:
-    """The clause (Q) table for one client and one financial year."""
+    """The item (xii) table for one client and one financial year."""
     if not client_id:
         raise HTTPException(status_code=422,
                             detail="client_id is required — the ratio note is a note to "
@@ -161,7 +161,7 @@ def valid_ratio_keys() -> frozenset:
 
 def save_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str,
                      explanation: str, actor_id: Optional[str] = None) -> dict:
-    """Record why a ratio moved. Clause (Q) requires this for a change over 25%,
+    """Record why a ratio moved. Item (xii) requires this for a change over 25%,
     and it is the CA's sentence, not a derivation."""
     fy_bounds(fy)
     if ratio_key not in valid_ratio_keys():

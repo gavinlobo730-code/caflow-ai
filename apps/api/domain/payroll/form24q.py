@@ -353,9 +353,9 @@ def build_24q_from_payroll(
 
     if any_tds and not section_192_challans:
         out.problems.append(
-            "No §192 challan is recorded for this quarter. TDS deducted from salary "
-            "is held in trust and must be deposited before the return is filed; a "
-            "return declaring a deduction with no challan behind it invites the "
+            "No §192 challan is recorded for this quarter. The statement is prepared "
+            "after the tax deducted has been paid over (§200(3); §397(3)(b) of the 2025 "
+            "Act), and one declaring a deduction with no challan behind it invites the "
             "very demand it is meant to prevent. Record the challan first."
         )
 
@@ -441,7 +441,7 @@ def to_csv(src: "Form24QSource", *, financial_year: str, quarter: str) -> bytes:
     writer.writerow([f"# {vocab.act_name} s.{section_no} — TDS on salary. "
                      f"Built from FINALISED payroll runs."])
     writer.writerow(["# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Not an FVU file; "
-                     "not filed. File on the TRACES/e-filing portal."])
+                     "not filed. File on the e-filing portal (incometax.gov.in)."])
     # A 2025-Act statement carries a payment code on every row and this working paper has no column for it, so the file says the one code
     # they all take, with what that assumes. A 1961-Act period has none and says nothing.
     code = deductee_payment_code.for_line(financial_year, SECTION_192)

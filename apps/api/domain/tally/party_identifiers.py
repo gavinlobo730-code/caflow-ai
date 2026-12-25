@@ -42,7 +42,7 @@ THE DIRECTION OF THE ERROR DECIDES IT, FOR BOTH IDENTIFIERS
 
     PAN. `domain/tds/tds_computer.has_pan` read any non-empty value as a PAN
     on file until 7-12-2026 (it asks the shape now, s.206AA(6), POST-A-638), so a
-    malformed one suppressed section 206AA's 20% floor and the bill was under-deducted — and section 40(a)(ia) disallows the WHOLE
+    malformed one suppressed section 206AA's 20% floor and the bill was under-deducted — and section 40(a)(ia) disallows 30% of the
     expenditure for an under-deduction, while an excess is the payee's to
     reclaim under section 199. Withholding is the safe direction, which is the
     direction `domain/tds/section_rates` already takes on a rate nobody has

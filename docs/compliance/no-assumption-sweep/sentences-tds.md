@@ -33,8 +33,17 @@ area by area.
 
 | Area | Sentences that state a rule | Right | Corrected | Says it is unconfirmed | Waiting on a document |
 |---|---|---|---|---|---|
-| 1. The TDS engine: sections, rates and limits, the resident and non-resident lists, section 195 and its rates, lower-deduction certificates, interest and the late fee, the no-deduction declarations, the statement pack, payment codes, the deposit worksheet and the purchase-return note | 209 | 169 | 24 | 13 | 3 |
+| 1. The TDS engine: sections, rates and limits, the resident and non-resident lists, section 195 and its rates, lower-deduction certificates, interest and the late fee, the no-deduction declarations, the statement pack, payment codes, the deposit worksheet and the purchase-return note | 209 | 169 | 26 | 11 | 3 |
 | 2. The TDS services and routes: withholding on a bill or an advance, the register, the statements built from the books, challans and the obligations they close, certificates, the treaty rates and the Form 26AS upload, with one tick-box on the treaty-rates screen | 58 | 37 | 14 | 5 | 2 |
+| 3. The TDS screens: the TDS pages and panels, and the TDS sentences on the purchase, sales, payroll, banking and income-tax screens | 89 | 47 | 40 | 0 | 2 |
+| 4. The TDS sentences the server says elsewhere: the AI's brief and its stand-in answers, the salary papers, the ledger's narrations, notes, risks, certificates, the claimable credit | 94 | 60 | 30 | 1 | 3 |
+| **The whole pass** | **450** | **313** | **110** | **17** | **10** |
+
+Area 1's row was first written 169 / 24 / 13 / 3 and is restated: two sentences it called unconfirmed (interest paid to a co-operative
+bank) are settled by the Finance Act 2026, and were wrong. **The stored Income-tax Act 2025 is the Act as first printed; the Finance Act
+2026 amends it from the same day, so every reading of the 2025 Act is made with that Act beside it** (the list is in `README.md`, under
+24-12-2026).
+
 
 ## What was corrected
 
@@ -150,6 +159,52 @@ The statements, the register and the uploads:
 
 Tests: `apps/api/tests/test_the_tds_services_say_what_the_stored_texts_say.py` (12; 11 of them fail on the code before).
 
+### Area 3
+
+- **Tax not deducted from a resident "disallows the whole expense under s.40(a)(ia)"**, on the bank-rule screen (and in the brief the AI
+  is given, and in eleven comments, tests and design records). The clause says "thirty per cent of any sum payable to a resident"; the
+  whole sum is s.40(a)(i)'s, a payment to a non-resident. A guard over the server and the screens now fails any sentence that joins
+  the two.
+- "TDS is always deducted in ₹ per IT Act §194", under a foreign-currency bill. Section 194 is dividends. Rule 26 of the 1962 Rules and
+  rule 207 of the 2026 Rules set the rate for a sum payable outside India in a foreign currency: the State Bank of India's telegraphic
+  transfer buying rate on the day the tax is required to be deducted. The product uses the bill's own rate; the screen says so and asks
+  the CA to check it. Making the product hold that rate is POST-A-859.
+- The client's own TDS was to be compared by typing "each deductee line from Form 26AS". Rule 114-I uploads that statement for the
+  person taxed, so it is the vendor's and not the deductor's.
+- "The Deposit Due panel works both out for you", of interest and the late fee: it works out the interest only.
+- "IT Act Section 194", "§194C/I/J" and "§194/§195" standing for the whole chapter; "(IT Act §200)" for tax already withheld.
+- A foreign supplier's tax number "required on 27Q without a PAN": only where the rate is below 20% (the file format's own remark).
+- Form 26AS to be pasted after turning a PDF into text: the reader splits on tabs and | only and refuses such a paste.
+- "India has agreements with over ninety countries, MFN clauses need their own §90(1) notification": no stored text gives the number or
+  the ruling. The sentence says each agreement, and any notification that puts it into effect, is the CA's to read.
+- The names of forms a person files or issues, for a year whose forms are 138, 140, 144, 130, 131, 121 and 168: 24 sentences and labels.
+- A no-deduction declaration's copy, and interest paid to a co-operative bank: see "Figures corrected".
+
+Tests: `apps/api/tests/test_the_tds_screens_say_what_the_stored_texts_say.py` (19).
+
+### Area 4
+
+- **The AI was told "Rates and thresholds did NOT change with the renumbering".** True of the TDS payments the product works out, false
+  of tax collected at source: see "Figures corrected".
+- The copilot's stand-in answer (given only where no AI key is set) put every TDS return on "the 31st of the month following each quarter
+  end" and Form 16 "within 15 days of the due date". The fourth quarter's return is due on 31 May; Form 16 is once a year, by 15 June
+  (rule 31(3); rule 215(1) of the 2026 Rules). It names the forms of both Acts now.
+- The capital-gains note on a virtual digital asset said the 1% TDS "applies on every transaction". Section 194S(3) excuses a year's
+  consideration up to a limit, and the tax is a credit.
+- A receipt's ledger line said the customer's TDS was "(IT Act §194J)", a section nobody had recorded; the salary run's line said "24Q".
+  New entries carry neither. A posted entry keeps its words.
+- The notes to accounts gave ss.194C and 194J as the authority for TDS dues; the duty to pay them is s.200 (s.397(3) from FY 2026-27).
+- A salary quarter with no challan was told the tax "is held in trust". Neither Act says so of tax deducted; s.200(3) puts the statement
+  after the payment, and the sentence says that.
+- The risk list said the product "holds only the general" limit of s.194A. It holds the bank, senior-citizen and general limits; what it
+  does not know is which one a deposit falls under.
+- The salary working papers: headed, named or refused as "Form 24Q" in FY 2026-27, whose form is 138; a person sent to "file on TRACES"
+  (the statement is filed on the e-filing portal); "Form 16 Part B" for a year whose certificate is Form 130. The downloaded file is
+  now named `annual-salary-detail-<year>.csv`.
+
+Tests: `apps/api/tests/test_the_other_tds_sentences_say_what_the_stored_texts_say.py` (21), and seven existing tests restated where they
+pinned the old words. Of the 98 tests in the four files this work changed or added, 48 fail on the code before.
+
 ## Figures corrected
 
 Each entry says what was wrong, who it could have reached, and the text that settles it.
@@ -193,6 +248,25 @@ Each entry says what was wrong, who it could have reached, and the text that set
   Section 194Q is reached by both Acts and the product does not APPLY a certificate to it, in words on the screen: see
   the question below.
 
+- **Interest paid to a co-operative bank from tax year 2026-27.** The 2025 Act as first printed named only a banking company in s.393(4),
+  Table Sl. No. 7(a)(i), and the product took such interest as open and DEDUCTED on it. Section 84(b)(i) of the Finance Act 2026 adds "or
+  a co-operative society engaged in carrying on the business of banking (including a co-operative land mortgage bank)" from 1 April 2026,
+  as s.194A(3)(iii)(a) said before, so nothing is deducted. Who: a client paying interest to a co-operative bank recorded as one.
+  Over-deduction. Nobody live: no supplier is recorded as an institution (live database, 24-12-2026).
+- **The day a no-deduction declaration's copy is due, from tax year 2026-27.** The product said the 7th after the MONTH it was received.
+  Section 84(d) of the Finance Act 2026 rewrites s.393(7): "on or before the seventh day following the end of the quarter in which" it is
+  received. The old date was early, so nobody could be late by following it, but the list called a copy overdue that was not. Up to FY
+  2025-26 the month basis stands (s.197A(2)). Nobody live: the register holds no declaration.
+- **The section printed on a FY 2026-27 statement for winnings, lottery commission and a partner's remuneration.** Every 194-series row
+  said s.393(1). Section 393 has three Tables, and s.194B, 194G and 194T went to the third, "for payments to any person": s.393(3). The
+  payment code beside the label was right (1058, 1063, 1067). Section 193, which IS in s.393(1), had no label and was named as a gap. A
+  test now holds every label to the section Protean's file format prints beside the same code. Nobody live: no deduction, bill or
+  supplier carries any of the four.
+- **The rates of tax collected at source, as told to the AI.** Section 85 of the Finance Act 2026 makes them 2% from 1 April 2026 on
+  alcoholic liquor, scrap, coal, lignite and iron ore (1% before), tendu leaves (5%), a remittance for education or medical treatment (5%)
+  and every overseas tour package (5% and 20%). The brief said no rate had changed, so an answer about scrap in FY 2026-27 could have said
+  1%. The product collects no such tax itself yet (POST-A-590), so no figure in the books was wrong.
+
 No figure changed for s.194G: the refusal against a non-resident stays, with a true reason.
 
 ## A question for a practising CA (to go on the owner's list)
@@ -232,14 +306,25 @@ No figure changed for s.194G: the refusal against a non-resident stays, with a t
 |---|---|---|
 | "A correction is a correction statement on TRACES, not a status change", said in two places when a filed statement's status is changed | That a correction is a statement of its own is in rule 31A and in Protean's correction file formats. That it is MADE on TRACES is not in any text stored here | A TRACES page or user guide on filing a correction statement, or the income-tax portal's TDS user manual |
 
+### Areas 3 and 4
+
+| Sentence | What it states | The document that would settle it |
+|---|---|---|
+| "Nothing is withheld: §195 reaches only a sum chargeable under the Act, and business profits of a payee with no permanent establishment in India are not (GE India Technology Centre v. CIT)", and the refusal without a declaration | As area 1 | The ruling, item (51) of the documents line |
+| "advance or self-assessment tax the client paid themselves (Part C), a refund already received (Part D), or s.194-IA tax the client deducted as BUYER of property (Part F)" | Which Part of Form 26AS holds what | A Form 26AS downloaded from the portal (POST-C-080) |
+| "credit is not booked final at TRACES (status U, P, O or blank)" | What the status letters mean | The same export, or the TRACES help page on booking status |
+| "TRACES builds each employee's Form 16 Part B from it ... (CBDT Notification 09/2019)", for a year up to FY 2025-26 | That Part B is generated from the fourth quarter's annexure | The notification, item (54) of the documents line |
+
+"TRACES is post-filing only" and "generated on TRACES" stand on several screens beside a corrected form number. The Rules say "the web
+portal specified by the Director General of Income-tax (Systems)" (rules 31 and 215); that the portal is TRACES is common knowledge and
+in no stored text. Settled by: item (53).
+
 ## What says it is unconfirmed, and the document that would settle it
 
 ### Area 1
 
 - Whether the Central Government has notified the client as not a buyer under s.194Q: "no such notification is held
   here, so check the client is not one". Settled by: the notifications under the Explanation to s.194Q(1).
-- Interest paid to a co-operative bank from tax year 2026-27 (two sentences): the 2025 Act's row names a banking company
-  and not a co-operative society carrying on banking. Settled by: a CBDT clarification or a practising CA's reading.
 - A certificate against s.194Q: reached and not applied (the first question above).
 - The format of the identification number of a declaration in Form 15G, 15H or 121: "That format is not held here".
   Settled by: the Director General (Systems)' notification of the format.
@@ -263,6 +348,11 @@ No figure changed for s.194G: the refusal against a non-resident stays, with a t
   screen states both. Settled by: a practising CA's reading.
 - A section with no code recorded under the 2025 Act: "check it against the notified correspondence before filing".
 
+### Area 4
+
+- Which part of Form 130 carries the year's salary detail, and which quarter's Form 138 carries it: "not confirmed from a text held
+  here". Settled by: item (54), and the Form 130 notes.
+
 ## A follow-up this pass does not do
 
 Sentences that cite only the 1961 Act's number for a rule the 2025 Act carries unchanged are counted right (see "How it
@@ -274,3 +364,6 @@ declaration (s.398 from 2026-27).
 
 Met in area 2, for the same later change: "a section 197 certificate" (s.395(1) from FY 2026-27), "withheld under section 195"
 (s.393(2)), "section 206AA(6)" (s.397(2)(a)) and "Rule 30(2)" (rule 218(2) of the 2026 Rules).
+
+Met in areas 3 and 4: the narration "TDS payable — IT Act §194C" on an entry dated from 1 April 2026, "IT Act §192" on a salary entry, and
+the captions "IT Act Section 200(1)", "200(3)" and "203" on the TDS page.

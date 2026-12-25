@@ -127,7 +127,7 @@ def test_an_invalid_pan_is_refused_and_cites_206AA(bad):
 
 
 def test_a_quarter_with_tds_but_no_challan_is_refused():
-    """TDS deducted is held in trust. A return declaring a deduction with
+    """The statement follows the payment (s.200(3)). A return declaring a deduction with
     nothing showing it was deposited invites the demand it exists to prevent."""
     src = _build(challans=[])
     assert any("No §192 challan" in p for p in src.problems), src.problems
