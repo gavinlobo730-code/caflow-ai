@@ -26,14 +26,14 @@ once, with no limit of five uploads.
 | MCA: mca.gov.in | 3 |  |
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 9 |  |
-| The e-filing portal: incometax.gov.in | 3 |  |
-| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
+| The e-filing portal: incometax.gov.in | 2 |  |
+| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 6 |  |
 | The GST portal: gst.gov.in | 2 |  |
 | Court judgments and GST Council papers | 2 |  |
 | India Code, the Enforcement Directorate and CERT-In | 1 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **70** | **7** |
+| **All** | **71** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -142,20 +142,21 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 |  | The TRACES page or user guide on filing a correction statement | POST-A-743 (53) |
 |  | Any notification naming a buyer that section 194Q does not reach, and the Department's format for the number of a Form 15G, 15H or 121 declaration | POST-A-743 (52) |
 
-## The e-filing portal: incometax.gov.in (3)
+## The e-filing portal: incometax.gov.in (2)
 
 This one answers me, so I will try these myself first; you only step in if I cannot get them.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The instructions to Schedule CG (capital gains) for AY 2025-26. I will try first | POST-A-071 |
 |  | Same ERI page as the line above | POST-C-177 |
 |  | Form 67 (foreign tax credit) and its instructions. I will try first | POST-C-103 |
 
-## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (4)
+## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (6)
 
 | | What to fetch | Item |
 |---|---|---|
+|  | The e-invoice JSON format for version 1.2 (from 1 January 2027), and the file or sample the bulk-generation tool takes | POST-B-115 |
+|  | The e-way bill portal's bulk-generation file format or sample, and the one for updating the vehicle (Part B) | POST-B-116 |
 |  | The IRP's port-code list | POST-C-068 |
 |  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |
