@@ -810,3 +810,6 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
   income tax, on a medical certificate; the defence forces; the Border Security Force on active duty. Part A Sl. 2 and 3 and Part C (a
   person's own enrolment, a company's Rs 2,500 among them) apply from FY 2027-28. Checked against the page image. It says nothing of
   a month before October 2026, whose Schedule is still not held, nor of any due date.
+- `west-bengal-department-faq-2026-12-25.txt`: the payroll answers of the Department's FAQ, transcribed from the owner's screenshots:
+  payment by the 21st of the next month, a yearly return by 30 April. It calls itself general guidance only and is NOT the Rules.
+  Not stored, as it settles nothing here: Notification 827-F.T. of 18-6-2013 (enrolment of several branches).
