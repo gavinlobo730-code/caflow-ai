@@ -1,0 +1,4 @@
+76f61ae8414c37cce5d01a8247299bbaada4deab9a744cd9cb8f12ae2ac6e940    2149359  maharashtra-gst-rules-2017-as-on-2026-07-31.txt  (from 1785496547_MGST_Rules__2017_updated_upto_Notification_20_of_2025-State_Tax_31.07.26.pdf, mahagst.gov.in)
+5758bad28d5db9082c899309e65f65706b5f333f5b79dc098f0a93933d5e015f      67249  maharashtra-52-2018-state-tax.txt  (from 1791788564_52-2018-State_Tax-__Notify_the_rate_of_tax_collection_at_source_TCS_to_be_collected_by_every_electronic_commerce_operator_for_intra-State.pdf, mahagst.gov.in)
+808a51930f0c9409b976a6d82ccf659616c4342bcca2eee9caabc23a4f058c2b     221957  maharashtra-15-2024-state-tax.txt  (from 1768827137Notification_No._15.pdf, mahagst.gov.in)
+2dbf4e08deb0c564c2b2309628b302a4cb3d170d11b92113adcd521b658a3f2a     208570  maharashtra-26-2024-state-tax.txt  (from 1768825208Published_Notification_No._26_of_2024.pdf, mahagst.gov.in)
