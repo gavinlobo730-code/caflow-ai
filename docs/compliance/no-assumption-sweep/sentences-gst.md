@@ -690,7 +690,7 @@ again.
 | Sentence | What it states | The document that would settle it |
 |---|---|---|
 | The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | Notification 11/2017-Central Tax (Rate), the entry for financial services |
-| The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | The notification that brings section 119 of that Act into force (already listed) |
+| The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | RECEIVED 25-12-2026 (IST): Notification 17/2024-Central Tax, from 1-11-2024. The words are corrected with POST-A-886 |
 
 Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (Circular
 172/04/2022-GST is not stored; the two insurance sentences say where the proviso stands and no more). And the cess on a

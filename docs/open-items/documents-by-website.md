@@ -111,7 +111,7 @@ This site refuses me completely, so every MCA item waits on you.
 |  | Same LLP forms as the line above (this item is the decision to prepare them) | POST-B-338 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (10)
+## CBIC: cbic.gov.in (9)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -131,7 +131,6 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 |  | FORM GSTR-4 (the composition dealer's annual return) with its instructions | POST-C-049, POST-A-743 (50) |
 |  | The GST (Compensation to States) Act 2017 | POST-A-743 (39) |
 |  | FORM GSTR-9 as first notified, and a complete FORM GSTR-9C | POST-A-743 (40) |
-|  | The notification bringing section 119 of the Finance (No. 2) Act 2024 into force (expected to be 17/2024-Central Tax; the other three of this row came on 25-12-2026) | POST-A-743 (42) |
 |  | Circular 172/04/2022-GST | POST-A-743 (43) |
 |  | Notification 11/2017-Central Tax (Rate), the entry for financial services | POST-A-743 (44) |
 |  | The notifications that moved the annual return's date for 2017-18 to 2019-20 | POST-A-743 (47) |

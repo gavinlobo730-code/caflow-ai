@@ -858,3 +858,7 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
   reference". Anybody else's limit is section 22(1) itself (`gst-acts/`, as on 28-09-2022): Rs 20 lakh, and Rs 10 lakh for a supply from a
   special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (not stored) less seven States it
   names, and the second proviso lets a notification raise the Rs 10 lakh for a State; whether one has is not checked.
+- `17-2024-central-tax.txt` (27-09-2024): the GST sections of the Finance (No. 2) Act 2024 (stored) in force: sections 118, 142, 148 and 150 from
+  the day the notification was published, and 114 to 117, 119 to 141, 143 to 147, 149 and 151 to 157 from 1-11-2024. So from 1-11-2024 clause
+  (i) of section 17(5) blocks "section 74 in respect of any period up to Financial Year 2023-24" and no longer names sections 129 and 130
+  (section 119), and the time of supply of a reverse-charge service whose invoice the recipient issues looks to that invoice's date (section 117).
