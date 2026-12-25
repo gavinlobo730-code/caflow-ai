@@ -328,7 +328,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES AND CODES AGAINST THE WHOLE FIRM'S CHART, BECAUSE
 
-### `docs/design-record/payroll.md` (16 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (17 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -346,6 +346,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A FIXED-TERM EMPLOYEE'S FIVE YEARS ARE WAIVED ON THE EXPIRY OF THE TERM, GRATUITY IS NAMED UNDER THE CODE,
 - A PERQUISITE IS VALUED BY THE RULES OF ITS OWN YEAR, AND SBI'S PUBLISHED LOAN RATES ARE SHOWN, NOT CHOSEN
 - THE ONE-HALF TEST COUNTS COMMISSION AND STATUTORY BONUS, MONTH BY MONTH
+- ANOTHER EMPLOYER'S SALARY AND TAX JOIN THE YEAR'S ESTIMATE, AND A JOINER'S TAX IS SPREAD OVER THE MONTHS PAID
 
 ### `docs/design-record/reporting.md` (13 entries): Reporting: Schedule III captions, report performance, paging, exports
 

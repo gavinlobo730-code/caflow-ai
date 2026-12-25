@@ -36,6 +36,8 @@ interface MonthRow {
   /** A month before your employer's payroll ran here (POST-A-082): what it paid is in the opening position, in total, so the
    *  month's own figures are null and are shown as a dash, never as a paid nothing. */
   opening?: boolean;
+  /** A month before you joined (POST-A-876): nothing was paid for it and nothing is expected, so its figures are null. */
+  before_joining?: boolean;
   gross_paise: number | null;
   tds_paise: number | null;
 }
@@ -155,6 +157,10 @@ export function TdsProjectionTab({ onToast }: { onToast: (m: string) => void }) 
                       {m.opening ? (
                         <span className="text-2xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label">
                           Before this payroll (in the opening position)
+                        </span>
+                      ) : m.before_joining ? (
+                        <span className="text-2xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label">
+                          Before you joined
                         </span>
                       ) : m.actual ? (
                         <span className="text-2xs px-1.5 py-0.5 rounded bg-state-ready-surface text-state-ready">
