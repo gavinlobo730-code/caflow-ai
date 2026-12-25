@@ -40,6 +40,8 @@
 # 876 creates customer_groups (POST-B-205) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 878 creates ai_usage_limits (POST-B-086) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 901 creates payroll_other_employer_salary (POST-A-084) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
+# 902 closes ais_uploads, ais_records, ais_reconciliations, ais_computation_decisions, form_26as_records, income_tax_asset_blocks, income_tax_worksheets, itr_filing_versions, tax_deduction_claims, it_deductions and tax_notices (POST-A-008, the income-tax tranche): the API writes the first nine with its privileged client since the change that shipped in November 2026, and nothing writes it_deductions or tax_notices.
+# 903 closes auto_journal_suggestions, client_health_overrides, engagement_letters, entity_client_links, health_dimension_scores and retainer_clients, which nothing reads or writes, and user_notification_preferences, which the API's privileged client alone reads and writes (POST-A-008).
 account_group_mappings
 account_period_balances
 activity_logs
@@ -60,10 +62,15 @@ ai_summaries
 ai_trigger_registry
 ai_usage_events
 ai_usage_limits
+ais_computation_decisions
+ais_reconciliations
+ais_records
+ais_uploads
 approval_requests
 assignment_rules
 attendance
 audit_log
+auto_journal_suggestions
 automation_executions
 automation_rules
 bank_accounts
@@ -83,6 +90,7 @@ chart_of_accounts
 client_documents
 client_gst_registrations
 client_gst_turnover
+client_health_overrides
 client_payroll_settings
 client_portal_sessions
 client_portal_users
@@ -119,9 +127,11 @@ einvoice_records
 email_outbox
 email_suppressions
 email_templates
+engagement_letters
 engagement_templates
 entities
 entity_addresses
+entity_client_links
 entity_documents
 entity_relationships
 entity_to_entity_relationships
@@ -141,6 +151,7 @@ fixed_asset_shift_days
 fixed_asset_verification_findings
 fixed_asset_verifications
 fixed_assets
+form_26as_records
 fx_adjustments
 fx_revaluations
 goods_receipt_lines
@@ -161,12 +172,17 @@ gstr4_annual_urp_supplies
 gstr9c_expense_lines
 gstr9c_rate_wise_lines
 gstr9c_reconciliations
+health_dimension_scores
 hsn_master
 hsn_sac_preferences
+income_tax_asset_blocks
+income_tax_worksheets
 inventory_stock_ledger
 invoice_settings
 invoice_templates
+it_deductions
 itc_reversal_register
+itr_filing_versions
 journal_entries
 journal_lines
 journal_narration_templates
@@ -225,6 +241,7 @@ recurring_journal_templates
 recurring_purchase_bill_templates
 regime_elections
 reminder_settings
+retainer_clients
 retainer_logs
 salary_structures
 sales_debit_note_allocations
@@ -249,6 +266,8 @@ task_tags
 task_templates
 task_timeline_events
 tax_audit_checklists
+tax_deduction_claims
+tax_notices
 tds_certificates
 tds_challans
 tds_deductions
@@ -257,6 +276,7 @@ tds_returns
 team_members
 time_entries
 user_capacity
+user_notification_preferences
 vendor_tds_carried_in
 workflow_action_logs
 workflow_approvals
