@@ -37,6 +37,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.ist_clock import ist_today
+from core.db_provider import privileged_for
 from domain.reporting import ageing
 from core.db_paging import fetch_all
 
@@ -503,8 +504,10 @@ def review_unbilled(db, firm_id: str, client_id: str, reviewed: bool,
     if not client_id:
         raise HTTPException(status_code=422, detail="client_id is required")
 
+    # Written with the privileged client (POST-A-008, the accounting working tables): the route asked the person's accounting permission and
+    # the client.
     if not reviewed:
-        (db.table("schedule_iii_unbilled_reviews").delete()
+        (privileged_for(db).table("schedule_iii_unbilled_reviews").delete()
          .eq("firm_id", firm_id).eq("client_id", client_id).execute())
         return {"reviewed": False, "reviewed_on": None, "note": None}
 
@@ -514,7 +517,7 @@ def review_unbilled(db, firm_id: str, client_id: str, reviewed: bool,
     on = ist_today().isoformat()
     text = (note or "").strip() or None
     # Payload written INLINE with literal keys — see _write() for why.
-    db.table("schedule_iii_unbilled_reviews").upsert(
+    privileged_for(db).table("schedule_iii_unbilled_reviews").upsert(
         {"firm_id": firm_id, "client_id": client_id, "reviewed_on": on,
          "reviewed_by": actor_id, "note": text,
          "updated_at": datetime.now(timezone.utc).isoformat()},

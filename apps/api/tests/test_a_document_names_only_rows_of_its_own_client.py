@@ -189,6 +189,19 @@ def test_a_charge_cannot_be_recorded_under_one_client_against_anothers_bill(bill
     assert [(c["bill_id"], c["client_id"]) for c in bills.rows("purchase_bill_landed_costs")] == [("bill-a", A)]
 
 
+def test_a_charge_cannot_be_removed_under_one_client_from_anothers_bill(bills):
+    """The delete door asks what the add door asks (POST-A-008): the charge is removed with the privileged client under the client the
+    caller named, so that client must be the bill's own."""
+    body = pb.LandedCostIn(client_id=A, description="Freight", amount_paise=1_000_00)
+    charge = pb.add_landed_cost("bill-a", body, USER)["data"]
+    with pytest.raises(HTTPException) as e:
+        pb.delete_landed_cost("bill-a", charge["id"], B, USER)
+    assert (e.value.status_code, e.value.detail) == (404, "Purchase bill bill-a not found")
+    assert len(bills.rows("purchase_bill_landed_costs")) == 1, "nothing was removed"
+    assert pb.delete_landed_cost("bill-a", charge["id"], A, USER)["success"] is True
+    assert bills.rows("purchase_bill_landed_costs") == []
+
+
 def test_a_bills_landed_cost_basis_override_is_the_bills_own_clients(bills):
     with pytest.raises(HTTPException) as e:
         pb.put_landed_cost_basis(pb.LandedCostBasisIn(client_id=A, bill_id="bill-b", basis="value"), USER)

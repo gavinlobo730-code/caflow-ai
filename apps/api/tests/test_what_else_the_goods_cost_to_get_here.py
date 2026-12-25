@@ -388,7 +388,7 @@ def test_an_applied_charge_cannot_be_deleted():
         "firm_id": FIRM, "client_id": CLIENT, "bill_id": "b1",
         "description": "Freight", "amount_paise": 1000, "source": "manual",
         "applied_at": "2026-04-01T00:00:00Z"})
-    out = svc.remove_charge(db, firm_id=FIRM, charge_id=row["id"])
+    out = svc.remove_charge(db, firm_id=FIRM, client_id=CLIENT, charge_id=row["id"])
     assert out["ok"] is False
     assert "posted" in out["refusal"]
     assert db.rows("purchase_bill_landed_costs"), "nothing was deleted"
@@ -400,7 +400,7 @@ def test_an_unapplied_charge_can_be_deleted():
         "firm_id": FIRM, "client_id": CLIENT, "bill_id": "b1",
         "description": "Freight", "amount_paise": 1000, "source": "manual",
         "applied_at": None})
-    assert svc.remove_charge(db, firm_id=FIRM, charge_id=row["id"])["ok"] is True
+    assert svc.remove_charge(db, firm_id=FIRM, client_id=CLIENT, charge_id=row["id"])["ok"] is True
 
 
 def test_another_firms_charge_is_not_deletable():
@@ -409,8 +409,44 @@ def test_another_firms_charge_is_not_deletable():
         "firm_id": "firm-2", "client_id": CLIENT, "bill_id": "b1",
         "description": "Freight", "amount_paise": 1000, "source": "manual",
         "applied_at": None})
-    out = svc.remove_charge(db, firm_id=FIRM, charge_id=row["id"])
+    out = svc.remove_charge(db, firm_id=FIRM, client_id=CLIENT, charge_id=row["id"])
     assert out["ok"] is False and "not in this firm" in out["refusal"]
+
+
+def test_another_clients_charge_is_not_deletable():
+    # The delete is made with the privileged client (POST-A-008), so the client is named in the read and in the delete: a charge id of
+    # another client of the same firm is refused in the words a missing one is, and stays.
+    db = FakeDB()
+    row = db.seed("purchase_bill_landed_costs", {
+        "firm_id": FIRM, "client_id": "client-2", "bill_id": "b1",
+        "description": "Freight", "amount_paise": 1000, "source": "manual",
+        "applied_at": None})
+    out = svc.remove_charge(db, firm_id=FIRM, client_id=CLIENT, charge_id=row["id"], bill_id="b1")
+    assert out["ok"] is False and "not in this firm" in out["refusal"]
+    assert len(db.rows("purchase_bill_landed_costs")) == 1, "nothing was deleted"
+
+
+def test_a_charge_recorded_under_another_client_is_neither_costed_nor_marked_spent():
+    # The receipt reads its charges under the firm and the client it posts for and stamps them under the same two (POST-A-008), so
+    # the charges in the cost and the charges marked spent are one set.
+    db = FakeDB()
+    coa = _seed_coa(db)
+    item = str(uuid.uuid4())
+    _seed_good(db, item)
+    bill = _bill(db, [_line(item, taxable=100_000_00, account=coa["Purchases"])],
+                 charges=[{"description": "Freight inward", "amount_paise": 5_000_00,
+                           "expense_account_id": coa["Freight Inward"]}])
+    stray = db.seed("purchase_bill_landed_costs", {
+        "firm_id": FIRM, "client_id": "client-2", "bill_id": bill["id"],
+        "description": "Stray", "amount_paise": 7_000_00, "source": "manual", "bill_of_entry_id": None,
+        "applied_at": None, "expense_account_id": coa["Freight Inward"]})
+    apply_purchase_to_inventory(db, firm_id=FIRM, client_id=CLIENT, bill=bill)
+
+    by_id = {r["id"]: r for r in db.rows("purchase_bill_landed_costs")}
+    assert by_id[stray["id"]]["applied_at"] is None, "another client's charge is not marked spent by this client's receipt"
+    own = [r for i, r in by_id.items() if i != stray["id"]]
+    assert len(own) == 1 and own[0]["applied_at"], "the bill's own charge is"
+    assert account_balance(db, coa["inventory"]) == 100_000_00 + 5_000_00, "and the stray amount is not in the cost of the stock"
 
 
 def test_a_charge_on_ANOTHER_bill_is_not_deletable_through_this_door():
@@ -422,7 +458,7 @@ def test_a_charge_on_ANOTHER_bill_is_not_deletable_through_this_door():
         "firm_id": FIRM, "client_id": CLIENT, "bill_id": "b-other",
         "description": "Freight", "amount_paise": 1000, "source": "manual",
         "applied_at": None})
-    out = svc.remove_charge(db, firm_id=FIRM, charge_id=row["id"], bill_id="b1")
+    out = svc.remove_charge(db, firm_id=FIRM, client_id=CLIENT, charge_id=row["id"], bill_id="b1")
     assert out["ok"] is False
     assert len(db.rows("purchase_bill_landed_costs")) == 1, "nothing was deleted"
 
