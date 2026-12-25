@@ -879,8 +879,9 @@ beside each records the original and the item it came from. India Code gives no 
   them. Later amendments of that heading are not checked.
 - The annual return's extended dates. FY 2017-18: `removal-of-difficulties-order-01-2018`, `03-2018`, `06-2019`, `08-2019` and `10-2019` take it from
   31-12-2018 to 31-01-2020, and `06-2020-central-tax.txt` to 05-02-2020 or 07-02-2020 by State. FY 2018-19: `08-2019` to 31-03-2020, then `15-2020`,
-  `41-2020`, `69-2020` and `80-2020` to 31-12-2020. FY 2019-20: `95-2020` to 28-02-2021; a further extension by Notification 04/2021 is reported and
-  is not held (India Code's file under that number is a different document).
+  `41-2020`, `69-2020` and `80-2020` to 31-12-2020. FY 2019-20: `95-2020` to 28-02-2021 and `04-2021` to 31-03-2021 (both from
+  CBIC's site, sent by the owner the same day with the history page, which lists no later change; India Code's file under 04/2021 is a
+  different document).
 - `gst-acts/gst-compensation-to-states-act-2017.txt` (15 of 2017): section 8 levies the cess, section 9 gives its returns, section 11 applies the
   CGST and IGST Acts to it.
 - `labour-codes/esi-general-regulations-1950-india-code.txt`: regulation 31 (contributions within 15 days of the last day of the month they fall

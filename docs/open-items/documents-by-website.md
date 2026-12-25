@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below):** 52 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below):** 51 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and two customs rows that wait, and some that repeat another download; 17 files of your own; 5 that are an enquiry, a login, a test or a
 contract rather than a download; and 6 that need no document (I move them out).
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -24,7 +24,7 @@ once, with no limit of five uploads.
 | EPFO: epfo.gov.in | 7 | 2 |
 | ESIC: esic.gov.in | 4 | 1 |
 | MCA: mca.gov.in | 3 |  |
-| CBIC: cbic.gov.in | 4 |  |
+| CBIC: cbic.gov.in | 3 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 8 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
@@ -34,7 +34,7 @@ once, with no limit of five uploads.
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
 | Not a document at all | 6 |  |
-| **All** | **80** | **7** |
+| **All** | **79** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -110,7 +110,7 @@ This site refuses me completely, so every MCA item waits on you.
 |  | The current XBRL tool, validator and taxonomies | POST-C-170 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (4)
+## CBIC: cbic.gov.in (3)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -127,7 +127,6 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Notification 04/2021-Central Tax (February 2021): the annual return's date for FY 2019-20. The earlier ones are held | POST-A-743 (47) |
 |  | The amendment history of Notification 13/2018-Union Territory Tax | POST-A-743 (50) |
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
