@@ -849,23 +849,39 @@ def _filed_quarter_gaps(db, *, ask: bool, firm_id: str, client_id: str, fy: str,
     return [manual_register.GAP_STATEMENT_ALREADY_FILED] if filed else []
 
 
-def _rate_gaps(rates_confirmed: bool, section_rule) -> list[str]:
+def _rate_gaps(rates_confirmed: bool, section_rule, two_rates: Optional[str] = None) -> list[str]:
     """What the typed deduction's charge does not know about the year's rates and the section. An unconfirmed year is said, and so is
     what the engine does not know about who pays or who is paid under the section (POST-A-591: 194R's specified person, 194O's small
     participant, 194S's smaller payer), beside the deduction rather than guessed."""
     out = [] if rates_confirmed else [manual_register.GAP_RESIDENT_RATES_UNVERIFIED]
     if section_rule is not None and section_rule.register_note:
         out.append(section_rule.register_note)
+    if two_rates:
+        out.append(two_rates)   # a year that charged the section at two rates, by the day of credit or payment (POST-A-721)
     return out
 
 
-def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, threshold_class=None) -> tuple:
+def _typed_prior_before_a_rate_change(db, asked: bool, section, fy, pan, when, exclude_id, firm_id, client_id):
+    """How much of the payee's typed year so far fell before the day the year changed the section's rate (POST-A-721), or None for a
+    section and year with one rate. 0 where the register was not asked, as the year's own figure is."""
+    from domain.tds.section_rates import split_for
+    split = split_for(section, fy)
+    if split is None:
+        return None
+    if not asked:
+        return 0
+    return manual_register.prior_manual_before(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=pan, on=when,
+                                               before=split[0], exclude_id=exclude_id)
+
+
+def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, threshold_class=None,
+                               prior_before_split=None) -> tuple:
     """The charge on a deduction typed with no supplier named: (tax, applies, rate in basis points, why, the engine's reason).
 
     THE s.194Q BUYER TEST IS A FACT ABOUT THE CLIENT, so it is asked here too (the review of 18-12-2026): a client whose preceding
     year's turnover is recorded at or under ten crore rupees is not a buyer, and the deduction a bill or a named supplier would
     withhold nothing on was charged at the section's rate on this door alone."""
-    from domain.tds.tds_computer import TDSComputer, has_pan, is_company_pan
+    from domain.tds.tds_computer import TDSComputer, has_pan, is_company_pan, pan_is_a_companys
     from services import vendor_tds
     buyer = vendor_tds.buyer_test_reading(section, when.isoformat(), firm_id, client_id)
     if buyer is not None and buyer.is_buyer is False:
@@ -887,6 +903,9 @@ def _charge_without_a_supplier(section, taxable, prior_taxable, prior_tds, pan, 
             has_pan=has_pan(pan),
             # s.194A(3)(i)'s limit, where the CA said who pays the interest (POST-B-133).
             threshold_class=threshold_class,
+            # The day, for a year that charged the section at two rates, with how the year so far divides (POST-A-721); and whether
+            # the payee is a company, for s.194D's second rate.
+            on=when, fy_prior_taxable_before_split_paise=prior_before_split, payee_is_a_company=pan_is_a_companys(pan),
         )
     except ValueError as ve:
         # The registry's own words, for what the question above does not name (section 195 is not in the resident registry and has
@@ -914,7 +933,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     from datetime import date as _date
     from domain.tds.tds_computer import is_company_pan
     from domain.tds.residency import deduction_section_refusal, is_non_resident
-    from domain.tds.section_rates import aggregate_note, is_monthly, tds_rates_for, rates_are_verified as resident_rates_are_verified
+    from domain.tds.section_rates import (aggregate_note, is_monthly, rule_on, split_note, tds_rates_for,
+                                         rates_are_verified as resident_rates_are_verified)
     from services.tds_register_service import fy_quarter
 
     section = (body.get("section") or "").upper().strip()
@@ -979,7 +999,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                 db, firm_id=firm_id, client_id=client_id, section=section,
                 deductee_pan=pan, on=when, exclude_id=exclude_id)
         due, applies, rate_bps, why, reason = _charge_without_a_supplier(
-            section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, payment_kind.limit_class(section, kind))
+            section, taxable, prior_taxable, prior_tds, pan, fy, when, firm_id, client_id, payment_kind.limit_class(section, kind),
+            _typed_prior_before_a_rate_change(db, register_asked, section, fy, pan, when, exclude_id, firm_id, client_id))
         is_lower, cert_no = False, None
         # WHOSE YEAR IT WAS: the typed deductions for its PAN that name no supplier (said with the pick it lacks), or, with no usable PAN
         # (blank, a placeholder, not a PAN), nobody's: the aggregate above is 0 because nothing was read, not because nothing was paid, and
@@ -1005,7 +1026,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     # THE RATES OF A YEAR NOBODY HAS CONFIRMED. The bill and advance paths raise this gap (services/tds_register_service.py) and this door never did: the registry
     # substitutes its latest verified year for one it does not hold, and Finance Act 2025 raised most thresholds, so s.194J at Rs 40,000 typed for FY 2024-25 comes
     # back nil where Rs 4,000 was due (domain/tds/residency.py). The typed form answered it as confidently as any other.
-    gaps.extend(_rate_gaps(rates_confirmed, section_rule) + _filed_quarter_gaps(
+    gaps.extend(_rate_gaps(rates_confirmed, rule_on(section, fy, when) or section_rule, split_note(section, fy)) + _filed_quarter_gaps(
         db, ask=register_asked and exclude_id is None and tds_paise > 0, firm_id=firm_id, client_id=client_id, fy=fy, quarter=fy_quarter(when)))
     # `aggregate_tested` is the one fact the screen's sentence "…and with the payments already counted for this payee in the year it is below the section's yearly
     # threshold too" rests on: the register WAS asked and the read ran, for a payee who HAS a key (a supplier, or a usable PAN), in a year whose rates are

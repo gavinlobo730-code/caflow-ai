@@ -17,10 +17,11 @@ from core.authz import assert_client_access
 from domain.tds import TDSComputer
 from domain.tds import deductor as tds_deductor
 from core.observability import capture_soft_failure
-from domain.tds.section_rates import fy_rate_gap, rates_are_verified, tds_rates_for
-from domain.tds.tds_computer import is_company_pan, has_pan as pan_on_file
+from domain.tds.section_rates import fy_rate_gap, rates_are_verified, split_note, tds_rates_for
+from domain.tds.tds_computer import is_company_pan, pan_is_a_companys, has_pan as pan_on_file
 from repositories.tds_repository import tds_repo
 from models.fy import FYLabel, OptionalFYLabel
+from models.iso_date import OptionalIsoDate
 from models.common import api_response
 
 router = APIRouter(prefix="/api/tds", tags=["tds"])
@@ -123,6 +124,9 @@ class TDSAmountRequest(BaseModel):
     # §194A is the lowest and so cannot under-deduct. Refused (422) for a
     # section that does not carry it, rather than ignored.
     threshold_class: Optional[str] = None
+    # The day the sum was credited or paid. Needed only for a year that charged the section at two rates by that day (FY 2024-25
+    # and ss.194G, 194H and 194-O, from 1 October 2024); without it such a section is refused in words (POST-A-721).
+    payment_date: OptionalIsoDate = None
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -335,9 +339,14 @@ def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "
     try:
         resolution = computer.resolve_tds(
             req.section, req.payment_amount_paise, is_company=is_company, fy=req.fy,
-            has_pan=has_pan_on_file, threshold_class=klass)
+            has_pan=has_pan_on_file, threshold_class=klass, on=req.payment_date,
+            payee_is_a_company=pan_is_a_companys(req.pan) if req.pan is not None else None)
     except ValueError as _cause:
-        raise HTTPException(status_code=400, detail=f"Unknown TDS section: {req.section}") from _cause
+        # The registry's own sentence where it has one (a year's two rates with no day stated, a key the year does not hold for a
+        # reason of its own); "unknown section" for a key it has never held.
+        said = str(_cause)
+        raise HTTPException(status_code=400, detail=(
+            f"Unknown TDS section: {req.section}" if said.startswith("Unknown TDS section") else said)) from _cause
 
     rates = tds_rates_for(req.fy)
     rule = rates.sections[resolution.section]
@@ -362,6 +371,8 @@ def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "
             "tds_applicable": resolution.applies,
             "applicable_rate_pct": resolution.rate_pct,
             "tds_paise": resolution.tds_paise,
+            # A year that charged the section at two rates, by the day of credit or payment (POST-A-721); None for every other.
+            "two_rates_note": split_note(resolution.section, req.fy),
         },
         "error": None,
     }
@@ -413,6 +424,9 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
             # rate is not modelled would read as a rate the software has.
             "parent_section": parent_of(sec, fy),
             "rate_gap": rule.rate_gap,
+            # A year that charged the section at two rates by the day of credit or payment (POST-A-721): the rates above are those
+            # FROM the day, and this sentence names the day and the earlier rate. None for every other section and year.
+            "two_rates_note": split_note(sec, rates.fy),
             # AND WHETHER A VENDOR MAY CARRY IT AT ALL.
             #
             # This list is the supplier screen's section dropdown, served

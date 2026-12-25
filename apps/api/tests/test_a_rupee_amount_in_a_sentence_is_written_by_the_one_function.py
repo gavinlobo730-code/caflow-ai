@@ -82,7 +82,6 @@ for _file, _exprs, _why in (
 #: (file, argument) -> why this `divmod(x, 100)` is not a rupee amount in a sentence.
 ALLOWED_DIVMOD: dict[tuple[str, str], str] = {
     ("domain/banking/matcher.py", "int(rate_bps)"): "basis points shown as a percent, not money",
-    ("domain/income_tax/unforeseen_offer.py", "bps"): "basis points shown as a percent (a section 112A rate), not money",
 }
 
 

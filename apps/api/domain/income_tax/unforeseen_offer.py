@@ -67,8 +67,8 @@ def _round_half_up(numerator: int, denominator: int) -> int:
 
 def _percent(bps: int) -> str:
     """A rate held in basis points as a person reads it: 1250 -> "12.5%"."""
-    whole, frac = divmod(bps, 100)
-    return f"{whole}.{str(frac).rstrip('0')}%" if frac else f"{whole}%"
+    from domain.money_text import percent_text
+    return percent_text(bps)
 
 
 def _s112a_tax_by_transfer(transfers: list[Transfer], held: sr.FYTaxRates, fy: str, notes: list[str]) -> dict[int, int]:

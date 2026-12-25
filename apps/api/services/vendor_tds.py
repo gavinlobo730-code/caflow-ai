@@ -872,7 +872,7 @@ def resolve_resident_tds(
             status_code=422,
             detail="Vendor is marked TDS-applicable but has no TDS section set.",
         )
-    from domain.tds.tds_computer import TDSComputer, is_company_pan
+    from domain.tds.tds_computer import TDSComputer, is_company_pan, pan_is_a_companys
     from domain.tds.residency import deduction_section_refusal
     from domain.tds import lower_deduction
 
@@ -952,6 +952,12 @@ def resolve_resident_tds(
     # Resolve thresholds/rates for the FY the EVENT falls in, not "today" —
     # a bill entered late for a prior FY must use that year's law.
     event_fy = fy_label(on_date)
+    # A YEAR THAT CHARGED THE SECTION AT TWO RATES (POST-A-721: FY 2024-25 and ss.194G, 194H and 194-O, from 1-10-2024). The year's
+    # tax is each part at the rate of its own day, so the engine is told how much of the year so far fell before the day.
+    prior_before_split = _prior_before_a_rate_change(
+        db, tds_section, event_fy, fy_prior, firm_id=firm_id, vendor=vendor, on_date=on_date, client_id=client_id,
+        exclude_bill_id=exclude_bill_id, exclude_payment_id=exclude_payment_id, exclude_deduction_id=exclude_deduction_id,
+        payee_cache=payee_cache)
     try:
         _tds = TDSComputer().resolve_tds(
             section=tds_section,
@@ -959,6 +965,8 @@ def resolve_resident_tds(
             fy_prior_taxable_paise=fy_prior,
             fy_prior_tds_paise=fy_prior_tds,
             is_company=is_company_pan(vendor.get("pan")),
+            on=on_date, fy_prior_taxable_before_split_paise=prior_before_split,
+            payee_is_a_company=pan_is_a_companys(vendor.get("pan")),
             fy=event_fy,
             # IT Act §206AA: no real PAN on file floors the rate at
             # 20% (R3.10) — previously computed with zero PAN
@@ -1010,9 +1018,8 @@ def resolve_resident_tds(
         earlier = ("what was credited earlier in the year" if agg.carried_in_base_paise
                    else "earlier bills, advances and deductions typed on the TDS screen" if agg.typed_count
                    else "earlier bills and advances")
-        why = (f"§{tds_section} at {_tds.rate_pct:g}% on the year's aggregate of "
-               f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
-               f"already withheld on {earlier}.")
+        why = _year_aggregate_sentence(tds_section, event_fy, on_date, own_base, fy_prior, prior_before_split, fy_prior_tds, earlier,
+                                       rate_pct=_tds.rate_pct, above=above)
     else:
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}{above}."
     why += _other_records_sentence(agg, vendor) + _carried_in_sentence(agg, cert.certificate_no if cert else None)
@@ -1244,6 +1251,55 @@ def _buyer_gate(tds_section: Optional[str], on_date, firm_id: str, client_id: Op
     return None, " " + buyer.sentence
 
 
+def _prior_before_a_rate_change(db, section: str, fy: Optional[str], fy_prior: int, *, firm_id: str, vendor: dict, on_date: str,
+                                client_id: Optional[str], exclude_bill_id: Optional[str], exclude_payment_id: Optional[str],
+                                exclude_deduction_id: Optional[str], payee_cache: Optional[dict]) -> Optional[int]:
+    """How much of the year's earlier sums to this payee fell BEFORE the day the year changed the section's rate, or None for a
+    section and year with one rate (every one but ss.194G, 194H and 194-O in FY 2024-25, POST-A-721).
+
+    Read with the aggregate's own window, the way a certificate's validity is: the days from the year's first to the day before
+    the change. A figure the CA recorded as credited before the books came here covers a run of days; where that run crosses the
+    day, how much fell on each side is not known, and the deduction is refused in words rather than divided by a guess."""
+    from datetime import timedelta
+    from domain.tds.section_rates import split_for, split_note
+    split = split_for(section, fy)
+    if split is None:
+        return None
+    if not fy_prior:
+        return 0
+    fy_start, _ = fy_bounds(on_date)
+    before = aggregate_so_far(
+        db, firm_id=firm_id, vendor_id=vendor.get("id"), section=section, on_date=on_date, exclude_bill_id=exclude_bill_id,
+        exclude_payment_id=exclude_payment_id, window=(fy_start, (split[0] - timedelta(days=1)).isoformat()),
+        client_id=(client_id or vendor.get("client_id")), vendor_pan=vendor.get("pan"), payee_cache=payee_cache,
+        exclude_deduction_id=exclude_deduction_id)
+    if not before.carried_in_window_known:
+        raise HTTPException(status_code=422, detail=(
+            f"{split_note(section, fy)} The amount recorded as credited to this supplier before the books came here covers days on "
+            "both sides of that day, so how much of it bears each rate is not known. Work this deduction out by hand."))
+    return before.base_in_window_paise
+
+
+def _year_aggregate_sentence(section: str, fy: Optional[str], on_date: str, own_base: int, fy_prior: int, prior_before: Optional[int],
+                             fy_prior_tds: int, earlier: str, *, rate_pct: float, above: str) -> str:
+    """What was charged on a document that follows earlier ones in its year: the rate on the year's aggregate, less what was withheld.
+
+    A YEAR WITH TWO RATES (POST-A-721, `prior_before` is not None): one rate times the year's total is not the tax, so the aggregate
+    is named in its two parts, each at the rate of its own day (the two rates are said by `split_note`, which follows on the same
+    document)."""
+    from domain.tds.section_rates import split_for
+    if prior_before is None:
+        return (f"§{section} at {rate_pct:g}% on the year's aggregate of "
+                f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
+                f"already withheld on {earlier}.")
+    day = split_for(section, fy)[0]
+    before = prior_before + (own_base if str(on_date)[:10] < day.isoformat() else 0)
+    words = f"{day.day} {day.strftime('%B %Y')}"
+    return (f"§{section} on the year's aggregate of {rupee_whole_text(fy_prior + own_base)}: {rupee_whole_text(before)} credited or "
+            f"paid before {words} and {rupee_whole_text(fy_prior + own_base - before)} from that day, each at the rate of its own "
+            f"day, less {rupee_whole_text(fy_prior_tds)} already withheld on {earlier}.")
+
+
 def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:
     """Two sentences about the SECTION rather than this document, each said on the document it affects.
 
@@ -1253,11 +1309,14 @@ def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> st
     (POST-A-722): said whether or not this document is charged, because a payment left uncharged since an earlier one under
     another head was not counted is the case the CA most needs to see.
     """
-    from domain.tds.section_rates import aggregate_note, rate_gap_for
+    from domain.tds.section_rates import aggregate_note, rate_gap_for, split_note
     said = ""
     gap = rate_gap_for(section, fy)
     if applies and gap:
         said += " " + gap
+    two_rates = split_note(section, fy)
+    if two_rates:
+        said += " " + two_rates
     counted = aggregate_note(section, fy)
     if counted:
         said += " " + counted
