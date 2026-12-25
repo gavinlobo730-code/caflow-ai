@@ -10,7 +10,7 @@ Usage in routers:
         ...
 """
 from enum import Enum
-from typing import Callable
+from typing import Callable, cast
 from fastapi import Depends, HTTPException, Request, status
 from core.exceptions import PermissionDeniedError
 from core.permission_words import refused_sentence
@@ -656,6 +656,8 @@ LOOKING_ACTIONS = frozenset({"read", "export", "report", "copilot"})
 #: section 32 blocks, the section 43B(h) paper, GSTR-9 before it is saved, the books laid out as a return's Part A), and a member who may
 #: only read the client may read those too (POST-A-880).
 LOOKING_METHODS = frozenset({"GET", "HEAD"})
+#: What the guard's `request` is when the guard is called by hand and not by the framework: no request, so nothing says it is a look.
+_NO_REQUEST = cast(Request, None)
 
 #: The key `rbac()` puts on the person when the action CHANGES something: `core.authz.assert_client_access` reads it to refuse that change
 #: on a client the person may only read. It names the resource and the action, so a refusal can be traced to the guard that asked.
@@ -693,7 +695,7 @@ def rbac(resource: str, action: str) -> Callable:
     """
     from core.auth import get_current_user  # avoid circular import at module level
 
-    def _dependency(current_user: dict = Depends(get_current_user), request: Request = None) -> dict:
+    def _dependency(current_user: dict = Depends(get_current_user), request: Request = _NO_REQUEST) -> dict:
         # can_user, NOT can: since migration 403 a firm may record a per-person
         # answer, and this is the seam that gives all 1037 call sites of this
         # factory per-person access without one of them changing. A guard here
