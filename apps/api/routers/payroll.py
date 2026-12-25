@@ -264,85 +264,13 @@ def _assert_slip_scope(db, current_user: dict, slip_id: str) -> Optional[str]:
     return _assert_run_scope(db, current_user, rows[0]["run_id"])
 
 
-# ─── PT Slabs by state ─────────────────────────────────────────────────────────
-# Profession Tax is levied under each STATE's own Profession Tax Act, not a
-# central statute, so the slab depends on the employee's pt_state — there is
-# no single national default.
-#
-# Karnataka: Karnataka Tax on Professions, Trades, Callings and Employments
-# Act, 1976, Schedule Serial No. 1 (salary & wage earners), as amended by the
-# Karnataka Tax on Professions, Trades, Callings and Employments (Amendment)
-# Act, 2023 (Governor's assent 13 Mar 2023; in force w.e.f. 1 April 2023).
-# The amendment raised the exemption ceiling from ₹15,000 to ₹25,000 and
-# collapsed the earlier graduated ₹150/₹200 tiers into a single rate:
-#     gross monthly salary/wage  < ₹25,000  → Nil
-#                               ≥ ₹25,000  → ₹200/month (₹2,400 a year)
-# FROM 01-04-2025 KARNATAKA HAS A FEBRUARY DIFFERENTIAL TOO. Karnataka Act 33
-# of 2025 ("to increase rate of tax from rupees 2400 to rupees 2500 per
-# annum"; "It shall come into force with effect from the first day of April,
-# 2025") substituted the entry: "(i) Rs.200-00 per month (except for the
-# month of February); (ii) Rs.300-00 for the month of February". Read on
-# 30-11-2026 in the Act as consolidated through Act 22 of 2026 on India Code.
-# Until then this file said "Karnataka levies no February differential" and
-# under-deducted ₹100 every February from FY 2025-26. _compute_pt_ka applies
-# it by the run month's date, so a February 2025 run keeps the flat ₹200.
-_KA_NIL_BELOW        = 25000_00    # < this → Nil
-_KA_TOP_TAX          = 200_00
-_KA_TOP_TAX_FEBRUARY = 300_00
-_KA_FEBRUARY_FROM    = date(2025, 4, 1)
+# ─── Professional tax ──────────────────────────────────────────────────────────
+# Levied under each STATE's own Act, so the rate follows the employee's pt_state and there is no national default. The built-in rates, each
+# with the day it began and the text it was read from, are data in domain/payroll/professional_tax.BUILT_IN_SCHEDULES.
 
-# Maharashtra: Maharashtra State Tax on Professions, Trades, Callings and
-# Employments Act, 1975, Schedule I (salary & wage earners). Unlike KA/WB it is
-# NOT a plain monthly-gross slab — two statutory twists are handled in
-# _compute_pt_mh below rather than a table:
-#   • February differential: the top (>₹10,000) tier pays ₹300 in February and
-#     ₹200 in the other 11 months, so the year totals the ₹2,500 cap.
-#   • Women's exemption (w.e.f. 01-Apr-2023): women earning ≤ ₹25,000/month pay
-#     nil. Needs the employee's gender; an unspecified gender defaults to the
-#     standard (non-exempt) slab — we never grant an exemption we can't
-#     substantiate (that would under-withhold).
-# The men's/base slab itself: ≤₹7,500 nil, ₹7,501–₹10,000 → ₹175, >₹10,000 → ₹200.
-_MH_NIL_MAX          = 7500_00     # ≤ this → Nil (base slab)
-_MH_175_MAX          = 10000_00    # ₹7,501–₹10,000 → ₹175
-_MH_MID_TAX          = 175_00
-_MH_TOP_TAX          = 200_00      # >₹10,000, 11 months
-_MH_TOP_TAX_FEBRUARY = 300_00      # >₹10,000, February only
-_MH_WOMEN_EXEMPT_MAX = 25000_00    # women ≤ this → Nil (w.e.f. 01-Apr-2023)
-
-_FEMALE_TOKENS = {"f", "female", "woman", "women", "w"}
-
-
-def _compute_pt_mh(gross_paise: int, month: Optional[int], gender: Optional[str]) -> int:
-    """Maharashtra PT (Act 1975, Sch. I) — see the _MH_* constants above."""
-    is_february = (month == 2)
-    top = _MH_TOP_TAX_FEBRUARY if is_february else _MH_TOP_TAX
-    if (gender or "").strip().lower() in _FEMALE_TOKENS:
-        # Women: exempt up to ₹25,000/month; above that, same top rate as men.
-        return 0 if gross_paise <= _MH_WOMEN_EXEMPT_MAX else top
-    # Base/men's slab (also the default when gender is unspecified).
-    if gross_paise <= _MH_NIL_MAX:
-        return 0
-    if gross_paise <= _MH_175_MAX:
-        return _MH_MID_TAX
-    return top
-
-
-def _compute_pt_ka(gross_paise: int, month: Optional[int], on: Optional[date]) -> int:
-    """Karnataka PT (Act 1976, Schedule entry 1, as substituted by Act 33 of
-    2025) — see the _KA_* constants above. A run with no date is taken as
-    current law, which has the February differential."""
-    if gross_paise < _KA_NIL_BELOW:
-        return 0
-    if month == 2 and (on is None or on >= _KA_FEBRUARY_FROM):
-        return _KA_TOP_TAX_FEBRUARY
-    return _KA_TOP_TAX
-
-
-#: The states whose slabs are in this file, read off the state's own text
-#: (stored under docs/compliance/sources/state-professional-tax/) and pinned by
-#: tests. For these the code wins over anything a firm records — see
-#: firm_rates.slabs_recorded_against_a_modelled_state for why the disagreement
-#: is reported rather than resolved either way in silence.
+#: The states whose rates are built in. For these the code wins over anything a
+#: firm records — see firm_rates.slabs_recorded_against_a_modelled_state for why
+#: the disagreement is reported rather than resolved either way in silence.
 _PT_MODELLED_STATES = pt_domain.MODELLED_STATES
 
 
@@ -352,18 +280,15 @@ def _compute_pt(gross_paise: int, state: Optional[str] = None,
                 on: Optional[date] = None) -> int:
     """Professional Tax for the run month in paise. IT Act §16(iii) — PT actually
     paid is deductible from salary income; the PT liability itself is fixed by
-    the employee's state. MH and KA have their own rules (MH and, from
-    01-04-2025, KA charge more in February; MH exempts women up to ₹25,000)
-    and take the payroll `month` (1-12), for KA the run date `on`, and for MH
-    the employee `gender`. Every other levying state is the firm's recorded
-    slabs or a reported gap. An unset
+    the employee's state. A state whose rates are built in is worked at the rates
+    in force on `on`, the wage month's last day (`month` decides February's
+    instalment, `gender` Maharashtra's exemption for women). Every other levying
+    state is the firm's recorded slabs or a reported gap. An unset
     or unrecognised state returns 0 rather than falling back to any one state's
     rate — the CA must set pt_state explicitly for PT to be withheld."""
     code = (state or "").strip().upper()
-    if code == "MH":
-        return _compute_pt_mh(gross_paise, month, gender)
-    if code == "KA":
-        return _compute_pt_ka(gross_paise, month, on)
+    if code in _PT_MODELLED_STATES:
+        return pt_domain.monthly_tax(code, gross_paise, month=month, on=on, gender=gender)
 
     # Not modelled here. The firm's own reading of the state notification, if it
     # has recorded one and it covers every wage (migration 327). Anything less
@@ -381,13 +306,22 @@ def _compute_pt(gross_paise: int, state: Optional[str] = None,
 _FY_MONTH_ORDER = (4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3)
 
 
+def _month_end_in_the_fy_of(on: Optional[date], month: int) -> Optional[date]:
+    """The last day of `month` (1-12) in the financial year `on` falls in; no date stays no date (current law)."""
+    if on is None:
+        return None
+    opening = on.year if on.month >= 4 else on.year - 1
+    return date.fromisoformat(month_end_date(f"{opening if month >= 4 else opening + 1}-{month:02d}"))
+
+
 def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
                      state: Optional[str], gender: Optional[str],
                      firm_slabs: Optional[list[dict]], on: Optional[date],
                      run_month: Optional[int], months_employed_in_fy: int) -> int:
     """The YEAR's professional tax, for the §16(iii) deduction in the §192
     projection. Summed MONTH BY MONTH, because a state may not levy the same
-    amount every month (both modelled states charge more in February).
+    amount every month (Maharashtra and Karnataka charge more in February, and
+    West Bengal's rates changed in the middle of FY 2026-27).
 
     What this replaced was `pt * months_in_year` — this month's professional tax
     times the months employed — and for a full-year employee that is bit-for-bit
@@ -401,7 +335,7 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
         month claimed six times the year's §16(iii) and in the other months
         nothing at all.
       * MAHARASHTRA charges ₹300 in February and ₹200 in the other eleven
-        months, so that the year totals the ₹2,500 cap (_compute_pt_mh).
+        months, so that the year totals the ₹2,500 cap.
         `pt * 12` gives ₹3,600 in February and ₹2,400 in every other month.
         Neither is ₹2,500.
 
@@ -417,11 +351,9 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
     §16(iii) overstatement under-withholds — which §192(1) makes the employer
     answerable for.
 
-    `on` picks the version of a firm-recorded slab in force. The same date is
-    used for all twelve months: a mid-year notification is not modelled here,
-    and it cannot be without the run month's own end date for each month. That
-    is a smaller error than the one this fixes and it is recorded rather than
-    hidden.
+    WHICH rates: each month at ITS OWN end, `on` being the run month's. Until
+    25-12-2026 the run's date served all twelve months, which was wrong for any
+    state whose rates move inside a year: West Bengal's did on 01-10-2026.
     """
     if months_employed_in_fy <= 0:
         return 0
@@ -430,7 +362,7 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
     for m in _FY_MONTH_ORDER[12 - n:]:
         gross = run_month_gross_paise if m == run_month else monthly_gross_paise
         total += _compute_pt(gross, state, month=m, gender=gender,
-                             firm_slabs=firm_slabs, on=on)
+                             firm_slabs=firm_slabs, on=_month_end_in_the_fy_of(on, m))
     return total
 
 
@@ -511,6 +443,22 @@ def _statutory_gaps(emp: dict, pt_covered: Optional[set] = None) -> list[str]:
     lwf = classify_lwf_state(emp.get("pt_state"))
     if lwf.is_gap:
         gaps.append(f"{(emp.get('name') or emp.get('id') or 'employee')}: {lwf.note}")
+    return gaps
+
+
+def _built_in_pt_gaps(slips: list[dict], emps: dict[str, dict], on: date) -> list[str]:
+    """What the run cannot establish about professional tax in a state whose rates are built in: once for each state, that this month is
+    before the rates held or was worked from an old copy of them; and for each West Bengal employee, that the perquisites on their slip
+    could move them up a band (section 2(j) of its 1979 Act)."""
+    taxed = [(s, e, (e.get("pt_state") or "").strip().upper()) for s in slips
+             if (e := emps.get(str(s.get("employee_id")))) and e.get("pt_applicable")]
+    gaps = [note for state in sorted({st for _, _, st in taxed} & _PT_MODELLED_STATES) if (note := pt_domain.held_rates_gap(state, on))]
+    for slip, emp, state in taxed:
+        note = "" if state != "WB" else pt_domain.west_bengal_perquisite_gap(
+            cash_paise=int(slip.get("gross_paise") or 0), on=on,
+            perquisites_of_the_year_paise=int(slip.get("perquisites_in_tds_estimate_paise") or 0))
+        if note:
+            gaps.append(f"{emp.get('name') or emp.get('id') or 'employee'}: {note}")
     return gaps
 
 
@@ -605,10 +553,11 @@ def _members_contributing_earlier_this_period(db, firm_id: str, client_id: str,
                    and esi_contribution_period(r["month"]) == period]
         if not earlier:
             return opening_covered
-        slips = (db.table("payroll_slips").select("employee_id, esi_employee_paise")
+        slips = (db.table("payroll_slips").select("employee_id, esi_employee_paise, esi_employer_paise")
                  .in_("run_id", earlier).execute().data) or []
+        # Either share: the law may leave one of them out (`_esi_shares_payable`) and the person is covered all the same.
         return opening_covered | {s["employee_id"] for s in slips
-                                  if int(s.get("esi_employee_paise") or 0) > 0}
+                                  if int(s.get("esi_employee_paise") or 0) > 0 or int(s.get("esi_employer_paise") or 0) > 0}
     except Exception:
         _logger.exception("could not read ESI coverage history for %s %s", client_id, month)
         return set()
@@ -1541,6 +1490,24 @@ def _esi_with_disability_relief(emp: dict, esi: dict, fy: Optional[str], month: 
     return esi
 
 
+def _esi_shares_payable(emp: dict, esi: dict, fy: Optional[str], month: Optional[int]) -> dict:
+    """The two ESI shares with what the law does not charge taken off: the employer's for a person with disability under rule 19(2), and,
+    for a wage month before 08-05-2026, the employee's own where a FULL month's wage averages Rs 176 a day or less (ESI Act s.42(1) with
+    rule 52 of the 1950 Rules; `statutory.esi_employee_share_exempt`, POST-A-732). Days lost do not bring anybody under it."""
+    from domain.payroll.statutory import esi_employee_share_exempt
+    esi = _esi_with_disability_relief(emp, esi, fy, month)
+    end = wage_base.month_end(fy, month)
+    if not esi.get("employee") or not esi_employee_share_exempt(1, end):
+        return esi
+    basic = int(emp.get("basic_paise") or 0)
+    base = _pf_wage_base(basic_paise=basic, da_paise=_percent_of(basic, emp.get("da_percent")), hra_paise=_percent_of(basic, emp.get("hra_percent")),
+                         lta_paise=int(emp.get("lta_paise") or 0), medical_paise=int(emp.get("medical_paise") or 0),
+                         special_allowance_paise=int(emp.get("special_allowance_paise") or 0),
+                         other_allowances_paise=int(emp.get("other_allowances_paise") or 0), fy=fy, month=month)
+    full_month = _esi_wage_base(base, _full_month_gross_paise(emp), fy, month)
+    return {**esi, "employee": 0} if esi_employee_share_exempt(full_month, end) else esi
+
+
 def _esi_disability_gaps(emps: list, month: str) -> list[str]:
     """The run's gap for each insured employee whose three years of rule 19(2) relief ended with the month before this wage month
     ("YYYY-MM"): a longer period the Central Government may specify is not held (POST-A-746)."""
@@ -2013,7 +1980,7 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
                          wage_limit_paise=_esi_wage_limit(emp, fy))
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
-    esi = _esi_with_disability_relief(emp, esi, fy, pt_month)
+    esi = _esi_shares_payable(emp, esi, fy, pt_month)
     # Professional tax is on the whole of what is earned in the month. The state
     # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
     # carry, so gross here is gross — one-time earnings included.
@@ -3295,6 +3262,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["loan_recovery"] += slip.get("loan_recovery_paise", 0)
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
 
+    statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
     statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
 
@@ -4094,12 +4062,14 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # attendance row added afterwards did not go into the figures being
     # released. NULL predates migration 324 and is genuinely unknown, so it is
     # reported rather than assumed in either direction.
-    slips = (db.table("payroll_slips").select("employee_id, attendance_entered, esi_employee_paise, pf_wages_paise, "
+    slips = (db.table("payroll_slips").select("employee_id, gross_paise, perquisites_in_tds_estimate_paise, "
+                                              "attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
                                               "tds_with_other_employer_paise, tds_on_own_salary_alone_paise")
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
+    gaps.extend(_built_in_pt_gaps(slips, by_id, on))
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
     # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
     # back raises, because the release door does not let a run through on a read it could not make.
@@ -9375,7 +9345,7 @@ def statutory_position(
             esi = (_compute_esi(_esi_wage_base(_wb, gross, fy, m), fy,
                                 covered_at_period_start=emp["id"] in esi_covered_earlier, wage_limit_paise=_esi_wage_limit(emp, fy))
                    if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
-            esi = _esi_with_disability_relief(emp, esi, fy, m)
+            esi = _esi_shares_payable(emp, esi, fy, m)
             wb_wages_paise = _wb.wages_paise
             wb_addback_paise = _wb.deemed_addback_paise
             wb_rule_applied = _wb.rule_applied

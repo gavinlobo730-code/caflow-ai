@@ -80,25 +80,25 @@ PORTALS: dict[str, tuple[str, str]] = {
 #: materially different from the EPFO one — and is exactly the kind of fact a
 #: CA needs BEFORE they click, not in a manual they have not read.
 ESIC_IRREVERSIBLE = (
-    "Check the figures before you submit. A monthly contribution already "
-    "submitted cannot be REDUCED — a supplementary return can only add to it — "
-    "so an over-declaration has no ordinary way back."
+    "Check the figures before you submit. By ESIC's own filing manual, a monthly "
+    "contribution already submitted cannot be REDUCED — a supplementary return "
+    "can only add to it — so an over-declaration has no ordinary way back."
 )
 
 #: The same manual, on what the file must contain: "successful transaction only
 #: when all the Employees' (who are currently mapped in the system) details are
 #: entered perfectly." One missing person fails the whole upload.
 ESIC_ALL_OR_NOTHING = (
-    "The upload is all-or-nothing against the portal's own list of mapped "
-    "insured persons. If somebody is mapped at ESIC and missing from this file, "
+    "By ESIC's own filing manual the upload is all-or-nothing against the "
+    "portal's own list of mapped insured persons. If somebody is mapped at ESIC and missing from this file, "
     "the whole file is rejected — not just their row."
 )
 
 #: And on a zero: "Once 0 wages given, IP will be removed from the employer's
 #: record." A zero-wage row does not report a month, it de-registers somebody.
 ESIC_ZERO_REMOVES = (
-    "Never enter 0 wages to report an unpaid month. A zero takes the insured "
-    "person OFF the establishment's record at ESIC, and they stop being listed "
+    "Never enter 0 wages to report an unpaid month. By ESIC's own filing manual a "
+    "zero takes the insured person OFF the establishment's record at ESIC, and they stop being listed "
     "in later months. An unpaid month needs a reason code, which is why members "
     "with no wages come back as problems here rather than as rows."
 )

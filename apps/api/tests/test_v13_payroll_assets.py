@@ -92,13 +92,12 @@ class TestPT:
         assert _compute_pt(3000000, "KA") == 20000    # ₹30,000
         assert _compute_pt(10000000, "KA") == 20000   # ₹1,00,000
 
-    def test_pt_west_bengal_and_tamil_nadu_are_not_computed(self):
-        """Neither state's amounts rest on a stored text (POST-A-732, 17-12-2026),
-        so neither is computed here: nil, and the run names the gap. A firm
-        records their slabs in Settings."""
-        for code in ("WB", "TN"):
-            for m in (2, 3, 7, 9, None):
-                assert _compute_pt(5000000, code, month=m) == 0
+    def test_pt_tamil_nadu_is_not_computed(self):
+        """Its amounts are each local body's (POST-A-732, 17-12-2026), so nothing
+        is computed here: nil, and the run names the gap. A firm records the
+        slabs in Settings. West Bengal's have a test file of their own."""
+        for m in (2, 3, 7, 9, None):
+            assert _compute_pt(5000000, "TN", month=m) == 0
 
     def test_pt_maharashtra_base_slab(self):
         """Maharashtra base/men's slab (Act 1975, Sch. I): ≤₹7,500 Nil, ₹7,501–

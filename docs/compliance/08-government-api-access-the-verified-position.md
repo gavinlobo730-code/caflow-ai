@@ -848,11 +848,12 @@ No PT API onboarding route was identified for any state, by either document.
 PT is administered **per state**, which means any API would be twenty-two
 separate integrations, not one.
 
-**Where we actually are, which neither document states:** `routers/payroll.py`
-holds PT slabs for **two** states, Maharashtra and Karnataka, each read off a
-stored text, of the **twenty-two** that `domain/payroll/professional_tax.py`
-records as levying it. Tamil Nadu and West Bengal were held too until 17-12-2026,
-when the no-assumption sweep found no text behind their amounts (POST-A-732). The gap is not silent: creating a payroll run returns
+**Where we actually are, which neither document states:** `domain/payroll/professional_tax.py`
+holds dated PT rates for **three** states, Maharashtra, Karnataka and West Bengal,
+each read off a stored text, of the **twenty-two** it records as levying it.
+Tamil Nadu and West Bengal were taken out on 17-12-2026, when the no-assumption
+sweep found no text behind their amounts (POST-A-732); West Bengal came back on
+26-12-2026, once its Schedules had been read (POST-A-884). The gap is not silent: creating a payroll run returns
 `statutory_gaps` naming every employee whose state levies a deduction the run did
 not compute.
 

@@ -141,16 +141,9 @@ function dueDateStatus(due: Date, today: Date): DueStatus {
  *     (the 7th; 30 April for March) — the two that attract interest.
  *     §201(1A)(ii) runs 1.5% a month from the date of DEDUCTION.
  *
- * What is still built here is the HALF-YEARLY ESI RETURN (11 Nov / 11 May).
- * The engine does not model it, and no regulation or ESIC notice held says it is still owed or on what date — so it is kept
- * and its row SAYS it is not confirmed (the no-assumption sweep, POST-A-732, code.md P3-48), rather than deleted on unconfirmed
- * evidence: removing a real deadline costs a penalty, showing a stale one as a fact costs the CA's trust. The ₹21,000 coverage
- * limit is not repeated on the row either: it is not in the Central Rules read (domain/payroll/statutory.py).
+ * The HALF-YEARLY ESI RETURN comes from the engine too since 26-12-2026 (POST-A-732): it was built here as 11 November and 11 May, and
+ * regulation 26 gives 42 days, which from 31 March is 12 May. The server sends the sentence on whether ESIC still takes it.
  */
-/** Said on each half-yearly ESI row in place of a plain description: the return and its date rest on no text held. */
-const ESI_HALF_YEARLY_NOT_CONFIRMED =
-  "Not confirmed: no regulation or ESIC notice held here says this half-yearly return is still owed, or on this date. Check on the ESIC portal before relying on it.";
-
 function buildStatutoryCalendar(
   fy: string,
   today: Date,
@@ -159,29 +152,21 @@ function buildStatutoryCalendar(
   const start = fyStartYear(fy);
   const rows: StatutoryDueRow[] = [];
 
-  // ESI — half-yearly
-  const esiDue1 = new Date(start, 10, 11); // Nov 11 — Apr-Sep period
-  rows.push({
-    id: `esi-${start}-h1`,
-    label: `ESI Return — Apr–Sep ${start}`,
-    description: ESI_HALF_YEARLY_NOT_CONFIRMED,
-    dueDate: formatDate(toLocalISO(esiDue1)),
-    dueDateObj: esiDue1,
-    portal: "ESIC Portal",
-    status: dueDateStatus(esiDue1, today),
-    category: "ESI",
-  });
-  const esiDue2 = new Date(start + 1, 4, 11); // May 11 — Oct-Mar period
-  rows.push({
-    id: `esi-${start}-h2`,
-    label: `ESI Return — Oct ${start}–Mar ${start + 1}`,
-    description: ESI_HALF_YEARLY_NOT_CONFIRMED,
-    dueDate: formatDate(toLocalISO(esiDue2)),
-    dueDateObj: esiDue2,
-    portal: "ESIC Portal",
-    status: dueDateStatus(esiDue2, today),
-    category: "ESI",
-  });
+  // ESI — half-yearly. The first the server sends is for the half-year that ended with the last financial year.
+  for (const r of served?.esi_returns ?? []) {
+    const due = fromLocalISO(r.due_date);
+    if (!due) continue;
+    rows.push({
+      id: `esi-return-${r.period_end}`,
+      label: `${r.label}: ${formatDate(r.period_start)} to ${formatDate(r.period_end)}`,
+      description: r.note,
+      dueDate: formatDate(r.due_date),
+      dueDateObj: due,
+      portal: "ESIC Portal",
+      status: dueDateStatus(due, today),
+      category: "ESI",
+    });
+  }
 
   // ── Everything the engine owns ──────────────────────────────────────────
   for (const m of served?.months ?? []) {
@@ -1300,8 +1285,6 @@ function StatutoryDuesCalendarTab() {
         const res = await api.compliance.payrollDepositDueDatesForFy(selectedFy);
         if (!cancelled && res?.success && res.data) setServedDates(res.data);
       } catch {
-        // The half-yearly ESI return is still built locally, so the calendar
-        // shows what it can rather than nothing.
         if (!cancelled) setServedDates(null);
       }
     })();

@@ -228,8 +228,8 @@ def build_esic_return(
             # the reason is a fact about someone's employment that this system
             # does not hold, and the numeric coding was not confirmable.
             out.problems.append(
-                f"{label}: no wages this month. ESIC needs a reason code and, for "
-                f"some reasons, a last working day — neither of which this system "
+                f"{label}: no wages this month. ESIC's file asks for a reason code and, "
+                f"for some reasons, a last working day — neither of which this system "
                 f"records. Supply them on the portal, or exclude the member.")
             continue
 

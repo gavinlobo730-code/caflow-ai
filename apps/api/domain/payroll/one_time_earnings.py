@@ -229,7 +229,8 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
 
     if pf:
         pf_why = ("Arrears are basic and DA paid late, not an allowance, so they "
-                  "are PF wages in the month of payment (EPF Act s.2(b)).")
+                  "are PF wages in the month of payment (EPF Act s.2(b) for basic "
+                  "pay, s.6 for dearness allowance).")
     else:
         pf_why = ("EPF Act s.2(b) excludes bonus, commission, overtime and similar "
                   "allowances from basic wages, so this is not PF wages.")
