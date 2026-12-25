@@ -206,7 +206,11 @@ jobs:
     # THE GATE. It runs whatever the parts did (`!cancelled()`: unless the whole run was cancelled, when it is cancelled too and does
     # not pass), so a failed part or a failed scope job turns THIS check red rather than leaving it skipped, which branch protection
     # would count as passing.
-    needs: [scope, test-part]
+    #
+    # IT WAITS FOR `browser-contract` TOO (POST-C-015). That job runs the same guards for a change to the web apps alone, was no required
+    # check of its own, and so such a change merged while it was red. Skipped is right when apps/api changed as well (the parts run those
+    # guards) or when no web app did; for a web-only change anything but success fails this check.
+    needs: [scope, test-part, browser-contract]
     if: ${{ !cancelled() }}
     # THE ONE JOB IN THIS FILE THAT WRITES ANYTHING TO GITHUB, and only a pull-request comment (POST-A-041): the coverage step's
     # figures, in one comment the last step below edits on every push. `pull-requests: write` is for that comment and nothing
@@ -224,6 +228,16 @@ jobs:
           SCOPE: ${{ needs.scope.result }}
         run: |
           echo "The scope job did not succeed ($SCOPE), so nothing can say whether the backend changed: this check fails." >&2
+          exit 1
+
+      - name: The guards that read a web app passed
+        if: >-
+          needs.browser-contract.result == 'failure' || needs.browser-contract.result == 'cancelled' ||
+          (needs.scope.outputs.web == 'true' && needs.scope.outputs.api != 'true' && needs.browser-contract.result != 'success')
+        env:
+          GUARDS: ${{ needs.browser-contract.result }}
+        run: |
+          echo "The python guards that read a web app did not pass ($GUARDS): open the 'browser contract' check for the test that failed." >&2
           exit 1
 
       - uses: actions/checkout@v7

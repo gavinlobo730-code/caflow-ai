@@ -34,6 +34,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 API_ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = API_ROOT / "scripts" / "ci" / "tests_reading_the_browser.py"
 
@@ -148,3 +150,25 @@ def test_finding_nothing_is_a_failure_not_an_empty_run(tmp_path: pathlib.Path) -
 
     assert run.returncode != 0, "a selector that finds nothing must exit non-zero"
     assert not run.stdout.strip(), "it must print no module names"
+
+
+def _run(result: str, *, web: str, api: str) -> int:
+    """The gate's step, asked with one set of answers: 0 where the step would not run, and what it exits with where it would."""
+    text = (pathlib.Path(__file__).resolve().parents[3] / ".github" / "workflows" / "backend-ci.yml").read_text(encoding="utf-8")
+    gate = text.split("    name: pytest — mock mode (Python 3.11)\n", 1)[1].split("\n  migrations-part:", 1)[0]
+    assert re.search(r"^    needs: \[[^\]]*\bbrowser-contract\b[^\]]*\]$", gate, re.M), "the required check does not wait for the guards"
+    step = gate.split("      - name: The guards that read a web app passed\n", 1)[1].split("\n      - ", 1)[0]
+    asked = " ".join(step.split("if: >-\n", 1)[1].split("        env:", 1)[0].split())
+    for name, value in (("needs.browser-contract.result", result), ("needs.scope.outputs.web", web), ("needs.scope.outputs.api", api)):
+        asked = asked.replace(name, repr(value))
+    assert re.fullmatch(r"[\w\s'()=!&|]+", asked), asked
+    return 1 if eval(asked.replace("&&", " and ").replace("||", " or ")) and "exit 1" in step else 0  # noqa: S307 - our own expression
+
+
+@pytest.mark.parametrize("result,web,api,fails", [
+    ("failure", "true", "false", True), ("cancelled", "true", "false", True), ("skipped", "true", "false", True),
+    ("success", "true", "false", False), ("skipped", "true", "true", False), ("skipped", "false", "true", False),
+    ("skipped", "false", "false", False)])
+def test_a_web_only_change_does_not_pass_the_required_check_while_these_guards_are_red(result, web, api, fails):
+    """POST-C-015: they were no required check of their own, so a web-only pull request merged with them red."""
+    assert bool(_run(result, web=web, api=api)) is fails

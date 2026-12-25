@@ -21,8 +21,32 @@ from collections import OrderedDict
 from contextvars import ContextVar
 from supabase import create_client, Client
 
+from core import supabase_keys
+
 _client: Client | None = None
 _logger = logging.getLogger("caflow.supabase")
+
+
+#: What the library is built with when the real key is of Supabase's new kind. It is in the shape the library insists on and is no key.
+_IN_THE_SHAPE_THE_LIBRARY_TAKES = "not.a.key"
+
+
+def _connect(url: str, key: str) -> Client:
+    """`create_client`, for either kind of key (POST-A-893, `core/supabase_keys`).
+
+    supabase-py 2.10 refuses a key that is not in the shape of a signed token, and sends whatever key it is given as a bearer token
+    too, which Supabase refuses for its new keys. So for one of those the client is built with a stand-in, and the key is put on it
+    before anything is sent: in `apiKey`, with no Authorization. PostgREST's and Storage's sessions are built from these headers the
+    first time each is used, and the sign-in service's client reads this same dictionary, so all three carry it. (The library's later
+    version that takes the new keys was tried and is not taken: the design record on engineering says why.)
+    """
+    if not supabase_keys.is_new_kind(key):
+        return create_client(url, key)
+    client = create_client(url, _IN_THE_SHAPE_THE_LIBRARY_TAKES)
+    client.supabase_key = key
+    client.options.headers["apiKey"] = key
+    client.options.headers.pop("Authorization", None)
+    return client
 
 
 def _force_http1(client: Client) -> Client:
@@ -191,19 +215,20 @@ def _service_client() -> Client:
             raise RuntimeError(
                 "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set."
             )
-        # Service role keys always start with "eyJ" (JWT) and are much longer
-        # than anon keys. Log a warning if the key looks wrong.
-        if not key.startswith("eyJ"):
-            _logger.warning(
-                "SUPABASE_SERVICE_ROLE_KEY does not look like a JWT "
-                "(expected 'eyJ...'). Check Render env var value."
+        reach = supabase_keys.reach_of(key)
+        if reach == supabase_keys.PUBLIC:
+            # Row security would answer every read with nothing, and a screen would show nothing as if that were the books.
+            raise RuntimeError(
+                "SUPABASE_SERVICE_ROLE_KEY holds the PUBLIC key (anon or publishable). It must be the service-role key or a secret key."
             )
+        if reach is None:
+            _logger.warning("SUPABASE_SERVICE_ROLE_KEY is in neither shape Supabase's server keys have. Check the value in Render.")
         _logger.info(
-            "Initialising Supabase client — URL: %s, key prefix: %s...",
+            "Initialising Supabase client — URL: %s, key: %s",
             url,
-            key[:12],
+            "a secret key" if supabase_keys.is_new_kind(key) else "the older service-role kind",
         )
-        _client = _force_http1_storage(_force_http1(create_client(url, key)))
+        _client = _force_http1_storage(_force_http1(_connect(url, key)))
     return _client
 
 
@@ -288,7 +313,7 @@ def _build_user_supabase(access_token: str) -> Client:
     anon = anon_key()
     if not url or not anon:
         raise RuntimeError("SUPABASE_URL and SUPABASE_ANON_KEY must be set for user-scoped access.")
-    client = _force_http1(create_client(url, anon))
+    client = _force_http1(_connect(url, anon))
     # Attach the user's JWT so PostgREST runs as the `authenticated` role and RLS
     # (auth.uid(), get_my_role(), can_access_client(), ...) applies.
     client.postgrest.auth(access_token)

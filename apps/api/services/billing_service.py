@@ -315,7 +315,9 @@ def _advance_schedule(firm_id: str, schedule: dict, cadence: str) -> None:
     if _USE_MOCK:
         schedule.update(updates)
         return
-    _db().table("billing_schedules").update(updates).eq("id", schedule["id"]).eq("firm_id", firm_id).execute()
+    # The server's own client (POST-A-879): the schedule was read under the firm and its client asked for by the route.
+    (privileged_for(_db()).table("billing_schedules").update(updates)
+     .eq("id", schedule["id"]).eq("firm_id", firm_id).eq("client_id", schedule["client_id"]).execute())
 
 
 # ── Schedules ────────────────────────────────────────────────────────────────
@@ -374,7 +376,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
     # PGRST204. `update_schedule` cannot do this (a PATCH's key set is
     # variable), so it closes the chain from the other end instead: its
     # `editable` tuple is asserted to be a subset of these names.
-    return _db().table("billing_schedules").insert({
+    return privileged_for(_db()).table("billing_schedules").insert({
         "firm_id": payload["firm_id"],
         "client_id": payload["client_id"],
         "arrangement": payload["arrangement"],
@@ -392,7 +394,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
 
 
 def update_schedule(firm_id: str, schedule_id: str, data: dict,
-                    actor_id: Optional[str] = None, db=None) -> Optional[dict]:
+                    actor_id: Optional[str] = None, db=None, *, client_id: str) -> Optional[dict]:
     """Change a schedule in place. Returns None when there is no such schedule
     for this firm, so the router can 404 rather than silently succeeding.
 
@@ -473,8 +475,9 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
     # would say the same thing a round trip earlier and, being the only
     # statement of the rule that mock mode cannot reach, would go untested:
     # a negative control that deleted it passed the whole suite.
-    res = ((db or _db()).table("billing_schedules").update(fields)
-           .eq("id", schedule_id).eq("firm_id", firm_id).execute())
+    # `client_id` is the client the route asserted: the server's own client answers to no row policy, so the write names it (POST-A-879).
+    res = (privileged_for(db or _db()).table("billing_schedules").update(fields)
+           .eq("id", schedule_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
     return res.data[0] if res.data else None
 
 

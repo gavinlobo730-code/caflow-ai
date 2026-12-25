@@ -1,4 +1,8 @@
 import fs from "node:fs";
+import { serverKeyProblem } from "./scripts/public-key.mjs";
+
+const keyProblem = serverKeyProblem(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+if (keyProblem) throw new Error(keyProblem);
 
 /**
  * The id of this build, and the guarantee that the live site serves the same id at /version.json (POST-A-529).

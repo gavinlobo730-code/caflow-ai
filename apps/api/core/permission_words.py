@@ -82,7 +82,10 @@ PAIR_WORDS: dict[tuple[str, str], str] = {
     ("time_entry", "report"): "See the time reports",
 }
 
-#: Read by the role in the code, so no tick opens them (guardrail G1).
+#: A Partner's by the ROLE, so no tick opens them (the owner's decision of 21-11-2026: My practice is a Partner's alone; guardrail G1).
+#: The one list: the resolver, the Team screen's write door, the access-request door and the sentence below read it. Until POST-A-879 the
+#: resolver did not, so a Partner could tick the practice's fee billing for a Manager and the server let them in while the database refused.
+#: A BLOCK is still honoured, because it only narrows.
 PARTNERS_ALONE = frozenset({"practice", "billing"})
 
 

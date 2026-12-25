@@ -65,6 +65,7 @@ const ROLE_CLAIMS_ALLOWED: Record<string, { claim: "true" | "unchecked"; why: st
   },
   "app/practice/page.tsx": { claim: "true", why: "My practice is the Partner's alone (guardrail G1); the access table's rule for it is the role, which no tick opens" },
   "components/practice/PartnerGuard.tsx": { claim: "true", why: "the notice of the same rule (G1)" },
+  "components/team/MemberAccessDrawer.tsx": { claim: "true", why: "the practice's own records and its fee billing are answered by role whatever is ticked (permission_words.PARTNERS_ALONE, POST-A-879), so the access screen says those boxes are a Partner's" },
   "components/onboarding/FirstRunChecklist.tsx": { claim: "true", why: "the first-day steps that live in My practice (G1)" },
   "components/payroll/StaffLinksPanel.tsx": { claim: "true", why: "the members linked to the firm's own payroll (G4): the server answers a non-Partner 404 by ROLE on both routes (`practice_staff` asks `is_partner`, the link asks `assert_practice_payroll_is_the_partners`), read 23-11-2026" },
 };
@@ -85,7 +86,11 @@ const ROLE_NAMED = /\b(?:open|visible|available|limited|restricted) to (?:Partne
 // app/pipeline/page.tsx (POST-B-193): the convert dialog tells a person who is not a Partner that a Partner sets the new client's billing
 // up. True as the code asks it: My practice is opened by role (`isPartnerOnlyAllowed`, the PartnerGuard and the menu), the one area
 // the screen-access table leaves to the role.
-const ROLE_NAMED_TRUE: Record<string, number> = { "components/practice/PartnerGuard.tsx": 1, "app/pipeline/page.tsx": 1 };
+// components/team/MemberAccessDrawer.tsx (POST-A-879): the practice's own records and its fee billing are a Partner's by role on the
+// server too (`permission_words.PARTNERS_ALONE`), and the access screen says why those boxes cannot be ticked for anybody else.
+const ROLE_NAMED_TRUE: Record<string, number> = {
+  "components/practice/PartnerGuard.tsx": 1, "app/pipeline/page.tsx": 1, "components/team/MemberAccessDrawer.tsx": 1,
+};
 
 // EMPTY since 27-11-2026 (POST-A-556): the nineteen sentences were read against what the code asks and each now names the
 // permission it asks ("someone who may approve TDS", "someone with Banking approval") or says nothing about who. A new one

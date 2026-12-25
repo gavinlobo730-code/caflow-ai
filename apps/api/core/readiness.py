@@ -74,6 +74,8 @@ from typing import Callable, Optional
 
 import httpx
 
+from core import supabase_keys
+
 _logger = logging.getLogger("caflow.readiness")
 
 #: The table the probe reads. The tenant table: every request resolves its
@@ -131,7 +133,7 @@ def probe(url: str, key: str) -> ReadinessResult:
             response = client.get(
                 endpoint,
                 params={"select": "id", "limit": "1"},
-                headers={"apikey": key, "Authorization": f"Bearer {key}"},
+                headers=supabase_keys.request_headers(key),
             )
     except httpx.TimeoutException:
         return ReadinessResult(False, FAILED_DATABASE, "timeout", _ms(started))
