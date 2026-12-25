@@ -719,7 +719,7 @@ already listed under area 1).
 | Interest on a rule 37A credit not reversed, counted from 1 December | The proviso to rule 37A states no day; the sentence says so and calls the Council's record persuasive | The 48th GST Council meeting's agenda and minutes |
 | The State half of the composition rate | Taken at the central rate of rule 7 | Each State's GST Rules |
 | The State half of the tax an e-commerce operator collects (two sentences) | Taken at the central rate | Each State's notification under section 52(1) |
-| Tax collected between two Union Territories without a legislature | Notification 13/2018-Union Territory Tax says one per cent and no 2024 change to it was found | CBIC's amendment history of 13/2018-Union Territory Tax |
+| Tax collected between two Union Territories without a legislature | Notification 13/2018-Union Territory Tax says one per cent and no 2024 change to it was found | SEEN 25-12-2026 (IST): CBIC's list shows nothing in the History column of 13/2018, so CBIC records no amendment to it. The panel's sentence is corrected with POST-A-882 |
 | GSTR-4, the summary of outward supplies by rate (rows 7 to 12) | The offline tool's macros do not say what the rows mean | FORM GSTR-4 as notified |
 | The IFF's "cumulative value" of fifty lakh rupees a month | Rule 59(2) does not define it; the invoice value is used and said to be a reading | No document found; a circular would |
 
