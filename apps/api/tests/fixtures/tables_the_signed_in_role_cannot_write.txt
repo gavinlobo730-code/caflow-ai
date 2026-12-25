@@ -42,6 +42,9 @@
 # 901 creates payroll_other_employer_salary (POST-A-084) with no signed-in privilege at all: the API's privileged client is its one reader and writer.
 # 902 closes ais_uploads, ais_records, ais_reconciliations, ais_computation_decisions, form_26as_records, income_tax_asset_blocks, income_tax_worksheets, itr_filing_versions, tax_deduction_claims, it_deductions and tax_notices (POST-A-008, the income-tax tranche): the API writes the first nine with its privileged client since the change that shipped in November 2026, and nothing writes it_deductions or tax_notices.
 # 903 closes auto_journal_suggestions, client_health_overrides, engagement_letters, entity_client_links, health_dimension_scores and retainer_clients, which nothing reads or writes, and user_notification_preferences, which the API's privileged client alone reads and writes (POST-A-008).
+# 904 closes account_budgets, capital_work_in_progress, cost_centres, cwip_additions, godowns, inventory_batches, purchase_bill_landed_costs, schedule_iii_ratio_explanations, schedule_iii_ratio_inputs and schedule_iii_unbilled_reviews (POST-A-008, the accounting working tables): the API writes them with the privileged client.
+# 905 closes customer_payment_events, customer_payment_links, customer_payments, customer_statement_deliveries and invoice_deliveries (POST-A-008, the payment and delivery records): written by the API's privileged client only, the portal's pay link included.
+account_budgets
 account_group_mappings
 account_period_balances
 activity_logs
@@ -86,6 +89,7 @@ bonus_declarations
 bonus_disqualifications
 capital_gain_reinvestments
 capital_gains
+capital_work_in_progress
 chart_of_accounts
 client_documents
 client_gst_registrations
@@ -105,12 +109,18 @@ client_year_locks
 clients
 compliance_effort_estimates
 compliance_records
+cost_centres
 credit_note_allocations
 credit_note_lines
 credit_notes
 currencies
 customer_groups
+customer_payment_events
+customer_payment_links
+customer_payments
+customer_statement_deliveries
 customers
+cwip_additions
 debit_note_allocations
 debit_note_lines
 debit_notes
@@ -154,6 +164,7 @@ fixed_assets
 form_26as_records
 fx_adjustments
 fx_revaluations
+godowns
 goods_receipt_lines
 goods_receipt_notes
 gst_challans
@@ -177,7 +188,9 @@ hsn_master
 hsn_sac_preferences
 income_tax_asset_blocks
 income_tax_worksheets
+inventory_batches
 inventory_stock_ledger
+invoice_deliveries
 invoice_settings
 invoice_templates
 it_deductions
@@ -221,6 +234,7 @@ post_dated_cheques
 practice_email_log
 price_list_items
 price_lists
+purchase_bill_landed_costs
 purchase_bill_lines
 purchase_bills
 purchase_credit_note_allocations
@@ -251,6 +265,9 @@ sales_order_lines
 sales_orders
 sales_quotation_lines
 sales_quotations
+schedule_iii_ratio_explanations
+schedule_iii_ratio_inputs
+schedule_iii_unbilled_reviews
 scheduler_claims
 scheduler_runs
 self_assessment_challans
@@ -291,3 +308,9 @@ workflow_triggers
 workflows
 xbrl_tag_mappings
 year_end_reports
+# 906 closes recurring_invoice_runs, recurring_invoice_template_lines, recurring_journal_runs, recurring_purchase_bill_runs and recurring_purchase_bill_template_lines (POST-A-008, the recurring-document records): written by the API's privileged client only, their templates closed by 562; billing_schedules waits for POST-A-879
+recurring_invoice_runs
+recurring_invoice_template_lines
+recurring_journal_runs
+recurring_purchase_bill_runs
+recurring_purchase_bill_template_lines

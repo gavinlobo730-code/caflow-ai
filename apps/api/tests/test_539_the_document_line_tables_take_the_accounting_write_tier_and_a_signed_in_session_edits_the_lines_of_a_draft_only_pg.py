@@ -55,6 +55,7 @@ import pytest
 from tests.later_retier_788 import MIGRATION_788
 
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
+from tests._signed_in_writes_handed_back import hand_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -255,6 +256,11 @@ def seeded(pg_template):
         # Migration 563 took the signed-in write on the six document headers and their lines; this file measures the SECOND lock (the
         # policies and the triggers), so the write is given back on this throwaway copy once its rows are seeded.
         give_the_signed_in_writes_back(d)
+        # Migration 906 (POST-A-008) took the signed-in write on the lines of the two recurring templates as well. Their tier proofs are
+        # KEPT: the write-tier policy is the lock behind that privilege, so the copy is handed the write back. What keeps the two closed
+        # is test_906_..._pg.py.
+        handed = ("recurring_invoice_template_lines", "recurring_purchase_bill_template_lines")
+        assert hand_back(d, handed) == sorted(handed)
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
