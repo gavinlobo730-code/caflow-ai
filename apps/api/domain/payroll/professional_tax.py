@@ -5,7 +5,7 @@ THE BUG THIS EXISTS TO CLOSE
 
 _compute_pt looked its state code up in a dict of slab tables and returned 0 for
 anything it did not find. Four states were modelled then — Maharashtra, Tamil
-Nadu, Karnataka, West Bengal (two since 17-12-2026; see MODELLED_STATES) — so an
+Nadu, Karnataka, West Bengal (MODELLED_STATES says which are now) — so an
 employee whose pt_state is "GJ", "TG", "KL" or a dozen others was silently
 deducted NOTHING, on a payroll run the CA had
 explicitly marked pt_applicable.
@@ -43,6 +43,9 @@ schemas — see CLAUDE.md's annual-maintenance section.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+
+from domain.day_text import day_text
 
 # ── Who levies it ────────────────────────────────────────────────────────────
 # Article 276(2) caps professional tax at ₹2,500 per person per year, but
@@ -72,10 +75,75 @@ NON_LEVYING_STATES: dict[str, str] = {
 # docs/compliance/sources/state-professional-tax/. Everything else in
 # LEVYING_STATES is a gap, deliberately. Tamil Nadu and West Bengal were here
 # until 17-12-2026 (POST-A-732): Tamil Nadu's amounts were marked "pending CA
-# confirmation" in the code itself, and West Bengal's had no text behind them
-# (India Code holds only the 1979 Act as enacted). They are levying states
-# whose slabs a firm records in Settings until their texts are read.
-MODELLED_STATES = frozenset({"MH", "KA"})
+# confirmation" in the code itself, and West Bengal's had no text behind them.
+# West Bengal is back since its Act, its Schedule of 2014 and the Schedule that
+# replaced it from 01-10-2026 were read (POST-A-884, 25-12-2026). Tamil Nadu is
+# a levying state whose slabs a firm records in Settings.
+MODELLED_STATES = frozenset({"MH", "KA", "WB"})
+
+
+# ── West Bengal ─────────────────────────────────────────────────────────────
+# The West Bengal State Tax on Professions, Trades, Callings and Employments
+# Act, 1979. Section 3(2A) (inserted by the West Bengal Finance Act 2026, in
+# force from 01-10-2026) charges the persons the Schedule names at its rate,
+# and serial 1 of Part A is "Employees earning monthly salary or wages".
+# Section 4 has the employer deduct it before the salary is paid.
+#
+# Both tables read "not exceeding", so each upper limit belongs to its band.
+
+#: Notification 1607-F.T. of 16-09-2026, N.B. (1): serial 1 of Part A "will come
+#: into force with effect from 01.10.2026".
+WB_SCHEDULE_OF_2026_FROM = date(2026, 10, 1)
+#: The Schedule effective from 01-04-2014 (Notification 440-L of 11-03-2014), in
+#: the Department's copy, whose last note takes the Rs 8,501 to Rs 10,000 band to
+#: nil from 01-08-2016. An earlier month is not computed.
+WB_SCHEDULE_OF_2014_AS_HELD_FROM = date(2016, 8, 1)
+
+_WB_BANDS_2026 = ((20_000_00, 0), (30_000_00, 100_00), (50_000_00, 140_00), (1_00_000_00, 170_00), (None, 208_00))
+_WB_BANDS_2014 = ((10_000_00, 0), (15_000_00, 110_00), (25_000_00, 130_00), (40_000_00, 150_00), (None, 200_00))
+
+
+def west_bengal_monthly_tax(salary_paise: int, on: date | None) -> int:
+    """One month's tax on a West Bengal salary, by the Schedule in force on `on` (the wage month's end). No date is current law.
+
+    WHO IS OUTSIDE IT IS RECORDED AND NEVER INFERRED: a person employed for not more than 180 days in the year (section 2(f)), a
+    person with a disability who is not liable to income tax and has the certificate, a member of the defence forces and the Border
+    Security Force on active duty (Part B). The CA unticks professional tax for each, as for a person who gives the certificate of section 4's second proviso."""
+    if on is not None and on < WB_SCHEDULE_OF_2014_AS_HELD_FROM:
+        return 0
+    bands = _WB_BANDS_2014 if on is not None and on < WB_SCHEDULE_OF_2026_FROM else _WB_BANDS_2026
+    return next(tax for ceiling, tax in bands if ceiling is None or salary_paise <= ceiling)
+
+
+def west_bengal_older_schedule_gap(on: date) -> str:
+    """What a run for a month before 01-10-2026 says about the table it used, or "" from that month on.
+
+    The table is held only in a copy the Department published, whose last change is of August 2016, so nothing held here shows that no
+    notification moved it in the ten years after."""
+    if on >= WB_SCHEDULE_OF_2026_FROM:
+        return ""
+    if on < WB_SCHEDULE_OF_2014_AS_HELD_FROM:
+        return (f"West Bengal professional tax for a month before {day_text(WB_SCHEDULE_OF_2014_AS_HELD_FROM)} is not built in, so "
+                f"NOTHING has been deducted for its employees.")
+    return ("West Bengal professional tax for this month was worked out from the State's older rates (nil up to ₹10,000 a month, then "
+            "₹110, ₹130, ₹150 and ₹200), which are held in a copy whose last change is of August 2016. Check that no later notification "
+            f"changed them before {day_text(WB_SCHEDULE_OF_2026_FROM)}, when the present rates began.")
+
+
+def west_bengal_perquisite_gap(*, cash_paise: int, perquisites_of_the_year_paise: int, on: date) -> str:
+    """The sentence for an employee whose recorded perquisites could move them up a band, or "".
+
+    Section 2(j): "salary" or "wage" "includes perquisites, and profits in lieu of salary, as defined in section 17 of the Income-tax
+    Act". A perquisite is recorded here as a YEAR's value and the band is read on a MONTH's salary, so which month it belongs to is not
+    known: the tax is read against the cash pay, and the run says so. Silent where the answer cannot change, that is where even the
+    whole year's perquisites in this one month would leave the same tax."""
+    if perquisites_of_the_year_paise <= 0:
+        return ""
+    if west_bengal_monthly_tax(cash_paise + perquisites_of_the_year_paise, on) == west_bengal_monthly_tax(cash_paise, on):
+        return ""
+    return ("West Bengal counts perquisites in the salary its professional tax is read against, and this month's tax was read against the "
+            "cash pay alone, because the perquisites on record are a year's value and not a month's. Check whether the pay with them "
+            "falls in a higher band.")
 
 
 @dataclass(frozen=True)
