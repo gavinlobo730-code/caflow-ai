@@ -41,6 +41,8 @@ import { PayslipEmailsButton } from "@/components/payroll/PayslipEmails";
 import { WageDefinitionCard } from "@/components/payroll/WageDefinitionCard";
 import { BonusRegisterTab } from "@/components/payroll/BonusRegister";
 import { OpeningPositionsTab } from "@/components/payroll/OpeningPositions";
+import { OtherEmployerSalaryPanel } from "@/components/payroll/OtherEmployerSalary";
+import { AnnexureIITable } from "@/components/payroll/AnnexureIITable";
 import { Callout, GapList } from "@/components/ui/callout";
 import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
@@ -1764,42 +1766,7 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
               No finalised payroll in {fy}, so there is no annual salary detail to show.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-2xs">
-                <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
-                    <th className="py-1.5 pr-2">Employee</th>
-                    <th className="py-1.5 pr-2">PAN</th>
-                    <th className="py-1.5 pr-2">Regime</th>
-                    <th className="py-1.5 pr-2 text-right">Months</th>
-                    <th className="py-1.5 pr-2 text-right">Gross salary</th>
-                    <th className="py-1.5 pr-2 text-right">Income u/h Salaries</th>
-                    <th className="py-1.5 text-right">TDS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.employee_id} className="border-b border-ps-border">
-                      <td className="py-1.5 pr-2 text-ps-ink">{r.name}</td>
-                      <td className="py-1.5 pr-2 font-mono text-3xs">{r.pan || "—"}</td>
-                      <td className="py-1.5 pr-2">{r.regime === "new" ? "115BAC" : "Old"}</td>
-                      <td className="py-1.5 pr-2 text-right">{r.months_paid}</td>
-                      <td className="py-1.5 pr-2 text-right">{fmt(r.gross_salary_paise)}</td>
-                      <td className="py-1.5 pr-2 text-right">{fmt(r.income_under_salaries_paise)}</td>
-                      <td className="py-1.5 text-right">{fmt(r.tds_deducted_paise)}</td>
-                    </tr>
-                  ))}
-                  <tr className="font-semibold text-ps-ink">
-                    <td className="py-1.5 pr-2" colSpan={4}>
-                      TOTAL · {totals.employees ?? rows.length} employee(s)
-                    </td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(totals.gross_salary_paise ?? 0)}</td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(totals.income_under_salaries_paise ?? 0)}</td>
-                    <td className="py-1.5 text-right">{fmt(totals.tds_paise ?? 0)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <AnnexureIITable rows={rows} totals={totals} fmt={fmt} />
           )}
         </div>
       ))}
@@ -2398,6 +2365,7 @@ export default function PayrollPage() {
             year. §10's minimum is a debt whether or not there is a surplus. */}
         {tab === "bonus"    && <BonusRegisterTab clientId={clientId} />}
         {tab === "opening"  && <OpeningPositionsTab clientId={clientId} />}
+        {tab === "opening"  && <OtherEmployerSalaryPanel clientId={clientId} />}
         {tab === "setup"    && <StatutoryIdentityTab clientId={clientId} />}
       </div>
     </div>
