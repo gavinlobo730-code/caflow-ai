@@ -775,3 +775,86 @@ sweep (POST-A-732; `../no-assumption-sweep/sentences-company-law.md`). Each has 
   (a scanned Gazette, so the print is poor; amendments not checked).
 - `central-acts/indian-trusts-act-1882-sections-1-3.txt` and `central-acts/societies-registration-act-1860-sections-1-3.txt`:
   what the client's MCA tab tells a trust and a society. India Code prints State amendments inside the 1860 Act's sections.
+
+### Added to `state-gst/` (new) and `state-professional-tax/` on 25-12-2026
+Fetched by the owner on 25-12-2026 (IST) from the Maharashtra GST Department's site (mahagst.gov.in, which refuses this container):
+GST > Rules > MGST; GST > Notifications / GR > MGST, years 2018 and 2024; PT and Other Acts > Notifications. Each file's sum is in the
+`SHA256SUMS-2026-12-25.txt` beside it. The Marathi headings are in a font that does not extract; the English text of each is complete.
+- `state-gst/maharashtra-gst-rules-2017-as-on-2026-07-31.txt`: the whole Rules, "last amended by the notification 20/2025- State Tax
+  dated 05.02.2026", the Department's own consolidation (it says it has no legal force). Rule 7, the STATE half of the composition rate:
+  half per cent of the turnover in the State (a manufacturer), two and a half per cent (a supplier under paragraph 6(b) of Schedule II),
+  half per cent of the turnover of TAXABLE supplies (any other supplier under s.10(1) and (2)) and three per cent (s.10(2A)): the same
+  rates and bases as the central Rule 7. POST-A-743 (25).
+- `state-gst/maharashtra-52-2018-state-tax.txt` (20-09-2018): an electronic commerce operator collects half per cent under s.52(1) of the
+  State Act; `state-gst/maharashtra-15-2024-state-tax.txt` (12-08-2024): "0.25 per cent." in its place, "on the 10th of July 2024".
+  The State half of GSTR-8's rate, for Maharashtra. POST-C-042.
+- `state-gst/maharashtra-26-2024-state-tax.txt` (9-12-2024): FORM GSTR-3B for October 2024 is due on 21-11-2024 for a monthly filer
+  whose principal place of business is in Maharashtra. The STATE half; Notification 26/2024-Central Tax is not stored.
+- `state-professional-tax/maharashtra-tax-laws-amendment-act-2024-s5-commencement.txt` (9-8-2024): section 5 of the Maharashtra Tax Laws
+  (Amendment) Act, 2024 is in force from 1-9-2024. The site's list calls it an exemption for the central armed police forces; the
+  notification itself does not say what section 5 does. The same list, read on the owner's screenshot, holds nothing dated 2025 and for
+  2026 only the change to rule 11(3), so no later rate change is notified there than the 1-4-2023 schedule stored on 5-12-2026.
+
+### West Bengal, added to `state-professional-tax/` on 25-12-2026
+Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professiontax.wb.gov.in (which resets this container's connection).
+- `west-bengal-finance-act-2026.txt` (West Bengal Act XIII of 2026, Kolkata Gazette of 7-8-2026): section 2(2)(a) replaces the slabs of
+  section 3(2) of the 1979 Act with a flat "two thousand five hundred rupees per annum", and section 2(2)(b) adds section 3(2A): that rate
+  "shall not apply" to the persons for whom the State notifies a different rate in the Schedule, "whether per annum or per month". Section
+  2(1) reaches an employee working in any part of the State wherever the employer or the place of payment is. Section 2(4) adds "the
+  details of manpower hired and/ or supplied" to the employer's return.
+- `west-bengal-1406-ft-2026-08-18.txt`: section 2(1), 2(2)(a) and 2(4) are in force from 1-10-2026. Clause (c) says the new Schedule
+  comes into force on dates to be appointed.
+- `west-bengal-1607-ft-2026-09-16-new-schedule.txt` (Notification 1607-F.T., Kolkata Gazette of 16-9-2026): the new Schedule under
+  section 3(2A). Part A Sl. 1, employees by MONTHLY salary, from 1-10-2026: nil up to Rs 20,000; Rs 100 a month up to 30,000; Rs 140 up
+  to 50,000; Rs 170 up to 1,00,000; Rs 208 above. Part B (nil, from 1-10-2026): persons with a physical handicap who are not liable to
+  income tax, on a medical certificate; the defence forces; the Border Security Force on active duty. Part A Sl. 2 and 3 and Part C (a
+  person's own enrolment, a company's Rs 2,500 among them) apply from FY 2027-28. Checked against the page image. It says nothing of
+  a month before October 2026, whose Schedule is still not held, nor of any due date.
+- `west-bengal-department-faq-2026-12-25.txt`: the payroll answers of the Department's FAQ, transcribed from the owner's screenshots:
+  payment by the 21st of the next month, a yearly return by 30 April. It calls itself general guidance only and is NOT the Rules.
+  Not stored, as it settles nothing here: Notification 827-F.T. of 18-6-2013 (enrolment of several branches).
+- `west-bengal-pt-act-1979-department-copy-2008.txt` and `west-bengal-pt-rules-1979-department-copy-2008.txt`: the Department's own
+  consolidations, both files made on 17-6-2008, so later amendments are NOT in them. Section 2(j): salary is every remuneration received on
+  a regular basis, in cash or in kind, with the perquisites and profits in lieu of section 17 of the Income-tax Act 1961; section 2(f): a
+  person employed for not more than 180 days in the year is outside the Act; section 4: an employee also taxed at a higher entry, or with
+  two employers, may give a certificate and pay the tax himself. Rule 12: each month's tax is paid "within twenty-one days from the expiry
+  of each month"; an annual return is due "within one month" from the end of the year. The FAQ above, which is current, gives the same two
+  dates and says every employer now files yearly; rule 12 of 2008 had larger employers file quarterly, and the amendment between is not held.
+- `west-bengal-pt-schedule-from-2014-04-01.txt` (440-L and 848-F.T. of 2014, with the change of 1-8-2016): an employee's month before
+  October 2026: nil up to Rs 10,000, then Rs 110 up to 15,000, Rs 130 up to 25,000, Rs 150 up to 40,000 and Rs 200 above. The file was made on
+  22-8-2016, so a change between then and 30-9-2026 would not be in it; the FAQ's Rs 10,000 limit agrees with it.
+
+### Greater Chennai, added to `state-professional-tax/` on 25-12-2026
+- `chennai-corporation-press-release-2026-08-04.txt` (R.D. PT C.No/3555/2026, fetched by the owner on 25-12-2026 (IST) from
+  chennaicorporation.gov.in): the half-yearly tax by half-yearly GROSS income "w.e.f. II/2024-2025": nil up to Rs 21,000; Rs 180 to
+  30,000; Rs 425 to 45,000; Rs 930 to 60,000; Rs 1,025 to 75,000; Rs 1,250 above; and the older column from 1-4-2018 (135, 315, 690,
+  1,025, 1,250). Checked against the page image. It cites rule 277(2) of the Tamil Nadu Urban Local Bodies Rules, 2023 (deducted from
+  the salaries of August and January) and rule 277(3) (what is deducted in August 2026 is paid by 30-9-2026 with Form 14). It does NOT
+  say by when January's deduction is paid, and the Rules themselves are not stored. It binds employers within the Corporation's limits
+  only; every other local body in the State fixes its own.
+
+### Added to `gst-notifications/` on 25-12-2026
+Downloaded by the owner on 25-12-2026 (IST) from CBIC's tax information site (`taxinformation.cbic.gov.in` → GST → Notifications → Central
+Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals.
+- `26-2024-central-tax.txt` (18-11-2024): FORM GSTR-3B for October 2024 is due on 21-11-2024 for a monthly filer whose principal place of
+  business is in Maharashtra or Jharkhand. Maharashtra's own half is `state-gst/maharashtra-26-2024-state-tax.txt`; Jharkhand's is not held.
+- `28-2023-central-tax.txt` (31-07-2023): sections 137 to 162 of the Finance Act 2023 (stored), except 149 to 154, are in force from
+  1-10-2023, and 149 to 154 from 1-8-2023. Section 139 is among the first: clause (fa) of section 17(5), credit on goods or services for
+  corporate social responsibility under section 135 of the Companies Act, is blocked from 1-10-2023.
+- `70-2019-central-tax.txt` (13-12-2019): e-invoicing above Rs 100 crore from 1-4-2020. Superseded by 13/2020 (stored) of 21-3-2020, in force
+  1-10-2020, which CBIC's own history page describes as "the date for implementation of e-invoicing extended to 01.10.2020" (the owner's
+  screenshot, 25-12-2026).
+- `34-2023-central-tax.txt` (31-07-2023, in force 1-10-2023): a person selling goods through an operator who collects tax under section 52, at or
+  below the registration limit, need not register, on eight conditions, among them a PAN declared on the portal and an enrolment number
+  granted there (conditions (iii) to (vii)), no inter-State supply and one State only.
+- `10-2019-central-tax.txt` (7-3-2019, in force 1-4-2019): a person who supplies goods only need not register up to Rs 40 lakh in the year,
+  except those bound to register under section 24, makers of the goods in its Table (ice cream, pan masala, tobacco), and persons supplying
+  within Arunachal Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Puducherry, Sikkim, Telangana, Tripura or Uttarakhand. CBIC's history page
+  lists two amendments and no later one (the owner's screenshot, 25-12-2026).
+- `03-2022-central-tax.txt` (31-3-2022, in force 1-4-2022) and `15-2022-central-tax.txt` (13-7-2022, in force 18-7-2022): the two amendments.
+  They add makers of fly ash bricks, aggregates and blocks, bricks of fossil meals, building bricks and earthen or roofing tiles to the goods
+  left out. Neither moves the Rs 40 lakh or the list of States.
+- `10-2019-central-tax-as-amended-to-2022-07-13-cbic-reference-text.txt`: CBIC's own consolidation, "prepared only for the purpose of ease of
+  reference". Anybody else's limit is section 22(1) itself (`gst-acts/`, as on 28-09-2022): Rs 20 lakh, and Rs 10 lakh for a supply from a
+  special category State. Explanation (iii) takes that list from article 279A(4)(g) of the Constitution (not stored) less seven States it
+  names, and the second proviso lets a notification raise the Rs 10 lakh for a State; whether one has is not checked.

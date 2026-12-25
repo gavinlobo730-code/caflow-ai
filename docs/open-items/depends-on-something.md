@@ -14,3 +14,4 @@
 | POST-B-222 | months | Fixed-asset revaluation (AS-10) and impairment (AS-28) as value-only movements | POST-B-214, Schedule II componentisation, which the owner chose to build first | POST-B-214 built |
 | POST-C-150 | hours | Watch for changes to the PF and ESI wage limits | A new notification; there is none to build today | A notification that changes a limit |
 | POST-C-192 | hours | Watch for an official Udyam or Shram Suvidha service | The Ministry opening one | An official service appearing |
+| POST-A-881 | days | Attack the finished product on a private copy with free tools | The rest of the ledger being built (the owner's timing, 25-12-2026); the AI attacker's paid key is also his to approve | The ledger's builds done, before the first firm's data goes in |
