@@ -1344,17 +1344,20 @@ def _with_opening_positions(db, firm_id: str, client_id: str, month: str, fy: st
     return opening_domain.add_to_ytd(ytd, {str(r["employee_id"]): opening_domain.as_opening(r) for r in rows})
 
 
-_OTHER_EMPLOYER_COLUMNS = ("id, employee_id, financial_year, employer_name, employer_tan, period_from, period_to, salary_paise, "
-                           "tds_paise, professional_tax_paise, furnished_on, proof_attachments, source_note, entered_by, "
-                           "created_at, updated_at")
+def _other_employer_query(db, firm_id: str, client_id: str):
+    """The one read of the table, under the firm and the client. Its columns are written in the query, where the test that asks the
+    schema for every column a query names can read them."""
+    return (db.table("payroll_other_employer_salary")
+            .select("id, employee_id, financial_year, employer_name, employer_tan, period_from, period_to, salary_paise, tds_paise, "
+                    "professional_tax_paise, furnished_on, proof_attachments, source_note, entered_by, created_at, updated_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id))
 
 
 def _other_employer_records(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
     """The client's records of salary from another employer for a financial year (migration 901, POST-A-084), through the API's
     privileged client, naming the firm and the client. A failed read raises: no caller may take it for "nothing was furnished"."""
     return fetch_all(
-        lambda: db.table("payroll_other_employer_salary").select(_OTHER_EMPLOYER_COLUMNS)
-        .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy),
+        lambda: _other_employer_query(db, firm_id, client_id).eq("financial_year", fy),
         "id", label="payroll_other_employer_salary", strict=True)
 
 
@@ -6200,8 +6203,7 @@ def _other_employer_notes(fy: str) -> dict:
 def _other_employer_row(db, firm_id: str, client_id: str, record_id: str) -> dict:
     """The record, read under the firm AND the client the caller named, so a missing record and one of another client say the
     same words. The caller has already asserted the client."""
-    rows = (db.table("payroll_other_employer_salary").select(_OTHER_EMPLOYER_COLUMNS)
-            .eq("id", record_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
+    rows = _other_employer_query(db, firm_id, client_id).eq("id", record_id).limit(1).execute().data or []
     if not rows:
         raise HTTPException(status_code=404, detail="That record of another employer's salary was not found.")
     return rows[0]
