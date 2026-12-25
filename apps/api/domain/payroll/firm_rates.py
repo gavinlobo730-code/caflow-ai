@@ -4,7 +4,7 @@ Statutory figures the FIRM recorded, and the rules for using one.
 WHY THESE COME FROM A TABLE AND NOT FROM CODE
 
 Professional tax is set by each state, by its own notification on its own
-cycle. professional_tax.py has FOUR states' slabs built in and reports a named
+cycle. professional_tax.py has a few states' slabs built in (MODELLED_STATES) and reports a named
 gap for every other state it lists as levying the tax rather than deducting zero
 in silence (who is liable for what was not deducted is each state's own Act, not
 read here: the owner's list, S9).
@@ -43,9 +43,9 @@ people the CA had not got to yet.
 
 THE CODE WINS FOR A STATE IT MODELS
 
-MH, TN, KA and WB are verified against the state Act and pinned by tests, and
-two of them have rules no slab table expresses — Maharashtra's February
-differential and women's exemption, Tamil Nadu's half-yearly levy. A firm row
+MH, KA and WB are read off the State's own text and pinned by tests, and MH and
+KA have rules no slab table expresses: a dearer February in both, and
+Maharashtra's women's exemption. A firm row
 recorded against one of those is REPORTED, not applied and not ignored:
 applying it would let one typo replace a tested table for every client of the
 firm; ignoring it would leave a CA believing they had fixed something.

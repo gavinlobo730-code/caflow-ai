@@ -5,7 +5,7 @@ THE BUG THIS EXISTS TO CLOSE
 
 _compute_pt looked its state code up in a dict of slab tables and returned 0 for
 anything it did not find. Four states were modelled then — Maharashtra, Tamil
-Nadu, Karnataka, West Bengal (two since 17-12-2026; see MODELLED_STATES) — so an
+Nadu, Karnataka, West Bengal (MODELLED_STATES says which are now) — so an
 employee whose pt_state is "GJ", "TG", "KL" or a dozen others was silently
 deducted NOTHING, on a payroll run the CA had
 explicitly marked pt_applicable.
@@ -43,6 +43,9 @@ schemas — see CLAUDE.md's annual-maintenance section.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+
+from domain.day_text import day_text
 
 # ── Who levies it ────────────────────────────────────────────────────────────
 # Article 276(2) caps professional tax at ₹2,500 per person per year, but
@@ -67,15 +70,133 @@ NON_LEVYING_STATES: dict[str, str] = {
     "AR": "Arunachal Pradesh",
 }
 
-# Read off the state's own text and covered by tests: Maharashtra's schedules
-# and Karnataka's Act as amended are stored under
-# docs/compliance/sources/state-professional-tax/. Everything else in
-# LEVYING_STATES is a gap, deliberately. Tamil Nadu and West Bengal were here
-# until 17-12-2026 (POST-A-732): Tamil Nadu's amounts were marked "pending CA
-# confirmation" in the code itself, and West Bengal's had no text behind them
-# (India Code holds only the 1979 Act as enacted). They are levying states
-# whose slabs a firm records in Settings until their texts are read.
-MODELLED_STATES = frozenset({"MH", "KA"})
+# ── The built-in rates, as data with the day each began ─────────────────────
+# Read off the state's own text, stored under
+# docs/compliance/sources/state-professional-tax/, and covered by tests that
+# quote it. Everything else in LEVYING_STATES is a gap, deliberately. Tamil Nadu
+# and West Bengal were taken out on 17-12-2026 (POST-A-732) because no text was
+# held behind their amounts; West Bengal is back since its Act and both its
+# Schedules were read (POST-A-884, 25-12-2026), and Tamil Nadu, where each local
+# body sets the tax, is a state whose slabs a firm records in Settings.
+#
+# A CHANGE OF RATES IS ONE MORE PTSchedule IN THE STATE'S LIST (POST-C-124): a
+# month is always worked at the rates in force on its last day, so an entry added
+# later restates no month before it. A month before a state's first entry is not
+# computed and says so (`held_rates_gap`).
+
+
+@dataclass(frozen=True)
+class PTBand:
+    """One row of a state's Schedule. `up_to_paise` belongs to its own band (the Acts read "not exceeding"); None is the open top."""
+    up_to_paise: int | None
+    tax_paise: int
+    #: Where February's instalment differs, so that twelve of them make the year's figure.
+    february_paise: int | None = None
+
+
+@dataclass(frozen=True)
+class PTSchedule:
+    since: date
+    bands: tuple[PTBand, ...]
+    text: str
+    #: The bands for women, where the state has different ones.
+    women: tuple[PTBand, ...] | None = None
+
+
+_MH_TOP = PTBand(None, 200_00, february_paise=300_00)
+#: Notification 1607-F.T. of 16-09-2026, N.B. (1): serial 1 of Part A "will come into force with effect from 01.10.2026".
+WB_SCHEDULE_OF_2026_FROM = date(2026, 10, 1)
+
+BUILT_IN_SCHEDULES: dict[str, tuple[PTSchedule, ...]] = {
+    # The Maharashtra State Tax on Professions, Trades, Callings and Employments Act, 1975, Schedule I, serial 1, in the Department's own
+    # list of rate schedules. Rs 2,500 a year is paid as Rs 200 a month and Rs 300 in February.
+    "MH": (
+        PTSchedule(date(2015, 4, 1), (PTBand(7_500_00, 0), PTBand(10_000_00, 175_00), _MH_TOP),
+                   women=(PTBand(10_000_00, 0), _MH_TOP), text="maharashtra-pt-rate-schedules.txt"),
+        PTSchedule(date(2023, 4, 1), (PTBand(7_500_00, 0), PTBand(10_000_00, 175_00), _MH_TOP),
+                   women=(PTBand(25_000_00, 0), _MH_TOP), text="maharashtra-pt-rate-schedules.txt"),
+    ),
+    # The Karnataka Tax on Professions, Trades, Callings and Employments Act, 1976, Schedule, serial 1: "Rs. 25,000-00 and above", so the
+    # nil band ends one paisa below it. Substituted by Act 14 of 2023 from 01-04-2023; Act 33 of 2025 added February's Rs 300 from 01-04-2025.
+    "KA": (
+        PTSchedule(date(2023, 4, 1), (PTBand(25_000_00 - 1, 0), PTBand(None, 200_00)),
+                   text="karnataka-pt-act-1976-as-amended-to-act-22-of-2026.txt"),
+        PTSchedule(date(2025, 4, 1), (PTBand(25_000_00 - 1, 0), PTBand(None, 200_00, february_paise=300_00)),
+                   text="karnataka-pt-act-1976-as-amended-to-act-22-of-2026.txt"),
+    ),
+    # The West Bengal State Tax on Professions, Trades, Callings and Employments Act, 1979. Section 3(2A), from 01-10-2026, charges the
+    # persons the Schedule names at its rate, and serial 1 of Part A is "Employees earning monthly salary or wages". The older table is the
+    # Schedule effective from 01-04-2014 in the Department's copy, whose last note takes the Rs 8,501 to Rs 10,000 band to nil from
+    # 01-08-2016. WHO IS OUTSIDE THE TAX IS RECORDED AND NEVER INFERRED: a person employed for not more than 180 days in the year (section
+    # 2(f)), a person with a disability who is not liable to income tax and has the certificate, and a member of the defence forces or the
+    # Border Security Force on active duty (Part B). The CA unticks professional tax for each.
+    "WB": (
+        PTSchedule(date(2016, 8, 1), (PTBand(10_000_00, 0), PTBand(15_000_00, 110_00), PTBand(25_000_00, 130_00),
+                                      PTBand(40_000_00, 150_00), PTBand(None, 200_00)), text="west-bengal-pt-schedule-from-2014-04-01.txt"),
+        PTSchedule(WB_SCHEDULE_OF_2026_FROM, (PTBand(20_000_00, 0), PTBand(30_000_00, 100_00), PTBand(50_000_00, 140_00),
+                                              PTBand(1_00_000_00, 170_00), PTBand(None, 208_00)),
+                   text="west-bengal-1607-ft-2026-09-16-new-schedule.txt"),
+    ),
+}
+
+#: The states a run works out by itself.
+MODELLED_STATES = frozenset(BUILT_IN_SCHEDULES)
+
+#: How a payroll record may say that an employee is a woman. Any other value, and none, is the general band: an exemption nobody has
+#: substantiated is not granted, because it would under-withhold.
+_FEMALE_TOKENS = frozenset({"f", "female", "woman", "women", "w"})
+
+
+def _schedule_on(state: str, on: date | None) -> PTSchedule | None:
+    """The state's rates in force on `on`; no date is current law, and a day before the first entry has none."""
+    held = BUILT_IN_SCHEDULES.get(state, ())
+    return next((s for s in reversed(held) if on is None or s.since <= on), None)
+
+
+def monthly_tax(state: str, salary_paise: int, *, month: int | None = None, on: date | None = None, gender: str | None = None) -> int:
+    """One month's professional tax in a state whose rates are built in: `on` is the wage month's last day, `month` its number (1-12).
+
+    Nought where nothing is due and also where no rates are held for that day; `held_rates_gap` tells the second from the first."""
+    schedule = _schedule_on(state, on)
+    if schedule is None:
+        return 0
+    woman = (gender or "").strip().lower() in _FEMALE_TOKENS
+    bands = schedule.women if woman and schedule.women is not None else schedule.bands
+    band = next(b for b in bands if b.up_to_paise is None or salary_paise <= b.up_to_paise)
+    february = (month if month is not None else (on.month if on is not None else None)) == 2
+    return band.february_paise if february and band.february_paise is not None else band.tax_paise
+
+
+def held_rates_gap(state: str, on: date) -> str:
+    """What a run says about the rates it used for this state and month, or "" where there is nothing to say.
+
+    A month before the first rates held is not computed. West Bengal's rates before 01-10-2026 are held only in a copy the Department
+    published, whose last change is of August 2016, so nothing held here shows that no notification moved them in the ten years after."""
+    name = LEVYING_STATES[state]
+    if _schedule_on(state, on) is None:
+        return (f"{name} professional tax for a month before {day_text(BUILT_IN_SCHEDULES[state][0].since)} is not built in, so "
+                f"NOTHING has been deducted for its employees.")
+    if state != "WB" or on >= WB_SCHEDULE_OF_2026_FROM:
+        return ""
+    return ("West Bengal professional tax for this month was worked out from the State's older rates (nil up to ₹10,000 a month, then "
+            "₹110, ₹130, ₹150 and ₹200), which are held in a copy whose last change is of August 2016. Check that no later notification "
+            f"changed them before {day_text(WB_SCHEDULE_OF_2026_FROM)}, when the present rates began.")
+
+
+def west_bengal_perquisite_gap(*, cash_paise: int, perquisites_of_the_year_paise: int, on: date) -> str:
+    """The sentence for an employee whose recorded perquisites could move them up a band, or "".
+
+    Section 2(j): "salary" or "wage" "includes perquisites, and profits in lieu of salary, as defined in section 17 of the Income-tax
+    Act". A perquisite is recorded here as a YEAR's value and the band is read on a MONTH's salary, so which month it belongs to is not
+    known: the tax is read against the cash pay, and the run says so. Silent where the answer cannot change, that is where even the
+    whole year's perquisites in this one month would leave the same tax."""
+    if perquisites_of_the_year_paise <= 0:
+        return ""
+    if monthly_tax("WB", cash_paise + perquisites_of_the_year_paise, on=on) == monthly_tax("WB", cash_paise, on=on):
+        return ""
+    return ("West Bengal counts perquisites in the salary its professional tax is read against, and this month's tax was read against the "
+            "cash pay alone, because the perquisites on record are a year's value and not a month's. Check whether the pay with them "
+            "falls in a higher band.")
 
 
 @dataclass(frozen=True)

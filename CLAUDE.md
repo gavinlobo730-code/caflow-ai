@@ -328,7 +328,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
 
-### `docs/design-record/payroll.md` (17 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (18 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -347,6 +347,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PERQUISITE IS VALUED BY THE RULES OF ITS OWN YEAR, AND SBI'S PUBLISHED LOAN RATES ARE SHOWN, NOT CHOSEN
 - THE ONE-HALF TEST COUNTS COMMISSION AND STATUTORY BONUS, MONTH BY MONTH
 - ANOTHER EMPLOYER'S SALARY AND TAX JOIN THE YEAR'S ESTIMATE, AND A JOINER'S TAX IS SPREAD OVER THE MONTHS PAID
+- A STATE'S PROFESSIONAL-TAX RATES ARE DATA WITH THE DAY EACH BEGAN
 
 ### `docs/design-record/reporting.md` (13 entries): Reporting: Schedule III captions, report performance, paging, exports
 
@@ -1265,11 +1266,10 @@ flooring cannot under-declare tax; here, rounding up cannot under-deduct
 contribution. Both take the direction that is safe for the person who would
 otherwise carry the liability, which is why they differ.
 
-**Partly a gap: professional tax and the Labour Welfare Fund.** PT slabs are
-bare literals in `routers/payroll.py` for **Maharashtra and Karnataka** only,
-read off stored texts — two of the twenty-two states
-`domain/payroll/professional_tax.py` records as levying it (TN and WB left on
-17-12-2026: no text). LWF has no amounts.
+**Partly a gap: professional tax and the Labour Welfare Fund.** PT rates are
+dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for
+**Maharashtra, Karnataka and West Bengal** only, read off stored texts — three of
+the twenty-two states that file records as levying it. LWF has no amounts.
 
 ⚠️ **That count of twenty-two is `[S]`-graded and probably one or two too high.**
 The 7 September 2026 research pass found Odisha reported as having repealed its
