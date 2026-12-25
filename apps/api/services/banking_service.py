@@ -38,6 +38,7 @@ from domain.banking.posting_map import AUTO_COUNTER
 from domain.banking import posting_map as pmap
 from core.observability import capture_soft_failure
 from core.authz import scope_query_to_clients
+from core.db_paging import fetch_all_ordered
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.banking")
@@ -669,13 +670,12 @@ class BankingService:
     def list_statements(self, db, firm_id: str, client_id: Optional[str] = None,
                         allowed_client_ids: Optional[set] = None) -> list:
         """`allowed_client_ids` is the caller's own clients when no single client is named (`core.authz.effective_client_ids`;
-        None is every client): it narrows the statement itself, so the row cap applies to the caller's book."""
-        q = privileged_for(db).table("bank_statements").select("*").eq("firm_id", firm_id)
-        if client_id:
-            q = q.eq("client_id", client_id)
-        else:
-            q = scope_query_to_clients(q, allowed_client_ids)
-        return q.order("created_at", desc=True).execute().data or []
+        None is every client): it narrows the statement itself, so only the caller's book is read. Every page of it (POST-A-889): the
+        database answers at most a thousand rows to one request and does not say it stopped."""
+        def query():
+            q = privileged_for(db).table("bank_statements").select("*").eq("firm_id", firm_id)
+            return q.eq("client_id", client_id) if client_id else scope_query_to_clients(q, allowed_client_ids)
+        return fetch_all_ordered(query, [("created_at", True)], label="banking.statements")
 
     def list_transactions(
         self, db, firm_id: str, statement_id: Optional[str] = None,
@@ -684,20 +684,25 @@ class BankingService:
         min_amount_paise: Optional[int] = None, max_amount_paise: Optional[int] = None,
         allowed_client_ids: Optional[set] = None,
     ) -> list:
-        q = privileged_for(db).table("bank_transactions").select("*").eq("firm_id", firm_id)
-        if statement_id:
-            q = q.eq("statement_id", statement_id)
-        if client_id:
-            q = q.eq("client_id", client_id)
-        else:
-            q = scope_query_to_clients(q, allowed_client_ids)
-        if match_status:
-            q = q.eq("match_status", match_status)
-        if date_from:
-            q = q.gte("transaction_date", date_from[:10])
-        if date_to:
-            q = q.lte("transaction_date", date_to[:10])
-        rows = q.order("transaction_date").execute().data or []
+        """The lines asked for, by date, every one of them (POST-A-889). Read once, the list stopped at the database's thousand rows with
+        nothing said: a year's statement of an active account showed its first thousand lines, and the robot CA's check that the bank
+        holds every line found the later ones missing every night."""
+        def query():
+            q = privileged_for(db).table("bank_transactions").select("*").eq("firm_id", firm_id)
+            if statement_id:
+                q = q.eq("statement_id", statement_id)
+            if client_id:
+                q = q.eq("client_id", client_id)
+            else:
+                q = scope_query_to_clients(q, allowed_client_ids)
+            if match_status:
+                q = q.eq("match_status", match_status)
+            if date_from:
+                q = q.gte("transaction_date", date_from[:10])
+            if date_to:
+                q = q.lte("transaction_date", date_to[:10])
+            return q
+        rows = fetch_all_ordered(query, ["transaction_date"], label="banking.transactions")
         # Amount filter on the transaction magnitude (max of debit/credit).
         if min_amount_paise is not None or max_amount_paise is not None:
             lo = min_amount_paise if min_amount_paise is not None else 0

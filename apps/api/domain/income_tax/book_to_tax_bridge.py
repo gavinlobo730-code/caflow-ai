@@ -57,6 +57,13 @@ from typing import Literal, Optional
 
 Direction = Literal["add", "deduct"]
 
+#: Why the income tax the accounts charged is added back, by the Act of the year. READ 25-12-2026 (POST-A-890): the 1961 Act's section
+#: 40(a)(ii), "any sum paid on account of any rate or tax levied on the profits or gains of any business or profession", whose Explanation 3
+#: takes in "any surcharge or cess, by whatever name called" (docs/compliance/sources/income-tax/ita-1961-pages-0101-0200.txt); and the 2025
+#: Act's section 35(a)(i), "tax paid on income", which "shall include any surcharge or cess on such tax" (income-tax-act-2025.txt).
+TAX_ON_INCOME_1961 = "IT Act 1961, §40(a)(ii)"
+TAX_ON_INCOME_2025 = "Income-tax Act 2025, §35(a)"
+
 
 @dataclass(frozen=True)
 class BridgeLine:
@@ -97,6 +104,8 @@ class BookToTaxBridge:
 def build_bridge(
     *,
     book_profit_paise: int,
+    tax_on_income_paise: int = 0,
+    tax_on_income_reference: str = TAX_ON_INCOME_1961,
     disallowances_paise: int = 0,
     depreciation_per_books_paise: int = 0,
     depreciation_under_section_32_paise: Optional[int] = None,
@@ -117,6 +126,10 @@ def build_bridge(
     triples for adjustments a CA makes that this product does not detect —
     §14A, §36(1)(va), a prior-period item. They are marked as not derived.
 
+    `tax_on_income_paise` is the income tax the accounts charged in reaching
+    `book_profit_paise` (POST-A-890): added back, or deducted where the year's
+    tax was a net credit, which raised the profit it is taken off.
+
     A nil adjustment produces no LINE. A statement does not print rows of
     zeros, and a supplied nil is still supplied — completeness is tracked by
     `is_complete`, not by whether a line happens to appear.
@@ -124,6 +137,21 @@ def build_bridge(
     lines: list[BridgeLine] = []
     missing: list[str] = []
     reasons: list[str] = []
+
+    # ── Income tax charged in the accounts ───────────────────────────────────
+    # FIRST, because it brings the profit back to the profit before tax, which
+    # is what every line under it is an adjustment to.
+    if tax_on_income_paise:
+        lines.append(BridgeLine(
+            label="Income tax charged in the accounts",
+            amount_paise=abs(tax_on_income_paise),
+            direction="add" if tax_on_income_paise > 0 else "deduct",
+            reference=tax_on_income_reference, derived=True,
+            note=("Tax on the year's own income is never a deduction from it, "
+                  "surcharge and cess included." if tax_on_income_paise > 0 else
+                  "The accounts credited tax to the profit, and it is not "
+                  "income of the business."),
+        ))
 
     # ── Disallowances already detected and accepted ──────────────────────────
     if disallowances_paise:

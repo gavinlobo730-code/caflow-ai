@@ -39,7 +39,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 22 Dec | 272 | 3 | 0 | 44 | 2 | 13 |
 | 23 Dec | 222 | 50 | 0 | 33 | 12 | 23 |
 | 24 Dec | 188 | 24 | 0 | 38 | 34 | 28 |
-| 25 Dec | 186 | 13 | 0 | 65 | 31 | 5 |
+| 25 Dec | 186 | 13 | 0 | 64 | 34 | 9 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -70,3 +70,4 @@ How to read it.
 - 25 December, the day's end: its row was recounted from the ledger's own ids (it had been written before the evening's findings). Five lines left the backlog (POST-A-084, POST-C-125, POST-C-132 and POST-C-140 closed, POST-C-139 moved to the documents group); of the 30 found (POST-A-805, 806 and 861 to 888), four were fixed the same day (805, 864, 874, 876), and POST-A-721, found earlier, was fixed too. POST-A-881 is the owner's: attack the finished product on a private copy with free tools, once the rest of the ledger is built.
 - 25 December, the evening's sort, on the owner's word: the documents fetched that day were matched to the lines that waited on them. Seven lines left the documents group for Claude's list (POST-C-124, POST-B-152, POST-C-110, POST-C-136, POST-B-198, POST-C-204 to the backlog and POST-A-614 to the new findings), so those two numbers rose although nothing new was found, and five closed (POST-B-338, POST-C-018, POST-C-075, POST-C-095, POST-C-200). POST-C-049 had come back earlier that evening.
 - 25 December, the night's re-sort, on the owner's word that "Claude only" means what depends on nobody but Claude: all 158 lines of that list were read to the end. Counting the five moved earlier that evening, 24 left it (nine wait on one word from the owner about ESI, the employee form and what each role may open; six on a document; three on a client who needs them; two on his timing; two on an outside event; one on a session with him; one on a person to check rows), two were closed (POST-B-184 the same work as POST-A-585, POST-B-215 with nothing left of its own) and POST-A-871, moved out that evening, came back because the Department's own workbook answers it. 132 were left, 130 of them startable. Later that night the owner freed ESI, the employee form and what each role may open, so those nine came back: 141, of which 139 can start. POST-A-071 closed too: POST-A-721 had built it.
+- 25 December, later that night, on the owner's word to finish the nightly robot: POST-A-648 closed with POST-A-889, and two faults it uncovered in the product were found and fixed the same night without ever standing open (POST-A-890, POST-A-891).

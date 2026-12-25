@@ -32,8 +32,7 @@ from scripts.robot_ca.share import Share
 #: THE LAST DAY THE ROBOT MAY WORK ON. It kept to October 2025 while its stages were built, because a month has to be complete
 #: in every stage that feeds its returns before its GST is recorded as filed (CLAUDE.md, "Closed is TWO different things").
 #: Every stage now exists (the books, GST, payroll and TDS, the fixed assets, advance tax and the year end), so there is no
-#: limit but yesterday in India and the nights it takes to catch up. GSTR-9 is the one return the robot does not file yet (its
-#: first is due on 31 December 2026); until it does, that deadline stays open on the company's calendar.
+#: limit but yesterday in India and the nights it takes to catch up.
 WORKS_UP_TO: Optional[date] = None
 
 NEEDED = ("SMOKE_BASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SMOKE_EMAIL", "SMOKE_PASSWORD")
@@ -73,6 +72,7 @@ def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works
         tax.day(d)
         year_end.day(d)
         gst.day(d)
+    year_end.look_back(last)
     if leave:
         books.share.write(leave, books.ids.client, COMPANY_NAME)
 

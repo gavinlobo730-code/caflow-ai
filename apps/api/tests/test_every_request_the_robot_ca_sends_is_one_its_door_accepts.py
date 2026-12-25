@@ -24,6 +24,7 @@ import io
 import re
 import uuid
 from datetime import date
+from functools import lru_cache
 
 import pytest
 from fastapi.routing import APIRoute
@@ -42,7 +43,9 @@ from services.idempotency import KEY_SHAPE
 from tests._fastapi_compat import body_annotation
 
 
+@lru_cache(maxsize=1)
 def _doors():
+    """Read once: the route table is the same for every stand-in, and reading it takes seconds."""
     from main import app
     out = []
     for route in app.routes:
@@ -82,6 +85,10 @@ class _Product:
         self.matched: set[str] = set()
         #: The payroll runs as the server holds them: the robot reads them again after each change it makes (7-12-2026).
         self.runs: dict[str, dict] = {}
+        #: The tax audit register's saved answers, the section 32 workings and the advance tax register, by financial year.
+        self.audit_answers: dict[str, dict] = {}
+        self.section_32: dict[str, dict] = {}
+        self.advance_tax: dict[str, list] = {}
 
     def _door(self, method: str, path: str):
         for m, rx, model, form in self.doors:
@@ -123,7 +130,24 @@ class _Product:
                 return {"obligations": [o for o in out if o["obligation_type"] == "ADVANCE_TAX"]}
             return {"obligations": [o for o in out if want != "TDS" or o["obligation_type"].startswith("TDS")]}
         if path == "/api/income-tax/advance-tax":
-            return []
+            return self.advance_tax.get((params or {}).get("fy"), [])
+        if path == "/api/income-tax/form-3cd":
+            # The product's own register, with the one figure the robot reads off it (clause 40's turnover) and what the robot saved.
+            from domain.income_tax import form_3cd
+            fy = params["fy"]
+            return form_3cd.build_register(
+                client_id=params["client_id"], financial_year=fy, manual=self.audit_answers.get(fy),
+                derived={**{c.code: ({"computed": True}, "") for c in form_3cd.CLAUSES if c.code in ("14", "18", "22", "26", "32", "34", "35", "44")},
+                         "40": ({"this_year": {"turnover_paise": 62_78_250_00}}, "")}).to_dict()
+        if path == "/api/income-tax/form-3cd/clause-40":
+            return {"concern": None, "ledgers": [{"account_id": str(uuid.uuid5(uuid.NAMESPACE_URL, n)), "account_name": n, "part": None}
+                                                 for n in ("Purchases", "Salaries Expense", "Office Rent")]}
+        if path == "/api/income-tax/tax-audit/applicability":
+            from domain.income_tax import tax_audit
+            return tax_audit.answer(**{**params, "is_company": params["is_company"] == "true",
+                                       "declares_presumptive": params["declares_presumptive"] == "true"}).to_dict()
+        if path == "/api/income-tax/section-32":
+            return self.section_32.get(params["fy"], {})
         if path == "/api/mca-workspace/companies":
             return {"companies": list(self.companies.values())}
         if path == "/api/mca-workspace/calendar":
@@ -218,7 +242,12 @@ class _Product:
                                               ("last_agm_date", body.get("last_agm_date"))) if v})
             return dict(company)
         if method == "POST" and path == "/api/income-tax/book-to-tax-bridge":
-            return {"taxable_income_paise": 12_00_000_00, "incomplete": False}
+            # The route's own shape. The stand-in answered `incomplete`, which the product never sends, so a robot that asked for that
+            # word passed here and walked past an incomplete bridge on the live company (25-12-2026).
+            return {"taxable_income_paise": 12_00_000_00, "is_complete": True, "missing": [], "reasons": [], "lines": [
+                {"label": "Income tax charged in the accounts", "amount_paise": 3_00_000_00, "direction": "add"}]}
+        if method == "PUT" and path.startswith("/api/income-tax/form-3cd?"):
+            self.audit_answers[path.rsplit("fy=", 1)[1]] = body["clauses"]
         return self._new()
 
     def post(self, path, body=None, *, key=None):
@@ -531,14 +560,15 @@ def test_the_year_end_steps_are_requests_the_product_takes(year):
     product, ye = year
     assert not product.unmatched, sorted(set(product.unmatched))
     assert not product.invalid, "\n".join(product.invalid[:10])
-    assert ye.done == {"years_closed": 1, "agm": 1, "mca_forms": 3, "returns_of_income": 1}
+    assert ye.done == {"years_closed": 1, "agm": 1, "mca_forms": 3, "returns_of_income": 1, "revised_returns": 0}
+    assert ye.audit.done == {"tax_audit_registers": 1}
 
 
 def test_the_blocks_are_appendix_is_and_each_asset_is_put_in_its_own(year):
     product, _ = year
     blocks = {b["block_key"]: b["rate_percent"] for m, p, b in product.writes if p == "/api/income-tax/section-32/blocks"}
     assert blocks == {"Plant and machinery 15%": 15, "Plant and machinery 40%": 40}
-    keyed = {p.rsplit("/", 1)[1]: b["it_block_key"] for m, p, b in product.writes if p.startswith("/api/fixed-assets/fa-")}
+    keyed = {p.rsplit("/", 1)[1]: b["it_block_key"] for m, p, b in product.writes if p.startswith("/api/fixed-assets/fa-") and "it_block_key" in b}
     assert keyed == {"fa-cutter": "Plant and machinery 15%", "fa-laptop": "Plant and machinery 40%"}
 
 

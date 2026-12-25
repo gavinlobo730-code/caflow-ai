@@ -73,7 +73,12 @@ class Tax:
         self.deadlines = [o for o in rows(self.api.get("/api/compliance/obligations", {
             "client_id": self.client, "compliance_type": "Income Tax"}), "obligations")
             if o.get("obligation_type") == "ADVANCE_TAX" and not is_settled(o.get("status"))]
-        for fy in sorted({fy_of(_day(o["due_date"])) for o in self.deadlines if _day(o.get("due_date"))}):
+        # EVERY YEAR THE COMPANY HAS TRADED IN, not only a year with a deadline still open: a settled year's payments are still on its bank and
+        # still paid towards its tax. Until 25-12-2026 the robot forgot them once the last instalment was paid, so in October 2026 it paid the
+        # whole of FY 2025-26's tax a second time and sent bank statements whose balance was too high by those instalments.
+        years = {fy_of(_day(o["due_date"])) for o in self.deadlines if _day(o.get("due_date"))}
+        years |= {f"{y}-{(y + 1) % 100:02d}" for y in range(int(fy_of(co.START)[:4]), int(fy_of(until)[:4]) + 1)}
+        for fy in sorted(years):
             self.api.doing = f"reading the advance tax paid for {fy}"
             self.paid[fy] = [r for r in rows(self.api.get("/api/income-tax/advance-tax", {"client_id": self.client, "fy": fy}))
                              if int(r.get("paid_amount_paise") or 0) > 0]
