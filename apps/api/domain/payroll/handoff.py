@@ -543,7 +543,7 @@ def _professional_tax_due(code: str, wage_month: str, registration: dict) -> tup
     how_often = None
     if code in PT_STATES_ASKING_HOW_OFTEN:
         fy_end = professional_tax_year_end(code, year, month)
-        fy = f"{fy_end - 1}-{fy_end % 100:02d}"
+        fy = f"{fy_end - 1}-{str(fy_end)[-2:]}"
         how_often = registration.get("return_frequency") if registration.get("return_frequency_fy") == fy else None
         if how_often is None:
             return None, (f"No due date is shown: say under Payroll → Setup whether this client files professional tax in "
