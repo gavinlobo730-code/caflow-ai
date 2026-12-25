@@ -99,7 +99,18 @@ _FY_2025_26 = PresumptiveLimits(
 _FY_2026_27 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2026-27",
                                    "verified": True})
 
+# FY 2023-24 AND FY 2024-25 (read 25-12-2026, POST-A-721). The Rs 3 crore and Rs 75 lakh limits for a person whose cash receipts
+# "does not exceed five per cent." are the provisos the Finance Act 2023 (ss.16 and 17) inserted in ss.44AD and 44ADA "with
+# effect from the 1st day of April, 2024", so from AY 2024-25, which is FY 2023-24
+# (docs/compliance/sources/income-tax/finance-act-2023.txt). Nothing else in ss.44AD, 44ADA or 44AE moved between that year and
+# FY 2025-26: neither the Finance (No. 2) Act 2024 nor the Finance Act 2025, both stored whole, amends any of the three (their
+# amendments nearest are ss.44B and 44BBB, and s.44BBC), so the figures are FY 2025-26's.
+_FY_2023_24 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2023-24", "verified": True})
+_FY_2024_25 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2024-25", "verified": True})
+
 LIMITS_BY_FY: dict[str, PresumptiveLimits] = {
+    "2023-24": _FY_2023_24,
+    "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }

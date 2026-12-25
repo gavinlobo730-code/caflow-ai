@@ -749,6 +749,10 @@ of the Code on Social Security, 2020 (POST-C-132).
 Section 3 of the Finance Act 2016 and of the Finance Act 2017, as far as each amends section 2(42A) (the twenty-four months of an unlisted
 share, and of land or building), taken by Claude from the Acts on India Code (indiacode.gov.in); hashes in `SHA256SUMS-2026-12-25.txt`.
 Used by `domain/income_tax/capital_gains_engine.py`.
+Also sections 1 and 33 of the Finance Act 2018 (`finance-act-2018-s33-section-112A.txt`): section 112A as it was inserted from
+1 April 2019, ten per cent. on long-term capital gains "exceeding one lakh rupees". It is the figure for FY 2023-24 and for a
+transfer before 23 July 2024 in `domain/income_tax/statutory_rates.py` (POST-A-721); the consolidated section stored shows only
+the amended words.
 
 ### Added to `companies-act/`, `accounting-standards/`, `partnership-and-llp/` and `central-acts/` on 25-12-2026
 Fetched by Claude on 25-12-2026 (IST) from India Code (indiacode.gov.in) for the company-law sentence pass of the no-assumption

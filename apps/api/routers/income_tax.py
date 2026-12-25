@@ -239,6 +239,14 @@ class GainsSetOffIn(BaseModel):
     ltcg_other_paise: int = Field(default=0, ge=0)
 
 
+class GainsBeforeSplitIn(BaseModel):
+    """FY 2024-25 only: how much of each capital gain arose on transfers before 23-07-2024, the day the Finance (No. 2) Act 2024
+    changed the rates of ss.111A, 112 and 112A (POST-A-721). Each is part of the gain it names, never more than it."""
+    stcg_paise: int = Field(default=0, ge=0)
+    ltcg_paise: int = Field(default=0, ge=0)
+    ltcg_other_paise: int = Field(default=0, ge=0)
+
+
 class MatCreditIn(BaseModel):
     """One year's credit carried forward under §115JAA, as on 31-03-2026 (POST-A-637)."""
     amount_paise: int = Field(ge=0)
@@ -337,6 +345,9 @@ class ComputeITRRequest(BaseModel):
     capital_gains_stcg_paise: int = 0
     capital_gains_ltcg_paise: int = 0
     capital_gains_ltcg_other_paise: int = 0
+    # The part of each gain above that arose on transfers before the year's capital-gains split day. Asked only of a year that
+    # has one (GET /financial-years names it); None is "not stated", and a gain of such a year is then refused.
+    capital_gains_before_split: Optional[GainsBeforeSplitIn] = None
     exempt_income_paise: int = 0
 
     # Regime
@@ -443,6 +454,10 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         capital_gains_stcg_paise=req.capital_gains_stcg_paise,
         capital_gains_ltcg_paise=req.capital_gains_ltcg_paise,
         capital_gains_ltcg_other_paise=req.capital_gains_ltcg_other_paise,
+        capital_gains_before_split=({"stcg": req.capital_gains_before_split.stcg_paise,
+                                     "ltcg": req.capital_gains_before_split.ltcg_paise,
+                                     "ltcg_other": req.capital_gains_before_split.ltcg_other_paise}
+                                    if req.capital_gains_before_split is not None else None),
         exempt_income_paise=req.exempt_income_paise,
         use_new_regime=req.use_new_regime,
         is_senior_citizen=req.is_senior_citizen,
@@ -670,13 +685,18 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
         rates with nothing on screen to say so. A screen must not offer a year
         the engine cannot compute; only the server knows which those are.
     """
-    from domain.income_tax.statutory_rates import RATES_BY_FY, current_fy
+    from domain.income_tax.statutory_rates import current_fy
+    from domain.income_tax import computable_years as cy
     from domain.compliance import dates_in_force
-    years = sorted(RATES_BY_FY.keys(), reverse=True)
+    # A year is offered only when EVERY registry the computation reads holds it (POST-A-721): one held by the slab registry and
+    # not by the entity or minimum-tax one would compute partly at another year's rates.
+    years = cy.computable_years()
     fy_now = current_fy()
     return api_response(True, {
         "financial_years": [
-            {"fy": fy, "verified": RATES_BY_FY[fy].verified}
+            # `capital_gains_split_on`: the day inside the year on which its capital-gains rates changed (FY 2024-25:
+            # 2024-07-23), so the screen asks how much of each gain arose before it. None for every other year.
+            {"fy": fy, "verified": cy.is_verified(fy), "capital_gains_split_on": cy.capital_gains_split_on(fy)}
             for fy in years
         ],
         "current_fy": fy_now,

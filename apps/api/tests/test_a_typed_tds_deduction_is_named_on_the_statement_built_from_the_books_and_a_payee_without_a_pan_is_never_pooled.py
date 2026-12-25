@@ -44,7 +44,7 @@ PAN_COMPANY = "AAACA1234A"
 #: A day in FY 2025-26, the latest year the registry's rates are confirmed for; 2026-06-15 is FY 2026-27 (not confirmed) and 2024-06-15 is FY 2024-25 (not held).
 CONFIRMED_DAY = "2025-06-15"
 UNCONFIRMED_DAY = "2026-06-15"
-NOT_HELD_DAY = "2024-06-15"
+NOT_HELD_DAY = "2022-06-15"   # FY 2022-23: FY 2023-24 and FY 2024-25 are held since 25-12-2026 (POST-A-721)
 
 
 # ── a PAN is a key only if it is one ─────────────────────────────────────────
@@ -494,7 +494,7 @@ def test_the_year_is_said_to_be_added_up_exactly_for_the_sections_that_have_a_ye
 
 
 def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db, monkeypatch):
-    """The review's reproduction: s.194J at Rs 40,000 typed for FY 2024-25 comes back nil from the substituted year's bar (Rs 4,000 was due), and the typed door said
+    """The review's reproduction, in a year still not held: s.194J at Rs 40,000 typed for FY 2022-23 comes back nil from the substituted year's bar, and the typed door said
     nothing, as the bill and advance paths do. A year held but not confirmed (FY 2026-27 until 06-12-2026, rebuilt here) is the other case. Both get the gap and
     neither is told the year was added up."""
     from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED
