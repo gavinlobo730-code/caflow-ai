@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL, 25-12-2026 (IST)
+8787444f2a6367c0bd0e39f4b83ce7799bc79e1f886cf7293552f7278c08f94d     492876  esi-general-regulations-1950-india-code.txt  (from India Code, indiacode.gov.in, item 2b15c30d)

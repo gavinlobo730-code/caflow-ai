@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL, 25-12-2026 (IST)
+9ac6669afe36187130e40db073b4755742bed537a94db58bb00a7784b998867b     312302  gst-compensation-to-states-act-2017.txt  (from India Code, indiacode.gov.in, item 4d35c34c)

@@ -689,11 +689,11 @@ again.
 
 | Sentence | What it states | The document that would settle it |
 |---|---|---|
-| The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | Notification 11/2017-Central Tax (Rate), the entry for financial services |
+| The bank's rules tab: "18% is usual on bank charges." | A rate. The CA chooses the rate on each rule and nothing is chosen for them; the sentence is a hint | RECEIVED 25-12-2026 (IST): Notification 11/2017-Central Tax (Rate), heading 9971(v), 9 per cent central tax, so 18 per cent with the State half, as issued; later amendments of the heading are not checked. The sentence stays, a hint |
 | The blocked-credit picker: "Tax paid on a demand under §74, §129 or §130" | Clause (i) of section 17(5) as the stored Act has it. The Finance (No. 2) Act 2024 changes the clause | RECEIVED 25-12-2026 (IST): Notification 17/2024-Central Tax, from 1-11-2024. The words are corrected with POST-A-886 |
 
-Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (Circular
-172/04/2022-GST is not stored; the two insurance sentences say where the proviso stands and no more). And the cess on a
+Waiting on a document, and not a sentence: how far the proviso that closes section 17(5)(b) reaches (SETTLED 25-12-2026 IST: Circular
+172/04/2022-GST says the whole of clause (b); the words are widened with POST-A-886). And the cess on a
 zero-rated supply made on payment of tax: the zero-rated row of GSTR-3B is built with a value and integrated tax only,
 the form has a cess column on every row, and neither the GST (Compensation to States) Act nor a text saying which cells
 the portal opens is stored, so that is not changed.

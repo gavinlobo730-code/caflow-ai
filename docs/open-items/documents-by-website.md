@@ -8,10 +8,11 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below):** 62 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below):** 52 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and two customs rows that wait, and some that repeat another download; 17 files of your own; 5 that are an enquiry, a login, a test or a
 contract rather than a download; and 6 that need no document (I move them out).
-What I fetched myself is listed in its own section near the end and needs nothing from you.
+What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
+container and holds many central notifications beside the Acts (found 25-12-2026): search it before a row is handed to the owner.
 
 How to send them fastest: save every file into one Google Drive folder and tell me its name. I can read the whole folder at
 once, with no limit of five uploads.
@@ -21,9 +22,9 @@ once, with no limit of five uploads.
 | Your own files (not a website) | 17 | 2 |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 10 | 2 |
 | EPFO: epfo.gov.in | 7 | 2 |
-| ESIC: esic.gov.in | 5 | 1 |
-| MCA: mca.gov.in | 4 |  |
-| CBIC: cbic.gov.in | 12 |  |
+| ESIC: esic.gov.in | 4 | 1 |
+| MCA: mca.gov.in | 3 |  |
+| CBIC: cbic.gov.in | 4 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 8 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
@@ -33,7 +34,7 @@ once, with no limit of five uploads.
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
 | Not a document at all | 6 |  |
-| **All** | **89** | **7** |
+| **All** | **80** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -90,28 +91,26 @@ The same circulars page you used today, plus the revamped ECR page.
 |  | EPFO's Pension Manual | POST-A-743 (33) |
 |  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
 
-## ESIC: esic.gov.in (5)
+## ESIC: esic.gov.in (4)
 
 | | What to fetch | Item |
 |---|---|---|
 | **First** | ESIC's numeric reason codes for a member leaving (the monthly contribution file), from esic.gov.in | POST-C-127 |
 |  | ESIC's regulation or notice on the half-yearly ESI return (if still owed), and S.O. 6339(E) and S.O. 6338(E) of 20-11-2026 from the e-Gazette, reported to re-state the Rs 21,000 and Rs 25,000 limits under the Code | POST-A-743 (7) |
 |  | Any regulations ESIC has made under s.157 of the Code since 21-11-2025 (in particular any replacing regulation 31) | POST-A-743 (12) |
-|  | The ESI (General) Regulations 1950 as last amended: regulations 31 (the payment date) and 66 (how long the register of employees is kept) | POST-A-743 (32) |
 |  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
 
-## MCA: mca.gov.in (4)
+## MCA: mca.gov.in (3)
 
 This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The LLP Rules' Form 8 and Form 11 and their instructions | POST-A-614 |
+|  | Only if Form 8 or Form 11 of an LLP has changed since 2022: the present form with its instructions (both are held as substituted in 2022, from India Code) | POST-A-614, POST-B-338 |
 |  | The current XBRL tool, validator and taxonomies | POST-C-170 |
-|  | Same LLP forms as the line above (this item is the decision to prepare them) | POST-B-338 |
 |  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
 
-## CBIC: cbic.gov.in (9)
+## CBIC: cbic.gov.in (4)
 
 **Done on 19-12-2026 (IST)**: you fetched, one at a time with each amendment history, every CBIC row this list had, and what they
 led to (about 75 files, stored under `docs/compliance/sources/gst-notifications/`): the composition rate for services (2/2019-CT(R)
@@ -128,12 +127,7 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 
 | | What to fetch | Item |
 |---|---|---|
-|  | FORM GSTR-4 (the composition dealer's annual return) with its instructions | POST-C-049, POST-A-743 (50) |
-|  | The GST (Compensation to States) Act 2017 | POST-A-743 (39) |
-|  | FORM GSTR-9 as first notified, and a complete FORM GSTR-9C | POST-A-743 (40) |
-|  | Circular 172/04/2022-GST | POST-A-743 (43) |
-|  | Notification 11/2017-Central Tax (Rate), the entry for financial services | POST-A-743 (44) |
-|  | The notifications that moved the annual return's date for 2017-18 to 2019-20 | POST-A-743 (47) |
+|  | Notification 04/2021-Central Tax (February 2021): the annual return's date for FY 2019-20. The earlier ones are held | POST-A-743 (47) |
 |  | The amendment history of Notification 13/2018-Union Territory Tax | POST-A-743 (50) |
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
