@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below):** 50 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below):** 51 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and two customs rows that wait, and some that repeat another download; 17 files of your own; 5 that are an enquiry, a login, a test or a
 contract rather than a download; and 6 that need no document (I move them out).
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -25,7 +25,7 @@ once, with no limit of five uploads.
 | ESIC: esic.gov.in | 4 | 1 |
 | MCA: mca.gov.in | 3 |  |
 | CBIC: cbic.gov.in | 2 |  |
-| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 8 |  |
+| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 9 |  |
 | The e-filing portal: incometax.gov.in | 3 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 4 |  |
 | The GST portal: gst.gov.in | 2 |  |
@@ -34,7 +34,7 @@ once, with no limit of five uploads.
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
 | Not a document at all | 6 |  |
-| **All** | **78** | **7** |
+| **All** | **79** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -130,7 +130,7 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 |  | The rules on deferred duty payment and customs refunds (section 27 of the Customs Act) | POST-B-198 |
 
-## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (8)
+## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (9)
 
 The site you used today (Acts, Communications, International Taxation). **Part done 19-12-2026 (IST)**: the e-verification notification 2/2024, Notification 31/2023 and the cost inflation index chain back to 2022-23 are stored; the Department publishes no instruction booklet for the AY 2026-27 returns and no e-verification notification for the 2025 Act yet, so those four rows are gone and their items are Claude's again.
 
@@ -140,6 +140,7 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 |  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
 |  | Four TDS texts the readings of 15-12-2026 found missing: the field lists of Form 141 and Form 143, the challan minor heads and the PAN structure (the item names each) | POST-A-727 |
 |  | The cost inflation index notifications for FY 2018-19 to 2021-22 (44/2017 and the ones for 2022-23, 2023-24 and 2024-25 were fetched on 19-12-2026). Next: S.O. 2336(E) of 15-06-2021, under Notifications with 370142 in the Number box | POST-A-743 (18) |
+|  | The amendments made in 2026 to the Income-tax Rules 2026, seen on the Department's list on 25-12-2026: Notifications 97, 120, 121, 134, 139, 155 and 161 of 2026 (the third, fourth, fifth, ninth and eleventh amendments among them), and the sixth, seventh, eighth and tenth | POST-A-743 (67) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
 |  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
 |  | The TRACES page or user guide on filing a correction statement | POST-A-743 (53) |
