@@ -152,7 +152,7 @@ def email_statement(
         sender_name=real_holder_name, reply_to=holder.get("email"))
 
     customer_statement_service.finish_delivery(
-        db, delivery_id, success, provider_id,
+        db, firm_id, data.client_id, delivery_id, success, provider_id,
         None if success else GENERIC_SEND_FAILURE_MESSAGE)
     _audit(current_user, data.customer_id, "email", data.client_id, data.start_date, data.end_date,
            extra={"sent_to": to_email, "success": success})

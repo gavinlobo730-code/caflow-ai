@@ -61,7 +61,6 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("gst_workspace.py", "rule42_inputs"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (the period's outward turnover, for E and F of Rule 42)",
     ("gst_workspace.py", "gstr1_advances"): "the customers are the ones on this client's own receipts",
     ("gst_workspace.py", "upload_gstr2b"): "the vendors are the ones on this client's own bills",
-    ("purchase_bills.py", "delete_landed_cost"): "the bill is the one the router tied to the client and the charge is matched on it (`bill_id` is part of the chain)",
     ("rcm_documents.py", "issue_document"): "the vendor id is read from the bill or the payment the route tied to the client",
     ("rcm_documents.py", "preview_payment_voucher"): "the vendor id is read from the bill or the payment the route tied to the client",
     ("rcm_documents.py", "preview_self_invoice"): "the vendor id is read from the bill or the payment the route tied to the client",
