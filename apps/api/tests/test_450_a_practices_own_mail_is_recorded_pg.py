@@ -30,6 +30,8 @@ import uuid
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(
@@ -93,6 +95,10 @@ def db(pg_template):
               VALUES ('{CLIENT}', '{FIRM}', 'C1', 'Private Limited', 'AAACA1234A');
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 903 (POST-A-008) took the signed-in write on the preferences away: the API's own client is the only writer. The
+        # row policies stay as the second lock, and the tests below measure them by writing as a signed-in person, so the write is
+        # handed back in this throwaway copy.
+        assert hand_back(dsn, ("user_notification_preferences",)) == ["user_notification_preferences"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
