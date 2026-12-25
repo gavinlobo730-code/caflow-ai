@@ -9643,6 +9643,8 @@ class ArrearSliceIn(BaseModel):
     # The employee's total income for that year AS ORIGINALLY ASSESSED. It comes
     # off their own return, not from payroll — the employer never held it.
     total_income_that_year_paise: Optional[int] = None
+    # The regime the employee was taxed under in THAT year, where it is known. None: the receipt year's is used and a note says so.
+    use_new_regime: Optional[bool] = None
 
 
 class ArrearsReliefIn(BaseModel):
@@ -9695,7 +9697,8 @@ def arrears_relief(
         total_income_receipt_year_paise=body.total_income_receipt_year_paise,
         arrears=[arrears_domain.ArrearSlice(
             fy=a.fy, amount_paise=a.amount_paise,
-            total_income_that_year_paise=a.total_income_that_year_paise)
+            total_income_that_year_paise=a.total_income_that_year_paise,
+            use_new_regime=a.use_new_regime)
             for a in body.arrears],
         use_new_regime=body.use_new_regime,
         form_10e_acknowledgement=body.form_10e_acknowledgement,
@@ -9712,6 +9715,7 @@ def arrears_relief(
         "difference_b_paise": result.difference_b_paise,
         "per_year": result.per_year,
         "gaps": result.gaps,
+        "notes": result.notes,
         "disclaimer": "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Form No. 10E (Form No. 39 "
                       "from tax year 2026-27) is the employee's to furnish; nothing "
                       "here files it.",

@@ -99,9 +99,39 @@ def prior_manual_aggregate(
     for "none". Under-deduction is the costly direction (s.40(a)(ia)); keying such
     a payee by name is a decision, not made here (POST-A-078).
     """
+    earlier = _prior_manual_rows(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=deductee_pan, on=on,
+                                 exclude_id=exclude_id)
+    return (sum(int(r.get("payment_amount_paise") or 0) for r in earlier),
+            sum(int(r.get("tds_paise") or 0) for r in earlier))
+
+
+def prior_manual_by_key(db, *, firm_id: str, client_id: str, section: str, deductee_pan: Optional[str], on: date,
+                        exclude_id: Optional[str] = None) -> dict:
+    """`prior_manual_aggregate`'s taxable figure by the section key each row was typed under, because a sum bears the rate of its own
+    clause (POST-A-874): {key: paise}."""
+    out: dict = {}
+    for r in _prior_manual_rows(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=deductee_pan, on=on,
+                                exclude_id=exclude_id):
+        key = str(r.get("section") or "").upper().strip()
+        out[key] = out.get(key, 0) + int(r.get("payment_amount_paise") or 0)
+    return out
+
+
+def prior_manual_before(db, *, firm_id: str, client_id: str, section: str, deductee_pan: Optional[str], on: date, before: date,
+                        exclude_id: Optional[str] = None) -> int:
+    """How much of `prior_manual_aggregate`'s taxable figure was credited or paid before the day `before`: for a year that changed
+    the section's rate on that day (POST-A-721), where each part of the year bears the rate of its own day."""
+    earlier = _prior_manual_rows(db, firm_id=firm_id, client_id=client_id, section=section, deductee_pan=deductee_pan, on=on,
+                                 exclude_id=exclude_id)
+    return sum(int(r.get("payment_amount_paise") or 0) for r in earlier if str(r.get("transaction_date") or "")[:10] < before.isoformat())
+
+
+def _prior_manual_rows(db, *, firm_id: str, client_id: str, section: str, deductee_pan: Optional[str], on: date,
+                       exclude_id: Optional[str] = None) -> list:
+    """The typed rows `prior_manual_aggregate` adds up (its docstring says which, and why)."""
     pan = usable_pan_key(deductee_pan)
     if not (firm_id and client_id and section and pan):
-        return 0, 0
+        return []
     # The year, or for rent the calendar month of the payment (s.194-I's limit is the rent "for a month or part of a month", POST-A-723).
     from domain.tds.section_rates import aggregation_window
     start, end = aggregation_window(section, on, fy_label(on)) or fy_bounds(on)
@@ -114,7 +144,8 @@ def prior_manual_aggregate(
     label = fy_label(on)
     from core.db_paging import fetch_all
     rows = fetch_all(lambda: (db.table("tds_deductions")
-                              .select("id, payment_amount_paise, tds_paise, purchase_bill_id, purchase_payment_id, vendor_id, section")
+                              .select("id, payment_amount_paise, tds_paise, purchase_bill_id, purchase_payment_id, vendor_id, section, "
+                                      "transaction_date")
                               .eq("firm_id", firm_id).eq("client_id", client_id)
                               .eq("deductee_pan", pan)
                               .gte("transaction_date", start).lte("transaction_date", end)))
@@ -122,10 +153,8 @@ def prior_manual_aggregate(
     # ONLY TYPED ROWS THAT NAME NO SUPPLIER (POST-A-078). A row a bill or an advance wrote is that document's, and a typed row that names a
     # supplier is in that supplier's year (services/vendor_tds.aggregate_so_far); counting either here would count it twice. Before
     # 15-11-2026 this asked `purchase_bill_id` alone, so an advance's register row was counted into a payee's typed total.
-    earlier = [r for r in rows
-               if not written_by_a_document(r) and not r.get("vendor_id") and r.get("id") != exclude_id]
-    return (sum(int(r.get("payment_amount_paise") or 0) for r in earlier),
-            sum(int(r.get("tds_paise") or 0) for r in earlier))
+    return [r for r in rows
+            if not written_by_a_document(r) and not r.get("vendor_id") and r.get("id") != exclude_id]
 
 
 def same_name_key(deductee_name: Optional[str]) -> Optional[str]:

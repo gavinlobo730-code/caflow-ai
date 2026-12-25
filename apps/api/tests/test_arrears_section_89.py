@@ -77,13 +77,14 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
     came back with nil tax, because FY 2025-26's §87A rebate reaches
     ₹12,00,000 and FY 2023-24's did not.
     """
-    assert "2023-24" not in RATES_BY_FY, (
-        "this test's premise is that 2023-24 is absent; if it has been added, "
+    # FY 2021-22 since POST-A-721 added FY 2023-24 and FY 2024-25, each from its own Finance Act.
+    assert "2021-22" not in RATES_BY_FY, (
+        "this test's premise is that 2021-22 is absent; if it has been added, "
         "pick another absent year rather than deleting the test")
     r = A.compute_relief(
         receipt_fy="2026-27",
         total_income_receipt_year_paise=30_00_000 * 100,
-        arrears=[_slice("2023-24", 3_00_000 * 100, 9_00_000 * 100)],
+        arrears=[_slice("2021-22", 3_00_000 * 100, 9_00_000 * 100)],
         form_10e_acknowledgement="10E-1")
     assert not r.available
     assert r.relief_paise == 0
@@ -92,7 +93,7 @@ def test_a_year_the_registry_does_not_hold_is_refused_not_substituted():
 
 def test_a_missing_receipt_year_is_refused_too():
     r = A.compute_relief(
-        receipt_fy="2023-24",
+        receipt_fy="2021-22",
         total_income_receipt_year_paise=30_00_000 * 100,
         arrears=[_slice("2025-26", 3_00_000 * 100, 9_00_000 * 100)],
         form_10e_acknowledgement="10E-1")
@@ -247,3 +248,32 @@ def test_an_earlier_year_is_taxed_at_its_own_rates(a_year_with_different_rates):
     assert (same_income_at_receipt_year_rates.per_year[0]["additional_tax_paise"]
             != r.per_year[0]["additional_tax_paise"])
     assert r.relief_paise != same_income_at_receipt_year_rates.relief_paise
+
+
+# ── An earlier year held since POST-A-721, at its own rates and under its own regime ─────────────────────────────────────────
+
+def test_an_arrear_of_fy_2023_24_is_taxed_at_fy_2023_24s_own_slabs():
+    """Rs 9,00,000 of total income in FY 2023-24 under the new regime, and Rs 3,00,000 of arrears relating to it.
+    s.115BAC(1A)(i): nil to 3L, 5% to 6L, 10% to 9L, 15% to 12L. Tax on 9L = 15,000 + 30,000 = 45,000; on 12L = 45,000 + 45,000 =
+    90,000; with 4% cess 46,800 and 93,600, so the year's additional tax is 46,800. FY 2026-27's slabs would have said nil and
+    62,400 (the Rs 12,00,000 rebate), which is the substitution the registry entry ends."""
+    r = A.compute_relief(
+        receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100,
+        arrears=[_slice("2023-24", 3_00_000 * 100, 9_00_000 * 100)], form_10e_acknowledgement="39-1")
+    assert not r.gaps and r.available
+    (year,) = r.per_year
+    assert (year["tax_before_paise"], year["tax_after_paise"], year["additional_tax_paise"]) == (46_800 * 100, 93_600 * 100, 46_800 * 100)
+    assert year["regime"] == "new"
+    assert any(n.startswith("2023-24: the regime the employee was taxed under in that year was not stated") for n in r.notes)
+
+
+def test_the_earlier_years_own_regime_is_used_where_it_is_stated():
+    """The same year on the OLD regime: nil to 2.5L, 5% to 5L, 20% to 10L, 30% above. Tax on 9L = 12,500 + 80,000 = 92,500; on 12L
+    = 1,12,500 + 60,000 = 1,72,500; with cess 96,200 and 1,79,400."""
+    old_year = A.ArrearSlice(fy="2023-24", amount_paise=3_00_000 * 100, total_income_that_year_paise=9_00_000 * 100,
+                             use_new_regime=False)
+    r = A.compute_relief(receipt_fy="2026-27", total_income_receipt_year_paise=30_00_000 * 100, arrears=[old_year],
+                         form_10e_acknowledgement="39-1")
+    (year,) = r.per_year
+    assert (year["regime"], year["tax_before_paise"], year["tax_after_paise"]) == ("old", 96_200 * 100, 179_400 * 100)
+    assert r.notes == []

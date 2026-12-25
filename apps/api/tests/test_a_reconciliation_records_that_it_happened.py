@@ -195,11 +195,11 @@ def test_a_substituted_financial_year_is_not_reported_as_verified():
     had been checked for a year nobody had entered."""
     from domain.income_tax.itr_engine import ITREngine, ITRComputeRequest
     r = ITREngine().compute(ITRComputeRequest(
-        fy="2024-25", assessee_kind="domestic_company",
+        fy="2022-23", assessee_kind="domestic_company",   # a year not held (2023-24 and 2024-25 are, since POST-A-721)
         book_profit_paise=50_00_000_00, business_income_paise=50_00_000_00))
     from domain.income_tax.statutory_rates import LATEST_VERIFIED_FY
     assert r.rates_verified is False
-    assert any("2024-25" in w and LATEST_VERIFIED_FY in w for w in r.warnings), (
+    assert any("2022-23" in w and LATEST_VERIFIED_FY in w for w in r.warnings), (
         "the warning must name BOTH years — 'not verified' alone does not tell a "
         "CA which rates their computation actually used")
 

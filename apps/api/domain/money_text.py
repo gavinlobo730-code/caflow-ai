@@ -106,3 +106,14 @@ def minor_units_text(amount: int | None, minor_unit: int) -> str:
         return f"{sign}{group_indian(str(magnitude))}"
     scale = 10 ** minor_unit
     return f"{sign}{group_indian(str(magnitude // scale))}.{magnitude % scale:0{minor_unit}d}"
+
+
+def percent_text(bps: int | None) -> str:
+    """A rate held in basis points as a person reads it: 1000 -> "10%", 1250 -> "12.5%", 10 -> "0.1%", 1205 -> "12.05%".
+
+    Here, beside the rupee formatters, because the two are written the same way (whole-number arithmetic, no float) and a private
+    copy of this split is how "12.05%" came out as "12.5%" in one of the three that existed."""
+    value = int(bps or 0)
+    sign = "-" if value < 0 else ""
+    whole, hundredths = divmod(abs(value), 100)
+    return f"{sign}{whole}.{hundredths:02d}".rstrip("0").rstrip(".") + "%"

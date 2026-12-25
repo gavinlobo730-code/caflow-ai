@@ -638,6 +638,12 @@ class ITRPayload:
         return out
 
 
+def _mapping_for(form: str, assessment_year: str):
+    """The form's field mapping where it is the mapping of THIS assessment year's schema, else None."""
+    mapping = FIELD_MAPPINGS.get(form)
+    return mapping if mapping and mapping.assessment_year == assessment_year else None
+
+
 def build_itr_payload(
     *,
     form: ITRForm,
@@ -666,7 +672,10 @@ def build_itr_payload(
     here: rounding belongs at the payload boundary, and applying it before that
     boundary is known would bake in a convention that may not be the schema's.
     """
-    mapping = FIELD_MAPPINGS.get(form)
+    # The paths held are ONE assessment year's schema (each mapping names it). A return of another year has its own schema, in
+    # which fields move, so the mapping is not this return's and is not offered as if it were (POST-A-721: the computation now
+    # reaches FY 2023-24 and FY 2024-25, whose forms are AY 2024-25's and AY 2025-26's).
+    mapping = _mapping_for(form, assessment_year)
     verified = bool(mapping and mapping.verified)
 
     # A KEY THIS MODULE DOES NOT KNOW IS AN ERROR, NOT A SHRUG. These arrive as
@@ -768,7 +777,7 @@ def generate_itr_json(payload: ITRPayload) -> str:
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to the Income Tax Portal
     """
-    mapping = FIELD_MAPPINGS.get(payload.form)
+    mapping = _mapping_for(payload.form, payload.assessment_year)
     if not mapping or not mapping.verified or not mapping.paths:
         raise SchemaNotVerified(
             f"No verified ITR JSON schema mapping for {payload.form} AY "
@@ -831,7 +840,7 @@ def itr_field_placements(payload: ITRPayload) -> list[dict]:
     payload boundary — the same place domain/gst/money.py rounds for GSTR-1 and
     GSTR-3B, and the first point at which the convention is known.
     """
-    mapping = FIELD_MAPPINGS.get(payload.form)
+    mapping = _mapping_for(payload.form, payload.assessment_year)
     absences = ABSENCE_REASONS.get(payload.form, {})
     out: list[dict] = []
     for value in payload.values:

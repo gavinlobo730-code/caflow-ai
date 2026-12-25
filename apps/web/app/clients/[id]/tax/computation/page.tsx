@@ -48,11 +48,7 @@ const REFUND_LABEL = "Refund, before interest";
 
 const BASE =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-// The years this build can actually compute are the server's to state — see
-// GET /api/income-tax/financial-years. Hard-coding them here is what let the
-// picker offer FY 2023-24 and FY 2024-25, which the engine has no rates for
-// and silently computed at the current year's instead.
-interface SupportedFY { fy: string; verified: boolean }
+import { useGainsBeforeSplit, type GainBox, type SupportedFY } from "@/lib/tax/gainsBeforeSplit"; // the years offered are the server's
 
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
 
@@ -474,6 +470,7 @@ export default function TaxComputationPage() {
   // once, and the second could act on what the first was still changing.
   // A loss from the business head beside a capital gain: the only case in which how much of one goes against the other is the CA's to say.
   const typed = (v: string) => paiseFromRupeeInput(v || "0") ?? 0;
+  const gainsSplit = useGainsBeforeSplit(fyOptions, fy, { stcg, ltcgEquity, ltcgOther }); // FY 2024-25: two rates, by day of transfer
   const lossMayMeetAGain = !isEntity && [stcg, ltcgEquity, ltcgOther].some(v => typed(v) > 0)
     && ([businessIncome, housePropertyIncome, otherIncome].some(v => typed(v) < 0)
       || bfLosses.some(l => l.loss_type === "unabsorbed_depreciation" && l.remaining_amount_paise > 0));
@@ -821,7 +818,7 @@ export default function TaxComputationPage() {
       ["House property income", housePropertyIncome],
       ["Short-term capital gains", stcg],
       ["Long-term capital gains (equity)", ltcgEquity],
-      ["Long-term capital gains (other)", ltcgOther],
+      ["Long-term capital gains (other)", ltcgOther], ...gainsSplit.fields,
       ...(lossMayMeetAGain ? GAINS_BOXES.map((b): [string, string] => [`Losses ${b.label.replace(" (₹)", "").toLowerCase()}`, againstGains[b.key]]) : []),
       ["Exempt income", exemptIncome],
       ["Section 80C", s80cTotal],
@@ -887,7 +884,7 @@ export default function TaxComputationPage() {
           house_property_income_paise: toP(housePropertyIncome),
           capital_gains_stcg_paise: toP(stcg),
           capital_gains_ltcg_paise: toP(ltcgEquity),
-          capital_gains_ltcg_other_paise: toP(ltcgOther),
+          capital_gains_ltcg_other_paise: toP(ltcgOther), ...gainsSplit.payload(toP),
           exempt_income_paise: toP(exemptIncome),
           is_senior_citizen: isSenior,
           is_very_senior_citizen: isVerySenior,
@@ -1408,7 +1405,7 @@ export default function TaxComputationPage() {
             )}
 
             <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-              {[
+              {([
                 { label: "Gross Salary (₹)", value: salary, set: setSalary, relief: "salary_head" },
                 { label: "Business Income (₹)", value: businessIncome, set: setBusinessIncome },
                 { label: "Other Income (₹)", value: otherIncome, set: setOtherIncome },
@@ -1424,9 +1421,9 @@ export default function TaxComputationPage() {
                   set: setHousePropertyIncome, hint: "Negative for a loss" },
                 { label: "Short-Term Capital Gains (₹)", value: stcg, set: setStcg },
                 { label: "LTCG — listed equity, §112A (₹)", value: ltcgEquity, set: setLtcgEquity },
-                { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther },
+                { label: "LTCG — property, debt etc (₹)", value: ltcgOther, set: setLtcgOther }, ...gainsSplit.boxes,
                 { label: "Exempt Income (₹)", value: exemptIncome, set: setExemptIncome },
-              ].filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
+              ] as GainBox[]).filter(f => !f.relief || offers(f.relief)).map(({ label, value, set, hint }) => (
                 <div key={label}>
                   <label className="text-3xs text-ps-label mb-1 block">{label}</label>
                   <input aria-label={label}

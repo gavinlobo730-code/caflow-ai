@@ -18,7 +18,10 @@ than re-implement slabs (CLAUDE.md: zero business logic in the frontend).
 All monetary values in integer paise. Never float.
 
 VERIFICATION STATUS — read before relying on this for a real filing or a real
-payroll run. FY 2025-26 and FY 2026-27 are both read off the stored primary texts. FY 2025-26: the new-regime table
+payroll run. FY 2023-24 to FY 2026-27 are each read off the stored primary texts. FY 2023-24 and FY 2024-25 (added 25-12-2026,
+POST-A-721): the Finance Act 2023, the Finance (No. 2) Act 2024 and the Finance Act 2025, as each entry's own comment lists and
+`tests/test_the_rates_of_fy_2023_24_and_2024_25_are_their_finance_acts.py` holds; FY 2024-25 carries the capital-gains rates
+of both sides of 23-07-2024 (`capital_gains_before_split`). FY 2025-26: the new-regime table
 s.115BAC(1A)(iii) takes from the Finance Act 2025, s.87A as that Act's s.20 amended it, and Paragraph A of Part III of its
 First Schedule for the old-regime slabs and the surcharge (`docs/compliance/sources/income-tax/finance-act-2025.txt`, read
 again on 17-12-2026 for the no-assumption sweep, POST-A-732, and held by
@@ -58,6 +61,26 @@ class RebateRule:
     threshold_paise: int
     max_rebate_paise: int
     marginal_relief: bool
+    # The SECOND proviso to s.87A: "the deduction under the first proviso, shall not exceed the amount of income-tax payable as per
+    # the rates provided in sub-section (1A) of section 115BAC". The Finance Act 2025 inserted it with effect from 1-4-2026
+    # (ita-1961-s87A.txt, footnote 5), so it reaches the new regime from FY 2025-26 (the 2025 Act's s.156(3) from 2026-27) and no
+    # earlier year, and never the old regime, whose rebate has no proviso at all.
+    capped_at_slab_tax: bool = False
+
+
+@dataclass(frozen=True)
+class CapitalGainsBeforeSplit:
+    """The rates on a transfer made BEFORE `transfers_before`, in a year whose Finance Act changed them part-way.
+
+    Only FY 2024-25 has one: the Finance (No. 2) Act 2024 (ss.29 to 31) substituted the charging words of ss.111A, 112 and 112A
+    "with effect from the 23rd day of July, 2024", each as two limbs, "(a) ... for any transfer which takes place before the 23rd
+    day of July, 2024; and (b) ... on or after". The entry's own three rates are limb (b)'s; these are limb (a)'s. The s.112A
+    exemption is one figure for the whole year ("the limit ... shall apply on aggregate of the long-term capital gains under
+    sub-clauses (a) and (b)"), so it stays on the entry."""
+    transfers_before: date
+    stcg_111a_rate_bps: int
+    ltcg_112a_rate_bps: int
+    ltcg_112_other_rate_bps: int
 
 
 @dataclass(frozen=True)
@@ -109,6 +132,152 @@ class FYTaxRates:
 
     cess_percent: int  # Health and Education Cess, on (tax + surcharge)
 
+    # A year whose capital-gains rates changed on a day inside it carries the rates BEFORE that day here; None for every other
+    # year. A reader of the three rates above must ask this first: in such a year they are the rates from that day on.
+    capital_gains_before_split: CapitalGainsBeforeSplit | None = None
+
+
+# ── The old-regime slabs, unchanged across the four years held ────────────────
+# Read in each year's own Finance Act, First Schedule, Part I, Paragraph A, items (I), (II) and (III): the Finance (No. 2) Act
+# 2024 for AY 2024-25 (finance-no-2-act-2024.txt), the Finance Act 2025 for AY 2025-26 and its Part III for FY 2025-26
+# (finance-act-2025.txt), and the Finance Act 2026's Part I-B for 2026-27. One tuple each, so the four entries cannot drift.
+_OLD_SLABS_GENERAL = (
+    SlabBracket(250_000_00, 0),
+    SlabBracket(500_000_00, 5),
+    SlabBracket(1_000_000_00, 20),
+    SlabBracket(None, 30),
+)
+_OLD_SLABS_SENIOR = (
+    SlabBracket(300_000_00, 0),
+    SlabBracket(500_000_00, 5),
+    SlabBracket(1_000_000_00, 20),
+    SlabBracket(None, 30),
+)
+_OLD_SLABS_VERY_SENIOR = (
+    SlabBracket(500_000_00, 0),
+    SlabBracket(1_000_000_00, 20),
+    SlabBracket(None, 30),
+)
+# The surcharge ladder of Paragraph A, the same words in each of the four Acts: 10% above Rs 50 lakh, 15% above Rs 1 crore, and
+# 25% above Rs 2 crore and 37% above Rs 5 crore on a total income "excluding the income by way of dividend or income under the
+# provisions of section 111A, section 112 and section 112A".
+_SURCHARGE_PARAGRAPH_A = (
+    SurchargeBracket(5_000_000_00, 10),
+    SurchargeBracket(10_000_000_00, 15),
+    SurchargeBracket(20_000_000_00, 25, leaves_out_capped_income=True),
+    SurchargeBracket(50_000_000_00, 37, leaves_out_capped_income=True),
+)
+# s.87A's main limb, the old regime's: Rs 5 lakh, Rs 12,500, no proviso (ita-1961-s87A.txt).
+_OLD_REBATE = RebateRule(threshold_paise=500_000_00, max_rebate_paise=12_500_00, marginal_relief=False)
+# The first proviso as the Finance Act 2023 (s.44) inserted it with effect from 1-4-2024: Rs 7 lakh, Rs 25,000, and clause (b)'s
+# marginal relief. It stood so for AY 2024-25 and AY 2025-26; the Finance Act 2025 put "twelve" and "sixty" in its place, and
+# added the second proviso, only with effect from 1-4-2026 (ita-1961-s87A.txt, footnotes 2 to 5).
+_NEW_REBATE_FA_2023 = RebateRule(threshold_paise=700_000_00, max_rebate_paise=25_000_00, marginal_relief=True)
+
+
+# ── FY 2023-24 (AY 2024-25) — VERIFIED 25-12-2026 ───────────────────────────────
+# Read off the stored texts (docs/compliance/sources/income-tax/), each figure in the provision that charges it:
+#   new-regime slabs ........ s.115BAC(1A)(i), "for any previous year relevant to the assessment year beginning on the 1st day
+#                             of April, 2024" (ita-1961-s115BAC.txt)
+#   old-regime slabs ........ Finance (No. 2) Act 2024, s.2(1) ("for the assessment year commencing on the 1st day of April,
+#                             2024") and First Schedule Part I Paragraph A
+#   standard deduction ...... Rs 50,000 in both: s.16(ia)'s "fifty thousand rupees", and s.115BAC(2)(i) as the Finance Act 2023
+#                             (s.52(C), with effect from 1-4-2024) wrote it for sub-section (1A) leaves out of s.16 only
+#                             "clause (ii) or clause (iii)" (finance-act-2023.txt)
+#   rebate .................. s.87A (Rs 5 lakh / Rs 12,500) and the proviso the Finance Act 2023's s.44 inserted with effect
+#                             from 1-4-2024 (Rs 7 lakh / Rs 25,000, marginal relief); no second proviso yet
+#   surcharge ............... Paragraph A (10/15/25/37%, 15% on dividend and ss.111A/112/112A income); for income chargeable
+#                             under s.115BAC(1A), the proviso to s.2(3) of the Finance (No. 2) Act 2024, whose top step is
+#                             "exceeding two crore rupees, at the rate of twenty-five per cent."
+#   capital gains ........... s.111A 15% and s.112 20% (the limbs "for any transfer which takes place before the 23rd day of
+#                             July, 2024"); s.112A 10% on gains "exceeding one lakh rupees" (the Finance Act 2018's s.33, which
+#                             inserted the section, finance-act-2018-s33-section-112A.txt; the Finance Act 2023's Part II
+#                             states the same figure for the year, "long-term capital gains referred to in section 112A
+#                             exceeding one lakh rupees")
+#   cess .................... Finance (No. 2) Act 2024 s.2(11): 4%
+# NOT IN THIS ENTRY, because one rate per section cannot hold it: the proviso to s.112(1) that limits the tax on listed
+# securities and zero coupon bonds to 10% of the gain before indexation, and s.112(1)(c)(iii)'s 10% for a non-resident's
+# unlisted securities. `itr_engine` charges s.112's 20% and says so.
+
+_FY_2023_24 = FYTaxRates(
+    fy="2023-24",
+    verified=True,
+    new_regime_slabs=(
+        SlabBracket(300_000_00, 0),
+        SlabBracket(600_000_00, 5),
+        SlabBracket(900_000_00, 10),
+        SlabBracket(1_200_000_00, 15),
+        SlabBracket(1_500_000_00, 20),
+        SlabBracket(None, 30),
+    ),
+    old_regime_slabs_general=_OLD_SLABS_GENERAL,
+    old_regime_slabs_senior=_OLD_SLABS_SENIOR,
+    old_regime_slabs_very_senior=_OLD_SLABS_VERY_SENIOR,
+    new_regime_standard_deduction_paise=50_000_00,
+    old_regime_standard_deduction_paise=50_000_00,
+    new_regime_rebate=_NEW_REBATE_FA_2023,
+    old_regime_rebate=_OLD_REBATE,
+    surcharge_brackets=_SURCHARGE_PARAGRAPH_A,
+    new_regime_surcharge_cap_percent=25,
+    capital_gains_surcharge_cap_percent=15,
+    stcg_111a_rate_bps=1500,
+    ltcg_112a_rate_bps=1000,
+    ltcg_112a_exemption_paise=100_000_00,
+    ltcg_112_other_rate_bps=2000,
+    cess_percent=4,
+)
+
+
+# ── FY 2024-25 (AY 2025-26) — VERIFIED 25-12-2026 ───────────────────────────────
+#   new-regime slabs ........ s.115BAC(1A)(ii), "the assessment year beginning on the 1st day of April, 2025"
+#   old-regime slabs ........ Finance Act 2025, s.2(1) ("for the assessment year commencing on the 1st April, 2025") and First
+#                             Schedule Part I Paragraph A (finance-act-2025.txt)
+#   standard deduction ...... Rs 75,000 under the new regime: the proviso the Finance (No. 2) Act 2024 (s.10, with effect from
+#                             1-4-2025) put into s.16(ia), for income-tax "computed under clause (ii) of sub-section (1A) of
+#                             section 115BAC"; Rs 50,000 otherwise
+#   rebate .................. as FY 2023-24: "seven" and "twenty-five" stood until 1-4-2026
+#   surcharge ............... Paragraph A as above; for s.115BAC(1A) income the proviso to s.2(3) of the Finance Act 2025, top
+#                             step 25%
+#   capital gains ........... TWO RATES, by the day of transfer (Finance (No. 2) Act 2024 ss.29 to 31, with effect from
+#                             23-07-2024): s.111A 15% before and 20% from that day, s.112A 10% and 12.5%, s.112 20% and 12.5%.
+#                             s.112A's exemption is Rs 1,25,000 on the aggregate of both limbs.
+#   cess .................... Finance Act 2025 s.2(11): 4%
+# The s.112(1) proviso's 10% and s.112(1)(c)(iii)'s 10% reach a transfer before 23-07-2024 and are not held, as for FY 2023-24.
+
+_FY_2024_25 = FYTaxRates(
+    fy="2024-25",
+    verified=True,
+    new_regime_slabs=(
+        SlabBracket(300_000_00, 0),
+        SlabBracket(700_000_00, 5),
+        SlabBracket(1_000_000_00, 10),
+        SlabBracket(1_200_000_00, 15),
+        SlabBracket(1_500_000_00, 20),
+        SlabBracket(None, 30),
+    ),
+    old_regime_slabs_general=_OLD_SLABS_GENERAL,
+    old_regime_slabs_senior=_OLD_SLABS_SENIOR,
+    old_regime_slabs_very_senior=_OLD_SLABS_VERY_SENIOR,
+    new_regime_standard_deduction_paise=75_000_00,
+    old_regime_standard_deduction_paise=50_000_00,
+    new_regime_rebate=_NEW_REBATE_FA_2023,
+    old_regime_rebate=_OLD_REBATE,
+    surcharge_brackets=_SURCHARGE_PARAGRAPH_A,
+    new_regime_surcharge_cap_percent=25,
+    capital_gains_surcharge_cap_percent=15,
+    stcg_111a_rate_bps=2000,
+    ltcg_112a_rate_bps=1250,
+    ltcg_112a_exemption_paise=125_000_00,
+    ltcg_112_other_rate_bps=1250,
+    cess_percent=4,
+    capital_gains_before_split=CapitalGainsBeforeSplit(
+        transfers_before=date(2024, 7, 23),
+        stcg_111a_rate_bps=1500,
+        ltcg_112a_rate_bps=1000,
+        ltcg_112_other_rate_bps=2000,
+    ),
+)
+
 
 # ── FY 2025-26 (Finance Act 2025 / Budget 2025, Feb 2025) — VERIFIED ─────────
 
@@ -124,37 +293,16 @@ _FY_2025_26 = FYTaxRates(
         SlabBracket(2_400_000_00, 25),
         SlabBracket(None, 30),
     ),
-    # Old regime slabs have been unchanged since Finance Act 2023 (no FY has
-    # touched them since new-regime-only changes began).
-    old_regime_slabs_general=(
-        SlabBracket(250_000_00, 0),
-        SlabBracket(500_000_00, 5),
-        SlabBracket(1_000_000_00, 20),
-        SlabBracket(None, 30),
-    ),
-    old_regime_slabs_senior=(
-        SlabBracket(300_000_00, 0),
-        SlabBracket(500_000_00, 5),
-        SlabBracket(1_000_000_00, 20),
-        SlabBracket(None, 30),
-    ),
-    old_regime_slabs_very_senior=(
-        SlabBracket(500_000_00, 0),
-        SlabBracket(1_000_000_00, 20),
-        SlabBracket(None, 30),
-    ),
+    old_regime_slabs_general=_OLD_SLABS_GENERAL,
+    old_regime_slabs_senior=_OLD_SLABS_SENIOR,
+    old_regime_slabs_very_senior=_OLD_SLABS_VERY_SENIOR,
     new_regime_standard_deduction_paise=75_000_00,
     old_regime_standard_deduction_paise=50_000_00,
     new_regime_rebate=RebateRule(threshold_paise=1_200_000_00, max_rebate_paise=60_000_00,
-                                 marginal_relief=True),   # 115BAC(1A) proviso, FA 2025
-    old_regime_rebate=RebateRule(threshold_paise=500_000_00, max_rebate_paise=12_500_00,
-                                 marginal_relief=False),  # statutory hard cliff — no proviso
-    surcharge_brackets=(
-        SurchargeBracket(5_000_000_00, 10),
-        SurchargeBracket(10_000_000_00, 15),
-        SurchargeBracket(20_000_000_00, 25, leaves_out_capped_income=True),
-        SurchargeBracket(50_000_000_00, 37, leaves_out_capped_income=True),
-    ),
+                                 marginal_relief=True,    # 115BAC(1A) proviso, FA 2025
+                                 capped_at_slab_tax=True),  # the second proviso, from this year
+    old_regime_rebate=_OLD_REBATE,  # statutory hard cliff — no proviso
+    surcharge_brackets=_SURCHARGE_PARAGRAPH_A,
     new_regime_surcharge_cap_percent=25,
     capital_gains_surcharge_cap_percent=15,
     stcg_111a_rate_bps=2000,
@@ -207,6 +355,8 @@ _FY_2026_27 = FYTaxRates(
 )
 
 RATES_BY_FY: dict[str, FYTaxRates] = {
+    "2023-24": _FY_2023_24,
+    "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }

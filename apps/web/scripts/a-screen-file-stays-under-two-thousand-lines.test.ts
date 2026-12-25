@@ -26,7 +26,7 @@ const LIMIT = 2000;
  *  (The client Sales screen, 5,308 lines, and the Purchases screen, 4,254, left the list the same day, their later tabs moved out; the
  *  GST workspace, 2,500, left it on 13-12-2026, its 2B reconciliation, filing history and GSTR-9 tabs loaded when opened.) */
 const OVER: Record<string, number> = {
-  "app/clients/[id]/tax/computation/page.tsx": 2521,
+  "app/clients/[id]/tax/computation/page.tsx": 2518,
   "components/payroll/PayrollWorkspace.tsx": 2692,
   "components/fixed-assets/FixedAssetsWorkspace.tsx": 2552,
 };
