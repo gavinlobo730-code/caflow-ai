@@ -10552,7 +10552,7 @@ export const api = {
     permissionVocabulary: () =>
       request<ApiResp<{ permissions: Array<{
         resource: string; action: string;
-        privilege_changing: boolean; unrevokable_for_partner: boolean;
+        privilege_changing: boolean; unrevokable_for_partner: boolean; partners_alone?: boolean;
       }>; notice?: string }>>("/api/identity/permission-vocabulary"),
 
     /** One member's access: the role template, the stored overrides, the effective answer.

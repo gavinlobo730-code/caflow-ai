@@ -168,8 +168,9 @@ async function auth(path, { method = "GET", body, token } = {}) {
   const res = await fetch(`${CFG.supabaseUrl}/auth/v1${path}`, {
     method,
     headers: {
+      // The project's key goes in this header alone: Supabase's newer publishable key is refused as a bearer token (POST-A-893).
       apikey: CFG.supabaseAnonKey,
-      Authorization: `Bearer ${token || CFG.supabaseAnonKey}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,

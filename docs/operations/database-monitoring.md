@@ -9,14 +9,15 @@ are tested against a real Postgres. The alerts, the first review and the compute
 **not done** — each is a dashboard or an account the repository cannot reach — and are listed in §5.
 `docs/operations/database-review-log.md` is where a review is written down; it records none yet, and says so.
 
-The dashboard labels below are from memory of Supabase's product; egress is refused where this was
-written, so none was checked against Supabase's documentation. The intent of each step is what matters.
+Supabase's documentation was read for the labels below on 26-12-2026 (POST-C-022): it names the Health, Security and
+Performance advisors, the Database report and Database, Backups. It gives no menu path for the alerts in §3, so that
+step is by its intent only.
 
 ## 1. The monthly review
 
 One sitting, in the first week of the month, by whoever owns operations. About twenty minutes.
 
-1. **Run the advisors** — Dashboard → Advisors → *Security* and *Performance*. Both. Read every finding
+1. **Run the advisors** — Dashboard → Advisors → *Security*, *Performance* and *Health*. All three. Read every finding
    once and write down, for each, *fix*, *intentional (why)* or *not now (why)*.
    Some findings are known and intentional (`docs/BETA_OPERATIONS.md` §3 records which) — a finding that
    appears there needs no new decision, a finding that does not needs one. The advisors have been run
@@ -25,7 +26,7 @@ One sitting, in the first week of the month, by whoever owns operations. About t
 2. **Run the review queries**, `apps/api/scripts/db/monthly_review.sql`, one numbered block at a time in
    the SQL editor (or all of it with `psql "$DATABASE_URL" -f …`). They are read-only and read no
    business row. §2 says what each number means.
-3. **Read the dashboard's own reports** — Database → Reports (CPU, memory, disk I/O, connections), for
+3. **Read the dashboard's own reports** — Reports → *Database* (CPU, memory, disk I/O, connections), for
    the month. A peak is the point; an average hides it.
 4. **Write it down** in `database-review-log.md`: the date, the figures that matter, what you decided.
    A review that leaves no record is one nobody can tell was held.

@@ -81,9 +81,10 @@ def test_a_partner_is_told_every_area():
 
 
 def test_the_person_decides_not_the_role_alone():
-    # a Manager granted Billing reads it; a Manager whose Payroll was taken away does not
-    granted = locked_areas_for("Manager", {"billing:read": True})
-    assert "Billing" in granted
+    # an Executive granted Payroll reads it; a Manager whose Payroll was taken away does not; no tick opens the practice's billing (POST-A-879)
+    assert "Payroll" not in locked_areas_for("Executive")
+    assert "Payroll" in locked_areas_for("Executive", {"payroll:read": True})
+    assert "Billing" not in locked_areas_for("Manager", {"billing:read": True})
     revoked = locked_areas_for("Manager", {("payroll", "read"): False})
     assert "Payroll" not in revoked
 

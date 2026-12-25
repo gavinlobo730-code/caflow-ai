@@ -72,6 +72,8 @@ type Pair = {
   action: string;
   privilege_changing: boolean;
   unrevokable_for_partner: boolean;
+  /** Read by the role, so it cannot be allowed for one person. Absent from a server older than this screen. */
+  partners_alone?: boolean;
 };
 
 /** The three states a pair can be in, as the wire represents them. */
@@ -239,6 +241,7 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
     const current = draft[key] ?? "role";
     const roleGives = (grid.role_defaults[p.resource] ?? []).includes(p.action);
     const partnerFloor = isPartner && p.unrevokable_for_partner;
+    const partnersAlone = !isPartner && p.partners_alone === true;
     return (
       <div key={key} data-permission={key} className="flex items-center justify-between gap-3 py-1.5 px-2 rounded hover:bg-ps-bg">
         <div className="min-w-0">
@@ -263,18 +266,27 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
                 always on for a Partner
               </span>
             )}
+            {partnersAlone && (
+              <span
+                title="The practice's own records and its fee billing are open to Partners only. To open them for somebody, make them a Partner."
+                className="inline-flex items-center gap-1 text-3xs text-ps-label bg-ps-muted px-1.5 py-px rounded"
+              >
+                <Lock className="w-3 h-3" />
+                Partners only
+              </span>
+            )}
           </div>
           {opens && <p className="text-3xs text-ps-hint mt-0.5">{opens}</p>}
         </div>
         <div className="flex shrink-0 rounded-md border border-ps-border overflow-hidden">
           {CHOICES.map((c) => {
-            const disabled = partnerFloor && c.key === "block";
+            const disabled = (partnerFloor && c.key === "block") || (partnersAlone && c.key === "allow");
             const active = current === c.key;
             return (
               <button
                 key={c.key}
                 type="button"
-                title={disabled ? "A Partner cannot be blocked from this." : c.title}
+                title={!disabled ? c.title : partnersAlone ? "Open to Partners only, so it cannot be allowed for one person." : "A Partner cannot be blocked from this."}
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => setDraft((d) => ({ ...d, [key]: c.key }))}

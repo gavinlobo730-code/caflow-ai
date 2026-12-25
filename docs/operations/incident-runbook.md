@@ -13,10 +13,10 @@ Written 01-10-2026 for ops-29, from what the repository, `render.yaml` and the w
 > can only come down. **No credential, address or phone number belongs in this file**: it is in a public
 > repository, and the same test fails on anything shaped like one.
 
-> **Dashboard labels are from memory of each vendor's product.** The environment this was written in refuses
-> egress, so no menu name below was checked against Render's, Supabase's or Cloudflare's documentation (the
-> same caveat `docs/operations/error-tracking.md` and `docs/operations/database-monitoring.md` carry). If a
-> menu has moved, the intent of the step is what matters.
+> **Dashboard labels were read in Render's, Supabase's and Cloudflare's own documentation on 26-12-2026**
+> (POST-C-022), and none of the steps has been run on our services. Sentry's documentation could not be reached from
+> there, so its menus are still from memory (`docs/operations/error-tracking.md` says which). If a menu has moved,
+> the intent of the step is what matters.
 
 Times in an incident note are **IST**. The sibling documents are `docs/operations/release-and-rollback.md`
 (how to undo a change) and `docs/operations/post-mortems.md` (what has gone wrong before and where it is written).
@@ -164,7 +164,13 @@ What lives where, as the repository records it. **Never write a value into this 
 | the smoke account's password | GitHub secret `SMOKE_PASSWORD`, and the Supabase user itself | `.github/workflows/smoke.yml` and the robot CA, `.github/workflows/robot-ca.yml` | a real user's login. Change it in Supabase and in the secret |
 | payment-provider secrets (`RAZORPAY_*`) | not declared in `render.yaml` on purpose (`apps/api/tests/test_render_manifest_matches_code.py`, its exemption map) | the payment service | [FILL IN: where they are held] |
 
-**The service-role key, step by step** (the Supabase steps are from memory; see the note at the top):
+**Supabase is retiring the older kind of key.** Its documentation (pages of October and 16 December 2026) says the
+`anon` and `service_role` keys are deprecated "in early 2027" and names their replacements: a publishable key
+and secret keys (both are short strings, not the long `eyJ` kind), created in Settings, API Keys, which work beside the old
+ones until those are switched off there. **This product takes either kind in the same settings** since 26 December 2026
+(`apps/api/core/supabase_keys.py`); it has not yet been run on a real new key. What the move takes is below the steps.
+
+**The service-role key, step by step** (the Supabase steps read in its documentation on 26-12-2026, never run):
 
 1. Declare SEV1. Write down **what** was exposed (the key alone? a whole `.env` file with others?) and **since
    when**. Anything else in the same place is exposed too, and gets this section as well.
@@ -174,9 +180,9 @@ What lives where, as the repository records it. **Never write a value into this 
    this project uses (the older `service_role` JWT, tied to the JWT secret, or the newer secret keys that can be
    created and revoked one by one): [FILL IN]. **Rotating the older kind means rotating the JWT secret, which
    changes the anon key too and signs every user out.**
-3. Create the replacement in Supabase (Project Settings, API keys).
-4. Put it in Render (`SUPABASE_SERVICE_ROLE_KEY`, saved in the dashboard). Saving an environment variable
-   redeploys the service.
+3. Create the replacement in Supabase (Settings, API Keys).
+4. Put it in Render (`SUPABASE_SERVICE_ROLE_KEY`: the service, Environment, change it, **Save and deploy**).
+   **Save only** leaves the old key running until the next deploy.
 5. **Verify**: `curl -sS https://practicesync-api.onrender.com/ready` answers 200. A 503 `auth` means the
    key in Render is not the new one. Then `/health`, one sign-in, one report, and a manual run of the **API smoke**
    workflow (Actions, API smoke, Run workflow).
@@ -191,6 +197,21 @@ What lives where, as the repository records it. **Never write a value into this 
 9. **Where did it leak?** Remove it from there. If it was committed, `.github/workflows/secret-scan.yml` (gitleaks)
    should have said so; treat anything ever in the git history as public, whatever you do to the file now.
 10. Write it up (`docs/operations/post-mortems.md`).
+
+**Moving to the new kind of key, before the old ones are switched off** (read in Supabase's migration guide on
+26-12-2026, never run). Nobody is signed out by it, and each step can be put back while the old keys still work.
+
+1. In Supabase: Settings, API Keys, the tab for publishable and secret keys. If it offers to create the new keys, do.
+   The old ones keep working.
+2. The secret key goes in Render, `SUPABASE_SERVICE_ROLE_KEY` (the setting keeps its name), and the publishable key in
+   `SUPABASE_ANON_KEY`. Save and deploy. `/ready` must answer 200; a 503 `auth` means the value is not the key.
+   A publishable key in the first setting stops the API in words rather than showing an empty database.
+3. The publishable key replaces the value of `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `apps/web/wrangler.toml` (a public
+   value, committed), in the Cloudflare project of the platform administration site if it is in use
+   (`SUPABASE_ANON_KEY`), and in the GitHub secret `NEXT_PUBLIC_SUPABASE_ANON_KEY`, which the front-end build, the
+   smoke run and the nightly robot read. A web build given the secret key stops.
+4. Sign in, open one report, upload one document, run **API smoke** by hand and let one night of the robot pass.
+5. Only then switch the old keys off on the same Supabase page. It can be undone there.
 
 Engagement signing links are no longer stored in the clear: since migration 790 (POST-B-021) the database holds only a
 hash of each link's token, so a read of the database does not hand anybody a link that opens a letter. (Before it,

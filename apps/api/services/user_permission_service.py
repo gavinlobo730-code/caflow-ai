@@ -5,8 +5,7 @@ WHAT THIS IS FOR
     `rbac(resource, action)` decided every request from the caller's ROLE, and a
     role is five buckets. A practice is not staffed in five buckets: one
     Executive runs GST and TDS and never touches payroll, another runs payroll
-    and nothing else, and a senior Manager is trusted with the firm's own
-    billing while their peer is not. Without a per-person answer the firm either
+    and nothing else. Without a per-person answer the firm either
     promotes somebody to reach one screen — handing them every other screen that
     tier opens — or does the work outside the product.
 
@@ -28,6 +27,10 @@ WHAT IT REFUSES, AND WHY EACH REFUSAL IS ITS OWN
       restored backup, a hand-run UPDATE), and a door that silently accepted a
       write the resolver then ignored would be a control that does nothing —
       which is the exact fault the read-only Team grid was left as a monument to.
+    * Allowing anybody but a Partner the practice's own records or its fee billing
+      (`PARTNERS_ALONE`, POST-A-879). My practice is a Partner's alone by the owner's
+      decision, so the resolver reads those by the role and a tick would open
+      nothing. A block on a Partner is taken: it only narrows.
     * A member of another firm. `users.id` is a global key, so without this the
       caller could write a row against anybody's account in the database.
 """
@@ -37,6 +40,7 @@ from core.brand import PRODUCT_NAME
 from datetime import datetime, timezone
 from typing import Optional
 
+from core.permission_words import PARTNERS_ALONE, refused_sentence
 from core.permissions import (
     PERMISSIONS,
     PRIVILEGE_CHANGING,
@@ -147,6 +151,7 @@ def vocabulary() -> list[dict]:
             # exactly like the other thirty.
             "privilege_changing": (resource, action) in PRIVILEGE_CHANGING,
             "unrevokable_for_partner": (resource, action) in UNREVOKABLE_FOR_PARTNER,
+            "partners_alone": resource in PARTNERS_ALONE,
         }
         for resource in sorted(PERMISSIONS)
         for action in sorted(PERMISSIONS[resource])
@@ -209,6 +214,8 @@ def _assert_writable(role: Optional[str], resource: str, action: str, granted: b
             f"A Partner cannot be denied '{resource}:{action}'. It is what reaches "
             "this screen, so removing it would leave nobody able to put it back."
         )
+    if granted is True and role != "Partner" and resource in PARTNERS_ALONE:
+        raise PermissionWriteRefused(f"{refused_sentence(resource, action)} So it cannot be allowed for one person.")
 
 
 def set_permissions(

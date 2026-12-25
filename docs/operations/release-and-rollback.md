@@ -3,8 +3,8 @@
 Written 01-10-2026 for ops-29, from the workflows, `render.yaml` and `docs/deploy-migrations.md` as they are.
 
 > **THIS HAS NOT BEEN TABLE-TOP TESTED.** No rollback described here has been performed by anyone other than
-> its author, and the Render and Cloudflare steps have **never been run** against the real services: they are
-> from memory of each product, and the environment this was written in refuses egress.
+> its author, and the Render and Cloudflare steps have **never been run** against the real services. Their labels
+> were read in each vendor's own documentation on 26-12-2026 (POST-C-022).
 > `docs/operations/incident-runbook.md` §10 is the exercise that tests them, and its record is empty.
 
 Blanks marked `[FILL IN: ...]` are facts about accounts that the repository cannot see. Nothing here contains a credential.
@@ -56,30 +56,37 @@ None of this is enforced; it is what to do on purpose.
 
 ## 3. Rolling back the API
 
-**First, the switches that are the rollback and need no deploy.** Several behaviours are controlled by an
-environment variable in Render's dashboard, and flipping one is faster and safer than reverting code:
+**First, the switches that are the rollback and need no new build.** Several behaviours are controlled by an
+environment variable in Render's dashboard, and flipping one is faster and safer than reverting code: the service,
+Environment in the left pane, change the value, then **Save and deploy** in the save menu, which restarts the
+service on the build it already has. **Save only** changes nothing until the next deploy (Render's documentation,
+read 26-12-2026). None of them needs a code change:
 
 | to undo | set | effect | where it is written |
 |---|---|---|---|
 | per-user database access causing denials | `USE_USER_JWT=false` | the API queries as `service_role` again (RLS bypassed: this is a security downgrade, so it is a decision, and it logs an ERROR at boot) | `docs/PHASE_5_2_WS3_USE_USER_JWT_RUNBOOK.md`, `apps/api/core/security_posture.py` |
 | MFA locking people out | `REQUIRE_MFA=false` | MFA no longer enforced; logs at ERROR at boot | `render.yaml`, `apps/api/core/security_posture.py` |
-| a retired or failing AI model | `GROQ_TEXT_MODEL`, `GROQ_TEXT_MODEL_FALLBACK`, `GEMINI_VISION_MODEL`, `GEMINI_VISION_MODEL_FALLBACK` | takes effect with no deploy | `apps/api/domain/ai/groq_text.py` |
+| a retired or failing AI model | `GROQ_TEXT_MODEL`, `GROQ_TEXT_MODEL_FALLBACK`, `GEMINI_VISION_MODEL`, `GEMINI_VISION_MODEL_FALLBACK` | the next call uses it, once the service has restarted (Save and deploy) | `apps/api/domain/ai/groq_text.py` |
 | the practice's own mail misbehaving | `PRACTICE_MAIL_ENABLED` unset or `false` | nothing is sent, nothing is logged as sent; in-app notices continue | `render.yaml` |
 | the filing walk-throughs | `ENABLE_FILING_SIMULATION=false` | the demo walk-throughs stop | `render.yaml` |
 | multi-currency | `MULTI_CURRENCY_ENABLED` unset | everything is INR-only | `render.yaml` |
 | the scheduler misfiring | `ENABLE_SCHEDULER=false` | the in-process jobs stop | `render.yaml` |
 
-**Rolling back a deploy** (Render; from memory of its dashboard):
+**Rolling back a deploy** (Render; its documentation read 26-12-2026, the steps never run):
 
-1. Open the service `practicesync-api`, then its Events (or Deploys) page. Find the **last deploy that was
+1. Open the service `practicesync-api`, then its **Deploys** page. Find the **last deploy that was
    healthy**, the one before the change that broke it.
-2. Choose Rollback (the control that redeploys an earlier build) on that deploy and confirm.
+2. Click its **Rollback** button, then **Rollback to this deploy** on the page that opens. A greyed or missing button
+   means the build is no longer kept: the workspace plan keeps the last few (5 on Hobby), and a free service's old
+   build is deleted 7 days after it was made. Then the way back is step 6.
 3. Wait for it to report live. `/health` must answer 200; then `/ready` must answer 200.
-4. **Check whether the rollback switched automatic deploys off**, and turn them back on when the fix is ready, or
-   the next merge will not deploy. Render's behaviour here is from memory and is not checked:
-   [FILL IN: what the dashboard showed when this was first done].
+4. **The rollback switches Render's automatic deploys off, even if it fails.** That does not hold back this
+   repository's own deploys: `backend-ci.yml` asks Render to deploy through a deploy hook after each merge's
+   migrations, and Render documents no stop on a hook. So **the next backend merge puts the newest `main` back live**,
+   breakage included, unless step 6 is done first. If automatic deploys were on, turn them back on when the fix is
+   live: the service, Settings, Auto-Deploy.
 5. Run the API smoke by hand and read that its log says it ran.
-6. **Make the rollback durable in git**, or the next push to `main` redeploys the same breakage: `git revert` the
+6. **Make the rollback durable in git**, before any other backend merge: `git revert` the
    offending commit on a branch and merge it. A revert is a new commit and is itself a release (§1).
 
 **What a rollback of the API does not undo:**
@@ -88,7 +95,8 @@ environment variable in Render's dashboard, and flipping one is faster and safer
   which is the safe direction (§1). If the *migration* is what is wrong, see §4.
 * **Anything the bad release wrote.** A wrongly posted journal is corrected by an append-only reversal through the
   normal screen, never edited or deleted by hand.
-* **Environment changes.** Those are in Render's dashboard and are not part of a build.
+* **Environment changes, for good.** The rolled-back deploy runs with the environment variables it had when it was
+  made, and the saved ones are untouched, so the next ordinary deploy brings today's values back.
 
 ## 4. A migration that is red, or wrong
 
@@ -110,7 +118,9 @@ environment variable in Render's dashboard, and flipping one is faster and safer
 `apps/web` and `apps/marketing` are separate Pages projects and are rolled back **separately**.
 
 1. Cloudflare dashboard, Workers & Pages, the project (`practicesync-ai` for the product), Deployments.
-2. Find the last good **Production** deployment, and use its Rollback to this deployment control (from memory).
+2. In All deployments, find the last good **Production** one, open its three-dot menu, choose **Rollback to this
+   deployment** and confirm (Cloudflare's documentation, read 26-12-2026). Deployments older than 30 days are deleted,
+   except the 100 most recent and the current one, and a deleted one cannot be rolled back to.
 3. Verify with the `Live pages` workflow (Actions, Live pages, Run workflow, leave the URL blank for production):
    it asks the live site for every page under a client, health or relationships address.
 
@@ -131,7 +141,9 @@ environment variable in Render's dashboard, and flipping one is faster and safer
 
 * Checked against the repository: the pipeline in §1, the switches in §3, the migration behaviour in §4, and that
   every file named here exists (a test reads this document's paths).
-* **Not verified: any Render or Cloudflare step.** Menu names, the effect of Rollback on automatic deploys, and
-  whether an environment edit redeploys are from memory.
+* Read in the vendors' own documentation on 26-12-2026 (POST-C-022): Render's Deploys page, Rollback, its effect on
+  automatic deploys, the save menu of an environment edit and the deploy hook; Cloudflare Pages' Deployments and
+  Rollback.
+* **Not verified: any of these steps on our own services.** None has been run.
 * **Not verified: that a rollback works end to end.** The table-top in `docs/operations/incident-runbook.md` §10
   is where that is found out.

@@ -155,15 +155,16 @@ def _steps(job: str) -> dict[str, str]:
     return out
 
 
-@pytest.mark.parametrize("gate, part, kind, required", [
-    ("test", "test-part", "mock", "pytest — mock mode (Python 3.11)"),
-    ("migrations", "migrations-part", "pg", "migration apply — real Postgres 16"),
+@pytest.mark.parametrize("gate, part, kind, required, also", [
+    # The mock gate also waits for the guards that read a web app, the only tests a screen-only change runs (POST-C-015).
+    ("test", "test-part", "mock", "pytest — mock mode (Python 3.11)", ", browser-contract"),
+    ("migrations", "migrations-part", "pg", "migration apply — real Postgres 16", ""),
 ])
-def test_each_required_check_is_the_gate_over_its_parts(gate, part, kind, required):
+def test_each_required_check_is_the_gate_over_its_parts(gate, part, kind, required, also):
     g, p = _job(gate), _job(part)
     assert _key(g, "name") == required, "the required check's name must not move"
     # Runs whatever the parts did, unless the run was cancelled (then it is cancelled too, which does not pass either).
-    assert _key(g, "needs") == f"[scope, {part}]" and _key(g, "if") == "${{ !cancelled() }}"
+    assert _key(g, "needs") == f"[scope, {part}{also}]" and _key(g, "if") == "${{ !cancelled() }}"
     assert _key(p, "needs") == "scope" and re.search(r"^      fail-fast: false$", p, re.M)
     matrix = re.search(r"^        part: \[([0-9, ]+)\]$", p, re.M)
     n = len(matrix.group(1).split(","))

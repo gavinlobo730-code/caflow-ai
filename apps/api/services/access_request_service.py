@@ -37,6 +37,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from core.permission_words import PARTNERS_ALONE
 from core.permissions import PRIVILEGE_CHANGING, can_user, canonical_role, is_known_permission
 from repositories.approval_repository import approval_repo
 from repositories.user_repository import user_repo
@@ -48,7 +49,7 @@ REQUEST_TYPE = "access_request"
 
 #: Never grantable through a request: My practice is a Partner's alone (the owner's decision of 21-11-2026), and the
 #: server decides it by the role, so a tick would open nothing and promise something.
-NOT_REQUESTABLE_RESOURCES = frozenset({"practice", "billing"})
+NOT_REQUESTABLE_RESOURCES = PARTNERS_ALONE
 
 NOTE_MAX = 300
 SCREEN_MAX = 80

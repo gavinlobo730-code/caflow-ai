@@ -85,7 +85,7 @@ caller's, and nothing audits it yet.
    A DSN is a public identifier — it lets a browser *send* events, not read them — which is why it may
    sit in a build variable or in `apps/web/wrangler.toml` beside the Supabase anon key.
 2. **Set `NEXT_PUBLIC_SENTRY_DSN`** as a build variable on the Cloudflare Pages project
-   `practicesync-ai`, for **Production and Preview** (Settings → Environment variables). Do not set
+   `practicesync-ai`, for **Production and Preview** (Settings → Variables and Secrets). Do not set
    `NEXT_PUBLIC_SENTRY_RELEASE` or `NEXT_PUBLIC_SENTRY_ENVIRONMENT`: `next.config.mjs` derives them from
    `CF_PAGES_COMMIT_SHA` and `CF_PAGES_BRANCH`, which Cloudflare's build injects — `main` is
    `production` (Cloudflare's production branch is assumed to be `main`), anything else is `preview`, so a preview's crashes do not page anyone for production.

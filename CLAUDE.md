@@ -211,7 +211,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SUPPLIER PAYMENT IS ONE DATABASE TRANSACTION IN EACH OF ITS FOUR SHAPES
 - A RUPEE RECEIPT DOES NOT SETTLE AN INVOICE BILLED IN A FOREIGN CURRENCY, AND RE-ALLOCATION REFUSES ANYTHING FOREIGN
 
-### `docs/design-record/engineering-and-ci.md` (18 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (21 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -231,6 +231,10 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A DOCS-ONLY CHANGE RUNS ONLY THE TESTS THAT READ THE DOCUMENTS, DERIVED AND NEVER LISTED, AND A PUSH TO `main` RUNS EVERYTHING
 - AN APPLIED MIGRATION IS NEVER EDITED, NOT EVEN A COMMENT
 - A MODULE IMPORTED UNDER A TEST'S DATABASE URL IS PUT BACK IN MOCK MODE, AND NO FUNCTION GIVES UP WITH A STATE THE GATEWAY RE-RUNS
+- THE REQUIRED BACKEND CHECK WAITS FOR THE GUARDS THAT READ THE WEB APPS
+- THE RUNBOOKS' DASHBOARD STEPS ARE THE VENDORS' OWN WORDS, READ ON A DATE THEY GIVE
+- THE PRODUCT TAKES EITHER KIND OF SUPABASE KEY IN THE SAME SETTINGS
+
 ### `docs/design-record/filing-and-compliance.md` (11 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
@@ -505,7 +509,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - WHAT A LOWER-DEDUCTION CERTIFICATE REACHES IS THE YEAR'S OWN ACT, AND A SECTION IT REACHES CAN STILL BE NOT APPLIED
 - A SUM BEARS THE TDS RATE OF THE DAY IT WAS CREDITED OR PAID, AND A YEAR WITH TWO RATES IS TAXED EACH PART AT ITS OWN
 
-### `docs/design-record/tenancy-and-security.md` (99 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
+### `docs/design-record/tenancy-and-security.md` (100 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
 - EVERY QUERY ON A FIRM TABLE CARRIES ITS FIRM'S SCOPE OR IS NAMED ON A FROZEN LIST, THE TABLE SET IS THE SNAPSHOT'S, AND HOW LITTLE
 - ACCESS IS DECIDED PER PERSON, AND A ROLE IS THE TEMPLATE IT FALLS BACK TO
@@ -606,6 +610,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A ROUTE THAT WRITES A TABLE WITH NO AUDIT TRIGGER RECORDS WHO WROTE, OR IS ON A LIST
 - NO DIGITAL SIGNATURE'S PRIVATE KEY IS STORED, AND A TEST HOLDS EVERY DOOR
 - A MEMBER MADE READ-ONLY ON A CLIENT IS REFUSED A CHANGE TO IT HOWEVER THE ROUTE FINDS THE CLIENT
+- THE PRACTICE'S OWN BILLING IS A PARTNER'S BY THE ROLE, AND THE RESOLVER, THE TEAM SCREEN AND THE DATABASE SAY THE SAME
 
 ### `docs/design-record/workflow-and-team.md` (4 entries): Workflow engine slices and the Team screen's permission notice
 

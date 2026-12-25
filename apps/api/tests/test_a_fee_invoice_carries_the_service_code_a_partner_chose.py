@@ -121,7 +121,7 @@ def test_the_run_names_a_schedule_with_no_code_and_leaves_it_due():
 def test_once_a_code_is_chosen_the_period_it_missed_is_billed_under_it():
     bare = _schedule()
     billing.run_due("F1", PARTNER, as_of="2026-06-15")
-    billing.update_schedule("F1", bare["id"], {"sac_code": "998239"})
+    billing.update_schedule("F1", bare["id"], {"sac_code": "998239"}, client_id=bare["client_id"])
     out = billing.run_due("F1", PARTNER, as_of="2026-06-15")
     assert out["needs_code_count"] == 0 and len(out["generated"]) == 1 and out["generated"][0]["period"] == "2026-06"
     inv = next(i for i in MOCK_SALES_INVOICES if i.get("billing_schedule_id") == bare["id"])

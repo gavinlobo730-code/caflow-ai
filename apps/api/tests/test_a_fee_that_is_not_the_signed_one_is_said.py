@@ -118,7 +118,7 @@ def test_an_edit_can_name_a_letter_take_it_off_and_leave_it_alone():
 
     def _edit(**body):
         db.log.clear()
-        billing_service.update_schedule(FIRM, "s1", BillingScheduleUpdateIn(**body).model_dump(exclude_unset=True), db=db)
+        billing_service.update_schedule(FIRM, "s1", BillingScheduleUpdateIn(**body).model_dump(exclude_unset=True), db=db, client_id=CLIENT)
         return db.log[-1][1]
     assert _edit(engagement_letter_id="L1")["engagement_letter_id"] == "L1"
     assert _edit(engagement_letter_id=None)["engagement_letter_id"] is None
@@ -128,5 +128,5 @@ def test_an_edit_can_name_a_letter_take_it_off_and_leave_it_alone():
 def test_an_edit_cannot_name_another_clients_letter():
     db = _Db(engagements=_letters({"client_id": "c2"}), billing_schedules=[{"id": "s1", "firm_id": FIRM, "client_id": CLIENT}])
     with pytest.raises(HTTPException) as refused:
-        billing_service.update_schedule(FIRM, "s1", {"engagement_letter_id": "L1"}, db=db)
+        billing_service.update_schedule(FIRM, "s1", {"engagement_letter_id": "L1"}, db=db, client_id=CLIENT)
     assert refused.value.status_code == 404 and db.log == []

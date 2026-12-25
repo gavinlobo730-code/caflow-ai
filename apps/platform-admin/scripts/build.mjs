@@ -4,7 +4,8 @@
 // It needs three settings, given to that Pages project and to nothing else:
 //   PLATFORM_API_URL        the API's address, e.g. https://<the API's host>
 //   SUPABASE_URL            the sign-in service's address, https://<project>.supabase.co
-//   SUPABASE_ANON_KEY       the PUBLIC key the product's web app already ships to every browser (never the service key)
+//   SUPABASE_ANON_KEY       the PUBLIC key the product's web app already ships to every browser: anon, or its successor a publishable
+//                           key (never the service key, never a secret key)
 // A missing or non-https value stops the build: a site built without them would ask for a password it cannot check.
 // The two hosts are written into the page's Content-Security-Policy EXACTLY, so the page can talk to nothing else.
 import fs from "node:fs";

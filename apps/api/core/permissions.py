@@ -13,7 +13,7 @@ from enum import Enum
 from typing import Callable, cast
 from fastapi import Depends, HTTPException, Request, status
 from core.exceptions import PermissionDeniedError
-from core.permission_words import refused_sentence
+from core.permission_words import PARTNERS_ALONE, refused_sentence
 
 
 class Role(str, Enum):
@@ -559,6 +559,9 @@ def resolve_permission(
         return role_says
     over = _override_for(overrides, resource, action)
     if over is None:
+        return role_says
+    if over is True and resource in PARTNERS_ALONE:
+        # The write door refuses this grant (`user_permission_service`), so a row that says it came another way and opens nothing.
         return role_says
     if over is False and (resource, action) in UNREVOKABLE_FOR_PARTNER:
         # A Partner keeps the four pairs above whatever the grid says. Applied

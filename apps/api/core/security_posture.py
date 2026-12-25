@@ -41,6 +41,7 @@ import os
 from typing import Any
 
 from core import security_config as sc
+from core import supabase_keys
 
 _logger = logging.getLogger("caflow.config")
 
@@ -85,6 +86,7 @@ def security_posture() -> dict[str, Any]:
     jwt_setting = sc.flag_setting("USE_USER_JWT")
     mfa_setting = sc.flag_setting("REQUIRE_MFA")
     anon_present = bool(anon_key())
+    anon_is_a_server_key = supabase_keys.reach_of(anon_key()) == supabase_keys.SERVER
     scheduler = _scheduler_enabled()
     origins_count = len(allowed_origins())
 
@@ -142,6 +144,11 @@ def security_posture() -> dict[str, Any]:
                 "USE_USER_JWT is on and no SUPABASE_ANON_KEY is set: the "
                 "per-user client cannot be built, so every database access on "
                 "the API path fails."))
+        if anon_is_a_server_key:
+            problems.append(_problem(
+                "anon_key_is_a_server_key", ERROR,
+                "SUPABASE_ANON_KEY holds a SERVER key (service-role or secret), which bypasses row "
+                "security. Put the public key there: anon, or its successor a publishable key."))
 
         if not scheduler:
             problems.append(_problem(
