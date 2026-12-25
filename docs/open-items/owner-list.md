@@ -15,6 +15,12 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0zzz. 25 DECEMBER 2026 (IST): the tax rates of FY 2023-24 and FY 2024-25 are in, and one question for a CA
+
+Returns, payroll tax and arrears relief for FY 2023-24 and FY 2024-25 are now worked at those years' own rates, each figure read from its Finance Act (POST-A-721). Nothing is urgent.
+
+**One question that no text we hold answers (POST-A-871).** Under the new regime, for AY 2024-25 and AY 2025-26, does the section 87A rebate (up to Rs 25,000, total income up to Rs 7 lakh) also reduce the tax on short-term gains on listed shares (section 111A) and on other long-term gains (section 112)? The section's words give the deduction from the tax "on his total income", and the limit to slab tax was written into the section only from AY 2026-27. The product follows the section's words for those two years and shows, on the computation, how much higher the tax would be on the other reading. A practising CA, or the Department's own note for those years, would settle it.
+
 ## 0zz. 24 DECEMBER 2026 (IST): from checking the GST sentences and the first part of TDS against the law
 
 Nothing here is urgent and nothing is wrong on a screen meanwhile: each point is said on the screen or takes the side that cannot under-pay tax.

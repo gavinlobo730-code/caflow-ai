@@ -76,6 +76,10 @@ class ArrearSlice:
     # and it is the employee's, from their own return, not something payroll
     # holds.
     total_income_that_year_paise: int | None = None
+    # The regime the employee was taxed under IN THAT YEAR. Rule 21A(2) compares the year's tax as it was, and since the new
+    # regime became the default (FY 2023-24) a person may be on one regime in the earlier year and the other in the year of
+    # receipt. None is "not stated": the receipt year's regime is used and the answer says so in `notes`.
+    use_new_regime: bool | None = None
 
 
 @dataclass
@@ -90,6 +94,8 @@ class ReliefResult:
     blocked_reason: str = ""
     gaps: list[str] = field(default_factory=list)
     per_year: list[dict] = field(default_factory=list)
+    # What the figure rests on that nobody stated. It does not block the relief; it is said beside it.
+    notes: list[str] = field(default_factory=list)
 
 
 def rates_exist_for(fy: str) -> bool:
@@ -98,7 +104,8 @@ def rates_exist_for(fy: str) -> bool:
     THIS CHECK IS THE DIFFERENCE BETWEEN A RELIEF AND A FICTION. `rates_for()`
     returns LATEST_VERIFIED_FY's figures for a year it does not hold — the
     documented convention across every registry here (CLAUDE.md) — so asking it
-    for 2023-24 today returns 2025-26's slabs and rebate without saying so.
+    for a year it lacks (FY 2022-23, say) returns the latest year's slabs and
+    rebate without saying so.
 
     §89 relief is a comparison of years at THEIR OWN rates. Computed against a
     silent fallback, every earlier year is taxed at the current year's slabs,
@@ -200,13 +207,20 @@ def compute_relief(
             )
             continue
         base = max(0, slice_.total_income_that_year_paise)
-        # Each earlier year at ITS OWN rates.
-        before = _tax(base, slice_.fy, use_new_regime)
-        after = _tax(base + max(0, slice_.amount_paise), slice_.fy, use_new_regime)
+        # Each earlier year at ITS OWN rates, and under the regime the employee was on in it where that is stated.
+        year_regime = use_new_regime if slice_.use_new_regime is None else slice_.use_new_regime
+        if slice_.use_new_regime is None and slice_.fy != receipt_fy:
+            out.notes.append(
+                f"{slice_.fy}: the regime the employee was taxed under in that year was not stated, so its tax is worked under "
+                f"the {'new' if use_new_regime else 'old'} regime, the one given for {receipt_fy}. If the return of {slice_.fy} "
+                f"was on the other regime, state it for that year: the relief changes with it.")
+        before = _tax(base, slice_.fy, year_regime)
+        after = _tax(base + max(0, slice_.amount_paise), slice_.fy, year_regime)
         delta = max(0, after - before)
         b_total += delta
         out.per_year.append({
             "fy": slice_.fy,
+            "regime": "new" if year_regime else "old",
             "arrear_paise": max(0, slice_.amount_paise),
             "tax_before_paise": before,
             "tax_after_paise": after,

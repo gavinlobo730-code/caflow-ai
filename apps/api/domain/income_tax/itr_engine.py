@@ -28,6 +28,7 @@ from domain.income_tax import aop_boi
 from domain.income_tax.aop_boi import is_aop_or_boi
 from domain.income_tax.relief_reach import reaches, why_not
 from domain.income_tax.entity_rates import compute_entity_tax
+from domain.income_tax import gains_by_rate
 from domain.income_tax.presumptive import under_section_58
 from domain.income_tax.current_year_set_off import HEAD_WORDS, set_off_current_year
 from domain.income_tax.loss_set_off import (
@@ -42,7 +43,7 @@ from domain.money_sentence import rupee_whole_text
 
 # ── Constants (all paise) ─────────────────────────────────────────────────────
 # Chapter VI-A deduction limits, kept here rather than FY-versioned because the
-# two years the rate registry holds give the same figures. Each was read on
+# years the rate registry holds give the same figures. Each was read on
 # 17-12-2026 (POST-A-732) off the 1961 Act as amended
 # (docs/compliance/sources/income-tax/ita-1961-pages-*, ita-1961-s80CCD.txt)
 # for FY 2025-26 and off the Income-tax Act 2025 for FY 2026-27:
@@ -50,8 +51,16 @@ from domain.money_sentence import rupee_whole_text
 #   §80D ₹25,000 / ₹50,000 senior, check-up ₹5,000 within (s.126);
 #   §80TTA ₹10,000 and §80TTB ₹50,000 (the interest deductions under s.153);
 #   §24(b) ₹2,00,000 (s.22(2)(a)); §71(3A) ₹2,00,000 (s.109(1)(b)).
-# A year before FY 2025-26 is POST-A-721's, and a limit found to change gets
-# its own year table.
+# FY 2023-24 AND FY 2024-25 (POST-A-721, read 25-12-2026): the three Acts that
+# amended the 1961 Act between the law of FY 2023-24 and the law of FY 2025-26
+# are the Finance Act 2024, the Finance (No. 2) Act 2024 and the Finance Act
+# 2025, all stored whole, and none amends §80C, §80D, §80TTA, §80TTB, §24 or
+# §71. §80CCD is amended twice and neither moves the ₹50,000: the 14% proviso
+# to sub-section (2) from 01-04-2025 (year-aware below) and, from 01-04-2026, a
+# minor's account under sub-section (1B) within the same "fifty thousand
+# rupees". So the figures are these for all four years, and a test holds the
+# three amendment lists. An earlier year is not held; a limit found to change
+# gets its own year table.
 
 # IT Act Section 80C — aggregate limit
 LIMIT_80C_PAISE: int = 150_000 * 100
@@ -498,6 +507,10 @@ class ITRComputeRequest:
     # and the gains bear rates of their own, so nothing is set against one
     # unless it is said here.
     losses_against_gains: dict = field(default_factory=dict)
+    # FY 2024-25 only (POST-A-721): how much of each gain below arose on transfers BEFORE 23-07-2024, as
+    # {"stcg": paise, "ltcg": paise, "ltcg_other": paise}. The Finance (No. 2) Act 2024 charges the two sides of that day at
+    # different rates, so in that year a gain with no such statement is refused (`gains_by_rate.rows_for`); None is "not stated".
+    capital_gains_before_split: Optional[dict] = None
     capital_gains_stcg_paise: int = 0
     capital_gains_ltcg_paise: int = 0      # equity, 12.5% (Section 112A)
     capital_gains_ltcg_other_paise: int = 0  # property, debt MF etc, 12.5%/20%
@@ -865,6 +878,8 @@ class ITREngine:
                 req = dataclasses.replace(req, is_senior_citizen=False,
                                           is_very_senior_citizen=False)
         req = self._apply_residence(req, result, gets_87a)
+        # A year with two capital-gains rates refuses a gain not split by the day of transfer, before anything is worked out.
+        self._refuse_gains_that_cannot_be_charged(req, rates, result)
         if result.validation_errors:
             return result
         gets_87a = result.rebate_87a_applies
@@ -927,6 +942,7 @@ class ITREngine:
         stcg = max(0, req.capital_gains_stcg_paise)
         ltcg = max(0, req.capital_gains_ltcg_paise)
         ltcg_other = max(0, req.capital_gains_ltcg_other_paise)
+        gross_gains = {"stcg": stcg, "ltcg": ltcg, "ltcg_other": ltcg_other}
         # THE HEADS AS THE RETURN PRINTS THEM (IT-17), before any loss is set
         # off: Part B-TI asks each head's own income ("enter nil if loss"),
         # then the year's losses at item 7 and the earlier years' at item 9
@@ -1170,58 +1186,11 @@ class ITREngine:
         # absorption below, and the order does not matter: absorbing first
         # and exempting second gives the same charged base, because both
         # steps floor at zero.
-        ltcg_112a_taxable = max(0, ltcg - rates.ltcg_112a_exemption_paise)
-
-        # THE BASIC EXEMPTION THE SLAB INCOME DID NOT USE ABSORBS INTO THESE
-        # GAINS. IT Act proviso to §111A(1), proviso to §112(1)(a)(ii) and
-        # second proviso to §112A(2) — three provisos in identical words:
-        # where "the total income as reduced by such capital gains is below
-        # the maximum amount which is not chargeable to income-tax", the
-        # gains "shall be reduced by the amount by which the total income as
-        # so reduced falls short of" it, and the tax is computed on the
-        # balance.
         #
-        # Omitting this was not a rounding difference. ₹5,00,000 of §111A
-        # STCG and no other income was charged ₹1,04,000 — 20% on the whole
-        # gain plus cess — where the Act charges ₹20,800, because the first
-        # ₹4,00,000 is the exemption nothing else had used. It reached a
-        # screen when 714c1c84 wired capital gains into the client
-        # computation tab.
-        charged = self._absorb_basic_exemption(
-            req, rates, ordinary_taxable, result,
-            [("§111A (STCG on equity)", stcg, rates.stcg_111a_rate_bps),
-             ("§112A (LTCG on equity)", ltcg_112a_taxable, rates.ltcg_112a_rate_bps),
-             ("§112 (LTCG on other assets)", ltcg_other, rates.ltcg_112_other_rate_bps)],
-        )
-        # IT Act Section 111A: STCG on equity
-        stcg_tax = charged[0] * rates.stcg_111a_rate_bps // 10000
-        ltcg_taxable = charged[1]
-        ltcg_tax = ltcg_taxable * rates.ltcg_112a_rate_bps // 10000
-        # IT Act Section 112: LTCG on any other asset
-        ltcg_other_tax = charged[2] * rates.ltcg_112_other_rate_bps // 10000
-
-        # THE WORKING, KEPT RATHER THAN DISCARDED. Every figure below already
-        # existed as a local; nothing here recomputes anything, which is the
-        # point — a second derivation for display is how the display and the
-        # tax come to disagree. `gross - exempt - absorbed == charged` on every
-        # row by construction, and a test asserts it.
-        result.capital_gains_lines = [
-            {"section": "§111A (STCG on equity)",
-             "gross_paise": stcg, "exempt_paise": 0,
-             "absorbed_paise": stcg - charged[0], "charged_paise": charged[0],
-             "rate_percent": rates.stcg_111a_rate_bps / 100, "tax_paise": stcg_tax},
-            {"section": "§112A (LTCG on equity)",
-             "gross_paise": ltcg,
-             "exempt_paise": min(ltcg, rates.ltcg_112a_exemption_paise),
-             "absorbed_paise": ltcg_112a_taxable - charged[1],
-             "charged_paise": charged[1],
-             "rate_percent": rates.ltcg_112a_rate_bps / 100, "tax_paise": ltcg_tax},
-            {"section": "§112 (LTCG on other assets)",
-             "gross_paise": ltcg_other, "exempt_paise": 0,
-             "absorbed_paise": ltcg_other - charged[2], "charged_paise": charged[2],
-             "rate_percent": rates.ltcg_112_other_rate_bps / 100,
-             "tax_paise": ltcg_other_tax},
-        ]
+        # WHICH RATE EACH GAIN BEARS is `gains_by_rate.rows_for`: three rows in a year with one rate a section, six in FY 2024-25,
+        # whose rates turn on whether the transfer was before 23-07-2024 (and a gain not split by that day is refused there).
+        stcg_tax, ltcg_tax, ltcg_other_tax = self._tax_the_gains(
+            req, rates, result, ordinary_taxable, gross_gains, {"stcg": stcg, "ltcg": ltcg, "ltcg_other": ltcg_other})
         result.exempt_income_reported_paise = max(0, req.exempt_income_paise)
 
         # 6. Rebate u/s 87A, from the income-tax ON TOTAL INCOME (POST-A-719,
@@ -1250,13 +1219,15 @@ class ITREngine:
         rebate = (rebate_87a_paise(taxable_income, slab_tax=tax,
                                    other_tax=stcg_tax + ltcg_other_tax,
                                    rule=rebate_rule,
-                                   cap_at_slab_tax=req.use_new_regime)
+                                   cap_at_slab_tax=rebate_rule.capped_at_slab_tax)
                   if gets_87a else 0)
         result.rebate_87a_paise = rebate
         # The rebate comes off the slab tax first and only the rest off the
-        # s.111A and s.112 tax (old regime only; the new regime's cap keeps it
-        # within the slab tax).
+        # s.111A and s.112 tax (the old regime, and the new regime of a year
+        # before the second proviso; from FY 2025-26 the new regime's cap keeps
+        # it within the slab tax).
         rebate_on_gains = max(0, rebate - tax)
+        self._note_a_new_regime_rebate_on_gains(req, result, rebate_on_gains)
         ordinary_tax_after_rebate = tax - (rebate - rebate_on_gains)
         capital_gains_tax = stcg_tax + ltcg_tax + ltcg_other_tax  # Sections 111A + 112A + 112
         result.capital_gains_tax_paise = capital_gains_tax
@@ -1780,6 +1751,75 @@ class ITREngine:
                 return limit
             limit = bracket.upto_paise
         return limit
+
+    @staticmethod
+    def _refuse_gains_that_cannot_be_charged(req: ITRComputeRequest, rates: FYTaxRates, result: ITRComputeResult) -> None:
+        """Adds to `validation_errors` why the gains cannot be charged as entered: a year with two capital-gains rates and a
+        gain not split by the day of transfer, or a part said to be larger than its gain."""
+        gross = {"stcg": max(0, req.capital_gains_stcg_paise), "ltcg": max(0, req.capital_gains_ltcg_paise),
+                 "ltcg_other": max(0, req.capital_gains_ltcg_other_paise)}
+        _, refusals, _ = gains_by_rate.rows_for(rates, gross=gross, net=gross, before_split=req.capital_gains_before_split)
+        result.validation_errors.extend(refusals)
+
+    def _tax_the_gains(self, req: ITRComputeRequest, rates: FYTaxRates, result: ITRComputeResult, ordinary_taxable: int,
+                       gross_gains: dict[str, int], net: dict[str, int]) -> tuple[int, int, int]:
+        """The tax on the s.111A, s.112A and s.112 gains, in that order, with the working kept on `capital_gains_lines`.
+
+        `net` is each gain after the year's and earlier years' losses; `gross_gains` is each as entered."""
+        gain_rows, _, gain_notes = gains_by_rate.rows_for(
+            rates, gross=gross_gains, net=net, before_split=req.capital_gains_before_split)
+        result.warnings.extend(gain_notes)
+
+        # THE BASIC EXEMPTION THE SLAB INCOME DID NOT USE ABSORBS INTO THESE
+        # GAINS. IT Act proviso to §111A(1), proviso to §112(1)(a)(ii) and
+        # second proviso to §112A(2) — three provisos in identical words:
+        # where "the total income as reduced by such capital gains is below
+        # the maximum amount which is not chargeable to income-tax", the
+        # gains "shall be reduced by the amount by which the total income as
+        # so reduced falls short of" it, and the tax is computed on the
+        # balance.
+        #
+        # Omitting this was not a rounding difference. ₹5,00,000 of §111A
+        # STCG and no other income was charged ₹1,04,000 — 20% on the whole
+        # gain plus cess — where the Act charges ₹20,800, because the first
+        # ₹4,00,000 is the exemption nothing else had used. It reached a
+        # screen when 714c1c84 wired capital gains into the client
+        # computation tab.
+        charged = self._absorb_basic_exemption(
+            req, rates, ordinary_taxable, result,
+            [(row.label, row.base_paise, row.rate_bps) for row in gain_rows],
+        )
+        row_tax = [charged[i] * row.rate_bps // 10000 for i, row in enumerate(gain_rows)]
+
+        # THE WORKING, KEPT RATHER THAN DISCARDED. Every figure below already
+        # existed as a local; nothing here recomputes anything, which is the
+        # point — a second derivation for display is how the display and the
+        # tax come to disagree. `gross - exempt - absorbed == charged` on every
+        # row by construction, and a test asserts it.
+        result.capital_gains_lines = [
+            {"section": row.label,
+             "gross_paise": row.gross_paise, "exempt_paise": row.exempt_paise,
+             "absorbed_paise": row.base_paise - charged[i], "charged_paise": charged[i],
+             "rate_percent": row.rate_bps / 100, "tax_paise": row_tax[i]}
+            for i, row in enumerate(gain_rows)
+        ]
+        # IT Act Section 111A (STCG on equity), Section 112A (LTCG on equity) and Section 112 (LTCG on any other asset).
+        by_key = {key: 0 for key in gains_by_rate.KEYS}
+        for i, row in enumerate(gain_rows):
+            by_key[row.key] += row_tax[i]
+        return by_key["stcg"], by_key["ltcg"], by_key["ltcg_other"]
+
+    @staticmethod
+    def _note_a_new_regime_rebate_on_gains(req: ITRComputeRequest, result: ITRComputeResult, rebate_on_gains: int) -> None:
+        """FY 2023-24 and FY 2024-25 only: the first proviso to s.87A without the second (POST-A-721). The rebate was set against
+        special-rate tax as the section's words give it; the other reading and what it would cost are said, not chosen."""
+        if req.use_new_regime and rebate_on_gains > 0:
+            result.warnings.append(
+                f"The section 87A rebate was set against the tax on section 111A and section 112 gains as well as the slab tax "
+                f"({rupee_whole_text(rebate_on_gains)} of it). For this year the first proviso gives the deduction from the "
+                "income-tax on total income, and the proviso that limits it to the tax at the section 115BAC(1A) rates applies "
+                f"only from assessment year 2026-27. If the rebate is read as limited to the slab tax for this year too, the tax "
+                f"is higher by {rupee_whole_text(rebate_on_gains)} before cess. Check it against the return utility before filing.")
 
     def _absorb_basic_exemption(self, req: ITRComputeRequest, rates: FYTaxRates,
                                 ordinary_taxable: int, result: ITRComputeResult,

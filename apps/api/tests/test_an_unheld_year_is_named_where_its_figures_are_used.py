@@ -8,8 +8,9 @@ presumptive calculators, the TDS calculator and the s.195 resolution say so; thr
   check inside the module could not have seen the year asked).
 - P2-10, payroll. The PF, pension, EDLI, administration-charge and ESI rates of an unheld year were FY 2026-27's, with no word in
   the run's gaps (the income-tax half was already named).
-- P2-5, the tax audit's presumptive exclusion. FY 2023-24 and 2024-25 are held by the tax-audit module and not by the presumptive
-  one, so the exclusion read FY 2026-27's limits for them without a word (the figures happen to match; the rule is the point).
+- P2-5, the tax audit's presumptive exclusion. The tax-audit module holds years the presumptive one does not (FY 2019-20 to
+  2022-23 today; FY 2023-24 and 2024-25 too until POST-A-721 added them), so the exclusion read FY 2026-27's limits for them
+  without a word.
 
 What is NOT asserted: any rate or credit rule of an unheld year. Those are that year's Finance Act's, which is not held, and the
 sentence says exactly that rather than stating them.
@@ -22,7 +23,7 @@ from domain.income_tax import tax_audit as ta
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.payroll import statutory
 
-UNHELD = "2023-24"
+UNHELD = "2022-23"   # FY 2023-24 and 2024-25 are held since POST-A-721
 HELD = "2026-27"
 LAKH = ta.LAKH_PAISE
 CRORE = ta.CRORE_PAISE
@@ -97,8 +98,16 @@ def test_the_payroll_run_lists_it_with_its_other_gaps():
 
 # ── P2-5: the tax audit's presumptive exclusion ──────────────────────────────
 
-def test_the_presumptive_exclusion_names_a_year_the_presumptive_module_does_not_hold():
-    assert "2024-25" not in presumptive.LIMITS_BY_FY
+def test_the_presumptive_exclusion_names_a_year_the_presumptive_module_does_not_hold(monkeypatch):
+    """The exclusion reads the presumptive limits for FY 2023-24 to 2025-26 only (before that the proviso had other words, and
+    from FY 2026-27 it is the 2025 Act's). All three are held since POST-A-721, so the year is taken out again to hold the rule:
+    a year the presumptive module lacks is named in the answer."""
+    assert {"2023-24", "2024-25", "2025-26"} <= set(presumptive.LIMITS_BY_FY)
+    for fy in ("2023-24", "2024-25"):
+        now_held = ta.answer(nature="business", turnover_paise=180 * LAKH, financial_year=fy, declares_presumptive=True)
+        assert now_held.required is False
+        assert not any(c.startswith("No section 44AD, 44ADA or 44AE figures") for c in now_held.caveats)
+    monkeypatch.delitem(presumptive.LIMITS_BY_FY, "2024-25")
     a = ta.answer(nature="business", turnover_paise=180 * LAKH, financial_year="2024-25", declares_presumptive=True)
     assert a.required is False
     assert presumptive.limits_gap("2024-25") in a.caveats

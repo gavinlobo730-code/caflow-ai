@@ -444,7 +444,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CESS ON A DOCUMENT DATED AFTER ITS RATE WENT NIL IS QUESTIONED, NEVER REFUSED
 - FORM GST ITC-04 HAS ITS OWN LIST OF STATES, AND A JOB WORKER IT CANNOT TAKE IS A NAMED GAP
 
-### `docs/design-record/tax-income-tax.md` (19 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
+### `docs/design-record/tax-income-tax.md` (20 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 
 - §115BAC DISAPPLIES CHAPTER XII-BA, and the AMT surcharge ladder is the ASSESSEE's own
 - THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES
@@ -465,6 +465,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE BOOKS ARE LAID OUT AS PART A OF ITR-3, ITR-5 AND ITR-6 WITHOUT APPORTIONING A RUPEE, AND A COLUMN THE FORM'S NAMES DO NOT SETTLE IS
 - ITR-6'S GROSS BLOCK IS FILLED ONLY WHERE EACH LEDGER LINE TIES
 - A BROUGHT-FORWARD LOSS IS OFFERED FROM ITS RECORD, USED PER FILING AND PER YEAR, AND A REVISED OR UPDATED RETURN REPLACES THE YEAR'S USE
+- A YEAR IS OFFERED ONLY WHEN EVERY RATE REGISTRY HOLDS IT, AND A GAIN OF A YEAR WITH TWO RATES IS SPLIT BY THE DAY OF TRANSFER OR REFUSED
 
 ### `docs/design-record/tax-tds.md` (31 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
@@ -1298,9 +1299,10 @@ the response. Adding any of them is a human step, like the ITR schemas.
 **§89 also refuses a year the rate registry does not hold**, and that is worth
 knowing: `rates_for()` substitutes `LATEST_VERIFIED_FY` for a missing year, and
 §89 is a comparison of years AT THEIR OWN RATES — so a substitute makes the
-whole relief a fiction that looks entirely reasonable. Since the registry holds
-only 2025-26 and 2026-27, §89 does not work for most real arrears until the
-earlier years' Finance Acts are added.
+whole relief a fiction that looks entirely reasonable. The registries hold FY
+2023-24 to 2026-27 (POST-A-721); an arrear of an earlier year is refused.
+**FY 2024-25 has two capital-gains rates, split on 23-07-2024: read them through
+`gains_by_rate.rows_for`, never off the three rate fields alone.**
 
 ### 4. What does NOT need an annual edit
 
