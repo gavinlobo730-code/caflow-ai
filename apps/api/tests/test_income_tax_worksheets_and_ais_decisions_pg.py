@@ -49,6 +49,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -77,6 +79,9 @@ def db(pg_template):
         pytest.skip("could not clone the migrated template")
     dsn = f"{admin} dbname={name}"
     try:
+        # Migration 902 (POST-A-008) took the signed-in role's writes on both tables: this file measures the policies and constraints
+        # behind that privilege (the second lock), so the writes are handed back in this throwaway copy.
+        assert hand_back(dsn, TABLES) == sorted(TABLES)
         seed = _psql(dsn, f"""
             INSERT INTO firms (id, name, email) VALUES ('{FIRM}', 'T', 't@x.in');
             INSERT INTO clients (id, firm_id, client_name, entity_type)
