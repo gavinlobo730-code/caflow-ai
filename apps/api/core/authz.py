@@ -24,7 +24,7 @@ permissive — real enforcement runs against the live DB; the enforcement *logic
 is unit-tested with explicit assignment fixtures (see tests/test_authz_engine.py).
 """
 import os
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import HTTPException
 
@@ -185,8 +185,12 @@ def _client_belongs_to_firm(client_id: str, firm_id: Optional[str]) -> bool:
     return client_repo.find_by_id(client_id, firm_id=firm_id) is not None
 
 
-def can_access_client(user: dict, client_id: Optional[str]) -> bool:
-    """Whether the user may access a specific client's data."""
+def can_reach_client(user: dict, client_id: Optional[str]) -> bool:
+    """Whether the client is one of the caller's at all: it belongs to their firm, and they are firm-wide or assigned to it.
+
+    REACHING only, and a member a Partner has made read-only on the client reaches it. A route asks `can_access_client`, which also
+    refuses them a change; this one is for code that answers a client it may not change in its own words (a bulk import or upload
+    says it on the row, `change_refusal`)."""
     if not client_id:
         return True  # firm-level resource, no client scope to check
     if _USE_MOCK:
@@ -203,6 +207,20 @@ def can_access_client(user: dict, client_id: Optional[str]) -> bool:
     return str(client_id) in assigned_client_ids(user)
 
 
+def can_access_client(user: dict, client_id: Optional[str]) -> bool:
+    """Whether the caller may do what they are doing to this client: False where the client is not theirs to reach, and a 403 in words
+    where they reach it and are CHANGING it while a Partner has made it read-only for them.
+
+    It RAISES for the second and does not return False, because every caller turns False into "not found", and a member told that the
+    invoice on their screen does not exist would go looking for a fault. A handler that looks a row up by its id asks only this
+    question, so the refusal has to live here: it stood in `assert_client_access` and the router guard alone, and 116 changing handlers
+    in 36 routers reach their client through this function and neither of those (POST-A-880)."""
+    if not can_reach_client(user, client_id):
+        return False
+    assert_may_change_client(user, client_id)
+    return True
+
+
 def assert_client_access(user: dict, client_id: Optional[str], *, detail: str = "Not found") -> None:
     """Raise 404 (existence not disclosed) if the user may not access the client.
 
@@ -211,7 +229,6 @@ def assert_client_access(user: dict, client_id: Optional[str], *, detail: str = 
     else's client from one that does not by the wording alone, the same status code notwithstanding (POST-A-017)."""
     if not can_access_client(user, client_id):
         raise HTTPException(status_code=404, detail=detail)
-    assert_may_change_client(user, client_id)
 
 
 #: What a member is told when they try to change a client a Partner has made read-only for them (POST-B-345).
@@ -236,15 +253,37 @@ def read_only_client_ids(user: dict) -> set[str]:
     return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
 
 
-def assert_may_change_client(user: dict, client_id: Optional[str]) -> None:
-    """Refuse, with a 403 in words, a CHANGE to a client the member may only read. A change is what `rbac()` marks on the person
-    (`core.permissions.ACTING_TO_CHANGE`): any action but reading, exporting, the time report and asking the assistant. A look is
-    never refused here, and neither is a firm-level row (no client)."""
+def change_refusal(user: dict, client_id: Optional[str]) -> Optional[str]:
+    """Why this member may not CHANGE a client they reach, in words, or None. A change is what `rbac()` marks on the person
+    (`core.permissions.ACTING_TO_CHANGE`): any action but reading, exporting, the time report and asking the assistant, on any request
+    but a GET. A look is never refused here, and neither is a firm-level row (no client).
+
+    For a request that carries many clients and answers each on its own row; one that is about one client asks `can_access_client`."""
     from core.permissions import ACTING_TO_CHANGE
     if not client_id or not user.get(ACTING_TO_CHANGE):
-        return
-    if str(client_id) in read_only_client_ids(user):
-        raise HTTPException(status_code=403, detail=READ_ONLY_REFUSAL)
+        return None
+    return READ_ONLY_REFUSAL if str(client_id) in read_only_client_ids(user) else None
+
+
+def row_refusals(user: dict, *, not_reached: str) -> Callable[[Optional[str]], Optional[str]]:
+    """For a request that carries many rows and answers each on its own (a bulk import): the question to ask of each row's client. It
+    answers the sentence to put on the row, or None where the row may go ahead: `not_reached` for a client that is not the caller's, in
+    the words the door gives a missing one, and `READ_ONLY_REFUSAL` for one they may only read. A client is asked about once however many
+    rows name it."""
+    asked: dict[Optional[str], Optional[str]] = {}
+
+    def refusal(client_id: Optional[str]) -> Optional[str]:
+        if client_id not in asked:
+            asked[client_id] = change_refusal(user, client_id) if can_reach_client(user, client_id) else not_reached
+        return asked[client_id]
+    return refusal
+
+
+def assert_may_change_client(user: dict, client_id: Optional[str]) -> None:
+    """`change_refusal`, raised: a 403 in words."""
+    refusal = change_refusal(user, client_id)
+    if refusal:
+        raise HTTPException(status_code=403, detail=refusal)
 
 
 def within_client_scope(rows: list[dict], allowed_client_ids: Optional[set[str]], key: str = "client_id") -> list[dict]:

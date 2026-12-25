@@ -148,6 +148,7 @@ def as_a_scoped_executive(monkeypatch):
     monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C-MINE"})
+    monkeypatch.setattr(authz, "read_only_client_ids", lambda user: {"C-MINE"})     # and may only read it: the sheet is a look
 
 
 @pytest.mark.usefixtures("dev_header_auth")

@@ -15,7 +15,7 @@ from domain.party_duplicates import possible_duplicates, same_party_sentence
 from models.common import api_response
 from models.clearable import drop_empty, patch_dict, removed_identifier_problem
 from models.parties import CUSTOMER_IDENTIFIERS, CustomerIn, CustomerUpdateIn
-from core.authz import assert_client_access, can_access_client
+from core.authz import assert_client_access, can_access_client, row_refusals
 from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import rbac
 from services import party_erasure
@@ -441,6 +441,7 @@ def bulk_create_customers(
 
         # ── Step 1: per-item validation ──────────────────────────────────────
         validated: list[tuple[int, dict]] = []
+        client_refused = row_refusals(current_user, not_reached="Client not found for this firm.")
         for idx, item in enumerate(items):
             item = item if isinstance(item, dict) else {}
             try:
@@ -456,8 +457,9 @@ def bulk_create_customers(
             # single-create endpoint — checked per-item so one bad row is
             # rejected without 404ing the whole batch (mirrors the existing
             # per-item error-collection design here).
-            if not can_access_client(current_user, parsed.client_id):
-                errors.append({"index": idx, "name": item.get("name"), "error": "Client not found for this firm."})
+            # A client a Partner made read-only for this member is said on the row too, and the rest of the file goes in (POST-A-880).
+            if client_refusal := client_refused(parsed.client_id):
+                errors.append({"index": idx, "name": item.get("name"), "error": client_refusal})
                 continue
             # Shape AND check digit, the same test the single-create path
             # applies (GST-29). It was NOT applied here, and a CSV import is
@@ -476,8 +478,7 @@ def bulk_create_customers(
                 continue
             payload = parsed.model_dump()
             payload["firm_id"] = firm_id
-            payload["is_active"] = True
-            payload["created_at"] = datetime.now(timezone.utc).isoformat()
+            payload.update(is_active=True, created_at=datetime.now(timezone.utc).isoformat())
             # Client-generated id: lets within-batch duplicate detection (Step 3)
             # and the post-insert opening-balance/audit loop (Step 5) address a
             # row deterministically without depending on insert-response ordering.

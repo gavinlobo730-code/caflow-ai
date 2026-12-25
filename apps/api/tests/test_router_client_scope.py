@@ -179,12 +179,12 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # journal, a soft delete, and a PERMANENT delete — checked only the firm.
     "/api/customers": (
         "assert_client_access", "can_access_client",
-        "_load_customer_or_404", "_assert_customer_scope",
+        "_load_customer_or_404", "_assert_customer_scope", "row_refusals",
     ),
     # vendors.py mirrors customers.py exactly — same fix, same helper shape.
     "/api/vendors": (
         "assert_client_access", "can_access_client",
-        "_load_vendor_or_404", "_assert_vendor_scope",
+        "_load_vendor_or_404", "_assert_vendor_scope", "row_refusals",
     ),
     # Every endpoint here requires Partner (PERMISSIONS["billing"] in
     # core/permissions.py is Partner-only for both actions) — the sole

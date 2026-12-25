@@ -22,7 +22,7 @@ from domain.day_text import day_text
 from models.common import api_response
 from services.audit_service import audited
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
-from core.authz import assert_client_access, can_access_client, effective_client_ids
+from core.authz import assert_client_access, can_access_client, can_reach_client, change_refusal, effective_client_ids
 from core.permissions import can_user, rbac
 from core import db_provider
 from core.ist_clock import ist_today
@@ -1603,7 +1603,8 @@ def bulk_gstr2b(
             out = gst_2b_bulk_service.process(
                 get_supabase(), firm_id=firm_id, files=files,
                 visible=effective_client_ids(current_user),
-                can_access=lambda cid: can_access_client(current_user, cid),
+                can_access=lambda cid: can_reach_client(current_user, cid),
+                change_refused=lambda cid: change_refusal(current_user, cid),
                 created_by=current_user.get("id"), timeline=timeline_service)
         except Exception:
             # The request failed after its drop was opened: these files reached
