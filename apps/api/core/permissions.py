@@ -693,7 +693,7 @@ def rbac(resource: str, action: str) -> Callable:
     """
     from core.auth import get_current_user  # avoid circular import at module level
 
-    def _dependency(request: Request = None, current_user: dict = Depends(get_current_user)) -> dict:
+    def _dependency(current_user: dict = Depends(get_current_user), request: Request = None) -> dict:
         # can_user, NOT can: since migration 403 a firm may record a per-person
         # answer, and this is the seam that gives all 1037 call sites of this
         # factory per-person access without one of them changing. A guard here
