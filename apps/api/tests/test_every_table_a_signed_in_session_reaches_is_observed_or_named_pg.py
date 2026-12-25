@@ -50,7 +50,7 @@ _ADMIN = os.environ.get("HARNESS_PG")
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
 CEILING = 179  # 879 drops client_health_scores, ledger_balances, reminders and sales_invoices (POST-B-304)
-WRITABLE_CEILING = 41  # 902 and 903 take the signed-in write away from eighteen tables (POST-A-008); they stay listed as `read`
+WRITABLE_CEILING = 21  # 902 to 906 take the signed-in write away from thirty-eight tables (POST-A-008); they stay listed as `read`
 
 _REACHABLE = """
 SELECT c.relname,
