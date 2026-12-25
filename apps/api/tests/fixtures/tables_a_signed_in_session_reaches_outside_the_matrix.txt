@@ -28,7 +28,7 @@ audit_log	read
 auto_journal_suggestions	read
 automation_executions	read
 automation_rules	read
-billing_schedules	write
+billing_schedules	read
 bills_of_entry	read
 capital_gain_reinvestments	read
 capital_gains	read

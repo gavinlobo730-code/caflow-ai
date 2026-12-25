@@ -9,8 +9,11 @@ mean to `rbac()`.
 WHY THIS NEEDED A REAL DATABASE. The sibling module pins 415's SQL against
 PERMISSIONS by reading the file, which catches a drifted list and cannot catch
 a predicate that does not do what it says. The interesting case is a MANAGER
-inserting into `fee_engagements`: `billing:write` is Partner, so the role says
+assigning a member to a client: `assignment:write` is Partner, so the role says
 no, the grid says yes, and only Postgres can settle which one the policy asked.
+(It was `billing:write` on `fee_engagements` until migration 910. The practice's
+own billing is a Partner's by the role now, and a tick on it opens nothing: the
+case that says so is below, and a block on it is still honoured.)
 
 WHAT EACH CASE IS FOR
   * no row, senior enough       — the ordinary path, unchanged by 415. This is
@@ -156,6 +159,12 @@ def _insert_engagement(dsn: str, auth_user_id: str) -> subprocess.CompletedProce
     """)
 
 
+def _assign(dsn: str, auth_user_id: str) -> subprocess.CompletedProcess:
+    """One client assignment, as that person: `assignment:write`, a Partner's by default (migration 478)."""
+    return _psql(dsn, _as(auth_user_id) +
+                 f"INSERT INTO user_client_assignments (firm_id, user_id, client_id) VALUES ('{FIRM}', '{PARTNER}', '{CLIENT}');")
+
+
 # ── The five states ──────────────────────────────────────────────────────────
 
 def test_no_row_and_senior_enough_is_allowed(dsn):
@@ -179,18 +188,25 @@ def test_no_row_and_too_junior_is_refused(dsn):
 def test_a_grant_reaches_the_database(dsn):
     """THE FINDING. Before 415 this was refused, silently, as a save failure.
 
-    A Partner puts one Manager on billing through the Team screen; `rbac()`
+    A Partner lets one Manager assign members through the Team screen; `rbac()`
     honours it and Postgres did not.
     """
-    before = _insert_engagement(dsn, AUTH_MANAGER)
+    before = _assign(dsn, AUTH_MANAGER)
     assert before.returncode != 0, "premise: the Manager could already write"
 
-    _grant(dsn, MANAGER, "billing", "write", True)
+    _grant(dsn, MANAGER, "assignment", "write", True)
 
-    after = _insert_engagement(dsn, AUTH_MANAGER)
+    after = _assign(dsn, AUTH_MANAGER)
     assert after.returncode == 0, (
-        "a per-person billing:write grant still does not reach the database:\n"
+        "a per-person assignment:write grant still does not reach the database:\n"
         + (after.stderr or ""))
+
+
+def test_a_grant_on_the_practices_own_billing_opens_nothing(dsn):
+    """Migration 910: the write door refuses such a grant, and a row that reached the table another way is answered by the role."""
+    _grant(dsn, MANAGER, "billing", "write", True)
+    after = _insert_engagement(dsn, AUTH_MANAGER)
+    assert after.returncode != 0 and "policy" in (after.stderr or "").lower(), after.stderr
 
 
 def test_a_refusal_reaches_the_database_too(dsn):
@@ -236,7 +252,7 @@ def test_a_partner_keeps_the_four_pairs_the_grid_itself_rests_on(dsn):
 def test_an_unrelated_pair_is_untouched_by_a_grant(dsn):
     """A grant is one pair, not a tier.
 
-    `billing:write` on the Manager must not let them write `firms`, which is
+    `assignment:write` on the Manager must not let them write `firms`, which is
     `firm:write` at Partner. The three-state resolver is per pair and this is
     what stops a module grant reading as a promotion.
 
@@ -246,7 +262,7 @@ def test_an_unrelated_pair_is_untouched_by_a_grant(dsn):
     assertion here passes whether the policy works or not — it did, on the
     first run of this file.
     """
-    _grant(dsn, MANAGER, "billing", "write", True)
+    _grant(dsn, MANAGER, "assignment", "write", True)
     r = _psql(dsn, _as(AUTH_MANAGER) +
               f"UPDATE firms SET name = 'renamed' WHERE id = '{FIRM}';")
     name = subprocess.run(
@@ -255,7 +271,7 @@ def test_an_unrelated_pair_is_untouched_by_a_grant(dsn):
         capture_output=True, text=True)
     assert name.returncode == 0, name.stderr
     assert name.stdout.strip() == "F", (
-        f"a billing grant widened access to the firm record (name is now "
+        f"an assignment grant widened access to the firm record (name is now "
         f"{name.stdout.strip()!r}, psql exit {r.returncode})")
 
 
@@ -265,19 +281,22 @@ def test_a_grant_is_a_module_not_a_scope(dsn):
     `core.authz._FIRMWIDE_ROLES` is `{Partner}`, and migration 084 gives every
     client-scoped table a RESTRICTIVE `<table>_assignment_scope` policy that a
     Partner short-circuits and everyone else satisfies with a
-    `user_client_assignments` row. Granting `billing:write` must not hand a
-    Manager a client they are not on — that would let a firm widen client
+    `user_client_assignments` row. Granting `payroll:read` must not hand a
+    member a client they are not on — that would let a firm widen client
     access while believing they had granted a module, which is exactly why
     migration 403 left the role answering the SQL policies and the scope alone.
     """
-    _grant(dsn, MANAGER, "billing", "write", True)
+    seeded = _psql(dsn, f"INSERT INTO payroll_employees (firm_id, client_id, name) VALUES ('{FIRM}', '{CLIENT}', 'E');")
+    assert seeded.returncode == 0, seeded.stderr
+    select = "SELECT count(*) FROM payroll_employees;"
+    _grant(dsn, MANAGER, "payroll", "read", True)
+    assert _scalar_as(dsn, AUTH_MANAGER, select) == "1", "premise: assigned and granted, the row is read"
+
     r = _psql(dsn, f"DELETE FROM user_client_assignments WHERE user_id = '{MANAGER}';")
     assert r.returncode == 0, r.stderr
-
-    after = _insert_engagement(dsn, AUTH_MANAGER)
-    assert after.returncode != 0, (
+    assert _scalar_as(dsn, AUTH_MANAGER, "SELECT public.my_permission('payroll','read','Partner');") == "t", "premise: still granted"
+    assert _scalar_as(dsn, AUTH_MANAGER, select) == "0", (
         "a module grant reached a client the person is not assigned to")
-    assert "assignment_scope" in (after.stderr or ""), after.stderr
 
 
 # ── What the grid does NOT reach: reading a table (POST-A-005) ───────────────
@@ -604,8 +623,8 @@ def test_a_grant_of_payroll_read_reaches_an_executive_and_its_absence_does_not(d
 
 
 # ── billing: the practice's fee tables, since migration 495 ──────────────────
-# `billing:read` is a Partner's by default, so an assigned Manager reads nothing until the Partner grants it, and a
-# grant that is then withdrawn hides the table again. Each table is seeded as the administrator.
+# `billing:read` is a Partner's by the role: an assigned Manager reads nothing, and since migration 910 a grant opens nothing
+# either. A Partner who is blocked loses the read. Each table is seeded as the administrator.
 _FEE_SEED = ("WITH g AS (INSERT INTO fee_engagements (firm_id, client_id, service_type) "
              "VALUES ('{firm}', '{client}', 'GST Filing') RETURNING id), "
              "i AS (INSERT INTO fee_invoices (firm_id, client_id, engagement_id, invoice_no) "
@@ -614,18 +633,20 @@ _FEE_SEED = ("WITH g AS (INSERT INTO fee_engagements (firm_id, client_id, servic
 
 
 @pytest.mark.parametrize("table", ["fee_engagements", "fee_invoices", "fee_receipts"])
-def test_billing_read_is_a_partners_unless_granted_and_a_withdrawn_grant_hides_the_table_again(dsn, table):
+def test_billing_read_is_a_partners_no_grant_opens_it_and_a_block_hides_the_table(dsn, table):
     seeded = _psql(dsn, _FEE_SEED.format(firm=FIRM, client=CLIENT))
     assert seeded.returncode == 0, seeded.stderr
     select = f"SELECT count(*) FROM {table};"
 
     assert _scalar_as(dsn, AUTH_MANAGER, select) == "0", "an assigned Manager with no grant read the practice's fees"
     _grant(dsn, MANAGER, "billing", "read", True)
-    assert _scalar_as(dsn, AUTH_MANAGER, select) == "1", "a per-person billing:read grant did not reach the database"
-    _grant(dsn, MANAGER, "billing", "read", False)
-    asked = _scalar_as(dsn, AUTH_MANAGER, "SELECT public.my_permission('billing','read','Partner');")
+    assert _scalar_as(dsn, AUTH_MANAGER, select) == "0", "a grant on the practice's own billing opened its fees to a Manager (910)"
+
+    assert _scalar_as(dsn, AUTH_PARTNER, select) == "1", "premise: the Partner reads them"
+    _grant(dsn, PARTNER, "billing", "read", False)
+    asked = _scalar_as(dsn, AUTH_PARTNER, "SELECT public.my_permission('billing','read','Partner');")
     assert asked == "f", f"premise: the grid does not refuse billing:read ({asked!r})"
-    assert _scalar_as(dsn, AUTH_MANAGER, select) == "0", (
+    assert _scalar_as(dsn, AUTH_PARTNER, select) == "0", (
         f"a per-person block on billing:read no longer hides {table} from a direct read: {_NOTICE} says the "
         "database enforces it for billing")
 
