@@ -65,8 +65,8 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 
 | | What to fetch | Item |
 |---|---|---|
-| **First** | Tamil Nadu: the current PT slabs with their dates (Karnataka's Act is stored; Maharashtra was checked on 25-12-2026 and has no later change; West Bengal's new Schedule is held from 1-10-2026, and the older one is wanted only for payroll of an earlier month) | POST-C-124 |
-| **First** | Each state's professional tax notification with its due dates: West Bengal's Profession Tax Rules, 1979 as they stand (its Department's FAQ is held and gives the dates as guidance only), then Tamil Nadu (Maharashtra's is held) | POST-C-129 |
+| **First** | Tamil Nadu: the current PT slabs with their dates (Karnataka's Act is stored; Maharashtra was checked on 25-12-2026 and has no later change; West Bengal's old and new Schedules are held) | POST-C-124 |
+| **First** | Each state's professional tax notification with its due dates: Tamil Nadu next (Maharashtra's and West Bengal's are held) | POST-C-129 |
 |  | The PT slabs of the other 18 states that levy it | POST-C-134 |
 |  | Which states levy it at all: Odisha's repeal and Punjab's development tax first (the same downloads as the rows above) | POST-C-146 |
 |  | The minimum wage tables the Bonus rules refer to | POST-C-135 |

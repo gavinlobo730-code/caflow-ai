@@ -813,3 +813,13 @@ Fetched by the owner on 25-12-2026 (IST) from the Notifications box of professio
 - `west-bengal-department-faq-2026-12-25.txt`: the payroll answers of the Department's FAQ, transcribed from the owner's screenshots:
   payment by the 21st of the next month, a yearly return by 30 April. It calls itself general guidance only and is NOT the Rules.
   Not stored, as it settles nothing here: Notification 827-F.T. of 18-6-2013 (enrolment of several branches).
+- `west-bengal-pt-act-1979-department-copy-2008.txt` and `west-bengal-pt-rules-1979-department-copy-2008.txt`: the Department's own
+  consolidations, both files made on 17-6-2008, so later amendments are NOT in them. Section 2(j): salary is every remuneration received on
+  a regular basis, in cash or in kind, with the perquisites and profits in lieu of section 17 of the Income-tax Act 1961; section 2(f): a
+  person employed for not more than 180 days in the year is outside the Act; section 4: an employee also taxed at a higher entry, or with
+  two employers, may give a certificate and pay the tax himself. Rule 12: each month's tax is paid "within twenty-one days from the expiry
+  of each month"; an annual return is due "within one month" from the end of the year. The FAQ above, which is current, gives the same two
+  dates and says every employer now files yearly; rule 12 of 2008 had larger employers file quarterly, and the amendment between is not held.
+- `west-bengal-pt-schedule-from-2014-04-01.txt` (440-L and 848-F.T. of 2014, with the change of 1-8-2016): an employee's month before
+  October 2026: nil up to Rs 10,000, then Rs 110 up to 15,000, Rs 130 up to 25,000, Rs 150 up to 40,000 and Rs 200 above. The file was made on
+  22-8-2016, so a change between then and 30-9-2026 would not be in it; the FAQ's Rs 10,000 limit agrees with it.
