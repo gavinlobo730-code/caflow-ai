@@ -645,6 +645,8 @@ export interface DepositDueWorksheet {
   month: string;
   due_date: string;
   due_date_rule: string;
+  /** The provision that charges the interest, in the month's own Act (POST-A-855). Absent from a server one deploy behind. */
+  interest_rule?: string;
   as_at: string;
   sections: DepositDueSection[];
   totals: {

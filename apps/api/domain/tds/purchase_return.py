@@ -84,6 +84,7 @@ from typing import Iterable, Optional
 
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
+from domain.tds.provisions import both
 # One gap vocabulary. The code and its generic sentence live with the rest of
 # the register's in domain/tds/residency, where a test holds every code to
 # having a message; this module writes the per-BILL sentence, which is the one
@@ -287,7 +288,7 @@ def credit_moved_after_deduction(
         outcome = (
             f"More now stands credited than the deductee row reports, so the deduction may be SHORT rather than in "
             f"excess: the section charges on {_rupees(net)}, and a short deduction is the direction that carries "
-            f"interest under section 201(1A). Whether the tax already withheld has been paid over does not change "
+            f"interest under {both('late_interest')}. Whether the tax already withheld has been paid over does not change "
             f"that. Re-check the year's aggregate and the rate before deducting the difference. "
             f"Nothing here adjusts the register."
         )
@@ -303,8 +304,8 @@ def credit_moved_after_deduction(
         )
     elif state == DEPOSIT_MADE:
         outcome = (
-            f"The tax was paid over on {day_text(position.last_paid_on)}, so section 200 discharged "
-            f"the duty and section 199 gives the deductee credit for it. The "
+            f"The tax was paid over on {day_text(position.last_paid_on)}, which discharged the duty to "
+            f"deposit it ({both('duty_to_deposit')}), and {both('credit_to_payee')} gives the deductee credit for it. The "
             f"deduction STANDS and is not reduced. The tax on {_rupees(credited - net)} is an excess "
             f"deposit, and {REFUND_ONLY_WHERE}. Nothing here adjusts the register."
         )

@@ -597,6 +597,8 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
     has no date until the client's states are known. `professional_tax_dates`
     below gives them for the states whose text has been read.
     """
+    from domain.tds.provisions import provision
+    wage_month = date(period_year, period_month, 1)
     return sorted(
         [
             {"label": "EPF contribution", "authority": "EPFO",
@@ -607,7 +609,7 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
              "statute": "ESI (General) Regulations 1950, reg. 31"},
             {"label": "TDS on salary", "authority": "Income Tax Department",
              "due_date": tds_deposit_due_date(period_year, period_month),
-             "statute": "IT Act §192 with Rule 30(2)"},
+             "statute": f"{provision('salary_tax', event_date=wage_month)} with {provision('deposit_date', event_date=wage_month)}"},
         ],
         key=lambda d: d["due_date"],
     )

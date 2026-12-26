@@ -90,10 +90,46 @@ jobs:
           ROBOT_MAX_DAYS: ${{ inputs.max_days || '45' }}
         run: |
           set -euo pipefail
-          args=(--max-days "${ROBOT_MAX_DAYS}" --leave-for-the-screens "${RUNNER_TEMP}/share.json")
+          args=(--max-days "${ROBOT_MAX_DAYS}" --leave-for-the-screens "${RUNNER_TEMP}/share.json" --keep-timings timings/save-timings.json)
           if [ -n "${ROBOT_UNTIL}" ]; then args+=(--until "${ROBOT_UNTIL}"); fi
           python3 -m scripts.robot_ca "${args[@]}"
           if [ -s "${RUNNER_TEMP}/share.json" ]; then echo "left=yes" >> "$GITHUB_OUTPUT"; fi
+
+      # How long the saves took (POST-B-072, docs/operations/service-levels.md section 2b): the robot's company is the one place a save
+      # can be timed without touching a real ledger. Kept for a night that stopped too, and never part of the night's result.
+      - name: Keep how long the saves took
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: save-timings-live-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/api/timings/save-timings.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Summarise the last 30 days of saves
+        if: always()
+        continue-on-error: true
+        working-directory: apps/api
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          mkdir -p history timings
+          cutoff="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          gh api --paginate "repos/${REPO}/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.expired == false and (.name | startswith(\"save-timings-live-\")) and .created_at >= \"${cutoff}\") | .id" \
+            > history/ids.txt || echo "could not list earlier artifacts; reporting this run alone"
+          while read -r id; do
+            [ -n "${id}" ] || continue
+            if gh api "repos/${REPO}/actions/artifacts/${id}/zip" > "history/${id}.zip" \
+               && unzip -oq "history/${id}.zip" -d "history/${id}"; then
+              :
+            else
+              echo "could not fetch artifact ${id}; it is left out of the table"
+            fi
+          done < history/ids.txt
+          python3 scripts/smoke_timings_report.py history timings --days 30 --title "How long the saves took" | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Hand the share to the browser robot
         if: steps.night.outputs.left == 'yes'

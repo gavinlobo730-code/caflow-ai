@@ -33,7 +33,7 @@
  * decimal work is done in BigInt so it matches Python's Decimal rather than
  * approximating it.
  *
- * CGST Act §8: intra-state supply attracts CGST+SGST, inter-state attracts IGST.
+ * IGST Act §§7-8: intra-state supply attracts CGST+SGST, inter-state attracts IGST.
  */
 
 import { decimalTruncate, floorDivBigInt } from "./decimalMath.ts";

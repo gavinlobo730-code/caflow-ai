@@ -29,6 +29,7 @@ WHAT THESE TESTS PIN
 from __future__ import annotations
 
 import importlib
+import threading
 import time
 
 import pytest
@@ -202,7 +203,9 @@ def test_the_lifespan_starts_the_boot_thread():
     """
     started: list[str] = []
     real = main_module._boot_background
-    main_module._boot_background = lambda: started.append("ran")
+    # `daemon` and the name are the thread's own: the boot work called in the lifespan itself would run on the server's thread and pass a
+    # check that only asks whether it ran (POST-C-201, found by putting that call back).
+    main_module._boot_background = lambda: started.append((threading.current_thread().name, threading.current_thread().daemon))
     before = dict(main_module._SCHEMA_DRIFT)
     try:
         with TestClient(main_module.app):
@@ -210,7 +213,7 @@ def test_the_lifespan_starts_the_boot_thread():
                 if started:
                     break
                 time.sleep(0.01)
-        assert started == ["ran"], "the lifespan did not start the boot thread"
+        assert started == [("boot", True)], "the lifespan did not start the boot work on a thread of its own"
     finally:
         main_module._boot_background = real
         main_module._SCHEMA_DRIFT = before

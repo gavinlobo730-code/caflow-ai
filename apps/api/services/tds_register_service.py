@@ -75,6 +75,7 @@ from domain.tds.residency import (
 from domain.tds.purchase_return import (
     GAP_CREDIT_MOVED_AFTER_DEDUCTION, credit_has_moved,
 )
+from domain.tds.provisions import certificate, provision
 from domain.tds.section_195_rates import rates_are_verified
 from domain.tds.section_rates import rates_are_verified as resident_rates_are_verified
 from core.ist_clock import ist_today
@@ -281,12 +282,11 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
         non_deduction_reason = None
         if deducted == 0 and certified:
             non_deduction_reason = (
-                f"Nil withheld under a section 197 certificate "
-                f"({bill.get('tds_certificate_no')}).")
+                f"Nil withheld under {certificate(bill.get('tds_certificate_no'), event_date=_as_date(bill.get('bill_date')))}.")
         elif deducted == 0 and is_195:
             non_deduction_reason = (
                 bill.get("_tds_citation")
-                or f"Nil withheld under section 195 — basis "
+                or f"Nil withheld under {provision('non_resident_payment', event_date=_as_date(bill.get('bill_date')))} — basis "
                    f"'{bill.get('tds_basis') or 'not recorded'}'.")
         gaps: list[str] = []
         if not is_classified(status):
@@ -498,7 +498,7 @@ def sync_for_payment(db, firm_id: str, client_id: str, payment: dict,
         if deducted == 0 and is_195:
             non_deduction_reason = (
                 payment.get("_tds_citation")
-                or f"Nil withheld under section 195 — basis "
+                or f"Nil withheld under {provision('non_resident_payment', event_date=_as_date(payment.get('payment_date')))} — basis "
                    f"'{payment.get('tds_basis') or 'not recorded'}'.")
         gaps: list[str] = []
         if not is_classified(residency):

@@ -161,7 +161,7 @@ def _compute_line_gst(
 ) -> tuple[int, int, int]:
     """
     Compute CGST, SGST, IGST in integer paise.
-    CGST Act §8: Intra-state → CGST+SGST; Inter-state → IGST.
+    IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
     """
     if is_interstate:
         igst = (taxable_paise * gst_rate_bps) // 10000

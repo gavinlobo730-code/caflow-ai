@@ -7976,7 +7976,8 @@ def _assemble_24q_source(db, current_user: dict, client_id: str,
                   .maybe_single().execute().data) or {}
     identity, _pt = _read_statutory_identity(db, current_user["firm_id"], client_id)
     deductor, deductor_problems = identity_domain.deductor_block(
-        identity, client_row, form_no=tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year))
+        identity, client_row, financial_year=financial_year,
+        form_no=tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=financial_year))
     src.problems.extend(deductor_problems)
     return src, months, deductor
 

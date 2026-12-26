@@ -2,7 +2,7 @@
  * Debit Note line-item GST preview (C3) — extracted from the Purchases page
  * so the math is testable independent of React/Supabase. Mirrors the
  * backend's own `_compute_line_gst` (apps/api/routers/debit_notes.py) —
- * intra-state splits CGST+SGST (CGST Act §8), inter-state applies the full
+ * intra-state splits CGST+SGST (IGST Act §§7-8), inter-state applies the full
  * rate as IGST — including its floor-division order: full tax computed
  * first, THEN split (SGST carries any odd paise). The earlier version here
  * halved the bps first and floored each leg independently, which for

@@ -497,7 +497,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 
-### `docs/design-record/tax-tds.md` (32 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (33 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -531,6 +531,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE TDS WORKSPACE ANSWERS A FAILURE WITH ITS OWN SENTENCE, AND A CONTENDED SNAPSHOT SAVE TAKES THE NEXT VERSION
 - WHAT A LOWER-DEDUCTION CERTIFICATE REACHES IS THE YEAR'S OWN ACT, AND A SECTION IT REACHES CAN STILL BE NOT APPLIED
 - A SUM BEARS THE TDS RATE OF THE DAY IT WAS CREDITED OR PAID, AND A YEAR WITH TWO RATES IS TAXED EACH PART AT ITS OWN
+- A TDS SENTENCE NAMES THE SECTION AND THE RULE OF ITS OWN YEAR'S ACT, FROM ONE TABLE
 
 ### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 

@@ -1130,7 +1130,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
             {residentialStatus === "non_resident" && (
               <div className="space-y-2 pt-1 border-t border-ps-border">
                 <p className="text-xs font-medium text-ps-label">
-                  §195 withholding — the rate in force keys on the nature of the income
+                  §195 withholding (section 393(2) of the Income-tax Act 2025 from FY 2026-27) — the rate in force keys on the nature of the income
                 </p>
                 <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
@@ -1250,7 +1250,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 )}
                 {natureOfIncome === "business_profits_no_pe" && (
                   <p className="text-xs text-ps-label">
-                    Nothing is withheld: §195 reaches only a sum chargeable under the Act, and
+                    Nothing is withheld: §195 (section 393(2) from FY 2026-27) reaches only a sum chargeable under the Act, and
                     business profits of a payee with no permanent establishment in India are not
                     (GE India Technology Centre v. CIT). The no-PE declaration is the evidence.
                   </p>

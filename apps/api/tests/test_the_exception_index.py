@@ -91,7 +91,9 @@ def test_no_valid_pan_blocks_the_24q_and_says_why():
     out = exc.for_employee(_emp(pan=""), fy="2026-27")
     assert out[0]["kind"] == "pan" and out[0]["blocks"] == "Form 138", "24Q's own number for a FY 2026-27 quarter"
     assert exc.for_employee(_emp(pan=""), fy="2025-26")[0]["blocks"] == "Form 24Q"
-    assert "206AA" in out[0]["note"] and "201(1)" in out[0]["note"]
+    assert "s.397(2)(b)(i)" in out[0]["note"] and "s.398(1)" in out[0]["note"], "FY 2026-27 is the 2025 Act's year"
+    older = exc.for_employee(_emp(pan=""), fy="2025-26")[0]["note"]
+    assert "206AA" in older and "201(1)" in older
     assert "pan" in _kinds(_emp(pan="NOTAPAN"))
 
 

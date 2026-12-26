@@ -1,6 +1,6 @@
 """Sales invoices — invoice creation with HSN/SAC, GST auto-computation, status tracking.
 CGST Act Section 31: Tax invoice requirements.
-CGST Act Section 8: Intra-state → CGST+SGST, Inter-state → IGST.
+IGST Act Sections 7 and 8: Intra-state → CGST+SGST, Inter-state → IGST.
 CGST Rule 46: Mandatory fields on tax invoice.
 """
 import os

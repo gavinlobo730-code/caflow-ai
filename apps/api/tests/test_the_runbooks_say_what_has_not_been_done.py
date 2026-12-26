@@ -280,7 +280,8 @@ def test_the_environment_check_would_catch_a_typo():
 
 def _pm_rows() -> dict[int, list[str]]:
     rows = {}
-    for line in _text(POST_MORTEMS).splitlines():
+    index = _text(POST_MORTEMS).split("## 1b.")[0]
+    for line in index.splitlines():
         m = re.match(r"\|\s*(\d+)\s*\|", line)
         if m:
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -301,6 +302,13 @@ def test_every_row_names_where_it_is_written_and_a_guard_by_path():
         assert _PATH.search(written) or "render.yaml" in written or "CLAUDE.md" in written, (
             f"row {n} does not say where its long account is written")
         assert _PATH.search(guard), f"row {n} names no guard by path: 'be more careful' is not a guard"
+
+
+def test_every_row_says_what_happened_when_its_guard_was_tried():
+    """POST-C-201. Two of the guards stayed green with the fix taken out, so an untried guard is not trusted by its name."""
+    tried = _text(POST_MORTEMS).split("## 1b.")[1].split("\n## ")[0]
+    said = {int(n) for n in re.findall(r"^\| (\d+) \| .+ \| .*red.* \|$", tried, re.M)}
+    assert said == set(_pm_rows()), "a row of the index is not in the table of guards that were tried, or the other way round"
 
 
 def test_the_rows_other_documents_cite_are_the_rows_they_mean():

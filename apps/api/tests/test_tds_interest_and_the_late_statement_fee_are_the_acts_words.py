@@ -60,7 +60,7 @@ def test_the_late_statement_fee_is_two_hundred_rupees_a_day_in_both_acts():
 
 
 def test_the_fee_is_cut_down_to_the_tax_as_sub_section_2_says():
-    fee = interest.fee_234e(due_date=date(2026, 7, 31), filed_on=date(2026, 8, 30), tax_deductible_paise=1_000_00)
+    fee = interest.fee_234e(financial_year="2026-27", due_date=date(2026, 7, 31), filed_on=date(2026, 8, 30), tax_deductible_paise=1_000_00)
     assert fee.days_late == 30 and fee.uncapped_paise == 30 * 200_00
     assert fee.fee_paise == 1_000_00 and fee.as_dict()["capped"]
 
@@ -72,5 +72,8 @@ def test_payable_before_delivery_is_cited_to_sub_section_3_not_4():
     assert ("(3) The amount of fee referred to in sub-section (1) shall be paid before delivering or causing to be delivered "
             "a statement") in old
     assert "(4) The provisions of this section shall apply to a statement" in old
-    fee = interest.fee_234e(due_date=date(2026, 7, 31), filed_on=date(2026, 8, 2), tax_deductible_paise=50_000_00)
-    assert "§234E(3)" in fee.reason and "§234E(4)" not in fee.reason
+    # The fourth quarter of FY 2025-26 falls due after the 2025 Act began and is still s.234E's (POST-A-855).
+    fee = interest.fee_234e(financial_year="2025-26", due_date=date(2026, 5, 31), filed_on=date(2026, 8, 2), tax_deductible_paise=50_000_00)
+    assert "§234E(3)" in fee.reason and "§234E(4)" not in fee.reason and "427" not in fee.reason
+    new = interest.fee_234e(financial_year="2026-27", due_date=date(2026, 7, 31), filed_on=date(2026, 8, 2), tax_deductible_paise=50_000_00)
+    assert "s.427(2)(b)" in new.reason and "234E" not in new.reason

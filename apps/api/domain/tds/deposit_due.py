@@ -72,6 +72,7 @@ from typing import Optional
 
 from domain.tds import challan_mapping
 from domain.tds import interest as tds_interest
+from domain.tds.provisions import both, provision
 
 #: A row says it has been deposited but carries no challan date, so there is no
 #: date to run §201(1A)(ii) to and no CIN for the statement's challan sheet.
@@ -91,7 +92,7 @@ GAP_MESSAGES: dict[str, str] = {
         "challan's date, or the deduction's.",
     GAP_DEPOSITED_WITH_NO_CHALLAN_DATE:
         "These deductions are marked deposited but carry no challan date. "
-        "Without one there is no date to compute §201(1A)(ii) interest to and "
+        f"Without one there is no date to compute interest under {both('late_deposit')} to and "
         "no CIN for the statement's challan sheet, so they are counted as "
         "still outstanding here.",
     GAP_SALARY_ROW_IN_THIS_REGISTER:
@@ -177,7 +178,8 @@ class Worksheet:
         return {
             "month": self.month,
             "due_date": self.due_date.isoformat(),
-            "due_date_rule": "IT Act Rule 30(2)",
+            "interest_rule": provision("late_deposit", event_date=date(int(self.month[:4]), int(self.month[5:7]), 1)),
+            "due_date_rule": provision("deposit_date", event_date=date(int(self.month[:4]), int(self.month[5:7]), 1)),
             "as_at": self.as_at.isoformat(),
             "sections": [s.as_dict() for s in self.sections],
             "totals": self.totals,
@@ -192,7 +194,7 @@ class Worksheet:
 #: Said beside the 30-day figure on every worksheet (POST-A-726 (3)).
 INTEREST_BY_RULINGS_NOTE = (
     "The interest column counts months by the calendar, which is how TRACES charges it. The tribunals read \"month or part of "
-    f"a month\" in s.201(1A) as a period of 30 days ({tds_interest.RULINGS_30_DAY_MONTH}); counted that way, the interest is "
+    f"a month\" in s.201(1A) of the 1961 Act (s.398(3) of the 2025 Act has the same words) as a period of 30 days ({tds_interest.RULINGS_30_DAY_MONTH}); counted that way, the interest is "
     "the 30-day figure, which is what contesting a TRACES demand on that ground would bring it to.")
 
 

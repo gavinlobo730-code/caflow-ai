@@ -53,6 +53,7 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass, field
 from typing import Optional
 from domain.money_sentence import rupee_text
+from domain.tds.provisions import both
 
 # 26AS-side outcomes
 STATUS_MATCHED = "matched"
@@ -188,7 +189,7 @@ _MISSING_IN_26AS = (
 )
 _NO_PAN = (
     "This deduction has no deductee PAN, so there is nothing to look it up by: "
-    "Form 26AS is keyed on the deductee's PAN. Record the PAN (s.206AA charges "
+    f"Form 26AS is keyed on the deductee's PAN. Record the PAN ({both('no_pan')} charges "
     "20% without one) and reconcile again."
 )
 
@@ -197,7 +198,7 @@ def _variance_reason(entry: PortalEntry, book: BookDeduction) -> str:
     return (
         f"The portal shows {rupee_text(entry.tds_paise)} and the register "
         f"{rupee_text(book.tds_paise)}. One of the two is wrong: a short deposit is "
-        "s.201(1A) interest, and an over-stated statement gives the deductee "
+        f"interest under {both('late_interest')}, and an over-stated statement gives the deductee "
         "a credit the client never paid."
     )
 

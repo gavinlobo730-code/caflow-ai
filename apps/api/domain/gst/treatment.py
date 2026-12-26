@@ -26,9 +26,9 @@ e-invoice record's `gst_treatment` stays what it always was — a note on that
 record — and is displayed only where the invoice itself says nothing, which is
 never now that this function always answers.
 
-THE EXPORT SPLIT IS A REAL STATUTORY DISTINCTION, not a label. IGST §16(3)
-gives a zero-rated supplier two routes: (a) under a letter of undertaking or
-bond, charging no tax and reclaiming the input credit, or (b) on payment of
+THE EXPORT SPLIT IS A REAL STATUTORY DISTINCTION, not a label. IGST §16
+gives a zero-rated supplier two routes: sub-section (3), under a letter of undertaking or
+bond, charging no tax and reclaiming the input credit, or (4), on payment of
 IGST, which is then refunded under §54. GSTR-1 Table 6A declares which with
 `exp_typ` WPAY or WOPAY, and asking for the wrong one asks for the wrong
 refund under the wrong rule. The tax actually charged is what tells them
@@ -74,7 +74,7 @@ def treatment_for_invoice(
 
     stype = (supply_type or "taxable").strip().lower()
     if stype == "zero_rated":
-        # IGST §16(3): (b) on payment of IGST, refunded under §54; (a) under an
+        # IGST §16: (4) on payment of IGST, refunded under §54; (3) under an
         # LUT or bond, with nothing charged. The tax on the document is the
         # evidence — Table 6A's exp_typ turns on exactly this.
         return EXPORT_WITH_PAYMENT if int(igst_paise or 0) > 0 else EXPORT_WITHOUT_PAYMENT
@@ -108,8 +108,8 @@ def treatment_for_record(
 
     A DISAGREEMENT IS REFUSED RATHER THAN RESOLVED, and the direction is not
     arbitrary in either. Taking the CALLER's value would store the wrong export
-    route on the document a human keys the IRP from — IGST s.16(3)(a) under an
-    LUT against (b) on payment of tax are different refund routes under
+    route on the document a human keys the IRP from — IGST s.16(3) under an
+    LUT against s.16(4) on payment of tax are different refund routes under
     different rules. Taking the DERIVED value silently would discard what a
     person just chose on a screen that offered them the choice. The same shape
     `SalesInvoiceIn` takes where `supply_state_code` and `place_of_supply`

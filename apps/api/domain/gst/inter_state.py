@@ -80,7 +80,7 @@ ALWAYS_INTER_STATE = _EXPORTS | _SEZ
 #: Why, per treatment — carried onto the answer so a screen can say it rather
 #: than presenting IGST on a same-state invoice as an unexplained result.
 #:
-#: NEITHER SENTENCE MENTIONS §16(3), and that is deliberate. Whether the supply
+#: NEITHER SENTENCE MENTIONS IGST §16(3) OR (4), and that is deliberate. Whether the supply
 #: is made under a letter of undertaking or on payment of integrated tax is a
 #: different question with a different answer — it decides what tax is CHARGED,
 #: not which heads it falls under — and this module would have to guess it at

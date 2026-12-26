@@ -114,7 +114,10 @@ def test_the_job_schema_guard_names_exists_and_applies_the_migrations():
     named = re.findall(r"`(deploy-migrations)`", doc)
     assert named, "schema_guard no longer names the job that applies migrations"
     block = _job_block(BACKEND_CI.read_text(encoding="utf-8"), named[0])
-    assert "apply_migrations.py" in block
+    # A command, at the start of a line: the script's name inside an `echo` or after a `||` applies nothing (POST-C-201).
+    ran = [line.strip() for line in block.splitlines() if re.match(r"\s*python3? scripts/db/apply_migrations\.py --dsn \"\$SUPABASE_DB_URL\"", line)]
+    assert len(ran) == 1 and not re.search(r"\|\||;|--dry-run|--continue-on-error", ran[0]), ran
+    assert "continue-on-error" not in block
     assert "refs/heads/main" in block, "the job must be the one that runs on a push to main"
 
 

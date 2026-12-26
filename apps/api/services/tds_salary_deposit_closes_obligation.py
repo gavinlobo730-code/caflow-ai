@@ -68,6 +68,7 @@ from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.practice.compliance_overdue import is_settled
 from domain.tds import deposit_due
+from domain.tds.provisions import provision
 from domain.tds.section_rates import quarter_dates
 from repositories.compliance_records_repository import compliance_records_repo
 from services.salary_paid_on import salary_paid_on
@@ -196,7 +197,7 @@ def decide(*, today: date, due: date, month_start: date, what: str, deducted_pai
         if open_due is not None and any(d <= open_due for d in late):
             by_open = sum(challan_tax_paise(c) for c, d in dated if d <= open_due)
             tail += (f" The due date is open on this month: March salary paid after March is due by {day_text(due)} under "
-                     f"Rule 30(2)(a) where it was credited in March, or by {day_text(open_due)} under (b), seven days after the "
+                     f"{provision('deposit_date_march', event_date=month_start)} where it was credited in March, or by {day_text(open_due)} under (b), seven days after the "
                      f"month it was paid in, and the challans paid by {day_text(open_due)} come to {rupee_text(by_open)}. Which "
                      f"reading applies is the CA's to say.")
         return leave(f"the salary challans naming the month paid on or before the due date {day_text(due)} come to "

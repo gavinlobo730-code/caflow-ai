@@ -1,6 +1,6 @@
 """Credit notes — sales returns with GST reversal.
 CGST Act Section 34: Credit notes for reduction in taxable value or tax charged.
-CGST Act Section 8: Intra-state → CGST+SGST; Inter-state → IGST.
+IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 """
 import os
 import uuid
@@ -176,7 +176,7 @@ def _compute_line_gst(
 ) -> tuple[int, int, int]:
     """
     Compute CGST, SGST, IGST in integer paise.
-    CGST Act §8: Intra-state → CGST+SGST; Inter-state → IGST.
+    IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
     """
     if is_interstate:
         igst = (taxable_paise * gst_rate_bps) // 10000

@@ -284,7 +284,7 @@ def test_the_suppliers_certificate_lowers_the_rate_and_its_number_reaches_the_re
     assert stored["is_lower_deduction"] is True and stored["lower_deduction_cert"] == "LDC-001"
     assert d["tds_rate_pct"] == 1.0 and "LDC-001" in d["explain"]["why"]
     basis = d["explain"]["rate_basis"]
-    assert "section 197 certificate LDC-001" in basis and not basis.startswith("Charged at the non-individual"), \
+    assert "certificate LDC-001 under section 395(1) of the Income-tax Act 2025" in basis and not basis.startswith("Charged at the non-individual"), \
         "the rate sentence says the certificate's rate, not the limb the PAN would have picked"
 
 

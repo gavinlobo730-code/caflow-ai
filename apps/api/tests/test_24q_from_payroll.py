@@ -122,7 +122,7 @@ def test_an_invalid_pan_is_refused_and_cites_206AA(bad):
     employer carries it, not the employee."""
     src = _build(emps=[_emp(pan=bad)])
     assert src.deductees == []
-    assert any("206AA" in p for p in src.problems), src.problems
+    assert any("s.397(2)(b)(i)" in p for p in src.problems), src.problems    # s.206AA's place in the 2025 Act: a FY 2026-27 quarter
     assert not src.is_ready
 
 

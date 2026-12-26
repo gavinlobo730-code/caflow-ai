@@ -328,8 +328,8 @@ def compute_gstr3b_endpoint(req: GSTR3BRequest, current_user: dict = Depends(rba
                 "taxable_cgst_paise": result.outward_taxable_cgst,
                 "taxable_sgst_paise": result.outward_taxable_sgst,
                 "zero_rated_paise": result.outward_zero_rated,
-                # Nil under an LUT/bond (§16(3)(a)); real on an export made on
-                # payment of tax (§16(3)(b)), which is refunded later under §54
+                # Nil under an LUT/bond (IGST §16(3)); real on an export made on
+                # payment of tax (§16(4)), which is refunded later under §54
                 # but is a liability in this return. Table 6.1 includes it.
                 "zero_rated_igst_paise": result.outward_zero_rated_igst,
                 "nil_exempt_paise": result.outward_nil_exempt,

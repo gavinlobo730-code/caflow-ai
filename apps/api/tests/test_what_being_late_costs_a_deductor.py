@@ -207,7 +207,7 @@ def test_deducting_on_time_is_not_a_default():
 # ── §234E: days, and the cap ─────────────────────────────────────────────────
 
 def test_the_fee_is_two_hundred_rupees_a_day():
-    f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2025, 8, 10),
+    f = interest.fee_234e(financial_year="2025-26", due_date=date(2025, 7, 31), filed_on=date(2025, 8, 10),
                           tax_deductible_paise=50000_00)
     assert f.applies and f.days_late == 10
     assert f.fee_paise == 2000_00
@@ -217,13 +217,13 @@ def test_the_fee_is_two_hundred_rupees_a_day():
 def test_the_fee_is_counted_in_days_and_not_in_months():
     """Ten days is ₹2,000. A month-or-part reading of §234E would give ₹200 —
     thirty times too small, and the two sections are next to each other."""
-    f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2025, 8, 10),
+    f = interest.fee_234e(financial_year="2025-26", due_date=date(2025, 7, 31), filed_on=date(2025, 8, 10),
                           tax_deductible_paise=50000_00)
     assert f.fee_paise == 10 * interest.FEE_234E_PER_DAY_PAISE
 
 
 def test_the_fee_is_capped_at_the_statements_own_tax():
-    f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2026, 8, 10),
+    f = interest.fee_234e(financial_year="2025-26", due_date=date(2025, 7, 31), filed_on=date(2026, 8, 10),
                           tax_deductible_paise=50000_00)
     assert f.days_late == 375
     assert f.uncapped_paise == 375 * 200_00
@@ -233,13 +233,13 @@ def test_the_fee_is_capped_at_the_statements_own_tax():
 
 
 def test_a_statement_filed_on_time_carries_no_fee():
-    f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2025, 7, 31),
+    f = interest.fee_234e(financial_year="2025-26", due_date=date(2025, 7, 31), filed_on=date(2025, 7, 31),
                           tax_deductible_paise=50000_00)
     assert not f.applies and f.fee_paise == 0
 
 
 def test_a_nil_statement_cannot_carry_a_fee_because_the_cap_is_nil():
-    f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2026, 1, 1),
+    f = interest.fee_234e(financial_year="2025-26", due_date=date(2025, 7, 31), filed_on=date(2026, 1, 1),
                           tax_deductible_paise=0)
     assert f.fee_paise == 0
 
@@ -370,7 +370,7 @@ def test_the_endpoint_answers_the_worksheet(client):
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["due_date"] == "2025-07-07"
-    assert data["due_date_rule"] == "IT Act Rule 30(2)"
+    assert data["due_date_rule"] == "Rule 30(2)"
     assert {s["section"] for s in data["sections"]} == {"194C", "194J"}
 
 

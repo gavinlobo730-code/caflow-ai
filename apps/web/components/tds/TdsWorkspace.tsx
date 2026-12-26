@@ -1609,7 +1609,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="font-medium">§197 Lower-Deduction Certificates</h3>
+          <h3 className="font-medium">Lower-Deduction Certificates (§197; section 395(1) of the Income-tax Act 2025 from FY 2026-27)</h3>
           <p className="text-xs text-ps-label mt-0.5">
             What a vendor&apos;s Assessing Officer certified: the rate, the certificate
             number, the period (one financial year at most, Rule 28AA(3); Rule 213(7) from
@@ -1639,7 +1639,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
           comparison §195 already requires, and says so on the document. */}
       {notPriced.length > 0 && (
         <p className="text-xs text-ps-label bg-ps-bg border rounded px-3 py-2">
-          §197 also reaches {notPriced.map((s) => `§${s}`).join(", ")}, which this
+          A certificate can also reach {notPriced.map((s) => `§${s}`).join(", ")}, which this
           product does not price — a certificate recorded against one could not be
           applied to a bill, so it is not offered here.
         </p>
@@ -1689,10 +1689,17 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
       )}
 
       {rows.length === 0 && !loadError ? (
-        <p className="text-sm text-ps-label">
-          No §197 certificates recorded. Without one, every bill withholds at the full
-          section rate — which is right unless a vendor has produced a certificate.
-        </p>
+        <EmptyState
+          className="py-8"
+          title="No lower-deduction certificates recorded"
+          description="Without one, every bill withholds at the full section rate, which is right unless a vendor has produced a certificate."
+          action={
+            <EmptyStateActions>
+              <EmptyStateAction requires={["tds", "compute"]} label="Record Certificate"
+                onClick={() => { setShowNew(true); setSaveError(null); }} />
+            </EmptyStateActions>
+          }
+        />
       ) : (
         <div className="ps-table-scroll">
           <table className="w-full text-sm">

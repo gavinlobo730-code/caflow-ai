@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { dnLineGst } from "./debitNoteGst.ts";
 
-test("intra-state 18% splits evenly into 9% CGST + 9% SGST (CGST Act §8) — matches the live backend's own computation", () => {
+test("intra-state 18% splits evenly into 9% CGST + 9% SGST (IGST Act §§7-8) — matches the live backend's own computation", () => {
   // qty=2, rate=₹500 -> taxable = 100000 paise. Verified end-to-end against
   // a running mock-mode backend: POST /api/debit-notes/ with this exact line
   // (gst_rate_percent: 18.0, is_interstate: false) returned

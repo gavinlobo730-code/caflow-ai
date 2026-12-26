@@ -57,6 +57,8 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
+from domain.tds.provisions import both
+
 #: IT Act s.203A. Four letters, five digits, one letter — the same shape
 #: migration 325 CHECKs the stored column on, restated here because this
 #: module also validates a value the CALLER supplied, which never went
@@ -84,7 +86,7 @@ GAP_MESSAGES: dict[str, str] = {
         # component's name, not a label anybody sees: the tab is Setup and
         # the section is Statutory registrations.
         "This client has no TAN recorded, and a TDS statement is filed under "
-        "one (IT Act s.203A). Record it once on the client's Payroll → Setup "
+        f"one ({both('tan')}). Record it once on the client's Payroll → Setup "
         "tab, under Statutory registrations, and every quarter reads it — or "
         "type it for this quarter on the client's Compliance → TDS Workspace "
         "→ Compute from Books form. It is not defaulted: a quarter filed "

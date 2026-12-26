@@ -288,7 +288,7 @@ export function PurchaseBillEditor({
   clientId: string;
   clientName?: string;
   /** This client's own GST state code — vendor.state_code differing from
-   * this drives the CGST+SGST vs IGST preview split (CGST Act §8). The
+   * this drives the CGST+SGST vs IGST preview split (IGST Act §§7-8). The
    * backend independently recomputes is_interstate from the live vendor/
    * client rows on save; this is preview-only. */
   clientStateCode: string;
@@ -622,7 +622,7 @@ export function PurchaseBillEditor({
     })();
   }
 
-  // ── Interstate preview (CGST Act §8) — server recomputes independently ──
+  // ── Interstate preview (IGST Act §§7-8) — server recomputes independently ──
   // `supplySplit.caption` says which side's state is unknown when the split is
   // a default rather than a decision (sweep-client-purchases-03).
   const supplySplit = supplySplitPreview(recipientState, selectedVendor);
@@ -1269,9 +1269,9 @@ export function PurchaseBillEditor({
                 <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
                   {monthlyTds
                     ? <>The month&apos;s rent demands {fmt(tds.data.tds_shortfall_paise)} more than this bill can carry. It is recovered only on
-                        a later rent bill to this payee for the same month; §201(1A) interest runs at 1% a month until it is deducted.</>
+                        a later rent bill to this payee for the same month; interest for late deduction runs at 1% a month until it is deducted.</>
                     : <>The year&apos;s aggregate demands {fmt(tds.data.tds_shortfall_paise)} more than this
-                        bill can carry. It is recovered on the next bill to this payee; §201(1A) interest
+                        bill can carry. It is recovered on the next bill to this payee; interest for late deduction
                         runs at 1% a month until it is deducted.</>}
                 </p>
               )}

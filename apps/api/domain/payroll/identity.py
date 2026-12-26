@@ -56,6 +56,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from domain.tds.provisions import both, provision
+
 TAN_RE = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
 
 #: The two EMPLOYEE identifiers whose shape is settled, kept here so there is
@@ -178,7 +180,8 @@ def esic_gaps(identity: dict | None) -> list[Gap]:
                  "tell you which employer this file belongs to without it.")]
 
 
-def deductor_block(identity: dict | None, client: dict | None, *, form_no: str = "24Q") -> tuple[dict, list[str]]:
+def deductor_block(identity: dict | None, client: dict | None, *, form_no: str = "24Q",
+                   financial_year: str | None = None) -> tuple[dict, list[str]]:
     """Form 24Q's deductor header, and what stops it being filed. `form_no` is the year's own number for it (138 from FY 2026-27).
 
     Returns the four fields routers/tds.py's Compute24QRequest asks for —
@@ -197,7 +200,7 @@ def deductor_block(identity: dict | None, client: dict | None, *, form_no: str =
     if not tan:
         problems.append(
             f"No TAN is recorded for this client, and Form {form_no} is filed against "
-            "the deductor's TAN (IT Act s.203A). Record it under Payroll -> "
+            f"the deductor's TAN ({provision('tan', fy_label=financial_year) if financial_year else both('tan')}). Record it under Payroll -> "
             "Statutory identity before filing this quarter.")
 
     # legal_name is the name on the registration where it is set; client_name
