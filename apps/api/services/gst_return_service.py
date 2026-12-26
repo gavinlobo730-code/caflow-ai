@@ -2478,10 +2478,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # movement legitimately carries BOTH heads — the books-side comparator
     # must too, or every RCM bill flags a false mismatch.
     books_rcm = result.rcm_cgst + result.rcm_sgst + result.rcm_igst
-    # ...plus IGST on a zero-rated supply made ON PAYMENT OF TAX (CGST §16(3)(b)
-    # / IGST §16(3)(b)): that IGST is charged, posted to the output account and
+    # ...plus IGST on a zero-rated supply made ON PAYMENT OF TAX (IGST
+    # §16(4)): that IGST is charged, posted to the output account and
     # refunded later under §54, so it is on the ledger like any other output
-    # tax. An LUT/bond export under §16(3)(a) carries nil and adds nothing here.
+    # tax. An LUT/bond export under §16(3) carries nil and adds nothing here.
     # Omitting it made every exporter-on-payment show a permanent false mismatch
     # against their own general ledger.
     books_output = (result.outward_taxable_cgst + result.outward_taxable_sgst
@@ -2694,8 +2694,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 "taxable_sgst_paise": result.outward_taxable_sgst,
                 "taxable_igst_paise": result.outward_taxable_igst,
                 "zero_rated_paise": result.outward_zero_rated,
-                # The tax on it, which is nil under an LUT/bond (§16(3)(a)) and
-                # real on a §16(3)(b) export made on payment of tax. Table 6.1
+                # The tax on it, which is nil under an LUT/bond (IGST §16(3)) and
+                # real on a §16(4) export made on payment of tax. Table 6.1
                 # of the portal's form includes it, so the screen needs it too.
                 "zero_rated_igst_paise": result.outward_zero_rated_igst,
                 "nil_exempt_paise": result.outward_nil_exempt,
@@ -2984,7 +2984,7 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
         pos = r.get("supply_state_code") or cust.get("state_code") or ""
         # Was hardcoded "Regular", so an SEZ supply or a deemed export was
         # declared as an ordinary B2B invoice and the recipient had nothing to
-        # match a CGST §16(3) refund claim against. Notes carry no such column
+        # match an IGST §16(4) refund claim against. Notes carry no such column
         # of their own and used to keep the default outright — they now inherit
         # from the original invoice instead.
         if doc_type == "sales_invoice":
@@ -3007,8 +3007,8 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
             # against depends on the invoice date.
             invoice_value_paise=_document_value_paise(r),
             transaction_date=r.get(_DATE_FIELD[doc_type]) or "",
-            # IGST Act s.16(3): a zero-rated supply either bears IGST (limb b,
-            # refunded afterwards) or does not (limb a, under an LUT or bond).
+            # IGST Act s.16: a zero-rated supply either bears IGST (sub-section 4,
+            # refunded afterwards) or does not (sub-section 3, under an LUT or bond).
             # The classifier could not tell, so every export was declared
             # WOPAY — asking for a refund of accumulated credit rather than of
             # the tax actually paid.

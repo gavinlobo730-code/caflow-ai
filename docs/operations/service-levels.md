@@ -44,6 +44,28 @@ answer it.
 repository measures how long a CA will wait, and no screen has been timed with one. Lists and lookups get
 2 s and `health` 1 s because they do the least. They are a starting position to be argued with, not a finding.
 
+### 2b. The saves
+
+The smoke check only reads. The robot CA (`.github/workflows/robot-ca.yml`) saves real documents every night in the
+one made-up company that is its own, so it times six of its own saves and writes nothing extra (POST-B-072, from
+26-12-2026; `apps/api/scripts/robot_ca/save_timings.py`). The same report reads them, under "How long the saves took"
+in that run's summary.
+
+| save | target p95 (s) |
+|---|---:|
+| `save/invoice draft` | 3 |
+| `save/invoice issue` | 5 |
+| `save/bill draft` | 3 |
+| `save/bill receive` | 5 |
+| `save/bank line settled` | 5 |
+| `save/bank line posted` | 5 |
+
+**No reading is held yet, so these are a starting position and not a finding.** Issuing, receiving and passing a bank
+line write the ledger as well as the document, which is why they get more. A save has no budget: the robot stops at a
+refusal, and a slow night is a reading. A bank line is saved once a week, so that row needs longer than the others
+to reach the twenty answers a verdict asks for. A posting that takes a client's whole year (a payroll run, a year's
+depreciation) is not timed: the robot does each once a month or once a year.
+
 ### The conditions a number is measured under
 
 * **A warm instance.** The wake is untimed and reported on its own line (`wake()`); on the free tier a cold
@@ -68,8 +90,8 @@ repository measures how long a CA will wait, and no screen has been timed with o
   (`apps/api/tests/_marketing_claims.py`, id `sla-and-account-manager`); writing an availability figure here
   would be the first step towards that claim without the means to keep it. The history does record a run in
   which the API never answered `/health`, and the table counts them.
-* **Writes.** The smoke check only reads. A posting or an invoice needs a throwaway client to be timed
-  without touching a real ledger, and that does not exist.
+* **Writes made once a month or once a year.** The six saves with a target are in §2b. A payroll run, a return or a
+  year end is made too seldom for a 95th percentile to mean anything.
 * **The ten most-used endpoints.** The audit asked for them. There is no usage telemetry (no analytics, an
   owner decision), so "most used" cannot be derived. The seven above are the ones the first two screens call.
   To add one: a `Check` with a budget and a target in `smoke_api.py`, and a row in §2.

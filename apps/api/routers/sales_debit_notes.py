@@ -22,7 +22,7 @@ tax correction, not additional physical goods shipped; if a future need for
 separate feature, not a natural extension of this one.
 
 CGST Act Section 34: debit/credit notes for change in taxable value or tax.
-CGST Act Section 8: Intra-state → CGST+SGST; Inter-state → IGST.
+IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 Integer paise throughout.
 """
 import os

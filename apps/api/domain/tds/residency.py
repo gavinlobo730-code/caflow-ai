@@ -95,6 +95,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from domain.tds.provisions import both
+
 # The two values vendors.residential_status may hold. NULL means nobody has
 # said, which is a third state and not a synonym for either.
 RESIDENT = "resident"
@@ -338,7 +340,7 @@ GAP_MESSAGES: dict[str, str] = {
     GAP_NO_PE_DECLARATION_UNDATED:
         "Nil was withheld on the payee having no permanent establishment in "
         "India, but the declaration has no date, or no member has recorded it "
-        "here. s.201(1) makes a deductor who fails to deduct an assessee in "
+        f"here. {both('in_default')} makes a deductor who fails to deduct an assessee in "
         "default — record the date and the reference on the vendor and save "
         "it: the member who saves them is the one the declaration is "
         "attributed to.",
@@ -448,8 +450,9 @@ def section_refusal(section: Optional[str],
 
     return (
         f"This vendor is recorded as a NON-RESIDENT, and section {code} applies "
-        f"only to a resident payee ({citation}). A payment to a non-resident is "
-        f"deducted under section 195 at the rates in force, which this software "
+        f"only to a resident payee ({citation}; the Income-tax Act 2025 puts it in section 393(1)'s table FOR PAYMENTS TO RESIDENT "
+        f"from FY 2026-27). A payment to a non-resident is "
+        f"deducted under {both('non_resident_payment')} at the rates in force, which this software "
         f"does not compute — see the section 195 message for what that needs. "
         f"Either correct the vendor's residential status, or turn TDS off on "
         f"this vendor and deduct under section 195 outside the bill."

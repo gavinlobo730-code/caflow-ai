@@ -321,10 +321,10 @@ class GSTR3BResult:
     outward_taxable_sgst: int = 0
     outward_taxable_cess: int = 0
     outward_zero_rated: int = 0      # zero-rated (export) taxable value
-    # Table 3.1(b) has TWO figures, not one. IGST Act §16(3) gives a zero-rated
+    # Table 3.1(b) has TWO figures, not one. IGST Act §16 gives a zero-rated
     # supplier a choice: supply under a bond or LUT with no tax and claim a
-    # refund of the unutilised credit (§16(3)(a)), or supply ON PAYMENT of
-    # integrated tax and claim a refund of the tax paid (§16(3)(b), with CGST
+    # refund of the unutilised credit (§16(3)), or supply ON PAYMENT of
+    # integrated tax and claim a refund of the tax paid (§16(4), with CGST
     # Act §54). The second route is only worth taking because the tax is
     # declared and paid — so 3.1(b) carries the integrated tax as well as the
     # turnover, and a return that files the turnover with a nil tax has
@@ -684,7 +684,7 @@ class GSTR3BResult:
     @property
     def liability_igst(self) -> int:
         """Table 6.1 integrated tax: 3.1(a) plus the 3.1(b) zero-rated supplies
-        made WITH payment of integrated tax (IGST Act §16(3)(b)). An export on
+        made WITH payment of integrated tax (IGST Act §16(4)). An export on
         payment of tax is a real IGST liability, discharged here and refunded
         under CGST Act §54; an LUT/bond export contributes nothing because it
         carries no tax."""
@@ -897,7 +897,7 @@ class GSTR3BResult:
                 },
                 # Table 3.1(b) — zero-rated. "iamt" used to be hardcoded 0,
                 # which files every export as though it were made under a bond
-                # or LUT. IGST Act §16(3)(b) lets a supplier export ON PAYMENT
+                # or LUT. IGST Act §16(4) lets a supplier export ON PAYMENT
                 # of integrated tax and claim that tax back under CGST Act §54;
                 # the refund is processed against what 3.1(b) declares, so a
                 # nil there forfeits it. camt/samt/csamt stay nil: a zero-rated
@@ -1134,12 +1134,12 @@ def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -
             result.outward_non_gst += sign * s.taxable_amount_paise
         elif s.supply_type == "zero_rated":
             result.outward_zero_rated += sign * s.taxable_amount_paise
-            # IGST Act §16(3)(b): an export or SEZ supply made ON PAYMENT of
+            # IGST Act §16(4): an export or SEZ supply made ON PAYMENT of
             # integrated tax carries real IGST, refundable under CGST Act §54.
             # Only the taxable value used to be accumulated, so the tax on
             # every such supply vanished out of the return. Whatever the
             # transaction actually carries is carried here — an LUT/bond export
-            # (§16(3)(a)) has none, and correctly contributes nothing.
+            # (§16(3)) has none, and correctly contributes nothing.
             result.outward_zero_rated_igst += sign * s.igst_paise
         elif s.supply_type == "taxable":
             if not s.is_reverse_charge:

@@ -3,7 +3,7 @@ Phase 2 Auto-Journal Service.
 Every transaction creates a balanced double-entry journal automatically.
 No manual posting allowed for Phase 2 transactions.
 
-CGST Act Section 8: Intra-state supply → CGST + SGST; Inter-state → IGST.
+IGST Act Sections 7 and 8: Intra-state supply → CGST + SGST; Inter-state → IGST.
 IT Act Section 194C/194I/194J: TDS deducted at source on applicable payments.
 """
 import os
@@ -17,7 +17,7 @@ from fastapi import HTTPException
 # Multi-Currency Phase 2 — currency metadata + the authoritative in-kernel gate.
 # Light imports only (policy + rate-type vocabulary); the ExchangeRateService and
 # providers are imported lazily in exchange_rate_service() to keep the hot path light.
-from core.ist_clock import month_end_date, ist_today
+from core.ist_clock import _as_ist_date, month_end_date, ist_today
 from domain.day_text import day_text
 from services import income_ledger
 from services.ledger_door import ledger_rpc
@@ -27,6 +27,7 @@ from domain.accounting import journal_figures, journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
 from domain.gst import note_blocked_credit, tax_control_accounts
 from domain.sales import issue_readiness
+from domain.tds.provisions import salary_words, section_words
 from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
 from core.db_provider import privileged_for
 
@@ -91,7 +92,7 @@ class Phase2JournalService:
         Cr Compensation Cess Payable = cess_paise (its own ledger — GST
            (Compensation to States) Act 2017 s.8 with s.11(2), proviso).
         CGST Act §9: GST on taxable outward supplies.
-        CGST Act §8: Intra-state → CGST+SGST; Inter-state → IGST.
+        IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
 
         `issue_at` (POST-A-092) is the instant a DRAFT invoice is being issued: the entry is then posted and the invoice marked issued,
         linked to the entry, in one transaction (migration 577), and raises `journal_figures.InvoiceNoLongerADraft` when the invoice
@@ -166,7 +167,7 @@ class Phase2JournalService:
               for account, value in income_ledger.legs_of(invoice, sales_id, lambda: db.table("client_sales_invoice_lines").select("id, income_account_id, taxable_amount_paise").eq("sales_invoice_id", invoice["id"])).items()),
         ]
 
-        # CGST Act §8: separate posting per GST head so each head hits its own ledger.
+        # IGST Act §§7-8: separate posting per GST head so each head hits its own ledger.
         # Falls back to combined %GST Output% for standard single-account charts.
         if invoice.get("cgst_paise", 0) > 0:
             cgst_id = self._find_account(
@@ -433,7 +434,7 @@ class Phase2JournalService:
         Dr Compensation Cess Payable = cess_paise (its own ledger, migration 615)
         Cr Trade Receivables = total_paise
         CGST Act §34: Credit notes for reduction in taxable value.
-        CGST Act §8: Intra-state → CGST+SGST; Inter-state → IGST.
+        IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
         """
         if _USE_MOCK:
             _logger.info("[MOCK] journal_for_credit_note: %s", cn.get("credit_note_no"))
@@ -619,7 +620,7 @@ class Phase2JournalService:
         Cr GST Output Tax Payable (CGST/SGST/IGST) — per-head accounts
         Cr Compensation Cess Payable = cess_paise (its own ledger, migration 615)
         CGST Act §34(3): debit notes for an increase in taxable value or tax charged.
-        CGST Act §8: Intra-state → CGST+SGST; Inter-state → IGST.
+        IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
         """
         if _USE_MOCK:
             _logger.info("[MOCK] journal_for_sales_debit_note: %s", dn.get("debit_note_no"))
@@ -956,7 +957,7 @@ class Phase2JournalService:
                     "account_id": tds_pay_id,
                     "debit_paise": 0,
                     "credit_paise": tds_paise,
-                    "narration": f"TDS payable — IT Act §{section}",
+                    "narration": f"TDS payable — {section_words(section, event_date=_as_ist_date(bill.get('bill_date')))}",
                 })
 
             # Reverse charge (CGST Act §9(3)/(4)): the vendor invoiced WITHOUT
@@ -1003,7 +1004,7 @@ class Phase2JournalService:
                     })
 
             # The section tax was withheld under, and nothing where none was: every other bill used to end "IT Act §NA" (POST-A-800).
-            section_note = f" — IT Act §{bill.get('tds_section', '194C')}" if tds_paise > 0 else ""
+            section_note = f" — {section_words(bill.get('tds_section', '194C'), event_date=_as_ist_date(bill.get('bill_date')))}" if tds_paise > 0 else ""
             rcm_note = " (reverse charge, CGST Act §9)" if bill.get("is_reverse_charge") else ""
             vendor_name = self._party_name(
                 db, firm_id, client_id, "vendors", bill.get("vendor_id"), "vendor"
@@ -1087,7 +1088,7 @@ class Phase2JournalService:
                 "account_id": tds_pay_id,
                 "debit_paise": 0,
                 "credit_paise": tds_paise,
-                "narration": f"TDS payable on advance — IT Act §{section}",
+                "narration": f"TDS payable on advance — {section_words(section, event_date=_as_ist_date(payment.get('payment_date')))}",
             })
         if discount_paise > 0:
             discount_id = self._find_account(db, firm_id, client_id, "%Discount Received%", system_key="discount_received")
@@ -1287,7 +1288,7 @@ class Phase2JournalService:
         if pt > 0:
             credits.append((account_ids["pt"], pt, "Professional Tax payable — IT Act §16(iii)"))
         if tds > 0:
-            credits.append((account_ids["tds"], tds, "TDS on salary payable — IT Act §192"))
+            credits.append((account_ids["tds"], tds, f"TDS on salary payable — {salary_words(month)}"))
         if loans > 0:
             credits.append((account_ids["loans"], loans,
                             "Advances recovered from net pay — reduces the receivable"))
@@ -1323,7 +1324,7 @@ class Phase2JournalService:
 
         lines: list[dict] = [{
             "account_id": account_ids["salary_exp"], "debit_paise": salaries, "credit_paise": 0,
-            "narration": f"Salaries and wages for {month} — IT Act §192",
+            "narration": f"Salaries and wages for {month} — {salary_words(month)}",
         }]
         # Schedule III Part II (b). Omitted entirely when nil, so a client with
         # no PF or ESI keeps the two-line entry it has always had and is never
@@ -1513,7 +1514,7 @@ class Phase2JournalService:
         credits: list[tuple[str, int, str]] = []
         if tds > 0:
             credits.append((account_ids["tds"], tds,
-                            "TDS on the settlement — IT Act §192"))
+                            f"TDS on the settlement — {salary_words(settlement.get('payment_date') or settlement.get('leaving_date'))}"))
         if loans > 0:
             credits.append((account_ids["loans"], loans,
                             "Advance recovered from the settlement"))

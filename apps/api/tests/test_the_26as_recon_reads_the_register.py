@@ -175,7 +175,7 @@ def test_a_deduction_with_no_pan_is_its_own_bucket(blank):
     assert out.no_pan_count == 1
     assert out.matched_count == 0
     assert out.missing_in_books_count == 1
-    assert "s.206AA" in out.deduction_outcomes[0].reason
+    assert "§206AA (s.397(2)(b)(i) of the Income-tax Act 2025 from FY 2026-27)" in out.deduction_outcomes[0].reason
 
 
 def test_a_no_pan_row_still_counts_in_the_books_total():

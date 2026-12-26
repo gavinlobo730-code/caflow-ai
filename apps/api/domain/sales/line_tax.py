@@ -23,7 +23,7 @@ def compute_line_gst(taxable_paise: int, gst_rate_bps: int,
                      is_interstate: bool) -> tuple:
     """CGST, SGST and IGST for one line, in integer paise.
 
-    CGST Act s.8: an intra-State supply attracts CGST + SGST; an inter-State
+    IGST Act ss.7-8: an intra-State supply attracts CGST + SGST; an inter-State
     supply attracts IGST. Rates in basis points — 1800 bps is 18%.
 
     THE FULL TAX IS COMPUTED FIRST AND THEN HALVED, never the rate. Splitting

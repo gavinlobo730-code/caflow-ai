@@ -26,6 +26,7 @@ from typing import Any, Optional
 import httpx
 
 from scripts import smoke_api
+from scripts.robot_ca import save_timings
 
 RESIGN_AFTER_S = 45 * 60
 READ_RETRIES = 3
@@ -98,9 +99,11 @@ def _said(r: httpx.Response) -> str:
 class Api:
     """get / post / put / patch / upload against the live API, each returning the answer's `data`."""
 
-    def __init__(self, base: str, auth: Auth, http: httpx.Client, *, pause_s: float = 0.0, sleep=time.sleep):
+    def __init__(self, base: str, auth: Auth, http: httpx.Client, *, pause_s: float = 0.0, sleep=time.sleep, clock=time.monotonic):
         self.base = base.rstrip("/")
-        self.auth, self.http, self.pause_s, self.sleep = auth, http, pause_s, sleep
+        self.auth, self.http, self.pause_s, self.sleep, self.clock = auth, http, pause_s, sleep, clock
+        # How long each of the six timed saves took tonight (save_timings.py).
+        self.timings: list[dict] = []
         self.doing = "starting"
         self.calls = 0
         self.writes = 0
@@ -121,6 +124,11 @@ class Api:
         return self._send("POST", path, data={k: str(v) for k, v in fields.items() if v is not None},
                           files={"file": (filename, content, "text/csv")})
 
+    def _time(self, method: str, path: str, asked: float, status: Optional[int]) -> None:
+        reading = save_timings.sample(method, path, self.clock() - asked, status)
+        if reading and status != 401:    # an expired session is signed in again and asked once more; it is not a slow save
+            self.timings.append(reading)
+
     def _send(self, method: str, path: str, *, key: Optional[str] = None, **kw) -> Any:
         tries = READ_RETRIES if method == "GET" else (1 if key else 0)
         signed_again = False
@@ -134,9 +142,12 @@ class Api:
                 self.writes += 1
             if self.pause_s:
                 self.sleep(self.pause_s)
+            asked = self.clock()
             try:
                 r = self.http.request(method, f"{self.base}{path}", headers=headers, **kw)
+                self._time(method, path, asked, r.status_code)
             except httpx.TransportError as e:
+                self._time(method, path, asked, None)
                 if attempt < tries:
                     self.sleep(RETRY_WAIT_S[min(attempt, len(RETRY_WAIT_S) - 1)])
                     attempt += 1

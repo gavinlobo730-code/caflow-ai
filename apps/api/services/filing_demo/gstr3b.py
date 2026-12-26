@@ -476,10 +476,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     for label, head in _HEADS:
         head_liability = _p(outward, f"taxable_{head}_paise")
         if head == "igst":
-            # A zero-rated supply made ON PAYMENT OF TAX (§16(3)(b)) carries
+            # A zero-rated supply made ON PAYMENT OF TAX (IGST §16(4)) carries
             # real IGST — refunded later under §54, but a liability in THIS
             # return, and Table 6.1 on the portal includes it. Nil under an
-            # LUT or bond (§16(3)(a)), so this adds nothing for most clients
+            # LUT or bond (§16(3)), so this adds nothing for most clients
             # and everything for an exporter who does not use one. Without it
             # the liability column understates and `paid_by_itc` below floors
             # to a figure the portal would not show.

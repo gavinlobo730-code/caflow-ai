@@ -42,6 +42,7 @@ from services import lower_deduction_certificate_service as ldc_service
 from services import no_deduction_declaration_service as ndd_service
 from services import buyer_turnover_service
 from domain.tds import screen_counts
+from domain.tds.provisions import both, certificate, provision
 from domain.tds import manual_register, payment_kind
 from services.tds_register_lists_service import TDS_LIST_MAX
 from domain.money_sentence import rupee_text
@@ -817,7 +818,7 @@ def _supplier_of_the_deduction(db, firm_id: str, client_id: str, body: dict) -> 
                       "each), so this payment is not counted in either's year. Pick the supplier to count it in that supplier's year.")
     if active:
         return None, (f"The supplier of this client holding PAN {pan} is recorded as non-resident, so this payment is not counted in its year: "
-                      "a payment to a non-resident is withheld under section 195, on a purchase bill.")
+                      f"a payment to a non-resident is withheld under {both('non_resident_payment')}, on a purchase bill.")
     if holders:
         return None, (f"{'The only supplier' if len(holders) == 1 else 'Every supplier'} of this client holding PAN {pan} is marked inactive, so "
                       "this payment is not counted in its year. Mark the supplier active again if the payment was made to it.")
@@ -965,7 +966,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     supplier, supplier_note = _supplier_of_the_deduction(db, firm_id, client_id, body)
     if supplier is not None and is_non_resident(supplier.get("residential_status")):
         raise HTTPException(status_code=422, detail=(
-            "This supplier is recorded as non-resident, so a payment to it is withheld under section 195, by the nature of the income and any "
+            f"This supplier is recorded as non-resident, so a payment to it is withheld under {both('non_resident_payment')}, by the nature of the income and any "
             "treaty, which is worked on a purchase bill and not on this form."))
     # The name and the PAN on the row are the supplier's where one is named (a snapshot when the deduction is recorded); otherwise what was typed.
     pan = ((supplier.get("pan") if supplier is not None else body.get("deductee_pan")) or "").upper().strip() or None
@@ -1050,14 +1051,14 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     limb = "non-individual" if is_company_pan(pan) else "individual/HUF"
     if is_lower:
         # IT Act s.197: the certificate's rate replaces the section's limb, so the PAN's 4th character did not choose it.
-        rate_basis = f"Charged at the rate on the supplier's section 197 certificate {cert_no}, not at the rate the PAN's 4th character picks."
+        rate_basis = f"Charged at the rate on the supplier's {certificate(cert_no, fy_label=fy)}, not at the rate the PAN's 4th character picks."
     elif manual_register.usable_pan_key(pan) is not None:
         rate_basis = f"Charged at the {limb} rate: PAN 4th character {pan[3].upper()}."
     elif pan and str(pan).strip().upper() not in ("PANNOTAVBL", "PANAPPLIED"):
         # Text in the PAN box that is not a PAN, which is not one of the two placeholders either. The 1961 Act's s. 206AA(6) deems a PAN that is
         # invalid not furnished (read 7-12-2026, POST-A-638), so the engine charges it as a payee with no PAN, and the sentence says why.
-        rate_basis = ("Charged as for a payee with no PAN: what was typed in the PAN box is not a PAN, and section 206AA(6) treats a PAN that is "
-                      "invalid as not furnished. Correct it and the rate is read again.")
+        rate_basis = ("Charged as for a payee with no PAN: what was typed in the PAN box is not a PAN, "
+                      f"and {provision('pan_not_valid', fy_label=fy)} treats a PAN that is invalid as not furnished. Correct it and the rate is read again.")
     else:
         rate_basis = (
             "Charged at the non-individual rate: no PAN is on file to read the "
@@ -1460,8 +1461,8 @@ def deposit_due(
             raise HTTPException(
                 status_code=422,
                 detail=(f"{month!r} is not a month. Expected YYYY-MM — the "
-                        "month the tax was DEDUCTED in, which is what Rule "
-                        "30(2)'s seventh-of-the-following-month runs from.")) from _cause
+                        "month the tax was DEDUCTED in, which is what the seventh "
+                        "of the following month runs from.")) from _cause
 
         # What was deposited is the challan register's answer for the quarter the month is in; the reads and the match are
         # `services/tds_deposit_worksheet_service`, which the obligation closer asks as well.

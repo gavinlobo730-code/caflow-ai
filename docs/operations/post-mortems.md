@@ -8,8 +8,8 @@ remembering which file to search. This is the index, and the place the next one 
 Dates are **as that source states them**; a row whose source gives none says so, and none was reconstructed from git
 history. Nothing in a row was independently confirmed beyond that, except that every file named here exists
 (`apps/api/tests/test_the_runbooks_say_what_has_not_been_done.py` checks the paths). **No entry here is a
-blameless review held with the people involved**: they are written records, and "what now guards it" is the part
-to trust least until someone has tried to break the guard.
+blameless review held with the people involved**: they are written records. **Each guard was tried on 26-12-2026**
+by undoing the fix in a scratch copy and running it (§1b); a row added since is not in that table until it is tried.
 
 ## 1. The index
 
@@ -22,10 +22,31 @@ to trust least until someone has tried to break the guard.
 | 5 | not dated | **Scheduled jobs never ran on a sleeping instance.** The scheduler runs inside the API process, and a free-tier instance that has spun down cannot fire a timer at 06:00 IST | `.github/workflows/wake-before-scheduler.yml` (header) | that workflow, and the start-up catch-up `run_catchup_if_stale` in `apps/api/jobs/scheduler.py` |
 | 6 | 2026-09-06 | **The API smoke check was permanently red** because the first request paid the free-tier cold start, 56.55 s against a 5 s budget on `health`. A check that is always red is one nobody reads | `apps/api/scripts/smoke_api.py` (`wake()`) | the wake is untimed and printed on its own line; `apps/api/tests/test_the_operational_notes_say_what_was_measured.py` stops a note stating a cold start shorter than the measured one |
 | 7 | 2026-09-09 | **A required check failed on a pull request that touches neither Chrome nor apt**: Google's Chrome apt repository served a package index that did not match its own release file, and `apt-get update` exits 100 if any source is inconsistent. It failed the same way twenty minutes later | `.github/workflows/backend-ci.yml` (the comment above "Install psql client") | third-party apt sources are dropped before `apt-get update`, in both jobs, and in `.github/workflows/smoke-walk.yml` |
-| 8 | 2026-09-29 | **Groq retired the model the product defaulted to** (`llama-3.3-70b-versatile`); a live call returned `model_not_found`, 404 | `apps/api/domain/ai/groq_text.py` ("What happened next") | the default moved; a fallback model can be set with no deploy and no name is built in (`apps/api/tests/test_the_ai_gateway_retries_falls_back_and_says_why.py`) |
+| 8 | 2026-09-29 | **Groq retired the model the product defaulted to** (`llama-3.3-70b-versatile`); a live call returned `model_not_found`, 404 | `apps/api/domain/ai/groq_text.py` ("What happened next") | the default moved, and the retired name cannot be the default again (`apps/api/tests/test_claude_md_states_the_facts_the_code_holds.py`); a fallback model can be set with no deploy and no name is built in (`apps/api/tests/test_the_ai_gateway_retries_falls_back_and_says_why.py`) |
 | 9 | 2026-09-30 | **Cloudflare dropped redirect rules past its cap, silently.** The product's `_redirects` file is a budget of 100 dynamic rules and Cloudflare counts every rule after the first dynamic one as dynamic, so rules 109 to 138 were ignored. A reload or a shared link into `/clients/<id>/<section>/` returned 404 in production while clicking around the app looked fine | the redirect generator's header (retired with the file), `CLAUDE.md` (Deployment) | literal rules are emitted first and the count is measured the way Cloudflare counts (in the generator's test, retired with it); `.github/workflows/live-redirects.yml` asks the live site about every rule. The file itself was retired on 19-12-2026 (POST-A-652): three Pages Functions pick the page in code, with no cap, and the live check asks every page. |
 | 10 | 2026-09-30 | **The error monitoring could not have worked.** The alert rule on `posting_operation` matched nothing, because the log record's untagged event went out first and Sentry's de-duplication dropped the tagged one; the browser reported nothing because its Sentry config had no importer; and request bodies and local variables were being sent | `docs/operations/error-tracking.md` (§2) | `apps/api/tests/test_the_posting_failure_alert_has_its_tags.py` starts the real client with a capturing transport and reads the event that would have left |
 | 11 | 2026-12-26, 02:39 to the merge that fixed it (IST) | **A merge went through with every check green and nothing was deployed.** The required test check had been made to wait for a job that is skipped on every backend change, and a job with no status function of its own is skipped when anything up its chain was: the job that applies migrations and the one that deploys the API both answered "skipped". The live server stayed one merge behind; no migration was waiting. Found by the wait for the new build, not by an alert | `.github/workflows/backend-ci.yml` (the comment above `deploy-migrations`) | `apps/api/tests/test_a_job_after_a_skipped_one_still_runs.py`, over every workflow file |
+
+## 1b. The guards, tried
+
+On 26-12-2026 each fix below was taken out of a scratch copy and the tests beside it were run (POST-C-201). "Red"
+means a test failed, which is what a guard is for. **What this does not show**: that a live service behaves. The
+live checks (the wake-up, the smoke check, the page check) were tried through their own tests, not against the site.
+
+| row | what was put back | answer |
+|---|---|---|
+| 1 | either switch off when production leaves it unset | red |
+| 2 | the slow half of startup run before the server answers | **green, now red**: the test asked whether the work ran and not on which thread |
+| 3 | no job applies migrations; the schema check asked once only | red |
+| 3 | the job that applies migrations printing the command instead of running it | **green, now red**: the test looked for the script's name anywhere in the job |
+| 4 | a migration not run as one transaction; a remembered failure answering green | red |
+| 5 | the wake-up workflow deleted; no catch-up at startup | red |
+| 6 | the smoke check timing the cold start | red |
+| 7 | the third-party source left in one job (`apps/api/tests/test_a_required_check_survives_a_third_party_apt_repo.py`) | red |
+| 8 | the retired model as the default; the fallback models not read | red (the first in another test than the one this row named, corrected above) |
+| 9 | one section with no page function (`apps/web/scripts/check-live-redirects.test.ts`) | red |
+| 10 | the untagged event going out first; the tag lost | red |
+| 11 | the migrations job no longer saying when it runs | red |
 
 ## 2. Where the rest are
 
@@ -49,6 +70,7 @@ Add a row to §1 in the same pull request that fixes it, and fill the five colum
 * **what guards it now**: **a test or a check that fails if it recurs**, by path. "Be more careful" is not a
   guard. The repository's habit is a test that states the rule rather than one that pins today's spelling of it,
   because a guard that names a location breaks on a move that does not break the rule.
+* **Try the guard before the row is merged**: undo the fix in a scratch copy, run the test, and add the answer to §1b.
 * If something was found that was **not** fixed, say so in the account and as a line in `docs/open-items/`.
 
 The incident itself is handled with `docs/operations/incident-runbook.md`, and undone with

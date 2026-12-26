@@ -430,8 +430,8 @@ export default function TDSReturnsPage() {
                         and not yet matched to a challan
                       </p>
                       <p className="text-xs text-state-problem mt-1">
-                        IT Act §201(1A) charges interest at 1.5% for every month or part of a
-                        month from the date of deduction until the tax is paid. Deposit it, or
+                        IT Act §201(1A) (section 398(3) of the Income-tax Act 2025 from FY 2026-27)
+                        charges interest at 1.5% for every month or part of a month from the date of deduction until the tax is paid. Deposit it, or
                         record the challan, before filing the quarter.
                       </p>
                     </div>

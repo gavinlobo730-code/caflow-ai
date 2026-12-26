@@ -176,7 +176,7 @@ def test_the_24q_assembly_pushes_those_problems_onto_the_source():
     """
     src, _months, deductor = pr._assemble_24q_source(
         _Db24Q(), {"firm_id": "F", "id": "u"}, "CLI", "2026-27", "Q1")
-    assert any("TAN" in p and "s.203A" in p for p in src.problems), (
+    assert any("TAN" in p and "s.397(1)" in p for p in src.problems), (
         "a client with no TAN recorded must make the quarter NOT ready")
     assert src.is_ready is False
     assert deductor is not None

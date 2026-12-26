@@ -311,7 +311,7 @@ def read_gstr3b_outward(result: Any) -> Gstr3bOutward:
     """3.1(a)+(b), (c) and (e) off a `GSTR3BResult`.
 
     Zero-rated IGST is the tax on a supply made ON PAYMENT of tax (IGST Act
-    §16(3)(b)); an LUT or bond supply carries none. Cess is accumulated on the
+    §16(4)); an LUT or bond supply carries none. Cess is accumulated on the
     taxable line only, which is how the build declares it.
     """
     return Gstr3bOutward(

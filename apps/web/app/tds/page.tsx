@@ -613,7 +613,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Due for deposit</h2>
           <p className="text-xs text-ps-hint mt-0.5">
-            Rule 30(2) — the 7th of the following month, except March, which is 30 April
+            {state.phase === "ok" ? `${state.sheet.due_date_rule} — the` : "The"} 7th of the following month, except March, which is 30 April
           </p>
         </div>
         <label className="text-xs text-ps-label flex items-center gap-2">
@@ -690,7 +690,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
           {state.sheet.totals.late_row_count > 0 && (
             <p className="mx-5 my-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
               {state.sheet.totals.late_row_count} deduction{state.sheet.totals.late_row_count === 1 ? " is" : "s are"} past
-              the Rule 30(2) date. IT Act s.201(1A)(ii) charges 1.5% for every month or part of a month
+              the due date. {state.sheet.interest_rule ? `Under ${state.sheet.interest_rule}, interest` : "Interest"} is 1.5% for every month or part of a month
               <strong> from the date of deduction</strong>, not from the due date — so, counted by the calendar as
               TRACES counts it, a deposit one day late across a month boundary carries two months of interest. Pay the
               interest on the same challan, under its own head.
@@ -865,13 +865,13 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
               <input aria-label="Interest (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={interestRupees} onChange={e => { setInterestRupees(e.target.value); setError(null); }} placeholder="0" />
             </div>
             <div>
-              <label className="text-xs font-medium text-ps-body block mb-1" title="IT Act s.234E / s.271H">Fee (₹)</label>
+              <label className="text-xs font-medium text-ps-body block mb-1" title="IT Act s.234E; s.427 of the Income-tax Act 2025 from FY 2026-27">Fee (₹)</label>
               <input aria-label="Fee (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={penaltyRupees} onChange={e => { setPenaltyRupees(e.target.value); setError(null); }} placeholder="0" />
             </div>
           </div>
           <p className="text-3xs text-ps-hint -mt-1">
-            Interest is IT Act s.201(1A); fee is the s.234E ₹200-a-day late-filing
-            charge. Leave them blank if the deposit is only tax. The Deposit Due
+            Interest is IT Act s.201(1A) (s.398(3) of the Income-tax Act 2025 from FY 2026-27); fee is the ₹200-a-day
+            late-filing charge of s.234E (s.427 from FY 2026-27). Leave them blank if the deposit is only tax. The Deposit Due
             panel works out the interest; it does not work out the fee.
           </p>
           <div>
@@ -1524,7 +1524,7 @@ export default function TDSPage() {
           not duplicated here, just pointed to, once a client is selected. */}
       {selectedClientId && (
         <Callout tone="note">
-          26AS Reconciliation and §197 Lower-Deduction Certificates are on{" "}
+          26AS Reconciliation and Lower-Deduction Certificates (§197; section 395(1) from FY 2026-27) are on{" "}
           <Link href={`/clients/${selectedClientId}/compliance/tds`} className="underline font-medium">
             this client&apos;s Compliance → TDS workspace
           </Link>
@@ -1611,7 +1611,7 @@ export default function TDSPage() {
           <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-ps-ink">Challan 281 Tracker</h2>
-              <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(1) — TDS deposit challans</p>
+              <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(1); section 397(3)(a) of the Income-tax Act 2025 from FY 2026-27 — TDS deposit challans</p>
             </div>
             <button onClick={() => setShowAddChallan(true)}
               className="flex items-center gap-1.5 bg-gold text-brand-dark text-xs px-3 py-1.5 rounded-lg hover:bg-gold-hover">
@@ -1703,7 +1703,7 @@ export default function TDSPage() {
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-ps-ink">TDS Returns (24Q / 26Q / 27Q; Forms 138 / 140 / 144 from FY 2026-27)</h2>
-                <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(3) — quarterly TDS return filing status</p>
+                <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(3); section 397(3)(b) of the Income-tax Act 2025 from FY 2026-27 — quarterly TDS return filing status</p>
               </div>
               <Link
                 href="/tds/returns"
@@ -1737,7 +1737,7 @@ export default function TDSPage() {
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border">
             <h2 className="text-sm font-semibold text-ps-ink">Form 16A Certificates (Form 131 from FY 2026-27)</h2>
-            <p className="text-xs text-ps-hint mt-0.5">TDS certificates issued to deductees — IT Act Section 203</p>
+            <p className="text-xs text-ps-hint mt-0.5">TDS certificates issued to deductees — IT Act Section 203; section 395(4) of the Income-tax Act 2025 from FY 2026-27</p>
           </div>
           <ListWindowNotice hasMore={cut.certificates} what={`the latest ${certificates.length} certificates`} limit={certificates.length}
             maxLimit={certificates.length} />

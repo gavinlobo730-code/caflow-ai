@@ -44,6 +44,7 @@ from domain.payroll.professional_tax import (
     classify_for_employee as classify_pt_for_employee,
 )
 from domain.tds import vocabulary as tds_vocabulary
+from domain.tds.provisions import both, provision
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 UAN_RE = re.compile(r"^\d{12}$")
@@ -98,17 +99,17 @@ def for_employee(emp: dict, *, fy: str | None = None,
         out.append({
             "kind": "pan", "employee_id": emp.get("id"), "employee": who,
             "blocks": f"Form {tds_vocabulary.statement_form(tds_vocabulary.SALARY, fy_label=fy)}" if fy else "Form 24Q",
-            "note": "No valid PAN. §206AA requires tax at the HIGHER of the "
+            "note": f"No valid PAN. {provision('no_pan', fy_label=fy) if fy else both('no_pan')} requires tax at the HIGHER of the "
                     "specified rate or 20% where PAN is not furnished, so a "
                     "deductee row at slab rates against no PAN declares a short "
-                    "deduction — which §201(1) puts on the employer. The return "
+                    f"deduction — which {provision('in_default', fy_label=fy) if fy else both('in_default')} puts on the employer. The return "
                     "leaves the row out instead.",
         })
 
     if old_regime and age_domain.senior_status_unknown(emp.get("date_of_birth"), fy):
         out.append({
             "kind": "date_of_birth", "employee_id": emp.get("id"), "employee": who,
-            "blocks": "§192 withholding (old regime)",
+            "blocks": f"{provision('salary_tax', fy_label=fy) if fy else both('salary_tax')} withholding (old regime)",
             "note": "On the old regime with no date of birth on file, so the "
                     "general slab ladder is used. Part III of the First Schedule "
                     "widens the nil band at 60 and again at 80; if this employee "

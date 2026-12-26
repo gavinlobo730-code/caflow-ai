@@ -522,8 +522,8 @@ export default function GSTR3BPage() {
                     )}
                   </td>
                   {/* The IGST column carried an em dash whatever the figure was.
-                      An export under an LUT or bond (s.16(3)(a)) genuinely
-                      carries nil, but one made ON PAYMENT OF TAX (s.16(3)(b))
+                      An export under an LUT or bond (s.16(3)) genuinely
+                      carries nil, but one made ON PAYMENT OF TAX (s.16(4))
                       carries real IGST that this return owes and s.54 refunds
                       later — and the em dash said otherwise. */}
                   <td className="px-5 py-3 text-right font-mono text-ps-body">{r(w.outward.zero_rated_paise)}</td>
@@ -589,10 +589,10 @@ export default function GSTR3BPage() {
                   <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
                   {/* The IGST total INCLUDES the zero-rated IGST in the row
                       above. It used to be taxable_igst_paise alone, so once
-                      that row started printing a real figure — a s.16(3)(b)
+                      that row started printing a real figure — a s.16(4)
                       export made on payment of tax — this line contradicted
                       the line above it and disagreed with the Table 6
-                      liability it is set off against. §16(3)(b) tax is owed in
+                      liability it is set off against. §16(4) tax is owed in
                       THIS return and refunded later under §54; the portal's
                       Table 6.1 includes it, and so does the filing demo's
                       head_liability. */}

@@ -82,6 +82,7 @@ def main(argv=None) -> int:
     parser.add_argument("--until", type=date.fromisoformat, default=None)
     parser.add_argument("--max-days", type=int, default=45)
     parser.add_argument("--leave-for-the-screens", type=Path, default=None, help="leave a share of the last day for the browser robot, written here")
+    parser.add_argument("--keep-timings", type=Path, default=None, help="write how long the timed saves took here")
     parser.add_argument("--pause", type=float, default=0.0, help="seconds between requests")
     args = parser.parse_args(argv)
 
@@ -103,7 +104,12 @@ def main(argv=None) -> int:
         tax = Tax(api, payroll)
         year_end = YearEnd(api, books, assets, tax)
         try:
-            run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax, year_end=year_end, leave=args.leave_for_the_screens)
+            try:
+                run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax, year_end=year_end, leave=args.leave_for_the_screens)
+            finally:
+                # Kept for a night that stopped as well: a save that was refused, or was slow before it, is a reading (POST-B-072).
+                if args.keep_timings and api.timings:
+                    smoke_api.write_timings(str(args.keep_timings), awake=awake, wake_s=waited, wake_detail=detail, samples=api.timings)
         except Refused as e:
             print(f"robot: STOPPED {e}")
             print(f"robot: done before stopping: {books.done} {gst.done} {payroll.done} {assets.done} {tax.done} {year_end.done}; {api.calls} requests")

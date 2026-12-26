@@ -99,6 +99,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Optional
 from domain.day_text import day_text
+from domain.tds.provisions import provision
 
 #: §201(1A)(i) — failure to deduct. One per cent per month or part, in basis
 #: points of the tax, so the arithmetic stays integral.
@@ -223,7 +224,7 @@ def interest_on_late_deposit(
             months=0, rate_bps_per_month=RATE_201_1A_II_BPS, interest_paise=0,
             from_date=deducted_on, to_date=None,
             reason=("This tax has not been deposited and no date was given to "
-                    "compute the interest up to, so no §201(1A)(ii) figure is "
+                    f"compute the interest up to, so no {provision('late_deposit', event_date=deducted_on)} figure is "
                     "stated. Interest is running from "
                     f"{day_text(deducted_on)} at 1.5% for every month or "
                     "part of a month."),
@@ -233,8 +234,8 @@ def interest_on_late_deposit(
             limb=LIMB_LATE_DEPOSIT, applies=False, base_paise=int(tax_paise),
             months=0, rate_bps_per_month=RATE_201_1A_II_BPS, interest_paise=0,
             from_date=deducted_on, to_date=end,
-            reason=(f"Deposited on {day_text(end)}, on or before the Rule "
-                    f"30(2) due date of {day_text(due_date)}. §201(1A)(ii) "
+            reason=(f"Deposited on {day_text(end)}, on or before the due date of {day_text(due_date)} under "
+                    f"{provision('deposit_date', event_date=deducted_on)}. {_sentence(provision('late_deposit', event_date=deducted_on))} "
                     "charges interest on a failure to pay over, and there was "
                     "none."),
         )
@@ -248,7 +249,7 @@ def interest_on_late_deposit(
         interest_paise=interest, from_date=deducted_on, to_date=end,
         reason=(f"Deducted {day_text(deducted_on)}, due "
                 f"{day_text(due_date)}, paid over {day_text(end)}. "
-                f"§201(1A)(ii) charges 1.5% for every month or part of a "
+                f"{_sentence(provision('late_deposit', event_date=deducted_on))} charges 1.5% for every month or part of a "
                 f"month from the date of DEDUCTION — {months} month(s) here, "
                 "counted by calendar month as TRACES charges it" + _rounding_said(tax_paise) + "."
                 + _rulings_said(periods, months)),
@@ -277,11 +278,11 @@ def interest_on_late_deduction(
             limb=LIMB_LATE_DEDUCTION, applies=False, base_paise=int(tax_paise),
             months=0, rate_bps_per_month=RATE_201_1A_I_BPS, interest_paise=0,
             from_date=deductible_on, to_date=None,
-            reason=("No tax was deducted, so §201(1A)(i) has no end date. Where "
+            reason=(f"No tax was deducted, so {provision('late_deduction', event_date=deductible_on)} has no end date. Where "
                     "the payee has furnished their return, counted this sum in "
-                    "it and paid the tax (the first proviso to §201(1), on an "
-                    "accountant's certificate in Form 26A), the proviso to "
-                    "§201(1A) runs the interest to the date the PAYEE furnished "
+                    f"it and paid the tax ({provision('not_in_default', event_date=deductible_on)}, on an "
+                    f"accountant's certificate in {provision('accountants_form', event_date=deductible_on)}), "
+                    f"{provision('interest_to_the_payees_return', event_date=deductible_on)} runs the interest to the date the PAYEE furnished "
                     "that return — a fact about the payee's own filing that "
                     "this product does not hold. The figure has to come from "
                     "that certificate or the payee's acknowledgement."),
@@ -293,7 +294,7 @@ def interest_on_late_deduction(
             from_date=deductible_on, to_date=deducted_on,
             reason=(f"Deducted on {day_text(deducted_on)}, on or before the "
                     f"date it fell due ({day_text(deductible_on)}). "
-                    "§201(1A)(i) charges interest on a failure to deduct, and "
+                    f"{_sentence(provision('late_deduction', event_date=deductible_on))} charges interest on a failure to deduct, and "
                     "there was none."),
         )
     months = months_or_part(deductible_on, deducted_on)
@@ -304,13 +305,18 @@ def interest_on_late_deduction(
         months=months, rate_bps_per_month=RATE_201_1A_I_BPS,
         interest_paise=interest, from_date=deductible_on, to_date=deducted_on,
         reason=(f"Tax fell due to be deducted on {day_text(deductible_on)} "
-                f"and was deducted on {day_text(deducted_on)}. §201(1A)(i) "
+                f"and was deducted on {day_text(deducted_on)}. {_sentence(provision('late_deduction', event_date=deductible_on))} "
                 f"charges 1% for every month or part of a month over that "
                 f"period — {months} month(s), counted by calendar month as TRACES charges it"
                 + _rounding_said(tax_paise) + "." + _rulings_said(periods, months)),
         rounded_base_paise=rounded_tax(tax_paise),
         months_by_rulings=periods, interest_by_rulings_paise=_charge(tax_paise, RATE_201_1A_I_BPS, periods),
     )
+
+
+def _sentence(words: str) -> str:
+    """The words at the start of a sentence: "s.398" becomes "Section 398", and "§201(1A)" stays as it is."""
+    return "Section " + words[2:] if words.startswith("s.") else words
 
 
 def _rulings_said(periods: int, months: int) -> str:
@@ -363,6 +369,7 @@ def fee_234e(
     due_date: date,
     filed_on: date,
     tax_deductible_paise: int,
+    financial_year: str,
 ) -> LateFilingFee:
     """§234E — ₹200 for every DAY the statement is late, capped at the tax.
 
@@ -373,25 +380,29 @@ def fee_234e(
     before the statement can be delivered at all (§234E(3)), which is why it
     belongs beside the return rather than after it.
 
+    `financial_year` is the STATEMENT's year, and it chooses the Act named: the fourth quarter of FY 2025-26 falls due on 31 May 2026,
+    after the 2025 Act began, and its fee is still s.234E's.
+
     §271H's ₹10,000–₹1,00,000 penalty for a late or incorrect statement is
     deliberately not computed: it is discretionary and not a function of any
     row.
     """
     cap = max(0, int(tax_deductible_paise))
     days_late = (filed_on - due_date).days
+    fee_section = provision("late_statement_fee", fy_label=financial_year)
     if days_late <= 0:
         return LateFilingFee(
             applies=False, days_late=0, uncapped_paise=0, cap_paise=cap,
             fee_paise=0, due_date=due_date, filed_on=filed_on,
-            reason=(f"Furnished on {day_text(filed_on)}, on or before the "
-                    f"Rule 31A due date of {day_text(due_date)}. §234E "
+            reason=(f"Furnished on {day_text(filed_on)}, on or before the due date of {day_text(due_date)} under "
+                    f"{provision('statement_date', fy_label=financial_year)}. {_sentence(fee_section)} "
                     "charges a fee for every day the failure continues, and "
                     "there was no failure."),
         )
     uncapped = days_late * FEE_234E_PER_DAY_PAISE
     fee = min(uncapped, cap)
     capped_note = (
-        " That is more than the tax the statement reports, so §234E's own cap "
+        " That is more than the tax the statement reports, so the section's own cap "
         "— the fee 'shall not exceed the amount of tax deductible or "
         "collectible' — brings it down to the tax."
         if fee < uncapped else "")
@@ -399,8 +410,8 @@ def fee_234e(
         applies=True, days_late=days_late, uncapped_paise=uncapped,
         cap_paise=cap, fee_paise=fee, due_date=due_date, filed_on=filed_on,
         reason=(f"Due {day_text(due_date)}, furnished {day_text(filed_on)} "
-                f"— {days_late} day(s) late. §234E charges ₹200 a day."
+                f"— {days_late} day(s) late. {_sentence(fee_section)} charges ₹200 a day."
                 + capped_note +
                 " The fee is payable before the statement can be delivered "
-                "(§234E(3); s.427(2)(b) of the 2025 Act)."),
+                f"({provision('late_statement_fee_first', fy_label=financial_year)})."),
     )

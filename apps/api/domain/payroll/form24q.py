@@ -95,6 +95,7 @@ from typing import Optional
 
 from domain.day_text import day_text
 from domain.tds import deductee_payment_code, vocabulary
+from domain.tds.provisions import provision
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
@@ -322,7 +323,7 @@ def build_24q_from_payroll(
             if not PAN_RE.match(pan):
                 out.problems.append(
                     f"{label} ({month}): PAN {pan or 'missing'!r} is not valid. "
-                    f"§206AA requires tax at the higher of the specified rate or 20% "
+                    f"{provision('no_pan', fy_label=financial_year)} requires tax at the higher of the specified rate or 20% "
                     f"where PAN is not furnished, so this cannot be filed as a normal "
                     f"deduction — fix the PAN or account for the shortfall."
                 )

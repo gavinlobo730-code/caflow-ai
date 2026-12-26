@@ -6,7 +6,7 @@ kernel journal (Dr Trade Payables / Cr Purchases / Cr GST Input) so the AP
 sub-ledger, the GL AP control and the vendor statement stay reconciled.
 
 CGST Act Section 34: debit/credit notes for change in taxable value or tax.
-CGST Act Section 8: Intra-state → CGST+SGST; Inter-state → IGST.
+IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 Integer paise throughout.
 """
 import os

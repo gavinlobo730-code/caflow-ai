@@ -34,6 +34,7 @@ from fastapi import HTTPException
 
 from core.ist_clock import fy_bounds as _fy_bounds_from_label, ist_fy_label
 from domain.money_sentence import rupee_whole_text
+from domain.tds.provisions import certificate
 
 _logger = logging.getLogger("caflow.vendor_tds")
 
@@ -400,7 +401,7 @@ def _carried_in_sentence(agg: Aggregate, certificate_no: Optional[str]) -> str:
     said = (f" That total includes {rupee_whole_text(agg.carried_in_base_paise)} credited up to {_day_words(agg.carried_in_up_to)}, before the "
             f"books came here, with {rupee_whole_text(agg.carried_in_tds_paise)} deducted, as recorded on the TDS screen.")
     if certificate_no and not agg.carried_in_window_known:
-        said += (f" Section 197 certificate {certificate_no} ran for only part of that time, so how much of its limit was used then is not "
+        said += (f" Certificate {certificate_no} ran for only part of that time, so how much of its limit was used then is not "
                  "known and none is counted: check it.")
     return said
 
@@ -871,7 +872,7 @@ def _other_records_sentence(agg: "Aggregate", vendor: dict) -> str:
     if not agg.other_records:
         return ""
     return (f" The year counts this payee's {agg.other_records + 1} supplier records holding PAN "
-            f"{vendor.get('pan') or ''} together, because the limit is on the sums paid to one person (s.194C(5) and its siblings).")
+            f"{vendor.get('pan') or ''} together, because the limit is on the sums paid to one person.")
 
 
 def resolve_resident_tds(
@@ -1069,7 +1070,7 @@ def resolve_resident_tds(
     # looks, from the figure alone, exactly like the software ignoring a
     # certificate they know they recorded.
     if _tds.applies and _tds.certified_base_paise and cert is not None:  # noqa: E501
-        why += _certificate_sentence(_tds, cert, fy_prior + own_base)
+        why += _certificate_sentence(_tds, cert, fy_prior + own_base, event_fy)
     elif position.refusal:
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
@@ -1221,7 +1222,7 @@ def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int
         out += (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
                 f"(tax is deducted at credit or payment, whichever is earlier).")
     if applied and certified_any and cert is not None:
-        out += f" §197 certificate {cert.certificate_no} at {cert.rate_bps / 100:g}% reaches the rent inside its window."
+        out += f" {_certificate_words(cert.certificate_no, fy)} at {cert.rate_bps / 100:g}% reaches the rent inside its window."
         if not all_certified:
             out += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling or its window does not reach "
                     f"all of it, so the rest is at the section rate.")
@@ -1327,9 +1328,15 @@ def _other_clauses_words(parts: tuple) -> str:
     return " and ".join(f"{rupee_whole_text(paise)} recorded under §{key} at {percent_text(bps)}" for key, paise, bps in parts)
 
 
-def _certificate_sentence(resolution, cert, year_total: int) -> str:
+def _certificate_words(number: str, fy: str) -> str:
+    """The certificate at the start of a sentence, named by the year's own Act."""
+    words = certificate(number, fy_label=fy)
+    return words[0].upper() + words[1:]
+
+
+def _certificate_sentence(resolution, cert, year_total: int, fy: str) -> str:
     """What a s.197 certificate did to a year's aggregate, said on the document: the slice it reached, and what was left outside."""
-    said = (f" §197 certificate {cert.certificate_no} at "
+    said = (f" {_certificate_words(cert.certificate_no, fy)} at "
             f"{cert.rate_bps / 100:g}% on {rupee_whole_text(resolution.certified_base_paise)} "
             f"of that.")
     if resolution.certified_base_paise < year_total:
@@ -1545,10 +1552,10 @@ def resolve_withholding(
         _treaty_section = _treaty_names(fy_label(on_date))[0]
         if _pos.found and _pos.certificate is not None:
             _note = (
-                f"A §197 certificate ({_pos.certificate.certificate_no}) is on "
-                f"file for this payee and was NOT applied: §195 is resolved by "
-                f"the nature of the income under §115A and Part II of the First "
-                f"Schedule, with the DTAA under {_treaty_section}, and this software does "
+                f"{_certificate_words(_pos.certificate.certificate_no, fy_label(on_date))} is on "
+                f"file for this payee and was NOT applied: a payment to a non-resident is charged by "
+                f"the nature of the income, at the rates in force, "
+                f"with the DTAA under {_treaty_section}, and this software does "
                 f"not combine a certified rate with that comparison. Withhold "
                 f"the certified amount outside the software if the certificate "
                 f"governs.")

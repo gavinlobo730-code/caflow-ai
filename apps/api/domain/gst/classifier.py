@@ -28,7 +28,7 @@ class GSTInvoiceCategory(str, Enum):
     # to match them, and Table 6A has no ctin field at all.
     #
     # Routing them to 6A dropped the recipient GSTIN on the floor. An SEZ unit
-    # claiming a refund of the tax under CGST s.16(3), or a deemed-export
+    # claiming a refund of the tax under IGST s.16(4), or a deemed-export
     # recipient claiming one under Notification 48/2017-Central Tax, had nothing
     # to match against.
     SEZ_WP = "SEZ_WP"              # SEZ supply with payment of IGST — Table 6B
@@ -114,9 +114,9 @@ class TransactionForClassification:
     # The threshold changed on 01-08-2024, so classification depends on when
     # the supply was made. YYYY-MM-DD.
     transaction_date: str | None
-    # WHETHER A ZERO-RATED SUPPLY WAS MADE ON PAYMENT OF TAX. IGST Act s.16(3)
-    # gives two routes: (a) under a letter of undertaking or bond, with no tax
-    # charged and the input credit refunded, or (b) on payment of IGST, which
+    # WHETHER A ZERO-RATED SUPPLY WAS MADE ON PAYMENT OF TAX. IGST Act s.16
+    # gives two routes: (3) under a letter of undertaking or bond, with no tax
+    # charged and the input credit refunded, or (4) on payment of IGST, which
     # is then refunded. Table 6A declares which with exp_typ WPAY or WOPAY.
     #
     # This dataclass carried no tax field at all, so the classifier could not
@@ -159,7 +159,7 @@ def classify_transaction(txn: TransactionForClassification) -> GSTInvoiceCategor
     #
     # 6B and 6C go to a REGISTERED recipient, and the whole point of declaring
     # them is that the recipient's own return matches them — an SEZ unit's
-    # s.16(3) refund, or a deemed-export recipient's refund under Notification
+    # IGST s.16 refund, or a deemed-export recipient's refund under Notification
     # 48/2017-Central Tax read with s.147. Table 6A has no ctin field, so
     # sending them there dropped the recipient GSTIN entirely.
     #
@@ -180,9 +180,9 @@ def classify_transaction(txn: TransactionForClassification) -> GSTInvoiceCategor
     is_export = (txn.supply_type == "zero_rated"
                  or txn.place_of_supply == EXPORT_PLACE_OF_SUPPLY)
     if is_export:
-        # s.16(3): (a) under an LUT or bond, no tax charged; (b) on payment of
+        # IGST s.16: (3) under an LUT or bond, no tax charged; (4) on payment of
         # IGST, refunded afterwards. The invoice says which — it either carries
-        # IGST or it does not. This used to be assumed to be (a) always,
+        # IGST or it does not. This used to be assumed to be (3) always,
         # because the dataclass had no tax field: an exporter who paid IGST was
         # filed as WOPAY, claiming a refund of accumulated credit instead of
         # the tax they actually paid.

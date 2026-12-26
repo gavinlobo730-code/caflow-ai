@@ -118,8 +118,8 @@ export interface GSTR3BWorking {
     taxable_cgst_paise: number;
     taxable_sgst_paise: number;
     zero_rated_paise: number;
-    /** The IGST on those supplies. Nil under an LUT or bond (CGST s.16(3)(a));
-     *  real on an export made ON PAYMENT OF TAX (s.16(3)(b)), which is refunded
+    /** The IGST on those supplies. Nil under an LUT or bond (IGST s.16(3));
+     *  real on an export made ON PAYMENT OF TAX (s.16(4)), which is refunded
      *  later under s.54 but is a liability in this return. Table 6.1 of the
      *  portal's own form includes it, and the ledger reconciliation counts it
      *  as output tax. */

@@ -28,9 +28,9 @@ remedy:
     requires the invoice to carry "tax payable on reverse charge basis". The
     supplier does not charge the tax — that IS the mechanism.
 
-ZERO-RATED IS DELIBERATELY NOT HERE. §16(3) gives an exporter or SEZ supplier a
-CHOICE: supply under an LUT or bond and charge nothing (§16(3)(a)), or supply on
-payment of IGST and claim it back under §54 (§16(3)(b)). A zero-rated invoice
+ZERO-RATED IS DELIBERATELY NOT HERE. IGST §16(3) and (4) give an exporter or SEZ supplier a
+CHOICE: supply under an LUT or bond and charge nothing (§16(3)), or supply on
+payment of IGST and claim it back under §54 (§16(4), for the classes notified). A zero-rated invoice
 carrying IGST is the second option and is entirely correct, so refusing it would
 refuse a lawful export. `gstr3b_computer` already carries this distinction and
 says the same thing.

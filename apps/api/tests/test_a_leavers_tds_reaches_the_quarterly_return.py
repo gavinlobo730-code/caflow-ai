@@ -149,7 +149,7 @@ def test_a_settlement_with_no_valid_pan_is_refused_like_any_other_row(db):
     src = _source(db)
 
     assert src.deductees == []
-    assert any("206AA" in p for p in src.problems)
+    assert any("s.397(2)(b)(i)" in p for p in src.problems)
 
 
 def test_the_settlement_is_matched_to_the_same_challan(db):

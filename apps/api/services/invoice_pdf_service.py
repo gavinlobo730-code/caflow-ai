@@ -471,7 +471,7 @@ def _compute_tax_splits(
     Prefers stored per-head values (cgst_paise, sgst_paise, igst_paise) so
     B2C invoices (no customer GSTIN) render correctly — geography-based
     derivation would see client_state=None → intra_state=False → wrongly
-    render IGST on an intra-state supply (CGST Act §8; CGST Rule 46).
+    render IGST on an intra-state supply (IGST Act §§7-8; CGST Rule 46).
 
     Falls back to GSTIN state-code comparison when no stored values are present.
     `firm` here is whichever party is the SUPPLIER of this document.

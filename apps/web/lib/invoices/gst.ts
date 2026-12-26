@@ -672,7 +672,7 @@ export function isValidLine(l: InvoiceLine): boolean {
 }
 
 /** Nil-rated, exempt and non-GST all assert that no tax is chargeable.
- *  ZERO-RATED IS DELIBERATELY ABSENT: §16(3)(b) lets an exporter or SEZ
+ *  ZERO-RATED IS DELIBERATELY ABSENT: §16(4) lets an exporter or SEZ
  *  supplier supply ON PAYMENT of IGST and reclaim it under §54, so a
  *  zero-rated invoice carrying tax is lawful. Mirrors
  *  apps/api/domain/gst/supply_classification.UNTAXED_SUPPLY_TYPES. */

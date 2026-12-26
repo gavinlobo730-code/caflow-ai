@@ -71,6 +71,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Optional
 
+from domain.tds.provisions import both
 from domain.tds.section_rates import parent_of
 
 #: Deductions exist under a section beyond what the quarter's challans deposit —
@@ -92,7 +93,7 @@ GAP_MESSAGES: dict[str, str] = {
     GAP_DEDUCTIONS_NOT_DEPOSITED:
         "More tax was deducted under this section this quarter than the "
         "recorded challans deposit. Either the deposit has not been made — "
-        "§201(1A)(ii) charges 1.5% for every month or part month from the date "
+        f"{both('late_deposit')} charges 1.5% for every month or part month from the date "
         "of deduction — or the challan has not been recorded here. The "
         "deductees left without a challan are the last of the quarter.",
     GAP_CHALLAN_EXCEEDS_DEDUCTIONS:

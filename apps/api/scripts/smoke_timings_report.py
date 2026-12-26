@@ -195,13 +195,13 @@ def _s(value: Optional[float]) -> str:
     return "–" if value is None else f"{value:.2f}"
 
 
-def render(summary: dict) -> str:
+def render(summary: dict, title: str = "Smoke timings") -> str:
     """The summary as Markdown for the run's summary page."""
     days = summary["days_asked"]
-    lines = [f"### Smoke timings, last {days} days", ""]
+    lines = [f"### {title}, last {days} days", ""]
 
     if not summary["runs"]:
-        lines += [f"No smoke run of the live deployment in the last {days} days has left a timings file "
+        lines += [f"No run of the live deployment in the last {days} days has left a timings file "
                   "(a run with no credentials configured measures nothing and leaves none).", ""]
     else:
         first, last = summary["first"], summary["last"]
@@ -261,10 +261,13 @@ def main(argv: list[str]) -> int:
     days = DEFAULT_DAYS
     now: Optional[datetime] = None
     dirs: list[Path] = []
+    title = "Smoke timings"
     it = iter(argv)
     for arg in it:
         if arg == "--days":
             days = int(next(it))
+        elif arg == "--title":
+            title = next(it)
         elif arg == "--now":
             now = _when(next(it))
             if now is None:
@@ -273,10 +276,10 @@ def main(argv: list[str]) -> int:
         else:
             dirs.append(Path(arg))
     if not dirs:
-        print("usage: smoke_timings_report.py DIR [DIR ...] [--days N] [--now ISO]", file=sys.stderr)
+        print("usage: smoke_timings_report.py DIR [DIR ...] [--days N] [--now ISO] [--title TEXT]", file=sys.stderr)
         return 2
     runs, unreadable = load(dirs)
-    sys.stdout.write(render(summarise(runs, now=now, days=days, unreadable=unreadable)))
+    sys.stdout.write(render(summarise(runs, now=now, days=days, unreadable=unreadable), title))
     return 0
 
 

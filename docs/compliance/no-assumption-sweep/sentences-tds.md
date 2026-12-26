@@ -353,17 +353,21 @@ in no stored text. Settled by: item (53).
 - Which part of Form 130 carries the year's salary detail, and which quarter's Form 138 carries it: "not confirmed from a text held
   here". Settled by: item (54), and the Form 130 notes.
 
-## A follow-up this pass does not do
+## The follow-up: each sentence cites the Act of its own year (POST-A-855, built 26-12-2026)
 
-Sentences that cite only the 1961 Act's number for a rule the 2025 Act carries unchanged are counted right (see "How it
-is made"). The ones met in area 1, for a later change that makes each year cite its own Act: the TAN (s.203A; s.397(1)
-from 2026-27), "the Rule 30(2) due date" and "the Rule 31A due date" in the interest and fee reasons (rules 218 and 219
-of the 2026 Rules), the resident-only citations (each quotes the 1961 section; from 2026-27 the same payments are the
-table FOR PAYMENTS TO RESIDENT under s.393(1), which a test now holds), and "s.201(1)" beside an undated no-PE
-declaration (s.398 from 2026-27).
+Where only the NUMBER changed for a rule carried from the 1961 Act into the 2025 Act, a sentence about tax year 2026-27 still cited the
+1961 Act. `apps/api/domain/tds/provisions.py` is now the one table of the two names, read in the stored Act and Rules: the TAN (s.203A;
+s.397(1)), the certificate that lowers a deduction (s.197; s.395(1)), a payment to a non-resident (s.195; s.393(2)), no PAN and a PAN that
+is not valid (s.206AA; s.397(2)), the deposit date (Rule 30(2); rule 218(2)), the statement date (Rule 31A; rule 219(4)), the duty to
+deposit and the payee's credit (ss.200 and 199; ss.397(3)(a) and 390(5)), default and its relief (s.201(1) and its first proviso;
+s.398(1) and (2)), the two interest limbs (s.201(1A); s.398(3)) and the late-statement fee (s.234E; s.427). The accountant's certificate
+is a new FORM too: Form 26A is Form No. 149 (rule 221(1)(a)), and the product named Form 26A for every year.
 
-Met in area 2, for the same later change: "a section 197 certificate" (s.395(1) from FY 2026-27), "withheld under section 195"
-(s.393(2)), "section 206AA(6)" (s.397(2)(a)) and "Rule 30(2)" (rule 218(2) of the 2026 Rules).
+The deduction's date or the statement's year chooses; a sentence about no year names both. Ledger narrations keep the section key beside
+the new number ("s.393(1) of the Income-tax Act 2025 (§194C)"), because the 2025 Act puts nearly every resident payment in one section.
 
-Met in areas 3 and 4: the narration "TDS payable — IT Act §194C" on an entry dated from 1 April 2026, "IT Act §192" on a salary entry, and
-the captions "IT Act Section 200(1)", "200(3)" and "203" on the TDS page.
+Comments that placed the exporter's two routes in the repealed limbs of IGST s.16(3) now name s.16(3) (bond or LUT) and s.16(4) (on
+payment of tax), and the comments that called intra-State supply "CGST Act s.8", which is the composite-supply rule, name IGST ss.7 and 8.
+
+**Not done here:** payroll's own explanations (the estimate of s.192(1), the catch-up of s.192(3), the perquisites of s.17(2)) still cite
+the 1961 Act for a year from 2026-27. That is POST-A-899.

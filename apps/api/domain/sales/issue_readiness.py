@@ -151,7 +151,7 @@ class RequiredAccount:
 def required_accounts(invoice: dict) -> tuple[RequiredAccount, ...]:
     """The accounts `phase2_journal_service.journal_for_sales_invoice` resolves for this invoice, in its order.
 
-    Receivables and sales always; a GST head only when the invoice carries that head's tax (CGST Act §8: an intra-state supply
+    Receivables and sales always; a GST head only when the invoice carries that head's tax (IGST Act §§7-8: an intra-state supply
     posts CGST and SGST, an inter-state one IGST); the compensation cess ledger only when the invoice carries cess (its own
     liability ledger, GST (Compensation to States) Act s.11(2) proviso); Round Off only when the total was rounded."""
     out = [
