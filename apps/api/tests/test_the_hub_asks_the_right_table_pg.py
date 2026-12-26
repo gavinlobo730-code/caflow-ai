@@ -56,12 +56,13 @@ def dsn(pg_template):
 
 
 def _allowed_values(dsn: str, table: str, column: str) -> set[str]:
-    """The literals a CHECK on that column admits, read off the constraint."""
+    """The literals a CHECK on that column admits, read off the constraint that LISTS them (`= ANY (ARRAY[…])`). A CHECK that only names one
+    value of it, as migration 917's "only a filed return carries a verification" does, is not its vocabulary."""
     sql = (
         "SELECT pg_get_constraintdef(x.oid) FROM pg_constraint x "
         "JOIN pg_class c ON c.oid = x.conrelid "
         f"WHERE x.contype='c' AND c.relname='{table}' "
-        f"AND pg_get_constraintdef(x.oid) LIKE '%({column} =%'"
+        f"AND pg_get_constraintdef(x.oid) LIKE '%({column} = ANY (ARRAY[%'"
     )
     r = subprocess.run(["psql", dsn, "-tA", "-c", sql], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
