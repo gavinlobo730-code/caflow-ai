@@ -231,27 +231,44 @@ def _jwt_patterns() -> list[re.Pattern]:
 
 
 def _anon_allowlist() -> re.Pattern:
-    """The one jwt allowlist that covers wrangler.toml's public anon key. There is more than one jwt allowlist
-    (see the fixture one below), so it is found by what it matches and not by being the only one."""
-    anon = _wrangler_anon_key()
-    (pattern,) = [p for p in _jwt_patterns() if p.match(anon)]
+    """The one jwt allowlist that covers this project's old public anon key, which the website was built with until 26-12-2026 and which
+    stays in the history the weekly scan reads. There is more than one jwt allowlist (see the fixture one below), so it is found by what
+    it matches and not by being the only one."""
+    (pattern,) = [p for p in _jwt_patterns() if p.match(_jwt("anon"))]
     return pattern
 
 
-def _wrangler_anon_key() -> str:
-    m = re.search(r'NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*"(eyJ[^"]+)"', WRANGLER.read_text(encoding="utf-8"))
-    assert m, "wrangler.toml no longer carries the anon key this allowlist exists for"
+def _wrangler_public_key() -> str:
+    m = re.search(r'NEXT_PUBLIC_SUPABASE_ANON_KEY\s*=\s*"([^"]+)"', WRANGLER.read_text(encoding="utf-8"))
+    assert m, "wrangler.toml no longer carries the key the website is built with"
     return m.group(1)
 
 
-def test_the_public_anon_key_is_allowlisted_by_value_and_rotating_it_says_so():
-    """If the anon key is rotated this fails with a sentence, instead of as a mystery red secret scan."""
-    anon = _wrangler_anon_key()
-    payload = json.loads(base64.urlsafe_b64decode(anon.split(".")[1] + "==="))
-    assert payload["role"] == "anon", "wrangler.toml holds a key that is NOT the public anon key — that is a leak"
-    assert _anon_allowlist().match(anon), (
-        "the allowlist no longer matches wrangler.toml's anon key (was it rotated?). Re-derive the prefix: "
-        "header + base64 of the payload up to and including \"role\":\"anon\".")
+def _publishable_allowlist() -> re.Pattern:
+    (a,) = [x for x in ALLOWLISTS if "PUBLISHABLE" in x["description"]]
+    assert a["targetRules"] == ["generic-api-key"] and a["regexTarget"] == "secret", "the rule for a secret key must still apply to it"
+    return re.compile(a["regexes"][0])
+
+
+def test_the_public_key_is_allowlisted_by_value_and_changing_it_says_so():
+    """If the key is changed this fails with a sentence, instead of as a mystery red secret scan."""
+    key = _wrangler_public_key()
+    assert key.startswith("sb_publishable_"), "wrangler.toml holds a key that is NOT the publishable one: if it is a secret key, that is a leak"
+    assert _publishable_allowlist().match(key), "the allowlist in .gitleaks.toml no longer matches wrangler.toml's key: put the new value in it"
+
+
+def _new_kind(kind: str) -> str:
+    return "_".join(["sb", kind, "aB3" * 7 + "x", "Zk9pQ2rT"])
+
+
+def test_the_publishable_allowlist_covers_that_one_key_and_a_secret_key_has_a_rule_of_its_own():
+    allow = _publishable_allowlist()
+    assert not allow.match(_new_kind("publishable")), "another project's key is not this one"
+    assert not allow.match(_new_kind("secret"))
+    (rule,) = [r for r in CONFIG_TOML["rules"] if r["id"] == "supabase-secret-key"]
+    assert re.search(rule["regex"], f'client = make("{_new_kind("secret")}")'), "a secret key with no word KEY before it must be caught"
+    assert not re.search(rule["regex"], _wrangler_public_key())
+    assert not re.search(rule["regex"], "the secret key starts with sb_secret_ and is pasted into Render"), "a sentence about it is not one"
 
 
 def test_the_anon_allowlist_does_not_shelter_a_service_role_token_or_another_projects_key():
@@ -264,7 +281,7 @@ def test_the_anon_allowlist_does_not_shelter_a_service_role_token_or_another_pro
 
 def test_the_example_env_placeholder_is_allowlisted_and_a_real_looking_token_is_not():
     (a,) = [x for x in ALLOWLISTS if x["targetRules"] == ["generic-api-key"] and x.get("regexes")
-            and x["regexTarget"] == "secret"]
+            and x["regexTarget"] == "secret" and "example env files" in x["description"]]
     pattern = re.compile(a["regexes"][0])
     assert pattern.match(HEADER + "...")
     assert not pattern.match(_jwt("service_role"))
@@ -365,14 +382,14 @@ def test_the_fixture_token_allowlist_is_by_value_and_shelters_nothing_else():
     assert not pattern.search(_jwt("anon")) and not pattern.search(_jwt("anon", ref="zzzzzzzzzzzzzzzzzzzz"))
     assert not pattern.search(fixture + "x") and not pattern.search("x" + fixture)
     assert not pattern.search(fixture.rsplit(".", 1)[0] + "." + "A" * 43), "same header and payload, a different signature"
-    assert not pattern.search(_wrangler_anon_key()), "the anon key has its own allowlist and is not this one"
+    assert not pattern.search(_wrangler_public_key()), "the public key has its own allowlist and is not this one"
 
 
 def test_a_jwt_shaped_token_nothing_allowlists_is_reported_by_the_binary_free_check():
     """Control for the test below: it must be able to fail. A service-role token is uncovered, the two tokens the
     repository legitimately holds are not."""
     assert _uncovered_jwts({"apps/api/settings.py": f'KEY = "{_jwt("service_role")}"\n'}) == [("apps/api/settings.py", 1)]
-    assert _uncovered_jwts({"a.ts": f"const t = '{_fixture_jwt()}'\n", "wrangler.toml": f'K = "{_wrangler_anon_key()}"\n'}) == []
+    assert _uncovered_jwts({"a.ts": f"const t = '{_fixture_jwt()}'\n", "wrangler.toml": f'K = "{_jwt("anon")}"\n'}) == []
 
 
 def test_every_jwt_shaped_token_in_a_tracked_file_is_covered_by_a_jwt_allowlist():
@@ -424,21 +441,26 @@ def test_end_to_end_a_secret_in_the_range_fails_one_before_it_does_not_and_it_is
 
 
 @needs_gitleaks
-def test_end_to_end_the_public_anon_key_and_a_placeholder_pass_but_a_service_role_key_in_wrangler_does_not(tmp_path):
-    anon = _wrangler_anon_key()
+def test_end_to_end_the_public_key_and_a_placeholder_pass_but_a_server_key_in_wrangler_does_not(tmp_path):
+    public = _wrangler_public_key()
     clean_repo, _ = _repo_with_commits(tmp_path / "clean", [{
-        "apps/web/wrangler.toml": f'NEXT_PUBLIC_SUPABASE_ANON_KEY = "{anon}"\n',
+        "apps/web/wrangler.toml": f'NEXT_PUBLIC_SUPABASE_ANON_KEY = "{public}"\n',
         ".env.example": f"SUPABASE_ANON_KEY={HEADER}...\n",
     }])
     shutil.copy(CONFIG, clean_repo / ".gitleaks.toml")
     gitleaks = Path(shutil.which("gitleaks"))
     assert _run_script(clean_repo, {"EVENT_NAME": "schedule"}, gitleaks).returncode == 0
 
-    bad_repo, _ = _repo_with_commits(tmp_path / "bad", [{
-        "apps/web/wrangler.toml": f'NEXT_PUBLIC_SUPABASE_ANON_KEY = "{_jwt("service_role")}"\n',
-    }])
-    shutil.copy(CONFIG, bad_repo / ".gitleaks.toml")
-    assert _run_script(bad_repo, {"EVENT_NAME": "schedule"}, gitleaks).returncode == 1
+    for n, server_key in enumerate((_jwt("service_role"), _new_kind("secret"))):
+        bad_repo, _ = _repo_with_commits(tmp_path / f"bad{n}", [{
+            "apps/web/wrangler.toml": f'NEXT_PUBLIC_SUPABASE_ANON_KEY = "{server_key}"\n',
+        }])
+        shutil.copy(CONFIG, bad_repo / ".gitleaks.toml")
+        assert _run_script(bad_repo, {"EVENT_NAME": "schedule"}, gitleaks).returncode == 1
+
+    loose, _ = _repo_with_commits(tmp_path / "loose", [{"apps/api/x.py": f'client = make("{_new_kind("secret")}")\n'}])
+    shutil.copy(CONFIG, loose / ".gitleaks.toml")
+    assert _run_script(loose, {"EVENT_NAME": "schedule"}, gitleaks).returncode == 1, "a secret key with no word KEY before it"
 
 
 @needs_gitleaks

@@ -4,7 +4,7 @@ pages_build_output_dir = "out"
 
 [vars]
 NEXT_PUBLIC_SUPABASE_URL = "https://pbgoeyjvmllrafzavkgx.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBiZ29leWp2bWxscmFmemF2a2d4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyOTU5MDIsImV4cCI6MjA5NTg3MTkwMn0.FdSrP-N175EXIwxYFc2Ahl5peeKSf8L6tiIZA15-aZ8"
+NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_lu2lg9xDYgnaU0bdEfhO2A_MHJ_GRlI"
 # The FastAPI backend. Beware the near-collision: the Render service is
 # practicesync-API (Singapore, current) and the retired one was
 # practicesync-AI (Oregon) — one character apart. Copy, do not retype.

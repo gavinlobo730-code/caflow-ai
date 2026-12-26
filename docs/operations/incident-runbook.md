@@ -199,17 +199,20 @@ ones until those are switched off there. **This product takes either kind in the
 10. Write it up (`docs/operations/post-mortems.md`).
 
 **Moving to the new kind of key, before the old ones are switched off** (read in Supabase's migration guide on
-26-12-2026, never run). Nobody is signed out by it, and each step can be put back while the old keys still work.
+26-12-2026; steps 1 and 2 were run that day and worked, the rest is under way). Nobody is signed out by it, and each step can be put back while the old keys still work.
 
 1. In Supabase: Settings, API Keys, the tab for publishable and secret keys. If it offers to create the new keys, do.
    The old ones keep working.
 2. The secret key goes in Render, `SUPABASE_SERVICE_ROLE_KEY` (the setting keeps its name), and the publishable key in
    `SUPABASE_ANON_KEY`. Save and deploy. `/ready` must answer 200; a 503 `auth` means the value is not the key.
    A publishable key in the first setting stops the API in words rather than showing an empty database.
+   `/ready` answers 200 with the old key too, so it does not prove the change: Supabase's API gateway log names the kind
+   of key each request carried, and the publishable one is used only for a person who is signed in.
 3. The publishable key replaces the value of `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `apps/web/wrangler.toml` (a public
    value, committed), in the Cloudflare project of the platform administration site if it is in use
    (`SUPABASE_ANON_KEY`), and in the GitHub secret `NEXT_PUBLIC_SUPABASE_ANON_KEY`, which the front-end build, the
    smoke run and the nightly robot read. A web build given the secret key stops.
+   Put the new value in the allowlist of `.gitleaks.toml` in the same change, or the secret scan refuses it.
 4. Sign in, open one report, upload one document, run **API smoke** by hand and let one night of the robot pass.
 5. Only then switch the old keys off on the same Supabase page. It can be undone there.
 
