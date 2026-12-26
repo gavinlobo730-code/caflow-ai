@@ -109,7 +109,6 @@ invoice_deliveries	read
 invoice_settings	read
 invoice_templates	read
 it_deductions	read
-it_notices	write
 itc_reversal_register	read
 itr_filing_versions	read
 journal_narration_templates	read
