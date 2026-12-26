@@ -107,7 +107,7 @@ def client():
 
 
 BODY = dict(client_id="C1", declarant_name="Asha Rao", declarant_pan="abcde1234f", form="121", financial_year="2026-27",
-            received_on="2026-06-10", manner="paper", identification_number="0001", declared_amount_paise=3_00_000_00,
+            received_on="2026-06-10", manner="paper", identification_number="D000000001202627MUMN12345A", declared_amount_paise=3_00_000_00,
             exemption_regime="new")
 
 
@@ -119,7 +119,7 @@ def test_a_declaration_is_recorded_listed_corrected_and_withdrawn(client):
     assert d["limit_applies"] is True
     listed = client.get("/api/tds-workspace/declarations", params={"client_id": "C1", "financial_year": "2026-27"}).json()["data"]
     assert [x["id"] for x in listed["declarations"]] == [d["id"]] and listed["forms"] == ["121"]
-    assert "not held here" in listed["number_format_note"]
+    assert "26 characters" in listed["number_format_note"] and "No TAN is recorded for this client" in listed["number_format_note"]
     fixed = client.put(f"/api/tds-workspace/declarations/{d['id']}", json={**BODY, "exemption_regime": "old"}).json()["data"]
     assert fixed["limit_applies"] is False
     gone = client.post(f"/api/tds-workspace/declarations/{d['id']}/withdraw", json={"client_id": "C1"}).json()["data"]

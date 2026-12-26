@@ -13,6 +13,7 @@ doors answer constants), so the seeder's bodies are read off the recorder the bo
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -104,7 +105,7 @@ def test_the_employer_codes_are_a_seeds_and_the_esic_code_is_only_where_somebody
         insured = any(e.esi_applicable for e in c.employees)
         assert ("esic_employer_code" in regs) is insured, c.name
         if insured:
-            assert regs["esic_employer_code"].startswith("SEED-")
+            assert re.fullmatch(r"990{11}[0-9]{4}", regs["esic_employer_code"]), c.name
     assert any("esic_employer_code" in fixture.payroll_registrations(c) for c in FIRM.clients)
 
 

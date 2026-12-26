@@ -65,9 +65,9 @@ jobs:
       # Empty where the robot had nothing to do or its secrets are not set: the browser robot then has no share and does not start.
       left: ${{ steps.night.outputs.left }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
 
@@ -99,7 +99,7 @@ jobs:
       # can be timed without touching a real ledger. Kept for a night that stopped too, and never part of the night's result.
       - name: Keep how long the saves took
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: save-timings-live-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/api/timings/save-timings.json
@@ -133,7 +133,7 @@ jobs:
 
       - name: Hand the share to the browser robot
         if: steps.night.outputs.left == 'yes'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: share-for-the-screens
           path: ${{ runner.temp }}/share.json
@@ -149,15 +149,15 @@ jobs:
     env:
       PLAYWRIGHT_VERSION: "1.63.0"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: "10"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: "pnpm"
@@ -182,7 +182,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Take the share the robot left
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: share-for-the-screens
           path: ${{ runner.temp }}/share
@@ -201,7 +201,7 @@ jobs:
 
       - name: Keep the pictures
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-robot-pictures
           path: apps/web/.smoke/robot

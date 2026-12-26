@@ -65,21 +65,25 @@ concurrency:
   group: marketing-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# The least this workflow's token needs (POST-A-909): naming one permission sets every other to none.
+permissions:
+  contents: read
+
 jobs:
   ci:
     name: lint · typecheck · test · build (Node 22)
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: "10"
 
       # Node >=22.6 for --experimental-strip-types: the *.test.ts suite runs directly on node:test with no
       # transpile step, the same way apps/web's does.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: "pnpm"

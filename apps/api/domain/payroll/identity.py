@@ -81,8 +81,14 @@ IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
 #: length or pattern for it is confirmable from any source in this repository.
 #: A regex written from memory at the create door would refuse legitimate
 #: numbers for every client — the wrong direction of error, and the same
-#: judgement this module already makes about the EPF establishment code, the
-#: ESIC employer code and the LIN. Presence stays presence.
+#: judgement this module already makes about the EPF establishment code and the
+#: LIN. Presence stays presence. The ESIC EMPLOYER code left this list on
+#: 26-12-2026: a text that states its length is held (below).
+
+#: The ESIC employer code is 17 digits (POST-A-911). Form 8B of the Employees' State Insurance (General) Regulations, 2026
+#: (Gazette No. 690 of 21-11-2026, stored) prints "Employer Code No.(17 digit)". What the digits mean is in no text held, so
+#: nothing but the count is checked.
+ESIC_EMPLOYER_CODE_DIGITS = 17
 
 #: The four entity-level identifiers, in the order a Setup screen asks for them,
 #: with the label a CA would recognise and what it is used for.
@@ -138,6 +144,36 @@ def normalise_code(raw: str | None) -> str | None:
     return cleaned or None
 
 
+def _esic_digits(raw: str | None) -> str:
+    """The code with the spaces, hyphens and slashes it is often written with taken out: they are how it is printed, not part of it."""
+    return re.sub(r"[\s\-/]", "", raw or "")
+
+
+def esic_employer_code_problem(raw: str | None) -> str | None:
+    """Why this cannot be an ESIC employer code, or None. A blank is no problem: it is a code not recorded."""
+    code = _esic_digits(raw)
+    if not code or re.fullmatch(rf"[0-9]{{{ESIC_EMPLOYER_CODE_DIGITS}}}", code):
+        return None
+    found = f"has {len(code)} digits" if re.fullmatch(r"[0-9]+", code) else "holds something other than digits"
+    return (f"An ESIC employer code is {ESIC_EMPLOYER_CODE_DIGITS} digits (Form 8B of the ESI (General) Regulations, 2026), and "
+            f"{(raw or '').strip()!r} {found}. It is the employer's code on esic.gov.in, not an employee's insurance number.")
+
+
+def normalise_esic_employer_code(raw: str | None) -> str | None:
+    """The 17 digits, or a refusal in words. None for a blank, which clears the field (`normalise_tan` says why that is an edit)."""
+    problem = esic_employer_code_problem(raw)
+    if problem:
+        raise IdentityError(problem)
+    return _esic_digits(raw) or None
+
+
+def stored_problems(identity: dict | None) -> dict[str, str]:
+    """Registrations recorded before their shape was checked that could not be recorded today, by field. They are named where they
+    are shown and never changed: only the CA knows the right number."""
+    problem = esic_employer_code_problem((identity or {}).get("esic_employer_code"))
+    return {"esic_employer_code": problem} if problem else {}
+
+
 @dataclass(frozen=True)
 class Gap:
     """One identifier a return needs and this client has not recorded."""
@@ -172,8 +208,12 @@ def ecr_gaps(identity: dict | None) -> list[Gap]:
 
 def esic_gaps(identity: dict | None) -> list[Gap]:
     """What the ESIC return is missing. Also never merged into problems."""
-    if (identity or {}).get("esic_employer_code"):
-        return []
+    code = (identity or {}).get("esic_employer_code")
+    if code:
+        problem = esic_employer_code_problem(code)
+        return [] if problem is None else [Gap(
+            field="esic_employer_code", label=_ENTITY_LABELS["esic_employer_code"],
+            note=f"{problem} Correct it under Payroll -> Statutory identity.")]
     return [_gap("esic_employer_code",
                  "The contribution file does not carry it — esic.gov.in takes "
                  "the employer from the portal login — but nothing here can "

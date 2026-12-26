@@ -55,6 +55,10 @@ concurrency:
   group: backend-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# The least this workflow's token needs (POST-A-909): naming one permission sets every other to none.
+permissions:
+  contents: read
+
 jobs:
   # The path filter that used to sit in `on:`. Computing it here instead of
   # there is the whole point: the required jobs still RUN (and so still report a
@@ -67,7 +71,7 @@ jobs:
       web: ${{ steps.detect.outputs.web }}
       docs_lane: ${{ steps.detect.outputs.docs_lane }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Both sides of the comparison have to be present locally.
           fetch-depth: 0
@@ -158,9 +162,9 @@ jobs:
         part: [1, 2, 3, 4, 5, 6]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -191,7 +195,7 @@ jobs:
           mv .coverage coverage.part
 
       - name: Keep this part's report and coverage for the gate
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mock-part-${{ matrix.part }}
           path: |
@@ -240,10 +244,10 @@ jobs:
           echo "The python guards that read a web app did not pass ($GUARDS): open the 'browser contract' check for the test that failed." >&2
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - if: needs.scope.outputs.api == 'true'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -323,7 +327,7 @@ jobs:
 
       - name: Gather the parts' reports
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: mock-part-*
           path: apps/api/parts
@@ -389,7 +393,7 @@ jobs:
 
       - name: Keep the coverage report with the run
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-coverage
           path: apps/api/coverage.json
@@ -452,9 +456,9 @@ jobs:
           --health-retries 5
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -537,7 +541,7 @@ jobs:
           pytest "${files[@]}" -q -n 4 --dist loadfile --tb=short --durations=25 --junitxml=junit.xml
 
       - name: Keep this part's report for the gate
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pg-part-${{ matrix.part }}
           path: apps/api/junit.xml
@@ -577,10 +581,10 @@ jobs:
           echo "The scope job did not succeed ($SCOPE), so nothing can say whether the backend changed: this check fails." >&2
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - if: needs.scope.outputs.api == 'true'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -690,7 +694,7 @@ jobs:
 
       - name: Gather the parts' reports
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: pg-part-*
           path: apps/api/parts
@@ -777,9 +781,9 @@ jobs:
     if: needs.scope.outputs.web == 'true' && needs.scope.outputs.api != 'true'
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
           cache: "pip"
@@ -846,9 +850,9 @@ jobs:
     needs: [scope, test, migrations]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
 
@@ -919,7 +923,7 @@ jobs:
       && needs.deploy-migrations.result == 'success' }}
     needs: [deploy-migrations]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The whole history, so this run's commit and main's newest can be compared.
           fetch-depth: 0

@@ -1,0 +1,5 @@
+# Who is asked to look at the two places where a merge acts by itself (POST-A-909): a migration merged to main is applied to the
+# production database, and a workflow runs with the repository's own secrets. GitHub asks the owner for a review of a pull request
+# that touches either; it blocks nothing by itself (the approval switch is the owner's, POST-B-063).
+/apps/api/migrations/   @gavinlobo730-code
+/.github/               @gavinlobo730-code

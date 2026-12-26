@@ -172,15 +172,15 @@ jobs:
     # A pull request runs it only for the one label; every other trigger always runs.
     if: github.event_name != 'pull_request' || github.event.label.name == 'smoke-walk'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: "10"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: "pnpm"
@@ -229,7 +229,7 @@ jobs:
 
       - name: Keep the report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-walk-report
           path: apps/web/.smoke/report.json
@@ -263,7 +263,7 @@ jobs:
 
       - name: Keep the money-editor drive report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: money-editor-drive-report
           path: apps/web/.smoke/drive-report.json
@@ -272,7 +272,7 @@ jobs:
 
       - name: Keep the screenshots of a failed walk
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-walk-screens
           path: apps/web/.smoke/
@@ -309,7 +309,7 @@ jobs:
 
       - name: Keep the client-workspace report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-walk-client-report
           path: apps/web/.smoke/client-report.json
@@ -318,7 +318,7 @@ jobs:
 
       - name: Keep the screenshots of a failed client-workspace walk
         if: failure() && steps.client_walk.outcome == 'failure'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-walk-client-screens
           path: apps/web/.smoke/client/

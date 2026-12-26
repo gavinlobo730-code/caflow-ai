@@ -94,7 +94,7 @@ test("the nightly workflow drives the money editors after the walk, on the same 
 
 test("the drive's report is kept whatever happened, for as long as the walk's", () => {
   const keep = stepNamed(/drive report|money-editor/i);
-  assert.match(keep.body, /uses:\s*actions\/upload-artifact@v\d+/);
+  assert.match(keep.body, /uses:\s*actions\/upload-artifact@[0-9a-f]{40} # v\d+/);
   assert.match(keep.body, /\n\s+if:\s*always\(\)/, "the report must be uploaded `if: always()`, or the run that fails leaves none");
   assert.match(keep.body, /path:\s*apps\/web\/\.smoke\/drive-report\.json/);
   assert.match(keep.body, /retention-days:\s*\d+/);

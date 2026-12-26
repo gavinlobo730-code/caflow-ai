@@ -297,7 +297,7 @@ def test_the_screens_name_the_2026_forms_beside_the_1962_ones():
     editor = (_WEB / "components/purchases/PurchaseBillEditor.tsx").read_text(encoding="utf-8")
     assert "Form 15CA / 15CB (IT Act §195(6), Rule 37BB; Form No. 145 / 146 under rule 220 from tax year 2026-27)" in editor
     vendors = (_WEB / "components/purchases/PurchaseVendors.tsx").read_text(encoding="utf-8")
-    assert "Form 10F on file (Rule 21AB; Form No. 41 under rule 75 from tax year 2026-27)" in vendors
+    assert "Form 10F on file (Rule 21AB; Form No. 41 under rule 75 from tax year 2026-27, or Form No. 41A for a gain paid from" in vendors
     assert "Form 15CA/15CB under Rule 37BB (Form No. 145/146 under rule 220 from tax year 2026-27)" in vendors
     shared = (_WEB / "components/purchases/purchasesShared.tsx").read_text(encoding="utf-8")
     assert '"194J(A)": "Fees for technical services, film royalty or a call-centre operator"' in shared

@@ -664,6 +664,14 @@ export interface DepositDueWorksheet {
   /** Why the 30-day figure is shown beside the calendar one, with the rulings (POST-A-726 (3)). */
   interest_by_rulings_note?: string;
   statutory_gaps: { kind: string; message: string; deductees: string[] }[];
+  /** What is payable now in the groups that may share a challan, with their major head (POST-A-904). Absent from a server one deploy behind. */
+  challan_groups?: {
+    residence: string; payee_kind: string; label: string; major_head: string;
+    outstanding_paise: number; interest_paise: number; payable_paise: number;
+    sections: { section: string; outstanding_paise: number; interest_paise: number; payable_paise: number }[];
+  }[];
+  challan_note?: string | null;
+  not_placed_on_a_challan?: { payable_paise: number; payees: string[]; message: string } | null;
 }
 
 export async function fetchDepositDue(

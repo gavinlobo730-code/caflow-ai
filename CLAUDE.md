@@ -182,7 +182,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A BROAD HANDLER ON A MONEY OR LEDGER PATH REPORTS WHAT IT SWALLOWS, AND A ROLLBACK THAT DID NOT RUN IS A POSTING FAILURE
 - THE HEALTH ANSWER NAMES THE BUILD THE API RUNS, SO A DEPLOY THAT LAGS THE WEBSITE IS VISIBLE FROM OUTSIDE
 
-### `docs/design-record/documents-sales-purchase.md` (28 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
+### `docs/design-record/documents-sales-purchase.md` (29 entries): Sales and purchase documents and cycles, templates, supplier master, ledger drill-through
 - A RECEIPT RECORDED THROUGH THE DATABASE FUNCTION KEEPS THE ID ITS LEDGER ENTRY NAMES, THE BANK ACCOUNT IT WAS
 - A CREDIT OR DEBIT NOTE LINE RECORDED THROUGH THE NUMBERING FUNCTION KEEPS ITS UNIT AND ITS CATALOGUE ITEM,
 
@@ -212,8 +212,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SUPPLIER PAYMENT IS ONE DATABASE TRANSACTION IN EACH OF ITS FOUR SHAPES
 - A RUPEE RECEIPT DOES NOT SETTLE AN INVOICE BILLED IN A FOREIGN CURRENCY, AND RE-ALLOCATION REFUSES ANYTHING FOREIGN
 - A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13
+- EVERY PDF COLOUR IS DECIDED IN ONE MODULE, FROM THE PRODUCT'S OWN PALETTE
 
-### `docs/design-record/engineering-and-ci.md` (21 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (22 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -236,6 +237,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE REQUIRED BACKEND CHECK WAITS FOR THE GUARDS THAT READ THE WEB APPS
 - THE RUNBOOKS' DASHBOARD STEPS ARE THE VENDORS' OWN WORDS, READ ON A DATE THEY GIVE
 - THE PRODUCT TAKES EITHER KIND OF SUPABASE KEY IN THE SAME SETTINGS
+- A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
 
 ### `docs/design-record/filing-and-compliance.md` (13 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -336,7 +338,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
 
-### `docs/design-record/payroll.md` (23 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (24 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -361,6 +363,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - AN EMPLOYEE MAY PUT IN MORE PROVIDENT FUND THAN THE EMPLOYER MATCHES
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
 - THE EXEMPTED EMPLOYEE OF ESI IS BACK FROM 21-11-2026
+- AN ESIC EMPLOYER CODE IS SEVENTEEN DIGITS AND THE DOOR SAYS SO
 
 ### `docs/design-record/reporting.md` (14 entries): Reporting: Schedule III captions, report performance, paging, exports
 
@@ -506,7 +509,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - DIVIDEND'S SHARE OF THE SLAB TAX BEARS A SURCHARGE OF AT MOST 15 PER CENT., AND IS TAKEN IN PROPORTION
 - A RETURN'S YEAR IS NAMED BY ITS OWN ACT: AN ASSESSMENT YEAR TO AY 2026-27, A TAX YEAR FROM 2026-27
 
-### `docs/design-record/tax-tds.md` (34 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
+### `docs/design-record/tax-tds.md` (37 entries): TDS and TCS: sections and thresholds, the 2026 vocabulary fork, interest, 26AS
 
 - From 01-04-2026 the whole TDS vocabulary changed, and `domain/tds/vocabulary.py` is the single place that knows it
 - A CONFIRMED SUBSET OF THE S. 393 PAYMENT-CODE TABLE IS NOW HELD
@@ -542,6 +545,9 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SUM BEARS THE TDS RATE OF THE DAY IT WAS CREDITED OR PAID, AND A YEAR WITH TWO RATES IS TAXED EACH PART AT ITS OWN
 - A TDS SENTENCE NAMES THE SECTION AND THE RULE OF ITS OWN YEAR'S ACT, FROM ONE TABLE
 - A FOREIGN SUPPLIER'S BILL MAY CARRY A SECOND EXCHANGE RATE, USED FOR THE TAX
+- A MONTH'S DEPOSIT IS GIVEN AS THE CHALLANS THE PORTAL TAKES
+- A FORM 121 DECLARATION'S NUMBER IS CHECKED AGAINST THE NOTIFICATION THAT SPECIFIES IT
+- A TREATY CLAIM ON A GAIN NAMES FORM 41A BESIDE FORM 41 FROM 4-12-2026
 
 ### `docs/design-record/tenancy-and-security.md` (139 entries): Tenancy, per-person access, principals, RLS tests, uploads, PIN, sessions and storage
 
@@ -2287,57 +2293,10 @@ _Longer design records for this area were moved to `docs/design-record/filing-an
 
 ## PDFs — one palette, and it is the product's
 
-`apps/api/services/pdf_style.py` is the only place a PDF colour is decided, and
-its values are the `ps.*` and `state.*` tokens in
-`apps/web/tailwind.config.ts` — the one palette in this repository with a
-recorded contrast audit behind it.
-
-**IT REPLACED FOUR HEADER COLOURS ACROSS SIX DOCUMENTS**: `#0F172A` on the bank
-reconciliation and the customer statement, `#1f2937` on the sales invoice and
-the payslip, **`#1a3c5e` navy on the year-end pack — the set a CA SIGNS**, and
-`#1a1a1a` on the engagement letter, with three body greys beside them. A
-practice printing all four in one morning got four documents that looked like
-four products, and the one with the most authority was furthest off.
-
-**TWO OF THE CHANGES ARE CONTRAST FIXES, NOT CONSISTENCY.** The invoice's and
-the payslip's `small` style was reportlab's stock `colors.grey` — **#808080,
-3.95:1 on white at 8pt**, below WCAG 1.4.3 — and it carries the Rule 46
-citation, the bank details a customer pays into and the employer's PF and ESI
-numbers. The reconciliation drew its tie-out rule in **#94A3B8**, which is the
-value `tailwind.config.ts` records moving the hint step OFF at 2.56:1, below
-even 1.4.11's 3:1 for a non-text component; `subtotal_rule` is DARKER than what
-it replaced, because that line is the one mark saying which figures are being
-added and it has to survive a laser printer.
-
-**MAPPING IS BY ROLE, NEVER BY NEAREST HEX.** A "this reconciles" fill is a
-READY SURFACE (`state.ready-surface`, #ECFDF5); matching on proximity would
-have chosen `state.ready-hover`, which happens to be the #DCFCE7 that was there
-and means *a ready row under the cursor* — something a printed page does not
-have. A test asserts that specific wrong answer is not taken.
-
-**IT CHANGES NO FONT SIZE AND NO COLUMN WIDTH.** `data_table_style` requires
-`font_size` and `padding` with NO defaults, and a test asserts calling it
-without them raises: T5a-4b measured the invoice's nine columns against real
-worst-case content and found seven too narrow, and a shared module that quietly
-renormalised them would re-break exactly that. It also sets no font family
-beyond Helvetica — which face carries U+20B9 is an open licence decision, and
-this module must not pre-empt it.
-
-**THE GUARD IS ON THE PYTHON SIDE**
-(`tests/test_one_pdf_style_and_every_document_shares_it.py`), the Schedule III
-caption lesson: one written in `apps/web` would assert the browser against a
-copy of itself. It reads source with docstrings stripped (these modules explain
-their old palettes in prose), and it has a RENDER limb — a service can import
-the module, satisfy every scan, and still paint the old colour through a branch
-no scan looks at.
-
-⚠️ **T5a-4's own guard went blind and was restated, not relaxed.**
-`test_a_document_that_runs_to_two_pages_says_so` derived "does this table have
-a header row" by reading a LITERAL `TableStyle` command list. Moving two
-services onto the shared builder left them with no literal, so the guard read
-them as headerless and failed them for carrying `repeatRows=1` — their header
-rows had not moved. It follows a call into `pdf_style` now. That is the rule
-this file keeps having to record: **write the rule, not a spelling of it.**
+`apps/api/services/pdf_style.py` is the only place a PDF colour is decided, from the `ps.*` and `state.*` tokens in
+`apps/web/tailwind.config.ts`. Colours map by ROLE, never by nearest hex; the module changes no font size and no column
+width; its guard is `tests/test_one_pdf_style_and_every_document_shares_it.py`. The reasons and the contrast figures are in
+`docs/design-record/documents-sales-purchase.md`.
 
 ## Money in the browser — one parser, and only one
 

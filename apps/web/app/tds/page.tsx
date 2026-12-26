@@ -80,6 +80,7 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useToast } from "@/components/ui/use-toast";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { RetractChallanModal } from "@/components/tds/RetractChallanModal";
+import { ChallansToPay } from "@/components/tds/ChallansToPay";
 import { MatchChallanToLedgerModal } from "@/components/tds/MatchChallanToLedgerModal";
 import { PaymentCodeNote, PaymentKindSelect } from "@/components/tds/PaymentKindSelect";
 import { UnlinkedChallansPanel } from "@/components/tds/UnlinkedChallansPanel";
@@ -686,6 +687,8 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
               </table>
             </div>
           )}
+
+          <ChallansToPay sheet={state.sheet} />
 
           {state.sheet.totals.late_row_count > 0 && (
             <p className="mx-5 my-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">

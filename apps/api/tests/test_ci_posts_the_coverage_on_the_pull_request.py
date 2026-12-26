@@ -235,7 +235,8 @@ def test_the_job_asks_for_exactly_the_two_permissions_and_no_other_job_or_the_fi
     block = re.search(r"^    permissions:\n((?:      [a-z-]+: [a-z]+\n)+)", job, re.MULTILINE)
     assert block, "the test job declares no permissions block"
     assert dict(re.findall(r"([a-z-]+): ([a-z]+)", block.group(1))) == {"contents": "read", "pull-requests": "write"}
-    assert not re.search(r"^permissions:", text, re.MULTILINE), "a file-wide block would widen every job"
+    # The file's own block (POST-A-909) is what a job that names none gets, and it reads and nothing more.
+    assert re.search(r"^permissions:\n  contents: read\n\n", text, re.MULTILINE), "the file-wide block grants more than a read"
     writes = re.findall(r"^\s+[a-z-]+: write$", text, re.MULTILINE)
     assert writes == ["      pull-requests: write"], f"a write permission appeared elsewhere: {writes}"
 

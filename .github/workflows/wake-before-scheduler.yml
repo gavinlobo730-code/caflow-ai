@@ -80,6 +80,9 @@ concurrency:
   group: wake-api
   cancel-in-progress: false
 
+# This workflow uses no GitHub token at all, so it is given none (POST-A-909).
+permissions: {}
+
 jobs:
   wake:
     name: ping /health across the scheduler window

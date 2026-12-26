@@ -100,7 +100,7 @@ test("it builds and serves this commit, or measures the deployed site, and keeps
   assert.match(CODE, /node scripts\/quality-pass\.mjs --base "\$LIVE_SITE_URL"/);
   const keep = CODE.slice(CODE.indexOf("name: Keep the reports"));
   assert.match(keep, /if: always\(\)/);
-  assert.match(keep, /uses: actions\/upload-artifact@v\d+/);
+  assert.match(keep, /uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+/);
   assert.match(keep, /path: apps\/marketing\/\.qa\//);
 });
 

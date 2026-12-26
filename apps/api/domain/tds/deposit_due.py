@@ -32,6 +32,15 @@ WHAT THE ANSWER IS SHAPED LIKE
     are not, and they are as much a part of what must reach the government by
     the 7th as the base rate is.
 
+WHICH CHALLANS THE MONTH NEEDS (POST-A-904, 26-12-2026)
+
+    A section's line is not a challan. The e-filing portal's FAQs on Form ITNS 281N (the challan under the 2025 Act; stored) say one
+    challan may carry up to twenty section codes (question 5), and never both a resident and a non-resident payee (question 7), nor
+    both a company and another payee (question 10): the tax goes under the major head 0020 for companies and 0021 for the rest
+    (question 2). So what is payable is also given in those groups, each with its sections. The two facts are read off the row: the
+    statement it is reported on (27Q is the non-resident one) and the fourth letter of the payee's PAN (C is a company). A row whose
+    PAN cannot say goes in no group and is NAMED, because putting it in either one would be a guess about who the payee is.
+
 WHAT IT DOES NOT COVER, AND WHY THAT IS SAID OUT LOUD
 
     Salary. §192 tax is computed inside payroll and lands on the payroll run,
@@ -66,6 +75,7 @@ Integer paise throughout.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional
@@ -147,6 +157,50 @@ class SectionLine:
         }
 
 
+RESIDENT, NON_RESIDENT = "resident", "non_resident"
+COMPANY, NOT_A_COMPANY = "company", "other_than_company"
+#: The major head each kind of payee's tax goes under (ITNS 281N FAQs, question 2).
+MAJOR_HEADS = {COMPANY: "0020", NOT_A_COMPANY: "0021"}
+_GROUP_LABELS = {
+    (RESIDENT, COMPANY): "Residents: companies", (RESIDENT, NOT_A_COMPANY): "Residents: other than companies",
+    (NON_RESIDENT, COMPANY): "Non-residents: companies", (NON_RESIDENT, NOT_A_COMPANY): "Non-residents: other than companies"}
+#: The most section codes one challan may carry (ITNS 281N FAQs, question 5).
+SECTIONS_PER_CHALLAN = 20
+CHALLAN_NOTE = (
+    "Each line is a challan of its own: the portal does not take a company and another payee, or a resident and a non-resident, on "
+    f"one challan, and one challan carries up to {SECTIONS_PER_CHALLAN} section codes (the e-filing portal's FAQs on Form ITNS 281N, "
+    "for tax year 2026-27 on). For a month before April 2026 the earlier Form ITNS 281 is used, whose FAQs are not held.")
+_PAN_SHAPE = re.compile(r"^[A-Z]{3}([A-Z])[A-Z][0-9]{4}[A-Z]$")
+
+
+def residence_of(row: dict) -> str:
+    """Whether the payee is a non-resident: the statement the row is reported on (27Q), or section 195, which reaches nobody else."""
+    section = str(row.get("section") or "").upper().replace(" ", "")
+    return NON_RESIDENT if str(row.get("return_type") or "").upper() == "27Q" or section.startswith("195") else RESIDENT
+
+
+def payee_kind_of(row: dict) -> Optional[str]:
+    """A company or not, by the fourth letter of the PAN; None where there is no PAN to read it from."""
+    found = _PAN_SHAPE.match(str(row.get("deductee_pan") or "").strip().upper())
+    return None if found is None else COMPANY if found[1] == "C" else NOT_A_COMPANY
+
+
+@dataclass(frozen=True)
+class ChallanGroup:
+    """What is payable now for the payees that may share a challan, section by section."""
+    residence: str
+    payee_kind: str
+    sections: tuple[tuple[str, int, int], ...]          # (section, tax still to deposit, interest)
+
+    def as_dict(self) -> dict:
+        tax, interest = sum(s[1] for s in self.sections), sum(s[2] for s in self.sections)
+        return {"residence": self.residence, "payee_kind": self.payee_kind, "label": _GROUP_LABELS[(self.residence, self.payee_kind)],
+                "major_head": MAJOR_HEADS[self.payee_kind], "outstanding_paise": tax, "interest_paise": interest,
+                "payable_paise": tax + interest,
+                "sections": [{"section": s, "outstanding_paise": t, "interest_paise": i, "payable_paise": t + i}
+                             for s, t, i in self.sections]}
+
+
 @dataclass(frozen=True)
 class Worksheet:
     month: str
@@ -158,6 +212,10 @@ class Worksheet:
     deposits_read: str = ""
     #: Said when the due date shown is an extension's and the interest is still judged by the rule's date (POST-A-624).
     interest_note: Optional[str] = None
+    #: What is payable now, in the groups that may share a challan (POST-A-904), and the payees no group could be read for.
+    challan_groups: tuple[ChallanGroup, ...] = field(default_factory=tuple)
+    unplaced_paise: int = 0
+    unplaced_payees: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def totals(self) -> dict:
@@ -188,6 +246,13 @@ class Worksheet:
             "statutory_gaps": list(self.statutory_gaps),
             "interest_note": self.interest_note,
             "interest_by_rulings_note": INTEREST_BY_RULINGS_NOTE,
+            "challan_groups": [g.as_dict() for g in self.challan_groups],
+            "challan_note": CHALLAN_NOTE if self.challan_groups or self.unplaced_paise else None,
+            "not_placed_on_a_challan": ({
+                "payable_paise": self.unplaced_paise, "payees": list(self.unplaced_payees),
+                "message": ("No PAN is recorded for these payees, so whether each is a company cannot be read and their tax is on no "
+                            "line above. Find out which each one is and pay it on that challan."),
+            } if self.unplaced_paise else None),
         }
 
 
@@ -290,6 +355,8 @@ def build(rows, *, month: str, due_date: date, as_at: date,
     interest_due = interest_due_date or due_date
     by_section: dict[str, dict] = {}
     gaps: dict[str, list[str]] = {}
+    grouped: dict[tuple[str, str], dict[str, list[int]]] = {}
+    unplaced_paise, unplaced_payees = 0, set()
 
     for row in rows:
         section = str(row.get("section") or "").strip() or "(no section)"
@@ -329,7 +396,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
         # it is measured to `as_at`; a deposited one to its challan date. The
         # limb only bites where the money reached the government after the
         # Rule 30(2) date, which is what `due_date` decides.
-        late = False
+        late, row_interest = False, 0
         for part, paid_on in [*parts, (tax - covered, None)]:
             if part <= 0:
                 continue
@@ -338,10 +405,20 @@ def build(rows, *, month: str, due_date: date, as_at: date,
                 deposited_on=paid_on, as_at=as_at)
             if charge.applies:
                 line["interest_paise"] += charge.interest_paise
+                row_interest += charge.interest_paise
                 line["interest_by_rulings_paise"] += charge.interest_by_rulings_paise
                 late = True
         if late:
             line["late_row_count"] += 1
+        if tax - covered + row_interest > 0:
+            kind = payee_kind_of(row)
+            if kind is None:
+                unplaced_paise += tax - covered + row_interest
+                unplaced_payees.add(str(row.get("deductee_name") or "").strip() or "A payee with no name recorded")
+            else:
+                on = grouped.setdefault((residence_of(row), kind), {}).setdefault(section, [0, 0])
+                on[0] += tax - covered
+                on[1] += row_interest
 
     sections = tuple(
         SectionLine(
@@ -366,4 +443,9 @@ def build(rows, *, month: str, due_date: date, as_at: date,
     )
     return Worksheet(month=month, due_date=due_date, as_at=as_at,
                      sections=sections, statutory_gaps=statutory_gaps, deposits_read=deposits_read,
-                     interest_note=interest_note)
+                     interest_note=interest_note,
+                     challan_groups=tuple(
+                         ChallanGroup(residence=key[0], payee_kind=key[1],
+                                      sections=tuple((s, t, i) for s, (t, i) in sorted(grouped[key].items())))
+                         for key in _GROUP_LABELS if key in grouped),
+                     unplaced_paise=unplaced_paise, unplaced_payees=tuple(sorted(unplaced_payees)))

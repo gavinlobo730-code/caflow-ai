@@ -30,6 +30,10 @@ concurrency:
   group: frontend-ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# The least this workflow's token needs (POST-A-909): naming one permission sets every other to none.
+permissions:
+  contents: read
+
 jobs:
   # The path filter that used to sit in `on:`. Here instead, so the job still
   # RUNS (and so still reports) on a change that does not touch the frontend.
@@ -39,7 +43,7 @@ jobs:
     outputs:
       web: ${{ steps.detect.outputs.web }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
@@ -81,17 +85,17 @@ jobs:
     needs: scope
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - if: needs.scope.outputs.web == 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: "10"
 
       # Node >=22.6 required for --experimental-strip-types (the zero-dependency
       # *.test.ts suite runs directly on node:test with no transpile step).
       - if: needs.scope.outputs.web == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: "pnpm"

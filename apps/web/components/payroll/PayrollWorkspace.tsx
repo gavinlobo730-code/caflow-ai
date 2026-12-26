@@ -48,7 +48,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
 import { formatMonthYear } from "@/lib/dates/format";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
-import { IdentityRow, type IdentityField } from "@/components/payroll/IdentityRow";
+import { IdentityRow, type IdentityAnswer, type IdentityField } from "@/components/payroll/IdentityRow";
 import { PtRegistrationsTable, type PTFilingFrequency, type PTRegistration } from "@/components/payroll/PtRegistrationsTable";
 import { SummaryRow, PayrollTile } from "@/components/payroll/figures";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
@@ -1813,11 +1813,10 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
 // copy the two would drift, and a registration added to the table would be
 // invisible until somebody remembered this file.
 
-type IdentityValues = Record<string, string | null>;
 
 function StatutoryIdentityTab({ clientId }: { clientId: string }) {
   const [fields, setFields] = useState<IdentityField[]>([]);
-  const [values, setValues] = useState<IdentityValues>({});
+  const [recorded, setRecorded] = useState<IdentityAnswer>({ identity: {} });
   const [pt, setPt] = useState<PTRegistration[]>([]);
   // The skeleton for this client's first read only (POST-A-400): the professional tax table saves and asks for this read again, and a read
   // that replaced the screen lost whatever was half-typed in it.
@@ -1835,13 +1834,13 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
     const read = firstRead.begin();
     setLoadFailed(false);
     try {
-      const res = await apiFetch<{ identity: IdentityValues; pt_registrations: PTRegistration[]; fields: IdentityField[];
-                                   pt_filing_frequency?: PTFilingFrequency }>(
+      const res = await apiFetch<IdentityAnswer & { pt_registrations: PTRegistration[]; fields: IdentityField[];
+                                                    pt_filing_frequency?: PTFilingFrequency }>(
         `/api/payroll/statutory-identity?client_id=${clientId}`);
       if (!firstRead.isLatest(read)) return;
       if (!res?.data) { firstRead.failed(read); setLoadFailed(true); return; }
       setFields(res.data.fields ?? []);
-      setValues(res.data.identity ?? {});
+      setRecorded(res.data);
       setPt(res.data.pt_registrations ?? []);
       setPtFiling(objectOrNull<PTFilingFrequency>(res.data.pt_filing_frequency));
       firstRead.landed(read);
@@ -1865,7 +1864,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
   async function saveField(name: string, raw: string) {
     setSaving(name); setSaveError(null); setSaved(null);
     try {
-      const res = await apiFetch<{ identity: IdentityValues }>("/api/payroll/statutory-identity", {
+      const res = await apiFetch<IdentityAnswer>("/api/payroll/statutory-identity", {
         method: "PUT",
         body: JSON.stringify({ client_id: clientId, [name]: raw }),
       });
@@ -1876,7 +1875,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
         setSaveError(body?.error || body?.detail || "Couldn't save — the request failed.");
         return;
       }
-      setValues(res.data.identity ?? {});
+      setRecorded(res.data);
       setSaved(name);
     } catch (e) {
       // a request that got no answer says that it is not known whether it was saved, not that it was not (POST-A-406)
@@ -1976,7 +1975,8 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           <IdentityRow
             key={f.name}
             field={f}
-            value={values[f.name] ?? ""}
+            value={recorded.identity?.[f.name] ?? ""}
+            problem={recorded.identity_problems?.[f.name]}
             saving={saving === f.name}
             justSaved={saved === f.name}
             onSave={v => saveField(f.name, v)}
