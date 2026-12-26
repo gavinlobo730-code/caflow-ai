@@ -95,7 +95,7 @@ The last column is the honest last mile.
 | EPFO ECR | `GET /runs/{id}/ecr` | CA uploads at the EPFO Unified Portal |
 | ESIC return | `GET /runs/{id}/esic` | CA uploads at esic.gov.in |
 | XBRL package | `routers/xbrl_engine.py` | CA validates and files at MCA21 |
-| e-invoice IRN | `routers/einvoice.py` | **records** an IRN a human got from an IRP |
+| e-invoice IRN | `routers/einvoice.py`, `domain/gst/irp_upload_file.py` | **prepares** the e-invoice portal's bulk upload file from the books, which the CA uploads there, and **records** the IRN the portal gave. Never loaded on the portal yet (POST-C-910) |
 | e-way bill | `routers/eway_bill.py` | **records** an EWB a human generated |
 | MCA forms (AOC-4, MGT-7, ADT-1, DIR-12) | `routers/mca_workspace.py` | CA files at MCA21 V3 |
 

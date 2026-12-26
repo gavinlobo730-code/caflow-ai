@@ -1,0 +1,855 @@
+The e-invoice portal's Excel tool "Format A" (a sale, a credit note and a debit note, all in one sheet), version 1.01 (JSON_preperation_FormAversion1.01.xlsm, downloaded by the owner
+from einvoice1.gst.gov.in on 26-12-2026 IST). Two parts: every message with which the tool refuses a row, and the code by which it writes its JSON file (macro text with comments and
+write calls left out; nothing here is run). Its fields and rules are the portal's own, in irp-bulk-schema-and-rules-1.01.txt.
+
+== WHAT IT REFUSES A ROW WITH
+Seller and buyer Gstin Should not be same!!please check profile sheeet and at column
+Please enter mandatory fields
+Please select Yes for B2B in reverse charge.(Select From the pick list)
+Reverse charge cannot be Yes for EXPORT supply type.(Select From the pick list)
+Please enter valid e-Com GSTIN.URP is not allowed, check length.
+Igst on Intra cannot be Yes for SEZ and EXPORT supply type.(Select From the pick list)
+Please select Yes if the supply is intra state but chargeable to IGST.(Select From the pick list)
+Please select Yes in reverse charge, If IGST on intra is Yes.(Select From the pick list)
+Please enter valid Doc Type.(Select From the pick list)
+Please enter valid Doc No. Special Characters and starting with 0,/,-  are not allowed.
+Only Date from 01/10/2020 is allowed in Doc date
+future date is not allowed in Doc date
+Please enter valid Date in DD/MM/YYYY Format and year should be 2010 and above
+URP is not allowed at Buyer GSTIN when supply type is B2B, SEZ and DEXP
+Please enter valid Buyer GSTIN.check length
+Please enter URP at Buyer GSTIN when supply type is export with or without payment (EXPWP,EXPWOP)
+In Legal Name Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In Trade Name Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In B2B and DEXP, POS cannot be Other countries
+Please select valid State
+In Address1 Alphanumeric and special characters allowed except for double quotes and back slash and length between 1 to 100 characters
+In Address2 Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In Location Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+Pincode is mandatory for B2B,DEXP and SEZ
+Pincode should have numbers between 100000 and 999999 value
+Buyer state should be other countries for Export
+Buyer GSTIN state should be match with buyer state., check
+Buyer pos state and seller state should match, check check state in profile sheet and
+Buyer Phone number should have numbers between 6 and 12 characters
+Length of Email id should be greater than 6 and lesser than 100
+Length of Email id should be greater than 6 and lesser than 100 in correct format
+Please enter mandatory fields in dispatch details
+In dispatch Name Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In dispatch address1 Alphanumeric and special characters allowed except for double quotes and back slash and length between 1 to 100 characters
+In dispatch address2 Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In dispatch location Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+Pincode cannot be 999999 in dispatch pincode
+Other countries is not allowed in dispatch state
+Please enter mandatory fields of shipping details before validating
+Please enter valid shipping GSTIN.check length
+In shipping legal name, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In shipping trade name, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In shipping address1, Alphanumeric and special characters allowed except for double quotes and back slash and length between 1 to 100 characters
+In shipping address2, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+In shipping location, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+Pincode cannot be 999999 in shipping pincode for B2B,SEZ and DEXP
+Pincode should be numeric and value between 100000 and 999999
+Other countries is not allowed in shipping state for B2B, SEZ and DEXP
+shipping GSTIN state code should match with the state, check
+If Batch details are entered Batch name is mandatory
+In batch name, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 20 characters
+Please enter valid Date in DD/MM/YYYY Format
+Please enter valid Total Assessable Value
+Please enter valid Total cgst Value
+Please enter valid Total sgst Value
+Please enter valid Total igst Value
+Please enter valid Total cess Value
+Please enter valid Total state cess Value
+Please enter valid Total Discount Value
+Please enter valid Total other charges Value
+Please enter valid other charges,negative value is not allowed
+Invalid round off value
+The round off value should be between -99.99 to 99.99.
+Please enter valid round off Value and value should be between -99.99 to 99.99.(Positive value cannot be as +99.99 and decimal value cannot be as .12)
+Please enter valid Total final invoice Value
+In shipping bill number,Alphanumeric and special characters allowed except for double quotes and back slash and length between 1 to 20 characters
+Length should be equal to 6 characters and it should match the data given in the master sheet
+Please enter valid refund claim.(Select From the pick list)
+In Foreign currency, Special Characters are not allowed,Length should be 3 characters and should match with the currency code in master sheet.
+In country code, Special Characters are not allowed,Length should be 2 characters and should match with the country code in master sheet.
+Please enter valid export duty Value
+Please enter valid product serial No of length between 1 and 6 charatcters in numbers.
+In product description, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 300 characters
+Please enter valid is service.(Select From the pick list)
+is_service cannot be 'No', when Hsn code start from 99
+Hsn code has to start from 99 if is_service is 'Yes'
+Hsn code cannot start from 99 if is_service is 'No'
+Length should be numbers of minimum 4 and maximum 8 characters in Hsn code
+In bar code, Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 30 characters
+Please enter valid quantity and Only Numbers are allowed
+Please enter valid free quantity and Only Numbers are allowed
+Please enter valid unit price Value
+Only Numbers are allowed in gross Amt(Qty * Unit price) and value should be maximum of 999999999.99.
+Please enter valid discount Value
+Please enter valid pre tax Value
+Please enter valid assessable Value
+The taxable value should be equal to Cross amount minus (-) Discount.
+Please enter valid tax rate
+Please enter valid igst Value
+Please enter valid cgst Value
+Please enter valid sgst Value
+Please enter valid cess rate
+Please enter valid cess amount(cess rate /100 * taxable value)
+Please enter valid cess Value
+Please enter valid state cess rate
+Please enter valid state cess amt(st cess rate /100 * taxable value)
+Please enter valid state cess Value
+Please enter valid other charges
+Please enter valid Total item Value
+Eway bill details is not allowed when the is-service is Yes in Items.
+Eway bill details is not allowed when doctype is Debit or Credit note.
+Please enter trans ID for Part A Or enter trans mode for part B
+When Trans MODE is Ship/Road cum Ship,  Please select vehicle type as ODC.
+When Trans MODE is Rail or Air , Trans doc number & Trans Date  is mandatory
+When Trans MODE is Rail or Air , if Trans doc number is entered then, Trans Date  is mandatory
+When Trans MODE is Road or Ship/Road cum Ship , if Trans doc number is given then  Trans doc Date  is mandatory
+When Trans MODE is Road or Ship/Road cum Ship , if vehicle number is given then  Trans doc Date  is mandatory
+Distance is mandatory if eway bill details are entered
+Please enter valid Trans GSTIN/Transin.check length
+In Trans name,Alphanumeric and special characters allowed except for double quotes and back slash and length between 3 to 100 characters
+Please enter valid mode.(Select From the pick list)
+distance between pincodes should be 0 and 4000 in numeric
+Please enter valid Tran doc no, special characteres not allowed and length between 1 to 15 characters
+Document Date and the Trans Doc Date should be the same
+Please enter valid vehicle number.In correct format
+Please enter valid vehicle type.(Select From the pick list)
+
+== HOW THE TOOL WRITES THE FILE
+Set jsonfile = fs.CreateTextFile(ThisWorkbook.Path & "\E-INVOICE_V1_JSON.json", True)
+With cnx    'setup the connection
+    .Provider = "Microsoft.ACE.OLEDB.12.0"
+    .ConnectionString = "Data Source='" & ThisWorkbook.FullName & "'; " & "Extended Properties='Excel 8.0;HDR=Yes;IMEX=1'"
+    .Open
+End With
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Set cmd.ActiveConnection = cnx
+    cmd.CommandType = adCmdText
+    linedata = "["
+    flag = 0
+    cmd.CommandText = "SELECT DISTINCT [colSupType],[colRevCharge],[colEcomGstin],[colIgstIntra],[colDoctype],[colDocno],[colDocdate]," & _
+    "[colBgstin],[colBLegalname],[colBTradname],[colPos],[colBaddr1],[colBaddr2],[colBLoc],[colBPin],[colBState],[colBPhno],[colBEmail]," & _
+    "[colDName],[colDaddr1],[colDaddr2],[colDLoc],[colDPin],[colDState]," & _
+    "[colSgstin],[colSLegalname],[colSTradname],[colSaddr1],[colSaddr2],[colSLoc],[colSPin],[colSState]," & _
+    "[colTotTaxval],[colTcgstval],[colTsgstval],[colTigstval],[colTcessval],[colTstcessval],[colTDiscount],[colTOthChrgs],[colRoundOff],[colTinvoiceval]," & _
+    "[colShipBilNo],[colShipBilDt],[colPort],[colSupRefund],[colForCur],[colCntryCode],[colExpDty]," & _
+    "[colTid],[colTName],[colTMode],[colTDistance],[colTDocNo],[colTDocDt],[colTVehno],[colTVehTyp]" & _
+    "FROM [" & sheetName & "$A4:CI]"
+    rst.Open cmd, , adOpenKeyset
+    comma = rst.RecordCount
+    If Not (rst.EOF And rst.BOF) Then
+        rst.MoveFirst
+        Do Until rst.EOF = True
+        SubType = rst.Fields(0)
+        revchg = rst.Fields(1)
+        ecomgst = rst.Fields(2)
+        igstonintra = rst.Fields(3)
+        docTyp = rst.Fields(4)
+        docNo = rst.Fields(5)
+        docDate = rst.Fields(6)
+        buyGstin = rst.Fields(7)
+        buyLegName = rst.Fields(8)
+        buyTrdName = rst.Fields(9)
+        buyPos = rst.Fields(10)
+        buyAdd1 = rst.Fields(11)
+        buyAdd2 = rst.Fields(12)
+        buyLoc = rst.Fields(13)
+        buyPincode = rst.Fields(14)
+        buyState = rst.Fields(15)
+        buyphone = rst.Fields(16)
+        buyemail = rst.Fields(17)
+        DspName = rst.Fields(18)
+        DspAdd1 = rst.Fields(19)
+        DspAdd2 = rst.Fields(20)
+        DspLoc = rst.Fields(21)
+        DspPincode = rst.Fields(22)
+        DspState = rst.Fields(23)
+        shipGstin = rst.Fields(24)
+        shipLegName = rst.Fields(25)
+        shipTrdName = rst.Fields(26)
+        shipAdd1 = rst.Fields(27)
+        shipAdd2 = rst.Fields(28)
+        shipLoc = rst.Fields(29)
+        shipPincode = rst.Fields(30)
+        shipState = rst.Fields(31)
+        totTaxVal = rst.Fields(32)
+        totCgst = rst.Fields(33)
+        totSgst = rst.Fields(34)
+        totIgst = rst.Fields(35)
+        totCess = rst.Fields(36)
+        totStateCess = rst.Fields(37)
+        totDiscount = rst.Fields(38)
+        totOthcgs = rst.Fields(39)
+        totRound = rst.Fields(40)
+        totInvVal = rst.Fields(41)
+        ShipBilNo = rst.Fields(42)
+        ShipBilDt = rst.Fields(43)
+        port = rst.Fields(44)
+        supRefund = rst.Fields(45)
+        ForeignCur = rst.Fields(46)
+        countryCode = rst.Fields(47)
+        ExpDty = rst.Fields(48)
+        Transid = rst.Fields(49)
+        TransName = rst.Fields(50)
+        Transmode = rst.Fields(51)
+        TransDistance = rst.Fields(52)
+        TransDocno = rst.Fields(53)
+        TransDocdt = rst.Fields(54)
+        TransVehno = rst.Fields(55)
+        TransVehtype = rst.Fields(56)
+        docmttype = CStr(docTyp)
+        docmtno = CStr(docNo)
+        docmtdate = CStr(docDate)
+        linedata = "{"
+        linedata = Chr(34) & "Version" & Chr(34) & ":" & Chr(34) & "1.1" & Chr(34) & ","
+        linedata = Chr(34) & "TranDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "TaxSch" & Chr(34) & ":" & Chr(34) & "GST" & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "SupTyp" & Chr(34) & ":" & Chr(34) & Trim(SubType) & Chr(34) & ","
+        linedata = ""
+        If IsNull(igstonintra) Or igstonintra = "" Then
+            linedata = Space(15) & Chr(34) & "IgstOnIntra" & Chr(34) & ":" & Chr(34) & "N" & Chr(34) & ","
+        Else
+            igstonintra = Application.VLookup(igstonintra, Worksheets("Master Codes").Range("look_yn"), 2, False)
+            linedata = Space(15) & Chr(34) & "IgstOnIntra" & Chr(34) & ":" & Chr(34) & Trim(igstonintra) & Chr(34) & ","
+        End If
+        linedata = ""
+        If (Worksheets("Profile").ComboBox1.value = "Yes") Then
+            If IsNull(revchg) Or revchg = "" Then
+                linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & "null" & ","
+            Else
+                revchg = Application.VLookup(revchg, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & Chr(34) & Trim(revchg) & Chr(34) & ","
+            End If
+        Else 'ComboBox1 no
+            linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & "null" & ","
+        End If
+        linedata = ""
+        If (Worksheets("Profile").ComboBox2.value = "Yes") Then
+             If IsNull(ecomgst) Or ecomgst = "" Then
+                linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & "null"
+             Else
+                linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(ecomgst)) & Chr(34)
+             End If
+        Else 'ComboBox2 no
+            linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & "null"
+        End If
+        linedata = ""
+        linedata = "},"
+        linedata = Chr(34) & "DocDtls" & Chr(34) & ":{"
+        docTyp = Application.VLookup(docTyp, Worksheets("Master Codes").Range("look_type"), 2, False)
+        linedata = Space(15) & Chr(34) & "Typ" & Chr(34) & ":" & Chr(34) & Trim(docTyp) & Chr(34) & ","
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "No" & Chr(34) & ":" & Chr(34) & Trim(docNo) & Chr(34) & ","
+        linedata = ""
+        docDate = Replace(docDate, "-", "/")
+        linedata = Space(15) & Chr(34) & "Dt" & Chr(34) & ":" & Chr(34) & Trim(docDate) & Chr(34)
+        linedata = ""
+        linedata = "},"
+        linedata = Chr(34) & "SellerDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtGstin.value & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtLegal.value & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtTrade.value) Or Worksheets("Profile").txtTrade.value = "" Then
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtTrade.value & Chr(34) & ","
+        End If
+        linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtAdd1.value & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtAdd2.value) Or Worksheets("Profile").txtAdd2.value = "" Then
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtAdd2.value & Chr(34) & ","
+        End If
+        linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtLoc.value & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Worksheets("Profile").txtPin.value & ","
+        Selst = Application.VLookup(Trim(Worksheets("Profile").ddState.value), Worksheets("Master Codes").Range("look_state"), 2, False)
+        linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Selst & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtPhone.value) Or Worksheets("Profile").txtPhone.value = "" Then
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtPhone.value & Chr(34) & ","
+        End If
+        If IsNull(Worksheets("Profile").TxtEmail.value) Or Worksheets("Profile").TxtEmail.value = "" Then
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & "null"
+        Else
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").TxtEmail.value & Chr(34)
+        End If
+        linedata = "},"
+        linedata = Chr(34) & "BuyerDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(buyGstin)) & Chr(34) & ","
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Trim(buyLegName) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyTrdName) Or buyTrdName = "" Then
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Trim(buyTrdName) & Chr(34) & ","
+        End If
+        linedata = ""
+        If IsNull(buyPos) Or buyPos = "" Then
+            linedata = Space(15) & Chr(34) & "Pos" & Chr(34) & ":" & "null" & ","
+        Else
+             buyPos = Application.VLookup(Trim(buyPos), Worksheets("Master Codes").Range("look_state"), 2, False)
+            linedata = Space(15) & Chr(34) & "Pos" & Chr(34) & ":" & Chr(34) & Trim(buyPos) & Chr(34) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(buyAdd1) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyAdd2) Or buyAdd2 = "" Then
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(buyAdd2) & Chr(34) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(buyLoc) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyPincode) Or buyPincode = "" Then
+            linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(buyPincode) & ","
+        End If
+        linedata = ""
+        If IsNull(buyState) Or buyState = "" Then
+            linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null" & ","
+        Else
+            buyState = Application.VLookup(Trim(buyState), Worksheets("Master Codes").Range("look_state"), 2, False)
+            linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & buyState & Chr(34) & ","
+        End If
+        linedata = ""
+        If IsNull(buyphone) Or buyphone = "" Then
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & Chr(34) & Trim(buyphone) & Chr(34) & ","
+        End If
+        linedata = ""
+        If IsNull(buyemail) Or buyemail = "" Then
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & "null"
+        Else
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & Chr(34) & Trim(buyemail) & Chr(34)
+        End If
+        linedata = ""
+        linedata = "},"
+        If Worksheets("Profile").ComboBox3.value = "Yes" Then
+            If DspName <> "" Or DspAdd1 <> "" Or DspAdd2 <> "" Or DspLoc <> "" Or DspPincode <> "" Or DspState <> "" Then
+                linedata = Chr(34) & "DispDtls" & Chr(34) & ":{"
+                If IsNull(DspName) Or DspName = "" Then
+                     linedata = Space(15) & Chr(34) & "Nm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Nm" & Chr(34) & ":" & Chr(34) & Trim(DspName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspAdd1) Or DspAdd1 = "" Then
+                     linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(DspAdd1) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspAdd2) Or DspAdd2 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(DspAdd2) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspLoc) Or DspLoc = "" Then
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(DspLoc) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspPincode) Or DspPincode = "" Then
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(DspPincode) & ","
+                End If
+                linedata = ""
+                If IsNull(DspState) Or DspState = "" Then
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null"
+                Else
+                    DspState = Application.VLookup(Trim(DspState), Worksheets("Master Codes").Range("look_state"), 2, False)
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Trim(DspState) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+            Else 'not data to all
+                linedata = Chr(34) & "DispDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else 'combobox 3 no
+        End If
+        If Worksheets("Profile").ComboBox4.value = "Yes" Then
+            If shipGstin <> "" Or shipLegName <> "" Or shipTrdName <> "" Or shipAdd1 <> "" Or shipAdd2 <> "" Or shipLoc <> "" Or shipPincode <> "" Or shipState <> "" Then
+                linedata = Chr(34) & "ShipDtls" & Chr(34) & ":{"
+                If IsNull(shipGstin) Or shipGstin = "" Then
+                    linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(shipGstin)) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipLegName) Or shipLegName = "" Then
+                    linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Trim(shipLegName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipTrdName) Or shipTrdName = "" Then
+                    linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Trim(shipTrdName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipAdd1) Or shipAdd1 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(shipAdd1) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipAdd2) Or shipAdd2 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(shipAdd2) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipLoc) Or shipLoc = "" Then
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(shipLoc) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipPincode) Or shipPincode = "" Then
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(shipPincode) & ","
+                End If
+                linedata = ""
+                If IsNull(shipState) Or shipState = "" Then
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null"
+                Else
+                    shipState = Application.VLookup(Trim(shipState), Worksheets("Master Codes").Range("look_state"), 2, False)
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Trim(shipState) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+            Else 'not data to all
+                linedata = Chr(34) & "ShipDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else 'combobox 4 no
+        End If
+        linedata = Chr(34) & "ValDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "AssVal" & Chr(34) & ":" & Trim(totTaxVal) & ","
+        linedata = ""
+        If IsNull(totIgst) Or totIgst = "" Then
+            linedata = Space(15) & Chr(34) & "IgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "IgstVal" & Chr(34) & ":" & Trim(totIgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totCgst) Or totCgst = "" Then
+            linedata = Space(15) & Chr(34) & "CgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "CgstVal" & Chr(34) & ":" & Trim(totCgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totSgst) Or totSgst = "" Then
+            linedata = Space(15) & Chr(34) & "SgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "SgstVal" & Chr(34) & ":" & Trim(totSgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totCess) Or totCess = "" Then
+            linedata = Space(15) & Chr(34) & "CesVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "CesVal" & Chr(34) & ":" & Trim(totCess) & ","
+        End If
+        linedata = ""
+        If IsNull(totStateCess) Or totStateCess = "" Then
+            linedata = Space(15) & Chr(34) & "StCesVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "StCesVal" & Chr(34) & ":" & Trim(totStateCess) & ","
+        End If
+        linedata = ""
+        If IsNull(totDiscount) Or totDiscount = "" Then
+            linedata = Space(15) & Chr(34) & "Discount" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Discount" & Chr(34) & ":" & Trim(totDiscount) & ","
+        End If
+        linedata = ""
+        If IsNull(totOthcgs) Or totOthcgs = "" Then
+            linedata = Space(15) & Chr(34) & "OthChrg" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "OthChrg" & Chr(34) & ":" & Trim(totOthcgs) & ","
+        End If
+        linedata = ""
+        If IsNull(totRound) Or totRound = "" Then
+            linedata = Space(15) & Chr(34) & "RndOffAmt" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "RndOffAmt" & Chr(34) & ":" & Trim(totRound) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "TotInvVal" & Chr(34) & ":" & Trim(totInvVal)
+        linedata = ""
+        linedata = "},"
+        If Worksheets("Profile").ComboBox9.value = "Yes" Then
+            linedata = Chr(34) & "ExpDtls" & Chr(34) & ":{"
+            If IsNull(ShipBilNo) Or ShipBilNo = "" Then
+                linedata = Space(15) & Chr(34) & "ShipBNo" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "ShipBNo" & Chr(34) & ":" & Chr(34) & Trim(ShipBilNo) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(ShipBilDt) Or ShipBilDt = "" Then
+                linedata = Space(15) & Chr(34) & "ShipBDt" & Chr(34) & ":" & "null" & ","
+            Else
+                ShipBilDt = Replace(ShipBilDt, "-", "/")
+                linedata = Space(15) & Chr(34) & "ShipBDt" & Chr(34) & ":" & Chr(34) & Trim(ShipBilDt) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(port) Or port = "" Then
+                linedata = Space(15) & Chr(34) & "Port" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "Port" & Chr(34) & ":" & Chr(34) & Trim(port) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(supRefund) Or supRefund = "" Then
+                linedata = Space(15) & Chr(34) & "RefClm" & Chr(34) & ":" & "null" & ","
+            Else
+                supRefund = Application.VLookup(supRefund, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(15) & Chr(34) & "RefClm" & Chr(34) & ":" & Chr(34) & Trim(supRefund) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(ForeignCur) Or ForeignCur = "" Then
+                linedata = Space(15) & Chr(34) & "ForCur" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "ForCur" & Chr(34) & ":" & Chr(34) & Trim(ForeignCur) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(countryCode) Or countryCode = "" Then
+                linedata = Space(15) & Chr(34) & "CntCode" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "CntCode" & Chr(34) & ":" & Chr(34) & Trim(UCase(countryCode)) & Chr(34) & ","
+            End If
+             linedata = ""
+            If IsNull(ExpDty) Or ExpDty = "" Then
+                linedata = Space(15) & Chr(34) & "ExpDuty" & Chr(34) & ":" & 0
+            Else
+                linedata = Space(15) & Chr(34) & "ExpDuty" & Chr(34) & ":" & Trim(ExpDty)
+            End If
+            linedata = ""
+            linedata = "},"
+        Else ' combobox 9 no
+        End If
+        If Worksheets("Profile").ComboBox10.value = "Yes" Then
+            If Transid <> "" Or TransName <> "" Or Transmode <> "" Or TransDistance <> "" Or TransDocno <> "" Or TransDocdt <> "" Or TransVehno <> "" Or TransVehtype <> "" Then
+                linedata = Chr(34) & "EwbDtls" & Chr(34) & ":{"
+                If IsNull(Transid) Or Transid = "" Then
+                    linedata = Space(15) & Chr(34) & "TransId" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransId" & Chr(34) & ":" & Chr(34) & Trim(UCase(Transid)) & Chr(34) & ","
+                End If
+                linedata = ""
+                 If IsNull(TransName) Or TransName = "" Then
+                    linedata = Space(15) & Chr(34) & "TransName" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransName" & Chr(34) & ":" & Chr(34) & Trim(TransName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(Transmode) Or Transmode = "" Then
+                    linedata = Space(15) & Chr(34) & "TransMode" & Chr(34) & ":" & "null" & ","
+                Else
+                    tranmode = Application.VLookup(Transmode, Worksheets("Master Codes").Range("Look_Tmode"), 2, False)
+                    linedata = Space(15) & Chr(34) & "TransMode" & Chr(34) & ":" & Chr(34) & Trim(tranmode) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDistance) Or TransDistance = "" Then
+                    linedata = Space(15) & Chr(34) & "Distance" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Distance" & Chr(34) & ":" & Trim(TransDistance) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDocno) Or TransDocno = "" Then
+                    linedata = Space(15) & Chr(34) & "TransDocNo" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransDocNo" & Chr(34) & ":" & Chr(34) & Trim(TransDocno) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDocdt) Or TransDocdt = "" Then
+                    linedata = Space(15) & Chr(34) & "TransDocDt" & Chr(34) & ":" & "null" & ","
+                Else
+                    TransDocdt = Replace(TransDocdt, "-", "/")
+                    linedata = Space(15) & Chr(34) & "TransDocDt" & Chr(34) & ":" & Chr(34) & Trim(TransDocdt) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransVehno) Or TransVehno = "" Then
+                    linedata = Space(15) & Chr(34) & "VehNo" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "VehNo" & Chr(34) & ":" & Chr(34) & Trim(TransVehno) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransVehtype) Or TransVehtype = "" Then
+                    linedata = Space(15) & Chr(34) & "VehType" & Chr(34) & ":" & "null"
+                Else
+                    vehtype = Application.VLookup(TransVehtype, Worksheets("Master Codes").Range("look_Ttype"), 2, False)
+                    linedata = Space(15) & Chr(34) & "VehType" & Chr(34) & ":" & Chr(34) & Trim(vehtype) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+             Else 'not data to all
+                linedata = Chr(34) & "EwbDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else ' combobox 10 no
+        End If
+        linedata = Space(25) & Chr(34) & "ItemList" & Chr(34) & ":" & "[{"
+        linedata = ""
+        dualp = 1
+        dual3 = 0
+        cmd.CommandText = "SELECT [colProdSlno],[colProddesc],[colProdservice],[colHsn],[colBar],[colQuantity],[colFreeQuanty],[colUnit],[colUnitPrice], " & _
+        "[colTotal],[colDiscount],[colPreTaxValue],[colAssValue],[colGstrate],[colIgst],[colCgst],[colSgst],[colCessrate],[colCessadval]," & _
+        "[colCessnonad],[colStCessrate],[colStCessadval],[colStCessnonad],[colOthChrgs],[colTolitemval]," & _
+        "[colBchname],[colBchExpDt],[colBchWarDt]" & _
+        "FROM [" & sheetName & "$A4:CI]" & _
+        "WHERE [colDocno]='" & docmtno & "'" & "  AND [colDocdate]='" & docmtdate & "'" & "AND [colDoctype]='" & docmttype & "'"
+        rstProd.Open cmd, , adOpenKeyset
+        Dim count As Variant
+        count = rstProd.RecordCount
+        If Not (rstProd.EOF And rstProd.BOF) Then
+            rstProd.MoveFirst
+            Do Until rstProd.EOF = True
+            dual3 = dual3 + 1
+            prodSlno = rstProd.Fields(0)
+            prodDesc = rstProd.Fields(1)
+            prodservice = rstProd.Fields(2)
+            hsnCode = rstProd.Fields(3)
+            barCode = rstProd.Fields(4)
+            qty = rstProd.Fields(5)
+            freeQty = rstProd.Fields(6)
+            unit = rstProd.Fields(7)
+            unitPrc = rstProd.Fields(8)
+            totAmt = rstProd.Fields(9)
+            Pdiscnt = rstProd.Fields(10)
+            pretaxval = rstProd.Fields(11)
+            assamount = rstProd.Fields(12)
+            gstRate = rstProd.Fields(13)
+            Pigst = rstProd.Fields(14)
+            Pcgst = rstProd.Fields(15)
+            Psgst = rstProd.Fields(16)
+            Pcessrate = rstProd.Fields(17)
+            Pcessdaval = rstProd.Fields(18)
+            PcessNonAdvol = rstProd.Fields(19)
+            Pstcessrt = rstProd.Fields(20)
+            Pstcessadval = rstProd.Fields(21)
+            Pstcessnonadval = rstProd.Fields(22)
+            Potherchgs = rstProd.Fields(23)
+            totitmVal = rstProd.Fields(24)
+            BatchName = rstProd.Fields(25)
+            BatchExpdt = rstProd.Fields(26)
+            BatchWardt = rstProd.Fields(27)
+            If dual3 > 1 Then
+                 linedata = Space(30) & "{"
+            Else 'dual3
+            End If
+            linedata = Space(32) & Chr(34) & "SlNo" & Chr(34) & ":" & Chr(34) & Trim(prodSlno) & Chr(34) & ","
+            linedata = ""
+            If IsNull(prodDesc) Or prodDesc = "" Then
+                linedata = Space(32) & Chr(34) & "PrdDesc" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(32) & Chr(34) & "PrdDesc" & Chr(34) & ":" & Chr(34) & Trim(prodDesc) & Chr(34) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox5.value = "Yes" Then
+                prodservice = Application.VLookup(prodservice, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(32) & Chr(34) & "IsServc" & Chr(34) & ":" & Chr(34) & Trim(prodservice) & Chr(34) & ","
+            Else 'combo 5 no
+                linedata = Space(32) & Chr(34) & "IsServc" & Chr(34) & ":" & Chr(34) & "N" & Chr(34) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "HsnCd" & Chr(34) & ":" & Chr(34) & Trim(hsnCode) & Chr(34) & ","
+            linedata = ""
+            If Worksheets("Profile").ComboBox6.value = "Yes" Then
+                If IsNull(barCode) Or barCode = "" Then
+                    linedata = Space(32) & Chr(34) & "Barcde" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(32) & Chr(34) & "Barcde" & Chr(34) & ":" & Chr(34) & Trim(barCode) & Chr(34) & ","
+                End If
+                linedata = ""
+            Else ' combo 6 no
+            End If
+            If IsNull(qty) Or qty = "" Then
+                linedata = Space(32) & Chr(34) & "Qty" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "Qty" & Chr(34) & ":" & Trim(qty) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox7.value = "Yes" Then
+                If IsNull(freeQty) Or freeQty = "" Then
+                    linedata = Space(32) & Chr(34) & "FreeQty" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(32) & Chr(34) & "FreeQty" & Chr(34) & ":" & Trim(freeQty) & ","
+                End If
+                linedata = ""
+            Else 'combobox 7 no
+            End If
+            If IsNull(unit) Or unit = "" Then
+                linedata = Space(32) & Chr(34) & "Unit" & Chr(34) & ":" & "null" & ","
+            Else
+                unit = Application.VLookup(unit, Worksheets("Master Codes").Range("look_units"), 2, False)
+                linedata = Space(32) & Chr(34) & "Unit" & Chr(34) & ":" & Chr(34) & Trim(unit) & Chr(34) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "UnitPrice" & Chr(34) & ":" & Trim(unitPrc) & ","
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "TotAmt" & Chr(34) & ":" & Trim(totAmt) & ","
+            linedata = ""
+            If IsNull(Pdiscnt) Or Pdiscnt = "" Then
+                linedata = Space(32) & Chr(34) & "Discount" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "Discount" & Chr(34) & ":" & Trim(Pdiscnt) & ","
+            End If
+            linedata = ""
+            If IsNull(pretaxval) Or pretaxval = "" Then
+                linedata = Space(32) & Chr(34) & "PreTaxVal" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "PreTaxVal" & Chr(34) & ":" & Trim(pretaxval) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "AssAmt" & Chr(34) & ":" & Trim(assamount) & ","
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "GstRt" & Chr(34) & ":" & Trim(gstRate) & ","
+            linedata = ""
+            If IsNull(Pigst) Or Pigst = "" Then
+                linedata = Space(32) & Chr(34) & "IgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "IgstAmt" & Chr(34) & ":" & Trim(Pigst) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcgst) Or Pcgst = "" Then
+                linedata = Space(32) & Chr(34) & "CgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CgstAmt" & Chr(34) & ":" & Trim(Pcgst) & ","
+            End If
+            linedata = ""
+            If IsNull(Psgst) Or Psgst = "" Then
+                linedata = Space(32) & Chr(34) & "SgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "SgstAmt" & Chr(34) & ":" & Trim(Psgst) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcessrate) Or Pcessrate = "" Then
+                linedata = Space(32) & Chr(34) & "CesRt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesRt" & Chr(34) & ":" & Trim(Pcessrate) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcessdaval) Or Pcessdaval = "" Then
+                linedata = Space(32) & Chr(34) & "CesAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesAmt" & Chr(34) & ":" & Trim(Pcessdaval) & ","
+            End If
+            linedata = ""
+            If IsNull(PcessNonAdvol) Or PcessNonAdvol = "" Then
+                linedata = Space(32) & Chr(34) & "CesNonAdvlAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesNonAdvlAmt" & Chr(34) & ":" & Trim(PcessNonAdvol) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessrt) Or Pstcessrt = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesRt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesRt" & Chr(34) & ":" & Trim(Pstcessrt) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessadval) Or Pstcessadval = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesAmt" & Chr(34) & ":" & Trim(Pstcessadval) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessnonadval) Or Pstcessnonadval = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesNonAdvlAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesNonAdvlAmt" & Chr(34) & ":" & Trim(Pstcessnonadval) & ","
+            End If
+            linedata = ""
+            If IsNull(Potherchgs) Or Potherchgs = "" Then
+                linedata = Space(32) & Chr(34) & "OthChrg" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "OthChrg" & Chr(34) & ":" & Trim(Potherchgs) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox8.value = "Yes" Then
+                linedata = Space(32) & Chr(34) & "TotItemVal" & Chr(34) & ":" & Trim(totitmVal) & ","
+            Else
+                linedata = Space(32) & Chr(34) & "TotItemVal" & Chr(34) & ":" & Trim(totitmVal)
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox8.value = "Yes" Then
+                If BatchName <> "" Or BatchExpdt <> "" Or BatchWardt <> "" Then
+                    linedata = Space(32) & Chr(34) & "BchDtls" & Chr(34) & ":{"
+                    If IsNull(BatchName) Or BatchName = "" Then
+                        linedata = Space(35) & Chr(34) & "Nm" & Chr(34) & ":" & "null" & ","
+                    Else
+                        linedata = Space(35) & Chr(34) & "Nm" & Chr(34) & ":" & Chr(34) & Trim(BatchName) & Chr(34) & ","
+                    End If
+                    linedata = ""
+                    If IsNull(BatchExpdt) Or BatchExpdt = "" Then
+                        linedata = Space(35) & Chr(34) & "ExpDt" & Chr(34) & ":" & "null" & ","
+                    Else
+                        BatchExpdt = Replace(BatchExpdt, "-", "/")
+                        linedata = Space(35) & Chr(34) & "ExpDt" & Chr(34) & ":" & Chr(34) & Trim(BatchExpdt) & Chr(34) & ","
+                    End If
+                    linedata = ""
+                    If IsNull(BatchWardt) Or BatchWardt = "" Then
+                        linedata = Space(35) & Chr(34) & "WrDt" & Chr(34) & ":" & "null"
+                    Else
+                        BatchWardt = Replace(BatchWardt, "-", "/")
+                        linedata = Space(35) & Chr(34) & "WrDt" & Chr(34) & ":" & Chr(34) & Trim(BatchWardt) & Chr(34)
+                    End If
+                    linedata = ""
+                    linedata = Space(35) & "}"
+                Else ' to check all null
+                    linedata = Space(32) & Chr(34) & "BchDtls" & Chr(34) & ":" & "null"
+                End If
+            Else 'combobox 8 no
+            End If
+            rstProd.MoveNext
+            If rstProd.RecordCount = 1 Then
+                  linedata = Space(30) & "}"
+            ElseIf rstProd.RecordCount > 1 Then
+                If dualp = rstProd.RecordCount Then
+                     linedata = Space(30) & "}"
+                Else
+                     linedata = Space(30) & "},"
+                End If
+            End If
+            flag = 1
+            dualp = dualp + 1
+            Loop
+            linedata = Space(30) & "]"
+            dual2 = dual2 + 1
+            If rst.RecordCount > 1 And dual2 <> rst.RecordCount Then
+                linedata = "},"
+            Else
+                linedata = Space(15) & "}"
+            End If
+            rstProd.Close
+        End If
+        rst.MoveNext
+        Loop
+        linedata = "]"
+    End If
+    If oFile Is Nothing Then
+        Set oFile = fs.GetFile(FilePath:=sFile)
+        oFile.Attributes = 1
+    Else
+        oFile.Attributes = 1
+    End If
+    rst.Close
+jsonfile.Close
+Set oFile = Nothing
+Set fs = Nothing
+MsgBox "JSON created in.... " & ThisWorkbook.Path & "\E-Invoice_V1_JSON"
+Exit Function
+Err_Execute:
+End Function

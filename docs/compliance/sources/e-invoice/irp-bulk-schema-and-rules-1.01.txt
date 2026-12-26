@@ -1,0 +1,1425 @@
+The e-invoice portal's own description of the file its bulk upload takes: the fields, the JSON schema, the portal's rules and a sample (EINVOICE_SCHEMA.xlsx, "E-Invoice Attributes,
+JSON Schema & Sample JSON File", downloaded by the owner from einvoice1.gst.gov.in, Help > Tools > Bulk Generation Tools, on 26-12-2026 IST). Its four sheets,
+in the workbook's order; its fifth, the code lists, is in irp-tool-master-codes-2026-02-01.txt.
+=== E-Invoice Attributes A1:J165
+E-Invoice JSON ATTRIBUTES - Version (1.01)
+Available in Bulk Tool Form | Item Description | JSON Element | Data Type and Width | Data Format | Sample Data | Is Mandatory or Optional | Cardinality
+Header Details : This section has Tax Scheme, Version, Invoice Reference No. | Mandatory | 1..1
+Format A, B, C, D
+1 | Version | Version | String(6) | 1.01 | Mandatory
+Transaction Details :  This section has Transaction details | Mandatory | 1..1
+Format A, B, C, D | 2 | Tax Scheme | TranDtls.TaxSch | String(10) | GST | Mandatory
+3 | Transaction Category | TranDtls.SupTyp | String(10) | B2B  ,SEZWP , SEZWOP, EXP
+WP , EXPWOP , DEXP | B2B | Mandatory
+4 | Whether Reverse Charge | TranDtls.RegRev | String (1) | Y-Yes / N -No | Y | Optional
+5 | GSTIN of E-Commerce operator | TranDtls.EcmGstin | String(15) | 37BZNPM9430M1KL | Optional
+6 | IGST on Intra | TranDtls.IgstOnIntra | String(1) | Y-Yes / N -No | Y | Optional
+Document Details : This section has the Document details like Type, Number , Date etc | Mandatory | 1..1
+Format A, B, C, D | 6 | Document Type | DocDtls.Typ | String(3) | INV-Invoice ,CRN-Credit Note, DBN-Debit Note | INV | Mandatory
+7 | Document Number | DocDtls.No | String (16) | Alphanumeric, / , - | 455/1 | Mandatory
+8 | Document Date | DocDtls.Dt | String (10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+Seller Details : This section contains the Seller details like GSTIN, Tradename , Address etc | Mandatory | 1..1
+Format A, B, C, D | 9 | GSTIN | SellerDtls.Gstin | String(15) | 29BZNPM9430M1KL | Mandatory
+10 | Legal Name | SellerDtls.LglNm | String(100) | AISHWARYA ENTERPRISES | Mandatory
+11 | Tradename | SellerDtls.TrdNm | String(100) | AISHWARYA ENTERPRISES | Optional
+12 | Address 1 | SellerDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+13 | Address 2 | SellerDtls.Addr2 | String(100) | BANGALORE | Optional
+14 | Location | SellerDtls.Loc | String(50) | BANGALORE | Mandatory
+15 | PIN | SellerDtls.Pin | Number(6) | 560002 | Mandatory
+16 | State code | SellerDtls.Stcd | String(2) | 29 | Mandatory
+17 | Phone no. | SellerDtls.Ph | String(12) | 1234567809 | Optional
+18 | email-id | SellerDtls.Em | String (100) | AH@GM.COM | Optional
+Buyer Details : This section contains the Buyer details like GSTIN, Tradename , Address etc | Mandatory | 1..1
+Format A, B, C, D | 19 | GSTIN | BuyerDtls.Gstin | String(15) | 29AZNPM8430M1KM | Mandatory
+20 | Legal Name | BuyerDtls.LglNm | String(100) | AISHWARYA ENTERPRISES | Mandatory
+21 | Tradename | BuyerDtls.TrdNm | String(100) | AISHWARYA ENTERPRISES | Optional
+22 | Pos | BuyerDtls.Pos | String(2) | 29 | Mandatory
+23 | Address 1 | BuyerDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+24 | Address 2 | BuyerDtls.Addr2 | String(100) | BANGALORE | Optional
+25 | Location | BuyerDtls.Loc | String(100) | M G ROAD | Mandatory
+26 | State code | BuyerDtls.Stcd | String(2) | Karnataka | Mandatory
+27 | PIN | BuyerDtls.Pin | Number(6) | 560045 | Optional
+28 | Phone no. | BuyerDtls.Ph | String(12) | 1234567809 | Optional
+29 | email-id | BuyerDtls.Em | String (100) | AMHJ@GM.COM | Optional
+Dispatch Details :  Contains Dispatch details such as GSTIN, Tradename, Address etc | Optional | 0..1
+Format A, B, C, D | 30 | Name | DispDtls.Nm | String (100) | AISHWARYA ENTERPRISES | Mandatory
+31 | Address 1 | DispDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+32 | Address 2 | DispDtls.Addr2 | String(100) | BANGALORE | Optional
+33 | Location | DispDtls.Loc | String(100) | M G ROAD | Mandatory
+34 | PIN | DispDtls.Pin | Number(6) | 560066 | Mandatory
+35 | State code | DispDtls.Stcd | String(2) | Refer State Master | 29 | Mandatory
+Ship To Details : Contains the Ship To details   such as GSTIN, Tradename, Address etc | Optional | 0..1
+Format A, B, C, D | 36 | GSTIN | ShipDtls.Gstin | String(15) | GSTIN or 'URP' | 29BZNPM9430M1KL | Optional
+37 | Legal Name | ShipDtls.LglNm | String(100) | AISHWARYA ENTERPRISES | Mandatory
+38 | Tradename | ShipDtls.TrdNm | String(100) | AISHWARYA ENTERPRISES | Optional
+39 | Address 1 | ShipDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+40 | Address 2 | ShipDtls.Addr2 | String(100) | BANGALORE | Optional
+41 | Location | ShipDtls.Loc | String(100) | M G ROAD | Mandatory
+42 | PIN | ShipDtls.Pin | Number(6) | 560033 | Mandatory
+43 | State code | ShipDtls.Stcd | String(2) | Refer State Master | 29 | Mandatory
+Item Details : This section contains details of Line Items | Mandatory | 1..n
+Format A, B, C, D | 44 | SL no | ItemList.Item.SlNo | String (6) | 1 | Mandatory
+45 | Product Description | ItemList.Item.PrdDesc | String (300) | SS SQUARE TUBES - 2 INCH | Optional
+46 | Is Service | ItemList.Item.IsServc | String (1) | Y-Yes / N -No | Y | Mandatory
+47 | HSN Code | ItemList.Item.HsnCd | String(8) | 10011000 | Mandatory
+Batch Details | ItemList.Item.BchDtls | Optional | 0..n
+48 | Batch Name | ItemList.Item.BchDtls.Nm | String(20) | LOT11 | Mandatory
+49 | Batch  ExpiryDate | ItemList.Item.BchDtls.ExpDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+50 | Batch Warranty Date | ItemList.Item.BchDtls.WrDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+51 | Barcode | ItemList.Item.Barcde | String (30) | 4566666 | Optional
+Format A,B,C,D | 52 | Quantity | ItemList.Item.Qty | Number (10,3) | 50 | Optional
+Format A,B,C,D | 53 | Free Quantity | ItemList.Item.FreeQty | Number (10,3) | 2 | Optional
+Format A,B,C,D | 54 | UQC | ItemList.Item.Unit | String(8) | Refer Unit Master | NOS | Optional
+55 | Unit Price | ItemList.Item.UnitPrice | Number (12,3) | 1230 | Mandatory
+56 | Total Amount (Unit Price * Quantity) | ItemList.Item.TotAmt | Number (12,2) | 57250 | Mandatory
+57 | Discount (On the item) | ItemList.Item.Discount | Number (12,2) | 100 | Optional
+58 | PreTax Value | ItemList.Item.PreTaxVal | Number (12,2) | 9 | Optional
+59 | Assessable Amount = Total Amount - Discount | ItemList.Item.AssAmt | Number (12,2) | 1145 | Mandatory
+60 | GST Rate | ItemList.Item.GstRt | Number (3,3) | 9 | Mandatory
+61 | Igst Amount | ItemList.Item.IgstAmt | Number (12,2) | 0 | Optional
+62 | Cgst Amount | ItemList.Item.CgstAmt | Number (12,2) | 0 | Optional
+63 | Sgst Amount | ItemList.Item.SgstAmt | Number (12,2) | 0 | Optional
+64 | Cess Rate | ItemList.Item.CesRt | Number (3,3) | 0 | Optional
+65 | Cess  Amount | ItemList.Item.CesAmt | Number (12,2) | 0 | Optional
+66 | Cess Nonadvol Amount | ItemList.Item.CesNonAdvlAmt | Number (12,2) | 0 | Optional
+67 | State Cess Rate | ItemList.Item.StateCesRt | Number (3,3) | 0 | Optional
+68 | State Cess Amount | ItemList.Item.StateCesAmt | Number (12,2) | 0 | Optional
+69 | State Cess Non Advol Amount | ItemList.Item.StateCesNonAdvlAmt | Number (12,2) | 0 | Optional
+70 | Other charges (on the item) | ItemList.Item.OthChrg | Number (12,2) | 15 | Optional
+Format C, D | 71 | Order line Referencee | ItemList.Item.OrdLineRef | String(50) | 746/ABC/01 | Optional
+72 | Origin Country | ItemList.Item.OrgCntry | String(2) | DZ | Optional
+73 | SerialNumber | ItemList.Item.PrdSlNo | String(20) | 134 | Optional
+Format A, B, C,D | 74 | Total Item Value = Assessable Amount + Igst Amount + Cgst Amount + Sgst Amount + Cess Amount + Cess Nonadvol + State cess amount + State Cess Non advol +  Other charges | ItemList.Item.TotItemVal | Number (12,2) | 67555.85 | Mandatory
+Format C, D | 75 | Attribute Name | ItemList.Item.AttribDtls.Nm | String(100) | Color | Optional
+76 | Attribute value | ItemList.Item.AttribDtls.Val | String(100) | Red, green, etc | Optional
+Format A,B,C,D | Document Total: This section contains all totals of the document | Mandatory | 1..1
+77 | Total Assessable Value of all Items  (Total of Sl.No. 59 of all Items) | ValDtls.AssVal | Number(14,2) | 67555.85 | Mandatory
+78 | Total Cgst Value of all Items | ValDtls.CgstVal | Number(14,2) | 5152.5 | Optional
+79 | Total Sgst Value of all Items | ValDtls.SgstVal | Number(14,2) | 5152.5 | Optional
+80 | Total Igst Value of all Items | ValDtls.IgstVal | Number(14,2) | 0 | Optional
+81 | Total Cess Value of all Items | ValDtls.CesVal | Number(14,2) | 0 | Optional
+82 | Total State Cess Value of all Items | ValDtls.StCesVal | Number(14,2) | 0 | Optional
+83 | Invoice Discount | ValDtls.Discount | Number(14,2) | 0 | Optional
+84 | Invoice Other charges | ValDtls.OthChrg | Number(14,2) | 0 | Optional
+85 | RoundOff Amount | ValDtle.RndOffAmt | Number(2,2) | Optional
+86 | Total Invoice Value (Total of Sl.No  74 of all Items) | ValDtls.TotInvVal | Number(14,2) | 5200 | Mandatory
+87 | Final Invoice Value in Additional Currency | ValDtls.TotInvValFc | Number(14,2) | 100 | Optional
+Format C,D | Payment Details : This section contains Payment details | Optional | 0..1
+88 | Payee Name | PayDtls.Nm | String(100) | RAJESH | Optional
+89 | Mode of Payment | PayDtls.Mode | String(18) | CASH | Optional
+90 | Branch or IFSC Code | PayDtls.FinInsBr | String(11) | SBI018888 | Optional
+91 | Payment Term | PayDtls.PayTerm | String(100) | Optional
+92 | Payment Instruction | PayDtls.PayInstr | String(100) | Optional
+93 | Credit Transfer | PayDtls.CrTrn | String(100) | Optional
+94 | Direct Debit | PayDtls.DirDr | String(100) | Optional
+95 | Credit Days | PayDtls.CrDay | Number(4) | 999 | Optional
+96 | Paid Amout | PayDtls.PaidAmt | Number(14,2) | 10000 | Optional
+97 | Payment Due | PayDtls.PaymtDue | Number(14,2) | 1900-04-20 02:38:24 | Optional
+98 | Account Details | PayDtls.AccDet | String(18) | 34443434444 | Optional
+Format C,D | Reference Details : This section contains all Reference details | Optional | 0..1
+99 | Invoice Remarks | RefDtls.InvRm | String (100) | Optional
+Document Period Details | Optional | 0..1
+100 | Invoice Period Start Date | RefDtls.InvStDt | String (10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+101 | Invoice Period End Date | RefDtls.InvEndDt | String(10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+Preceding Document Reference | RefDtls.PrecDocDtls | Optional | 0..1
+102 | Preceding Invoice Number | RefDtls.PrecDocDtls.InvNo | String(16) | Mandatory
+103 | Preceding Invoice Date | RefDtls.PrecDocDtls.InvDt | String(10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+104 | Other Reference | RefDtls.PrecDocDtls.OthRefNo | String(20) | Optional
+Contract Reference Number | RefDtls.ContrDtls | Optional | 0..1
+105 | Receipt Advice No | RefDtls.ContrDtls.RecAdvRefr | String(20) | Optional
+106 | Date of Receipt Advice | RefDtls.Contract.RecAdvDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+107 | Lot/Batch Reference No | RefDtls.ContrDtls.TendRefr | String(20) | Optional
+108 | Contract Reference Number | RefDtls.ContrDtls.ContrRefr | String(20) | Optional
+109 | Any Other Reference | RefDtls.ContrDtls.ExtRefr | String(20) | Optional
+110 | Project Reference | RefDtls..ContrDtls.ProjRefr | String(20) | Optional
+111 | PO Reference Number | RefDtls.ContrDtls.PORefr | String(16) | Optional
+112 | PO Reference date | RefDtls.Contract.PORefDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+Additional Supporting Document details | Optional | 0..1
+113 | Additional supporting documents URL | AddlDtls.AddlDocument.Url | String(100) | Optional
+114 | Additional supporting documents in base64 | AddlDtls.AddlDocument.Docs | String(1000) | Optional
+115 | Additional information | AddlDtls.AddlDocument.Info | string(1000) | Optional
+Export Details : Export details like currency, export category etc | Optional | 0..1
+113 | Shipping Bill No. | ExpDtls.ShipBNo | String(20) | 5666 | Optional
+Format A,B, C, D | 114 | Shipping Bill Date | ExpDtls.ShipBDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+115 | Port Code | ExpDtls.Port | String(10) | (Refer Port Master) | INMAA4 | Optional
+116 | Refund Claim | ExpDtls.RefClm | String(1) | Y-Yes / N -No | Optional
+117 | Foreign Currency | Expdtls.ForCur | String (16) | (Refer Currency Master) | USD | Optional
+118 | Country Code | ExpDtls.CntCode | String(2) | (Refer Country Master) | FR | Optional
+119 | Export duty | ExpDtls.ExpDuty | Number(12,2) | Optional
+Format A,B, C, D | Ewaybill Details : This section contains Ewaybill Details | Mandatory | 0..1
+119 | Transporter | EwbDtls.TransId | String(15) | 29AADFV7589C1ZO | Optional
+120 | Transporter Name | EwbDtls.TransName | String(100) | Indigo Transporter | Optional
+121 | Mode of transportation | EwbDtls.TransMode | String(1) | 1/2/3/4 | Optional
+122 | Distance of transportation | EwbDtls.Distance | Number(4) | 1333 | Mandatory
+123 | Transporter Doc No | EwbDtls.TransDocNo | String(15) | As/34/746 | Optional
+124 | Transporter Doc Date | EwbDtls.TransDocDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+125 | Vehicle No | EwbDtls.VehNo | String(20) | KA12KA1234 | Optional
+126 | Whether ODC or regular | EwbDtls.VehType | String(1) | O / R | Optional
+=== Schema A1:AD1048
+E-Invoice Bulk JSON Schema
+{
+$schema: "http://json-schema.org/draft-07/schema#",
+Title: "GST-India Invoice Document ",
+Description: "GST Invoice format for IRN Generation in INDIA",
+Version: {
+type: "string",
+minLength: 1,
+maxLength: 6,
+description: "Version of the schema"
+},
+Irn: {
+type: "string",
+minLength: 64,
+maxLength: 64,
+description: "Invoice Reference Number"
+},
+TranDtls: {
+type: "object",
+properties: {
+TaxSch: {
+type: "string",
+minLength: 3,
+maxLength: 10,
+enum: [
+GST
+],
+description: "GST- Goods and Services Tax Scheme"
+},
+SupTyp: {
+type: "string",
+minLength: 3,
+maxLength: 10,
+enum: [
+B2B,
+SEZWP,
+SEZWOP,
+EXPWP,
+EXPWOP,
+DEXP
+],
+description: "Type of Supply: B2B-Business to Business, SEZWP - SEZ with payment, SEZWOP - SEZ without payment, EXPWP - Export with Payment, EXPWOP - Export without payment,DEXP - Deemed Export"
+},
+RegRev: {
+type: "string",
+minLength: 1,
+maxLength: 1,
+enum: [
+Y,
+N
+],
+description: "Y- whether the tax liability is payable under reverse charge"
+},
+EcmGstin: {
+type: "string",
+minLength: 15,
+maxLength: 15,
+pattern: "([0-9]{2}[0-9A-Z]{13})",
+description: "GSTIN of e-Commerce operator"
+},
+IgstOnIntra: {
+type: "string",
+minLength: 1,
+maxLength: 1,
+enum: [
+Y,
+N
+],
+description: "Y- indicates the supply is intra state but chargeable to IGST"
+}
+},
+required: [
+TaxSch,
+SupTyp
+]
+},
+DocDtls: {
+type: "object",
+properties: {
+Typ: {
+type: "string",
+minLength: 3,
+maxLength: 3,
+enum: [
+INV,
+CRN,
+DBN
+],
+description: "Document Type: INVOICE, CREDIT NOTE, DEBIT NOTE"
+},
+No: {
+type: "string",
+minLength: 1,
+maxLength: 16,
+pattern: "^([A-Z1-9]{1}[A-Z0-9/-]{0,15})$",
+description: "Document Number"
+},
+Dt: {
+type: "string",
+minLength: 10,
+maxLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Document Date"
+}
+},
+required: [
+Typ,
+No,
+Dt
+]
+},
+SellerDtls: {
+type: "object",
+properties: {
+Gstin: {
+type: "string",
+minLength: 15,
+maxLength: 15,
+pattern: "([0-9]{2}[0-9A-Z]{13})",
+description: "GSTIN of supplier"
+},
+LglNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Legal Name"
+},
+TrdNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Tradename"
+},
+Addr1: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Building/Flat no, Road/Street"
+},
+Addr2: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 2 of the supplier (Floor no., Name of the premises/building)"
+},
+Loc: {
+type: "string",
+minLength: 3,
+maxLength: 50,
+description: "Location"
+},
+Pin: {
+type: "number",
+minimum: 100000,
+maximum: 999999,
+description: "Pincode"
+},
+Stcd: {
+type: "string",
+minLength: 1,
+maxLength: 2,
+description: "State Code of the supplier. Refer the master"
+},
+Ph: {
+type: "String",
+minLength: 6,
+maxLength: 12,
+description: "Phone or Mobile No."
+},
+Em: {
+type: "string",
+minLength: 6,
+maxLength: 100,
+description: "Email-Id"
+}
+},
+required: [
+Gstin,
+LglNm,
+Addr1,
+Loc,
+Pin,
+Stcd
+]
+},
+BuyerDtls: {
+type: "object",
+properties: {
+Gstin: {
+type: "string",
+minLength: 3,
+maxLength: 15,
+pattern: "^(([0-9]{2}[0-9A-Z]{13})|URP)$",
+description: "GSTIN of buyer , URP if exporting"
+},
+LglNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Legal Name"
+},
+TrdNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Trade Name"
+},
+Pos: {
+type: "string",
+minLength: 1,
+maxLength: 2,
+description: "State code of Place of supply. If POS lies outside the country, the code shall be 96."
+},
+Addr1: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 1 of the buyer. (Building/Flat no., Road/Street etc.)"
+},
+Addr2: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 2 of the buyer. (Floor no., Name of the premises/ building)"
+},
+Loc: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Location"
+},
+Pin: {
+type: " number",
+minimum: 100000,
+maximum: 999999,
+description: "Pincode"
+},
+Stcd: {
+type: "string",
+minLength: 1,
+maxLength: 2,
+description: "State Code of the buyer. Refer the master"
+},
+Ph: {
+type: "String",
+minLength: 6,
+maxLength: 12,
+description: "Phone or Mobile No."
+},
+Em: {
+type: "string",
+minLength: 6,
+maxLength: 100,
+description: "Email-Id"
+}
+},
+required: [
+Gstin,
+LglNm,
+Pos,
+Addr1,
+Loc,
+Stcd
+]
+},
+DispDtls: {
+type: "object",
+properties: {
+Nm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Name of the company from which the goods are dispatched"
+},
+Addr1: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 1 of the entity from which goods are dispatched. (Building/Flat no.Road/Street etc.)"
+},
+Addr2: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 2 of the entity from which goods are dispatched. (Floor no., Name of the premises/building)"
+},
+Loc: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Location"
+},
+Pin: {
+type: "number",
+minimum: 100000,
+maximum: 999999,
+description: "Pincode"
+},
+Stcd: {
+type: "string",
+minLength: 1,
+maxLength: 2,
+description: "State Code. Refer the master"
+}
+},
+required: [
+Nm,
+Addr1,
+Loc,
+Pin,
+Stcd
+]
+},
+ShipDtls: {
+type: "object",
+properties: {
+Gstin: {
+type: "string",
+maxLength: 15,
+minLength: 3,
+pattern: "^(([0-9]{2}[0-9A-Z]{13})|URP)$",
+description: "GSTIN of entity to whom goods are shipped"
+},
+LglNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Legal Name"
+},
+TrdNm: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Trade Name"
+},
+Addr1: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address1 of the entity to whom the supplies are shipped to. (Building/Flat no., Road/Street etc.)"
+},
+Addr2: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Address 2 of the entity to whom the supplies are shipped to. (Floor no., Name of the premises/building)."
+},
+Loc: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Place (City,Town,Village) entity to whom the supplies are shipped to."
+},
+Pin: {
+type: "number",
+minimum: 100000,
+maximum: 999999,
+description: "Pincode"
+},
+Stcd: {
+type: "string",
+minLength: 1,
+maxLength: 2,
+description: "State Code to which supplies are shipped to. Refer the master"
+}
+},
+required: [
+LglNm,
+Addr1,
+Loc,
+Pin,
+Stcd
+]
+},
+ItemList: [{
+type: "object",
+properties: {
+SlNo: {
+type: "string",
+minLength: 1,
+maxLength: 6,
+description: "Serial No. of Item"
+},
+PrdDesc: {
+type: "string",
+minLength: 3,
+maxLength: 300,
+description: "Product Description"
+},
+IsServc: {
+type: "string",
+minLength: 1,
+maxLength: 1,
+enum: [
+Y,
+N
+],
+description: "Specify whether the supply is service or not. Specify Y-for Service"
+},
+HsnCd: {
+type: "string",
+minLength: 4,
+maxLength: 8,
+description: "HSN Code. Refer Master"
+},
+Barcde: {
+type: "string",
+minLength: 3,
+maxLength: 30,
+description: "Bar Code"
+},
+Qty: {
+type: "number",
+minimum: 0,
+maximum: 9999999999.999,
+description: "Quantity"
+},
+FreeQty: {
+type: "number",
+minimum: 0,
+maximum: 9999999999.999,
+description: "Free Quantity"
+},
+Unit: {
+type: "string",
+minLength: 3,
+maxLength: 8,
+description: "Unit. Refer the master"
+},
+UnitPrice: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.999,
+description: "Unit Price - Rate"
+},
+TotAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Gross Amount (Unit Price * Quantity)"
+},
+Discount: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Discount"
+},
+PreTaxVal: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Pre tax value"
+},
+AssAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Taxable Value (Total Amount -Discount)"
+},
+GstRt: {
+type: "number",
+minimum: 0,
+maximum: 999.999,
+description: "The GST rate, represented as percentage that applies to the invoiced item. It will IGST rate only."
+},
+IgstAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: " Amount of IGST payable."
+},
+CgstAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: " Amount of CGST payable."
+},
+SgstAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: " Amount of SGST payable."
+},
+CesRt: {
+type: "number",
+minimum: 0,
+maximum: 999.999,
+description: "Cess Rate"
+},
+CesAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Cess Amount(Advalorem) on basis of rate and quantity of item"
+},
+CesNonAdvlAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Cess Non-Advol Amount"
+},
+StateCesRt: {
+type: "number",
+minimum: 0,
+maximum: 999.999,
+description: "State CESS Rate"
+},
+StateCesAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "State CESS Amount"
+},
+StateCesNonAdvlAmt: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "State CESS Non Adval Amount"
+},
+OthChrg: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Other Charges"
+},
+TotItemVal: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Total Item Value = Assessable Amount + CGST Amt + SGST Amt + Cess Amt + CesNonAdvlAmt + StateCesAmt + StateCesNonAdvlAmt+Otherchrg"
+},
+OrdLineRef: {
+type: "string",
+minLength: 1,
+maxLength: 50,
+description: "Order line reference"
+},
+OrgCntry: {
+type: "string",
+minLength: 2,
+maxLength: 2,
+description: "Origin Country. Refer Master"
+},
+PrdSlNo: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+description: "Serial number in case of each item having a unique number."
+},
+BchDtls: {
+type: "object",
+properties: {
+Nm: {
+type: "string",
+minLength: 3,
+maxLength: 20,
+description: "Batch number"
+},
+ExpDt: {
+type: "string",
+maxLength: 10,
+minLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Batch Expiry Date"
+},
+WrDt: {
+type: "string",
+maxLength: 10,
+minLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Warranty Date"
+}
+},
+required: [
+Nm
+]
+},
+AttribDtls: {
+type: "Array",
+Attribute: [{
+type: "object",
+properties: {
+Nm: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Attribute name of the item"
+},
+Val: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Attribute value of the item"
+}
+}
+}]
+}
+},
+required: [
+SlNo,
+IsServc,
+HsnCd,
+UnitPrice,
+TotAmt,
+AssAmt,
+GstRt,
+TotItemVal
+]
+}],
+ValDtls: {
+type: "object",
+properties: {
+AssVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Total Assessable value of all items"
+},
+CgstVal: {
+type: "number",
+maximum: 99999999999999.99,
+minimum: 0,
+description: "Total CGST value of all items"
+},
+SgstVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Total SGST value of all items"
+},
+IgstVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Total IGST value of all items"
+},
+CesVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Total CESS value of all items"
+},
+StCesVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Total State CESS value of all items"
+},
+Discount: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Discount"
+},
+OthChrg: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Other Charges"
+},
+RndOffAmt: {
+type: "number",
+minimum: 0,
+maximum: 99.99,
+description: "Rounded off amount"
+},
+TotInvVal: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Final Invoice value "
+},
+TotInvValFc: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Final Invoice value in Additional Currency"
+}
+},
+required: [
+AssVal,
+TotInvVal
+]
+},
+PayDtls: {
+type: "object",
+properties: {
+Nm: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Payee Name"
+},
+AccDet: {
+type: "string",
+minLength: 1,
+maxLength: 18,
+description: "Bank account number of payee"
+},
+Mode: {
+type: "string",
+minLength: 1,
+maxLength: 18,
+description: "Mode of Payment: Cash, Credit, Direct Transfer"
+},
+FinInsBr: {
+type: "string",
+minLength: 1,
+maxLength: 11,
+description: "Branch or IFSC code"
+},
+PayTerm: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Terms of Payment"
+},
+PayInstr: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Payment Instruction"
+},
+CrTrn: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Credit Transfer"
+},
+DirDr: {
+type: "string",
+minLength: 1,
+maxLength: 100,
+description: "Direct Debit"
+},
+CrDay: {
+type: "number",
+minimum: 0,
+maximum: 9999,
+description: "Credit Days"
+},
+PaidAmt: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "The sum of amount which have been paid in advance."
+},
+PaymtDue: {
+type: "number",
+minimum: 0,
+maximum: 99999999999999.99,
+description: "Outstanding amount that is required to be paid."
+}
+}
+},
+RefDtls: {
+type: "object",
+properties: {
+InvRm: {
+type: "string",
+maxLength: 100,
+minLength: 3,
+pattern: "^[0-9A-Za-z/-]{3,100}$",
+description: "Remarks/Note"
+},
+DocPerdDtls: {
+type: "object",
+properties: {
+InvStDt: {
+type: "string",
+maxLength: 10,
+minLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Invoice Period Start Date"
+},
+InvEndDt: {
+type: "string",
+maxLength: 10,
+minLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Invoice Period End Date"
+}
+},
+required: [
+InvStDt ,
+InvEndDt
+]
+},
+PrecDocDtls: {
+type: "Array",
+PrecDocument: [{
+type: "object",
+properties: {
+InvNo: {
+type: "string",
+minLength: 1,
+maxLength: 16,
+pattern: "^[1-9A-Z]{1}[0-9A-Z/-]{1,15}$",
+description: "Reference of original invoice, if any."
+},
+InvDt: {
+type: "string",
+maxLength: 10,
+minLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Date of preceding invoice"
+},
+OthRefNo: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+description: "Other Reference"
+}
+}
+}],
+required: [
+InvNo,
+InvDt
+]
+},
+ContrDtls: {
+type: "Array",
+Contract: [{
+type: "object",
+properties: {
+RecAdvRefr: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+pattern: "^([0-9A-Za-z/-]){1,20}$",
+description: "Receipt Advice No."
+},
+RecAdvDt: {
+type: "string",
+minLength: 10,
+maxLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Date of receipt advice"
+},
+TendRefr: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+pattern: "^([0-9A-Za-z/-]){1,20}$",
+description: "Lot/Batch Reference No."
+},
+ContrRefr: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+pattern: "^([0-9A-Za-z/-]){1,20}$",
+description: "Contract Reference Number"
+},
+ExtRefr: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+pattern: "^([0-9A-Za-z/-]){1,20}$",
+description: "Any other reference"
+},
+ProjRefr: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+pattern: "^([0-9A-Za-z/-]){1,20}$",
+description: "Project Reference Number"
+},
+PORefr: {
+type: "string",
+minLength: 1,
+maxLength: 16,
+pattern: "^([0-9A-Za-z/-]){1,16}$",
+description: " PO Reference Number"
+},
+PORefDt: {
+type: "string",
+minLength: 10,
+maxLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "PO Reference date"
+}
+}
+}]
+}
+},
+required: [
+InvStDt,
+InvEndDt
+]
+},
+AddlDocDtls: {
+type: "Array",
+AddlDocument: [{
+type: "object",
+properties: {
+Url: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Supporting document URL"
+},
+Docs: {
+type: "string",
+minLength: 3,
+maxLength: 1000,
+description: "Supporting document in Base64 Format"
+},
+Info: {
+type: "string",
+minLength: 3,
+maxLength: 1000,
+description: "Any additional information"
+}
+}
+}]
+},
+ExpDtls: {
+type: "object",
+properties: {
+ShipBNo: {
+type: "string",
+minLength: 1,
+maxLength: 20,
+description: "Shipping Bill No."
+},
+ShipBDt: {
+type: "string",
+minLength: 10,
+maxLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Shipping Bill Date"
+},
+Port: {
+type: "string",
+minLength: 2,
+maxLength: 10,
+pattern: "^[0-9A-Za-z]{2,10}$",
+description: "Port Code. Refer the master"
+},
+RefClm: {
+type: "string",
+minLength: 1,
+maxLength: 1,
+description: "Claiming Refund. Y/N"
+},
+ForCur: {
+type: "string",
+minLength: 3,
+maxLength: 16,
+description: "Additional Currency Code. Refer the master"
+},
+CntCode: {
+type: "string",
+minLength: 2,
+maxLength: 2,
+description: "Country Code. Refer the master"
+},
+ExpDuty: {
+type: "number",
+minimum: 0,
+maximum: 999999999999.99,
+description: "Export Duty"
+}
+}
+},
+EwbDtls: {
+type: "object",
+properties: {
+TransId: {
+type: "string",
+minLength: 15,
+maxLength: 15,
+description: "Transin/GSTIN"
+},
+TransName: {
+type: "string",
+minLength: 3,
+maxLength: 100,
+description: "Name of the transporter"
+},
+TransMode: {
+type: "string",
+maxLength: 1,
+minLength: 1,
+enum: [
+1,
+2,
+3,
+4
+],
+description: "Mode of transport (Road-1, Rail-2, Air-3, Ship/Road cum Ship-4)"
+},
+Distance: {
+type: "number",
+minimum: 1,
+maximum: 9999,
+description: " Distance between source and destination PIN codes"
+},
+TransDocNo: {
+type: "string",
+minLength: 1,
+maxLength: 15,
+pattern: "^([0-9A-Z/-]){1,15}$",
+description: "Tranport Document Number"
+},
+TransDocDt: {
+type: "string",
+minLength: 10,
+maxLength: 10,
+pattern: "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+description: "Transport Document Date"
+},
+VehNo: {
+type: "string",
+minLength: 4,
+maxLength: 20,
+description: "Vehicle Number"
+},
+VehType: {
+type: "string",
+minLength: 1,
+maxLength: 1,
+enum: [
+O,
+R
+],
+description: "Whether O-ODC or R-Regular "
+}
+},
+required: [
+Distance
+]
+},
+required: [
+Version,
+TranDtls,
+DocDtls,
+SellerDtls,
+BuyerDtls,
+ItemList,
+ValDtls
+]
+}
+=== Validations A1:G100
+E-Invoice VALIDATIONS
+Validations in e-Invoicing System
+1. E-Invoice request JSON data has to be validated as per the e-Invoice JSON Schema given in the notification.
+2. Version of the Schema is mandatory and should be latest as per the latest notification.
+3. IRN should not be passed as part of the request; it is generated by the e-Invoice system and sent as response.
+4. The following fields should have one of the values given in the master codes.
+o    Supply Type of Transaction
+o    Document Type
+5. The category of transaction of ‘Business to Consumer (B2C)’ invoices will not be considered and hence the API interface should not request for IRN for these transactions.
+6. Document number should not be starting with 0, / and -. Also, alphabets in document number should not have alphabets in lower cases. If so, then request is rejected.
+7. Supplier should ensure that the unique invoice number is being generated for the financial year for each invoice, in his ERP/manual system. The financial year is derived from the date of invoice. The financial year starts from 1st April and ends on 31st March.
+8. Duplicate IRN requests are not considered. That is, if the IRN is already generated on particular type of document and document number of the supplier for the financial year, then one more IRN cannot be generated on the same combination.
+9. e-invoice(IRN) cannot be re-generated for the cancelled e-invoice(IRN) also.
+10. Request for the IRN/e-Invoice can be made only by the supplier of the goods or services.
+11. In case of e-commerce transactions, the e-Commerce Operator can request for the IRN/e-invoice on behalf of the supplier. In this case, the e-Commerce Operator should have been registered on the GST portal as e-Commerce Operator and pass eCom_GSTIN accordingly.
+12. In case the supplier is SEZ unit or SEZ developer, then he cannot generate e-Invoice.
+13. The Document Date can be yesterday or today’s date.
+14. ‘Reverse Charges’ can be set as ‘Y’ in case of B2B invoices only and tax is being paid in reverse manner as per rule. Even in case of Reverse Charged invoices, the Supplier has to generate the IRN.
+15. Recipient GSTIN should be registered and active. In case of transaction of direct export, recipient GSTIN has to be URP and state code has to be 96, POS should be 96.
+16. In case, Recipient is SEZ unit or SEZ developer, the Bill to State code should be 96 and also POS should be 96.
+17. First two digits of the Supplier / Recipient GSTIN should match with the state code passed in the Supplier / Recipient details accordingly except if supply type is SEZ or exports wherein Recipient state code will be 96.
+18. PIN Codes are validated against the States, they belong to.
+19. If ‘Shipping party’ is provided, then the transaction is considered as ‘Bill To-Ship To’.
+20. If ‘Dispatching party’ is provided, then the transaction is considered as ‘Bill From – Dispatch From’.
+21. If both Shipping and Dispatching parties are provided, then the transaction is considered as ‘Combination of Both’ (Bill From – Dispatch From and Bill To- Ship To).
+22. In case of export transactions for goods, the ‘Ship-To’ address should be of the place/port in India from where the goods are being exported.
+23. In case IGST on intrastate supply, tax rates and tax values related to IGST should be passed, and Supplier state code and Recipient state code should be same.
+24. The state code of the Supplier GSTIN and POS will decide whether the supply type is Interstate or Intrastate. That is, if the State code of Supplier and POS is same, then it is intra-state, otherwise it is inter-state. However IGST on intrastate supply attribute will overrule this condition.
+25. In case of Exports and SEZ, the supply is always Interstate
+26. JSON payload size cannot exceed 2MB.
+Validations on Items:
+1. Serial number of the item is verified for duplicate values.
+2. Each item needs to have valid HSN code with at least 4 digits. That is, items of goods type should be 4 or 6 or 8 digits and items of service type should be 4 or 5 or 6 digits. HSN Code should be valid as per the GST master.
+3. If Is_Service is selected, then the HSN codes must belong to services.
+4. Each item should have valid Unit Quantity Code (UQC) as per the master codes, in case of goods.
+5. Quantity and Unit Quantity Code are mandatory for Goods and optional for Services.
+6. Tax rates are being validated. Only the allowed tax rates will be accepted.
+7. In case of intra-state transaction, the sum of SGST and CGST tax rates should be entered as GST Rate.
+8. In case of inter-state transaction, the IGST tax rate and value has to be passed.
+9. In case of export transaction, IGST tax rate and value has to be passed.
+10. In case the Recipient is SEZ unit, then IGST tax rate and value has to be passed irrespective of state of the Recipient.
+11. Maximum number of items in each invoice should not exceed more than 1000 items and a minimum of 1 item should be available.
+Calculation of Values:
+1. The following summation validations are to be done for items
+o    Gross Amount of Item = Quantity X Selling Unit Price
+o    Taxable Value of Item = Gross Amount of Item – Discount
+o    SGST Value of Item = Taxable Value of Item X GST Rate / 2, if intra-state
+o    CGST Value of Item = Taxable Value of Item X GST Rate / 2, if intra-state
+o    IGST Value of Item = Taxable Value of Item X GST Rate, if inter-state
+o    Cess Value of Item = Taxable Value of Item X Cess Rate
+o    State Cess Value of Item = Taxable Value of Item X State Cess Rate
+o    Total Value of Item = Taxable Value of Item + SGST Value of Item + CGST Value of Item + IGST Value of Item + Cess Value of Item + State Cess Value of Item + Non-Advol Cess Value of Item + State Cess Non-advol value of Item + Other charges.
+2. The following summation validations are to be done on Invoice total
+o    Total Taxable Value = Taxable Value of all Items
+o    Total SGST Value = SGST Value of all Items
+o    Total CGST Value = CGST Value of all Items
+o    Total IGST Value = IGST Value of all Items
+o    Total Cess Value = Cess Value of all Items + Non-Advol Cess Value of all Items
+o    Total State Cess Value = State Cess Value of all Items + State Cess Nonadvol Value of all Items
+o    Total Invoice Value = Sum of All Total Value of Items – Invoice Discount + Invoice Other charges + Round-off amount
+3. Calculated value / amount in above points can be between actual calculated value / amount and calculated value / amount rounded up to next rupee.
+4. The round-off value can be upto Rs. 99.99
+V 1.3.1
+=== Sample JSON A1:U278
+E-Invoice Sample JSON
+[
+{
+Version:"1.1",
+TranDtls:{
+"TaxSch":"GST",
+"SupTyp":"B2B",
+"IgstOnIntra":"N",
+"RegRev":null,
+"EcmGstin":null
+},
+DocDtls:{
+"Typ":"INV",
+"No":"LALITAS37",
+"Dt":"11/08/2020"
+},
+SellerDtls:{
+"Gstin":"29BZNPM9430M1LK",
+"LglNm":"KAVYA",
+"TrdNm":null,
+"Addr1":"ADDRESS1",
+"Addr2":null,
+"Loc":"BANGALORE",
+"Pin":560090,
+"Stcd":"29",
+"Ph":null,
+"Em":null
+},
+BuyerDtls:{
+"Gstin":"29BTNPK6274K1ZK",
+"LglNm":"legalname",
+"TrdNm":null,
+"Pos":"29",
+"Addr1":"addres",
+"Addr2":null,
+"Loc":"banglre",
+"Pin":560024,
+"Stcd":"29",
+"Ph":null,
+"Em":null
+},
+DispDtls:null,
+ShipDtls:null,
+ValDtls:{
+"AssVal":216.4,
+"IgstVal":0,
+"CgstVal":0,
+"SgstVal":0,
+"CesVal":0,
+"StCesVal":0,
+"Discount":0,
+"OthChrg":0,
+"RndOffAmt":0,
+"TotInvVal":216.4,
+"TotInvValFc":0
+},
+ExpDtls:{
+"ShipBNo":"1234",
+"ShipBDt":"29/07/2020",
+"Port":"innrp6",
+"RefClm":"Y",
+"ForCur":"aed",
+"CntCode":"ad",
+"ExpDuty":0
+},
+EwbDtls:{
+"TransId":"29btnpk6274k1zv",
+"TransName":"jjjj",
+"TransMode":"1",
+"Distance":32,
+"TransDocNo":"223",
+"TransDocDt":"11/08/2020",
+"VehNo":"abc1234",
+"VehType":"R"
+},
+PayDtls:{
+"Nm":"KAVYA",
+"AccDet":"1234567890123",
+"Mode":"Cash",
+"FinInsBr":"SBI",
+"PayTerm":"CREDIT",
+"PayInstr":"FDGD",
+"CrTrn":"Credit Transfer",
+"DirDr":"direct debit",
+"CrDay":30,
+"PaidAmt":3243,
+"PaymtDue":345
+},
+RefDtls:{
+"InvRm":"sdsfsf",
+"DocPerdDtls":{
+"InvStDt":"01/08/2020",
+"InvEndDt":"01/08/2020"
+},
+"PrecDocDtls":[
+{
+"InvNo":"11113",
+"InvDt":"01/08/2020",
+"OthRefNo":"lklkjkl"
+}
+],
+"ContrDtls":[
+{
+"RecAdvRefr":"1233654",
+"RecAdvDt":"01/08/2020",
+"TendRefr":"545545",
+"ContrRefr":"658987",
+"ExtRefr":"2563",
+"ProjRefr":"456jih",
+"PORefr":"gjhjj35j",
+"PORefDt":"01/08/2020"
+}
+]
+},
+AddlDocDtls:[
+{
+"Url":"https://einv-apisandbox.nic.in/einv_web_test/Invoice/BulkUpload",
+"Docs":"FGFD",
+"Info":"FFGFD"
+}
+],
+"ItemList":[{
+"SlNo":"1",
+"PrdDesc":null,
+"IsServc":"N",
+"HsnCd":"1001",
+"Barcde":null,
+"Qty":2.5,
+"FreeQty":0,
+"Unit":"BAG",
+"UnitPrice":86.56,
+"TotAmt":216.4,
+"Discount":0,
+"PreTaxVal":0,
+"AssAmt":216.4,
+"GstRt":0,
+"IgstAmt":0,
+"CgstAmt":0,
+"SgstAmt":0,
+"CesRt":0,
+"CesAmt":0,
+"CesNonAdvlAmt":0,
+"StateCesRt":0,
+"StateCesAmt":0,
+"StateCesNonAdvlAmt":0,
+"OthChrg":0,
+"TotItemVal":216.4,
+"OrdLineRef":null,
+"OrgCntry":null,
+"PrdSlNo":null,
+"BchDtls":null,
+"AttribDtls":[{
+"Nm":null,
+"Val":null
+}
+]
+}
+]
+}]

@@ -37,14 +37,15 @@ IT REPORTS. IT NEVER REFUSES, AND IT IS ASKED OF THE RIGHT DOCUMENTS
     So the answer is a list of findings, shown where an IRN is being prepared,
     and `invoice_series` is untouched.
 
-THE PAYLOAD IS STILL REFUSED, AND THAT IS NOT INCONSISTENT
+THE FILE THE PORTAL TAKES IS ANOTHER MODULE
 
-    GST-32's refusal stands: this product does not build the IRP or EWB JSON,
-    because a misremembered field MEANING generates a real document with wrong
-    figures while a wrong field NAME merely fails visibly at the portal. What
-    this module does is narrower and checkable — it asks whether a VALUE this
-    product already holds would be accepted in a field, and every rule is
-    transcribed from a document committed in this repository.
+    GST-32 refused to build the IRP's JSON, because a misremembered field
+    MEANING generates a real document with wrong figures while a wrong field
+    NAME merely fails visibly at the portal. The portal's own bulk tools have
+    since been read, and they answer what each field means, so the file is
+    built in `domain/gst/irp_upload_file` (POST-B-115). What this module does
+    is narrower: it asks whether a VALUE this product already holds would be
+    accepted in a field, for ONE invoice, before anybody makes a file.
 
 PROVENANCE
 
@@ -278,8 +279,8 @@ def assess(*, document_number: Optional[str],
 #: rule with no reader is the `public.tds_section_limits` shape — a constant
 #: whose name promises to be the authority, kept in step with nothing — so the
 #: published expressions for amounts, dates, phones and e-mail addresses are
-#: NOT transcribed here: they describe a payload GST-32 refuses to build, so
-#: nothing would ask them.
+#: NOT transcribed here: nothing would ask them. The upload file's own fields
+#: are held to the portal's schema by that module's tests.
 NOT_HELD = {
     "the HSN master": (
         "Error 2176 is the portal checking the code against the GST master, "
@@ -294,9 +295,10 @@ NOT_HELD = {
         "than on the flag."),
     "the payload's own field expressions": (
         "Amounts, dates, phone numbers and e-mail addresses each have a "
-        "published expression, and every one of them describes a field in a "
-        "JSON document this product does not produce (GST-32). Holding them "
-        "would be reference data with no reader."),
+        "published expression, and every one of them describes how a value is "
+        "WRITTEN in the portal's file, not whether the invoice's own value is "
+        "good. `irp_upload_file` writes them, and its tests hold each file to "
+        "the portal's schema, so a copy here would have no reader."),
     "arithmetic the portal re-computes": (
         "The IRP recomputes each item's taxable value against quantity x rate "
         "and the document totals against the items, and returns its own error "
