@@ -9,7 +9,7 @@
  *   is paid, and the same agreement commonly gives royalty, fees for technical
  *   services, interest and dividends four different rates.
  *
- * WHAT TWO TEXTS SAY IS OFFERED, NEVER RECORDED FOR YOU (POST-C-119): the Singapore and UAE agreements are stored and read, so for those two
+ * WHAT TWO TEXTS SAY IS OFFERED, NEVER RECORDED FOR YOU (POST-C-119): the agreements with two countries are stored and read, so for those
  *   the form shows the article's own rates and conditions and can fill its boxes from them. The CA still saves it.
  *
  * AN ARTICLE WITH TWO RATES takes both, each with what it is for; the supplier's record says which it meets.

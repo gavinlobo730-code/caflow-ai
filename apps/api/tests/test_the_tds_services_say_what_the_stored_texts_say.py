@@ -154,7 +154,7 @@ def test_what_the_two_stored_treaties_say_of_technical_fees_is_what_the_code_say
     for treaty in (singapore, uae):
         assert "income-tax including any surcharge thereon" in treaty
     assert "of the two stored here the UAE's has none and Singapore's has one" in " ".join((treaty_rate_service.__doc__ or "").split())
-    assert "the # UAE's is on royalties alone" in " ".join(inspect.getsource(section_195).split())
+    assert "the UAE's is on royalties alone" in " ".join(inspect.getsource(section_195).replace("# ", "").split())
 
 
 # ── certificates and the 26AS file ────────────────────────────────────────────
