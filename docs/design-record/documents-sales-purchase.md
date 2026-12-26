@@ -541,3 +541,61 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 - **A BATCH OF SUPPLIER BILLS IS READ ONE BY ONE INTO DRAFTS A PERSON REVIEWS, AND NOTHING POSTS** (POST-B-083, slice 1, 13-12-2026, migration 831). `routers/bill_uploads.py` (mounted before `purchase_bills` so `/api/purchase-bills/uploads` is not read as a bill id) and `services/bill_upload_service.py`. A batch is at most 20 files; each passes `core/uploads.accept_upload` (bounded read, kind, bytes) or is queued as failed with the refusal's sentence, is stored where a bill's attachment already lives (`document_intelligence_v1._upload_bill_document`, the client's folder) and gets a row in `bill_upload_items` (no grant to a signed-in session). The reading runs after the answer (`BackgroundTasks`), one file at a time, through the single-bill editor's own `_run_extraction`, with `check_totals`, `check_supplier` and the confidence beside it, and the draft is made by calling `create_bill_from_document`, the one door that makes a draft from a reading, which now also takes a `vendor_id` a person chose (refused unless it is the client's vendor) and attaches the stored file only from the client's own folder. "No vendor matches" becomes `needs_vendor` rather than a refusal, any other refusal `failed` with the door's sentence. A near duplicate is the same supplier with the same folded bill number, or the same total within seven days, said as a warning after the draft is made. Background work stops with the server, so a row left waiting or reading for three minutes, or a failed one, may be read again from the stored file. The screen discloses that the files go to an AI service outside India with the extraction's own sentence. STILL OPEN: a duplicate check before the draft, reading that survives a restart unaided.
 
 - **A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13** (practice_management-04). Every send used one From and no Reply-To. The finding asked for the FIRM's name and contact address on engagement letter, invoice, statement and reminder; that is right for the engagement letter alone (the practice writing to its own client). An invoice, statement or reminder is sent on a CLIENT's behalf to the CLIENT's customer, so those carry the CLIENT's name and `clients.email`. One mechanism (`from_header`, `reply_to_header`, one `_envelope` for both transports), the party decided by who the sender is. The address half of `from` never changes (a per-firm sending domain with DKIM needs DNS on each firm's side). No name keeps the default sender and no or malformed address sets no Reply-To, so a mail is never pointed at the wrong party to fill a gap; `from_header` strips controls, angle brackets, quotes, separators and `@` from a name so a typed client name cannot inject a header or pose as an address. Internal notifications are untouched.
+
+## From CLAUDE.md section: PDFs, one palette, and it is the product's
+
+Moved verbatim on 26 December 2026, when `CLAUDE.md` reached its size limit.
+
+- **EVERY PDF COLOUR IS DECIDED IN ONE MODULE, FROM THE PRODUCT'S OWN PALETTE**
+
+`apps/api/services/pdf_style.py` is the only place a PDF colour is decided, and
+its values are the `ps.*` and `state.*` tokens in
+`apps/web/tailwind.config.ts` — the one palette in this repository with a
+recorded contrast audit behind it.
+
+**IT REPLACED FOUR HEADER COLOURS ACROSS SIX DOCUMENTS**: `#0F172A` on the bank
+reconciliation and the customer statement, `#1f2937` on the sales invoice and
+the payslip, **`#1a3c5e` navy on the year-end pack — the set a CA SIGNS**, and
+`#1a1a1a` on the engagement letter, with three body greys beside them. A
+practice printing all four in one morning got four documents that looked like
+four products, and the one with the most authority was furthest off.
+
+**TWO OF THE CHANGES ARE CONTRAST FIXES, NOT CONSISTENCY.** The invoice's and
+the payslip's `small` style was reportlab's stock `colors.grey` — **#808080,
+3.95:1 on white at 8pt**, below WCAG 1.4.3 — and it carries the Rule 46
+citation, the bank details a customer pays into and the employer's PF and ESI
+numbers. The reconciliation drew its tie-out rule in **#94A3B8**, which is the
+value `tailwind.config.ts` records moving the hint step OFF at 2.56:1, below
+even 1.4.11's 3:1 for a non-text component; `subtotal_rule` is DARKER than what
+it replaced, because that line is the one mark saying which figures are being
+added and it has to survive a laser printer.
+
+**MAPPING IS BY ROLE, NEVER BY NEAREST HEX.** A "this reconciles" fill is a
+READY SURFACE (`state.ready-surface`, #ECFDF5); matching on proximity would
+have chosen `state.ready-hover`, which happens to be the #DCFCE7 that was there
+and means *a ready row under the cursor* — something a printed page does not
+have. A test asserts that specific wrong answer is not taken.
+
+**IT CHANGES NO FONT SIZE AND NO COLUMN WIDTH.** `data_table_style` requires
+`font_size` and `padding` with NO defaults, and a test asserts calling it
+without them raises: T5a-4b measured the invoice's nine columns against real
+worst-case content and found seven too narrow, and a shared module that quietly
+renormalised them would re-break exactly that. It also sets no font family
+beyond Helvetica — which face carries U+20B9 is an open licence decision, and
+this module must not pre-empt it.
+
+**THE GUARD IS ON THE PYTHON SIDE**
+(`tests/test_one_pdf_style_and_every_document_shares_it.py`), the Schedule III
+caption lesson: one written in `apps/web` would assert the browser against a
+copy of itself. It reads source with docstrings stripped (these modules explain
+their old palettes in prose), and it has a RENDER limb — a service can import
+the module, satisfy every scan, and still paint the old colour through a branch
+no scan looks at.
+
+⚠️ **T5a-4's own guard went blind and was restated, not relaxed.**
+`test_a_document_that_runs_to_two_pages_says_so` derived "does this table have
+a header row" by reading a LITERAL `TableStyle` command list. Moving two
+services onto the shared builder left them with no literal, so the guard read
+them as headerless and failed them for carrying `repeatRows=1` — their header
+rows had not moved. It follows a call into `pdf_style` now. That is the rule
+this file keeps having to record: **write the rule, not a spelling of it.**

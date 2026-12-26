@@ -16,8 +16,12 @@ WHAT THE LAW SAYS (read 18-12-2026 IST in the stored texts)
       by that print until 24-12-2026: a month or two early for a declaration received in the first two months of a quarter.
       The Note to s.393(6) excludes the declaration where the aggregate of the income of that nature "exceeds the maximum
       amount not chargeable to tax", for everyone except a resident individual of sixty or more.
-    * The number's format is the Director General of Income-tax (Systems)'s (29C(7); 211(3)) and is not held here, so the
-      payer records it and nothing is generated.
+    * The number's format is the Director General of Income-tax (Systems)'s (29C(7); 211(3)). For a Form No. 121 it is
+      Notification 01/CPC(TDS)/2026 of 28-03-2026 (stored; read 26-12-2026, POST-A-903): 26 characters, the letter D and nine
+      digits (the sequence), the six digits of the tax year (202627), and the payer's TAN; one running series for the TAN,
+      paper and electronic declarations alike, that starts again at 1 each tax year. The e-filing portal's manual calls the nine
+      digits "random", which is not what the notification says, and the notification is what is followed. For a Form 15G or
+      15H the format is not held, so that number is recorded as allotted.
 
 POINT (1) OF POST-A-726: WHICH LIMIT
     The Kerala High Court (South Indian Bank v. ITO, 25-11-2025) reads "the maximum amount not chargeable" as the basic
@@ -31,6 +35,8 @@ Every amount is integer paise.
 """
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional
@@ -46,9 +52,11 @@ MANNERS = ("paper", "electronic")
 REGIMES = ("old", "new")
 
 NUMBER_FORMAT_NOT_HELD = (
-    "The identification number is the one the payer allots under rule 29C(3) (rule 211(3) from tax year 2026-27), in the "
-    "format the Director General of Income-tax (Systems) specifies. That format is not held here, so the number is recorded "
-    "as allotted and is not made up.")
+    "The identification number is the one the payer allots under rule 29C(3), in the format the Director General of Income-tax "
+    "(Systems) specifies. That format is not held here for Forms 15G and 15H, so the number is recorded as allotted and is not "
+    "made up.")
+_FORM_121_NUMBER = re.compile(r"^(D[0-9]{9})([0-9]{6})([A-Z]{4}[0-9]{5}[A-Z])$")
+_LARGEST_SEQUENCE = 999_999_999
 REPORTING = (
     "Each declaration received in a quarter is reported, with its number, in that quarter's TDS statement whether or not tax "
     "was deducted (rule 29C(4) and (5); rule 211(4) from tax year 2026-27), and is kept for seven years from the end of the "
@@ -85,6 +93,69 @@ def form_problem(form: str, fy: str, aged_sixty_or_more: Optional[bool]) -> Opti
         return ("A resident individual of sixty or more declares in Form 15H (s.197A(1C) with rule 29C(1)); Form 15G is the "
                 "declaration under s.197A(1) or (1A).")
     return None
+
+
+def _year_digits(fy: str) -> str:
+    """The tax year as the number carries it: 202627 for 2026-27."""
+    return f"{fy[:4]}{fy[-2:]}"
+
+
+def clean_number(number: Optional[str]) -> str:
+    """The number as it is compared and stored: no spaces, and capitals for a Form No. 121's, whose letters are capitals."""
+    return re.sub(r"\s+", "", number or "").upper()
+
+
+def number_problem(number: Optional[str], fy: str, tan: Optional[str]) -> Optional[str]:
+    """Why this cannot be the number of a Form No. 121 for this tax year and payer, or None (Notification 01/CPC(TDS)/2026, para
+    2.1). A blank is a number not recorded yet. A year before 2026-27 has no format held, so nothing is said about its number. With
+    no TAN recorded for the payer the last ten characters are checked for a TAN's shape alone."""
+    typed = clean_number(number)
+    if not typed or not is_2025_act_year(fy):
+        return None
+    example = form_121_number(1, fy, tan or "MUMN12345A")
+    found = _FORM_121_NUMBER.match(typed)
+    if not found:
+        return (f"{typed} is not the number of a Form No. 121. It is 26 characters: the letter D and nine digits, the tax year in "
+                f"six digits, and the payer's TAN, for example {example} (Notification 01/CPC(TDS)/2026).")
+    if found[2] != _year_digits(fy):
+        return (f"The number says tax year {found[2][:4]}-{found[2][4:]} and the declaration is for {fy}: the six digits after the "
+                f"sequence are the declaration's own tax year, {_year_digits(fy)}.")
+    if int(found[1][1:]) == 0:
+        return "The sequence starts at 1 each tax year, so the first declaration's number begins D000000001."
+    if tan and found[3] != tan:
+        return f"The number ends with the TAN {found[3]} and this client's TAN is {tan}: the payer's own TAN is the last ten characters."
+    return None
+
+
+def form_121_number(sequence: int, fy: str, tan: str) -> str:
+    return f"D{sequence:09d}{_year_digits(fy)}{tan}"
+
+
+def next_number(numbers: Iterable[Optional[str]], fy: str, tan: Optional[str]) -> Optional[str]:
+    """The number after the highest of this payer's series recorded for the year, or None where none can be offered: a year whose
+    format is not held, a payer with no TAN recorded, or a series at its end. A withdrawn declaration's number was allotted, so it
+    counts; a number that is not in the format cannot be placed in the series and does not."""
+    if not is_2025_act_year(fy) or not tan:
+        return None
+    used = [int(m[1][1:]) for m in (_FORM_121_NUMBER.match(clean_number(n)) for n in numbers)
+            if m and m[2] == _year_digits(fy) and m[3] == tan]
+    after = max(used, default=0) + 1
+    return form_121_number(after, fy, tan) if after <= _LARGEST_SEQUENCE else None
+
+
+def number_note(fy: str, tan: Optional[str], tan_unread: bool = False) -> str:
+    """What the screen says about the number, by the year's own form."""
+    if not is_2025_act_year(fy):
+        return NUMBER_FORMAT_NOT_HELD
+    said = ("The number is 26 characters: the letter D and nine digits that run in one series for the payer, paper and electronic "
+            "declarations together, starting again at 1 each tax year; the tax year in six digits; and the payer's TAN (rule 211(3); "
+            "Notification 01/CPC(TDS)/2026). ")
+    if tan_unread:
+        return said + "This client's TAN could not be read just now, so the next number is not offered."
+    if not tan:
+        return said + "No TAN is recorded for this client, so the next number cannot be offered: record it with its statutory details."
+    return said + ("The next number offered follows the highest one recorded here. If declarations were numbered outside this "
+                   "register, type the number that follows those.")
 
 
 def quarter_of(received_on: date) -> str:

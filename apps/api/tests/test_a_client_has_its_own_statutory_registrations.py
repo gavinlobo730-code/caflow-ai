@@ -75,10 +75,11 @@ def test_a_string_that_is_not_a_tan_is_refused(bad):
 
 
 def test_the_other_registrations_are_stored_as_given():
-    """No pattern is invented for them. An EPF establishment code, an ESIC
-    employer code, a state PT number and a LIN each vary by region, vintage and
-    issuing office; a regex written from memory would refuse valid
-    registrations rather than catch typos."""
+    """No pattern is invented for them. An EPF establishment code, a state PT
+    number and a LIN each vary by region, vintage and issuing office; a regex
+    written from memory would refuse valid registrations rather than catch
+    typos. The ESIC employer code left this list on 26-12-2026, when a text that
+    states its length was read (test_an_esic_employer_code_is_seventeen_digits)."""
     assert ident.normalise_code(" mhban0012345000 ") == "MHBAN0012345000"
     assert ident.normalise_code("27/AB-1/PT") == "27/AB-1/PT"      # punctuation survives
     assert ident.normalise_code("  ") is None

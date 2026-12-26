@@ -48,6 +48,8 @@ interface DeclarationsAnswer {
   forms: string[];
   declarations: DeclarationRow[];
   number_format_note: string;
+  /** The next number of the client's own series (POST-A-903); null where none can be offered, and the note says why. */
+  next_number?: string | null;
   reporting_note: string;
 }
 
@@ -235,6 +237,12 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
             <label className="text-xs font-medium text-ps-body">Identification number
               <input aria-label="Identification number" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" maxLength={40}
                      value={form.identification_number} onChange={(e) => setForm({ ...form, identification_number: e.target.value })} />
+              {!editing && answer.next_number && !form.identification_number && (
+                <Button size="sm" variant="outline" className="mt-1 max-w-full h-auto whitespace-normal break-all text-left font-normal"
+                        onClick={() => setForm({ ...form, identification_number: answer.next_number ?? "" })}>
+                  Use the next number, {answer.next_number}
+                </Button>
+              )}
             </label>
             <label className="text-xs font-medium text-ps-body">Kind of income
               <input aria-label="Kind of income" className="mt-1 w-full border rounded px-2 py-1.5 text-sm" placeholder="e.g. interest on deposits"

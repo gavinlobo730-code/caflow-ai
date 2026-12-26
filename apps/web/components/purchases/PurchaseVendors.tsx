@@ -1204,7 +1204,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={form10fOnFile} onChange={(e) => setForm10fOnFile(e.target.checked)} className="rounded" />
-                    Form 10F on file (Rule 21AB; Form No. 41 under rule 75 from tax year 2026-27)
+                    Form 10F on file (Rule 21AB; Form No. 41 under rule 75 from tax year 2026-27, or Form No. 41A for a gain paid from
+                    4 December 2026 on an investment made before 1 April 2017)
                   </label>
                   <label className="flex items-center gap-1.5 text-xs text-ps-label">
                     <input type="checkbox" checked={noPeDeclaration} onChange={(e) => setNoPeDeclaration(e.target.checked)} className="rounded" />

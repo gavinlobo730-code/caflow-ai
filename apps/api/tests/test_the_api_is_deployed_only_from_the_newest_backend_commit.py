@@ -212,5 +212,5 @@ def test_the_deploy_job_checks_out_the_whole_history_before_it_asks():
     job = WORKFLOW.read_text(encoding="utf-8").split("\n  deploy-api:\n", 1)[1]
     job = job.split("\n  # ", 1)[0] if "\n  #" in job else job
     checkout = job.index("uses: actions/checkout@")
-    assert re.search(r"uses: actions/checkout@\S+\n\s+with:\n\s+(?:#.*\n\s+)*fetch-depth: 0", job[checkout:])
+    assert re.search(r"uses: actions/checkout@[^\n]+\n\s+with:\n\s+(?:#.*\n\s+)*fetch-depth: 0", job[checkout:])
     assert checkout < job.index("- name: Ask Render to deploy")

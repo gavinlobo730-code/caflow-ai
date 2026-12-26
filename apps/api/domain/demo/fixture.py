@@ -1378,8 +1378,9 @@ def payroll_registrations(client: "DemoClient") -> dict[str, str]:
 
     The seeded firm recorded only the TAN, so the ECR and ESIC panels of every payroll client named the establishment code and the
     employer code as missing (`domain/payroll/identity.ecr_gaps`, `esic_gaps`), and the hand-off screen could not say which
-    establishment a file belonged to. Both are numbers EPFO and ESIC issue, so each is written as a seed's and could not pass for
-    one of theirs: it starts SEED, and nothing checks its shape (`identity.normalise_code` only trims and upper-cases, by design).
+    establishment a file belonged to. Both are numbers EPFO and ESIC issue, so each is written as a seed's. The EPF code starts
+    SEED, because nothing checks its shape. The ESIC code is 17 digits because its door asks that (POST-A-911): 99, eleven noughts
+    and the PAN's own four digits, which reads as made up on every document it is printed on.
 
       * the EPF establishment code for a client that runs payroll: every seeded employee is a PF member (`EmployeeIn` defaults
         `pf_applicable` to True and the fixture does not change it);
@@ -1391,7 +1392,7 @@ def payroll_registrations(client: "DemoClient") -> dict[str, str]:
         return {}
     out = {"epf_establishment_code": f"SEED-EPF-{client.pan}"}
     if any(e.esi_applicable for e in client.employees):
-        out["esic_employer_code"] = f"SEED-ESIC-{client.pan}"
+        out["esic_employer_code"] = f"99{'0' * 11}{client.pan[5:9]}"
     return out
 
 

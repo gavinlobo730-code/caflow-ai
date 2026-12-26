@@ -78,6 +78,10 @@ concurrency:
   group: live-redirects
   cancel-in-progress: false
 
+# The least this workflow's token needs (POST-A-909): naming one permission sets every other to none.
+permissions:
+  contents: read
+
 jobs:
   probe:
     name: every page under a client answers on the live site
@@ -93,9 +97,9 @@ jobs:
     steps:
       # On `deployment_status` the default ref is the deployed commit, so the
       # pages read below are the ones that deployment was built from.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
 

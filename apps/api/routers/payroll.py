@@ -6922,6 +6922,8 @@ def get_statutory_identity(
     return api_response(True, {
         "client_id": client_id,
         "identity": {k: ident.get(k) for k in _IDENTITY_COLUMNS},
+        # What was recorded before its shape was checked and could not be recorded today, named beside its box (POST-A-911).
+        "identity_problems": identity_domain.stored_problems(ident),
         "pt_registrations": pt,
         "pt_filing_frequency": _pt_filing_frequency(),
         "fields": [{"name": n, "label": lab, "used_for": use}
@@ -6969,7 +6971,12 @@ def put_statutory_identity(
             update["tan"] = identity_domain.normalise_tan(sent["tan"])
         except identity_domain.IdentityError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
-    for col in ("epf_establishment_code", "esic_employer_code", "lin"):
+    if "esic_employer_code" in sent:
+        try:
+            update["esic_employer_code"] = identity_domain.normalise_esic_employer_code(sent["esic_employer_code"])
+        except identity_domain.IdentityError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+    for col in ("epf_establishment_code", "lin"):
         if col in sent:
             update[col] = identity_domain.normalise_code(sent[col])
     if "note" in sent:
@@ -6995,7 +7002,8 @@ def put_statutory_identity(
         row = {**_MOCK_IDENTITY.get((firm_id, body.client_id), {}), **update}
         _MOCK_IDENTITY[(firm_id, body.client_id)] = row
         return api_response(True, {"client_id": body.client_id,
-                                   "identity": {k: row.get(k) for k in _IDENTITY_COLUMNS}})
+                                   "identity": {k: row.get(k) for k in _IDENTITY_COLUMNS},
+                                   "identity_problems": identity_domain.stored_problems(row)})
 
     # UNIQUE (firm_id, client_id) — migration 325 — is what makes this one row
     # per client rather than a new row every time somebody corrects a digit.
@@ -7018,7 +7026,8 @@ def put_statutory_identity(
         actor_id=current_user.get("auth_user_id"),
     )
     return api_response(True, {"client_id": body.client_id,
-                               "identity": {k: row.get(k) for k in _IDENTITY_COLUMNS}})
+                               "identity": {k: row.get(k) for k in _IDENTITY_COLUMNS},
+                               "identity_problems": identity_domain.stored_problems(row)})
 
 
 @router.put("/statutory-identity/pt")

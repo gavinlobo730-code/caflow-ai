@@ -819,9 +819,10 @@ class StatutoryIdentityIn(BaseModel):
     a CA opened the screen to change something else.
 
     Validation is deliberately asymmetric and domain/payroll/identity.py says
-    why: TAN has a settled format and is checked; the EPF, ESIC and LIN numbers
-    vary by region and issuing office, so a pattern invented here would refuse
-    valid registrations rather than catch typos.
+    why: TAN has a settled format and is checked, and so is the ESIC employer
+    code, whose 17 digits a stored form states; the EPF code's and the LIN's
+    formats are in no text held, so a pattern invented here would refuse valid
+    registrations rather than catch typos.
     """
     client_id: str
     tan: Optional[str] = None

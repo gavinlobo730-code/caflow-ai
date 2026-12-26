@@ -15,6 +15,7 @@ from fastapi import HTTPException
 
 from core import db_provider
 from core.ist_clock import ist_now, ist_today
+from core.observability import capture_soft_failure
 from domain.tds import no_deduction_declaration as rules
 
 MOCK: dict[str, dict] = {}
@@ -85,9 +86,30 @@ def _check_vendor(db, firm_id: str, client_id: str, vendor_id: Optional[str]) ->
         _refuse("That supplier is not one of this client's.")
 
 
-def _check_number(db, firm_id: str, client_id: str, fy: str, number: str, current_id: Optional[str]) -> None:
+def _payer_tan(db, firm_id: str, client_id: str) -> tuple[Optional[str], bool]:
+    """(the client's own TAN, or None, and whether the read failed). A failed read is not "no TAN recorded"."""
+    if db is None:
+        from routers.payroll import _MOCK_IDENTITY
+        return (_MOCK_IDENTITY.get((firm_id, client_id), {}).get("tan") or None), False
+    try:
+        rows = (db.table("client_statutory_identity").select("tan").eq("firm_id", firm_id).eq("client_id", client_id)
+                .limit(1).execute().data) or []
+    except Exception as exc:  # noqa: BLE001 - the register still answers; what could not be read is said and reported
+        capture_soft_failure(exc, operation="tds.declarations.payer_tan", firm_id=firm_id, client_id=client_id)
+        return None, True
+    return ((rows[0].get("tan") or None) if rows else None), False
+
+
+def _check_number(db, firm_id: str, client_id: str, fy: str, number: str, current_id: Optional[str],
+                  recorded: Optional[str] = None) -> None:
+    """`recorded` is the number the row being corrected already carries: one typed before its format was held is kept as it is, so a
+    correction of something else on the row is not refused for it (POST-A-903)."""
     if not number:
         return
+    if number != (recorded or ""):
+        problem = rules.number_problem(number, fy, _payer_tan(db, firm_id, client_id)[0])
+        if problem:
+            _refuse(problem)
     if db is None:
         clash = any(r["firm_id"] == firm_id and r["client_id"] == client_id and r["financial_year"] == fy
                     and (r.get("identification_number") or "") == number and r["id"] != current_id for r in MOCK.values())
@@ -109,11 +131,18 @@ def _check_return(db, firm_id: str, client_id: str, return_id: Optional[str]) ->
         _refuse("That statement is not one of this client's.")
 
 
-def _check(firm_id: str, client_id: str, fields: dict, *, current_id: Optional[str] = None) -> None:
+def _number_of(fields: dict) -> str:
+    """The number as it is stored: a Form No. 121's in capitals with no spaces, an earlier form's as it was typed."""
+    typed = (fields.get("identification_number") or "").strip()
+    return rules.clean_number(typed) if rules.is_2025_act_year(fields["financial_year"]) else typed
+
+
+def _check(firm_id: str, client_id: str, fields: dict, *, current_id: Optional[str] = None,
+           recorded_number: Optional[str] = None) -> None:
     _check_fields(fields)
     db = _db()
     _check_vendor(db, firm_id, client_id, fields.get("vendor_id"))
-    _check_number(db, firm_id, client_id, fields["financial_year"], (fields.get("identification_number") or "").strip(), current_id)
+    _check_number(db, firm_id, client_id, fields["financial_year"], _number_of(fields), current_id, recorded_number)
     _check_return(db, firm_id, client_id, fields.get("tds_return_id"))
 
 
@@ -122,7 +151,7 @@ def _row(firm_id: str, client_id: str, fields: dict) -> dict:
         "firm_id": firm_id, "client_id": client_id, "vendor_id": fields.get("vendor_id"),
         "declarant_name": fields["declarant_name"].strip(), "declarant_pan": fields["declarant_pan"],
         "form": fields["form"], "financial_year": fields["financial_year"], "received_on": fields["received_on"].isoformat(),
-        "manner": fields["manner"], "identification_number": (fields.get("identification_number") or "").strip() or None,
+        "manner": fields["manner"], "identification_number": _number_of(fields) or None,
         "income_nature": (fields.get("income_nature") or "").strip() or None,
         "declared_amount_paise": fields.get("declared_amount_paise"),
         "estimated_total_income_paise": fields.get("estimated_total_income_paise"),
@@ -175,7 +204,7 @@ def correct(firm_id: str, client_id: str, declaration_id: str, fields: dict) -> 
     current = _get(firm_id, client_id, declaration_id)
     if current.get("withdrawn_at"):
         _refuse("A withdrawn declaration is kept as it stood and is not corrected.", status=409)
-    _check(firm_id, client_id, fields, current_id=declaration_id)
+    _check(firm_id, client_id, fields, current_id=declaration_id, recorded_number=current.get("identification_number"))
     row = _row(firm_id, client_id, fields)
     db = _db()
     if db is None:
@@ -225,5 +254,7 @@ def listing(firm_id: str, client_id: str, fy: str) -> dict:
                          label="no_deduction_declarations")
         rows = sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
     items = [present(r) for r in rows]
+    tan, unread = _payer_tan(db, firm_id, client_id) if rules.is_2025_act_year(fy) else (None, False)
     return {"financial_year": fy, "forms": list(rules.forms_for_year(fy)), "declarations": items,
-            "number_format_note": rules.NUMBER_FORMAT_NOT_HELD, "reporting_note": f"{rules.REPORTING} {rules.copy_rule(fy)}"}
+            "next_number": rules.next_number((r.get("identification_number") for r in rows), fy, tan),
+            "number_format_note": rules.number_note(fy, tan, unread), "reporting_note": f"{rules.REPORTING} {rules.copy_rule(fy)}"}

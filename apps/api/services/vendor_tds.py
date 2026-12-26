@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from fastapi import HTTPException
@@ -1496,6 +1496,7 @@ def resolve_non_resident_tds(vendor: dict, taxable_paise: int, on_date: str,
             and (vendor.get("address") or "").strip()
         ),
         fy=fy_label(on_date),
+        on_date=date.fromisoformat(str(on_date)[:10]),
     )
     if not res.applies:
         raise HTTPException(status_code=422, detail=res.refusal_detail)

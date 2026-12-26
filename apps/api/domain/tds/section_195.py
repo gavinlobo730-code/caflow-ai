@@ -69,10 +69,11 @@ Integer basis points and integer paise throughout. Never float.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Optional
 
 from domain.tds.section_195_rates import (
-    NATURE_BUSINESS_PROFITS_NO_PE, NATURE_INTEREST_194LC, PAYEE_AOP_BOI, PAYEE_CLASS_LABELS,
+    NATURE_BUSINESS_PROFITS_NO_PE, NATURE_INTEREST_194LC, NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_STCG_111A, PAYEE_AOP_BOI, PAYEE_CLASS_LABELS,
     PAYEE_FIRM_LLP, PAYEE_FOREIGN_COMPANY, PAYEE_INDIVIDUAL_HUF, PAYEE_UNKNOWN,
     RULE_37BC_NATURES, FY195Rates, rates_are_verified, rates_for,
 )
@@ -226,6 +227,23 @@ def treaty_names(fy: str) -> tuple[str, str, str]:
     return "s.90(2)", "Form 10F", "Rule 21AB"
 
 
+#: The day rule 75 was substituted (the Income-tax (Eleventh Amendment) Rules, 2026, Notification 161/2026, in force on its
+#: publication, 4-12-2026; stored, read 26-12-2026, POST-A-902). From it, a gain on the transfer of an investment made before
+#: 1 April 2017 asks for Form No. 41A (sub-rule (2)); an investment made later (sub-rule (4)) and every other income
+#: (sub-rule (5)) ask for Form No. 41 as before.
+FORM_41A_FROM = date(2026, 12, 4)
+_GAINS_ON_A_TRANSFER = frozenset({NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_STCG_111A})
+
+
+def other_information_form(fy: str, nature: str, on_date: Optional[date]) -> str:
+    """The form of the other information this payment asks for (s.90(5); s.159(8)(b)). For a gain paid on or after `FORM_41A_FROM`
+    the form turns on when the investment was made, which nothing records, so both are named with the day that divides them."""
+    form = treaty_names(fy)[1]
+    if form == "Form No. 41" and nature in _GAINS_ON_A_TRANSFER and on_date is not None and on_date >= FORM_41A_FROM:
+        return "Form No. 41A (an investment made before 1 April 2017) or Form No. 41 (one made on or after that day)"
+    return form
+
+
 def _no_pan_citation(nature: str, fy: str) -> str:
     """Why a payee with no PAN is at 20%, in the year's own Act and Rules (POST-A-732): s.206AA with Rule 37BC under the 1961 Act,
     and s.397(2)(b)(i) with rule 217 of the Income-tax Rules 2026 from FY 2026-27. Both rules list the same five natures."""
@@ -267,6 +285,8 @@ def resolve_section_195(
     treaty_has_no_article: bool = False,
     rule_37bc_particulars_held: bool = False,
     fy: Optional[str] = None,
+    # The day of the credit or payment, where the caller has it: from 4-12-2026 it decides which form a gain asks for.
+    on_date: Optional[date] = None,
 ) -> Section195Resolution:
     """Withholding on one payment to a non-resident. See the module docstring
     for the order of the questions, which is the substance of this function.
@@ -329,7 +349,8 @@ def resolve_section_195(
     basis = "act"
     citation = rule.citation
     rate_bps = act_bps
-    _beneficial, _other_information, _its_rule = treaty_names(fy or rates.fy)
+    _beneficial, _, _its_rule = treaty_names(fy or rates.fy)
+    _other_information = other_information_form(fy or rates.fy, key, on_date)
     if trc_on_file:
         # THE AGREEMENT HAS NO ARTICLE FOR THIS NATURE, WHICH IS AN ANSWER.
         # Some have no fees-for-technical-services article at all, so what the
