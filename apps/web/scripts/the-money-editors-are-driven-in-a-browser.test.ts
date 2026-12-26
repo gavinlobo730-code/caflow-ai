@@ -317,6 +317,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/accounting/LoansAndDeposits.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
   "components/MainGstRegistrationFields.tsx": ["#client-gst-registration-date", "#client-gst-registration-end-date"],
   "components/gst/IffFurnishedRecord.tsx": ["[Furnished on]"],
+  "components/purchases/TdsRateFields.tsx": ["#pb-tds-rate-day"],
   "app/practice/profitability/page.tsx": ["#profitability-from", "#profitability-to"],
   "app/clients/[id]/inventory/page.tsx": ["#stock-adjust-date", "#writedown-date", "#stock-as-at", "[Stock ledger from]", "[Stock ledger to]"],
   // The fourth slice (4-11-2026).

@@ -94,7 +94,7 @@ from routers import compliance_ops
 from routers import purchase_bills, purchase_payments, document_intelligence_v1
 from routers import party_credits
 from routers import gst_workspace, tds_workspace, mca_workspace, document_intelligence_v2
-from routers import payroll, fixed_assets, banking
+from routers import payroll, payroll_voluntary_pf, fixed_assets, banking
 from routers import salary_tds_certificates  # POST-B-147: the TRACES salary certificates, shown to employees in the portal
 from routers import fixed_asset_movements
 from routers import fixed_asset_shift_days
@@ -525,6 +525,7 @@ app.include_router(document_intelligence_v2.router, dependencies=_STAFF)
 # same reasoning made it all four staff roles when every client-data router took
 # the guard (POST-B-013, `_STAFF` above).
 app.include_router(payroll.router, dependencies=_STAFF)
+app.include_router(payroll_voluntary_pf.router, dependencies=_STAFF)
 # The TRACES salary certificates (POST-B-147): payroll data, so the same client scope and two-factor guard as payroll.
 app.include_router(salary_tds_certificates.router, dependencies=_STAFF)
 app.include_router(fixed_assets.router, dependencies=_STAFF)

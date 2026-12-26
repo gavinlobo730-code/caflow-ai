@@ -41,7 +41,9 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
-from services import payslip_email_service, personal_data_access
+from services import payslip_email_service, personal_data_access, voluntary_pf_service
+from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
+from domain.payroll import voluntary_pf as voluntary_pf_domain
 
 
 def _the_firms_clients_only(current_user: dict, rows: list[dict]) -> list[dict]:
@@ -86,6 +88,7 @@ from domain.payroll import wage_base
 from domain.payroll.ecr import build_ecr, ecr_file_name
 from domain.payroll import ecr_sequence
 from domain.tds import vocabulary as tds_vocabulary
+from domain.tds.provisions import provision
 from domain.dpdp import retention as dpdp_retention
 from services import epfo_ecr_filing_service as ecr_filings
 from services import statutory_remittance_service as remittances
@@ -231,23 +234,6 @@ def _assert_employee_scope(db, current_user: dict, employee_id: str) -> Optional
         raise HTTPException(status_code=404, detail="Employee not found")
     assert_client_access(current_user, rows[0].get("client_id"), detail="Employee not found")
     return rows[0].get("client_id")
-
-
-def _employee_of_client(db, current_user: dict, employee_id: str, client_id: str, columns: str = "id") -> dict:
-    """The employee row, or the 404 "Employee not found" unless the employee belongs to THIS client of this firm.
-
-    For a handler that takes the client from the request (a body field or a query parameter) and the employee from the path or
-    the body. `assert_client_access` on the client the caller named proves only that THEY may act on that client; it says nothing
-    about the employee, and these routes read and write with the privileged client, so an employee of another client of the
-    same firm was reached by naming one's own client beside the other's employee id (and the settlement route then posted into
-    the named client's books and resigned the other client's employee). The read is filtered by the firm AND the client, so a
-    missing employee and one in another client answer with the same words. The caller has already asserted the client."""
-    rows = (db.table("payroll_employees").select(columns)
-            .eq("id", employee_id).eq("firm_id", current_user["firm_id"])
-            .eq("client_id", client_id).limit(1).execute().data) or []
-    if not rows:
-        raise HTTPException(status_code=404, detail="Employee not found")
-    return rows[0]
 
 
 def _assert_slip_scope(db, current_user: dict, slip_id: str) -> Optional[str]:
@@ -1322,6 +1308,58 @@ def _other_employer_reported(db, firm_id: str, client_id: str, month: str, fy: s
     except Exception:
         _logger.exception("could not read the other-employer salary records for %s %s", client_id, fy)
         return {}, True
+
+
+def _voluntary_pf_chosen(db, firm_id: str, client_id: str, month: str) -> tuple[dict, bool]:
+    """({employee id: the voluntary provident fund choice in force for the month}, whether the read FAILED). A draft is not failed by a read that did not
+    come back: nothing is deducted for it and the run says so, as `_other_employer_reported` does."""
+    try:
+        return voluntary_pf_service.in_force_for(db, firm_id, client_id, month), False
+    except Exception:
+        _logger.exception("could not read the voluntary provident fund records for %s %s", client_id, month)
+        return {}, True
+
+
+def _with_voluntary_pf(slip: dict, choice, *, who: str, month: str, fy: str, pf_applicable: bool) -> tuple[dict, list[str]]:
+    """The slip with the employee's voluntary contribution in it, and what the run says about it (POST-A-806; the rule is `domain/payroll/voluntary_pf`)."""
+    r = pf_rates_for_month(fy, int(month[5:7]))
+    worked = voluntary_pf_domain.of_slip(choice, slip, who=who, month=month, pf_applicable=pf_applicable, ceiling_paise=r.wage_ceiling_paise,
+                                         statutory_rate_bps=r.employee_rate_bps)
+    return voluntary_pf_domain.added_to(slip, worked, ceiling_paise=r.wage_ceiling_paise, admin_rate_bps=r.admin_rate_bps), list(worked.said)
+
+
+def _voluntary_pf_to_project(db, firm_id: str, client_id: str, month: str, gaps: list[str]) -> dict:
+    """The choices in force, for the people the statutory position projects because no run has covered them. A read that failed is said, not shown as none."""
+    chosen, unread = _voluntary_pf_chosen(db, firm_id, client_id, month)
+    if unread:
+        gaps.append("The voluntary provident fund contributions recorded for the client could not be read, so none is shown.")
+    return chosen
+
+
+def _pf_with_voluntary_projected(pf: dict, emp: dict, choice, *, gross: int, wages: int, esi_employee: int, elected: bool, month: str, fy: str,
+                                 gaps: list[str]) -> tuple[dict, int]:
+    """(the projected provident fund with the voluntary part in it, that part). The run's own rule on what a projection knows: no tax and no loan recovery,
+    so more is left of the wages here than the run will find, and a limit the run meets may not show."""
+    slip = {"gross_paise": gross, "pf_wages_paise": wages, "pf_employee_paise": pf["employee"], "esi_employee_paise": esi_employee,
+            "pf_admin_paise": pf["admin"], "net_paise": gross, "pf_on_actual_wages": elected}
+    slip, said = _with_voluntary_pf(slip, choice, who=emp.get("name") or "An employee", month=month, fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
+    gaps.extend(said)
+    return {**pf, "employee": slip["pf_employee_paise"], "admin": slip["pf_admin_paise"]}, slip["pf_voluntary_paise"]
+
+
+def _voluntary_pf_gaps(slips: list[dict], by_id: dict, month: str, fy: str, chosen: dict) -> list[str]:
+    """The same sentences asked of the STORED slips at the release, and a record that changed after a slip was computed."""
+    if not chosen and not any(slip.get("pf_voluntary_paise") for slip in slips):
+        return []
+    r = pf_rates_for_month(fy, int(month[5:7]))
+    out: list[str] = []
+    for slip in slips:
+        i = str(slip.get("employee_id"))
+        emp = by_id.get(i) or {}
+        out.extend(voluntary_pf_domain.release_gaps(
+            chosen.get(i), slip, who=emp.get("name") or "An employee", month=month, pf_applicable=bool(emp.get("pf_applicable")),
+            ceiling_paise=r.wage_ceiling_paise, statutory_rate_bps=r.employee_rate_bps))
+    return out
 
 
 def _other_employer_gaps(slips: list[dict], names: dict, month: str, fy: str, reported: dict) -> list[str]:
@@ -3043,7 +3081,7 @@ def apply_salary_structure(
         notes.append(
             "Payroll for " + ", ".join(affected) + " is already released and was "
             "paid at the old figures. Those months are not recomputed; the "
-            "difference is arrears, and s.89 relief is computed separately.")
+            f"difference is arrears, and the relief on them ({provision('arrears_relief', event_date=ist_today())}) is computed separately.")
 
     if data.preview:
         return api_response(True, {
@@ -3168,6 +3206,10 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         statutory_gaps.append(
             f"The records of salary from another employer could not be read, so the {month} tax of every employee was worked on "
             f"this employer's salary alone. Recompute the run before releasing it.")
+    voluntary_chosen, voluntary_unread = _voluntary_pf_chosen(db, firm_id, client_id, month)
+    if voluntary_unread:
+        statutory_gaps.append(f"The voluntary provident fund contributions recorded for the client could not be read, so none was deducted for {month}. "
+                              "Recompute the run before releasing it.")
 
     # The firm's own reading of the state PT notifications (migration 327), read
     # ONCE for the whole run rather than per employee — a 200-employee run in
@@ -3239,6 +3281,9 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
                              one_time=one_time_by_emp.get(str(emp["id"])),
                              employer_pf_counted=bool(employer_pf_reading),
                              other_employer=other_reported.get(str(emp["id"])))
+        slip, voluntary_said = _with_voluntary_pf(slip, voluntary_chosen.get(str(emp["id"])), who=emp.get("name") or "An employee", month=month,
+                                                  fy=fy, pf_applicable=bool(emp.get("pf_applicable")))
+        statutory_gaps.extend(voluntary_said)
         statutory_gaps.extend(_statutory_gaps(emp, pt_covered))
         statutory_gaps.extend(
             _age_gap(emp, declarations.get(emp["id"]), fy))
@@ -3445,7 +3490,7 @@ def _assert_run_is_unreleased(db, run_id: str, firm_id: str, verb: str) -> dict:
         raise HTTPException(
             status_code=409,
             detail=(f"This run is {status}, so it cannot be {verb}. A finalised run has "
-                    "posted its journal and registered its §192 TDS; reverse it first "
+                    "posted its journal and registered the tax deducted from its salaries; reverse it first "
                     "(the reversal posts the contra entry and puts any loan recovery "
                     "back), then recompute or delete the reopened run."))
     return run
@@ -3970,7 +4015,7 @@ def _withholding_rate_gap(fy: str) -> list[str]:
     gap = income_tax_rate_gap(fy)
     if not gap:
         return []
-    return [f"Income tax withheld under §192 for FY {fy} is computed at rates "
+    return [f"Income tax withheld under {provision('salary_tax', fy_label=fy)} for FY {fy} is computed at rates "
             f"nobody has confirmed. {gap}"]
 
 
@@ -4067,6 +4112,8 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # released. NULL predates migration 324 and is genuinely unknown, so it is
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, gross_paise, perquisites_in_tds_estimate_paise, "
+                                              "pf_employee_paise, pf_voluntary_paise, pf_on_actual_wages, one_time_pf_wages_paise, "
+                                              "pt_paise, tds_paise, loan_recovery_paise, "
                                               "attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
@@ -4081,6 +4128,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_other_employer_gaps(
         slips, {i: e.get("name") for i, e in by_id.items()}, month, run_fy,
         other_employer_domain.reported_for(_other_employer_records(db, firm_id, client_id, run_fy), month)))
+    gaps.extend(_voluntary_pf_gaps(slips, by_id, month, run_fy, voluntary_pf_service.in_force_for(db, firm_id, client_id, month)))
     contributed_earlier = {str(i) for i in _members_contributing_earlier_this_period(db, firm_id, client_id, month)}
     for slip in slips:
         entered = slip.get("attendance_entered")
@@ -5423,74 +5471,6 @@ def _payroll_settings(db, firm_id: str, client_id: str) -> dict:
         return {}
 
 
-def assert_payroll_enabled(db, firm_id: str, client_id: str) -> None:
-    """Refuse a payroll WRITE for a client the firm has not switched payroll on for.
-
-    WRITES ONLY, and that asymmetry is the point (migration 332). A client whose
-    payroll the firm has stopped running still has Form 16s to issue, an ECR
-    history somebody may be asked about, and payslips the employee portal serves.
-    Blocking those would make switching payroll off destructive rather than
-    administrative, and nobody would dare use the switch.
-
-    NO ROW MEANS NOT ENABLED. client_payroll_settings is sparse — migration 326
-    created it for the input cut-off, which most clients have never set — so
-    absence is the ordinary state and it is the same answer as false. Migration
-    332 backfilled a true row for every client that already had an employee or a
-    run, so this cannot switch off a payroll somebody is already running.
-
-    Mock mode has no database and no settings; the guard is a no-op there, the
-    same way assert_practice_payroll_is_the_partners's lookup is.
-    """
-    if not db:
-        return
-
-    # Read directly rather than through _payroll_settings, which swallows a
-    # failed read into {}. Here the two answers are not the same: "this client
-    # is not a payroll client" is a settled fact and a 403, while "the settings
-    # could not be read" is a transient failure and must not be reported as the
-    # firm having made a decision it did not make. A CA told payroll is switched
-    # off would go looking for a Partner to switch it on, and find it already on.
-    try:
-        # NOT `.maybe_single().execute().data` directly: on THIS deployed
-        # postgrest-py version, zero matching rows makes execute() itself
-        # return None (not a response object carrying data=None) — confirmed
-        # live, 'NoneType' object has no attribute 'data', for exactly the
-        # client that has never had a client_payroll_settings row (the
-        # ordinary state for a brand-new payroll client per this function's
-        # own comment above). Every other .maybe_single().execute().data call
-        # in this codebase shares the same assumption and the same exposure;
-        # this is the one confirmed live so it is the one fixed here — see the
-        # audit tracker for the rest.
-        resp = (db.table("client_payroll_settings").select("payroll_enabled")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .maybe_single().execute())
-        row = (resp.data if resp else None) or {}
-    except Exception as exc:
-        # document_failure_detail tells a caller-fault (a real DB refusal,
-        # SQLSTATE-carrying) apart from an infrastructure fault apart from a
-        # transient one — see core/exceptions.py. The bare "Try again" this
-        # replaced said the same thing for all three, so a genuine permission
-        # or schema fault here read exactly like a network blip and stayed
-        # unactionable through two rounds of live testing.
-        from core.exceptions import document_failure_detail
-        _logger.exception("payroll enablement read failed for client=%s", client_id)
-        raise HTTPException(
-            status_code=503,
-            detail=document_failure_detail(
-                exc, action="check whether payroll is switched on for this client, so nothing was written")) from exc
-
-    if not row.get("payroll_enabled"):
-        raise HTTPException(
-            status_code=403,
-            # Names the control that exists: the "Switch on" beside the Payroll
-            # heading on the client's own Payroll page. This used to say
-            # "Payroll → Settings", a screen that has never existed.
-            detail=("Payroll is not switched on for this client. Someone who may switch payroll on does it "
-                    "from the client's Payroll page (Switch on, under the "
-                    "Payroll heading); until then nothing payroll can be created "
-                    "for them. Existing payroll records stay readable."))
-
-
 def _client_roster(db, firm_id: str, client_id: str) -> list[dict]:
     # status = active, matching create_run's own roster query exactly. Showing
     # a leaver here would invite attendance for somebody the run will not
@@ -5914,7 +5894,8 @@ def put_leave_balance(
 #: What an opening position carries and what it does not, in words the screen shows beside the form (POST-A-082).
 _OPENING_CARRIES = ("The months already paid, the gross, the tax withheld, the employee's and employer's PF and ESI and the "
                     "professional tax, for the part of the financial year before this product ran payroll for the client, "
-                    "as read off the old system. The tax calculation, the s.192(3) spread and the ESI coverage rule read it.")
+                    "as read off the old system. The tax calculation, the spreading of the year's tax over the months left and the ESI coverage "
+                    "rule read it.")
 _OPENING_DOES_NOT_CARRY = (
     "It is not a payroll run: nothing is posted to the ledger, no payslip is made and nothing is remitted from it. It holds no "
     "salary or tax of another employer (Form 12B or Form 122): that is a different fact, recorded under Other employers. It holds no gratuity or leave-"
@@ -6161,7 +6142,7 @@ def _other_employer_notes(fy: str) -> dict:
             "It is a fact about somebody else's payroll: nothing is posted to the ledger, no payslip is made and nothing is "
             "remitted from it, and it changes no contribution worked here. It is not the opening position, which is this "
             "employer's own pay before this product ran. Provident fund the other employer deducted is not read from here: it "
-            "is claimed like any other section 80C sum, on the employee's declaration. If the regime intimated here differs "
+            "is claimed like the rest of the employee's savings, on their declaration. If the regime intimated here differs "
             "from the one the other employer applied, an exemption that employer allowed may not be available: enter the "
             "salary as it stands under the regime intimated here. A payroll run already released keeps the figures it was "
             "computed with; a draft takes the record in when it is recomputed."),
@@ -6534,7 +6515,7 @@ def one_time_earning_defaults(
     try:
         # `month` decides which law answers (POST-A-751): the Code's s.2(88) for a month from 21-11-2025.
         d = one_time_domain.statutory_defaults(kind, payment_interval_months,
-                                               code_governs=one_time_domain.governed_by_code(month))
+                                               code_governs=one_time_domain.governed_by_code(month), month=month)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     return api_response(True, {
@@ -8428,6 +8409,7 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
     ann = build_annexure_ii(
         slips=slips,
         employees_by_id={e["id"]: e for e in employees},
+        financial_year=financial_year,
         # BOTH figures, because §16(ia) is not the same number under the two
         # regimes: Finance (No. 2) Act 2024 took the new regime's to ₹75,000 and
         # left the old regime's at ₹50,000. Passing only the new one gave every
@@ -8774,7 +8756,7 @@ def upsert_declaration(
 
     timeline_service.log(
         body.client_id, "work", "IT Declaration Recorded",
-        f"§192 declaration recorded for {body.fy} on the "
+        f"Tax declaration recorded for {body.fy} on the "
         f"{body.regime} regime", "info",
         firm_id=current_user.get("firm_id", ""),
         entity_type="payroll_it_declaration", entity_id=decl_id,
@@ -8785,6 +8767,11 @@ def upsert_declaration(
         "problems": [],
         "notices": decl_domain.notices(candidate),
     })
+
+
+#: The provisions the declarations screen names beside a claim (domain/tds/provisions.py holds both Acts' words).
+_DECLARED_PROVISIONS = ("rent_allowance", "leave_travel", "home_loan_interest", "declared_deductions", "standard_deduction", "default_regime",
+                        "salary_estimate")
 
 
 @router.get("/declarations")
@@ -8810,8 +8797,11 @@ def list_declarations(
     """
     assert_client_access(current_user, client_id)
     db = _db()
+    # What each claim's provision is called in this year's Act, so the screen labels a claim without knowing which Act that is (POST-A-899).
+    named = {name: provision(name, fy_label=fy, short=True) for name in _DECLARED_PROVISIONS}
+    named.update({key: provision(f"claim_{key}", fy_label=fy, short=True) for key in decl_domain.VALID_SECTIONS})
     if not db:
-        return api_response(True, {"declarations": []})
+        return api_response(True, {"declarations": [], "provisions": named})
 
     heads = (db.table("payroll_it_declarations").select("*")
              .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -8840,7 +8830,7 @@ def list_declarations(
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="payroll", what="the employees' tax declarations",
                                 route="/api/payroll/declarations", client_id=client_id)
-    return api_response(True, {"declarations": out})
+    return api_response(True, {"declarations": out, "provisions": named})
 
 
 @router.post("/declarations/{declaration_id}/verify")
@@ -9118,10 +9108,10 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
         decl = declarations.get(employee_id)
         if decl is None:
             gaps.append(
-                "No submitted §192 declaration for this employee, so the "
-                "projection is the §115BAC(1A) default — new regime, standard "
+                "No submitted tax declaration for this employee, so the "
+                f"projection is the default of {provision('default_regime', fy_label=fy)} — new regime, standard "
                 "deduction only. A declaration submitted later changes it, and "
-                "§192(3) then settles the difference inside the year.")
+                f"{provision('salary_catch_up', fy_label=fy, short=True)} then settles the difference inside the year.")
         # What the employee furnished of salary from another employer, as the RUN for this month would read it: the same
         # reader, the same month, so the projection stays the run's own figure. A failed read is said, never a nil.
         reported = _other_employer_reported(db, firm_id, client_id, next_month, fy)
@@ -9150,8 +9140,8 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
         gaps.append(
             "A projected month assumes a full month's attendance, and no "
             "one-time earning or perquisite beyond what is already recorded "
-            "for the year. §192(1) estimates on salary, and a payment nobody "
-            "has decided yet is not salary — §192(3) picks it up in the month "
+            f"for the year. The year's tax is estimated on salary ({provision('salary_estimate', fy_label=fy)}), and a payment nobody "
+            f"has decided yet is not salary — {provision('salary_catch_up', fy_label=fy, short=True)} picks it up in the month "
             "it is actually paid.")
 
     rows = []
@@ -9328,6 +9318,8 @@ def statutory_position(
 
     rows: list[dict] = []
     gaps: list[str] = []
+    # Read only for the people no run has covered: a slip carries its own.
+    voluntary_chosen = {} if len(slips_by_emp) >= len(emps) else _voluntary_pf_to_project(db, current_user["firm_id"], client_id, month, gaps)
     totals = {"pf_employee_paise": 0, "pf_employer_paise": 0,
               "pf_employer_eps_paise": 0, "pf_employer_epf_paise": 0,
               "edli_paise": 0, "pf_admin_paise": 0,
@@ -9362,6 +9354,7 @@ def statutory_position(
             # here — never re-decided from the employee row, which may have
             # changed since the month was computed.
             pf_elected = bool(slip.get("pf_on_actual_wages"))
+            voluntary_paise = int(slip.get("pf_voluntary_paise") or 0)
             wb_counted, wb_other = slip.get("pf_wages_employer_pf_counted"), slip.get("pf_wages_other_reading_paise")
         else:
             basic = int(emp.get("basic_paise") or 0)
@@ -9400,6 +9393,9 @@ def statutory_position(
             wb_wages_paise = _wb.wages_paise
             wb_addback_paise = _wb.deemed_addback_paise
             wb_rule_applied = _wb.rule_applied
+            pf, voluntary_paise = _pf_with_voluntary_projected(
+                pf, emp, voluntary_chosen.get(str(emp["id"])), gross=gross, wages=wb_wages_paise, esi_employee=esi["employee"], elected=pf_elected,
+                month=month, fy=fy or current_fy(as_at), gaps=gaps)
 
         joining = emp.get("joining_date")
         grat = gratuity_domain.compute(
@@ -9436,6 +9432,8 @@ def statutory_position(
             # recorded election (payroll-22). The screen labels the row; it
             # decides nothing.
             "pf_on_actual_wages": pf_elected,
+            # How much of the employee's figure below is their own voluntary contribution, which the employer does not match (POST-A-806).
+            "pf_voluntary_paise": voluntary_paise,
             "esi_applicable": bool(emp.get("esi_applicable")),
             "pf_employee_paise": pf["employee"],
             "pf_employer_paise": pf["employer"],
@@ -9626,12 +9624,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn", employer_pf_reading: Op
             exemption_already_used_paise=body.leave_exemption_already_used_paise,
         )
         if body.average_last_ten_months_paise is None:
-            leave.gaps.append(
-                "§10(10AA)'s 'average salary' is the average of the LAST TEN "
-                "MONTHS' basic and DA. The current rate was used instead. Where "
-                "pay changed in the final ten months the two differ, and the "
-                "average is the one the section asks for."
-            )
+            leave.gaps.append(leave_domain.ten_month_average_note(leaving))
 
     bon = None
     if body.bonus_accounting_year:
@@ -9645,6 +9638,7 @@ def _compose_settlement(emp: dict, body: "SettlementIn", employer_pf_reading: Op
         notice_pay_recovered_paise=body.notice_pay_recovered_paise,
         loans_outstanding_paise=body.loans_outstanding_paise,
         other_recoveries_paise=body.other_recoveries_paise,
+        left_on=leaving,
     )
     # A gratuity that is simply not due yet is an answer, not a gap — but it has
     # to be visible, or a CA cannot tell "nil" from "not computed".
@@ -9695,7 +9689,9 @@ def _settlement_payload(employee_id: str, emp: dict, s, grat, body) -> dict:
             {"label": c.label, "gross_paise": c.gross_paise,
              "exempt_paise": c.exempt_paise, "taxable_paise": c.taxable_paise,
              "statute": c.statute, "tax_head": c.tax_head,
-             "exempt_section": c.exempt_section}
+             "exempt_section": c.exempt_section,
+             # The stored key in the words of the Act of the day they left (POST-A-899).
+             "exempt_words": settlement_domain.exempt_words(c.exempt_section, body.leaving_date)}
             for c in s.components
         ],
         "deductions": [
@@ -9850,7 +9846,7 @@ def record_settlement(
         raise HTTPException(
             status_code=409,
             detail="This departure has already been settled. Settling it twice "
-                   "would double the gratuity, the ledger entry and the §17(1) "
+                   "would double the gratuity, the ledger entry and the salary "
                    "figure — each of which looks correct on its own.")
 
     fy = _fy_for_month(leaving.isoformat()[:7])
@@ -10065,7 +10061,9 @@ def get_settlement(
         "posted": bool(s.get("journal_entry_id")),
         "recorded_at": s.get("created_at"),
         "recorded_by": recorder,
-        "components": [{k: c.get(k) for k in ("kind", "label", "gross_paise", "exempt_paise", "tax_head", "exempt_section", "statute")}
+        "components": [{**{k: c.get(k) for k in ("kind", "label", "gross_paise", "exempt_paise", "tax_head", "exempt_section", "statute")},
+                        "head_words": settlement_domain.head_words(c.get("tax_head"), s.get("leaving_date")),
+                        "exempt_words": settlement_domain.exempt_words(c.get("exempt_section"), s.get("leaving_date"))}
                        for c in components],
     })
 
@@ -10358,7 +10356,7 @@ def record_perquisites(
 
     timeline_service.log(
         body.client_id, "work", "Perquisites Valued",
-        f"§17(2) perquisites recorded for {body.fy} ({recorded} line"
+        f"Perquisites recorded for {body.fy} ({recorded} line"
         f"{'' if recorded == 1 else 's'})", "info",
         firm_id=current_user.get("firm_id", ""),
         entity_type="payroll_employee", entity_id=employee_id,
@@ -10377,14 +10375,14 @@ def record_perquisites(
         "total_value_paise": total,
         "statement_note": perq_domain.statement_note(body.fy),
         "what_it_means": (
-            f"{rupee_whole_text(total)} of §17(2) perquisites is now part of this "
-            f"employee's §192 estimate for {body.fy}. It takes effect on the "
+            f"{rupee_whole_text(total)} of perquisites ({provision('perquisites', fy_label=body.fy)}) is now part of this "
+            f"employee's estimated tax for {body.fy}. It takes effect on the "
             f"NEXT payroll run you compute — a month already finalised was "
-            f"withheld without it, and §192(3) spreads the catch-up over the "
+            f"withheld without it, and {provision('salary_catch_up', fy_label=body.fy, short=True)} spreads the catch-up over the "
             f"months that are left."
             if total else
             "No perquisite value is recorded for this employee this year, so "
-            "nothing is added to their §192 estimate."),
+            "nothing is added to their estimated tax."),
     })
 
 

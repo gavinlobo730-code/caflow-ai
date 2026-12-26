@@ -811,6 +811,10 @@ class PurchaseBillIn(BaseModel):
     # which month or months it covers. Neither means the month of the bill's own date; a supplier whose section is not rent is refused.
     rent_month_from: OptionalIsoDate = None
     rent_month_count: Optional[int] = None
+    # THE RATE THE TAX IS WORKED AT on a bill payable outside India in a foreign currency (POST-A-859, migration 913; Rule 26 of the 1962 Rules, rule 207 of
+    # the 2026 Rules), with the day it was published for. Neither: the bill's own exchange rate is used and the preview says so.
+    tds_exchange_rate: Optional[Decimal] = None
+    tds_exchange_rate_date: OptionalIsoDate = None
 
     @model_validator(mode="after")
     def _rent_months(self):
@@ -853,7 +857,8 @@ class PurchaseBillUpdateIn(BaseModel):
     as null still reads it as "not sent". (The screen refuses to empty the Form 15CA DATE, POST-A-388; it does not yet refuse to empty the other
     evidence texts, which is still POST-A-399's.)
     """
-    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"our_reference", "notes"})
+    #: The rate of the tax too (POST-A-859): null takes a draft back to the bill's own rate, and a received bill refuses either as locked content.
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"our_reference", "notes", "tds_exchange_rate", "tds_exchange_rate_date"})
     bill_date: PatchIsoDate = None
     due_date: PatchIsoDate = None
     credit_days: Optional[int] = None
@@ -905,6 +910,9 @@ class PurchaseBillUpdateIn(BaseModel):
     # month's first day and 1.
     rent_month_from: PatchIsoDate = None
     rent_month_count: Optional[int] = None
+    # A draft's own rate for its tax (POST-A-859), sent as a pair with the lines; null for both takes it back to the bill's rate.
+    tds_exchange_rate: Optional[Decimal] = None
+    tds_exchange_rate_date: PatchIsoDate = None
 
     @model_validator(mode="after")
     def _rent_months(self):

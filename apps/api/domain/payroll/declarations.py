@@ -80,6 +80,8 @@ from domain.income_tax.itr_engine import (
 )
 from domain.payroll import age as age_domain
 from domain.money_sentence import rupee_text
+from domain.tds.provisions import provision
+from domain.tds.vocabulary import ACT_1961, act_for_fy
 
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
@@ -233,6 +235,11 @@ class Declaration:
                    for i in self.items if i.section == section)
 
 
+def _opening(words: str) -> str:
+    """A provision where it opens a sentence."""
+    return words[0].upper() + words[1:]
+
+
 def validate(decl: Declaration) -> list[str]:
     """Everything wrong with this declaration, in the employee's own terms.
 
@@ -244,7 +251,7 @@ def validate(decl: Declaration) -> list[str]:
     if decl.regime not in VALID_REGIMES:
         problems.append(
             f"Tax regime {decl.regime!r} is not one of {VALID_REGIMES}. Under "
-            f"§115BAC(1A) the new regime is the default, so an unreadable "
+            f"{provision('default_regime', fy_label=decl.fy)} the new regime is the default, so an unreadable "
             f"intimation is not the same as an old-regime one."
         )
     if decl.status not in VALID_STATUSES:
@@ -277,8 +284,8 @@ def validate(decl: Declaration) -> list[str]:
         if not pan:
             problems.append(
                 f"Rent of {rupee_text(rent)} exceeds ₹1,00,000, so {rule} requires "
-                f"the landlord's PAN in {form} before the §10(13A) exemption can "
-                f"be allowed."
+                f"the landlord's PAN in {form} before the exemption for rent can "
+                f"be allowed ({provision('rent_allowance', fy_label=decl.fy)})."
             )
         elif not PAN_RE.match(pan):
             problems.append(
@@ -295,7 +302,7 @@ def validate(decl: Declaration) -> list[str]:
         if not pan:
             problems.append(
                 f"{form} requires the lender's PAN against interest claimed under "
-                "§24(b). Unlike the landlord's, this one has no rent threshold — it "
+                f"{provision('home_loan_interest', fy_label=decl.fy)}. Unlike the landlord's, this one has no rent threshold — it "
                 "is required whenever the claim is made."
             )
         elif not PAN_RE.match(pan):
@@ -322,9 +329,15 @@ def notices(decl: Declaration) -> list[str]:
         out.append(
             "This employee intimated the OLD regime for withholding. CBDT Circular "
             "04/2023 is express that the intimation to the employer is not the "
-            "§115BAC(6) option — where they have business or professional income "
-            "they must still file Form 10-IEA by the §139(1) due date, or the "
-            "return is assessed on the new regime whatever it says."
+            + ("§115BAC(6) option — where they have business or professional income "
+               "they must still file Form 10-IEA by the §139(1) due date, or the "
+               "return is assessed on the new regime whatever it says."
+               if act_for_fy(decl.fy) == ACT_1961 else
+               # s.202(4)(a) and (b) with rule 136: in the return itself, and by its due date where there is business income. The circular
+               # speaks of s.115BAC(6); s.536(2)(j) carries it to the corresponding provision.
+               "option itself. From tax year 2026-27 that option is exercised in the return (s.202(4) of the Income-tax Act 2025), and where they "
+               "have business or professional income the return has to be furnished by its due date, or it is assessed on the new "
+               "regime whatever it says.")
         )
 
     if decl.uses_new_regime:
@@ -336,29 +349,29 @@ def notices(decl: Declaration) -> list[str]:
         if disallowed:
             out.append(
                 f"Declared under {', '.join(disallowed)} but withheld on the new "
-                f"regime, where §115BAC(2) allows none of them. They are recorded "
-                f"and reduce nothing. Only §80CCD(2) survives for a salaried "
-                f"employee."
+                f"regime, where {provision('new_regime_leaves_out', fy_label=decl.fy)} allows none of them. They are recorded "
+                f"and reduce nothing. Only the employer's own contribution to the employee's NPS account "
+                f"({provision('employers_nps', fy_label=decl.fy, short=True)}) survives for a salaried employee."
             )
         if max(decl.rent_paid_declared_paise, decl.rent_paid_verified_paise) > 0:
             out.append(
-                "Rent is declared but the new regime allows no §10(13A) exemption, "
-                "so it reduces nothing."
+                "Rent is declared but the new regime allows no exemption for it "
+                f"({provision('rent_allowance', fy_label=decl.fy)}), so it reduces nothing."
             )
         if max(decl.lta_declared_paise, decl.lta_verified_paise) > 0:
             out.append(
-                "Leave travel is declared but the new regime allows no §10(5) "
-                "exemption, so it reduces nothing."
+                "Leave travel is declared but the new regime allows no exemption for it "
+                f"({provision('leave_travel', fy_label=decl.fy)}), so it reduces nothing."
             )
         if decl.house_property_loss_declared_paise > 0:
             out.append(
-                "A house property loss is declared but §115BAC(2)(ii)(b) bars setting it "
+                f"A house property loss is declared but {provision('new_regime_house_loss', fy_label=decl.fy)} bars setting it "
                 "against salary under the new regime, so it reduces nothing."
             )
 
     if not decl.proofs_verified and decl.status == STATUS_SUBMITTED:
         out.append(
-            "Proofs are not verified. §192(1) makes the employer answerable for a "
+            f"Proofs are not verified. {_opening(provision('salary_estimate', fy_label=decl.fy))} makes the employer answerable for a "
             "correct deduction, so these figures must be substantiated before the "
             "year's last payroll — an unproved declaration left in place becomes a "
             "Q4 shortfall with no salary left to recover it from."

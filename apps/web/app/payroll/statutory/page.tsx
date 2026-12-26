@@ -360,6 +360,12 @@ export default function StatutoryPage() {
                                 PF on actual wages
                               </span>
                             )}
+                            {!!r.pf_voluntary_paise && (
+                              <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
+                                    title="The employee's own extra provident fund, which the employer does not match. It is in the employee's PF figure on this row.">
+                                {formatPaise(r.pf_voluntary_paise)} voluntary
+                              </span>
+                            )}
                             {r.pf_applicable && !r.eps_eligible && (
                               <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
                                     title="Not a member of the Employees' Pension Scheme — the whole employer 12% goes to EPF">

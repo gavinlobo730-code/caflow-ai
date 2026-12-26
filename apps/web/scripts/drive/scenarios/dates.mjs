@@ -563,6 +563,21 @@ async function openIffFurnished(env) {
   stub.forgetWrites();
 }
 
+/** The purchase bill editor on a US dollar bill from a supplier the server previews under section 195, which is when it asks the State Bank rate the tax is worked at (POST-A-859). */
+async function openForeignBillTdsRate(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /api\/currencies\/policy/, reply: () => ok({ active: true }) });
+  stub.route({ method: "GET", re: /api\/currencies\?active_only/, reply: () => ok([{ code: "USD", symbol: "$", display_name: "US Dollar", minor_unit: 2, is_active: true }]) });
+  stub.setTable("vendors", [{ ...VENDOR, tds_applicable: true, tds_section: "195", tds_rate_bps: 2000 }]);
+  stub.route({ method: "POST", re: /purchase-bills\/tds-preview/, reply: () => ok({ ...TDS_195_PREVIEW, txn_currency: "USD", tds_exchange_rate_note: "The tax is worked at the bill's own rate." }) });
+  await openBill(env);
+  await page.getByLabel("Currency", { exact: true }).selectOption("USD");
+  await page.getByLabel("Exchange Rate", { exact: true }).fill("84.5");
+  await page.getByLabel("Line 1 rate", { exact: true }).fill("1000");
+  await page.locator("#pb-tds-rate-day").waitFor({ timeout: 10000 });
+  await page.locator("#pb-tds-rate").fill("84.1");
+}
+
 /** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
 function openLoanOrDeposit(kind) {
   return async (env) => {
@@ -2537,6 +2552,11 @@ const EDITORS = [
     cleared: "Enter the day it was furnished on the portal.",
     fields: [{ box: (p) => p.locator("#iff-furnished-on-072026"), label: "Furnished on", key: "furnished_on", full: "12/08/2026", iso: "2026-08-12" }],
     save: (p) => p.getByRole("button", { name: "Record 1 as furnished", exact: true }), write: /gst-workspace\/iff\/furnished$/,
+  },
+  {
+    id: "bill-tds-rate-day", shortForm: "15/01/2026", title: "purchase bill editor (a foreign supplier): the day of the exchange rate the tax is worked at", open: openForeignBillTdsRate,
+    fields: [{ box: (p) => p.locator("#pb-tds-rate-day"), label: "Day of the rate for the TDS", key: "tds_exchange_rate_date", full: "30/06/2026", iso: "2026-06-30" }],
+    save: (p) => p.getByRole("button", { name: "Save Draft", exact: true }), write: /purchase-bills\/$/,
   },
   {
     id: "loan", title: "loan form (Loans & Fixed Deposits)", open: openLoanOrDeposit("loan"),

@@ -438,7 +438,15 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "migration 866 adds it without NOT NULL and test_866_..._pg.py clears it",
     ("vendors", "tds_payment_kind"):
         "migration 874 adds it without NOT NULL and test_874_..._pg.py clears it",
+    ("purchase_bills", "tds_exchange_rate"):
+        "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
+    ("purchase_bills", "tds_exchange_rate_date"):
+        "migration 913 adds it without NOT NULL and test_911_to_915_..._pg.py keeps a bill with neither",
 }
+
+#: The one figure on a document whose NULL is its own answer (POST-A-859): no second exchange rate means the bill's TDS is worked at the bill's own
+#: rate, which the bill then says. It and its day are typed together on a draft, and a received bill refuses either (its lines and its tax are posted).
+DOCUMENT_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {"tds_exchange_rate", "tds_exchange_rate_date"}
 
 
 def _schema():
@@ -492,7 +500,7 @@ def test_the_clearable_names_are_free_text_and_never_a_date_an_amount_or_evidenc
     forbidden = {"due_date", "credit_days", "bill_no", "invoice_no", "document_url", "form_15ca_ack_no", "form_15ca_filed_on", "form_15cb_udin",
                  "shipping_bill_no", "shipping_bill_date", "port_code", "customer_id", "vendor_id", "total_paise", "supply_state_code"}
     for model, _ in CLEARABLE_MODELS:
-        names = clearable_fields(model())
+        names = clearable_fields(model()) - DOCUMENT_FIGURES_WHOSE_NULL_IS_AN_ANSWER
         assert not (names & forbidden), f"{model.__name__}.CLEARABLE names {sorted(names & forbidden)}: a date, a figure and the evidence of a document are corrected and not cleared"
         assert not any(n.endswith(("_date", "_paise", "_bps", "_on", "_at")) for n in names), f"{model.__name__}.CLEARABLE names a date or a figure: {sorted(names)}"
 

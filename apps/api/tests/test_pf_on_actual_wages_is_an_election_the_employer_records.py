@@ -1019,10 +1019,10 @@ def test_the_not_modelled_list_names_the_higher_pension_option():
 
 def test_the_employees_own_contribution_is_named_as_the_other_route():
     """Para 19: no joint option, no duty on the employer to match. Ticking the election for such an employee would charge the employer
-    twelve per cent they do not owe, so both the list and the sentence under the tick say it is something else."""
-    text = " ".join(election.NOT_MODELLED)
-    assert "paragraph 19 of the 2026 scheme" in text and "need not match" in text
+    twelve per cent they do not owe, so the sentence under the tick says where that one is recorded."""
     assert "Do not tick this for an employee who contributes more on their own" in election.SCREEN_NOTICE
+    assert "record that under Voluntary PF" in election.SCREEN_NOTICE
+    assert "voluntary" not in " ".join(election.NOT_MODELLED), "modelled since POST-A-806 (domain/payroll/voluntary_pf)"
 
 
 def test_the_figures_rest_on_texts_that_are_stored_and_say_what_the_module_says():
@@ -1067,6 +1067,9 @@ def test_the_set_of_backend_files_that_know_the_election_is_exactly_these():
         "models/payroll.py",
         "routers/payroll.py",
         "services/payslip_pdf_service.py",
+        # An employee's own extra contribution (para 19, POST-A-806) is refused or taken by whether the joint option is in force.
+        "domain/payroll/voluntary_pf.py",
+        "routers/payroll_voluntary_pf.py",
     }
 
 
@@ -1084,7 +1087,9 @@ def test_only_the_two_employee_routes_write_the_election_and_both_need_payroll_w
     allowed = {"create_employee", "update_employee", "_log_pf_election_change",
                "_pf_election_conflicts_in_import", "_pf_for_slip", "_compute_pf",
                "_compute_slip", "statutory_position", "_finalised_run_inputs",
-               "_build_run_ecr", "import_employees"}
+               "_build_run_ecr", "import_employees",
+               # reads it off the stored slips, for the voluntary contribution's own sentences (POST-A-806)
+               "_release_gaps", "_pf_with_voluntary_projected"}
     offenders = []
     for fn in handlers.values():
         body = ast.get_source_segment(source, fn) or ""

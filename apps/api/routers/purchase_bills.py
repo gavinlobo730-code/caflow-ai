@@ -14,7 +14,7 @@ from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ValidationError as PydanticValidationError, field_validator
 from models.iso_date import a_real_date_text
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from domain.purchases import near_duplicate
 from domain.gst.uqc import recorded as unit_recorded
 from domain.sales import inclusive_price
@@ -43,6 +43,7 @@ from services.credit_terms import resolve_credit_terms, apply_credit_days_due_da
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services import vendor_tds
+from domain.tds import exchange_rate as tds_exchange_rate_rule
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label, ist_today
@@ -448,6 +449,7 @@ def preview_purchase_bill_tds(
             is_reverse_charge=bool(body.get("is_reverse_charge", False)),
             owner=ItemOwner(None if _USE_MOCK else db, firm_id, body["client_id"]),
             rent_month_from=body.get("rent_month_from"), rent_month_count=body.get("rent_month_count"),
+            tds_exchange_rate=body.get("tds_exchange_rate"), tds_exchange_rate_date=body.get("tds_exchange_rate_date"),
         )
         return api_response(True, {
             "taxable_amount_paise": computed["taxable_amount_paise"],
@@ -492,6 +494,10 @@ def preview_purchase_bill_tds(
             "txn_currency":         dc.currency,
             "txn_total":            computed["txn_total"],
             "txn_net_payable":      computed["txn_net_payable"],
+            # Which rate the tax was worked at, and which one the law names (POST-A-859). None on a rupee bill and for a resident supplier.
+            "tds_exchange_rate_note": tds_exchange_rate_rule.said(
+                rate=computed["tds_exchange_rate"], rate_date=computed["tds_exchange_rate_date"], bill_date=body["bill_date"],
+                is_foreign=dc.is_foreign, vendor=vendor, bill_rate=dc.rate),
         })
     except HTTPException:
         raise
@@ -582,6 +588,8 @@ def _compute_bill_lines_and_totals(
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
     payee_cache: Optional[dict] = None,
+    tds_exchange_rate=None,
+    tds_exchange_rate_date: Optional[str] = None,
 ) -> dict:
     """Compute GST-split lines + vendor TDS for a purchase bill, in integer
     paise. Shared by create (_create_purchase_bill_core) and update
@@ -721,8 +729,11 @@ def _compute_bill_lines_and_totals(
     # WHICH SECTION CHARGES IS DECIDED IN services/vendor_tds.py, and so is how much. Both resolvers used to live in this router as
     # private functions, which is why the payment path — where §194 charges the EARLIER of credit and payment — had no engine to call
     # and withheld nothing on an advance (PUR-10). One module, two callers. A vendor that is not TDS-applicable withholds nothing.
+    # A SUM PAYABLE OUTSIDE INDIA IS VALUED FOR THE TAX AT ITS OWN RATE (Rule 26 of the 1962 Rules, rule 207 of the 2026 Rules, POST-A-859): the rate the
+    # CA recorded for it, or the bill's own. The books keep the bill's rate either way.
+    tds_dc = _currency_for_the_tax(dc, vendor, bill_date, tds_exchange_rate, tds_exchange_rate_date)
     _w = (vendor_tds.resolve_withholding(
-        vendor, total_taxable, bill_date, firm_id, db,
+        vendor, tds_dc.to_base(txn_taxable), bill_date, firm_id, db,
         exclude_bill_id=exclude_bill_id,
         # Scopes the §197 certificate lookup — the service-role key bypasses RLS, so the app-layer filter is the isolation control.
         client_id=vendor.get("client_id"),
@@ -803,6 +814,8 @@ def _compute_bill_lines_and_totals(
         "rent_month_from":      rent_month_from if _w.aggregate_period == "month" else None,
         "rent_month_count":     rent_month_count if _w.aggregate_period == "month" else None,
         "tds_by_month":         vendor_tds.capped_by_month(_w.tds_by_month, tds_paise),
+        "tds_exchange_rate":      None if tds_dc is dc else str(tds_dc.rate),
+        "tds_exchange_rate_date": None if tds_dc is dc else tds_dc.rate_date,
         # Not persisted: what the TDS limit was added up over, so the screen says "this month's rent" rather than "the year's".
         "_tds_aggregate_period": _w.aggregate_period,
         "tds_surcharge_paise":  _w.surcharge_paise,
@@ -829,8 +842,29 @@ def _compute_bill_lines_and_totals(
         "txn_total_gst":        txn_total_gst,
         "txn_cess":             txn_cess,
         "txn_total":            txn_total,
-        "txn_net_payable":      txn_total - dc.to_txn(tds_paise),
+        # The tax is what it is worth at the rate it was worked at: 20% of 1,000 dollars is 200 dollars, whatever rate the books use.
+        "txn_net_payable":      txn_total - min(txn_total, tds_dc.to_txn(tds_paise)),
     }
+
+
+#: Header columns that are the computation's own and are stored as it gives them, on a create and on a draft's edit alike.
+_COMPUTED_COLUMNS = ("rent_month_from", "rent_month_count", "tds_by_month", "tds_exchange_rate", "tds_exchange_rate_date")
+
+
+def _currency_for_the_tax(dc, vendor: dict, bill_date: str, rate, rate_date: Optional[str]):
+    """The bill's currency at the rate its TDS is worked at: the recorded one, or `dc` itself where none is (POST-A-859)."""
+    wrong = tds_exchange_rate_rule.problem(rate=rate, rate_date=rate_date, bill_date=str(bill_date), is_foreign=dc.is_foreign, vendor=vendor)
+    if wrong:
+        raise HTTPException(status_code=422, detail=wrong)
+    if rate in (None, ""):
+        return dc
+    return replace(dc, rate=Decimal(str(rate)), rate_date=str(rate_date)[:10])
+
+
+def _tds_rate_after_the_edit(data: dict, row: dict) -> dict:
+    """The rate of the tax a draft will have after an edit: the pair the edit sends, else the pair the bill already records."""
+    source = data if "tds_exchange_rate" in data or "tds_exchange_rate_date" in data else row
+    return {k: source.get(k) for k in ("tds_exchange_rate", "tds_exchange_rate_date")}
 
 
 def _rent_months_after_the_edit(data: dict, row: dict) -> dict:
@@ -1005,6 +1039,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         db=(db if not _USE_MOCK else None),
         is_reverse_charge=is_reverse_charge,
         rent_month_from=data.get("rent_month_from"), rent_month_count=data.get("rent_month_count"),
+        tds_exchange_rate=data.get("tds_exchange_rate"), tds_exchange_rate_date=data.get("tds_exchange_rate_date"),
         payee_cache=None if bulk_cache is None else bulk_cache.setdefault("payee", {}),
         # In a bulk import the batch keeps the items it has already found, so it costs one read per distinct item.
         owner=ItemOwner(None if _USE_MOCK else db, firm_id or "", client_id,
@@ -1034,7 +1069,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     tds_advance_adjusted_paise = computed["tds_advance_adjusted_paise"]
     tds_certificate_no = computed["tds_certificate_no"]
     net_payable_paise = computed["net_payable_paise"]
-    rent_cols = {k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")}
+    rent_cols = {k: computed[k] for k in _COMPUTED_COLUMNS}
 
     # Currency columns (INR identity leaves them inert). Foreign net payable is
     # the foreign total less TDS expressed in the txn currency at the frozen rate.
@@ -1658,6 +1693,10 @@ def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, 
             raise HTTPException(status_code=422, detail=(
                 "Changing the months a bill's rent is for changes its TDS (s.194-I is tested on each month's rent), so send the bill's "
                 "lines with it and the TDS is worked out again."))
+        if "lines" not in data and ("tds_exchange_rate" in data or "tds_exchange_rate_date" in data
+                                    or (data.get("bill_date") and str(row.get("tds_exchange_rate_date") or "")[:10] > data["bill_date"])):
+            raise HTTPException(status_code=422, detail=(
+                "Changing the exchange rate the TDS is worked at changes the TDS, so send the bill's lines with it and it is worked out again."))
     if db is not None:
         _registration_on_a_draft_bill_edit(db, firm_id, row, data)
 
@@ -1780,7 +1819,7 @@ def update_purchase_bill(
                             current_user.get("firm_id") or "", dc, db=None, exclude_bill_id=bill_id,
                             is_reverse_charge=bool(data.get("is_reverse_charge", b.get("is_reverse_charge"))),
                             owner=None,   # mock mode has no catalogue to read
-                            **_rent_months_after_the_edit(data, b),
+                            **_rent_months_after_the_edit(data, b), **_tds_rate_after_the_edit(data, b),
                         )
                         MOCK_PURCHASE_BILL_LINES[:] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") != bill_id]
                         for ln in computed["computed_lines"]:
@@ -1806,7 +1845,7 @@ def update_purchase_bill(
                             "tds_basis":             computed["tds_basis"],
                             "tds_advance_adjusted_paise": computed["tds_advance_adjusted_paise"],
                             "tds_certificate_no": computed["tds_certificate_no"],
-                            **{k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")},
+                            **{k: computed[k] for k in _COMPUTED_COLUMNS},
                             "net_payable_paise":     computed["net_payable_paise"],
                             "txn_taxable":           computed["txn_taxable"],
                             "txn_total_gst":         computed["txn_total_gst"],
@@ -1888,7 +1927,7 @@ def update_purchase_bill(
                 # its lines was totalled as if the supplier still charged the tax (POST-A-335, found by the issue-time check).
                 is_reverse_charge=bool(data.get("is_reverse_charge", bill_row.get("is_reverse_charge"))),
                 owner=ItemOwner(db, firm_id or "", bill_row.get("client_id") or ""),
-                **_rent_months_after_the_edit(data, bill_row),
+                **_rent_months_after_the_edit(data, bill_row), **_tds_rate_after_the_edit(data, bill_row),
             )
             line_payloads = [
                 {
@@ -1938,7 +1977,7 @@ def update_purchase_bill(
                 "tds_basis":             computed["tds_basis"],
                 "tds_advance_adjusted_paise": computed["tds_advance_adjusted_paise"],
                 "tds_certificate_no": computed["tds_certificate_no"],
-                **{k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")},
+                **{k: computed[k] for k in _COMPUTED_COLUMNS},
                 "net_payable_paise":     computed["net_payable_paise"],
                 "txn_taxable":           computed["txn_taxable"],
                 "txn_total_gst":         computed["txn_total_gst"],

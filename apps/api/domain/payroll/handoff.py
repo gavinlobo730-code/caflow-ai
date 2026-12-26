@@ -56,7 +56,9 @@ from domain.compliance_engine import (
     ESI_REGULATIONS_STANDING, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
 )
 from domain.compliance import dates_in_force
+from domain.money_sentence import rupee_whole_text
 from domain.payroll import pf_wage_election as pf_election
+from domain.payroll import voluntary_pf
 from domain.payroll.professional_tax import LEVYING_STATES
 from domain.payroll.statutory import admin_charge_caveat
 
@@ -330,6 +332,7 @@ def epf_obligation(
     # as it always did; with some, EPF wages are no longer the base A/c 21 is
     # raised on, and saying so is the point of the extra figure and the warning.
     on_actual = int(file_totals.get("members_on_actual_wages") or 0)
+    voluntary = int(file_totals.get("voluntary_contribution") or 0)
 
     confirm = [
         Figure("Members in the file", count=int(file_totals.get("members") or 0)),
@@ -346,12 +349,14 @@ def epf_obligation(
         # column plus the employer column, which is what the portal raises on the challan (User Manual v3.0, pages 12 and 22).
         Figure("Employee PF contribution (file column 7)",
                rupees=int(file_totals.get("epf_contribution") or 0),
-               note="the employee's share alone, as in EPFO's own sample"),
+               note=(f"the employees' share, with {rupee_whole_text(voluntary * 100)} of voluntary contribution in it" if voluntary else
+                     "the employee's share alone, as in EPFO's own sample")),
         Figure("Employer EPS contribution (file column 8, A/c 10)",
                rupees=int(file_totals.get("eps_contribution") or 0)),
         Figure("Employer PF contribution (file column 9)",
                rupees=_employer_pf_column(file_totals),
-               note="column 7 less column 8, which is how EPFO derives it"),
+               note=("column 7 less the voluntary contribution less column 8" if voluntary else
+                     "column 7 less column 8, which is how EPFO derives it")),
         Figure("EPF, A/c 1 (columns 7 and 9 together)",
                rupees=int(file_totals.get("epf_contribution") or 0) + _employer_pf_column(file_totals),
                note="what the portal raises on the challan as account 1"),
@@ -395,6 +400,10 @@ def epf_obligation(
             + (f" — {return_type_reason}" if return_type_reason else "."))
     if on_actual:
         warnings.append(pf_election.ECR_WARNING.format(n=on_actual))
+    if voluntary:
+        warnings.append(voluntary_pf.FILE_WARNING.format(
+            n=int(file_totals.get("members_with_a_voluntary_contribution") or 0), amount=rupee_whole_text(voluntary * 100),
+            wages=rupee_whole_text(int(file_totals.get("voluntary_wages") or 0) * 100)))
     # What the product cannot see at the portal (POST-A-520): the exits, the portal's own record of the members, and the rate box.
     # THREE SENTENCES ABOUT UPLOADING A FILE, so they are said only when there is a file: a run in which nobody carries a PF
     # contribution has none, and "this file was built at 12%" beside "there is no ECR to build" is a panel that contradicts itself.

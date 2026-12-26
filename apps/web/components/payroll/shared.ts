@@ -146,6 +146,8 @@ export type PayrollSlip = {
   // True when this slip's PF was computed on ACTUAL wages above the ceiling by
   // the employer's election (migration 477). Absent on rows written before it.
   pf_on_actual_wages?: boolean;
+  /** How much of `pf_employee_paise` is the employee's own voluntary contribution (POST-A-806). */
+  pf_voluntary_paise?: number;
   employee?: Employee;
   run?: PayrollRun;
 };

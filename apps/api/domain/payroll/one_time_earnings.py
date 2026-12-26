@@ -74,6 +74,7 @@ from datetime import date
 from typing import Iterable, Optional
 
 from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
+from domain.tds.provisions import both, provision
 
 # The kinds a CA can record. Deliberately a closed set mirrored by migration
 # 861's CHECK — an open text field would make the statutory defaults below
@@ -145,24 +146,33 @@ _CODE_COUNTS_TOWARD_THE_HALF = (" Left out of wages, it still counts toward the 
 _COUNTS_TOWARD_THE_HALF = frozenset({"commission", "bonus", "incentive", "overtime", "other"})
 
 
-def _code_defaults(k: str) -> Defaults:
+def _salary_words(month: Optional[str], name: str = "salary") -> str:
+    """The section that makes the payment salary, for the month it is paid in: s.17(1), and s.16 of the 2025 Act from April 2026. The Code's
+    definition governs from 21-11-2025, so a month it governs can be under either Act, and one nobody named is told both."""
+    found = _MONTH_RE.match(str(month or "").strip()[:7])
+    if not found:
+        return both(name)
+    return provision(name, event_date=date(int(found.group(1)), int(found.group(2)), 1))
+
+
+def _code_defaults(k: str, month: Optional[str] = None) -> Defaults:
     if k == "reimbursement":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=False,
             reason="A reimbursement of expenditure is not remuneration: s.2(88)(e) of the Code on Social Security "
                    "leaves out \"any sum paid to the employed person to defray special expenses entailed on him by "
-                   "the nature of his employment\", and it is not salary under IT Act s.17(1).")
+                   "the nature of his employment\", and it is not salary under " + _salary_words(month) + ".")
     if k == "commission":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=True,
             reason="s.2(88)(i) of the Code on Social Security leaves out \"any commission payable to the employee\", "
                    "so it is not wages for PF or ESI." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF
-                   + " Salary under IT Act s.17(1)(iv).")
+                   + f" Salary under {_salary_words(month, 'salary_commission')}.")
     if k == "overtime":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=True,
             reason="s.2(88)(h) of the Code on Social Security leaves out \"any overtime allowance\", so it is not wages for PF or ESI."
-                   + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + " Salary under IT Act s.17(1).")
+                   + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + f" Salary under {_salary_words(month)}.")
     if k == "bonus":
         return Defaults(
             pf_wages=False, esi_wages=False, taxable=True,
@@ -170,19 +180,19 @@ def _code_defaults(k: str) -> Defaults:
                    "time being in force, which does not form part of the remuneration payable under the terms of "
                    "employment\": a statutory bonus is not wages. A bonus the terms of employment promise is wages, "
                    "and the text leaves that to the facts: tick PF and ESI wages if this bonus is one the contract "
-                   "promises." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + " Salary under IT Act s.17(1).")
+                   "promises." + _CODE_SAME_FOR_ESI + _CODE_COUNTS_TOWARD_THE_HALF + f" Salary under {_salary_words(month)}.")
     if k == "ex_gratia":
         return Defaults(
             pf_wages=True, esi_wages=True, taxable=True,
             reason="s.2(88)(k) of the Code on Social Security leaves out \"any ex gratia payment made to him on the "
                    "termination of employment\"; paid during employment it is remuneration and so wages. Untick PF "
                    "and ESI wages if this one is paid on termination." + _CODE_SAME_FOR_ESI
-                   + " Salary under IT Act s.17(1).")
+                   + f" Salary under {_salary_words(month)}.")
     if k == "arrears":
         return Defaults(
             pf_wages=True, esi_wages=True, taxable=True,
             reason="Arrears of basic pay and dearness allowance are wages under s.2(88)(a) and (b) of the Code on "
-                   "Social Security." + _CODE_SAME_FOR_ESI + " Salary under IT Act s.17(1).")
+                   "Social Security." + _CODE_SAME_FOR_ESI + f" Salary under {_salary_words(month)}.")
     # incentive and other
     return Defaults(
         pf_wages=True, esi_wages=True, taxable=True,
@@ -192,11 +202,11 @@ def _code_defaults(k: str) -> Defaults:
                "part of pay are not wages, which the Code's text does not say. Untick PF and ESI wages if you follow the "
                "Ministry or if an exclusion applies: the payment then counts toward the one-half in "
                "s.2(88)'s first proviso for the month." + _CODE_SAME_FOR_ESI
-               + " Salary under IT Act s.17(1)(iv).")
+               + f" Salary under {_salary_words(month, 'salary_addition')}.")
 
 
 def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
-                       code_governs: bool = False) -> Defaults:
+                       code_governs: bool = False, month: Optional[str] = None) -> Defaults:
     """Propose the three answers for a kind, with the sentence that justifies each.
 
     PROPOSE, not decide. The row stores what was saved (migration 331), because
@@ -209,7 +219,7 @@ def statutory_defaults(kind: str, interval_months: Optional[int] = None, *,
 
     if code_governs:
         # A payment month on or after 21-11-2025: the Code's s.2(88), for PF and ESI alike (`governed_by_code`).
-        return _code_defaults(k)
+        return _code_defaults(k, month)
 
     if k in _NON_SALARY_KINDS:
         # Not wages under any of the three Acts — there is no remuneration in a
@@ -373,7 +383,7 @@ def validate(row: dict) -> list[str]:
                 f"'{f}' has not been answered. Each earning has to say whether "
                 "it is PF wages and ESI wages (s.2(88) of the Code on Social "
                 "Security for a month from 21-11-2025; EPF Act s.2(b) and ESI "
-                "Act s.2(22) before it) and salary (IT Act s.17(1)) — the "
+                "Act s.2(22) before it) and salary (" + both("salary") + ") — the "
                 "answers differ between two payments with the same name.")
 
     return problems
@@ -391,7 +401,7 @@ def divergence_note(row: dict, month: Optional[str] = None) -> Optional[str]:
     kind = (row.get("kind") or "").strip().lower()
     if kind not in KINDS:
         return None
-    d = statutory_defaults(kind, row.get("payment_interval_months"), code_governs=governed_by_code(month))
+    d = statutory_defaults(kind, row.get("payment_interval_months"), code_governs=governed_by_code(month), month=month)
     differs = [
         name for name, saved, default in (
             ("PF wages", bool(row.get("pf_wages")), d.pf_wages),

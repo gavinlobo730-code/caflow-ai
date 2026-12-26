@@ -50,6 +50,7 @@ import { useDirtyFields, useReportDirty } from "@/lib/forms/useDirtyFields";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier, type IdentifierValues } from "@/lib/payroll/employeeIdentifiers";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
 
 export type DrawerEmployee = {
   id: string;
@@ -80,7 +81,7 @@ export type DrawerEmployee = {
   fixed_term_end_date?: string | null;
 };
 
-type Section = "profile" | "settlement" | "revisions" | "loans" | "perquisites" | "relief";
+type Section = "profile" | "settlement" | "revisions" | "loans" | "voluntary-pf" | "perquisites" | "relief";
 
 const SECTIONS: { key: Section; label: string; hint: string }[] = [
   { key: "profile", label: "Profile",
@@ -91,6 +92,8 @@ const SECTIONS: { key: Section; label: string; hint: string }[] = [
     hint: "The whole component set as at a date. A backdated one gives arrears something to be computed from." },
   { key: "loans", label: "Loans & advances",
     hint: "Recovered through the payslip, after the statutory deductions." },
+  { key: "voluntary-pf", label: "Voluntary PF",
+    hint: "Provident fund the employee pays above what the employer matches." },
   { key: "perquisites", label: "Perquisites",
     hint: "Benefits valued by the year's own rule, then recorded for the year." },
   { key: "relief", label: "§89 arrears relief",
@@ -235,6 +238,9 @@ export default function EmployeeDrawer({ employee, clientId, canFinalize, onClos
           {section === "loans" && (
             <LoansSection employee={employee} clientId={clientId} onDirtyChange={setDirty} />
           )}
+          {section === "voluntary-pf" && (
+            <VoluntaryPfSection employeeId={employee.id} clientId={clientId} onDirtyChange={setDirty} />
+          )}
           {section === "perquisites" && (
             <PerquisitesSection employee={employee} clientId={clientId} onDirtyChange={setDirty} />
           )}
@@ -371,7 +377,7 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
             className={`${FIELD} mt-1`} />
           <span className="text-3xs text-ps-hint">
             Gratuity&apos;s five years, EPS eligibility on first joining, and whether the
-            §192 projection annualises a mid-year joiner&apos;s pay all read this.
+            yearly tax estimate annualises a mid-year joiner&apos;s pay all read this.
           </span>
         </label>
         <label className={LABEL}>Bank account number
@@ -559,7 +565,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <label className="text-2xs text-ps-label flex items-center gap-1.5">
           <input type="checkbox" checked={onRetirement}
             onChange={(e) => setOnRetirement(e.target.checked)} />
-          On retirement (decides §10(10AA))
+          On retirement (decides whether the leave pay is exempt)
         </label>
         <label className="text-2xs text-ps-label flex items-center gap-1.5">
           <input type="checkbox" checked={onDeath}
@@ -609,15 +615,15 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         </label>
         <Money label="Average of the last ten months (basic + DA)"
           value={averageTenMonths} onChange={setAverageTenMonths}
-          hint="§10(10AA)'s own base. Left blank, the current rate is used and the server says so." />
+          hint="The leave exemption is worked on it. Left blank, the current rate is used and the server says so." />
         <Money label="Notice pay recovered" value={noticePay} onChange={setNoticePay}
-          hint="Reduces what is PAID and never reduces §17(1)." />
+          hint="Reduces what is PAID and never reduces the salary taxed." />
         <Money label="Loans outstanding" value={loansOutstanding} onChange={setLoansOutstanding} />
         <Money label="Other recoveries" value={otherRecoveries} onChange={setOtherRecoveries} />
         <Money label="Gratuity exemption already used" value={gratuityUsed} onChange={setGratuityUsed}
           hint="A lifetime limit across employers. For an employee covered by gratuity who leaves from 1 April 2026 it changes nothing, and the server says so." />
         <Money label="Leave exemption already used" value={leaveUsed} onChange={setLeaveUsed}
-          hint="§10(10AA) is a LIFETIME limit across employers." />
+          hint="A LIFETIME limit across employers." />
       </div>
 
       <div className="flex items-center gap-2">
@@ -649,7 +655,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
                   <tr key={i} className="border-b border-ps-border">
                     <td className="py-1.5 pr-2 text-ps-ink">{c.label}</td>
                     <td className="py-1.5 pr-2 text-ps-hint">
-                      {c.statute}{c.exempt_section ? ` / ${c.exempt_section}` : ""}
+                      {c.statute}{c.exempt_section ? `, exempt under ${c.exempt_words ?? c.exempt_section}` : ""}
                     </td>
                     <td className="py-1.5 pr-2 text-right">{fmt(c.gross_paise)}</td>
                     <td className="py-1.5 pr-2 text-right">{fmt(c.exempt_paise)}</td>
@@ -671,7 +677,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
 
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             {[["Gross", result.totals.gross_paise],
-              ["Taxable under §17(1)", result.totals.taxable_paise],
+              ["Taxable salary", result.totals.taxable_paise],
               ["Net payable", result.totals.net_payable_paise]].map(([label, value]) => (
               <div key={String(label)} className="rounded-lg border border-ps-border p-2.5">
                 <p className="text-3xs text-ps-hint">{label}</p>
@@ -681,7 +687,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
           </div>
           {/* The one thing about a settlement that is easy to get backwards. */}
           <p className="text-3xs text-ps-hint">
-            A recovery reduces what the employer pays and never reduces §17(1) —
+            A recovery reduces what the employer pays and never reduces the taxable salary —
             taking notice pay back does not un-earn the salary, so the two figures
             above legitimately differ.
           </p>
@@ -692,7 +698,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
             <div className="rounded-xl border border-ps-border p-3">
               <p className="text-2xs font-semibold text-ps-ink">Record this settlement</p>
               <p className="text-3xs text-ps-hint mt-1">
-                This ends the employment, withholds under §192 against the year, posts
+                This ends the employment, withholds the year&apos;s tax on it, posts
                 an immutable journal and closes the employee. It cannot be undone by
                 editing — a correction is a reversal.
               </p>

@@ -6,7 +6,8 @@ WHAT WAS WRONG, each against the text that settles it
       a non-resident. The 2025 Act keeps the two apart as s.35(b)(i) and (ii).
     * The bill editor said "TDS is always deducted in ₹ per IT Act §194". Section 194 is dividends. What the law says about a sum
       payable in a foreign currency is rule 26 of the 1962 Rules and rule 207 of the 2026 Rules: the State Bank of India's telegraphic
-      transfer buying rate on the day the tax is required to be deducted. The product uses the bill's own rate, and the screen says so.
+      transfer buying rate on the day the tax is required to be deducted. The product used the bill's own rate and said so; since
+      POST-A-859 a bill may carry that rate beside its own, and the server says which one the tax was worked at.
     * The client's own TDS was to be reconciled by typing "each deductee line from Form 26AS". Rule 114-I uploads that statement in
       the registered account of the ASSESSEE it is about, so it is the vendor's, not the deductor's.
     * A challan's late fee was said to be worked out by the Deposit Due panel, which works out interest only.
@@ -83,9 +84,9 @@ def test_the_ai_is_told_thirty_per_cent():
 @pytest.mark.parametrize("path, says, never", [
     ("apps/web/components/banking/RulesTab.tsx", "disallows 30% of a payment to a resident (IT Act s.40(a)(ia); s.35(b)(i) of the 2025 Act)",
      "disallows the whole expense"),
-    ("apps/web/components/purchases/PurchaseBillEditor.tsx",
-     "telegraphic transfer buying rate on the day the tax is required to be deducted (Rule 26 of the 1962 Rules; rule 207 from tax year 2026-27)",
-     "per IT Act §194."),
+    ("apps/web/components/purchases/PurchaseBillEditor.tsx", "tds.data.tds_exchange_rate_note", "per IT Act §194."),
+    # The sentence is the server's since POST-A-859, because it depends on the supplier and on the bill's day.
+    ("apps/api/domain/tds/exchange_rate.py", "For income payable outside India the law names the {RATE_NAME} on the", "per IT Act §194."),
     ("apps/web/components/purchases/PurchasePayments.tsx", "deducted on the advance (credit or payment, whichever is earlier)",
      "deducted on the advance, IT Act §194/§195"),
     ("apps/web/components/purchases/PurchaseVendors.tsx", "needed without a PAN where the rate is below 20%", "required on 27Q without a PAN"),

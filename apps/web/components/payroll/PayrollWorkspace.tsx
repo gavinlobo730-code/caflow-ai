@@ -50,6 +50,7 @@ import { formatMonthYear } from "@/lib/dates/format";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { IdentityRow, type IdentityField } from "@/components/payroll/IdentityRow";
 import { PtRegistrationsTable, type PTFilingFrequency, type PTRegistration } from "@/components/payroll/PtRegistrationsTable";
+import { SummaryRow, PayrollTile } from "@/components/payroll/figures";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { Button } from "@/components/ui/button";
 import { promptDialog } from "@/components/ui/confirm-dialog";
@@ -214,6 +215,8 @@ interface Slip {
   // the employer's recorded election (payroll-22, migration 477). Stored on the
   // slip by the server; this table only labels it.
   pf_on_actual_wages?: boolean;
+  /** How much of `pf_employee_paise` is the employee's own voluntary contribution (POST-A-806). */
+  pf_voluntary_paise?: number;
   /** The month's PF wage, the wage on the other reading of the one-half test, and which one was followed; the last two are null where
    *  the readings agree (POST-A-768). */
   pf_wages_paise?: number | null;
@@ -330,10 +333,10 @@ function DashboardTab({ clientId }: { clientId: string }) {
   return (
     <div className="p-5 space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={<Users size={14} className="text-brand" />} label="Active Employees" value={employees.length} />
-        <StatCard icon={<IndianRupee size={14} className="text-brand" />} label="Last Month Gross" value={latest ? fmt(latest.total_gross_paise) : "—"} />
-        <StatCard icon={<CreditCard size={14} className="text-brand" />} label="Last Month Net" value={latest ? fmt(latest.total_net_paise) : "—"} />
-        <StatCard icon={<FileText size={14} className="text-brand" />} label={`Runs in FY ${thisYear}`} value={runsInFinancialYear(runs, thisYear)} />
+        <PayrollTile icon={<Users size={14} className="text-brand" />} label="Active Employees" value={employees.length} />
+        <PayrollTile icon={<IndianRupee size={14} className="text-brand" />} label="Last Month Gross" value={latest ? fmt(latest.total_gross_paise) : "—"} />
+        <PayrollTile icon={<CreditCard size={14} className="text-brand" />} label="Last Month Net" value={latest ? fmt(latest.total_net_paise) : "—"} />
+        <PayrollTile icon={<FileText size={14} className="text-brand" />} label={`Runs in FY ${thisYear}`} value={runsInFinancialYear(runs, thisYear)} />
       </div>
 
       {latest && (
@@ -1110,6 +1113,9 @@ function RunsTab({ clientId, firmId, openDoc }:
                               {s.pf_on_actual_wages && (
                                 <span title="PF on actual wages (elected) — not limited to the wage ceiling"
                                   className="ml-1 text-3xs text-ps-hint">actual</span>
+                              )}
+                              {!!s.pf_voluntary_paise && (
+                                <span className="block font-sans text-3xs text-ps-label">{fmt(s.pf_voluntary_paise)} of it voluntary</span>
                               )}
                               {s.pf_wages_other_reading_paise != null && s.pf_wages_paise != null && (
                                 <span className="block font-sans text-3xs text-ps-label">
@@ -2012,24 +2018,6 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
 
 // ─── Shared Components ────────────────────────────────────────────────────────
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
-  return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
-      <div className="flex items-center gap-1.5 mb-1">{icon}<span className="text-3xs text-ps-hint">{label}</span></div>
-      <p className="text-2xl max-sm:text-base font-bold tabular-nums text-ps-ink">{value}</p>
-    </div>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-3xs text-ps-hint">{label}</p>
-      <p className="text-sm font-semibold text-ps-ink">{value}</p>
-    </div>
-  );
-}
-
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
     draft:     "bg-ps-muted text-ps-label",
@@ -2591,6 +2579,9 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
                     {s.pf_on_actual_wages && (
                       <span title="PF on actual wages (elected) — not limited to the wage ceiling"
                         className="ml-1 text-3xs text-ps-hint">actual</span>
+                    )}
+                    {!!s.pf_voluntary_paise && (
+                      <span className="block font-sans text-3xs text-ps-label">{fmt(s.pf_voluntary_paise)} of it voluntary</span>
                     )}
                   </td>
                   <td className="px-3 py-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>

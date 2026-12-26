@@ -187,13 +187,18 @@ class ECRMember:
     #: `to_line` never reads it — it exists so the totals and the handoff can
     #: say how many such members the upload carries.
     on_actual_wages: bool = False
+    #: How much of `epf_contribution` is the employee's VOLUNTARY contribution (para 19 of the 2026 Scheme, POST-A-806), and the wages above the ceiling it
+    #: is on. Neither is a column of the file.
+    voluntary: int = 0
+    voluntary_wages: int = 0
 
     @property
     def epf_eps_difference(self) -> int:
         """Column 9, the employer's PF share: column 7 less column 8. EPFO asks for it explicitly; it is not an independent figure
         (the 'Present rates of contribution' sheet: the employer's EPF share is "the difference of the EE Share ... and Pension
-        Contribution")."""
-        return self.epf_contribution - self.eps_contribution
+        Contribution"). A voluntary contribution is taken out first: the employer does not match it (para 19(2)), and Form VII calls the
+        column "Employer PF contribution"."""
+        return self.epf_contribution - self.voluntary - self.eps_contribution
 
     @property
     def employer_epf_contribution(self) -> int:
@@ -241,6 +246,9 @@ class ECRFile:
             # portal raises on the challan; refund of advances is not modelled and is always nil.
             "account_1_contribution": sum(m.epf_contribution + m.employer_epf_contribution for m in self.members),
             "members_on_actual_wages": sum(1 for m in self.members if m.on_actual_wages),
+            "members_with_a_voluntary_contribution": sum(1 for m in self.members if m.voluntary),
+            "voluntary_contribution": sum(m.voluntary for m in self.members),
+            "voluntary_wages": sum(m.voluntary_wages for m in self.members),
         }
 
 
@@ -335,6 +343,7 @@ def build_ecr(
         label = name or slip.get("employee_id") or "unknown member"
 
         employee_pf = int(slip.get("pf_employee_paise") or 0)
+        voluntary_pf = int(slip.get("pf_voluntary_paise") or 0)
         employer_total = int(slip.get("pf_employer_paise") or 0)
         eps = int(slip.get("pf_employer_eps_paise") or 0)
         epf_employer = int(slip.get("pf_employer_epf_paise") or 0)
@@ -431,10 +440,12 @@ def build_ecr(
             eps_contribution=_rupees(eps),
             ncp_days=ncp,
             on_actual_wages=on_actual_wages,
+            voluntary=_rupees(voluntary_pf),
+            voluntary_wages=_rupees(slip.get("pf_voluntary_wages_paise") or 0),
         )
 
         mismatch = _elected_contribution_mismatch(
-            label, member, employee_pf, employee_rate_bps)
+            label, member, employee_pf - voluntary_pf, employee_rate_bps)
         if mismatch:
             out.problems.append(mismatch)
             continue
@@ -446,7 +457,7 @@ def build_ecr(
         if member.epf_eps_difference != _rupees(epf_employer):
             out.problems.append(
                 f"{label}: the file would declare an employer PF share of {member.epf_eps_difference} (the employee's "
-                f"{member.epf_contribution} less the pension share {member.eps_contribution}), but the payslip and the ledger "
+                f"{member.epf_contribution - member.voluntary} less the pension share {member.eps_contribution}), but the payslip and the ledger "
                 f"hold {_rupees(epf_employer)}. EPFO's file derives the employer's share from the employee's, so the two cannot "
                 f"differ; recompute the month.")
             continue

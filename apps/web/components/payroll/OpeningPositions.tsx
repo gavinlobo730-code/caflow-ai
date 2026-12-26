@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingRegion } from "@/components/ui/skeleton";
 
 const AMOUNTS = [
-  ["gross", "Gross paid so far"], ["tds", "Tax withheld (s.192)"],
+  ["gross", "Gross paid so far"], ["tds", "Tax withheld"],
   ["pfEe", "PF — employee"], ["pfEr", "PF — employer"],
   ["esiEe", "ESI — employee"], ["esiEr", "ESI — employer"], ["pt", "Professional tax"],
 ] as const;

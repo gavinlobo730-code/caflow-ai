@@ -31,7 +31,7 @@ import io
 import pytest
 
 from domain.payroll.annexure2 import (
-    ANNEXURE_II_COLUMNS, AnnexureII, AnnexureIIRow, to_csv,
+    AnnexureII, AnnexureIIRow, annexure_columns, to_csv,
 )
 import routers.payroll as pay
 
@@ -67,12 +67,12 @@ def test_professional_tax_is_not_allowed_under_the_new_regime():
 
 def test_the_file_carries_the_allowable_figure_and_not_the_deducted_one():
     body = _rows(to_csv(_annexure(uses_new_regime=True), financial_year="2026-27"))
-    header = [h for h, _k in ANNEXURE_II_COLUMNS]
+    header = [h for h, _k in annexure_columns("2026-27")]
     data = body[body.index(header) + 1]
-    pt = data[header.index("Professional Tax u/s 16(iii)")]
+    pt = data[header.index("Professional Tax u/s 19(1)")]
     assert pt == "0.00", "the new regime allows §16(ia) and nothing else"
     assert data[header.index("Income under the head Salaries")] == "525000.00"
-    assert data[header.index("Regime")] == "115BAC (new)"
+    assert data[header.index("Regime")] == "202 (new)"
 
 
 # ─────────────── the reasons travel with the file, not with a toast ──────────
@@ -109,7 +109,7 @@ def test_the_total_row_adds_the_columns_it_labels():
                       standard_deduction_16_ia_paise=75_000_00,
                       tds_deducted_paise=1_000_00),
     ])
-    header = [h for h, _k in ANNEXURE_II_COLUMNS]
+    header = [h for h, _k in annexure_columns("2026-27")]
     body = _rows(to_csv(ann, financial_year="2026-27"))
     total = next(r for r in body if r and r[0] == "TOTAL")
     assert total[header.index("Gross Salary")] == "900000.00"
@@ -118,7 +118,7 @@ def test_the_total_row_adds_the_columns_it_labels():
 
 def test_an_empty_year_has_a_header_and_no_total():
     body = _rows(to_csv(AnnexureII(), financial_year="2026-27"))
-    assert [h for h, _k in ANNEXURE_II_COLUMNS] in body
+    assert [h for h, _k in annexure_columns("2026-27")] in body
     assert not any(r and r[0] == "TOTAL" for r in body)
 
 

@@ -242,7 +242,7 @@ def test_it_names_what_a_projection_cannot_see(app_db):
     d = _get(client).json()["data"]
     joined = " ".join(d["gaps"])
     assert "full month's attendance" in joined
-    assert "§192(3)" in joined
+    assert "s.392(5)(c)" in joined, "FY 2026-27 is the 2025 Act's year"
 
 
 def test_no_submitted_declaration_is_NAMED_rather_than_read_as_none_needed(app_db):
@@ -251,7 +251,7 @@ def test_no_submitted_declaration_is_NAMED_rather_than_read_as_none_needed(app_d
     client, db = app_db
     _employee(db)
     d = _get(client).json()["data"]
-    assert any("§115BAC(1A) default" in g for g in d["gaps"])
+    assert any("the default of s.202(1) of the Income-tax Act 2025" in g for g in d["gaps"])
 
 
 def test_a_submitted_declaration_reaches_the_projection_and_lowers_the_tax(app_db):

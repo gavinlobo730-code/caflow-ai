@@ -48,6 +48,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from domain.tds.provisions import both, provision
+
 # §10(10AA)(ii), limb 2 — Notification 31/2023, for "employees ... who retire", in force from the day below.
 LIFETIME_CEILING_PAISE: int = 25_00_000 * 100
 LIFETIME_CEILING_FROM = date(2023, 4, 1)
@@ -105,23 +107,29 @@ def compute(
     None (the day is not known) is said and the limit is applied.
     """
     out = LeaveEncashmentResult()
+
+    def words(name: str, short: bool = False) -> str:
+        # The 2025 Act keeps the rule and its formula as deductions from salary, s.19(1) Table Sl. Nos. 13 and 14, and s.19(2)(f) adds
+        # employers together as the 1961 Act's proviso did. The notified limit continues under s.536(2)(j).
+        return both(name) if retired_on is None else provision(name, event_date=retired_on, short=short)
+
     received = max(0, amount_received_paise)
     out.received_paise = received
 
     if not on_retirement:
         out.taxable_paise = received
         out.notes.append(
-            "Encashed during service, so §10(10AA) does not apply: the section "
-            "exempts encashment received ON RETIREMENT. This is ordinary salary "
-            "under §17(1) and is fully taxable."
+            f"Encashed during service, so {words('leave_encashment')} does not apply: that relief is for "
+            "encashment received ON RETIREMENT. This is ordinary salary "
+            f"under {words('salary', True)} and is fully taxable."
         )
         return out
 
     if is_government_employee:
         out.exempt_paise = received
         out.notes.append(
-            "§10(10AA)(i) — a Central or State Government employee's leave "
-            "encashment on retirement is wholly exempt. No formula and no limit."
+            "A Central or State Government employee's leave encashment on retirement is wholly exempt "
+            f"({words('leave_encashment_government')}). No formula and no limit."
         )
         return out
 
@@ -143,7 +151,7 @@ def compute(
     limit = LIFETIME_CEILING_PAISE
     if exemption_already_used_paise is None:
         out.gaps.append(
-            "The ₹25,00,000 under §10(10AA) is a LIFETIME limit aggregated across "
+            f"The ₹25,00,000 under {words('leave_encashment')} is a LIFETIME limit aggregated across "
             "employers. Nothing is recorded about leave encashment exempted "
             "previously, so the full limit is assumed available. Where the "
             "employee has encashed before, the exemption here is smaller."
@@ -161,7 +169,7 @@ def compute(
     out.days_allowed = allowed_days
     if leave_days_encashed > allowed_days:
         out.notes.append(
-            f"{leave_days_encashed} days were encashed but §10(10AA)(ii) counts "
+            f"{leave_days_encashed} days were encashed but {words('leave_encashment_others')} counts "
             f"at most thirty days for each completed year — {allowed_days} days "
             f"here. The employer's scheme may be more generous; the exemption is "
             f"not."
@@ -176,3 +184,10 @@ def compute(
                            out.limb_ten_months_paise, out.limb_leave_credit_paise)
     out.taxable_paise = max(0, received - out.exempt_paise)
     return out
+
+
+def ten_month_average_note(retired_on: date | None) -> str:
+    """Said where the average of the last ten months was not given and the current rate stood in for it."""
+    cite = both("leave_encashment") if retired_on is None else provision("leave_encashment", event_date=retired_on)
+    return (f"The exemption on leave encashment ({cite}) is worked on the average of the LAST TEN MONTHS' basic and DA. The current rate was "
+            "used instead. Where pay changed in the final ten months the two differ, and the average is the one the section asks for.")

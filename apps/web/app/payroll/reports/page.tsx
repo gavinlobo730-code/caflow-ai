@@ -862,9 +862,9 @@ function TdsProjectionTab({ employees, fyOptions }: {
         if (r.success && r.data) setProj(r.data);
         // Shown, never replaced by a guess: a projection the server declined
         // is not a projection of zero.
-        else { setProj(null); setProjError(r.error ?? "Couldn't load the §192 projection."); }
+        else { setProj(null); setProjError(r.error ?? "Couldn't load the projected tax."); }
       })
-      .catch(() => { if (!cancelled) { setProj(null); setProjError("Couldn't load the §192 projection."); } })
+      .catch(() => { if (!cancelled) { setProj(null); setProjError("Couldn't load the projected tax."); } })
       .finally(() => { if (!cancelled) setProjLoading(false); });
     return () => { cancelled = true; };
   }, [emp, selectedEmpId, selectedFy]);
@@ -1038,9 +1038,9 @@ function TdsProjectionTab({ employees, fyOptions }: {
               for, and the engine states them. */}
           {proj && (
             <p className="text-xs text-ps-hint mt-3">
-              Projected under IT Act §192 for FY {proj.financial_year}, from the same
+              Projected for FY {proj.financial_year}, from the same
               computation the payroll run pays from — the employee&apos;s own declaration
-              and regime, that year&apos;s rates, and §192(3) spreading what is left over
+              and regime, that year&apos;s rates, and what is left spread over
               the {remainingMonths} month{remainingMonths === 1 ? "" : "s"} still to run.
             </p>
           )}

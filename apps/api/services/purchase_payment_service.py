@@ -617,7 +617,7 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
     for bill_id, f in foreign_by_bill.items():
         bill = (db.table("purchase_bills")
                 .select("id, bill_no, status, vendor_id, txn_currency, exchange_rate, net_payable_paise, paid_paise, paid_txn, "
-                        "debited_paise, credit_note_paise, txn_net_payable")
+                        "debited_paise, credit_note_paise, txn_net_payable, tds_exchange_rate")
                 .eq("id", bill_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
         named = "This bill" if one_bill else f"Bill {bill_id}"
         if not bill:
@@ -643,7 +643,10 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
                 f"Payment {minor_units_text(f, minor)} exceeds the bill's outstanding {minor_units_text(foreign_out, minor)} {ccy}." if one_bill
                 else f"Allocation {minor_units_text(f, minor)} exceeds bill {bill_id} outstanding {minor_units_text(foreign_out, minor)} {ccy}."))
         # Snap the base to clear exactly on full settlement — no rounding drift.
-        relieved = base_out if f == foreign_out else to_base_minor(f, R0, minor)
+        # A bill whose TDS was worked at its own rate (POST-A-859) carries its net at neither rate, so each part of it is relieved in proportion.
+        whole = int(bill.get("txn_net_payable") or 0)
+        relieved = (base_out if f == foreign_out else to_base_minor(f, R0, minor) if not bill.get("tds_exchange_rate")
+                    else (2 * int(bill.get("net_payable_paise") or 0) * f + whole) // (2 * whole))
         if relieved < 0:
             # Debit notes have taken more rupees off this bill than were left: clearing its foreign amount would "relieve" a
             # negative figure. The function refuses that; this says it to the person.
