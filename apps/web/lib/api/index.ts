@@ -2,6 +2,7 @@ import type { SameFile } from "@/lib/documents/sameFile";
 import type { KeptDocument } from "@/lib/documents/keptDocuments";
 import type { IssuePreflight } from "@/lib/invoices/issueReadiness";
 import type { AccountingFramework } from "@/lib/accounting/divisionIi";
+import type { EquityShareFacts, EquitySharesView } from "@/lib/accounting/earningsPerShare";
 import { supabase } from "@/lib/supabase/client";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { LOCAL_ONLY_REASONS, closedAccountPath, closedAccountReason, isAlreadyOutside, type ClosedAccountReason } from "@/lib/auth/closedAccount";
@@ -6636,6 +6637,12 @@ export const api = {
     /** Record which standards a client's statements follow (POST-B-342). The Schedule III report itself says what is recorded. */
     recordFramework: (data: { client_id: string; framework: "as" | "ind_as" | null; ind_as_from_fy: string | null }) =>
       request<ApiResp<AccountingFramework>>("/api/accounting/framework", { method: "PUT", body: JSON.stringify(data) }),
+    /** What is recorded of a company's shares for its earnings per share in one year, and the year before (POST-C-151). */
+    equityShares: (clientId: string, fy: string) =>
+      request<ApiResp<EquitySharesView>>(`/api/accounting/equity-shares?${new URLSearchParams({ client_id: clientId, fy })}`),
+    /** Record them, or take them back with `facts: null`. */
+    recordEquityShares: (data: { client_id: string; fy: string; facts: EquityShareFacts | null }) =>
+      request<ApiResp<EquitySharesView>>("/api/accounting/equity-shares", { method: "PUT", body: JSON.stringify(data) }),
     /**
      * PUBLISH ONE STATEMENT TO A CLIENT'S PORTAL.
      *

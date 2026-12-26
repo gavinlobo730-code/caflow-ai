@@ -36,6 +36,7 @@ from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service
 from services import ageing_schedule_service, ratio_analysis_service, budget_service
+from models.equity_shares import EquitySharesIn
 from models.fy import FYLabel, OptionalFYLabel
 from core.ist_clock import ist_fy_label
 from core import db_provider
@@ -1548,6 +1549,35 @@ def put_accounting_framework(data: AccountingFrameworkIn, current_user: dict = D
     log_event(firm_id, "client", data.client_id, "update", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data=was, new_data={"accounting_framework": result["framework"], "ind_as_from_fy": result["ind_as_from_fy"]})
     return api_response(True, result)
+
+
+@router.get("/equity-shares")
+def get_equity_shares(client_id: str, fy: Annotated[FYLabel, Query(description="The financial year, e.g. 2026-27")],
+                      current_user: dict = Depends(rbac("accounting", "read"))):
+    """What is recorded of a company's shares for its earnings per share in one financial year, and the year before (POST-C-151)."""
+    assert_client_access(current_user, client_id)
+    from services import earnings_per_share_service, ind_as_service
+    db, firm_id = db_provider.service_db_or_503("Reading a company's shares"), current_user["firm_id"]
+    is_company = ind_as_service.read(db, firm_id=firm_id, client_id=client_id)["is_company"]
+    return api_response(True, earnings_per_share_service.view(db, firm_id=firm_id, client_id=client_id, is_company=is_company, fy=fy))
+
+
+@router.put("/equity-shares")
+def put_equity_shares(data: EquitySharesIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Record what a company states for its earnings per share in one financial year, or take it back with `facts: null`. It changes two
+    lines at the foot of the statement of profit and loss and no figure in the books. Accounting Standard 20."""
+    assert_client_access(current_user, data.client_id)
+    from services import earnings_per_share_service, ind_as_service
+    db, firm_id = db_provider.service_db_or_503("Recording a company's shares"), current_user["firm_id"]
+    is_company = ind_as_service.read(db, firm_id=firm_id, client_id=data.client_id)["is_company"]
+    now, was = earnings_per_share_service.record(
+        db, firm_id=firm_id, client_id=data.client_id, is_company=is_company, fy=data.fy,
+        values=data.facts.model_dump() if data.facts else None, recorded_by=current_user.get("id"))
+    # The table has no audit trigger of its own that names the person, so the edit log is written here with what was held before.
+    log_event(firm_id, "client", data.client_id, "equity_shares_recorded" if now else "equity_shares_cleared",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), old_data=was, new_data=now,
+              metadata={"financial_year": data.fy})
+    return api_response(True, earnings_per_share_service.view(db, firm_id=firm_id, client_id=data.client_id, is_company=is_company, fy=data.fy))
 
 
 @router.get("/trial-balance")

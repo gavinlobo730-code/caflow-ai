@@ -5,6 +5,7 @@
 
 import { request } from "./index";
 import type { DivisionIiDocument } from "@/lib/accounting/divisionIi";
+import type { EarningsPerShareBlock } from "@/lib/accounting/earningsPerShare";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -105,6 +106,9 @@ export interface RoundedPeriod {
     expenses: Record<string, number>;
     total_income: number;
     total_expense: number;
+    /** Absent on a snapshot taken before the statements held exceptional items (POST-C-151). */
+    profit_before_exceptional?: number;
+    exceptional_items?: number;
     profit_before_tax: number;
     tax_expense: number;
     profit_after_tax: number;
@@ -131,6 +135,8 @@ export interface FinancialStatementSnapshotData {
     expenses: Record<string, number>;
     total_income_paise?: number;
     total_expense_paise?: number;
+    profit_before_exceptional_paise?: number;
+    exceptional_items_paise?: number;
     profit_before_tax_paise: number;
     tax_expense_paise: number;
     profit_after_tax_paise: number;
@@ -145,6 +151,8 @@ export interface FinancialStatementSnapshotData {
     balance_sheet: FinancialStatementSnapshotData["balance_sheet"];
     profit_loss: FinancialStatementSnapshotData["profit_loss"];
   } | null;
+  /** A company's earnings per share, in Division I (POST-C-151). */
+  earnings_per_share?: EarningsPerShareBlock;
   // Dates in this period carrying an entry that closes Profit & Loss accounts
   // into equity. Such an entry is dated at the year end, so it sits inside
   // this year's P&L window and cancels the revenue and expenses it closes —

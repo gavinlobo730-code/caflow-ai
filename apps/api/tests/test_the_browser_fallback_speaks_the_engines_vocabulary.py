@@ -134,7 +134,7 @@ def test_the_balance_sheet_arrays_between_them_cover_every_balance_sheet_caption
         f"renders outside the statement's shape")
 
 
-def test_tax_expense_is_the_one_p_and_l_caption_left_out_on_purpose(source):
+def test_what_part_ii_strikes_below_the_expenses_is_left_out_on_purpose(source):
     """The exception, pinned so it is not "tidied" back in — which nearly
     happened on 11-09-2026.
 
@@ -142,10 +142,11 @@ def test_tax_expense_is_the_one_p_and_l_caption_left_out_on_purpose(source):
     accounting P&L tab has no below-the-line row. Listing Tax Expense among the
     operating expenses would fold it into total expenses, which is a worse
     presentation than the extra-bucket fallback that renders it separately.
+    Exceptional items are item VI of the same Part, below the expenses too (POST-C-151).
     """
     listed = set(_order_array(source, "PL_REV_ORDER")) \
         | set(_order_array(source, "PL_EXP_ORDER"))
-    assert sorted(set(PROFIT_LOSS_CAPTIONS) - listed) == ["Tax expense"]
+    assert sorted(set(PROFIT_LOSS_CAPTIONS) - listed) == ["Exceptional items", "Tax expense"]
 
 
 # ── and the screen must only ever use it AS a fallback ──────────────────────

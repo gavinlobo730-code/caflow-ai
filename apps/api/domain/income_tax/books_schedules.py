@@ -117,7 +117,8 @@ LINE_LABELS: dict[str, str] = {
     "cost_of_materials_consumed": "Cost of materials consumed", "purchases_of_stock_in_trade": "Purchases of stock-in-trade",
     "changes_in_inventories": "Changes in inventories", "employee_benefit_expense": "Employee benefit expense",
     "finance_costs": "Finance costs", "depreciation_and_amortisation": "Depreciation and amortisation",
-    "other_expenses": "Other expenses", "current_tax": "Current tax", "deferred_tax": "Deferred tax",
+    "other_expenses": "Other expenses", "exceptional_items": "Exceptional items", "current_tax": "Current tax",
+    "deferred_tax": "Deferred tax",
 }
 
 BS_LIABILITY_LINES = ("share_capital", "reserves_and_surplus", "share_warrants", "share_application_money", "long_term_borrowings", "deferred_tax_liabilities",
@@ -130,6 +131,8 @@ BS_ASSET_LINES = ("tangible_assets", "intangible_assets", "capital_wip", "intang
 PL_INCOME_LINES = ("revenue_from_operations", "other_income")
 PL_EXPENSE_LINES = ("cost_of_materials_consumed", "purchases_of_stock_in_trade", "changes_in_inventories",
                     "employee_benefit_expense", "finance_costs", "depreciation_and_amortisation", "other_expenses")
+#: Struck after the expenses and before the tax (Schedule III, Part II, VI). A charge is positive and a gain negative.
+PL_EXCEPTIONAL_LINES = ("exceptional_items",)
 PL_TAX_LINES = ("current_tax", "deferred_tax")
 
 
@@ -379,6 +382,9 @@ _PL_UNPLACED = (
              "The form takes each head of expenditure in its own box (freight, rent, repairs, insurance, travel, audit fee, bad "
              "debts and the rest) and the books hold one line. Which account is which head is a classification the chart does not "
              "carry."),
+    Unplaced("exceptional_items",
+             "The form has no row for exceptional items: each goes in the head of income or expenditure it is by nature, which the books "
+             "do not record."),
 )
 
 
@@ -584,6 +590,7 @@ def profit_loss(form: str, statements: dict) -> dict:
     pl = statements["profit_loss"]
     lines: dict[str, int] = {**{k: int(v or 0) for k, v in pl["income"].items()},
                              **{k: int(v or 0) for k, v in pl["expenses"].items()},
+                             "exceptional_items": int(pl.get("exceptional_items_paise") or 0),
                              "current_tax": int(pl.get("current_tax_paise") or 0),
                              "deferred_tax": int(pl.get("deferred_tax_paise") or 0)}
     slots, gaps = [], []
@@ -601,7 +608,7 @@ def profit_loss(form: str, statements: dict) -> dict:
         checks.append({**_box(form, c.path, c.label, figure), "kind": "form_computes"})
 
     income = sum(lines.get(n, 0) for n in PL_INCOME_LINES)
-    expense = sum(lines.get(n, 0) for n in PL_EXPENSE_LINES)
+    expense = sum(lines.get(n, 0) for n in PL_EXPENSE_LINES + PL_EXCEPTIONAL_LINES)
     tax = sum(lines.get(n, 0) for n in PL_TAX_LINES)
     return {
         "title": "Part A-P&L — profit and loss account",
@@ -1085,7 +1092,7 @@ def assemble(*, form: str, assessment_year: str, financial_year: str, statements
         _check("balance_sheet_reconciliation", "Funds sourced and applied differ by what is unplaced and nothing else", 0,
               int(bs["reconciliation"]["difference_paise"])),
         _check("profit_loss_lines_placed_once", "Every profit and loss line is placed exactly once", 0,
-              _each_once(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_TAX_LINES, pl_placed), unit="count"),
+              _each_once(PL_INCOME_LINES + PL_EXPENSE_LINES + PL_EXCEPTIONAL_LINES + PL_TAX_LINES, pl_placed), unit="count"),
         _check("profit_before_tax", "Profit before tax from the assembled lines equals the statements'",
               int(st_pl["profit_before_tax_paise"]), int(rec_pl["profit_before_tax_paise"])),
         _check("profit_after_tax", "Profit after tax from the assembled lines equals the statements'",

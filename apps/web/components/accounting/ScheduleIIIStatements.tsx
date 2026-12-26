@@ -23,6 +23,8 @@ import { StatementSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { DivisionIiBalanceSheet, DivisionIiNotes, DivisionIiProfitAndLoss } from "@/components/accounting/DivisionIiStatement";
 import { FrameworkPanel, PlacementPanel } from "@/components/accounting/IndAsPanels";
+import { EarningsPerShare } from "@/components/accounting/EarningsPerShare";
+import type { EarningsPerShareBlock } from "@/lib/accounting/earningsPerShare";
 import { ColumnHeads, GrandTotal, ProfitSteps, SectionTable } from "@/components/accounting/statementSections";
 import type { AccountingFramework, DivisionIiDocument, StatementLine, StatementSection } from "@/lib/accounting/divisionIi";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -92,16 +94,23 @@ interface ScheduleData {
     expenses: StatementSection[];
     totalRevenue: number;
     totalExpenses: number;
+    /** Part II, V and VI. Null where the server is a release behind this page: the two rows are then left out. */
+    beforeExceptional: number | null;
+    exceptional: number | null;
     profitBeforeTax: number;
     taxExpense: number;
     profitAfterTax: number;
     totalRevenuePrior: number | null;
     totalExpensesPrior: number | null;
+    beforeExceptionalPrior: number | null;
+    exceptionalPrior: number | null;
     profitBeforeTaxPrior: number | null;
     taxExpensePrior: number | null;
     profitAfterTaxPrior: number | null;
   };
   comparatives: Comparatives;
+  /** A company's own, in Division I. Absent for every other client and for "All clients". */
+  earningsPerShare: EarningsPerShareBlock | null;
 }
 
 // Backend Schedule III response (domain.reporting.schedule_iii). Amounts are
@@ -128,16 +137,21 @@ interface ScheduleApiData {
     expenses: ApiSection[];
     total_revenue_paise: number;
     total_expenses_paise: number;
+    profit_before_exceptional_paise?: number;
+    exceptional_items_paise?: number;
     profit_before_tax_paise: number;
     tax_expense_paise: number;
     profit_after_tax_paise: number;
     total_revenue_prior_paise?: number | null;
     total_expenses_prior_paise?: number | null;
+    profit_before_exceptional_prior_paise?: number | null;
+    exceptional_items_prior_paise?: number | null;
     profit_before_tax_prior_paise?: number | null;
     tax_expense_prior_paise?: number | null;
     profit_after_tax_prior_paise?: number | null;
   };
   comparatives: Comparatives;
+  earnings_per_share?: EarningsPerShareBlock;
 }
 
 const toSection = (s: ApiSection): StatementSection => ({
@@ -186,6 +200,10 @@ async function fetchScheduleData(
       expenses: d.profit_and_loss.expenses.map(toSection),
       totalRevenue: d.profit_and_loss.total_revenue_paise,
       totalExpenses: d.profit_and_loss.total_expenses_paise,
+      beforeExceptional: d.profit_and_loss.profit_before_exceptional_paise ?? null,
+      exceptional: d.profit_and_loss.exceptional_items_paise ?? null,
+      beforeExceptionalPrior: d.profit_and_loss.profit_before_exceptional_prior_paise ?? null,
+      exceptionalPrior: d.profit_and_loss.exceptional_items_prior_paise ?? null,
       profitBeforeTax: d.profit_and_loss.profit_before_tax_paise,
       taxExpense: d.profit_and_loss.tax_expense_paise,
       profitAfterTax: d.profit_and_loss.profit_after_tax_paise,
@@ -196,6 +214,7 @@ async function fetchScheduleData(
       profitAfterTaxPrior: d.profit_and_loss.profit_after_tax_prior_paise ?? null,
     },
     comparatives: d.comparatives,
+    earningsPerShare: d.earnings_per_share ?? null,
   };
 }
 
@@ -505,10 +524,18 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
                     <SectionTable key={sec.heading} section={sec} showPrior={showPrior} />
                   ))}
                   <ProfitSteps showPrior={showPrior} rows={[
-                    { label: "Profit Before Tax (I - II)", paise: pl?.profitBeforeTax ?? 0, prior_paise: pl?.profitBeforeTaxPrior, is_total: true },
+                    ...(pl && pl.exceptional !== null && pl.beforeExceptional !== null ? [
+                      { label: "Profit before exceptional items and tax (I - II)", paise: pl.beforeExceptional, prior_paise: pl.beforeExceptionalPrior, is_total: true },
+                      { label: "Exceptional items", paise: pl.exceptional, prior_paise: pl.exceptionalPrior },
+                    ] : []),
+                    { label: "Profit before tax", paise: pl?.profitBeforeTax ?? 0, prior_paise: pl?.profitBeforeTaxPrior, is_total: true },
                     { label: "Tax Expense (Current + Deferred)", paise: pl?.taxExpense ?? 0, prior_paise: pl?.taxExpensePrior },
                     { label: "Profit After Tax (PAT)", paise: pl?.profitAfterTax ?? 0, prior_paise: pl?.profitAfterTaxPrior, is_total: true },
                   ]} />
+                  {data.earningsPerShare && (
+                    <EarningsPerShare key={data.earningsPerShare.financial_year} clientId={clientId} block={data.earningsPerShare} showPrior={showPrior}
+                      onSaved={refresh} />
+                  )}
                 </>
               )}
             </CardContent>

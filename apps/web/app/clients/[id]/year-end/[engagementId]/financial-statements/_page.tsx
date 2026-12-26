@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/dates/format";
 import { objectOrNull } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { EarningsPerShare } from "@/components/accounting/EarningsPerShare";
 import { DivisionIiBalanceSheet, DivisionIiNotes, DivisionIiProfitAndLoss } from "@/components/accounting/DivisionIiStatement";
 
 /**
@@ -250,6 +251,15 @@ function payablesParts(data: FinancialStatementSnapshotData | null | undefined, 
   return split.labels.map((name, i) => ({ name, amount: now[i], previous: before[i] }));
 }
 
+/** Part II, V and VI: the profit before exceptional items, and the items. A snapshot taken before the statements held them has neither. */
+function exceptionalRows(before: number | undefined, items: number | undefined, prev?: [number | undefined, number | undefined]): PLLine[] {
+  if (before === undefined || items === undefined) return [];
+  return [
+    { label: "Profit before exceptional items and tax", amount_paise: before, is_subtotal: true, previous_paise: prev && (prev[0] ?? 0) },
+    { label: "Exceptional items", amount_paise: items, previous_paise: prev && (prev[1] ?? 0) },
+  ];
+}
+
 function mapRoundedProfitLoss(
   pl: RoundedPeriod["profit_loss"],
   prev?: RoundedPeriod["profit_loss"],
@@ -270,7 +280,8 @@ function mapRoundedProfitLoss(
     })),
     { label: "Total Expenses", amount_paise: pl.total_expense, is_subtotal: true,
       previous_paise: p(prev?.total_expense ?? 0) },
-    { label: "Profit Before Tax", amount_paise: pl.profit_before_tax, is_subtotal: true,
+    ...exceptionalRows(pl.profit_before_exceptional, pl.exceptional_items, prev && [prev.profit_before_exceptional, prev.exceptional_items]),
+    { label: "Profit before tax", amount_paise: pl.profit_before_tax, is_subtotal: true,
       previous_paise: p(prev?.profit_before_tax ?? 0) },
     { label: "Tax expense", amount_paise: pl.tax_expense,
       previous_paise: p(prev?.tax_expense ?? 0) },
@@ -303,7 +314,9 @@ function mapProfitLossLines(
     })),
     { label: "Total Expenses", amount_paise: totalExpense, is_subtotal: true,
       previous_paise: p(prev ? (prev.total_expense_paise ?? total(prev.expenses)) : 0) },
-    { label: "Profit Before Tax", amount_paise: pl.profit_before_tax_paise, is_subtotal: true,
+    ...exceptionalRows(pl.profit_before_exceptional_paise, pl.exceptional_items_paise,
+                       prev && [prev.profit_before_exceptional_paise, prev.exceptional_items_paise]),
+    { label: "Profit before tax", amount_paise: pl.profit_before_tax_paise, is_subtotal: true,
       previous_paise: p(prev?.profit_before_tax_paise ?? 0) },
     { label: "Tax expense", amount_paise: pl.tax_expense_paise,
       previous_paise: p(prev?.tax_expense_paise ?? 0) },
@@ -595,6 +608,11 @@ export default function FinancialStatementsPage() {
           )}
           {!divisionIi && <ProfitLossView lines={pl} money={money}
             amountHeader={amountHeader} previousHeader={previousHeader} />}
+          {/* In rupees and paise whatever unit the statement is in. A version taken earlier is drawn as it was taken. */}
+          {activeData?.earnings_per_share && (
+            <EarningsPerShare block={activeData.earnings_per_share} showPrior={!!comp} clientId={clientId ?? undefined}
+              onSaved={selectedVersionId === "live" ? load : undefined} />
+          )}
         </>
       )}
 

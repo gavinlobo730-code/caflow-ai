@@ -104,9 +104,18 @@ PROFIT_LOSS_CAPTIONS = (
     "Employee benefits expense",
     "Finance costs",
     "Depreciation and amortisation expense",
+    # Part II, VI (POST-C-151): below "Profit before exceptional and extraordinary items and tax", inside no expense total. Which item is
+    # exceptional is the CA's judgement, so an account is here only where its mapping or its own subtype says the word.
+    "Exceptional items",
     "Tax expense",
     "Other expenses",
 )
+
+#: The profit and loss captions whose figure is income. A profit and loss line is signed for its own side (a revenue account's credit, an
+#: expense account's debit, is positive), so a line whose caption is on the other side is turned before it is added, as `bucket_amounts`
+#: does for the balance sheet: a gain the CA calls exceptional comes off the exceptional charge, and an income account mapped to Other
+#: expenses reduces them.
+PL_INCOME_CAPTIONS = frozenset(("Revenue from operations", "Other income"))
 
 CAPTIONS = frozenset(BALANCE_SHEET_CAPTIONS) | frozenset(PROFIT_LOSS_CAPTIONS)
 
@@ -428,6 +437,8 @@ def pl_bucket(account_type: str, account_subtype: str | None,
         if chosen in PROFIT_LOSS_CAPTIONS:
             return chosen
 
+    if typ in ("revenue", "expense") and "exceptional" in sub:
+        return "Exceptional items"
     if typ == "revenue":
         if "other income" in sub or "interest income" in sub or "dividend" in sub:
             return "Other income"
@@ -588,7 +599,10 @@ def bucket_amounts(pl: dict, bs: dict) -> tuple[dict[str, int], dict[str, int]]:
         for ln in pl.get(group, {}).get("lines", []):
             cap = _caption_of(ln, pl_bucket)
             if cap:
-                pl_buckets[cap] = pl_buckets.get(cap, 0) + ln.get("amount_paise", 0)
+                amount = ln.get("amount_paise", 0)
+                if (cap in PL_INCOME_CAPTIONS) != (group == "revenue"):
+                    amount = -amount
+                pl_buckets[cap] = pl_buckets.get(cap, 0) + amount
     return bs_buckets, pl_buckets
 
 
@@ -713,6 +727,8 @@ _COMPARATIVE_TOTALS = (
     ("balance_sheet", "total_assets_paise"),
     ("profit_and_loss", "total_revenue_paise"),
     ("profit_and_loss", "total_expenses_paise"),
+    ("profit_and_loss", "profit_before_exceptional_paise"),
+    ("profit_and_loss", "exceptional_items_paise"),
     ("profit_and_loss", "profit_before_tax_paise"),
     ("profit_and_loss", "tax_expense_paise"),
     ("profit_and_loss", "profit_after_tax_paise"),
@@ -890,8 +906,11 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     depr = gp("Depreciation and amortisation expense")
     other_exp = gp("Other expenses")
     tax_exp = gp("Tax expense")  # shown below the line, not in "Total Expenses (II)"
+    exceptional = gp("Exceptional items")   # Part II, VI: a charge is positive, a gain negative; below the line, like the tax
     operating_expenses = materials + purchases_sit + inv_change + emp + finance + depr + other_exp
-    profit_before_tax = total_revenue - operating_expenses
+    # V less VI. VIII "Extraordinary items" is not held apart by the books, so VII and IX are one figure.
+    profit_before_exceptional = total_revenue - operating_expenses
+    profit_before_tax = profit_before_exceptional - exceptional
     profit_after_tax = profit_before_tax - tax_exp
 
     revenue = [
@@ -926,6 +945,8 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
             "expenses": expenses,
             "total_revenue_paise": total_revenue,
             "total_expenses_paise": operating_expenses,
+            "profit_before_exceptional_paise": profit_before_exceptional,
+            "exceptional_items_paise": exceptional,
             "profit_before_tax_paise": profit_before_tax,
             "tax_expense_paise": tax_exp,
             "profit_after_tax_paise": profit_after_tax,
