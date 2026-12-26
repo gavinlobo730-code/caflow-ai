@@ -954,3 +954,5 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt`: EPFO's 48 questions on the Rs 25,000 limit; Q7 works September 2026 in two parts.
 - `labour-codes/epf-wage-ceiling-so-5109e-2026-09-17-with-epfo-circular.txt`: the notification itself, with EPFO's circular of 25-09-2026 that sends it on.
 - Not stored: ESIC's "Employers Booklet" (made in December 2014: 4.75%, Rs 15,000 and 21 days, all since changed).
+- `labour-codes/esi-general-regulations-2026-gazette-690-2026-11-21.txt`: the ESI Regulations in force from 21-11-2026, English text and forms.
+- `labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt`: September 2026's PF return and payment moved to 31 October 2026.
