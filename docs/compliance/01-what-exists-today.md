@@ -29,12 +29,10 @@ to go. That figure is a dated snapshot and drifts every time a comment is added,
 so do not quote it as a promise: the claim itself is pinned by
 `tests/test_the_facts_behind_the_marketing_claims.py::test_no_server_code_addresses_a_government_portal`,
 which reads the string literals (not docstrings or comments) for a scheme-bearing
-portal URL and fails on one. **Two are neither, and are worth knowing about so nobody
-mistakes them for an integration**: `domain/income_tax/xbrl_service.py` uses
-`http://www.mca.gov.in/taxonomy/2023/in-bse-fin` and `http://www.mca.gov.in` as
-XML **namespace URIs**. A namespace URI is an identifier, not an address — it is
-never dereferenced, and the XBRL spec requires those exact strings. They are not
-network calls and removing them would break the instance document.
+portal URL and fails on one. **One is neither, and is worth knowing about so nobody
+mistakes it for an integration**: `domain/income_tax/xbrl_instance.py` writes
+`http://www.mca.gov.in/CIN` as the **scheme** a company's CIN is identified under in
+its XBRL file. That is an identifier, not an address: it is never dereferenced.
 
 Nothing anywhere constructs a request to a government host.
 

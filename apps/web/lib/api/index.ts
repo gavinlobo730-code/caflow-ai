@@ -4754,6 +4754,29 @@ export interface TreatyRateRow {
   second_rate_condition: string | null;
 }
 
+/** One year's XBRL package on the list (POST-C-170). `taxonomy_notice` says whether a file made here has been run through MCA's own tool. */
+export interface XbrlPackageRow {
+  id: string;
+  financial_year: string;
+  taxonomy_version: string;
+  taxonomy_notice: string | null;
+  status: string;
+  created_at: string;
+}
+
+/** A package opened: the server's lines for both years, what it asks the CA to state, and what its last check found. */
+export interface XbrlPackage extends XbrlPackageRow {
+  taxonomy_title: string;
+  /** null where the books hold no earlier year. */
+  previous_year: string | null;
+  lines: { code: string; name: string; label: string; statement: "balance_sheet" | "profit_loss"; is_total: boolean; current_paise: number; previous_paise: number | null }[];
+  questions: { key: string; label: string; what: string; years: { when: "current" | "previous"; financial_year: string; part_of_paise: number; paise: number | null }[] }[];
+  validation_errors: string[];
+  missing_tags: string[];
+  not_carried: string;
+  may_make_file: boolean;
+}
+
 /** What a stored treaty text says about one nature of income (POST-C-119): for the CA to check and record, never withheld from. */
 export interface TreatyArticleRead {
   country_code: string;
@@ -8524,6 +8547,18 @@ export const api = {
       request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification`, { method: "POST", body: JSON.stringify(body) }),
     takeBack: (filingId: string, body: { reason: string }) =>
       request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification/take-back`, { method: "POST", body: JSON.stringify(body) }),
+  },
+  /* POST-C-170. A company's XBRL file: made from its year-end statements, checked by this product, downloaded. Nothing goes to MCA. */
+  xbrl: {
+    list: (clientId: string) => request<ApiResp<XbrlPackageRow[]>>(`/api/xbrl/packages?client_id=${encodeURIComponent(clientId)}`),
+    create: (body: { client_id: string; financial_year: string }) =>
+      request<ApiResp<XbrlPackage>>("/api/xbrl/packages", { method: "POST", body: JSON.stringify(body) }),
+    get: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}`),
+    answer: (id: string, answers: Record<string, { current: number | null; previous: number | null }>) =>
+      request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/data`, { method: "PUT", body: JSON.stringify({ answers }) }),
+    check: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/validate`, { method: "POST" }),
+    makeFile: (id: string) => request<ApiResp<{ xbrl_xml: string; file_name: string }>>(`/api/xbrl/packages/${id}/generate-xml`, { method: "POST" }),
+    review: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/review`, { method: "POST" }),
   },
   /* POST-A-068. The income-tax filing season at firm level: every client's return for a year by stage, and a bulk re-run of the
      saved computations. Read-only list; the run saves DRAFT computations only and moves no return. */

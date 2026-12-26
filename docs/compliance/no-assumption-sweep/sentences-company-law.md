@@ -93,7 +93,7 @@ No figure and no date the product works out was found wrong. Every correction is
 - **The UDIN's format.** The Institute's Peer Review Guidelines 2022, paragraph 2(24), give the 18 digits and the portal. The
   split into a year, a membership number and ten characters is in no text read; the sentence now says which part was read
   (POST-A-743 item (62)).
-- The MCA taxonomy behind the XBRL package ("not yet checked against the published MCA taxonomy"; POST-C-170).
+- The MCA taxonomy behind the XBRL package: read 26-12-2026 and the names corrected (POST-C-170); MCA's own tool has still to be run on a file (POST-C-910).
 - The year from which the three financial years of DIR-3 KYC Web are counted: G.S.R. 943(E) does not say, and the product
   computes no KYC year.
 

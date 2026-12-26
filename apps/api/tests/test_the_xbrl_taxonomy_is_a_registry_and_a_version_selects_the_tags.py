@@ -1,20 +1,15 @@
-"""The MCA XBRL taxonomy is a registry with a verified marker, and a package's version selects its tags (POST-A-118).
+"""MCA's XBRL names are a registry with a verified marker, and every one of them is in MCA's own taxonomy (POST-A-118, POST-C-170).
 
 WHAT WAS WRONG
-    `taxonomy_version` was a string nothing read. A package could be created under any value, the validator and the XML
-    writer used the same hand-typed tag table and the same namespace whatever it said, and no response or screen said that
-    the tags had never been run through MCA's own validation tool.
+    First (POST-A-118) a version was a string nothing read. Then (POST-C-170) MCA's taxonomy arrived and the 35 names held were checked against it:
+    all 35 carried a prefix it does not have and five do not exist in it, so any file made here would have been refused.
 
 WHAT IS HELD
-    * `domain/income_tax/xbrl_taxonomy` is the one registry (`TAXONOMY_BY_VERSION`, `DEFAULT_TAXONOMY`,
-      `LATEST_VERIFIED_TAXONOMY`). Today it holds `MCA_2023`, UNVERIFIED, and the marker is None; the two can only move together
-      (a flag flipped without the marker, or the marker moved onto an unverified entry, fails here);
-    * a version this product does not hold is refused (`UnknownTaxonomy`, a 422 at the API) and nothing is stored under it;
-    * the validator and the XML writer take the tags and the namespace from the package's OWN version (driven with a second,
-      synthetic entry: the namespace and prefix in the XML are that entry's, which the old hard-coded namespace could not give);
-    * every response that names a version carries `taxonomy_notice`, the sentence saying it has not been checked, and the
-      notice is never stored;
-    * neither the service nor the router spells the default version or the namespace: they read the registry.
+    * every name, the kind of period it is stated for, which are mandatory and which may not be negative are the stored texts' own, read here from
+      `docs/compliance/sources/mca-xbrl/`;
+    * a total is made only of lines above it, and every line of the year-end statements has a place;
+    * `verified` and `LATEST_VERIFIED_TAXONOMY` move only together, and neither has: no file has been run through MCA's tool (POST-C-910);
+    * a version this product does not hold is refused and nothing is stored under it.
 """
 from __future__ import annotations
 
@@ -22,217 +17,89 @@ import re
 from pathlib import Path
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
-import core.permissions as permissions
-import domain.income_tax.xbrl_service as svc
 import domain.income_tax.xbrl_taxonomy as tax
-import routers.xbrl_engine as xe
-from core.auth import get_current_user
+from domain.reporting import year_end_lines
 
-API_ROOT = Path(__file__).resolve().parents[1]
-USER = {"id": "u1", "firm_id": "firm-1", "auth_user_id": "u1", "email": "e@f.test", "role": "Partner"}
-
-SYNTHETIC = tax.Taxonomy(
-    version="TEST_9",
-    prefix="in-test",
-    namespace="http://example.invalid/taxonomy/test9/in-test",
-    mappings=(
-        ("BalanceSheet.Equity.ShareCapital", "in-test:ShareCapital", "Share Capital", True),
-        ("BalanceSheet.CurrentAssets.CashAndCashEquivalents", "in-test:Cash", "Cash", True),
-    ),
-)
+SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "mca-xbrl"
+NAMES = (SOURCES / "c-and-i-taxonomy-2016-names.txt").read_text(encoding="utf-8")
+RULES = (SOURCES / "c-and-i-business-rules-v1.3.txt").read_text(encoding="utf-8")
+T = tax.TAXONOMY_BY_VERSION["CI_2016"]
 
 
-@pytest.fixture(autouse=True)
-def _clean_store():
-    svc._MOCK_PACKAGES.clear()
-    yield
-    svc._MOCK_PACKAGES.clear()
+def _periods() -> dict[str, str]:
+    """in-gaap name -> "instant" or "duration", as the taxonomy lists it."""
+    return {m[1]: m[2] for m in re.finditer(r"in-gaap:(\w+) \| [^\n]*\b(instant|duration)\b", NAMES)}
 
 
-@pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setattr(permissions, "can_user", lambda user, resource, action: True)
-    monkeypatch.setattr(xe, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(xe, "can_access_client", lambda user, client_id: True)
-    monkeypatch.setattr(xe.timeline_service, "log", lambda *a, **k: None)
-    app = FastAPI()
-    app.include_router(xe.router)
-    app.dependency_overrides[get_current_user] = lambda: USER
-    return TestClient(app, raise_server_exceptions=False)
+def _rule_of(name: str, statement: str) -> str:
+    start = RULES.index("[100100] Balance sheet" if statement == tax.BALANCE_SHEET else "[100200] Statement of profit and loss")
+    end = RULES.index("[100200]" if statement == tax.BALANCE_SHEET else "[100300]", start)
+    found = re.search(rf"^{name}(?: \| (.*))?$", RULES[start:end], re.M)
+    assert found, f"{name} is not in MCA's rules"
+    return found[1] or ""
 
 
-# ── the registry itself ─────────────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("line", T.lines, ids=lambda ln: ln.code)
+def test_every_name_its_period_and_its_rule_are_mcas_own(line):
+    assert _periods()[line.name] == ("instant" if line.statement == tax.BALANCE_SHEET else "duration")
+    rule = _rule_of(line.name, line.statement)
+    # Total equity and liabilities is mandatory by its own rule ("equal to value entered in element 'Assets'"), not by the word.
+    assert line.mandatory is bool(re.search(r"mandatory", rule, re.I)) or line.code == "equity_and_liabilities", rule
+    assert line.not_negative is bool(re.search(r"greater than (?:or )?equal to zero", rule, re.I)), rule
 
-def test_the_default_version_is_registered_and_unverified_and_nothing_is_marked_verified():
-    assert tax.DEFAULT_TAXONOMY in tax.TAXONOMY_BY_VERSION
-    assert tax.TAXONOMY_BY_VERSION[tax.DEFAULT_TAXONOMY].verified is False
-    assert tax.LATEST_VERIFIED_TAXONOMY is None
-    # Promoting a version is a human step (ledger POST-C-170: read MCA's page, download the validator and the taxonomies);
-    # this test is what stops it being done without the marker.
+
+def test_the_two_statements_carry_every_mandatory_line_of_mcas_rules():
+    """What the rules make mandatory on the two statements, less what only a consolidated or a discontinuing company has."""
+    held = {ln.name for ln in T.lines}
+    for heading, after in (("[100100] Balance sheet", "[100200]"), ("[100200] Statement of profit and loss", "[100300]")):
+        block = RULES[RULES.index(heading):RULES.index(after, RULES.index(heading))]
+        for name, rule in re.findall(r"^(\w+) \| (.*mandatory.*)$", block, re.M | re.I):
+            if re.search(r"in case", rule, re.I):
+                continue
+            assert name in held | {"BasicEarningPerEquityShare", "DilutedEarningsPerEquityShare"}, f"{name}: {rule}"
+
+
+def test_the_namespaces_and_the_entry_point_are_the_ones_read_from_the_download():
+    for text in (T.namespace, T.company_namespace, T.entry_point):
+        assert text in NAMES
+    assert "in-bse-fin" not in NAMES and T.prefix == "in-gaap"
+
+
+def test_a_total_is_made_only_of_lines_above_it_and_each_part_once():
+    seen: set[str] = set()
+    used: list[str] = []
+    for ln in T.lines:
+        for part, sign in ln.parts:
+            assert part in seen and sign in (1, -1), f"{ln.code} adds {part}, which is not above it"
+            used.append(part)
+        assert ln.code not in seen
+        seen.add(ln.code)
+    # profit before tax feeds one line and the revenue one: nothing is counted twice.
+    assert len(used) == len(set(used))
+    assert len({ln.name for ln in T.lines}) == len(T.lines)
+
+
+def test_every_line_of_the_year_end_statements_has_a_place():
+    theirs = {*year_end_lines.BS_EQUITY_LIABILITY_LINES, *year_end_lines.BS_ASSET_LINES, *year_end_lines.PL_INCOME_LINES,
+              *year_end_lines.PL_EXPENSE_LINES, *year_end_lines.PL_TAX_LINES}
+    assert theirs <= {ln.code for ln in T.lines}
 
 
 def test_the_verified_flag_and_the_marker_only_move_together():
     verified = {v for v, t in tax.TAXONOMY_BY_VERSION.items() if t.verified}
     if tax.LATEST_VERIFIED_TAXONOMY is None:
         assert not verified, f"{sorted(verified)} are flagged verified but LATEST_VERIFIED_TAXONOMY is None"
+        assert "has been run through MCA's XBRL Validation Tool yet" in tax.taxonomy_notice(None)
     else:
-        assert tax.LATEST_VERIFIED_TAXONOMY in tax.TAXONOMY_BY_VERSION
-        assert tax.LATEST_VERIFIED_TAXONOMY in verified, "the marker names an entry that is not flagged verified"
+        assert tax.LATEST_VERIFIED_TAXONOMY in verified
 
 
-@pytest.mark.parametrize("version", sorted(tax.TAXONOMY_BY_VERSION))
-def test_every_entry_is_well_formed(version):
-    entry = tax.TAXONOMY_BY_VERSION[version]
-    assert entry.version == version
-    assert entry.namespace.startswith("http://") and entry.prefix
-    lines = [m[0] for m in entry.mappings]
-    tags = [m[1] for m in entry.mappings]
-    assert len(lines) == len(set(lines)) and len(tags) == len(set(tags)), "a schedule line or a tag is listed twice"
-    assert all(len(m) == 4 and isinstance(m[3], bool) for m in entry.mappings)
-    assert all(t.startswith(f"{entry.prefix}:") for t in tags), "a tag is not under the entry's own prefix"
-    assert len(entry.mappings) >= 20
-
-
-def test_a_blank_version_is_the_default_and_an_unregistered_one_is_refused_naming_what_is_held():
-    assert tax.taxonomy_for(None).version == tax.DEFAULT_TAXONOMY
-    assert tax.taxonomy_for("  ").version == tax.DEFAULT_TAXONOMY
+def test_a_blank_version_is_the_default_and_one_not_held_is_refused_naming_what_is(monkeypatch):
+    assert tax.taxonomy_for(None).version == tax.taxonomy_for("  ").version == tax.DEFAULT_TAXONOMY
     with pytest.raises(tax.UnknownTaxonomy) as refused:
-        tax.taxonomy_for("MCA_2099")
-    assert isinstance(refused.value, ValueError)
-    assert "MCA_2099" in str(refused.value) and tax.DEFAULT_TAXONOMY in str(refused.value)
-
-
-def test_the_notice_says_an_unverified_version_has_not_been_checked_and_a_verified_one_says_nothing(monkeypatch):
-    assert "not been checked" in tax.taxonomy_notice("MCA_2023")
-    monkeypatch.setitem(tax.TAXONOMY_BY_VERSION, "TEST_9", SYNTHETIC)
-    monkeypatch.setitem(tax.TAXONOMY_BY_VERSION, "TEST_10", tax.Taxonomy(**{**SYNTHETIC.__dict__, "version": "TEST_10", "verified": True}))
-    assert tax.taxonomy_notice("TEST_10") is None
-    assert "not one this product holds" in tax.taxonomy_notice("NO_SUCH")
-
-
-# ── the service: the version selects the tags and the namespace ──────────────────────────────────────
-
-def _create(version=None):
-    kwargs = {} if version is None else {"taxonomy_version": version}
-    return svc.create_xbrl_package("firm-1", "c1", "2025-26", "u1", **kwargs)
-
-
-def test_an_unregistered_version_is_refused_and_nothing_is_stored():
-    with pytest.raises(tax.UnknownTaxonomy):
-        _create("MCA_2099")
-    assert svc._MOCK_PACKAGES == {}
-
-
-def test_a_package_carries_the_notice_on_the_way_out_and_never_stores_it():
-    package = _create()
-    assert package["taxonomy_version"] == "MCA_2023" and "not been checked" in package["taxonomy_notice"]
-    assert "taxonomy_notice" not in svc._MOCK_PACKAGES[package["id"]]
-    listed = svc.list_xbrl_packages("firm-1", "c1")
-    assert [p["taxonomy_notice"] for p in listed] == [package["taxonomy_notice"]]
-
-
-def test_validation_and_the_xml_follow_the_packages_own_version(monkeypatch):
-    monkeypatch.setitem(tax.TAXONOMY_BY_VERSION, "TEST_9", SYNTHETIC)
-    package = _create("TEST_9")
-    svc.update_xbrl_data("firm-1", package["id"],
-                         balance_sheet_json={"BalanceSheet.Equity.ShareCapital": 10_000_00,
-                                             "BalanceSheet.CurrentAssets.CashAndCashEquivalents": 10_000_00})
-    checked = svc.validate_xbrl_package("firm-1", package["id"])
-    # Under MCA_2023's table these two lines would leave a dozen mandatory tags missing; under TEST_9's they are all there is.
-    assert checked["status"] == "validated" and checked["missing_tags"] == [], checked
-    xml = svc.generate_xbrl_xml("firm-1", package["id"], "Client Ltd", "U00000MH2020PTC000000")
-    assert 'xmlns:in-test="http://example.invalid/taxonomy/test9/in-test"' in xml
-    assert "<in-test:ShareCapital" in xml and "in-bse-fin" not in xml
-
-
-def test_the_default_version_still_writes_the_namespace_it_always_did():
-    package = _create()
-    svc._MOCK_PACKAGES[package["id"]].update(status="validated", balance_sheet_json={"BalanceSheet.Equity.ShareCapital": 100})
-    xml = svc.generate_xbrl_xml("firm-1", package["id"], "Client Ltd", "U00000MH2020PTC000000")
-    assert 'xmlns:in-bse-fin="http://www.mca.gov.in/taxonomy/2023/in-bse-fin"' in xml
-    assert "<in-bse-fin:ShareCapital" in xml
-
-
-def test_a_stored_version_this_product_does_not_hold_is_refused_not_checked_against_another():
-    package = _create()
-    svc._MOCK_PACKAGES[package["id"]]["taxonomy_version"] = "OLD_2019"
-    with pytest.raises(tax.UnknownTaxonomy):
-        svc.validate_xbrl_package("firm-1", package["id"])
-    svc._MOCK_PACKAGES[package["id"]]["status"] = "validated"
-    with pytest.raises(tax.UnknownTaxonomy):
-        svc.generate_xbrl_xml("firm-1", package["id"], "Client Ltd", "U00000MH2020PTC000000")
-
-
-def test_the_tag_table_is_the_versions_and_an_unknown_one_is_refused():
-    assert len(svc.get_default_tag_mappings()) == len(tax.TAXONOMY_BY_VERSION["MCA_2023"].mappings) == 35
-    assert svc.DEFAULT_MAPPINGS is tax.TAXONOMY_BY_VERSION["MCA_2023"].mappings
-    with pytest.raises(tax.UnknownTaxonomy):
-        svc.get_default_tag_mappings("MCA_2099")
-
-
-# ── the API ─────────────────────────────────────────────────────────────────────────────────────────
-
-def test_the_api_refuses_an_unregistered_version_with_a_422_and_stores_nothing(client):
-    refused = client.post("/api/xbrl/packages", json={"client_id": "c1", "financial_year": "2025-26", "taxonomy_version": "MCA_2099"})
-    assert refused.status_code == 422, refused.text
-    assert "MCA_2099" in refused.text and "MCA_2023" in refused.text
-    assert svc._MOCK_PACKAGES == {}
-
-
-def test_the_api_returns_the_notice_with_a_created_package_and_with_the_tag_table(client):
-    created = client.post("/api/xbrl/packages", json={"client_id": "c1", "financial_year": "2025-26"})
-    assert created.status_code == 200, created.text
-    assert "not been checked" in created.json()["data"]["taxonomy_notice"]
-    table = client.get("/api/xbrl/tag-mappings").json()["data"]
-    assert table["taxonomy_version"] == "MCA_2023" and table["verified"] is False and "not been checked" in table["taxonomy_notice"]
-    assert len(table["mappings"]) == 35
-    assert client.get("/api/xbrl/tag-mappings", params={"taxonomy_version": "MCA_2099"}).status_code == 422
-
-
-def test_the_api_returns_the_notice_with_the_generated_file(client):
-    created = client.post("/api/xbrl/packages", json={"client_id": "c1", "financial_year": "2025-26"}).json()["data"]
-    svc._MOCK_PACKAGES[created["id"]].update(status="validated", balance_sheet_json={"BalanceSheet.Equity.ShareCapital": 100})
-    made = client.post(f"/api/xbrl/packages/{created['id']}/generate-xml", json={"client_name": "Client Ltd", "cin": "U00000MH2020PTC000000"})
-    assert made.status_code == 200, made.text
-    assert "not been checked" in made.json()["data"]["taxonomy_notice"]
-
-
-def test_the_api_answers_a_stored_unregistered_version_with_a_422_on_validate_and_generate(client):
-    created = client.post("/api/xbrl/packages", json={"client_id": "c1", "financial_year": "2025-26"}).json()["data"]
-    svc._MOCK_PACKAGES[created["id"]].update(taxonomy_version="OLD_2019", status="validated")
-    assert client.post(f"/api/xbrl/packages/{created['id']}/validate").status_code == 422
-    assert client.post(f"/api/xbrl/packages/{created['id']}/generate-xml",
-                       json={"client_name": "Client Ltd", "cin": "U00000MH2020PTC000000"}).status_code == 422
-
-
-# ── the rule, not a spelling: nobody but the registry names a version or a namespace ───────────────
-
-def _code(path: Path) -> str:
-    """The source with comments and docstrings removed, so prose that explains the old behaviour does not count."""
-    import ast
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Module)):
-            body = node.body
-            if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant) \
-                    and isinstance(body[0].value.value, str):
-                body[0].value.value = ""
-    return ast.unparse(tree)
-
-
-def test_neither_the_service_nor_the_router_spells_a_version_or_a_namespace():
-    for relative in ("domain/income_tax/xbrl_service.py", "routers/xbrl_engine.py"):
-        code = _code(API_ROOT / relative)
-        assert "MCA_2023" not in code, f"{relative} names the version instead of reading DEFAULT_TAXONOMY"
-        assert not re.search(r"mca\.gov\.in/taxonomy", code), f"{relative} spells the namespace instead of reading the registry"
-        assert "in-bse-fin" not in code, f"{relative} spells the prefix instead of reading the registry"
-
-
-def test_the_scan_sees_a_spelling_when_there_is_one(tmp_path):
-    spelled = tmp_path / "spelled.py"
-    spelled.write_text('"""doc"""\nVERSION = "MCA_2023"\nNS = "http://www.mca.gov.in/taxonomy/2023/in-bse-fin"\n', encoding="utf-8")
-    code = _code(spelled)
-    assert "MCA_2023" in code and "in-bse-fin" in code
+        tax.taxonomy_for("MCA_2023")
+    assert isinstance(refused.value, ValueError) and "MCA_2023" in str(refused.value) and "CI_2016" in str(refused.value)
+    assert "not one this product holds" in tax.taxonomy_notice("MCA_2023")
+    monkeypatch.setitem(tax.TAXONOMY_BY_VERSION, "NEXT", tax.Taxonomy(**{**T.__dict__, "version": "NEXT", "verified": True}))
+    assert tax.taxonomy_notice("NEXT") is None
