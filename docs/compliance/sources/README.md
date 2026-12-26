@@ -933,7 +933,7 @@ Fetched by Claude on 26-12-2026 (IST) from Indian Kanoon, which publishes the co
 day interest starts on either reversal, so that question stays open on every text found.
 
 ### 26-12-2026 (IST), brought by the owner, and what the e-filing portal answered
-Sums of the files as received: `income-tax/treaties/SHA256SUMS-2026-12-26.txt`.
+Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `income-tax/treaties/singapore.txt` and `united-arab-emirates-synthesised.txt`: the two tax treaties with their protocols (and, for the UAE, the
   Multilateral Instrument), pasted from the Department's pages into Word. The page is a scrolling box, so printing it gives one screen. Rates and
   articles are read out in POST-C-119. Both cover "income-tax including any surcharge thereon", which is what the product's treaty ceiling rests on.
@@ -943,3 +943,11 @@ Sums of the files as received: `income-tax/treaties/SHA256SUMS-2026-12-26.txt`.
 - `income-tax/cbdt-circular-03-2023-inoperative-pan.txt`: an inoperative PAN bears the higher rate from 1 July 2023.
 - `income-tax/challans/`: the portal's FAQs for ITNS 281N and 280N, the 2025 Act's challans: their heads, and what one challan may not mix.
 - `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.
+- `income-tax/faqs-on-permanent-account-number.txt`: how a PAN is made up; its four digits run from 0001 to 9999.
+- `income-tax/cbdt-circular-09-2025-inoperative-pan-relief.txt`: no liability at the higher rate where the PAN is made operative in time.
+- `income-tax/cpc-tds-notification-01-2026-form-121-number.txt`: the number of a Form 121 declaration. The scan's text layer prints the leading D as a
+  zero; the page shows D000000001.
+- `income-tax/cbdt-circular-17-2014-salary-tds.txt`: paragraph 4.8.1, no cess on salary tax taken at 20% for want of a PAN.
+- `pmla/so-2135e-2023-05-09-company-services.txt`: acting for others as a formation agent, director, trustee or nominee, and what is outside it.
+- `labour-codes/mole-additional-faqs-on-labour-codes-2026-12-22.txt` and `mole-press-release-pf-wage-ceiling-2026-09-16.txt`, fetched by Claude from
+  labour.gov.in: the first cites the Employees' State Insurance (General) Regulations, 2026 (POST-A-905) and EPFO's own FAQs on the Rs 25,000 limit.

@@ -1,0 +1,963 @@
+             Additional FAQs on
+            Four Labour Codes &
+                 Central Rules
+[Based on Queries received during First Phase
+       of Shram Samvad programmes]
+                (As on 22.12.2026)
+
+
+
+
+            Ministry of Labour & Employment
+                   Government of India
+                        New Delhi
+       Additional FAQs on Labour Codes and Central Rules
+Industrial Relations Code, 2020
+ S. No.               Query                       Response from Ministry of Labour and
+                                                            Employment (MoLE)
+   1   As per the IR Code, MSO is must for Rule 10(2) of IR (Central) Rules provides a
+       establishments having 300 or more provision that in case Model Standing Order is
+       workers. If an establishment has adopted by the employer under sub-rule(1) it shall
+       more than 300 workers and has apply to the industrial establishment and to all
+       existence in multiple states, whether its units.
+       MSO is to be certified for Pan-India
+       existence         or        individual
+       Establishment based?
+   2   If an establishment employing more Yes, prior permission of the appropriate
+       than 300 workers proposes to Government for retrenching any number of
+       retrench only 10 workers, is prior workers is required under Section 79 of the
+       permission from the appropriate Industrial Relations Code, 2020, if the industrial
+       Government still required under the establishment falls under Chapter X, which applies
+       Industrial Relations Code, or does to factories, mines and plantations employing 300
+       the requirement depend on the or more workers.
+       number of workers proposed to be
+       retrenched?
+   3   Whether elections have to be done As per proviso to Rule 6(3)(c) of IR (Central) Rules
+       through electronic mode only 2026 employer may deploy electronic platform for
+       (GRC)?                                 choosing workers representatives where there is
+                                              no Negotiating Union or Negotiating Council.
+   4   In the case of a PSU such as NTPC, Section 14 of the Industrial Relations Code 2020
+       where a negotiating union/council is provides that there shall be a negotiating union or
+       to be constituted at different a negotiating council, as the case may be, in an
+       establishments across India, what industrial establishment having registered trade
+       would be the position of the union and the term 'industrial establishment' is well
+       corporate office from where policy defined under Section 2(r) of the Code, which is
+       matters and decisions are taken? self-explanatory.
+   5   How many unions will be there in an The Industrial Relations Code, 2020, does not
+       establishment?                         prescribe a limit on the number of Trade Unions
+                                              that may exist in an industrial establishment. It
+                                              provides criteria for registration of a trade union
+                                              under Section 6 of the IR Code 2020.
+   6   Whether all contract labour through Contract labour employed through a contractor by
+       contractor employed by the principal the principal employer are not covered under FTE
+       employer are FTE for principle under the Industrial Relations Code, 2020. Section
+       employer?                              2(o) provides that FTE is the engagement of a
+                                              worker on the basis of a written contract of
+                                              employment for a fixed period.
+
+
+                           Compilation of FAQs on Labour Code & Central Rules            1
+7   What is the criteria for selecting The Grievance Redressal Committee (GRC) shall
+    representatives of employers and comprise an equal number of employer and worker
+    employees for the Grievance representatives, with a maximum of ten members.
+    Redressal Committee?                  Employer representatives shall be nominated by
+                                          the employer, while worker representatives shall
+                                          be nominated by the recognised negotiating union
+                                          or represented through the negotiating council, as
+                                          applicable. Where neither exists, workers shall
+                                          choose their representatives. Women workers
+                                          shall be adequately represented, with their
+                                          representation being not less than their proportion
+                                          in the total workforce in the industrial
+                                          establishment.
+8   Whether Standing Orders certified The standing orders relating to an industrial
+    under the erstwhile IE(SO)Act, 1946 establishment or undertaking that were in force on
+    will continue to remain valid and the date of commencement of the relevant
+    applicable after implementation of provisions of the Industrial Relations Code, 2020,
+    the new labour codes?                 shall continue to remain in force and shall be
+                                          deemed to be standing orders certified under
+                                          Section 30(8) of the Code, insofar as they are not
+                                          inconsistent with the provisions of the Code or the
+                                          rules made thereunder.
+9   Whether employers are required to Employers are not required to automatically amend
+    amend their existing certified or recertify their existing certified Standing Orders
+    Standing Orders after introduction of merely due to the introduction of Fixed-Term
+    Fixed Term Employment (FTE) Employment (FTE) under the Industrial Relations
+    under the new Labour Codes?           Code, 2020. Under Section 30(11), existing
+                                          Standing Orders shall continue to remain in force
+                                          and be deemed certified under the Code, provided
+                                          they are not inconsistent with its provisions or the
+                                          rules made thereunder. However, employers
+                                          should review their existing Standing Orders and
+                                          make necessary modifications, wherever required,
+                                          to ensure compliance with the Code, particularly
+                                          when engaging workers under FTE arrangements.
+
+
+
+
+                        Compilation of FAQs on Labour Code & Central Rules            2
+Code on Wages, 2019
+S. No.             Query                          Response from Ministry of Labour and
+                                                            Employment (MoLE)
+      In case of absconding of workers, In case of an absconding/ absent worker, the
+  1   how will employer be able to settle payment timelines may vary from case-to-case
+      the wage due within 2 days?            basis as to whether the employer initiated a
+      How will wages and other statutory disciplinary action treating the act as ‘misconduct’
+      dues be calculated and settled i.e., continuous absence without permission &
+      within two days in cases where an satisfactory cause. Pursuant to that, if the worker
+  2   employee has been absent from is removed or dismissed, then the payment of
+      duty for a very long time?             wages shall be made as per the two working days
+                                             timeline provided under Section 17 of the Code on
+                                             Wages, 2019.
+      Whether the 2-day timeline for full Two-day timeline is for payment of ‘wages’ which
+      and final settlement applies from the is effective from the day of removal, dismissal,
+      date of resignation/relieving, or only retrenchment or resignation.
+  3   after completion of the notice period
+      as per the agreement, where the
+      employee does not serve the
+      required notice period?
+      The definition of highly skilled,      The definitions of skill categories is given under
+      skilled, semi-skilled and un-skilled Rule 2(m), Rule 2(t), Rule 2(s) and Rule 2(u) of
+      used in the notification for minimum the Wages (Central) Rules, 2026, for
+      wages are not defined leading to establishments for which Central Government is
+  4
+      interpretation issues. Can the         the appropriate government.
+      Central government define these
+      categories so that there is
+      uniformity across the country?
+                                             Overtime allowance payment forms a part of
+      Given that overtime is derived from
+                                             components of Section 2(y) sub-clause (a) to (i).
+      wages and is also counted as a
+                                             If payments under (a) to (i) of Section 2(y) of Code
+      wage component for the 50% wage
+  5                                          on Wages, 2019 exceed 50 percent of
+      threshold,      how     should     the
+                                             remuneration, then excess over 50 percent is
+      employers address the resulting
+                                             added to the wage calculation.
+      circularity in computation?
+
+      Overtime is required to be paid at ‘Normal Rate of Wages’ has been defined under
+      the normal rate of wages; however, Rule 2(p) of Wage (Central) Rules, 2026.
+      the term “normal rate of wages” is
+      not defined under either the Code
+      on    Wages,      2019    or    the
+  6
+      Occupational Safety, Health and
+      Working Conditions Code, 2020.
+      How should this term be interpreted
+      for the purpose of calculating
+      overtime wages?
+                          Compilation of FAQs on Labour Code & Central Rules              3
+     For which category of employees Section 14 of the Code on Wages, 2019 provides
+     overtime is applicable? Is there any for overtime payable at the rate of twice the normal
+     provisions for more over time than rate of wages, to employees whose minimum rate
+7    144 hours?                           of wages are fixed under Code on Wages, 2019.
+
+                                             As per Rule 69 of the OSH& WC (Central) Rules,
+                                             maximum overtime limit is 144 hours in a quarter.
+     Whether it is at the discretion of the The bonus percentage is not entirely at the
+     employer to give any % of bonus employer's discretion. It depends on the
+     within the range of 8.33 to 20% or it company's allocable surplus, i.e., the portion of
+     depends on the profit of the            profits calculated under the law for distribution as
+8
+     employer?                               employee bonus. The employer must pay a
+                                             minimum bonus of 8.33%, while the bonus may go
+                                             up to 20%, depending on the available allocable
+                                             surplus
+     Where a worker and a contractor Where a worker and contractor disagree on
+     disagree on the wages payable, wages payable, the worker may approach the
+     how will the dispute be adjudicated competent authority under Section 45 of the Code
+     and resolved?                           on Wages, 2019 for adjudication of the issue of
+                                             due wages and recovery of dues. The authority
+9                                            shall examine the claim, determine the wages
+                                             payable, and pass an order under the provisions
+                                             of COW and rules made thereunder. Further
+                                             contract labour may also seek redressal of their
+                                             grievances through a committee constituted under
+                                             Rule 184 of OSH(Central) Rules,2026.
+     Would any allowance that is fixed, The definition of “Wages” covers:
+     paid regularly, not linked to • All remuneration whether by way of salary,
+     performance and even if not allowances or otherwise. These include Basic
+     explicitly mentioned under Sec 2y pay, Dearness allowance and Retaining
+     (a) to 2(i) still be treated as part of allowance, if any.
+     Total Remuneration and within that • If the allowances (except gratuity and
+     as an Exclusion within the 50% retrenchment compensation) exceeds 50% of all
+     exclusion limit?                        remuneration, the excess amount shall be added
+                                             back to wages.
+                                             • Performance based incentives, Employee Stock
+10
+                                             Option Plans (ESOPs), variable part of the
+                                             component or reimbursement-based payments to
+                                             the employee shall not be part of the wages. If the
+                                             allowances and benefits
+                                             together (except gratuity and retrenchment
+                                             compensation) exceed 50% of the all
+                                             remuneration, the excess amount shall be added
+                                             back to wages.
+                                             • Such added amount shall be treated as wages
+                                             for statutory purposes.
+                         Compilation of FAQs on Labour Code & Central Rules               4
+                                              [FAQ          No.     3       dated    30.12.2025
+                                              (https://bit.ly/4dS5Dfj ) issued by the Ministry of
+                                              Labour and Employment may be referred to]
+
+       Is Gratuity and Retrenchment / Ex- Any gratuity, retrenchment compensation or other
+       Gratia mentioned in the Sec 2y (j) & retirement benefit payable to the employee or any
+       (k) under list of exclusions to be ex gratia payment made does not form part of
+       considered under Total               wages. If the allowances (except gratuity and
+ 11
+       Remuneration?                        retrenchment
+                                            compensation) exceeds 50% of all remuneration,
+                                            the excess amount shall be added back to wages.
+
+
+
+Code on Social Security, 2020
+ S.               Query                             Response from Ministry of Labour and
+No.                                                        Employment (MoLE)
+   What is the prescribed timeline for The employer in respect of an establishment shall
+   registering a newly employed worker before or on the day of taking any person into
+   under ESIC? In the event that workers employment shall register a newly employed
+   suffers       an      employment-related person under ESIC.
+   accident before being registered or [Rule 18 of the CoSS]
+ 1
+   covered under ESIC, what benefits,
+   protections, or redressal mechanisms
+   would be available to workers, and
+   what liabilities, if any, would rest with
+   the employer?
+   For employees where PF contribution The wage ceiling has been revised to INR 25000
+   from both employer and employee is per month from INR 15000 per month
+   being currently done @12% of basic vide notification dated 17.09.2026.
+   salary at or above 15,000 per month,
+ 2 would the contribution need to be The PF contribution will be calculated on the basis
+   revised on wages since basic salary is of wages as defined under Section 2(88) of the
+   already higher than the PF wage Code on Social Security, 2020. Further, EPFO has
+   ceiling?                                  issued       FAQs         on       this      query:
+                                             (EPFO_Wage_Ceiling_FAQs.pdf)
+   How should the ESIC wage ceiling and (i) Employees of an establishment drawing monthly
+   definition of wages be applied to wages of up to Rs. 21,000/- are covered under
+   eligibility, contribution calculation and Chapter IV of the Code on Social Security, 2020,
+                                             and are entitled to the benefits envisaged therein,
+   continuity of coverage?
+                                             in accordance with Schedule I of the Code, read
+                                             with the notification issued by the Central
+ 3
+                                             Government dated 20.11.2026.
+
+                                              (ii) Contribution is to be calculated on the basis of
+                                              wages defined under Section 2(88) of the Code on
+                                              Social Security, 2020.
+
+                           Compilation of FAQs on Labour Code & Central Rules              5
+                                            (iii) As per notification S.O. 2351(E) dated
+                                            08.05.2026, an employee whose wages exceed at
+                                            any time, after (and not before) the beginning of the
+                                            contribution period, the wage ceiling as may be
+                                            notified by the Central Government under clause
+                                            (89) of section 2 of the Code for the purposes of
+                                            becoming a member under Chapter IV of the Code,
+                                            shall continue to be an employee for the remainder
+                                            of that contribution period.
+  Will the ₹21,000 wage eligibility The wage ceiling for coverage under ESIC is
+  threshold apply only to new employees applicable to all class of employees. There is no
+  seeking enrollment under ESIC, or will separate provisions for newly enrolled or an
+4
+  it also affect employees who are existing employees.
+  already registered and covered under
+  the scheme?
+  i) Due to change in the wage definition (i) Yes, due to change in definition of wages, new
+  for      calculation     of     statutory employees may come under the coverage of ESIC
+  contributions, many new employees if their wages are upto the current ceiling limit of
+  have come under the eligibility of ESIC. Rs.21000/- per month.
+  However, challenges are being faced
+  in availing super speciality treatment?
+5                                           (ii) As per sub-regulation (1) of Regulation 94 dated
+  (iii) How will this problem be resolved 21.11.2026, the insured person and his family,
+  when wages are fluctuating due to the where the medical benefit has also been extended
+  new definition?                           to the family, shall be provided medical treatment
+                                            through the dispensary, hospital, clinic or other
+                                            institution run by the Corporation or the State
+                                            Government to which IP or family is allotted to.
+  Will Rules 60 and 61 under the existing The provisions of medical benefit to Permanent
+  ESIC framework continue under the Disablement Beneficiary (in erstwhile Rule 60) are
+  new Labour Code, and what provided in Rule 25(10) of the Social Security
+  transitional or substantive changes will (Central) Rules, 2026.
+  apply?                                    The provision for medical benefit to retired insured
+                                            person (in erstwhile Rule 61) are provided in
+6
+                                            Regulation 106 of ESI (General) Regulations, 2026
+                                            The payment of contribution rate has been revised
+                                            from Rs. 10 to Rs. 50. per month and to be paid in
+                                            lump sum for one year at a time in advance.
+
+                                         [Regulation 106]
+  Upon an employee attaining 58 years If the employee has become eligible for pension,
+  of age, is the employee required or the employee can either apply for the pension or
+  eligible to withdraw the EPS pension defer the pension upto the age of 60 years. The
+7 benefits? If the employee continues in amount of pension shall be increased at the rate of
+  service beyond the age of 58 years, is 4% for every completed year after the
+  the employer required to process any superannuation age.
+  full and final settlement or undertake
+
+                          Compilation of FAQs on Labour Code & Central Rules             6
+   any specific compliance actions under However, if the employee has not rendered the
+   the EPF and EPS provisions?           eligible service of 10 years, he/she will can avail
+                                         withdrawal benefit.
+
+                                          There is no age limit for under the Employees’
+                                          Provident Fund Scheme, 2026(EPFS, 2026), the
+                                          employee and employer can continues to
+                                          contribute under EPFS, 2026. However, if the
+                                          employee want to avail pension after the
+                                          superannuation he/she can file the claim for the
+                                          same.
+  What rules govern retirement age, EPS The superannuation age has been defined as 58
+  pension      options   and    statutory years under Section 2(82) the CoSS, 2020.
+  coverage for persons who continue The member has the option to avail either
+  working or take up new employment superannuation pension after attaining the age of
+  after retirement?                       58 years or early pension at the age of 50 years.
+                                          A person who has availed the benefit of pension
+                                          cannot become member of the Employees’
+8
+                                          Pension Scheme, 2026.
+                                          As per the notified MSO, the age of superannuation
+                                          / retirement of worker shall be such as agreed
+                                          between the employer and worker under a written
+                                          agreement or specified in settlement or award, in
+                                          absence of such agreed age, retirement or
+                                          superannuation shall be at age of 58 years.
+
+                                           A member can avail early pension after attaining
+  What is the cut-off age or date for
+                                           the age of 50 years and before the superannuation
+  opting for early pension under the
+                                           age. However, the amount of pension will be
+  Employees’ Pension Scheme (EPS)?
+                                           reduced at the rate of 4% for every year the age
+  Further, where an employee opts for
+                                           falls short of age of superannuation.
+9 early pension before attaining 58 years
+  of age, how will the pension amount be
+                                           Further, the member should have completed 10
+  determined and what will be the impact,
+                                           years of eligible service and should have retired or
+  if any, on the pension payable after the
+                                           ceases to be in employment to avail early Pension.
+  employee attains 58 years of age?
+
+   Can employees who continue to work The employee can withdraw the full corpus under
+   after attaining 58 years of age be given EPFS, 2026 at the age of superannuation or can
+10
+   the option to opt out of Provident Fund continue to contribute to the scheme till he/she
+   contributions and coverage?              retires or ceases to be an employee.
+   For the purpose of determining The eligibility as well as contribution should be
+   eligibility and registration under EPF calculated as per the definition of the wages given
+11 and ESIC, should an employee's under section 2(88) of CoSS, 2020.
+   wages be calculated based on the
+   gross monthly salary or in accordance
+
+                          Compilation of FAQs on Labour Code & Central Rules            7
+   with the definition of ‘wages’ prescribed
+   under the Labour Codes and the rules
+   framed thereunder?
+
+   How should establishments implement
+   a revised EPF wage ceiling, including
+12 employee      coverage,      contribution
+   calculation, effective dates, payroll
+   treatment and ECR filing?
+   With the Provident Fund wage limit
+   revised effective 17 September 2026,
+13
+   how should employers calculate PF
+   contributions for employees?
+   Whether, following the revision in the
+   EPF wage ceiling effective from 17
+   September, employers are required to
+   submit the ECR separately for 1–16
+   September and 17–30 September, or EPFO has issued a detailed FAQ on the revised
+   whether the revised wage ceiling can wage ceiling and the compliances to be made by
+14
+   be applied for the entire month of the employer for various scenarios.
+   September? What would be the Please refer FAQ: https://pmvbry-
+   prescribed ECR filing procedure in cdn.epfindia.gov.in/wp-
+   such cases? how should employers content/uploads/2026/09/EPFO_Wage_Ceiling_F
+   calculate    PF     contributions      for AQs.pdf
+   employees?
+   How will the calculation for SEP 2026
+   ECR for employees having wages
+15
+   between ₹15000 & ₹25000 will happen
+   after wage ceiling revision to ₹25000?
+   If the EPF wage ceiling is increased
+   from ₹15,000 to ₹25,000 with effect
+   from 17 September, what would be the
+   position of employees earning between
+16 ₹15,000 and ₹25,000 who were
+   employed before 17 September?
+   Would they be covered under EPF from
+   17 September onwards, or would any
+   past-period coverage also arise?
+   How would the enhanced wage ceiling The higher wage ceiling increases the
+   impact Pension amount?                     pensionable salary considered at the time of
+                                              retirement, which will increase the pension
+17
+                                              payable under EPS, 2026.
+
+
+
+
+                          Compilation of FAQs on Labour Code & Central Rules        8
+                                              Please refer to EPFO FAQ No. 32: https://pmvbry-
+                                              cdn.epfindia.gov.in/wp-
+                                              content/uploads/2026/09/EPFO_Wage_Ceiling_F
+                                              AQs.pdf
+
+   Whether an employer is required to No, the employer’s liability is up to the wage ceiling
+   make a matching provident fund only, however, if the employer want he can also
+   contribution where an employee contribute beyond the wage ceiling voluntarily.
+18
+   drawing wages exceeding ₹25,000 and
+   voluntarily contributes to the Provident
+   Fund?
+   The enhanced PF eligibility threshold is There is no such provision to voluntary opt out from
+   expected to bring more employees the enrolment under three Schemes. Employees’
+   under provident fund coverage. whose wages fall within the wage ceiling limit are
+   However, many employees prefer mandatorily required to be made member of the
+19 higher take-home pay and may not schemes.
+   wish to contribute to the scheme. Is
+   there any provision to exempt
+   employees who voluntarily opt out of
+   PF enrolment?
+   In cases where a retired persons joins The retired person will be eligible for new
+   a new employer after withdrawing the membership subject to wage ceiling and other
+   PF balance from the previous memberships conditions given in the three
+20
+   organisation, what is the process for Schemes.
+   EPF coverage and contribution under
+   the new employment?
+   Is there any grievance redressal portal Yes, grievances can be lodged under EPFiGMs
+   for technical issues in EPFO portal? & CPGRAMS Portal of EPFO.
+21
+   What is the mechanism in which a
+   complaint can be lodged?
+   What is the redressal related to portal
+   related problems in the literacy
+22 program under PMVBRY? Is there any
+   grievance       redressal      mechanism
+   provided?
+   If an employee is transferred by the Transfer of Employees doesn’t affect continuous
+   same employer from one State to service. Gratuity is payable on Termination of
+   another, without any break in service, Employment.
+   would such transfer trigger the
+23
+   payment of gratuity? Alternatively, can
+   the employee's continuous service be
+   carried forward for the purpose of
+   gratuity eligibility and calculation?
+
+
+
+
+                           Compilation of FAQs on Labour Code & Central Rules            9
+   What is the meaning of ‘Continuous Provision for continuous service is provided under
+   service’ for computing gratuity?   Section 54 of the CoSS, 2020 which states that for
+                                      the purposes of gratuity and certain other benefits
+                                      under the Code, an employee is considered to be
+                                      in continuous service if he or she has remained
+                                      in service without interruption. Service will still be
+                                      treated as continuous even if it is interrupted due to
+                                      sickness, accident, leave, lay-off, strike, lock-out,
+                                      or any cessation of work not caused by the
+                                      employee.
+                                      If an employee does not satisfy this condition,
+                                      continuous service is deemed to exist if the
+24                                    employee has actually worked for the prescribed
+                                      minimum number of days:
+
+                                            For one year of service:
+                                            190 days for employees working below ground in
+                                            mines or in establishments operating for less than
+                                            six days a week.
+                                            240 days in all other cases.
+                                            For six months of service:
+                                            95 days for employees working below ground in
+                                            mines or in establishments operating for less than
+                                            six days a week.
+                                            120 days in all other cases.
+   If the contract duration for FTE is 6 As per the provisions of the SS code, 2020, the
+25 months and the contract is renewed for continuous service is defined in Section 54 and
+   another 6 months on expiry, will he/she employer shall pay gratuity to the FTE on pro-rata
+   be entitled to gratuity?                 basis.
+   If there is a fixed term employee (FTE) Gratuity is payable upon termination of
+   whose contract gets renewed after one employment at the end of contract.
+26 year. The gratuity to such FTE shall be
+   paid after end of one year or at the end
+   of contract?
+   What is the age limit of retirement of Under Section 2(82) of the CoSS, 2020 the
+   employees? Is there any statutory superannuation age is 58 years for the purpose of
+27 provision for the same?                  chapter III of CoSS, 2026, pertaining to Employees
+                                            Provident Fund.
+
+   Whether employers are permitted to As per rules 53(b) of Social security (Central)
+   maintain statutory registers and Rules, 2026, employer shall maintain registers
+28 records in physical/manual form under electronically or otherwise.
+   Social security (Central) Rules, 2026?
+
+
+
+
+                          Compilation of FAQs on Labour Code & Central Rules          10
+OSH&WC Code, 2020
+S. No.          Query                              Response from Ministry of Labour and
+                                                              Employment (MoLE)
+  1.   If the PE is not paying the The employer i.e. contractor is primarily liable for
+       contractor’s bill in time, who will be payment of wages to contract labour, and delay in
+       responsible if contractor also fails to receipt of payment from the Principal Employer
+       pay workers in time due non-receipt (PE) does not absolve the contractor of this
+       of money from the PE.                   responsibility. However, if the contractor fails to
+                                               pay wages, the PE is required to pay the unpaid
+                                               wages to the contract labour and may recover the
+                                               amount from the contractor.
+
+                                             For establishments under Central Sphere, Rule
+                                             98(3) of OSH&WC (Central) Rules,2026 require
+                                             the PE to settle contractor bills relating to contract
+                                             worker dues within the timeline agreed under the
+                                             contract. Further, in case contractor fails to make
+                                             payment of wages, Rule 98(8) mandates PE to
+                                             make payment of wages in full or the unpaid
+                                             balance dues, as the case may be, to the
+                                             concerned contract labour employed by
+                                             contractor within 15 days.
+  2.    Is it mandatory to mention social Section 6(1)(f) of the OSH&WC Code, 2020
+       security related information in mandates the employer to issue appointment
+       Appointment Letter issued under the letter to every employee in prescribed form.
+       provisions of OSH&WC Code,2020?
+                                             For establishments under Central Sphere, the
+                                             format of Appointment letter has been
+                                             prescribed under Rule 6 of OSH&WC (Central)
+                                             Rules,2026. The fields related to social security
+                                             information pertaining to ESIC, EPFO and its
+                                             applicability has been included.
+  3.   Ref: Section 2(3) of OSH&WC Code The term "appropriate Government" is defined
+       – If an establishment has presence under Section 2(1)(d) of the OSH&WC Code,
+       in multiple states or multiple 2020. Registration under Section 3 is
+       locations, who       will be the establishment-specific and is required to be
+       appropriate Govt. for registration of obtained from the registering officer of the
+       these establishment?                  appropriate Government having jurisdiction over
+                                             the concerned establishment.
+                                             Accordingly,     where     an      employer      has
+                                             establishments in multiple States, each
+                                             establishment is required to be registered with
+                                             the appropriate Government having jurisdiction
+                                             over that establishment.
+
+
+
+                           Compilation of FAQs on Labour Code & Central Rules               11
+4.    In case of factories, State Govt. is The registration under Section 3 of the
+     the appropriate Govt. In case, a OSH&WC Code, 2020 is establishment-specific.
+     factory has existence in a state / Every employer of a factory is required to obtain
+     multiple states, will there be a registration separately with the registering officer
+     common           registration      or of the State Government where it is situated. The
+     establishment wise registration?      Code does not provide for a common registration
+                                           in case of factories located in same /multiple
+                                           states.
+5.   Whether the leave provisions under The provision of Section-32 is applicable only in
+     Section 32 of the OSH Code apply case of “worker” as defined under the OSH&WC
+     to all employees or only to workers. code, 2020.
+6.   Contractor licensing where a A contractor engaging 50 or more contract
+     contractor engages 50 or more labour is required to obtain a licence under
+     workers in one or more States— Section-45 of the OSH&WC Code, 2020. Where
+     whether State-wise or Central the contractor operates in a single State, the
+     licensing is required.                licence is to be obtained from the authority
+                                           designated by the appropriate Government
+                                           having jurisdiction over that establishment.
+
+                                          Where the contractor operates in more than one
+                                          State, the Code permits the contractor to obtain
+                                          a single licence from the authority designated by
+                                          the Central Government.
+7.   Applicability and calculation of the Where a contractor obtains a single Central
+     bank guarantee/security amount licence under Section 47(3) of the OSH&WC
+     where a Central licence is obtained. Code, 2020, the security deposit is required to
+                                          be furnished in the form of a bank guarantee in
+                                          accordance with Rule 90 of the OSH Central
+                                          Rules. The security amount is generally
+                                          calculated at ₹1,000 per contract labour
+                                          proposed to be employed. For large contractors,
+                                          Rule 90 prescribes fixed security amounts
+                                          ranging from ₹10 crore to ₹20 crore, depending
+                                          on the number of contract labour covered under
+                                          the licence.
+8.   What are core and non-core areas Under Section 2(1)(p) of the OSH&WC Code,
+     for an establishment and can a 2020, a core activity means any activity for which
+     employer engage contract labour in an establishment is set up and includes any
+     core areas defined under the activity that is essential or necessary to such
+     codes?                               activity. The Code specifically excludes certain
+                                          activities from being treated as core activities,
+                                          such as sanitation, security services, canteen
+                                          and catering services, loading and unloading,
+                                          housekeeping, gardening, transport services,
+                                          construction and maintenance work, and other
+
+                        Compilation of FAQs on Labour Code & Central Rules             12
+                                            support services, unless the establishment is
+                                            itself engaged in such activities.
+
+                                        The code prohibits employment of contract
+                                        labour in core activities under Section 57(1) of
+                                        the Code. However, contract labour may be
+                                        engaged in a core activity, provided:
+                                        (i) the activity is ordinarily carried out through a
+                                        contractor in the concerned establishment;
+                                         (ii) the activity does not require full-time workers
+                                        for a major part of the day or for longer periods;
+                                        or (iii) there is a sudden increase in the volume
+                                        of work that needs to be completed within a
+                                        specified time.
+9. If there are more than 20 employees Under the proviso to Section 57(1) of the
+    in an establishment, can the OSH&WC Code, 2020, the contract labour may
+    employer engage contract labour to be engaged even in a core activity where there
+    meet sudden short- term increase in is a sudden increase in the volume of work that
+    demand?                             is required to be completed within a specified
+                                        period in an establishment to which OSH&WC
+                                        Code, 2020 applies.
+                                        However, where the engagement of contract
+                                        labour attracts the applicability of Chapter XI, the
+                                        contractor is required to obtain the licence in
+                                        accordance with Sections 47 of the Code where
+                                        the number of contract labour employed are 50
+                                        or more.
+10. Is the Notice Board required to be Every employer of an establishment to which
+    displayed if there are 20 or more OSH&WC Code applies is required to display
+    workers in an establishment?        Notice Board as per rules prescribed by
+                                        appropriate govt.
+11. Will the concept of a Principal The concept of a Principal Employer under
+    Employer apply where a service is Section 2(1)(zz) may apply even in an output-
+    outsourced to a third-party service based or deliverable-based contract if the
+    provider on an output-based or service provider executes the work through
+    deliverable-based contract, without contract labour. Section 2(1)(n)(i) specifically
+    specifying the number of workers to includes a contractor who undertakes to produce
+    be engaged for execution of the a given result for an establishment through
+    work?                               contract labour. The applicability of licence
+                                        under Section-47 will depend of the number of
+                                        workers actually engaged for the contract work
+                                        to produce a given result for an establishment.
+
+
+
+
+                        Compilation of FAQs on Labour Code & Central Rules              13
+12. Under the OSH&WC Code, 2020 For establishments under Central Sphere, Rule
+    contract workers who are ordinarily 185 of OSH&WC (Central) Rules, 2026
+    employed by the contractor are envisages that a worker who is regularly
+    entitled to a 2% annual increment. employed by the contractor for any activity and
+    Should this 2% increment be employment of such worker is governed by
+    calculated only on the worker's mutually accepted standards of the condition of
+    monthly wages, or on the total employment shall be such that such worker gets
+    remuneration payable to the worker, an annual increment of not less than two percent
+    including allowances and other of their wages.
+    components?
+13. Since the OSH&WC Rules have not All establishment to which OSH&WC Code
+    yet      been      implemented     in applies needs to register under the Code. The
+    Maharashtra, is it still necessary to establishment already registered under any
+    obtain or renew a Shop and central act existing at the time of
+    Establishment licence under the commencement of the code shall be deemed to
+    existing state law?                   be registered under the Code. The S&E Act is
+                                          under state domain and relevant provisions
+                                          under the state specific S&E Act may be
+                                          referred.
+14. The Occupational Safety, Health The OSH&WC Code, 2020 adopts a facilitation-
+    and Working Conditions Code cum-enforcement approach.
+    envisages the role of the Inspector- Under Section 35(1)(v), the ICF sensitises
+    cum-Facilitator (ICF) as both a employers and workers on compliance, while
+    facilitator for promoting compliance Section 110(1) mandate issuing an opportunity
+    and an enforcement authority giving 30 days to comply with relevant
+    empowered to initiate penal action provisions, if employer complies then no
+    for non-compliance. Clarification is prosecution shall be initiated.
+    sought on how these dual functions
+    are intended to operate in practice. Under the Proviso to Section 110(1), the 30-day
+                                          grace period is waived in accident cases or
+                                          repeat violations within 3 years and in such
+                                          cases prosecution shall be initiated.
+
+                                         Section 14(1) empowers ICF also to handles
+                                         worker safety representations.
+15. Regarding      Inter-State   Migrant Yes, the inter-State migrant worker is defined
+    Workers(ISMW), would the workers under Section 2(1)(zf) of the OSH&WC Code,
+    of the adjoining States be covered? 2020 and does not distinguish between adjoining
+                                         and non-adjoining States.
+                                         Further, the provisions relating to inter-State
+                                         migrant workers under Part II of Chapter XI apply
+                                         where an establishment employed 10 or more
+                                         inter-State migrant workers on any day during
+                                         the preceding twelve months (Section 59).
+
+
+
+                       Compilation of FAQs on Labour Code & Central Rules            14
+16. Whether      the     employers   can The OSH&WC Code, 2020 permits employers to
+    maintain statutory records      and maintain statutory records and registers in
+    registers in digital form?           electronic form. Section 33(a) provides for
+                                         maintenance of registers / records "electronically
+                                         or otherwise"
+17. Is there any employee-strength Every employer of an establishment to which
+    threshold for issuing appointment OSH&WC code,2020 applies is required to issue
+    letters, or are all establishments— appointment letter to all employees.
+    whether employing 10, 20, 500 or "establishment" is defined by Section 2(1)(v),
+    more workers—required to issue which means any place carrying on an industry,
+    appointment letters?                 trade, business, manufacturing, or occupation
+                                         as well as motor transport undertakings,
+                                         newspaper       establishments,      audio-video
+                                         production, building and other construction work,
+                                         plantations, and factories (employing ten or
+                                         more workers).
+
+                                         Further in case of mines, ports or their vicinity
+                                         where dock work is carried out, or
+                                         establishments carrying hazardous or life-
+                                         threatening activities there is no such minimum
+                                         worker threshold for applicability of OSH&WC
+                                         Code, 2020.
+18. Who will give the appointment letter Section 6(1)(f) of OSH&WC Code, 2020
+    to the contract workers, PE or mandates every employer (i.e. contractor in case
+    Contractor?                          of contract labour) of an establishment to which
+                                         OSH&WC code,2020 applies to issue
+                                         appointment letter to every employee.
+19. Whether appointment letters will be Every employee who has not been issued an
+    issued to employees who have appointment letter before the commencement of
+    joined prior to 21.11.2025?          the Code, the employer is required to issue
+                                         appointment letter within three months from the
+                                         date of commencement of the Code.
+20. What is the threshold for a safety Under Section 22(2) of the OSH&WC Code,
+    officer?                             2020, a Safety Officer is required to be
+                                         appointed in:
+
+                                               i.   a factory employing 500 or more
+                                                    workers;
+                                              ii.   a factory carrying on a hazardous
+                                                    process employing 250 or more workers;
+                                             iii.   building and other construction work
+                                                    employing 250 or more workers; and
+                                             iv.    a mine ordinarily employing 100 or more
+                                                    workers.
+
+
+                        Compilation of FAQs on Labour Code & Central Rules            15
+                                            The number, qualifications and duties of Safety
+                                            Officers are prescribed by the appropriate
+                                            Government.
+21. Whether the contractor can take A work-specific licence issued under Section
+    another work on the same work 47(2) is valid only for the as specified in such
+    specific license if the nature of work licence and subject to conditions specified in
+    is the same?                            such licence.
+                                            It is not valid for another work irrespective of
+                                            nature of work involved.
+22. What is the provision regarding Under Section 61 of the OSH&WC Code, 2020,
+    ISMW for to and fro visit to the native every eligible inter-State migrant worker is
+    place?                                  entitled to a lump sum allowance towards to-
+                                            and-fro travel to the native place once in a year.
+
+                                            For establishment under Central Sphere,
+                                            OSH&WC (Central) Rule 102 provides that the
+                                            journey allowance shall cover the fare by train
+                                            (not less than II class sleeper), bus, or other
+                                            passenger transport from the place of
+                                            employment to the place of residence in the
+                                            home State and back.
+23. Whether this annual journey The eligibility is determined by the definition of
+    allowance will be applicable for inter-State migrant worker under Section
+    migrant workers who have settled 2(1)(zf).
+    permanently at a certain place?
+24. Is there any age limit for availing the
+    Annual Health Check-up facility?        Section 6(1)(c) of the OSH&WC Code, 2020
+                                            requires employers to provide free annual health
+                                            examinations or tests to employees of such age
+                                            or class of establishments as prescribed by the
+                                            appropriate Government.
+
+                                            Section 85(c) mandates the occupier of factory
+                                            involving any hazardous process, to provide for
+                                            medical examination of every worker handling or
+                                            working with hazardous substances, before job
+                                            assignment, and thereafter at intervals not
+                                            exceeding 12 months, in a manner prescribed by
+                                            the State Government.
+
+                                            Further, section 93(5) envisages that every
+                                            worker in a plantation who is exposed to
+                                            insecticides, pesticides, chemicals and toxic
+                                            substances shall be medically examined
+                                            periodically, in such manner as may be
+                                            prescribed by the State Government.
+                        Compilation of FAQs on Labour Code & Central Rules               16
+                                      For establishment under Central Sphere, Rule
+                                      5(1) of the OSH & WC (Central) Rules, 2026
+                                      specifies that every employer of dock work and
+                                      building or other construction work shall arrange
+                                      a free medical examination for every employee
+                                      who has completed 40 years of age. Further, as
+                                      per Rule 60(i) and 109(1), every person
+                                      employed in a mine (including contract labour)
+                                      must undergo an initial medical examination
+                                      before employment and an annual periodical
+                                      medical examination regardless of age.
+25. Which Code is applicable on sole The OSH&WC Code, 2020 applies to an
+    Proprietorship   Firm/   Company establishment employing 10 or more workers
+    employing less than 10 employees? [Section     2(1)(v)].  Accordingly,    a     sole
+                                      proprietorship firm or company employing less
+                                      than 10 workers would generally not be covered
+                                      under the OSH&WC Code, except where it is
+                                      engaged in a hazardous or life-threatening
+                                      activity for which a lower threshold or no
+                                      threshold has been notified.
+
+                                          It may, however, be required to comply with
+                                          other applicable labour laws, such as the Code
+                                          on Wages, 2019, the Code on Social Security,
+                                          2020, depending upon the nature of the
+                                          establishment and the applicability provisions
+                                          under those laws.
+26. There is a provision under OSH Section 24(1)(vii) of the OSH&WC Code, 2020
+    &WC, Code 2020 that 1/3 of the mandates that employer shall provide and
+    manpower has to be trained in First- maintain adequate first-aid boxes or cupboards
+    Aid. Is Government making any readily accessible during working hours.
+    arrangement to ensure that the
+    employees      get    trained      as Rule 54(iv) of the OSH&WC (Central)
+    organisations does not have facility? Rules.2026 provides that First Aid training is to
+                                          be conducted by the trainer having medical
+                                          qualification included in the Schedule- I or
+                                          Schedule- II or Part- II of the Schedule- III of the
+                                          Indian Medical Council Act, 1956 (102 of 1956).
+                                          The person possessing qualifications included in
+                                          Part II of Schedule- III of the Indian Medical
+                                          Council Act, 1956 (102 of 1956), should also fulfil
+                                          the condition specified in sub-section (3) of
+                                          section 13 of the Indian Medical Council Act,
+                                          1956 or as per the Chapter- VI of National
+                                          Medical Commission Act 2019 or diploma or
+                                          degree in Industrial Health or Public Health or
+                        Compilation of FAQs on Labour Code & Central Rules               17
+                                            Emergency Medicine, or Associate Fellow in
+                                            Industrial Health (AFIH) or equivalent;
+
+27. If contractor fails to pay wages upto As per Section 17 of CoW, 2019, the employer
+    7th, then there is any cut-off date for shall pay or cause to be paid wages to the
+    principal employer?                     employees, engaged on monthly basis, before
+                                            the expiry of the 7th days of succeeding month.
+
+                                          Further in accordance with Section 55(3) of the
+                                          OSH&WC Code, 2020 and OSH&WC Central
+                                          Rule 98(8) for establishment in Central Sphere
+                                          where the contractor fails to pay wages within 7
+                                          days of completion of wage period, the Principal
+                                          Employer is required to pay the wages in full or
+                                          unpaid balance dues, as the case may be, to the
+                                          contract labour within 15 days and recover the
+                                          amount from the contractor.
+28. Is BoCW is applicable for all civil The civil or construction work carried out in
+    works in Factory?                     relation to a factory is not treated as building or
+                                          other construction work under the OSH&WC
+                                          Code, 2020. Section 2(1)(h) expressly excludes
+                                          building or construction work relating to a factory
+                                          or mine from the definition of building or other
+                                          construction work.
+                                          Accordingly, the provisions applicable to building
+                                          and other construction work do not apply to
+                                          BoCW related to any factory.
+29. Are there any restrictions on the Under Section 43, women may be employed
+    timing or duration of night shift for before 6:00 a.m. and beyond 7:00 p.m. with their
+    women?                                consent, subject to the conditions relating to
+                                          safety, holidays and working hours or any other
+                                          condition      prescribed       by     appropriate
+                                          Government.
+
+                                            For establishment under Central Sphere, Rule
+                                            83 of OSH&WC (Central) Rules,2026, mandates
+                                            that for employing women during night hours
+                                            requires interalia:
+
+                                                   written consent from the woman
+                                                    employee.
+                                                   transportation facilities (pick-up and drop
+                                                    at residence).
+                                                   Well-lit workplaces and passages to
+                                                    washrooms/exits with CCTV
+
+
+                        Compilation of FAQs on Labour Code & Central Rules                18
+                                                   surveillance, plus displayed emergency
+                                                   phone numbers.
+                                                  Compliance with maternity benefit
+                                                   protections and the POSH Act, 2013.
+                                                  In below-ground mines, at least 3 women
+                                                   on duty together at any place.
+
+                                           Further, the working hour shall be in accordance
+                                           with section 25(1)(a) and Rule 64(1), which is 48
+                                           hours in a week. As per Section 27 and Rule 69
+                                           beyond such working hour, overtime work
+                                           requires worker consent for which wages shall
+                                           be paid twice the rate of wages.
+30. What provision apply if a female        Under Section 43 of OSH&WC Code, 2020,
+    employee refuses for night shift       women may be employed before 6:00 a.m. and
+    duty?                                  beyond 7:00 p.m. only with their consent, subject
+                                           to the conditions relating to safety, holidays and
+                                           working hours or any other condition prescribed
+                                           by appropriate Government.
+
+                                         For establishment under Central Sphere, Rule
+                                         83 of OSH&WC (Central) Rules,2026, mandates
+                                         that for employing women during night hours
+                                         requires written consent from the woman
+                                         employee.
+31. Are there any specific legal In accordance with Section 24(3) of OSH&WC
+    requirement        regarding     the Code, 2020 and Rule 58 of OSH&WC(Central)
+    availability of the crèche facility Rules, establishments (factories, mines, building
+    during night shift?                  or other construction work, beedi and cigar
+                                         premises, motor transport undertakings, dock
+                                         work, and plantations) ordinarily employing more
+                                         than 50 workers shall ensure a free, accessible
+                                         crèche for children under the age of six years of
+                                         employees.
+32 Whether          Sales      Promotion The sales promotion employee is defined under
+    Employees whose duties are Section 2(1) (zze) of the OSH&WC Code 2020
+    primarily field-based are exempted which reads as: "sales promotion employees"
+    from the provisions relating to means any person by whatever name called
+    overtime under the Labour Codes? employed or engaged in any establishment for
+                                         hire or reward to do any work relating to
+                                         promotion of sales or business, or both, but does
+                                         not include any such person who,- (i) being
+                                         employed or engaged in a supervisory capacity,
+                                         draws wages exceeding eighteen thousand
+                                         rupees per mensem or an amount as may be
+                                         notified by the Central Government from time to
+                       Compilation of FAQs on Labour Code & Central Rules               19
+                                        time; or (ii) is employed or engaged mainly in a
+                                        managerial or administrative capacity. The sales
+                                        promotion employee performing the duties in
+                                        mainly managerial or administrative capacity, or
+                                        supervisory capacity and at present drawing
+                                        wage more than 18,000/- rupees per month, will
+                                        fall outside the definition of “worker”.
+
+                                        Overtime provision under the OSH&WC Code,
+                                        2020 apply to worker.
+
+Disclaimer: These FAQs are for information purpose only, to enable public to have
+quick and easy access to information, and do not purport to be legal document. In
+case of any variance between what has been stated above and what is contained
+in the relevant Labour Code and Central Rules, the latter shall prevail.
+                                      ****
+
+
+
+
+                    Compilation of FAQs on Labour Code & Central Rules            20
+

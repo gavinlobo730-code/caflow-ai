@@ -363,8 +363,13 @@ _RULES: tuple[Rule, ...] = (
               "contributions for the creation, operation or management of "
               "companies; and the creation, operation or management of companies, "
               "LLPs or trusts, with buying and selling business entities. Keeping "
-              "books and preparing returns are not on that list. A second "
-              "notification, of 09-05-2023, adds other activities and is not held here. "
+              "books and preparing returns are not on that list. A second, "
+              "S.O. 2135(E) of 09-05-2023, adds acting for another person as a "
+              "formation agent of companies or LLPs, as a director, secretary or "
+              "partner, as a trustee or as a nominee shareholder, and giving a "
+              "company, LLP or trust its registered office or address; a CA who "
+              "only files the declaration under s. 7(1)(b) of the Companies Act "
+              "2013 on forming a company is outside it. "
               "Whether a given client relationship is caught is a judgement for "
               "the firm, so this rule is never applied automatically."),
     ),

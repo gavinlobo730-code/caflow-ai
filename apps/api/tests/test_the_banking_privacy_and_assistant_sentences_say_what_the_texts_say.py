@@ -54,7 +54,7 @@ def test_the_money_laundering_record_of_identity_runs_from_the_end_of_the_relati
     years after the business relationship between a client and the reporting entity has ended or the account has been closed,
     whichever is later". The rule for the identity record said "from the completion of the transaction or the end of the business
     relationship, whichever is later", which is neither. The notification of 03-05-2023 that names a chartered accountant's
-    five activities came on 26-12-2026; the note lists them, and says the second one, of 09-05-2023, is not held."""
+    five activities came on 26-12-2026; the note lists them, and what the second one, of 09-05-2023, adds."""
     from domain.dpdp import retention as R
     act = text("pmla", "pmla-2002-s12.txt")
     assert ("(3) The records referred to in clause (a) of sub-section (1) shall be maintained for a period of five years from the date of "
@@ -78,8 +78,14 @@ def test_the_money_laundering_record_of_identity_runs_from_the_end_of_the_relati
                           "the creation, operation or management of companies, LLPs or trusts, with buying and selling business entities.")):
         assert theirs in notice and ours in rule.note, ours
     assert "a certificate of practice under section 6 of the Chartered Accountants Act, 1949" in notice
-    assert "of 09-05-2023, adds other activities and is not held here" in rule.note
-    assert not list((SOURCES / "pmla").glob("*2023-05-09*"))
+    second = text("pmla", "so-2135e-2023-05-09-company-services.txt")
+    for theirs, ours in (("acting as a formation agent of companies and limited liability partnerships;", "formation agent of companies or LLPs"),
+                         ("a director or secretary of a company, a partner of a firm", "as a director, secretary or partner"),
+                         ("providing a registered office, business address or accommodation", "its registered office or address"),
+                         ("a trustee of an express trust", "as a trustee"), ("a nominee shareholder for another person", "as a nominee shareholder"),
+                         ("to the extent of filing a declaration as required under clause (b) of sub-section (1) of section 7 of Companies Act, 2013",
+                          "only files the declaration under s. 7(1)(b) of the Companies Act 2013")):
+        assert theirs in second and ours in rule.note, ours
 
 
 def test_the_logs_of_access_are_kept_a_year_and_erased_and_rule_8_starts_on_13_may_2027():

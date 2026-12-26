@@ -74,6 +74,24 @@ def test_the_board_gave_it_effect_from_1_july_2023():
     assert not vendor_tds.pan_inoperative_on(early, "2023-06-30") and vendor_tds.pan_inoperative_on(early, "2023-07-01")
 
 
+def test_the_relief_for_a_pan_made_operative_in_time_is_said():
+    """Circular 9 of 2025, paragraph 3: no liability at the higher rate where the PAN is made operative in time, by the day of the
+    payment or credit. A CA who floored a bill and was then told the PAN had been linked had nothing on the screen saying so."""
+    circular = _text("cbdt-circular-09-2025-inoperative-pan-relief.txt")
+    assert "Where the amount is paid or credited from 01.04.2024 to 31.07.2025 and the PAN is made operative" in circular
+    assert "on or before 30.09.2025" in circular and "within two months from the end of the month in which the amount is paid or credited" in circular
+    assert "for transactions entered into upto 31.03.2024, where the PAN becomes operative" in circular
+    relief = vendor_tds.inoperative_pan_relief
+    assert relief("2023-06-30") == ""
+    assert "by 31 May 2024 (CBDT Circular 6 of 2024)" in relief("2023-07-01") and "by 31 May 2024" in relief("2024-03-31")
+    assert "by 30 September 2025 (CBDT Circular 9 of 2025)" in relief("2024-04-01") and "by 30 September 2025" in relief("2025-07-31")
+    for day in ("2025-08-01", "2026-08-15"):
+        assert "within two months from the end of the month of the payment or credit" in relief(day)
+    assert "s.536(2)(j)" in relief("2026-04-01") and "s.536(2)(j)" not in relief("2026-03-31")
+    assert "within two months" in _withhold(_vendor(pan_inoperative_from="2025-05-01"), "2025-09-10").why
+    assert "within two months" not in _withhold(_vendor(pan=None), "2025-09-10").why, "a missing PAN has no such relief"
+
+
 def test_the_sentence_names_the_date_for_an_earlier_year():
     assert "from 1 July 2023" in vendor_tds.inoperative_pan_date_note("2025-26")
     assert "not held" not in vendor_tds.inoperative_pan_date_note("2025-26")

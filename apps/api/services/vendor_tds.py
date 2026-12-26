@@ -832,6 +832,26 @@ def inoperative_pan_date_note(fy: Optional[str]) -> str:
     return "The Board gave this effect from 1 July 2023 (Rule 114AAA(4); CBDT Circular 3 of 2023)."
 
 
+def inoperative_pan_relief(on_date) -> str:
+    """When the deductor is NOT liable at the higher rate after all: the PAN was made operative in time. CBDT Circular 9 of 2025,
+    paragraph 3, for a sum paid or credited from 1 April 2024; for an earlier one Circular 6 of 2024, as that circular recounts it.
+    The product cannot see when a PAN became operative again, so it says the rule and leaves the tax as computed."""
+    day = str(on_date or "")[:10]
+    if day < INOPERATIVE_PAN_EFFECT_FROM:
+        return ""
+    if day <= "2024-03-31":
+        until, source = "by 31 May 2024", "CBDT Circular 6 of 2024"
+    elif day <= "2025-07-31":
+        until, source = "by 30 September 2025", "CBDT Circular 9 of 2025"
+    else:
+        until, source = "within two months from the end of the month of the payment or credit", "CBDT Circular 9 of 2025"
+    said = f" The higher rate is not due if the PAN was linked with Aadhaar and made operative {until} ({source})"
+    if day >= "2026-04-01":
+        said += ("; the 2025 Act keeps a circular of the 1961 Act in force only so far as it is not inconsistent with it "
+                 "(s.536(2)(j)), so check that it still applies")
+    return said + "."
+
+
 def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:
     """(whether the payee has a PAN for TDS, whether it is recorded as inoperative on `on_date`).
 
@@ -844,7 +864,7 @@ def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:
     return holds and not inoperative, inoperative
 
 
-def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: str) -> str:
+def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: str, on_date) -> str:
     """Why a withholding is floored: the PAN recorded as inoperative, or no PAN on file.
 
     The floor is the ROW'S, as the engine applied it, and not always 20%: a purchase of goods has 5% (the second proviso to
@@ -857,7 +877,7 @@ def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: st
         return f" Floored at {floor} — no PAN on file ({no_pan_provision(event_fy)})."
     return (f" Floored at {floor}: the PAN is recorded as inoperative from " + str(vendor.get("pan_inoperative_from"))[:10]
             + ", and an inoperative PAN deducts at the higher rate (Rule 114AAA(3)(iii); rule 162(3)(c) of the 2026 Rules). "
-            + inoperative_pan_date_note(event_fy))
+            + inoperative_pan_date_note(event_fy) + inoperative_pan_relief(on_date))
 
 
 def _above_the_limit(section: Optional[str], fy: str, year_paise: int, limit_paise: int) -> str:
@@ -1079,7 +1099,7 @@ def resolve_resident_tds(
     elif position.refusal:
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
-        why += _no_pan_sentence(vendor, pan_inoperative, event_fy, tds_section)
+        why += _no_pan_sentence(vendor, pan_inoperative, event_fy, tds_section, on_date)
     why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies)) + buyer_tail
     # THE RATE THAT GOES ON THE 26Q ROW. Form 26Q's annexure has ONE rate
     # column, so where the certificate covers the whole charge base it is the
@@ -1153,7 +1173,7 @@ def _resolve_rent_by_month(
            f"part of a month, added up over every rent document to this payee for that month (the proviso to s.194-I; s.393(1) Table "
            f"Sl. No. 2(ii) of the 2025 Act). "
            + " ".join(_rent_month_line(m, res, rent[m], shares[m], event_noun) for m, res, _ in charged))
-    no_pan = "" if payee_has_pan else _no_pan_sentence(vendor, _payee_pan(vendor, on_date)[1], event_fy, section)
+    no_pan = "" if payee_has_pan else _no_pan_sentence(vendor, _payee_pan(vendor, on_date)[1], event_fy, section, on_date)
     why += _rent_why_tail(section, months, own_base, adjusted, event_noun, rent, cert, position, applied=bool(applied),
                           certified_any=certified_any, all_certified=all_certified, no_pan=no_pan, fy=event_fy,
                           two_clauses_part_certified=any(res.uncertified_part_is_a_ceiling for _, res, _ in applied))
