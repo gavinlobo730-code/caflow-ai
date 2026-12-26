@@ -5,8 +5,8 @@ THE SOURCE
     `validatePOSWithSupStCode` and `regExObj`. The lines are kept word for word in
     `docs/compliance/sources/gst-offline-utilities/gstr1-offline-tool/what-the-tool-writes-and-refuses.txt`, and each rule below names its case.
     The tool holds a filled worksheet to them; the portal is not known to hold an uploaded file to exactly the same ones, so a row reported here
-    is one the department's own tool would not accept, and a file with nothing reported has NOT been accepted by it. Loading it is the owner's step
-    (POST-C-032).
+    is one the department's own tool would not accept from a worksheet, and a file with nothing reported has NOT been accepted by the portal. The tool
+    asks none of this of a FILE it opens: run on 26-12-2026 it took four faulty ones in silence (`tests/fixtures/gstn_tools/README.md`).
 
 WHAT IT LEAVES OUT
     The GSTIN of a customer: `domain/gst/gstin.problem_with` asks more than the tool does, check digit included, and

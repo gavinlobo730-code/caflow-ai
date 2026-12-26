@@ -264,6 +264,36 @@ class RequestContextFormatter(logging.Formatter):
         return f"{first}{record.request_context}{newline}{rest}"
 
 
+#: The HTTP library behind every call to the database, the sign-in service, storage, the AI services and the mail service.
+OUTGOING_LOGGER = "httpx"
+_ADDRESS = re.compile(r"https?://\S+")
+#: What of an address names a PLACE and never a value: a table or a database function, the sign-in service's own word, the service itself.
+_PLACE = re.compile(r"https?://[^/?#]+(/rest/v1/(?:rpc/)?[a-z_][a-z0-9_]*(?=[/?#]|$)|/auth/v1/[a-z_]+(?=[/?#]|$)|/storage/v1)")
+_HOST = re.compile(r"https?://(?:[^/?#@]*@)?([^/?#]+)")
+
+
+def without_values(address: str) -> str:
+    """The table, function or service an outgoing request went to, and none of what was looked for.
+
+    A filter's value is IN a database request's address (`?gstin=eq.27...`), and a stored file's address holds its name."""
+    place = _PLACE.match(address)
+    if place:
+        return place.group(1)
+    host = _HOST.match(address)
+    return host.group(1) if host else "(an address)"
+
+
+class OutgoingAddressFilter(logging.Filter):
+    """The HTTP library writes one line per request with the whole address; this leaves the place and the answer (POST-A-901).
+
+    On the LOGGER, so the record is already short when any handler sees it. It rewrites and never drops: which table was asked and what it
+    answered is what a slow or refused request is diagnosed from."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg, record.args = _ADDRESS.sub(lambda m: without_values(m.group()), record.getMessage()), ()
+        return True
+
+
 def configure_logging(level: int = logging.INFO) -> None:
     """What main.py used to do with `logging.basicConfig(level=INFO)`, plus the request id on every line.
 
@@ -271,6 +301,9 @@ def configure_logging(level: int = logging.INFO) -> None:
     changes shape: a log search that worked yesterday works today. Idempotent.
     """
     install_record_factory()
+    outgoing = logging.getLogger(OUTGOING_LOGGER)
+    if not any(isinstance(f, OutgoingAddressFilter) for f in outgoing.filters):
+        outgoing.addFilter(OutgoingAddressFilter())
     root = logging.getLogger()
     already = list(root.handlers)
     logging.basicConfig(level=level)

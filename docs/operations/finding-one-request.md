@@ -26,6 +26,10 @@ only a person with the Render and Sentry dashboards can take (ops-11).
   turned on to do it.
 - **A successful `/health` or `/ready` writes no line** (they are polled every few seconds); one that fails is
   logged. The id header is still returned.
+- **The line the HTTP library writes for each outgoing request names the place and the answer only**: `HTTP Request: GET /rest/v1/customers
+  "HTTP/2 200 OK"`, a database function by its name, the sign-in service and storage without what follows, and any other service by its host. A
+  filter's value is in a database request's address, so until 26 December 2026 the log held every GSTIN, PAN, email address and name that was looked
+  for (POST-A-901); the lines written before then leave Render when its log retention ends.
 - **gunicorn's own access line is off** (`--access-logfile` was removed from `apps/api/Dockerfile`): it was
   the raw request line, path and query string included, once per request.
 

@@ -199,7 +199,7 @@ ones until those are switched off there. **This product takes either kind in the
 10. Write it up (`docs/operations/post-mortems.md`).
 
 **Moving to the new kind of key, before the old ones are switched off** (read in Supabase's migration guide on
-26-12-2026; steps 1 and 2 were run that day and worked, the rest is under way). Nobody is signed out by it, and each step can be put back while the old keys still work.
+26-12-2026; steps 1 and 2 were run that day and worked, step 3 the same afternoon, and of step 4 all but the robot's night). Nobody is signed out by it, and each step can be put back while the old keys still work.
 
 1. In Supabase: Settings, API Keys, the tab for publishable and secret keys. If it offers to create the new keys, do.
    The old ones keep working.
