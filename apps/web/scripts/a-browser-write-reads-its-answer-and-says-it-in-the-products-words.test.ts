@@ -158,18 +158,18 @@ test("every browser write through the Supabase client reads its answer and says 
   assert.deepEqual(problems, []);
 });
 
-test("the screens POST-A-414 found that still write from the browser are judged by the rule (each is a write it can see)", () => {
-  // The Tax Audit tracker was the fourth; it saves through the server since POST-B-014 (`routers/tax_audits`), and
-  // `the-tax-audit-screen-asks-who-may-close-an-audit.test.ts` holds that it names the table nowhere. The Sales page's
-  // customer switch was the first; it saves through the server since POST-A-619 (12-12-2026, IST), held by
-  // `the-client-form-writes-through-the-server.test.ts`.
-  // The chart-of-accounts import was the third; it imports through the server since POST-A-619 too.
-  for (const f of ["components/tax/ItNoticesTracker.tsx"]) {
-    const sf = parse(f, fs.readFileSync(path.join(WEB, f), "utf8"));
-    let n = 0;
-    walk(sf, (node) => { if (ts.isAwaitExpression(node) && ts.isCallExpression(node.expression) && isClientWrite(node.expression)) n++; });
-    assert.ok(n > 0, `${f}: the rule sees no write in it`);
+test("no screen inserts, updates or upserts a row itself, so the rule above has nothing left but deletes to judge", () => {
+  // POST-A-414 found four screens. The Tax Audit tracker saves through the server since POST-B-014, the Sales page's customer switch and the
+  // chart-of-accounts import since POST-A-619, and the income-tax notices since 27-12-2026 (POST-B-123). A new one is a new door past the
+  // server's permissions and rules: give it a route.
+  const found: string[] = [];
+  for (const f of ["app", "components", "lib"].flatMap(sourceFiles)) {
+    walk(parse(f, fs.readFileSync(path.join(WEB, f), "utf8")), (node) => {
+      if (ts.isAwaitExpression(node) && ts.isCallExpression(node.expression) && isClientWrite(node.expression)) found.push(f);
+    });
   }
+  // The one left is the delete helper itself, which a shared report is removed through.
+  assert.deepEqual([...new Set(found)], ["lib/data/deleteRowAndConfirm.ts"]);
 });
 
 test("the chart-of-accounts import does not count a refused insert as rows imported, and says when the count is not known", () => {

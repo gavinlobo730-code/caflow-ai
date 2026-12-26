@@ -40,7 +40,7 @@ test("a delete row security hid (no error, no rows) is NOT reported as deleted",
 
 test("a null payload reads as nothing deleted, never as success", async () => {
   const { client } = fake({ data: null, error: null });
-  assert.deepEqual(await deleteRowAndConfirm(client, "it_notices", "n-1"), { deleted: false, message: ROW_NOT_DELETED });
+  assert.deepEqual(await deleteRowAndConfirm(client, "shared_reports", "n-1"), { deleted: false, message: ROW_NOT_DELETED });
 });
 
 test("a database error is passed through in its own words", async () => {
@@ -90,12 +90,12 @@ test("no browser delete drops its result", () => {
     "delete through lib/data/deleteRowAndConfirm so a hidden delete is not shown as done (or add the file with a reason)");
 });
 
-test("the two screens that still delete in the browser go through the helper", () => {
+test("the one screen that still deletes in the browser goes through the helper", () => {
   // The scheduled-reports screen left this list on 3-12-2026 (PRE-B-002): a schedule is deleted through the server, which keeps one
-  // that has prepared a report and says so. The test below holds that it does not come back.
+  // that has prepared a report and says so. The test below holds that it does not come back. The income-tax notices left it on
+  // 27-12-2026 (POST-B-123): the server deletes the notice and the documents filed on it.
   for (const [rel, table] of [
     ["app/client-portal/page.tsx", "shared_reports"],
-    ["components/tax/ItNoticesTracker.tsx", "it_notices"],
   ] as const) {
     const code = stripComments(readFileSync(join(WEB, rel), "utf8"));
     assert.ok(new RegExp(`deleteRowAndConfirm\\(getSupabaseClient\\(\\),\\s*"${table}"`).test(code), `${rel} does not delete ${table} through the helper`);
@@ -117,21 +117,15 @@ test("a document request is withdrawn through the server, and the line leaves on
   assert.ok(!/deleteRowAndConfirm\([^)]*"document_requests"/.test(stripComments(src)), "the browser deletes document_requests again");
 });
 
-test("each handler returns before it drops the line, or reloads, when the delete was not confirmed", () => {
-  for (const [rel, start] of [
-    ["components/tax/ItNoticesTracker.tsx", "async function deleteNotice("],
-  ] as const) {
-    const src = readFileSync(join(WEB, rel), "utf8");
-    const from = src.indexOf(start);
-    assert.ok(from >= 0, `${rel}: ${start} has moved`);
-    const body = stripComments(src.slice(from, from + 700));
-    const call = body.indexOf("deleteRowAndConfirm(");
-    const guard = body.indexOf("if (!out.deleted)");
-    const report = body.search(/setDocRequests\(|loadData\(\)/);
-    assert.ok(call >= 0 && guard > call, `${rel}: the answer is not checked right after the call`);
-    assert.ok(/if \(!out\.deleted\)\s*\{[\s\S]{0,200}?\breturn;/.test(body.slice(guard)), `${rel}: the not-deleted branch does not leave`);
-    assert.ok(report > guard, `${rel}: the line is dropped or the list reloaded before the answer is checked`);
-  }
+test("a notice is deleted through the server, and a refusal is said before the list is read again", () => {
+  const src = readFileSync(join(WEB, "components/tax/ItNoticesTracker.tsx"), "utf8");
+  const from = src.indexOf("async function deleteNotice(");
+  assert.ok(from >= 0, "deleteNotice has moved");
+  const body = stripComments(src.slice(from, from + 1200));
+  const call = body.indexOf("api.incomeTax.removeNotice(id)");
+  assert.ok(call >= 0 && body.indexOf("if (!res?.success) throw") > call, "the answer is not checked right after the call");
+  assert.match(body, /catch \(e\) \{\s*toast\(\{ title: failureSentence\(e, "The notice was not deleted\."/, "a refusal is not said");
+  assert.doesNotMatch(src, /deleteRowAndConfirm|getSupabaseClient/, "the notices screen reaches the database itself again");
 });
 
 test("negative control: the scan fails a delete that reads nothing, and one that reads only the error", () => {

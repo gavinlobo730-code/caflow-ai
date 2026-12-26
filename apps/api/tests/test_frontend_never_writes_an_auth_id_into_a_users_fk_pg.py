@@ -98,6 +98,17 @@ def _payloads(src: str):
         yield m.group("t"), i, j
 
 
+def auth_id_writes_in(src: str, pairs: dict[str, set[str]]) -> list[tuple[int, str, str, str]]:
+    """(line, table, column, what was written) for every payload in one source that sets a key to users from an auth-shaped value."""
+    found = []
+    for tbl, i, j in _payloads(src):
+        for col in sorted(pairs.get(tbl) or ()):
+            for w in re.finditer(rf'\b{col}\s*:\s*([^,\n}}]*)', src[i:j]):
+                if _AUTH_SHAPE.search(w.group(1)):
+                    found.append((src[:i + w.start()].count("\n") + 1, tbl, col, w.group(1).strip()[:60]))
+    return found
+
+
 def auth_id_writes(pairs: dict[str, set[str]]) -> list[str]:
     """Every frontend write payload that sets one of these (table, column) keys to users from an auth-shaped value.
 
@@ -108,19 +119,8 @@ def auth_id_writes(pairs: dict[str, set[str]]) -> list[str]:
     for path in sorted(_WEB.rglob("*.ts")) + sorted(_WEB.rglob("*.tsx")):
         if "node_modules" in path.parts or ".next" in path.parts:
             continue
-        src = path.read_text(encoding="utf-8")
-        for tbl, i, j in _payloads(src):
-            cols = pairs.get(tbl)
-            if not cols:
-                continue
-            body = src[i:j]
-            for col in cols:
-                for w in re.finditer(rf'\b{col}\s*:\s*([^,\n}}]*)', body):
-                    if _AUTH_SHAPE.search(w.group(1)):
-                        line = src[:i + w.start()].count("\n") + 1
-                        offenders.append(
-                            f"{path.relative_to(_WEB.parent.parent)}:{line}  "
-                            f"{tbl}.{col} = {w.group(1).strip()[:60]}")
+        for line, tbl, col, value in auth_id_writes_in(path.read_text(encoding="utf-8"), pairs):
+            offenders.append(f"{path.relative_to(_WEB.parent.parent)}:{line}  {tbl}.{col} = {value}")
     return offenders
 
 
@@ -141,41 +141,11 @@ def test_no_frontend_write_puts_an_auth_id_in_a_users_fk_column(pg_template):
         + "\n  ".join(offenders))
 
 
-@_NEEDS_PG
-def test_the_scan_reads_real_frontend_writes():
-    """A selector that matched nothing would pass vacuously for ever."""
-    seen = [t for p in list(_WEB.rglob("*.tsx"))
-            if "node_modules" not in p.parts
-            for t, _, _ in _payloads(p.read_text(encoding="utf-8"))]
-    # 24 -> 20 payloads on 14-10-2026, and the per-file tally moved on exactly two pages: app/income-tax/page.tsx
-    # 3 -> 1 and app/mca/page.tsx 3 -> 1. The ITR filed tick and the MCA filing record (each single and bulk) went
-    # to the API, where rbac, the state machine and the period lock run (POST-A-224, POST-A-225).
-    # 20 -> 19 on 18-10-2026: app/payroll/attendance/page.tsx 1 -> 0, the only page that moved. The leave allotment went to
-    # PUT /api/payroll/leave-balance (POST-A-235). The timeline writes were never in this tally: they are in `.ts` files.
-    # 19 -> 14 on 25-10-2026 (POST-A-010), and the per-file tally moved on exactly five pages: app/documents/page.tsx,
-    # app/clients/documents/page.tsx, app/clients/[id]/documents/page.tsx and app/client-portal/page.tsx 1 -> 0 each (the
-    # document and client-document inserts went to the API, where the server stores the file and writes the record with the
-    # signed-in person as the uploader), and components/tax/ItNoticesTracker.tsx 3 -> 2 (the path written onto a notice after
-    # an upload). 19 - 5 = 14 exactly.
-    # 14 -> 13 on 29-10-2026 (POST-A-293): components/tds/TdsWorkspace.tsx 1 -> 0, the §197 certificate insert went to
-    # `POST /api/tds-workspace/lower-deduction-certificates`. 14 - 1 = 13 exactly.
-    # 13 -> 10 (POST-A-208, POST-A-442): app/gst/page.tsx and app/income-tax/page.tsx 1 -> 0 each (the compliance_calendar insert
-    # went to POST /api/compliance/calendar) and app/mca/page.tsx 1 -> 0 (the mca_filings insert went to
-    # POST /api/mca-workspace/filings). 13 - 3 = 10 exactly, and the per-file tally moved on those three pages only.
-    # 10 -> 8 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 2 -> 0, the schedule's insert and its switch went to
-    # POST and PATCH /api/scheduled-reports/schedules. 10 - 2 = 8 exactly.
-    # 8 -> 6 on 4-12-2026 (POST-B-014): app/accounting/loans/page.tsx 2 -> 0, the loan and fixed-deposit inserts went to
-    # POST /api/accounting/loans and /api/accounting/fixed-deposits. 8 - 2 = 6 exactly, and no other page moved.
-    # 6 -> 3 on 12-12-2026 (POST-A-619): app/clients/page.tsx 1 -> 0 (the client import's insert went to POST /api/clients) and
-    # components/sales/SalesCustomers.tsx 2 -> 0 (the customer switch went to PATCH /api/customers/{id}). 6 - 3 = 3 exactly, and no
-    # other page moved. The floor follows the count down; the two assertions below are what keep the scan from passing on nothing.
-    # 3 -> 2 the same day (POST-A-619, third part): components/ClientTimeline.tsx 1 -> 0, the pin went to
-    # PATCH /api/timeline/events/{id}/pin. 3 - 1 = 2 exactly: the two left are the notice tracker's (POST-B-123).
-    assert len(seen) >= 2, (
-        f"only {len(seen)} frontend write payloads found — the scan is not "
-        "reading the code it claims to")
-    assert "it_notices" in seen, (
-        "the notice create this test now stands on is no longer matched by the scan")
-    assert "client_documents" not in seen, (
-        "a screen writes client_documents from the browser again: the server does that (POST-A-010), and sets "
-        "uploaded_by to the internal user itself")
+def test_no_screen_writes_a_table_and_the_scan_still_reads_a_payload():
+    """There were 24 payloads in October 2026 and every one has gone behind the API, the last two (the income-tax notices) on 27-12-2026 (POST-B-123).
+    The floor this test used to keep would now be nil, so it says the count and shows the scan a payload instead."""
+    seen = [t for p in _WEB.rglob("*.tsx") if "node_modules" not in p.parts for t, _, _ in _payloads(p.read_text(encoding="utf-8"))]
+    assert seen == [], "a screen writes a table straight from the browser again: give it a route"
+    src = 'const { error } = await sb.from("client_documents").insert({\n  firm_id: firmId,\n  uploaded_by: session.user.id,\n});'
+    assert [(t, src[i:j].count("uploaded_by")) for t, i, j in _payloads(src)] == [("client_documents", 1)]
+    assert auth_id_writes_in(src, {"client_documents": {"uploaded_by"}}) == [(3, "client_documents", "uploaded_by", "session.user.id")]

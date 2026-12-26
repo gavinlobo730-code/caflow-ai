@@ -317,8 +317,6 @@ NAMED_BUILDERS = (
 )
 #: Where a text built from a firm-typed field is NOT a model request, with the reason. Each pair is checked to exist.
 NOT_A_PROMPT = {
-    ("routers/document_intelligence_v2.py", "_create_task_for_notice"):
-        "builds the text of a task from the staged reading of a notice; nothing in it goes to a model",
     ("domain/ai/statutory_brief.py", "act_transition_block"):
         "`gap.note` is the vocabulary module's own sentence about a statutory gap (domain/tds/vocabulary), written in "
         "code and not by the firm",

@@ -183,6 +183,11 @@ def _strip_comments(src: str) -> str:
     return re.sub(r'^\s*//.*$', '', src, flags=re.M)
 
 
+def _written_in(src: str) -> set[str]:
+    """The tables one source writes via PostgREST."""
+    return {table for table, tail in _chains(_strip_comments(src)) if _WRITE.search(tail)}
+
+
 def _direct_write_tables() -> dict[str, set[str]]:
     """table -> the frontend files that write it via PostgREST."""
     found: dict[str, set[str]] = {}
@@ -193,33 +198,29 @@ def _direct_write_tables() -> dict[str, set[str]]:
             src = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        for table, tail in _chains(_strip_comments(src)):
-            if _WRITE.search(tail):
-                found.setdefault(table, set()).add(path.relative_to(WEB).as_posix())
+        for table in _written_in(src):
+            found.setdefault(table, set()).add(path.relative_to(WEB).as_posix())
     return found
 
 
 pytestmark = pytest.mark.skipif(not WEB.is_dir(), reason="frontend not in this checkout")
 
 
-def test_the_scan_finds_direct_writes_at_all():
-    """Vacuity guard — if the PostgREST call shape changes, every assertion
-    below would iterate an empty set and pass."""
-    found = _direct_write_tables()
+def test_no_screen_inserts_or_updates_a_row_itself():
+    """The count of these only ever fell (fifteen tables in September 2026, seven on 4 December, one on 12 December) and reached nil on 27-12-2026,
+    when the income-tax notices went behind the API (POST-B-123). Every insert and update a screen makes now meets `rbac()`, the person's own
+    permission grid and the server's rules. What is found beside the screens is the text of two web tests. A DELETE is another scan's business
+    (apps/web/scripts/a-row-delete-says-when-nothing-was-deleted.test.ts)."""
+    written = {t: sorted(f for f in files if not re.search(r"\.test\.tsx?$", f)) for t, files in _direct_write_tables().items()}
+    assert {t: f for t, f in written.items() if f} == {}, "a screen writes a table straight from the browser again: give it a route"
 
-    # The floor only has to be well above zero: the browser's direct writes SHRINK as screens move behind the API (the §197
-    # certificate form was the fifteenth to go, POST-A-293), and a floor that tracks the count turns every such move into a
-    # red test about the floor and not about a write. 10 -> 5 on 4-12-2026 (POST-B-014): tax_audits, loans, fixed_deposits and
-    # tax_planning_records went behind the API and the scan finds 7 (clients, customers, chart_of_accounts, users,
-    # client_timeline_events, the GST draft saves; POST-A-619 lists them), so 5 is still well above the zero a broken scan reports.
-    # 5 -> 1 on 12-12-2026 (POST-A-619): the GST draft saves, clients, customers, the chart import and the timeline pin went
-    # behind the API, and the scan finds it_notices (POST-B-123 holds it) plus two tables named only in test fixtures. The
-    # named assertion is what keeps the scan honest now; when it_notices moves too, the scan has nothing left to find.
-    assert len(found) >= 1, (
-        f"only {len(found)} direct-write tables found; the .from(...).insert() "
-        "pattern this scan depends on has probably changed"
-    )
-    assert "it_notices" in found, "the notice tracker's write is no longer seen by the scan"
+
+def test_the_scan_sees_a_direct_write_in_each_shape_the_screens_have_used():
+    """Vacuity guard: with no write left to find, a scan that had stopped working would pass in silence."""
+    assert _written_in('await sb.from("clients").insert({ a: 1 });') == {"clients"}
+    assert _written_in('const { data, error } = await sb\n  .from("customers")\n  .update({ is_active })\n  .eq("id", id)\n  .select("id");') == {"customers"}
+    assert _written_in('await sb.from("clients").select("id"); await sb.from("tasks").upsert(rows);') == {"tasks"}
+    assert _written_in('// await sb.from("clients").insert(row);\nawait sb.from("clients").select("id");') == set()
 
 
 def test_no_unaccounted_direct_write_table_appears():

@@ -314,159 +314,18 @@ def _bad(refs, schema: set[str]) -> dict[str, set[str]]:
 
 
 @_NEEDS_PG
-def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
+def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema, tmp_path):
     """Vacuity guards, one per scan. The filter walk once matched only its first
     chain step (a stray \\A anchored it to the start of the whole file) and so
     found NOTHING while reporting a clean result — exactly the failure a floor
     like this catches."""
     assert len(scan_filters(WEB)) >= 400, "filter scan found too little — parser likely broke"
-    # Raised from 200 on 2026-09-09. blank_comments() made the scan see writes
-    # it had been silently skipping — an apostrophe in a comment inside a
-    # payload used to desynchronise _skip_args and drop the whole call — and
-    # the count went from ~230 to 256. Leaving the floor at 200 would let the
-    # fix be reverted without this noticing.
-    #
-    # LOWERED from 250 to 242 on 2026-09-13. PUR-15 rewrote
-    # app/accounting/msme-tracker/page.tsx to render a server-computed §43B(h)
-    # working instead of asking the CA to re-key every bill into
-    # `msme_payments` over PostgREST, which deleted that page's eight writes —
-    # the whole point of the finding. The floor still protects what it was
-    # raised for: reverting blank_comments() drops ~26, which lands below 242.
-    #
-    # LOWERED again, 242 -> 241, later the same day. PUR-16 repointed
-    # app/accounting/suppliers/page.tsx from `public.suppliers` — a second
-    # supplier master no purchase path reads — at /api/vendors, so `rbac()`
-    # runs on a screen that sets a TDS section. Diagnosed the way this comment
-    # says to: the per-file tally against the previous commit moved on exactly
-    # one page, `app/accounting/suppliers/page.tsx: 1 -> 0`, and nothing else
-    # changed. One page that legitimately stopped writing, not a broken parser.
-    #
-    # LOWERED 241 -> 222 on 2026-09-17, the biggest single drop so far and the
-    # same shape as both of the above. The firm's own GSTIN was written by two
-    # screens straight over PostgREST into `firms.gst_number`, while every
-    # backend reader read `firms.gstin` — so the practice's own fee invoice
-    # carried no supplier GSTIN and taxed a local supply as IGST. Both screens
-    # now PATCH /api/firms/profile, so `rbac()` runs and the check digit is
-    # tested at the door. Diagnosed exactly as this comment says to: the
-    # per-file tally against aae8fdd4 moved on precisely two pages and nothing
-    # else —
-    #
-    #   app/onboarding/page.tsx: 8 -> 0
-    #   app/settings/page.tsx:  11 -> 0
-    #
-    # 19 columns across two payloads, not a spread across the tree. The floor
-    # still protects what it was raised for in the first place: reverting
-    # blank_comments() drops ~26, which lands below the floor.
-    #
-    # LOWERED 222 -> 214 on 2026-09-24, the same shape again and diagnosed the
-    # same way. `shareToPortal` on the client accounting screen inserted into
-    # `shared_reports` straight over PostgREST — publishing a client's Profit &
-    # Loss, Balance Sheet or Trial Balance to that client's own portal with
-    # `rbac()` running on neither that write nor the storage upload beside it.
-    # It now posts to POST /api/accounting/shared-reports. The per-file tally
-    # moved on precisely ONE page and nothing else:
-    #
-    #   app/clients/[id]/accounting/page.tsx: 8 -> 0
-    #
-    # Eight columns in one payload. That this floor tripped is independent
-    # evidence the browser really did lose the write, which is the point of
-    # the change.
-    #
-    # A drop here is not by itself a broken parser. Diagnose it the way those
-    # were — tally scan_writes() PER FILE against the previous commit and
-    # see whether the delta is one page that legitimately stopped writing (fix
-    # the floor, and say which page) or a spread across many (fix the parser):
-    #
-    #   collections.Counter(path for path, _, _ in scan_writes(WEB))
-    # 214 -> 207 on 24-09-2026, and diagnosed the way the paragraph above says
-    # to. The billing screen INSERTed `fee_engagements` straight over PostgREST,
-    # so `rbac()` never ran and — the half that mattered — the engagement state
-    # machine had no door (G2). It posts to POST /api/engagements now. The
-    # per-file tally moved on precisely ONE page:
-    #
-    #   app/billing/page.tsx: 7 -> 0
-    #
-    # Seven columns in one payload: firm_id, client_id, service_type, fee_paise,
-    # billing_cycle, start_date, status. 207 + 7 = 214 exactly, which is the
-    # independent evidence that the browser really did lose the write.
-    #
-    # 220 -> 204 on 14-10-2026 (POST-A-223 to -225), diagnosed the same way. Three screens stopped writing a filing
-    # state straight over PostgREST and send it to the API, where rbac, the state machine and the period lock run:
-    #
-    #   app/income-tax/page.tsx: 16 -> 8   (the ITR filed tick, single and bulk)
-    #   app/mca/page.tsx:        18 -> 12  (an MCA filing recorded as filed, single and bulk)
-    #   lib/data/gst.ts:         50 -> 48  (the CA-approval stamp on a GSTR-1 / GSTR-3B)
-    #
-    # 8 + 6 + 2 = 16 columns, and 220 - 16 = 204 exactly.
-    #
-    # 204 -> 194 on 18-10-2026 (POST-A-235 and POST-A-228), diagnosed the same way. Two places stopped writing a table
-    # straight over PostgREST and send it to the API, where `payroll:write` and the per-person grid run (the leave
-    # allotment) and where the firm and the actor are set from the signed-in person (the client activity feed):
-    #
-    #   app/payroll/attendance/page.tsx: 6 -> 0   (the leave allotment upsert: firm_id, employee_id, year and the
-    #                                               three balances)
-    #   lib/services/timeline.ts:        4 -> 0   (severity, actor_type, is_pinned and visibility, the defaults the
-    #                                               insert filled in)
-    #
-    # 6 + 4 = 10 columns, and 204 - 10 = 194 exactly. The per-file tally against the previous commit moved on these
-    # two files and nothing else, which is the evidence that the browser really did lose the writes.
-    #
-    # 194 -> 188 on 18-10-2026 (POST-A-227), diagnosed the same way. The tasks screen stopped writing `tasks` straight over
-    # PostgREST (a status change, a reassignment, a client link, a due date and a delete) and sends each to the API, where
-    # `tasks:write`, the assignment scope and the state machine run:
-    #
-    #   lib/data/tasks.ts: 6 -> 0   (status, updated_at, due_date, firm_id, created_at, updated_at)
-    #
-    # 194 - 6 = 188 exactly, and the per-file tally against the previous commit moved on that one file and nothing else.
-    #
-    # 189 -> 154 on 25-10-2026 (POST-A-010), diagnosed the same way. Four screens stopped writing `documents`,
-    # `client_documents` and `document_requests` straight over PostgREST and send each to the API (the Documents permission
-    # and the client assignment run there, and the server builds the storage key and names the file):
-    #
-    #   app/documents/page.tsx:                 10 -> 0
-    #   app/clients/documents/page.tsx:          9 -> 0
-    #   app/clients/[id]/documents/page.tsx:     9 -> 0
-    #   app/client-portal/page.tsx:              7 -> 0
-    #
-    # 10 + 9 + 9 + 7 = 35 columns, and 189 - 35 = 154 exactly (the floor stood at 188 with the count one above it). The
-    # per-file tally against the previous commit moved on these four files and nothing else. The floor is the count: it
-    # exists to catch a parser that stopped finding writes, and this value is what the parser finds today.
-    #
-    # 154 -> 144 on 29-10-2026 (POST-A-293), diagnosed the same way. One screen stopped writing straight over PostgREST:
-    # components/tds/TdsWorkspace.tsx 10 -> 0, the §197 lower-deduction certificate insert, which is now
-    # `POST /api/tds-workspace/lower-deduction-certificates` (the table's tier, the client assignment, the section and the supplier
-    # are asked there). 154 - 10 = 144 exactly, and the per-file tally against the previous commit moved on that one file only.
-    #
-    # 144 -> 120 (POST-A-208, POST-A-442), diagnosed the same way. The count stood at 150, and three screens stopped writing straight
-    # over PostgREST:
-    #
-    #   app/gst/page.tsx:         8 -> 0   (the calendar insert went to POST /api/compliance/calendar)
-    #   app/income-tax/page.tsx:  8 -> 0   (the same)
-    #   app/mca/page.tsx:        14 -> 0   (Add Filing went to POST /api/mca-workspace/filings)
-    #
-    # 8 + 8 + 14 = 30 columns, and 150 - 30 = 120 exactly. The per-file tally against the merge base, and against main of
-    # 17-11-2026, moved on these three files and nothing else.
-    # 120 -> 112 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 8 -> 0, the schedule's insert (seven columns) and
-    # its switch (one) went to POST and PATCH /api/scheduled-reports/schedules. 120 - 8 = 112 exactly.
-    # 112 -> 83 on 4-12-2026 (POST-B-014), diagnosed the same way against main:
-    #
-    #   app/accounting/loans/page.tsx:  27 -> 0   (the loan and deposit inserts went to POST /api/accounting/loans and /fixed-deposits)
-    #   lib/data/income-tax.ts:          2 -> 0   (the Section 80 plan's upsert went to PUT /api/income-tax/tax-planning)
-    #
-    # 112 - 29 = 83 exactly. The Tax Audit tracker's writes went to the server too, and were never counted (its payload was a named
-    # object, which this scan cannot read).
-    # 83 -> 72 on 8-12-2026 (POST-B-309, step one): lib/data/gst.ts saveGSTR3BReturn stopped writing the fourteen per-head
-    # gstr3b_returns columns nothing reads, ahead of migration 818 dropping them. The scan counted eleven of the fourteen (83 on
-    # main's file, 72 on this one, measured both ways); the other three sat under comment lines it does not count.
-    # 72 -> 35 on 12-12-2026 (POST-A-619): lib/data/gst.ts's two draft-return saves moved to the server's build-and-keep
-    # (routers/gst_workspace), taking their literal columns with them: the old file alone counts 37, so 72 - 37 = 35,
-    # measured both ways. The columns those saves wrote are now written by the server and held by
-    # tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
-    # 35 -> 18 the same day (POST-A-619, second part): the client form, the client import and the customer switch write
-    # through the server now, taking their 17 literal columns with them (35 on the first part's files, 18 here).
-    # 18 -> 17 (POST-A-619, third part): the timeline pin's literal column left with it; the chart import's rows were built in
-    # a .map callback, which this scan never counted (18 on the second part's files, 17 here).
-    assert len(scan_writes(WEB)) >= 17, "write scan found too little — parser likely broke"
+    # The write scan had a floor of its own, which followed the count down from 256 on 9-9-2026 as each screen's writes went behind the API, and the
+    # last of them (the income-tax notices) went on 27-12-2026 (POST-B-123). With none left a floor would be nil and hold nothing, so the scan is shown
+    # a payload instead: one with an apostrophe in a comment, which once made it drop the whole call.
+    assert [f for f, _, _ in scan_writes(WEB) if not f.endswith((".test.ts", ".test.tsx"))] == [], "a screen writes a table straight from the browser again: give it a route"
+    (tmp_path / "screen.tsx").write_text('await sb.from("clients").insert({\n  // the CA\'s own name for it\n  client_name: n,\n  gstin: g,\n});\n', encoding="utf-8")
+    assert [(t, c) for _, t, c in scan_writes(tmp_path)] == [("clients", "client_name"), ("clients", "gstin")]
 
 
 @_NEEDS_PG

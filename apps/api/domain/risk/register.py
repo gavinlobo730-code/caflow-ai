@@ -60,6 +60,7 @@ from typing import Any, Iterable, Optional
 from core.ist_clock import ist_today
 from domain.compliance_names import name_of
 from domain.gst.gstin import problem_with as gstin_problem
+from domain.notices import STILL_OPEN as NOTICE_STILL_OPEN, label as notice_label
 
 # ── Vocabulary ─────────────────────────────────────────────────────────────
 
@@ -108,7 +109,6 @@ FD_NOTICE_DAYS = 30
 # is set by the notice itself, not by a section, so this ladder is a practice convention and the register says so.
 NOTICE_URGENT_DAYS = 7
 NOTICE_SOON_DAYS = 30
-NOTICE_STILL_OPEN = ("open", "in_progress")
 NOTICE_LADDER_NOTE = (
     "A notice waiting for a CA's check is graded from the response date a model read from it: critical when that date has "
     f"passed or is within {NOTICE_URGENT_DAYS} days, high within {NOTICE_SOON_DAYS} days, medium after that, and high when no "
@@ -355,7 +355,6 @@ def notices_awaiting_review(
         issued = _as_date(n.get("issue_date"))
         reference = (n.get("reference_no") or "").strip()
         authority = (n.get("authority") or "").strip() or "an unnamed authority"
-        kind = (n.get("notice_type") or "notice").replace("_", " ").strip() or "notice"
         days_left = (due - as_at).days if due else None
         if days_left is None:
             severity, timing = "high", "No response date could be read from it."
@@ -373,7 +372,7 @@ def notices_awaiting_review(
             client_id=cid,
             client_name=_name(client_map, cid),
             risk_type="Notice Awaiting Review",
-            description=(f"A {kind} notice from {authority}{' (ref ' + reference + ')' if reference else ''} was read from "
+            description=(f"{notice_label(n)} from {authority}{' (ref ' + reference + ')' if reference else ''} was read from "
                          f"an upload and no CA has checked it. {timing}"),
             severity=severity,
             action=("Check the details against the notice itself, then approve it: approving creates the response task and "
