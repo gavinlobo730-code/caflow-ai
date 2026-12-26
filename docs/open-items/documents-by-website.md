@@ -21,7 +21,7 @@ once, with no limit of five uploads.
 |---|---:|---:|
 | Your own files (not a website) | 17 | 2 |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
-| EPFO: epfo.gov.in | 7 | 2 |
+| EPFO: epfo.gov.in | 7 | 1 |
 | ESIC: esic.gov.in | 5 | 2 |
 | MCA: mca.gov.in | 3 |  |
 | CBIC: cbic.gov.in | 1 |  |
@@ -33,7 +33,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **63** | **8** |
+| **All** | **63** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -81,7 +81,7 @@ The same circulars page you used today, plus the revamped ECR page.
 | | What to fetch | Item |
 |---|---|---|
 | **First** | How arrears of wages are filed on the revamped portal: a screenshot of its "File Arrear Return" page or its Help page, from an employer login, or an EPFO note dated after September 2025. (The User Manual v3.0 was sent and read in full on 19-11-2026 and has no arrears section, so it is not needed again) | POST-A-522 |
-| **First** | EPFO's FAQs on the new wage ceiling of Rs 25,000 (`pmvbry-cdn.epfindia.gov.in/wp-content/uploads/2026/09/EPFO_Wage_Ceiling_FAQs.pdf`) and its circular of 28-09-2026 (`www.epfo.gov.in/notices/wage-ceiling-circular-28-09-2026/`) | POST-A-656 |
+|  | EPFO's circular of 13-10-2026 extending September 2026's return and payment to 31 October | POST-A-743 (71) |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Each portal's own steps for filing (EPFO, ESIC, MCA), to extend the hand-off screen beyond payroll: the user manuals | POST-B-253 |
 |  | Three documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge), CBDT's FAQ on Form 121, and CBDT Circular 2/2011 | POST-A-731 |
@@ -95,7 +95,7 @@ The same circulars page you used today, plus the revamped ECR page.
 | **First** | ESIC's numeric reason codes for a member leaving (the monthly contribution file), from esic.gov.in | POST-C-127 |
 |  | ESIC's notice on whether the half-yearly return of contributions is still taken (its regulation 26 is held), and S.O. 6339(E) and S.O. 6338(E) of 20-11-2026 from the e-Gazette, reported to re-state the Rs 21,000 and Rs 25,000 limits under the Code | POST-A-743 (7) |
 |  | ESIC's current filing manual for the monthly contribution | POST-A-743 (69) |
-| **First** | The Employees' State Insurance (General) Regulations, 2026: ESIC notification N-12011/1/2026-P&D, Gazette of India Extraordinary, Part III Section 4, No. 690 of 21-11-2026 | POST-A-905 |
+| **First** | The Employees' State Insurance (General) Regulations, 2026 (likely `egazette.gov.in/WriteReadData/2026/278125.pdf`) | POST-A-905 |
 |  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
 
 ## MCA: mca.gov.in (3)

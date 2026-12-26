@@ -951,3 +951,6 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `pmla/so-2135e-2023-05-09-company-services.txt`: acting for others as a formation agent, director, trustee or nominee, and what is outside it.
 - `labour-codes/mole-additional-faqs-on-labour-codes-2026-12-22.txt` and `mole-press-release-pf-wage-ceiling-2026-09-16.txt`, fetched by Claude from
   labour.gov.in: the first cites the Employees' State Insurance (General) Regulations, 2026 (POST-A-905) and EPFO's own FAQs on the Rs 25,000 limit.
+- `labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt`: EPFO's 48 questions on the Rs 25,000 limit; Q7 works September 2026 in two parts.
+- `labour-codes/epf-wage-ceiling-so-5109e-2026-09-17-with-epfo-circular.txt`: the notification itself, with EPFO's circular of 25-09-2026 that sends it on.
+- Not stored: ESIC's "Employers Booklet" (made in December 2014: 4.75%, Rs 15,000 and 21 days, all since changed).
