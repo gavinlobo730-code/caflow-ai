@@ -52,6 +52,7 @@ from core.db_paging import fetch_all_ordered
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today, ist_date_of
 from core.observability import capture_posting_failure
+from domain.currency.lines_in_rupees import in_rupees
 from domain.inventory import costing
 from domain.inventory import landed_cost as landed
 from domain.inventory import note_goods
@@ -1690,7 +1691,8 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
         # (CLAUDE.md, "Reporting performance"). The policy carries its own
         # client so a line cannot be priced on another client's formula.
         policy = resolve_costing_policy(db, client_id)
-        lines = (
+        # The cost is in rupees; a bill in a foreign currency keeps its lines in that currency.
+        lines = in_rupees(bill, (
             db.table("purchase_bill_lines")
             .select("id, description, quantity, taxable_amount_paise, expense_account_id, "
                     "service_catalogue_id, itc_eligible, cgst_paise, sgst_paise, igst_paise, "
@@ -1698,7 +1700,7 @@ def apply_purchase_to_inventory(db, *, firm_id: str, client_id: str, bill: dict,
             .eq("bill_id", bill["id"])
             .order("id")  # the order a retry reads them in too (`stock_resume`), so a row is matched to the same line both times
             .execute().data
-        ) or []
+        ) or [])
         catalogue_ids = list({l["service_catalogue_id"] for l in lines if l.get("service_catalogue_id")})
         if not catalogue_ids:
             return effect

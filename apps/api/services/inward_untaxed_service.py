@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Callable, Iterable
 
 from core.db_paging import fetch_all
+from domain.currency.lines_in_rupees import amount_in_rupees
 from domain.gst import inward_untaxed as rule
 
 _CHUNK = 150
@@ -37,7 +38,7 @@ def table_5(db, *, bills: list[dict], purchase_returns: list[dict], price_increa
     bills = [b for b in bills if counts(b)]
     returns, increases = [n for n in purchase_returns if counts(n)], [n for n in price_increases if counts(n)]
     kinds = _bill_lines(db, [str(b.get("id") or "") for b in bills] + [str(n.get("purchase_bill_id") or "") for n in returns + increases])
-    lines = [rule.UntaxedLine(int(ln.get("taxable_amount_paise") or 0), ln.get("untaxed_kind"), bool(b.get("is_interstate")),
+    lines = [rule.UntaxedLine(amount_in_rupees(b, ln.get("taxable_amount_paise")), ln.get("untaxed_kind"), bool(b.get("is_interstate")),
                               str(b.get("bill_no") or b.get("our_reference") or ""))
              for b in bills for ln in kinds.get(str(b.get("id")), [])]
 

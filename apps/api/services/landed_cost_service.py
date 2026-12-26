@@ -25,6 +25,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import bill_of_entry as boe_domain
 from domain.inventory import landed_cost as landed
 
@@ -39,7 +40,8 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     """The charges on this bill, the basis in force, and the split they make."""
     bill_rows = (
         db.table("purchase_bills")
-        .select("id, bill_no, our_reference, status, landed_cost_basis")
+        .select("id, bill_no, our_reference, status, landed_cost_basis, txn_currency, txn_taxable, "
+                "taxable_amount_paise, cgst_paise, sgst_paise, igst_paise, cess_paise")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .eq("id", bill_id).limit(1).execute().data
     ) or []
@@ -61,13 +63,13 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
         .eq("firm_id", firm_id).eq("bill_id", bill_id),
         key="id", label="landed_cost.charges")
 
-    lines = fetch_all(
+    lines = in_rupees(bill, fetch_all(
         lambda: db.table("purchase_bill_lines")
         .select("id, description, quantity, taxable_amount_paise, "
                 "service_catalogue_id, itc_eligible, cgst_paise, sgst_paise, "
                 "igst_paise, cess_paise")
         .eq("bill_id", bill_id),
-        key="id", label="landed_cost.lines")
+        key="id", label="landed_cost.lines"))
     goods_ids = [l["service_catalogue_id"] for l in lines if l.get("service_catalogue_id")]
     goods: set = set()
     if goods_ids:

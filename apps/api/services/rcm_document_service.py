@@ -29,6 +29,7 @@ from fastapi import HTTPException
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.ist_clock import ist_fy_label, ist_today
+from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import rcm_documents as rd
 from domain.gst.invoice_series import (
     SeriesSettings,
@@ -191,7 +192,7 @@ def _first(rows) -> Optional[dict]:
 def _bill_or_none(db, firm_id: str, bill_id: str) -> Optional[dict]:
     return _first(db.table("purchase_bills").select(
         "id, firm_id, client_id, vendor_id, bill_no, bill_date, "
-        "is_reverse_charge, is_interstate, taxable_amount_paise, "
+        "is_reverse_charge, is_interstate, txn_currency, txn_taxable, taxable_amount_paise, "
         "cgst_paise, sgst_paise, igst_paise, cess_paise, total_gst_paise, "
         "total_paise, deleted_at")
         .eq("id", bill_id).eq("firm_id", firm_id).limit(1).execute().data)
@@ -359,7 +360,7 @@ def preview_self_invoice(db, *, firm_id: str, client_id: str, bill_id: str,
         db, firm_id=firm_id, client_id=bill["client_id"],
         kind=rd.KIND_SELF_INVOICE, document_date=date)
     particulars = rd.self_invoice_particulars(
-        bill=bill, bill_lines=_bill_lines(db, firm_id, bill_id),
+        bill=bill, bill_lines=in_rupees(bill, _bill_lines(db, firm_id, bill_id)),
         supplier=vendor_party(vendor, registration), recipient=client_party(client),
         document_no=number, document_date=date)
     out["particulars"] = rd.as_dict(particulars)

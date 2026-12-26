@@ -31,6 +31,7 @@ from typing import Mapping, Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from domain.currency.lines_in_rupees import in_proportion
 from domain.currency.policy import BASE_CURRENCY
 from domain.gst import other_charges
 
@@ -156,18 +157,6 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
     _charges_follow_their_lines(computed)
 
 
-def _in_proportion(total: int, weights: list) -> list:
-    """`total` shared out by `weights` (all positive), adding back to it exactly: each part rounded down, and the paise left over given to the
-    parts that lost most, the earlier first. `gst/discount.allocate` is not this: it refuses a total above the weights' own sum, which is
-    right for a discount and wrong for a rate of exchange."""
-    base = sum(weights)
-    parts = [total * w // base for w in weights]
-    by_loss = sorted(range(len(weights)), key=lambda i: (-(total * weights[i] % base), i))
-    for i in by_loss[:total - sum(parts)]:
-        parts[i] += 1
-    return parts
-
-
 def revenue_legs(line_rows: list, sales_id: str, taxable_paise: int, lines_taxable: Optional[int] = None) -> dict:
     """ledger id -> the taxable value that moves it, for a document whose lines are `line_rows`, the Sales ledger first.
 
@@ -185,7 +174,7 @@ def revenue_legs(line_rows: list, sales_id: str, taxable_paise: int, lines_taxab
         return {sales_id: taxable_paise}
     legs = {account: value for account, value in legs.items() if value}
     if lines_taxable is not None and legs:
-        legs = dict(zip(legs, _in_proportion(taxable_paise, list(legs.values())), strict=True))
+        legs = dict(zip(legs, in_proportion(taxable_paise, list(legs.values())), strict=True))
     if not legs:
         return {sales_id: taxable_paise}
     return dict(sorted(legs.items(), key=lambda leg: (leg[0] != sales_id, leg[0])))

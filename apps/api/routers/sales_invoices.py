@@ -1287,8 +1287,8 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         "shipping_bill_date":    data.get("shipping_bill_date") or None,
         "port_code":             data.get("port_code") or None,
         "reference_no":          data.get("reference_no"),
-        # See above — summed from the lines, never taken from the request.
-        "discount_paise":        total_discount_paise,
+        # See above — summed from the lines, never taken from the request, and in rupees like every other column of the header.
+        "discount_paise":        dc.to_base(total_discount_paise),
         "discount_percent_bps":  data.get("discount_percent_bps"),
         "taxable_amount_paise":  total_taxable_paise,
         "cgst_paise":            total_cgst_paise,
