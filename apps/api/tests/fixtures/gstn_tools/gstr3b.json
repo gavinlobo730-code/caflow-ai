@@ -1,0 +1,164 @@
+{
+ "gstin": "27AAECR5583N1ZO",
+ "ret_period": "092025",
+ "sup_details": {
+  "osup_det": {
+   "txval": 100000,
+   "iamt": 5400,
+   "camt": 6300,
+   "samt": 6300,
+   "csamt": 0
+  },
+  "osup_zero": {
+   "txval": 20000,
+   "iamt": 3600,
+   "camt": 0,
+   "samt": 0,
+   "csamt": 0
+  },
+  "osup_nil_exmp": {
+   "txval": 5000,
+   "iamt": 0,
+   "camt": 0,
+   "samt": 0,
+   "csamt": 0
+  },
+  "isup_rev": {
+   "txval": 10000,
+   "iamt": 0,
+   "camt": 900,
+   "samt": 900,
+   "csamt": 0
+  },
+  "osup_nongst": {
+   "txval": 2000,
+   "iamt": 0,
+   "camt": 0,
+   "samt": 0,
+   "csamt": 0
+  }
+ },
+ "eco_dtls": {
+  "eco_sup": {
+   "txval": 0,
+   "iamt": 0,
+   "camt": 0,
+   "samt": 0,
+   "csamt": 0
+  },
+  "eco_reg_sup": {
+   "txval": 0
+  }
+ },
+ "itc_elg": {
+  "itc_avl": [
+   {
+    "ty": "IMPG",
+    "iamt": 0,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   {
+    "ty": "IMPS",
+    "iamt": 0,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   {
+    "ty": "ISRC",
+    "iamt": 0,
+    "camt": 900,
+    "samt": 900,
+    "csamt": 0
+   },
+   {
+    "ty": "ISD",
+    "iamt": 0,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   {
+    "ty": "OTH",
+    "iamt": 4000,
+    "camt": 3000,
+    "samt": 3000,
+    "csamt": 0
+   }
+  ],
+  "itc_rev": [
+   {
+    "ty": "RUL",
+    "iamt": 0,
+    "camt": 200,
+    "samt": 200,
+    "csamt": 0
+   },
+   {
+    "ty": "OTH",
+    "iamt": 0,
+    "camt": 100,
+    "samt": 100,
+    "csamt": 0
+   }
+  ],
+  "itc_net": {
+   "iamt": 4000,
+   "camt": 3600,
+   "samt": 3600,
+   "csamt": 0
+  },
+  "itc_inelg": [
+   {
+    "ty": "RUL",
+    "iamt": 0,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   },
+   {
+    "ty": "OTH",
+    "iamt": 0,
+    "camt": 0,
+    "samt": 0,
+    "csamt": 0
+   }
+  ]
+ },
+ "inward_sup": {
+  "isup_details": [
+   {
+    "ty": "GST",
+    "inter": 1000,
+    "intra": 1500
+   },
+   {
+    "ty": "NONGST",
+    "inter": 0,
+    "intra": 500
+   }
+  ]
+ },
+ "intr_ltfee": {
+  "intr_details": {
+   "iamt": 10,
+   "camt": 0,
+   "samt": 0,
+   "csamt": 0
+  },
+  "ltfee_details": {}
+ },
+ "inter_sup": {
+  "unreg_details": [
+   {
+    "pos": "29",
+    "txval": 30000,
+    "iamt": 5400
+   }
+  ],
+  "comp_details": [],
+  "uin_details": []
+ }
+}

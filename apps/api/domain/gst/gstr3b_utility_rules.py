@@ -10,7 +10,8 @@ WHICH BOX MAY BE BELOW NIL, AND WHEN
     Tables 3.1, 3.2 and 4; from January 2023 onwards, those months apart, only in 4(A) and 4(D)(2); in any other case in none. Table 5 and 5.1 never.
 
 EVERY ANSWER IS A WARNING. The utility is one of two ways in, and the figure is right as computed: the CA is told which box to look at and where to
-type it. An empty list has NOT been accepted by the department: loading a file is the owner's step (POST-C-032).
+type it. An empty list has NOT been accepted by the portal. The utility itself was run on 26-12-2026 and took 49 returns of ours
+(`tests/fixtures/gstn_tools/README.md`).
 """
 from __future__ import annotations
 

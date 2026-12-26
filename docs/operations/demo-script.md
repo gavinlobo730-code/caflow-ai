@@ -122,6 +122,10 @@ the product's source. Cut from the bottom if time is short: first the Schedule I
   keeps them only for a limited time to check for abuse. Groq, which answers questions and reads PDFs, has
   zero data retention switched on for our account. Both are outside India." (Read from the providers' own
   pages on 16 Nov 2026; docs/compliance/06, section 8.)
+- "Will the portal take the GSTR-1 and GSTR-3B files?" "We have uploaded none, so I cannot say the portal takes them. In December
+  2026 we ran the GST department's own two offline tools on them, and every month of four demo companies that had anything to
+  declare came back with the same figures." (The run: `apps/api/tests/fixtures/gstn_tools/README.md`. The GSTR-1 tool checks
+  almost nothing of a file it opens, so do not call this an acceptance.)
 - "Can it connect to our bank?" "A statement comes in as an uploaded file, and the machine proposes the
   coding. There is no live bank feed."
 - "Does it replace Tally?" "It runs alongside Tally on one ledger. Keep both as long as you like."
@@ -162,7 +166,6 @@ avoid: a screen that overstates is steered round, not explained away.
 | avoid | Importing a real AIS | "The importer's field names have not been checked against a real portal download." | POST-C-074 |
 | avoid | Uploading a CA's own Form 26AS | "It reads tab or pipe separated text and refuses anything else in words naming the lines it skipped. It has not been run on a real file from the portal." | POST-C-080, POST-B-138 |
 | explain | `/practice/profitability` on the seeded firm: pick Financial year 2025-26 (the seeded books' year) | "Revenue is the fee before GST on invoices that are issued; cost is the seeded member's cost per hour, a figure the demo data supplies and not a real rate, times the hours recorded. Realization is a dash because the demo's hours are not billable: this practice bills a fixed fee. Nothing here has been walked on the live deployment yet." | PRE-B-008 |
-| avoid | Saying the GSTR-1 or GSTR-3B file was accepted by the department's offline tool | "I will not say that. No accepted-upload record exists." | POST-C-032 |
 | explain | The IMS, DSC and MCA-signatory sentences in the filing walk-throughs | "They are worded as reported in the department's own notes and say to confirm on the portal. Treat them as a guide to the sequence, not as the rule." | POST-B-258 |
 | explain | Payroll for a state other than Maharashtra, Tamil Nadu, Karnataka or West Bengal | "Four states' professional-tax slabs are modelled. For any other state the run reports a gap instead of deducting. The seeded employees are in Mumbai, so it will not show unless you ask." | POST-C-134, POST-C-146 |
 | avoid | The s.89 relief worksheet for arrears before FY 2023-24 | "The relief compares years at their own rates, and the rate tables hold FY 2023-24 to FY 2026-27, so an earlier year is refused." | POST-C-136 |

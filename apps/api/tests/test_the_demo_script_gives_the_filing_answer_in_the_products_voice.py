@@ -91,7 +91,7 @@ RUN_HEADER = ["Min", "The /demo page promises", "Screen", "Click", "Say"]
 AVOID_HEADER = ["Decision", "Screen or claim", "The line to say if it comes up", "Held by"]
 DECIDED_SUBJECTS = (
     "the PF wage base", "The ECR file", "Importing a real AIS", "Form 26AS",
-    "`/practice/profitability`", "accepted by the department's offline tool", "The IMS, DSC and MCA-signatory sentences",
+    "`/practice/profitability`", "The IMS, DSC and MCA-signatory sentences",
     "Payroll for a state other than", "The s.89 relief worksheet", "Nothing files",
 )
 SWITCH_HEADER = ["What is off", "What it means on the day", "Held by"]
@@ -481,6 +481,7 @@ def check_avoid_table(text: str, register: dict[str, tuple[str, str]]) -> Proble
                     for c in COMING_ID.findall(held) if register.get(c, ("", "yes"))[1] == "no"]
     # PRE-B-004 decided eleven rows on 06-12-2026 and each now cites the item that lets it go; the rows stay until that item closes,
     # so their subjects are held here rather than the closed id. The FY 2026-27 row went the same day, its rates read and verified.
+    # The offline-tool row went on 26-12-2026 with POST-C-032: both tools were run, and section 5 says what that does and does not show.
     subjects = " ".join(r[1] for r in rows)
     out += [f"the decided row about {s!r} is gone; it goes only when the item it cites closes" for s in DECIDED_SUBJECTS
             if s not in subjects]

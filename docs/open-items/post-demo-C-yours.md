@@ -30,7 +30,6 @@ IDs `POST-C-NNN` are stable: never renumber; add new items at the next free numb
 
 ## GST returns
 
-- **POST-C-032** · `gst-returns` · normal · days · before demo — **Load our GSTR-1 and GSTR-3B files into the GST department's own tools and say what they report.** Claude's half is done (POST-A-803, 26-12-2026): both files are shaped as the Returns Offline Tool V3.2.4 and the GSTR-3B Excel utility V5.8 write them, the tools' own questions are asked of every file on the return screens, and every month of the demo companies' books reports nothing. That is our reading of the tools' code and not the tools' answer. LEFT HERE, the owner's, in one guided sitting on a Windows computer: download one month's GSTR-1 file and one month's GSTR-3B file of the demo company from its own GST screens, open the first in the Returns Offline Tool (Open, then the downloaded file) and the second in the GSTR-3B utility, and send Claude a picture of what each says, an error most of all. CLAUDE THEN fixes what either refuses and keeps the accepted files as fixtures with a dated note. Until that sitting nothing may say the department's tool accepted a file. — _Refs:_ POST-A-803
 
 ## GST e-invoice and e-way bill
 

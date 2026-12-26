@@ -85,7 +85,7 @@ from. `domain/gst/gstr1_builder.py` cites it (POST-A-602).
 `what-the-tool-writes-and-refuses.txt` (added 26-12-2026 for POST-A-803, from the same program, fetched again and with the same
 SHA-256) holds, verbatim and with line numbers, the code that writes each GSTR-1 section's entries and rate rows (the
 amendment tables included) and the code that refuses a worksheet row. It is what GSTN's own program does with a worksheet;
-it does not show that the tool or the portal accepted a file of ours, and nobody has loaded one (POST-C-032).
+it does not show that the tool or the portal accepted a file of ours. The tool was run on ours the same day (POST-C-032); what it did, and what that is worth, is in `apps/api/tests/fixtures/gstn_tools/README.md`.
 
 **gstr9/** — the GSTR-9 offline utility, extracted the same way as 9C (POST-A-630): `Export_JSON.bas` builds the upload
 JSON, `ValidateMod.bas` and `Validate_Functions.bas` are its checks, `Common_Module.bas` and `Variable_Initialize.bas` its

@@ -4,7 +4,8 @@ The keys below are read off GSTN's Returns Offline Tool V3.2.4, `utility/returnS
 docs/compliance/sources/gst-offline-utilities/gstr1-offline-tool/what-the-tool-writes-and-refuses.txt. Keys the tool itself leaves off when they are
 empty (`etin`, `diff_percent`) or adds only for its own screens (`cname`, `diffval`, `chksum` and the like) are not among them.
 
-This proves the shape and the tool's written rules. It does NOT prove that the tool took a file: nobody has loaded one (POST-C-032).
+This proves the shape and the tool's written rules. What the tool itself did with these files is in
+`test_the_gst_departments_own_tools_took_our_files.py` (POST-C-032).
 """
 from __future__ import annotations
 
