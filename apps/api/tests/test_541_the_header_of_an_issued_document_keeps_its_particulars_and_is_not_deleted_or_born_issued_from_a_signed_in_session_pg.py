@@ -116,6 +116,7 @@ CLASSIFIED = {
             'sgst_paise', 'igst_paise', 'total_gst_paise', 'total_paise', 'tds_paise', 'tds_section', 'tds_rate_bps',
             'net_payable_paise', 'is_ai_extracted', 'ai_extraction_data', 'created_at', 'is_reverse_charge',
             'txn_currency', 'exchange_rate', 'txn_taxable', 'txn_total_gst', 'txn_total', 'txn_net_payable',
+            'tds_exchange_rate', 'tds_exchange_rate_date',
             'rate_source', 'rate_type', 'rate_date', 'rate_selected_by', 'rate_overridden', 'is_interstate',
             'deleted_at', 'received_at', 'ineligible_itc_igst_paise', 'ineligible_itc_cgst_paise',
             'ineligible_itc_sgst_paise', 'ineligible_itc_cess_paise', 'is_disputed', 'tds_surcharge_paise',

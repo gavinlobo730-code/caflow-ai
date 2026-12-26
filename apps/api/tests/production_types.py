@@ -88,6 +88,17 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("client_pt_registrations", "return_frequency_fy"): "migration 907 (POST-A-883): how often the employer files its professional tax return, and the year that was answered for",
     ("advance_tax_payments", "tds_tcs_paise"): "migration 909 (POST-A-869): what each instalment is measured net of",
     ("advance_tax_payments", "relief_paise"): "migration 909 (POST-A-869): what each instalment is measured net of",
+    ("clients", "gst_registration_end_date"): "migration 911 (POST-A-851): the day the client's first GST registration ended",
+    ("payroll_slips", "pf_voluntary_paise"): "migration 912 (POST-A-806): the voluntary part of an employee's provident fund deduction",
+    ("payroll_slips", "pf_voluntary_wages_paise"): "migration 912 (POST-A-806): the voluntary part of an employee's provident fund deduction",
+    ("purchase_bills", "tds_exchange_rate"): "migration 913 (POST-A-859): the rate TDS on a foreign-currency bill was worked at",
+    ("purchase_bills", "tds_exchange_rate_date"): "migration 913 (POST-A-859): the rate TDS on a foreign-currency bill was worked at",
+    ("delivery_challan_returns", "lot_kind"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("delivery_challan_returns", "other_worker_name"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("delivery_challan_returns", "other_worker_gstin"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("delivery_challan_returns", "other_worker_state_code"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("delivery_challan_returns", "supply_invoice_no"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
+    ("delivery_challan_returns", "supply_invoice_date"): "migration 914 (POST-C-043): which table of FORM GST ITC-04 a lot belongs in",
 }
 
 

@@ -30,6 +30,7 @@ bonus_disqualifications
 brought_forward_losses
 capital_gain_reinvestments
 capital_work_in_progress
+client_equity_shares
 client_gst_registrations
 client_gst_turnover
 client_health_overrides
@@ -100,7 +101,9 @@ godowns
 goods_receipt_lines
 goods_receipt_notes
 gst_credit_ledger_openings
+gst_iff_furnished
 gst_portal_snapshots
+gst_portal_statement_openings
 gst_sync_jobs
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops
@@ -154,6 +157,7 @@ payroll_salary_revisions
 payroll_settlement_components
 payroll_settlements
 payroll_slips
+payroll_voluntary_pf
 pending_invites
 personal_data_access_log
 personal_data_breaches
