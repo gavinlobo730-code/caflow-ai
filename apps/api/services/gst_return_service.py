@@ -52,7 +52,7 @@ import domain.gst.return_period as return_period
 import domain.gst.iff as iff
 from domain.gst.classifier import b2cl_threshold_paise, classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
-from domain.gst import cess_in_force, gstn_offline_rules, gstr3b_utility_rules, other_charges
+from domain.gst import cess_in_force, ecommerce_operator, gstn_offline_rules, gstr3b_utility_rules, other_charges
 from domain.currency.lines_in_rupees import in_rupees
 from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
@@ -416,7 +416,7 @@ def _document_lines(db, table: str, fk: str, doc_ids: list[str], headers: Sequen
     return by_doc
 
 
-def _classification_by_parent_invoice(db, firm_id: str, note_rows: list[dict]) -> dict[str, dict]:
+def _classification_by_parent_invoice(db, firm_id: str, client_id: str, note_rows: list[dict]) -> dict[str, dict]:
     """{sales_invoice_id: {supply_type, invoice_type, is_reverse_charge}} for every
     invoice referenced by these notes.
 
@@ -457,8 +457,9 @@ def _classification_by_parent_invoice(db, firm_id: str, note_rows: list[dict]) -
     rows = fetch_all(lambda: db.table("client_sales_invoices")
                          .select("id, supply_type, invoice_type, is_reverse_charge, "
                                  "cess_paise, supply_state_code, invoice_date, is_interstate, "
+                                 "ecommerce_supply, ecommerce_gstin, "
                                  "taxable_amount_paise, cgst_paise, sgst_paise, igst_paise, round_off_paise")
-                         .eq("firm_id", firm_id).in_("id", list(parent_ids)))
+                         .eq("firm_id", firm_id).eq("client_id", client_id).in_("id", list(parent_ids)))
     return {r["id"]: r for r in (rows or []) if r.get("id")}
 
 
@@ -506,6 +507,17 @@ def _adjusts_a_table_5_invoice(row: dict, parents: dict[str, dict]) -> Optional[
 
 #: The invoice types GSTR-1 declares in Table 6B, a supply to a Special Economic Zone developer or unit.
 _SEZ_INVOICE_TYPES = frozenset({"SEZ_with_payment", "SEZ_without_payment"})
+
+
+def _through_an_operator(row: dict, start: str, first_period: str) -> dict:
+    """What a document through an e-commerce operator is on a return whose rows for one began with `first_period` (POST-B-094).
+
+    `{"ecommerce_supply", "ecommerce_gstin"}` from then on. Before it the form had no such row: a supply on which the operator pays the tax is
+    an exempt one, so `supply_type` comes back too, and the other two kinds are ordinary supplies (`ecommerce_operator.on_the_return`)."""
+    kind = ecommerce_operator.on_the_return(row.get("ecommerce_supply") or None, start, first_period)
+    if kind == ecommerce_operator.EXEMPT_FOR_THE_TIME_BEING:
+        return {"ecommerce_supply": None, "ecommerce_gstin": None, "supply_type": "exempt"}
+    return {"ecommerce_supply": kind, "ecommerce_gstin": (row.get("ecommerce_gstin") or None) if kind else None}
 
 
 def _supply_type_on_the_gstr3b(supply_type, invoice_type, place_of_supply=None, *,
@@ -563,6 +575,8 @@ def _note_classification(row: dict, parents: dict[str, dict]) -> dict:
         # The parent's own place of supply, for the one reader that asks whether the supply was an export
         # (`_supply_type_on_the_gstr3b`). Empty on an unlinked note, which is then no export by this test.
         "place_of_supply": parent.get("supply_state_code") or "",
+        "ecommerce_supply": parent.get("ecommerce_supply"),
+        "ecommerce_gstin": parent.get("ecommerce_gstin"),
     }
 
 
@@ -1415,7 +1429,7 @@ def _late_filing_block(result, period: str, filed_on,
     # NIL IS "the total amount of central tax payable in the said return is nil" (76/2018 and 19/2021): Table 6.1's payable column, before
     # credit pays any of it, so a return whose tax the credit ledger covers is not nil and an inter-State supplier's can be. It was never
     # passed, so a nil return was charged Rs 50 a day where the notification gives Rs 20 (POST-A-763).
-    central_tax_payable = max(result.outward_taxable_cgst, 0) + result.rcm_cgst
+    central_tax_payable = max(result.outward_taxable_cgst, 0) + result.rcm_cgst + result.operator_cash_cgst
     fee = _lf.late_fee(return_type="gstr3b",
                        financial_year=ist_fy_label(period_start.isoformat()),
                        due_date=fee_from, filed_on=filed_on,
@@ -1458,6 +1472,7 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     sales: list[SalesTransaction] = []
     for inv in invoices_3b:
         cust = cust_3b.get(inv.get("customer_id"))
+        operator = _through_an_operator(inv, start, ecommerce_operator.TABLE_3_1_1_FROM)
         sales.append(SalesTransaction(
             transaction_type="sales_invoice",
             taxable_amount_paise=int(inv.get("taxable_amount_paise") or 0),
@@ -1466,7 +1481,8 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             igst_paise=int(inv.get("igst_paise") or 0),
             cess_paise=int(inv.get("cess_paise") or 0),
             # The place of supply is read as `_to_gstr1` reads it, so the two returns ask one question.
-            supply_type=_supply_type_on_the_gstr3b(
+            ecommerce_supply=operator["ecommerce_supply"],
+            supply_type=operator.get("supply_type") or _supply_type_on_the_gstr3b(
                 inv.get("supply_type"), inv.get("invoice_type"),
                 inv.get("supply_state_code") or (cust or {}).get("state_code"),
                 cgst_paise=inv.get("cgst_paise"), sgst_paise=inv.get("sgst_paise"),
@@ -1482,9 +1498,10 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     # — see _classification_by_parent_invoice.
     cns_3b = _issued_credit_notes(db, firm_id, client_id, start, end)
     sdns_3b = _issued_sales_debit_notes(db, firm_id, client_id, start, end)
-    note_parents = _classification_by_parent_invoice(db, firm_id, cns_3b + sdns_3b)
+    note_parents = _classification_by_parent_invoice(db, firm_id, client_id, cns_3b + sdns_3b)
     for cn in cns_3b:
         cls = _note_classification(cn, note_parents)
+        operator = _through_an_operator(cls, start, ecommerce_operator.TABLE_3_1_1_FROM)
         sales.append(SalesTransaction(
             transaction_type="credit_note",
             taxable_amount_paise=int(cn.get("taxable_amount_paise") or 0),
@@ -1492,7 +1509,8 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             sgst_paise=int(cn.get("sgst_paise") or 0),
             igst_paise=int(cn.get("igst_paise") or 0),
             cess_paise=int(cn.get("cess_paise") or 0),
-            supply_type=_supply_type_on_the_gstr3b(
+            ecommerce_supply=operator["ecommerce_supply"],
+            supply_type=operator.get("supply_type") or _supply_type_on_the_gstr3b(
                 cls["supply_type"], cls["invoice_type"], cls["place_of_supply"],
                 cgst_paise=cn.get("cgst_paise"), sgst_paise=cn.get("sgst_paise"),
                 cess_paise=cn.get("cess_paise")),
@@ -1507,6 +1525,7 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     # issued, and silently broke the GL reconciliation below (task, 2026-07-24).
     for sdn in sdns_3b:
         cls = _note_classification(sdn, note_parents)
+        operator = _through_an_operator(cls, start, ecommerce_operator.TABLE_3_1_1_FROM)
         sales.append(SalesTransaction(
             transaction_type="debit_note",
             taxable_amount_paise=int(sdn.get("taxable_amount_paise") or 0),
@@ -1514,7 +1533,8 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             sgst_paise=int(sdn.get("sgst_paise") or 0),
             igst_paise=int(sdn.get("igst_paise") or 0),
             cess_paise=int(sdn.get("cess_paise") or 0),
-            supply_type=_supply_type_on_the_gstr3b(
+            ecommerce_supply=operator["ecommerce_supply"],
+            supply_type=operator.get("supply_type") or _supply_type_on_the_gstr3b(
                 cls["supply_type"], cls["invoice_type"], cls["place_of_supply"],
                 cgst_paise=sdn.get("cgst_paise"), sgst_paise=sdn.get("sgst_paise"),
                 cess_paise=sdn.get("cess_paise")),
@@ -1610,6 +1630,11 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     excluding tax. Both are taxable VALUES, exclusive of GST, which is what the
     computer's `outward_*` figures already are.
 
+    A SUPPLY THROUGH AN E-COMMERCE OPERATOR WHO PAYS THE TAX IS IN F (POST-B-094): the person who made it "shall account such services in his
+    aggregate turnover ... for threshold consideration or any other purpose in the Act" (Circular 167/23/2021-GST, Q.4). What this client
+    supplies AS the operator is not: GSTR-9 takes it off total turnover (row 5N, "4N + 5M - 4G - 4G1", Notification 12/2024-Central Tax), and the
+    supplier counts it.
+
     AN OUTWARD SUPPLY THE RECIPIENT PAYS TAX ON IS IN F (POST-A-055). §2(112)
     leaves out "the value of inward supplies on which tax is payable by a
     person on reverse charge basis" and nothing else (read 18-12-2026 in the
@@ -1644,7 +1669,7 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
     # credit note takes the figure back down.
     rcm_out = r.outward_reverse_charge_value
     total = (r.outward_taxable_value + r.outward_zero_rated
-             + r.outward_nil_exempt + r.outward_non_gst)
+             + r.outward_nil_exempt + r.outward_non_gst + r.through_operator_value)
 
     caveats: list[str] = []
     if rcm_out:
@@ -1661,6 +1686,7 @@ def outward_turnover(db, firm_id: str, client_id: str, period: str,
             "nil_exempt_paise": r.outward_nil_exempt,
             "non_gst_paise": r.outward_non_gst,
             "reverse_charge_paise": rcm_out,
+            "through_an_operator_paise": r.through_operator_value,
         },
         "caveats": caveats,
     }
@@ -1718,13 +1744,16 @@ def _cmp08_outward_classified(db, firm_id: str, client_id: str, start: str, end:
 
     The same documents `_outward_transactions` reads for row 1: posted sales invoices (their lines' recorded answer, else the
     HSN or SAC code, `domain/gst/goods_or_services.resolve`), credit notes (taken back down) and sales debit notes (their lines'
-    codes; a note line records no answer of its own), and a document with no lines as one unclassified value. Bank lines declaring
+    codes; a note line records no answer of its own), and a document with no lines as one unclassified value. A document on which the
+    e-commerce operator pays the tax is of row 1(b) whole, and says so in place of the answer (`composition.THROUGH_AN_OPERATOR`). Bank lines declaring
     GST and asset disposals are supplies with no lines, so they are unclassified too."""
     from domain.gst import goods_or_services
+    from domain.gst.composition import THROUGH_AN_OPERATOR
     out: list = []
     invoices = _posted_sales(db, firm_id, client_id, start, end)
     credit_notes = _issued_credit_notes(db, firm_id, client_id, start, end)
     debit_notes = _issued_sales_debit_notes(db, firm_id, client_id, start, end)
+    parents = _classification_by_parent_invoice(db, firm_id, client_id, credit_notes + debit_notes)
     for table, fk, docs, sign in (("client_sales_invoice_lines", "sales_invoice_id", invoices, 1),
                                   ("credit_note_lines", "credit_note_id", credit_notes, -1),
                                   ("sales_debit_note_lines", "debit_note_id", debit_notes, 1)):
@@ -1733,6 +1762,10 @@ def _cmp08_outward_classified(db, firm_id: str, client_id: str, start: str, end:
         for r in rows or []:
             by_doc.setdefault(r.get(fk), []).append(r)
         for d in docs:
+            marked = d if table == "client_sales_invoice_lines" else _note_classification(d, parents)
+            if marked.get("ecommerce_supply") == ecommerce_operator.PAYS_TAX:
+                out.append((THROUGH_AN_OPERATOR, sign * int(d.get("taxable_amount_paise") or 0)))
+                continue
             lines = in_rupees(d, by_doc.get(d.get("id")) or [])
             if not lines:
                 out.append((None, sign * int(d.get("taxable_amount_paise") or 0)))
@@ -1762,7 +1795,7 @@ def composition_outward_rows(db, firm_id: str, client_id: str, start: str, end: 
         return None
     split = cmp.outward_rows(_cmp08_outward_classified(db, firm_id, client_id, start, end))
     return {"goods_paise": split.goods_paise, "services_paise": split.services_paise,
-            "services_through_an_operator_paise": None, "unclassified_paise": split.unclassified_paise,
+            "services_through_an_operator_paise": split.through_operator_paise, "unclassified_paise": split.unclassified_paise,
             "notes": list(split.gaps), "form_from": cmp.THREE_OUTWARD_ROWS_FROM}
 
 
@@ -1859,6 +1892,8 @@ def _cmp08_for(db, firm_id: str, client_id: str, period: str, registration, inte
         # Rule 7 row 3 charges any other supplier on taxable supplies only, so the
         # exempt part of row 1 travels too (POST-A-742).
         outward_exempt_paise=outward["exempt_paise"],
+        outward_operator_pays_paise=outward["breakdown"]["through_an_operator_paise"],
+        operator_row_on_the_form=window.end >= cmp.THREE_OUTWARD_ROWS_FROM,
         inward_rcm_taxable_paise=rcm_taxable,
         inward_rcm_igst_paise=rcm_igst,
         inward_rcm_cgst_paise=rcm_cgst,
@@ -1882,8 +1917,9 @@ def _cmp08_for(db, firm_id: str, client_id: str, period: str, registration, inte
         "category": stmt.category,
         "rate_bps": stmt.rate_bps,
         "outward_supplies": _cmp_line_dict(stmt.outward_supplies),
-        # The part of row 1's value that bears no composition tax: a trader's exempt supplies (Rule 7 row 3). GSTR-4's Table 6 needs it.
-        "outward_not_charged_paise": (outward["exempt_paise"] if stmt.category in cmp.TAXABLE_SUPPLIES_ONLY else 0),
+        # The part of row 1's value that bears no composition tax: a trader's exempt supplies (Rule 7 row 3), and from 1 November 2026 what an
+        # e-commerce operator pays the tax on (instruction 3C). GSTR-4's Table 6 needs it.
+        "outward_not_charged_paise": stmt.outward_not_charged_paise,
         "inward_rcm_supplies": _cmp_line_dict(stmt.inward_rcm_supplies),
         "tax_paid": _cmp_line_dict(stmt.tax_paid),
         "interest_paise": stmt.interest_paise,
@@ -2047,29 +2083,12 @@ def _undeclarable_rows(table_5: Optional[Table5] = None, months_without_2b: Sequ
     because a GSTN payload has nowhere to carry one. Same shape as
     `payload_gaps` on the GSTR-1 side and `cess_gaps`.
 
+    TABLE 3.1.1 IS DERIVED NOW TOO (POST-B-094), from what each invoice says of an e-commerce operator, so neither of its rows is named here.
+
     ROWS 5 AND 4(D)(2) ARE DERIVED NOW (POST-A-059, POST-A-064), so each is named only when something is missing from it: a purchase
     line at 0% that does not say why, and a month whose GSTR-2B has not been reconciled.
     """
-    rows = _table_4a_gaps() + [
-        {
-            "row": "3.1.1(i)",
-            "label": "Supplies on which the e-commerce operator pays the tax (§9(5))",
-            "reason": ("Nothing here marks a supply as made through an electronic "
-                       "commerce operator, and neither side of §9(5) is modelled, so "
-                       "both 3.1.1 rows are nil. A client supplying through one has "
-                       "to enter these on the portal."),
-        },
-        {
-            "row": "3.1.1(ii)",
-            "label": "Supplies made through an e-commerce operator (§9(5))",
-            "reason": ("The same gap seen from the supplier's side, and it is the one "
-                       "to check: a supply made through an operator has been counted "
-                       "in 3.1(a) here like any other outward supply, because nothing "
-                       "tells the two apart. Where a client sells through an operator, "
-                       "both this row and what 3.1(a) already carries need looking at "
-                       "on the portal."),
-        },
-    ]
+    rows = _table_4a_gaps()
     table_5 = table_5 or Table5()
     if table_5.unsaid_documents or table_5.unsaid_paise:
         shown = table_5.unsaid_documents[:5]
@@ -2492,9 +2511,11 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # tax. An LUT/bond export under §16(3) carries nil and adds nothing here.
     # Omitting it made every exporter-on-payment show a permanent false mismatch
     # against their own general ledger.
+    # ...plus what the client pays AS an e-commerce operator (Table 3.1.1(i)): the invoice it issues credits the output accounts too.
+    operator_output = result.operator_igst + result.operator_cgst + result.operator_sgst
     books_output = (result.outward_taxable_cgst + result.outward_taxable_sgst
                     + result.outward_taxable_igst
-                    + result.outward_zero_rated_igst + books_rcm)
+                    + result.outward_zero_rated_igst + books_rcm + operator_output)
     # The ledger's gst_input movement is NET of reversals — cancelling a bill
     # credits the account — so the books comparator has to net them too. It did
     # not, and that was the whole of the Rs 88,141.67 the July 2026 reconciliation
@@ -2616,6 +2637,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # set-off result PLUS the whole 3.1(d) tax in cash. net_tax_paise alone
         # was being read as the amount to pay and was short by exactly that.
         "rcm_cash_paise": result.rcm_cash_paise,
+        # Table 3.1.1(i)'s tax, in cash too: no credit pays it (Circular 167/23/2021-GST, Q.7).
+        "operator_cash_paise": result.operator_cash_paise,
         "cash_payable_paise": result.cash_payable_paise,
         # What this return leaves behind. net_tax_paise of 0 is true both when
         # liability and credit cancel out and when credit exceeds liability by
@@ -2658,7 +2681,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # three more structurally-nil blocks in this same payload — 3.1.1's two
         # §9(5) rows, Table 5's inward exempt/nil-rated/non-GST values and
         # 4(D)(2) — carried their reason only in a source comment beside the
-        # literal zero. A superset, so a screen renders one list.
+        # literal zero. All three are derived since. A superset, so a screen
+        # renders one list.
         "undeclarable_rows": _undeclarable_rows(
             result.inward_untaxed, months_without_2b, sum(1 for r in _2b_barred(two_a_all) if r.get("is_amendment"))),
         # Two rows that move no tax, in paise (POST-A-059, POST-A-064): the screen's figures behind Table 5 and Table 4(D)(2).
@@ -2720,6 +2744,14 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 # accumulated nil/exempt and dropped non-GST on the floor,
                 # while GSTR-1 declared the same invoice as `ngsup_amt`.
                 "non_gst_paise": result.outward_non_gst,
+            },
+            # Table 3.1.1, in neither row of which is anything of 3.1 above: what this client supplied as the e-commerce operator, with its
+            # tax, and what it supplied through one who pays the tax (CGST s.9(5)).
+            "operator_3_1_1": {
+                "as_operator": {
+                    "taxable_value_paise": result.operator_value, "igst_paise": result.operator_igst, "cgst_paise": result.operator_cgst,
+                    "sgst_paise": result.operator_sgst, "cess_paise": result.operator_cess},
+                "through_operator_paise": result.through_operator_value,
             },
             # OF the 3.1(a) figures above, the part that is GSTR-1 Table 11
             # rather than an invoice: 11A received less 11B adjusted, per head
@@ -2830,8 +2862,10 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
             # return's Table 9 can add up what was paid through which credit (POST-A-630). It is what was PREPARED: a CA who splits the
             # integrated-tax credit differently on the portal, as Rule 88A allows, pays another way.
             "payment_by_head": {
-                "payable": {"igst": result.liability_igst + result.rcm_igst, "cgst": result.liability_cgst + result.rcm_cgst,
-                            "sgst": result.liability_sgst + result.rcm_sgst, "cess": result.liability_cess + result.rcm_cess},
+                "payable": {"igst": result.liability_igst + result.rcm_igst + result.operator_cash_igst,
+                            "cgst": result.liability_cgst + result.rcm_cgst + result.operator_cash_cgst,
+                            "sgst": result.liability_sgst + result.rcm_sgst + result.operator_cash_sgst,
+                            "cess": result.liability_cess + result.rcm_cess + result.operator_cash_cess},
                 "through_credit": result.credit_applied,
                 "cash": {"igst": result.cash_payable_igst, "cgst": result.cash_payable_cgst,
                          "sgst": result.cash_payable_sgst, "cess": result.cash_payable_cess},
@@ -2849,6 +2883,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 # top. `challan_total_paise` is the figure a CA carries to the
                 # payment screen; `total_paise` is only the credit-settled part.
                 "rcm_cash_paise": result.rcm_cash_paise,
+                "operator_cash_paise": result.operator_cash_paise,
                 "challan_total_paise": result.cash_payable_paise,
             },
             # The other side of Table 6, which the form itself never states:
@@ -2974,7 +3009,7 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
 
     # A note declares the classification of the invoice it adjusts (CGST §34).
     # Resolved once here; the parent may pre-date the period being filed.
-    note_parents = _classification_by_parent_invoice(db, firm_id, cns_raw + sdns_raw)
+    note_parents = _classification_by_parent_invoice(db, firm_id, client_id, cns_raw + sdns_raw)
 
     # Line items for table 12's HSN summary — invoices AND both note types, so
     # the summary can net (task #166). Each document type keeps its own map;
@@ -3004,9 +3039,13 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
             cls = {
                 "supply_type": r.get("supply_type") or "taxable",
                 "invoice_type": r.get("invoice_type") or "Regular",
+                "ecommerce_supply": r.get("ecommerce_supply"),
+                "ecommerce_gstin": r.get("ecommerce_gstin"),
             }
         else:
             cls = _note_classification(r, note_parents)
+        # Tables 14 and 15, from the period whose form has them.
+        cls = {**cls, **_through_an_operator(cls, start, ecommerce_operator.TABLES_14_AND_15_FROM)}
         txn = TransactionForClassification(
             id=r.get("id", ""),
             transaction_type=doc_type,
@@ -3068,6 +3107,8 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
                                 if r.get("shipping_bill_date") else None),
             port_code=(r.get("port_code") or None),
             adjusts_a_table_5_invoice=(None if doc_type == "sales_invoice" else _adjusts_a_table_5_invoice(r, note_parents)),
+            ecommerce_supply=cls["ecommerce_supply"],
+            ecommerce_gstin=cls["ecommerce_gstin"],
         )
 
     invoices = ([_to_gstr1(r, "sales_invoice") for r in invoices_raw]

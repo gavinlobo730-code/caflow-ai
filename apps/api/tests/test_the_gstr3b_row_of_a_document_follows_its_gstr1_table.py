@@ -143,7 +143,7 @@ def books(monkeypatch):
     monkeypatch.setattr(grs, "_issued_credit_notes", lambda *a: rows["cn"])
     monkeypatch.setattr(grs, "_issued_sales_debit_notes", lambda *a: rows["sdn"])
     monkeypatch.setattr(grs, "_customers_for_3b", lambda *a: {})
-    monkeypatch.setattr(grs, "_classification_by_parent_invoice", lambda db, firm, notes: rows["parents"])
+    monkeypatch.setattr(grs, "_classification_by_parent_invoice", lambda *_a: rows["parents"])
     return rows
 
 

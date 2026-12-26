@@ -59,7 +59,9 @@ export interface GSTSummary {
      *  tax", and s.2(82) defines that as EXCLUDING "tax payable by him on
      *  reverse charge basis" — so it is always cash and always on top. */
     rcm_cash: number;
-    /** What the client actually pays: the set-off result plus rcm_cash. */
+    /** Tax paid as an e-commerce operator (Table 3.1.1(i)): cash too. */
+    operator_cash?: number;
+    /** What the client actually pays: the set-off result plus rcm_cash and operator_cash. */
     cash_payable: number;
     itc_carried_forward: number;
   };

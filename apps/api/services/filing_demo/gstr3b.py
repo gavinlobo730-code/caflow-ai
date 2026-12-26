@@ -157,6 +157,38 @@ def _correction_window(period: str, client_id: str = "", firm_id: str = "") -> s
         return ""
 
 
+def _operator_stage(working: dict) -> list[dict]:
+    """Table 3.1.1, only where the return has something in it (POST-B-094)."""
+    through = working.get("operator_3_1_1") or {}
+    as_operator = through.get("as_operator") or {}
+    if not any(int(v or 0) for v in as_operator.values()) and not _p(through, "through_operator_paise"):
+        return []
+    dash = {"text": "—"}
+    return [common.table_stage(
+        "Table 3.1.1 — Supplies through an e-commerce operator",
+        "Services on which the operator pays the tax in the supplier's place (CGST Act §9(5)). Nothing here is repeated in Table 3.1 "
+        "(Notification 14/2022-Central Tax), and the tax in row (i) is paid in cash, never from credit (Circular 167/23/2021-GST, Q.7).",
+        ["", "Taxable value", "IGST", "CGST", "SGST"],
+        [
+            [{"text": "(i) Supplies on which this client, as the operator, pays the tax"},
+             *({"paise": _p(as_operator, k)} for k in ("taxable_value_paise", "igst_paise", "cgst_paise", "sgst_paise"))],
+            [{"text": "(ii) Supplies made through an operator who pays the tax"},
+             {"paise": _p(through, "through_operator_paise")}, dash, dash, dash],
+        ],
+    )]
+
+
+def _paid_in_cash(net_payable: dict) -> tuple[list[list[dict]], int]:
+    """(the Table 6.1 rows no credit may pay, what they come to). A row whose tax is nil is not drawn."""
+    rows, total = [], 0
+    for label, key in (("Reverse charge (3.1(d))", "rcm_cash_paise"), ("As e-commerce operator (3.1.1(i))", "operator_cash_paise")):
+        cash = _p(net_payable, key)
+        if cash:
+            rows.append([{"text": label}, {"paise": cash}, {"text": "—"}, {"text": "—"}, {"paise": cash}])
+            total += cash
+    return rows, total
+
+
 def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     """ref: {"return_id": <gstr3b_returns.id>} — see the module docstring.
 
@@ -301,6 +333,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
              {"paise": _p(outward, "non_gst_paise")}, dash, dash, dash],
         ],
     ))
+
+    stages.extend(_operator_stage(working))
 
     # ── Stage 3: IMS, which is where Table 4 actually comes from ─────────────
     #
@@ -518,17 +552,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # PERMANENT DASH in the credit columns. The note under this table already
     # said the 3.1(d) tax is paid in cash separately; the row is what makes
     # that visible in the total a CA carries to the challan.
-    rcm_cash = _p(net_payable, "rcm_cash_paise")
-    if rcm_cash:
-        pay_rows.append([
-            {"text": "Reverse charge (3.1(d))"},
-            {"paise": rcm_cash},
-            {"text": "—"},
-            {"text": "—"},
-            {"paise": rcm_cash},
-        ])
-        total_liability += rcm_cash
-        total_cash += rcm_cash
+    # Table 3.1.1(i)'s tax follows, in cash for the same reason a reader needs to see: no credit pays it (Circular 167/23/2021-GST, Q.7).
+    cash_rows, cash_only = _paid_in_cash(net_payable)
+    pay_rows.extend(cash_rows)
+    total_liability += cash_only
+    total_cash += cash_only
 
     payment_note = (
         "The portal's PROCEED TO PAYMENT screen. The credit set off here is "

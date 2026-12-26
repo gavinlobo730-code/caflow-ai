@@ -133,6 +133,12 @@ export interface GSTR3BWorking {
      *  the row reads 0 rather than blank, which is the correct declaration. */
     non_gst_paise?: number;
   };
+  /** Table 3.1.1 (CGST s.9(5); POST-B-094), in neither row of which is anything of 3.1: what this client supplied AS an e-commerce operator, with
+   *  its tax, and what it supplied through one who pays the tax. Absent from an older server and a return saved before it. */
+  operator_3_1_1?: {
+    as_operator: { taxable_value_paise: number; igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number };
+    through_operator_paise: number;
+  };
   /** OF the 3.1(a) figures above, the part that is GSTR-1 Table 11 rather
    *  than an invoice: 11A received less 11B adjusted, per head. A breakdown,
    *  never an addition — it is already inside outward.taxable_*. CGST s.13(2)
@@ -197,7 +203,10 @@ export interface GSTR3BWorking {
      *  tax", and s.2(82) defines that as EXCLUDING "tax payable by him on
      *  reverse charge basis". So it is always cash, always on top. */
     rcm_cash_paise: number;
-    /** What the CA actually pays — total_paise + rcm_cash_paise. This is the
+    /** Table 3.1.1(i)'s tax, which this client pays as an e-commerce operator (s.9(5)): cash too (Circular 167/23/2021-GST, Q.7). Absent
+     *  from an older server. */
+    operator_cash_paise?: number;
+    /** What the CA actually pays — total_paise + the two cash lines above. This is the
      *  figure to carry to the payment screen; `total_paise` alone was being
      *  read as the amount due and was short by the whole of Table 3.1(d). */
     challan_total_paise: number;

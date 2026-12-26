@@ -881,6 +881,11 @@ Tax), each the text as issued; `SHA256SUMS-2026-12-25.txt` records the originals
 - `circular-98-17-2019-gst.txt` (23-04-2019), `circular-123-42-2019-gst.txt` (11-11-2019) and `circular-142-12-2020-gst.txt` (09-10-2020), from
   cbic-gst.gov.in on 27-12-2026 for the worked examples they print: the order in which credit is used under rule 88A, and the limits of rule
   36(4) that ended on 01-01-2022. What is held to them is in `../published-examples.md`.
+- `circular-167-23-2021-gst.txt` (17-12-2021) and `circular-240-34-2024-gst.txt`, from India Code on 27-12-2026 as annexes of two Maharashtra trade
+  circulars, and TRANSCRIBED from the page images because the copies' own text is a poor scan reading. Where an e-commerce operator pays the tax
+  under section 9(5): the tax is paid in cash and never from credit, no credit is reversed for those supplies, they stay in the supplier's
+  aggregate turnover, and for a restaurant's service it is the operator who issues the invoice. Entry 11 says which rows carried them before the
+  returns had rows of their own (Table 3.1.1 of GSTR-3B, 14/2022; Tables 14 and 15 of GSTR-1, 26/2022).
 
 ### Fetched by Claude from India Code on 25-12-2026
 From `indiacode.gov.in` (its search answered from here), each the PDF the site holds, extracted with pdftotext; the `SHA256SUMS-2026-12-25.txt`

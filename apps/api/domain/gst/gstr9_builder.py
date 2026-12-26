@@ -286,9 +286,17 @@ def _itc_avl(payload: Optional[dict], ty: str) -> dict[str, int]:
 
 # ── Part II: the outward side ───────────────────────────────────────────────
 
-#: Why 4G1 and 5C1 are empty (POST-B-094 is the item that would mark such a supply).
-_OPERATOR_NOTE = ("Supplies through an e-commerce operator who pays the tax on them (CGST Act s.9(5)) are not marked in this product, so this row is not "
-                  "worked out. Enter it on the portal if there were any, and take it off the rows above that hold those supplies.")
+#: What 4G1 and 5C1 rest on (POST-B-094): GSTR-1 Tables 15 and 14(b), which the product fills from what each invoice says of an operator.
+_OPERATOR_NIL = ("Nil because no GSTR-1 of the year carries a supply through an e-commerce operator who pays the tax (CGST Act s.9(5)). A return built here "
+                 "before the invoice could say so would not show one: if there were any, enter them on the portal and take them off the rows above.")
+_AS_OPERATOR_NOTE = ("From GSTR-1 Table 15, which holds the invoices and no credit or debit note on them. If the year had notes on these supplies, enter their "
+                     "effect on the portal.")
+
+
+def _operator_row(code: str, label: str, figures: dict[str, int]) -> Row:
+    if not any(figures.values()):
+        return Row(code, label, note=_OPERATOR_NIL)
+    return _row(code, label, figures, note=_AS_OPERATOR_NOTE if code == "4G1" else None)
 
 
 def _named(items: list[str], at_most: int = 8) -> str:
@@ -347,6 +355,7 @@ def _table_4_and_5(financial_year: str, months: list[MonthlyReturn], declared: o
         return _row(code, label, declared.rows.get(code, _blank()), note=note)
 
     with_operator = financial_year >= outward.OPERATOR_ROWS_FROM_FY
+    as_operator = declared.rows.get("4G1", _blank()) if with_operator else _blank()
     supplies = [
         of("4A", "Supplies to unregistered persons (B2C), net of their credit and debit notes and amendments"),
         of("4B", "Supplies to registered persons (B2B), other than on reverse charge"),
@@ -355,7 +364,7 @@ def _table_4_and_5(financial_year: str, months: list[MonthlyReturn], declared: o
         of("4E", "Deemed exports"),
         _row("4F", "Advances on which tax has been paid but invoice not issued", advances),
         _row("4G", "Inward supplies on which tax is payable on reverse charge", inward),
-        *([Row("4G1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (operator to report)", note=_OPERATOR_NOTE)]
+        *([_operator_row("4G1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (operator to report)", as_operator)]
           if with_operator else []),
     ]
     adjustments = [
@@ -375,7 +384,8 @@ def _table_4_and_5(financial_year: str, months: list[MonthlyReturn], declared: o
         of("5A", "Zero-rated supply (export) without payment of tax"),
         of("5B", "Supply to SEZ without payment of tax"),
         of("5C", "Supplies on which the recipient pays the tax on reverse charge"),
-        *([Row("5C1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (supplier to report)", note=_OPERATOR_NOTE)]
+        *([_operator_row("5C1", "Supplies on which the e-commerce operator pays the tax under section 9(5) (supplier to report)",
+                         declared.rows.get("5C1", _blank()))]
           if with_operator else []),
         _row("5D", "Exempted and nil rated", exempt),
         _row("5F", "Non-GST supply", non_gst),
@@ -396,7 +406,8 @@ def _table_4_and_5(financial_year: str, months: list[MonthlyReturn], declared: o
     table_5 = [*supplies, _row("5G", "Sub-total (A to F above)", gross), *(r for _sign, r in adjustments),
                _row("5L", "Sub-total (H to K above)", net),
                _row("5M", "Turnover on which tax is not to be paid (G + L above)", untaxed),
-               Row("5N", f"Total turnover (including advances) (4N + 5M - 4G{operator} above)", txval=taxed["txval"] + untaxed["txval"] - inward["txval"],
+               Row("5N", f"Total turnover (including advances) (4N + 5M - 4G{operator} above)", 
+                   txval=taxed["txval"] + untaxed["txval"] - inward["txval"] - as_operator["txval"],
                    note="Taxable value only: 5N is a turnover figure, not a tax one.")]
     return table_4, table_5
 

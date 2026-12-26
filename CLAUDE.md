@@ -423,7 +423,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SENTENCE THAT SAYS WHO MAY NAMES THE PERMISSION THE CODE ASKS, AND NOBODY IS LEFT WITH A ROLE NAMED UNREAD
 - THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
 
-### `docs/design-record/tax-gst.md` (57 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
+### `docs/design-record/tax-gst.md` (58 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 
 - A CLIENT IS ONE LEGAL PERSON AND MAY HOLD SEVERAL GSTINs, and until migration 390 the return tables forbade it
 - FOUR RETURNS A REGULAR REGISTRATION NEVER FILES NOW HAVE A BUILDER, AND THREE OF THEM CHECK WHAT A CA RECORDS RATHER THAN COMPUTIN
@@ -482,6 +482,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - FORM GST ITC-04 HAS ALL OF TABLE 5
 - THE E-INVOICE PORTAL'S UPLOAD FILE IS WRITTEN AS ITS OWN TOOLS WRITE IT
 - THE E-WAY BILL PORTAL'S TWO FILES ARE WRITTEN AS ITS OWN TOOLS WRITE THEM
+- A SALE THROUGH AN E-COMMERCE OPERATOR SAYS WHO PAYS ITS TAX
 
 ### `docs/design-record/tax-income-tax.md` (30 entries): Income tax: ITR kinds and engines, capital gains, tax audit and 3CD, losses, entity reliefs, section 43B(h)
 

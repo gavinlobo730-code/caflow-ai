@@ -58,6 +58,7 @@ points and are likewise formatted by integer arithmetic.
 from domain.day_text import day_text
 from domain.firm import identity as firm_identity
 from domain.accounting import opening_documents as _opening
+from domain.gst import ecommerce_operator
 import io
 import logging
 import re
@@ -668,6 +669,16 @@ def _particulars_not_held(invoice: dict, supplier: dict, missing_hsn: list[str],
     return gaps
 
 
+def _who_pays_the_tax(invoice: dict) -> list[str]:
+    """Rule 46(p), and an e-commerce operator who pays the tax (CGST s.9(5), POST-B-094).
+
+    The reverse-charge statement is a fact about THIS supply (CGST §9(3)/(4)), not a constant. client_sales_invoices.is_reverse_charge carries it;
+    a document that does not hold the flag reads as "No", which is what it has always printed."""
+    said = [f"Whether tax is payable on reverse charge basis: {'Yes' if invoice.get('is_reverse_charge') else 'No'}"]
+    operator = ecommerce_operator.printed_statement(invoice.get("ecommerce_supply"), invoice.get("ecommerce_gstin"))
+    return [*said, operator] if operator else said
+
+
 def _render_tax_invoice(
     invoice: dict,
     supplier: dict,
@@ -878,14 +889,7 @@ def _render_tax_invoice(
     story.append(Spacer(1, 4 * mm))
     story.append(Paragraph(_total_in_words(invoice, total_paise), styles["Normal"]))
     story.append(Spacer(1, 10 * mm))
-    # Rule 46(p): the reverse-charge statement is a fact about THIS supply
-    # (CGST §9(3)/(4)), not a constant. client_sales_invoices.is_reverse_charge
-    # carries it; a document that does not hold the flag reads as "No", which is
-    # what it has always printed.
-    reverse_charge = bool(invoice.get("is_reverse_charge"))
-    story.append(Paragraph(
-        f"Whether tax is payable on reverse charge basis: {'Yes' if reverse_charge else 'No'}",
-        styles["Normal"]))
+    story.extend(Paragraph(said, styles["Normal"]) for said in _who_pays_the_tax(invoice))
 
     if report_gaps:
         gaps = _particulars_not_held(invoice, supplier, missing_hsn, no_lines,
@@ -1287,6 +1291,8 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         "supply_state_code": data.get("supply_state_code"),
         "is_interstate": data.get("is_interstate"),
         "is_reverse_charge": data.get("is_reverse_charge"),
+        "ecommerce_supply": data.get("ecommerce_supply"),
+        "ecommerce_gstin": data.get("ecommerce_gstin"),
         # In rupees, like the totals. An invoice billed in another currency keeps its lines in that currency.
         "lines":        in_rupees(data, lines_resp.data or []),
         "billed_in":    _billed_in(rest, data),

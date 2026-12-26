@@ -30,7 +30,7 @@ from decimal import ROUND_CEILING, Decimal
 from typing import Any, Optional
 
 from domain.day_text import day_text
-from domain.gst import compensation_cess, goods_or_services, gstin, irp_validations, uqc
+from domain.gst import compensation_cess, ecommerce_operator, goods_or_services, gstin, irp_validations, uqc
 from domain.gst import treatment as _treatment
 from domain.gst.irp_master_codes import COUNTRY_CODES, CURRENCY_CODES, PORT_CODES, STATE_CODES
 from domain.gst.irn_scope import RCMDOM, RCMIMP, SELF_INVOICE_IRP_ACCEPTS_FROM
@@ -125,6 +125,9 @@ class Document:
     origin_country: Optional[str] = None
     #: The invoice a note is against: its number and date.
     against: Optional[tuple[str, str]] = None
+    #: A supply through an e-commerce operator (`ecommerce_operator`) and the number beside it. A note has its invoice's.
+    ecommerce_supply: Optional[str] = None
+    ecommerce_gstin: Optional[str] = None
 
 
 # ── reading one value ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -341,6 +344,9 @@ def problems(doc: Document, today: str) -> list[str]:
     if doc.reverse_charge and doc.supply_type not in _SELF:
         return [*out, "It is on reverse charge. The portal asks for the GST rate and the tax the customer owes, which the invoice does not state, so enter it "
                       "on the portal yourself."]
+    if doc.ecommerce_supply in (ecommerce_operator.PAYS_TAX, ecommerce_operator.CLIENT_IS_OPERATOR):
+        return [*out, "The e-commerce operator pays the tax on it (section 9(5)). The portal's file has one box for an operator's GSTIN and nothing that says "
+                      "who pays, so enter it on the portal yourself."]
     return [*out, *_party_problems(doc), *_tax_problems(doc), *_item_problems(doc), *_total_problems(doc), *_export_problems(doc)]
 
 
@@ -399,7 +405,8 @@ def entry(doc: Document, today: str) -> dict:
     ours, export, from_abroad = doc.supply_type in _SELF, doc.supply_type in _EXPORT, doc.supply_type == RCMIMP
     out: dict[str, Any] = {
         "Version": VERSION,
-        "TranDtls": {"TaxSch": "GST", "SupTyp": doc.supply_type, "IgstOnIntra": "N", "RegRev": "Y" if ours else "N", "EcmGstin": None},
+        "TranDtls": {"TaxSch": "GST", "SupTyp": doc.supply_type, "IgstOnIntra": "N", "RegRev": "Y" if ours else "N", 
+                     "EcmGstin": doc.ecommerce_gstin if doc.ecommerce_supply == ecommerce_operator.COLLECTS_TCS else None},
         "DocDtls": {"Typ": _TYPE[doc.kind], "No": _text(doc.number), "Dt": _day(doc.date)},
         "SellerDtls": _party_entry(seller, unregistered=ours, outside=from_abroad),
         "BuyerDtls": _party_entry(buyer, unregistered=export, outside=export, place_of_supply=OTHER_COUNTRIES if export else _text(doc.place_of_supply)),

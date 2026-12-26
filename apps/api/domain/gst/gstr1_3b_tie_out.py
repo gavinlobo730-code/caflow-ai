@@ -91,6 +91,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from domain.gst import amendments as _amendments
+from domain.gst import gstr1_operator_tables as operator_tables
 from domain.gst.gstr1_items import item_detail
 from domain.gst.gstr9_builder import paise_of
 
@@ -236,6 +237,10 @@ class Gstr1Outward:
     #: Outward supplies on which the RECIPIENT pays tax (`rchrg` = "Y"), kept
     #: OUT of the combined row — see the module header.
     held_out_reverse_charge: dict = field(default_factory=_blank)
+    #: 3.1.1(i): Table 15's supplies, less those to a Special Economic Zone, which the portal puts in 3.1(b) (GSTN's GSTR-3B FAQs).
+    as_operator: dict = field(default_factory=_blank)
+    #: 3.1.1(ii): Table 14(b).
+    through_operator_paise: int = 0
     #: Amendment sections the payload carries, which are not in the comparison.
     amendment_sections: list = field(default_factory=list)
 
@@ -282,6 +287,13 @@ def read_gstr1_outward(payload: Optional[dict]) -> Gstr1Outward:
     _add(out.taxable_and_zero_rated, _advance_items(payload.get("at")))
     _add(out.taxable_and_zero_rated, _advance_items(payload.get("txpd")), -1)
 
+    # Tables 14(b) and 15 (POST-B-094). Table 14(a) repeats documents of the tables above, so it is not read.
+    for _supplier, row, doc in operator_tables.table_15_rows(payload):
+        zone = str((doc or {}).get("inv_typ") or "R") in ("SEWP", "SEWOP")
+        _add(out.taxable_and_zero_rated if zone else out.as_operator, _heads_of(row))
+    for row in (payload.get("supeco") or {}).get("paytx") or []:
+        out.through_operator_paise += paise_of((row or {}).get("suppval"))
+
     # Table 8.
     nil = payload.get("nil") or {}
     for row in (nil.get("inv") if isinstance(nil, dict) else nil) or []:
@@ -305,6 +317,8 @@ class Gstr3bOutward:
     taxable_and_zero_rated: dict = field(default_factory=_blank)
     nil_rated_and_exempt_paise: int = 0
     non_gst_paise: int = 0
+    as_operator: dict = field(default_factory=_blank)
+    through_operator_paise: int = 0
 
 
 def read_gstr3b_outward(result: Any) -> Gstr3bOutward:
@@ -328,6 +342,9 @@ def read_gstr3b_outward(result: Any) -> Gstr3bOutward:
         },
         nil_rated_and_exempt_paise=int(result.outward_nil_exempt),
         non_gst_paise=int(result.outward_non_gst),
+        as_operator={"taxable_value_paise": int(result.operator_value), "igst_paise": int(result.operator_igst), "cgst_paise": int(result.operator_cgst),
+                     "sgst_paise": int(result.operator_sgst), "cess_paise": int(result.operator_cess)},
+        through_operator_paise=int(result.through_operator_value),
     )
 
 
@@ -390,6 +407,13 @@ def compare(filed: Gstr1Outward, books: Gstr3bOutward) -> dict:
              {"value_paise": filed.non_gst_paise},
              {"value_paise": books.non_gst_paise}, ("value_paise",)),
     ]
+    # Table 3.1.1, where either return has anything in it.
+    if any(filed.as_operator.values()) or any(books.as_operator.values()):
+        rows.append(_row("3.1.1(i)", "Supplies on which this client pays the tax as the e-commerce operator (GSTR-1 Table 15)",
+                         filed.as_operator, books.as_operator, FIGURE_KEYS))
+    if filed.through_operator_paise or books.through_operator_paise:
+        rows.append(_row("3.1.1(ii)", "Supplies on which the e-commerce operator pays the tax (GSTR-1 Table 14(b))",
+                         {"value_paise": filed.through_operator_paise}, {"value_paise": books.through_operator_paise}, ("value_paise",)))
     return {"rows": rows,
             "tied": all(r["state"] == MATCHED for r in rows)}
 

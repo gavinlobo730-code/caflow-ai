@@ -1,0 +1,24 @@
+TRANSCRIBED by Claude on 27-12-2026 from the page images of Circular No. 240/34/2024-GST (GST Policy Wing), as annexed to the Maharashtra
+Commissioner of State Tax's Trade Circular 03T of 2025 of 04-01-2025, downloaded from India Code. The copy's own text layer is a poor scan reading,
+so the table (its one entry) is typed out from the pages word for word and the covering paragraphs are not here.
+
+1. Whether electronic commerce operator, required to pay tax under section 9(5) of CGST Act, is liable to reverse proportionate input tax credit on
+his inputs and input services to the extent of supplies made under section 9(5) of the CGST Act.
+
+1. ECO, required to pay tax under section 9(5) of CGST Act, is making supplies under two counts:
+i. Supplies notified under section 9(5) of CGST Act for which he is liable to pay tax as if he is the supplier of the said services.
+ii. Supply of his own services by providing his electronic platform for which he charges platform fee /commission etc. from the platform users.
+2. For providing the services mentioned at 1(ii) above, the ECO procures inputs as well as input services for which he avails Input Tax Credit.
+3. It has been clarified vide question no. 6 of Circular No. 167/23/2021 - GST dated 17.12.2021 that the ECO shall not be required to reverse input
+tax credit on account of restaurant services on which he pays tax under section 9(5) of the CGST Act. It has also been clarified that the input tax
+credit will not be allowed to be utilized for payment of tax liability under section 9(5) and whole of the tax liability under section 9(5) will be
+required to be paid in cash.
+4. The principle, which has been outlined in question no. 6 of Circular No. 167/23/2021 - GST dated 17.12.2021, also applies to the supplies made in
+respect of other services specified under section 9(5) of CGST Act.
+5. In view of this, it is clarified that Electronic Commerce Operator, who is liable to pay tax under section 9(5) of the CGST Act in respect of
+specified services, is not required to reverse the input tax credit on his inputs and input services proportionately under section 17(1) or section
+17(2) of CGST Act to the extent of supplies made under section 9(5) of the CGST Act.
+6. It is further clarified that ECO will be required to pay the full tax liability on account of supplies under section 9(5) of the CGST Act only
+through electronic cash ledger. The credit availed by him in relation to the inputs and input services used to facilitate such supplies cannot be
+used for discharge of such tax liability under section 9(5) of the CGST Act. However, such credit can be utilized by him for discharge of tax
+liability in respect of supply of services on his own account.

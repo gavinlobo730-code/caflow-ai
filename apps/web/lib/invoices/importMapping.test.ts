@@ -346,3 +346,17 @@ test("the template offers all three classification columns", () => {
     assert.equal(SALES_INVOICE_IMPORT_COLUMNS.find((c) => c.key === key)!.required, false);
   }
 });
+
+test("a sale through a platform is imported with who pays its tax, and a half-filled pair is refused (POST-B-094)", () => {
+  const G = "27AABCU9603R1ZN";
+  const ok = buildSalesInvoices([row({ ...BASE, ecommerce_supply: "Operator Pays Tax", ecommerce_gstin: G.toLowerCase() })], "client-1", CUSTOMERS, SERVICES);
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.invoices[0].ecommerce_supply, "operator_pays_tax");
+  assert.equal(ok.invoices[0].ecommerce_gstin, G);
+  const direct = buildSalesInvoices([row({ ...BASE })], "client-1", CUSTOMERS, SERVICES);
+  assert.ok(!("ecommerce_supply" in direct.invoices[0]));
+  assert.match(buildSalesInvoices([row({ ...BASE, ecommerce_supply: "swiggy" })], "client-1", CUSTOMERS, SERVICES).errors[0], /unknown ecommerce_supply "swiggy"/);
+  assert.match(buildSalesInvoices([row({ ...BASE, ecommerce_gstin: G })], "client-1", CUSTOMERS, SERVICES).errors[0], /ecommerce_supply is blank/);
+  const mixed = buildSalesInvoices([row({ ...BASE, ecommerce_supply: "operator_pays_tax", ecommerce_gstin: G }), row({ ...BASE })], "client-1", CUSTOMERS, SERVICES);
+  assert.match(mixed.errors[0], /different ecommerce_supply/);
+});

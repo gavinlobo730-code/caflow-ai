@@ -43,6 +43,7 @@ import { GSTR3BDetailDrawer } from "@/components/gst/Gstr3bDetailDrawer";
 import dynamic from "next/dynamic";
 import { API, GstReadOnly, apiFetch, rupees, STATUS_COLORS, UNFILED, LABEL_OF } from "@/components/gst/gstWorkspaceShared";
 import type { GSTTab } from "@/components/gst/gstWorkspaceShared";
+import { OperatorCashLine } from "@/components/gst/OperatorSupplies";
 export { GstReadOnly } from "@/components/gst/gstWorkspaceShared";
 
 // The three later tabs are loaded when they are opened (POST-A-133): their code is not shipped with the first view.
@@ -1302,6 +1303,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     </span>
                     <span className="font-mono">{rupees((computeResult.rcm_cash_paise as number) ?? 0)}</span>
                   </div>
+                  <OperatorCashLine paise={computeResult.operator_cash_paise as number | undefined} />
                   <div className="flex justify-between border-t border-ps-border pt-1 font-semibold text-ps-ink">
                     <span>Cash payable — the challan</span>
                     <span className="font-mono">{rupees((computeResult.cash_payable_paise as number) ?? (computeResult.net_tax_paise as number))}</span>

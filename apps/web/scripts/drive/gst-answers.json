@@ -116,11 +116,14 @@
     "b2b": 1,
     "b2cl": 0,
     "b2cs_rate_groups": 0,
+    "client_is_operator": 0,
     "credit_notes_registered": 0,
     "credit_notes_unregistered": 0,
     "deemed_exports": 0,
     "exports": 0,
     "nil_exempt": 0,
+    "operator_collects_tcs": 0,
+    "operator_pays_tax": 0,
     "sez": 0
    },
    "gstin": "27AAACA1234A1ZK",
@@ -262,13 +265,10 @@
    "092026"
   ],
   "net_tax_paise": 90000,
+  "operator_cash_paise": 0,
   "payload": {
    "eco_dtls": {
     "eco_reg_sup": {
-     "camt": 0,
-     "csamt": 0,
-     "iamt": 0,
-     "samt": 0,
      "txval": 0
     },
     "eco_sup": {
@@ -554,16 +554,6 @@
     "row": "4(A)(4)"
    },
    {
-    "label": "Supplies on which the e-commerce operator pays the tax (\u00a79(5))",
-    "reason": "Nothing here marks a supply as made through an electronic commerce operator, and neither side of \u00a79(5) is modelled, so both 3.1.1 rows are nil. A client supplying through one has to enter these on the portal.",
-    "row": "3.1.1(i)"
-   },
-   {
-    "label": "Supplies made through an e-commerce operator (\u00a79(5))",
-    "reason": "The same gap seen from the supplier's side, and it is the one to check: a supply made through an operator has been counted in 3.1(a) here like any other outward supply, because nothing tells the two apart. Where a client sells through an operator, both this row and what 3.1(a) already carries need looking at on the portal.",
-    "row": "3.1.1(ii)"
-   },
-   {
     "label": "Ineligible ITC under \u00a716(4) and the place-of-supply rules",
     "reason": "This row is what GSTR-2B marks as credit not available, and no GSTR-2B has been reconciled for 09/2026, so anything it marks there is not in this row. \u00a717(5) is deliberately NOT here: Circular 170/02/2022-GST puts that reversal in Table 4(B)(1).",
     "row": "4(D)(2)"
@@ -619,9 +609,20 @@
     "cgst_paise": 45000,
     "challan_total_paise": 90000,
     "igst_paise": 0,
+    "operator_cash_paise": 0,
     "rcm_cash_paise": 0,
     "sgst_paise": 45000,
     "total_paise": 90000
+   },
+   "operator_3_1_1": {
+    "as_operator": {
+     "cess_paise": 0,
+     "cgst_paise": 0,
+     "igst_paise": 0,
+     "sgst_paise": 0,
+     "taxable_value_paise": 0
+    },
+    "through_operator_paise": 0
    },
    "outward": {
     "nil_exempt_paise": 0,

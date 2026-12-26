@@ -1786,6 +1786,8 @@ export type GSTR1ExceptionReport = {
     particulars_changed?: GSTExceptionDoc[];
   };
   b2cs?: { changed: GSTExceptionDoc[]; note?: string };
+  /** Tables 14 and 15 (POST-B-094), by the other party, where the books no longer give what was filed. */
+  operator_tables?: { table: string; party: string; filed_paise: number; books_paise: number }[];
   totals?: { filed: GSTHeads; books: GSTHeads; delta: GSTHeads };
   rule?: string;
   ca_review_required?: boolean;
@@ -4340,7 +4342,7 @@ export type ReportGSTSummary = {
             // touch: s.49(4) lets the credit ledger pay only "output tax", and
             // s.2(82) excludes "tax payable by him on reverse charge basis".
             // cash_payable is the challan figure — the set-off plus this.
-            rcm_cash: number; cash_payable: number;
+            rcm_cash: number; operator_cash?: number; cash_payable: number;
             // Nil tax payable is true both when liability and credit cancel out
             // and when credit exceeds liability by lakhs. This says which.
             itc_carried_forward: number };
@@ -9189,7 +9191,7 @@ export const api = {
     /** What to look at where the boxes that decide an invoice's GSTR-1 table disagree, or null. `question` is
      *  `lib/invoices/classification.classificationQuestion`'s query string. */
     classificationNotice: (question: string) =>
-      request<ApiResp<{ notice: string | null }>>(`/api/sales-invoices/classification-notice?${question}`),
+      request<ApiResp<{ notice: string | null; operator_notice?: string | null }>>(`/api/sales-invoices/classification-notice?${question}`),
     /** The unit rate before GST that a GST-inclusive price stands for, as the invoice will compute the line (POST-A-490).
      *  Computes and writes nothing; a figure it cannot work back is refused in a sentence. */
     inclusiveRate: (question: {

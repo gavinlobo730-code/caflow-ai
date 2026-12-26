@@ -621,7 +621,8 @@ _IDENTIFIER_WORDS = ("pan", "gstin", "uan", "esic", "aadhaar", "aadhar", "accoun
 #: registration a document is issued under (POST-B-091): migration 336 left every GSTIN out of the audit log's redaction on purpose ("a
 #: BUSINESS identifier, public on the GST portal, and it is the key a CA reads to know which registration a change touched"), and the
 #: row-level capture records this column unredacted in the same row. Asserted against the redaction list below, so the two cannot part.
-_RECORDED_BY_DECISION = {"registration_gstin": "migration 336: a GSTIN is a business identifier and is not redacted"}
+_RECORDED_BY_DECISION = {"registration_gstin": "migration 336: a GSTIN is a business identifier and is not redacted",
+                         "ecommerce_gstin": "the same: an e-commerce operator's GSTIN, or a supplier's, on a draft (POST-B-094)"}
 
 
 @pytest.mark.parametrize("model", [SalesInvoiceUpdateIn, PurchaseBillUpdateIn, cn.CreditNoteUpdateIn, sdn.SalesDebitNoteUpdateIn,

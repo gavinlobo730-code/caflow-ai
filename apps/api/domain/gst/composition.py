@@ -151,10 +151,24 @@ S10_2A_TURNOVER_LIMIT_PAISE = 50_00_000_00
 #: which still counts in aggregate turnover (POST-A-748).
 THREE_OUTWARD_ROWS_FROM = "2026-11-01"
 
-ECO_ROW_NOT_READ = (
-    "Row 1(b), services supplied through an e-commerce operator who pays the tax under section 9(5), is not read: nothing records "
-    "which supplies those are. Every service is in row 1(a) and is taxed; instruction 3C takes no composition tax on 1(b), so move "
-    "any such supply there by hand.")
+#: What `_cmp08_outward_classified` gives in place of goods or services for a document on which the operator pays the tax: row 1(b).
+THROUGH_AN_OPERATOR = "through_an_operator"
+
+#: Said where row 1(b) is nil. The row is read off the invoices (POST-B-094), so a nil is only as good as their marks.
+ECO_ROW_NIL = (
+    "Row 1(b), services supplied through an e-commerce operator who pays the tax under section 9(5), is nil because no invoice of the quarter "
+    "says so. If the client sells through such an operator (a food-delivery or cab app, for example), say it on those invoices.")
+
+#: Said on a statement from 1 November 2026 whose row 1(b) carries something.
+OPERATOR_NOT_CHARGED = (
+    "{amount} of services were supplied through an e-commerce operator who pays the tax under section 9(5). They are in row 1(b) and bear no "
+    "composition tax (instruction 3C of FORM GST CMP-08), and still count in aggregate turnover.")
+
+#: Said on a statement of a quarter whose form has no row 1(b).
+OPERATOR_BEFORE_THE_ROW = (
+    "Row 1 carries {amount} of services supplied through an e-commerce operator who pays the tax under section 9(5), so composition tax is worked "
+    "out on them too. The form took them out of the tax only from 1 November 2026, and nothing we have read says whether composition tax was due "
+    "on them before. Decide it, and take them out of row 1 by hand if it is not due.")
 
 UNCLASSIFIED_OUTWARD = (
     "{amount} of outward supplies cannot be told goods or services (no line says so and no HSN or SAC code answers, or the supply "
@@ -168,17 +182,21 @@ class OutwardRows:
     services_paise: int
     unclassified_paise: int
     gaps: tuple
+    through_operator_paise: int = 0
 
 
 def outward_rows(classified: list) -> OutwardRows:
-    """`classified` is [(is_service: True | False | None, signed taxable value in paise), ...], one per line or document."""
+    """`classified` is [(is_service: True | False | None, or `THROUGH_AN_OPERATOR`, signed taxable value in paise), ...], one per line or
+    document."""
     goods = sum(v for kind, v in classified if kind is False)
     services = sum(v for kind, v in classified if kind is True)
     unknown = sum(v for kind, v in classified if kind is None)
-    gaps = [ECO_ROW_NOT_READ]
+    operator = sum(v for kind, v in classified if kind == THROUGH_AN_OPERATOR)
+    gaps = [] if operator else [ECO_ROW_NIL]
     if unknown:
         gaps.append(UNCLASSIFIED_OUTWARD.format(amount=rupee_text(unknown)))
-    return OutwardRows(goods_paise=goods, services_paise=services, unclassified_paise=unknown, gaps=tuple(gaps))
+    return OutwardRows(goods_paise=goods, services_paise=services, unclassified_paise=unknown, gaps=tuple(gaps),
+                       through_operator_paise=operator)
 
 
 def rate_bps_for(category: Optional[str]) -> tuple[Optional[int], Optional[str]]:
@@ -243,6 +261,8 @@ class CmpStatement:
     #: its caller (`domain/tds/interest.py`'s callers, `late_filing.py`'s).
     interest_paise: int
     gaps: list[str]
+    #: The part of row 1's value that bears no composition tax.
+    outward_not_charged_paise: int = 0
 
 
 def compute_cmp08(*, financial_year: str, quarter: str,
@@ -254,7 +274,9 @@ def compute_cmp08(*, financial_year: str, quarter: str,
                   inward_rcm_sgst_paise: int = 0,
                   inward_rcm_cess_paise: int = 0,
                   interest_paise: int = 0,
-                  outward_exempt_paise: int = 0) -> CmpStatement:
+                  outward_exempt_paise: int = 0,
+                  outward_operator_pays_paise: int = 0,
+                  operator_row_on_the_form: bool = False) -> CmpStatement:
     """The quarterly statement for one composition registration.
 
     `outward_taxable_paise` IS THE WHOLE OF THE DEALER'S TURNOVER FOR THE
@@ -273,6 +295,12 @@ def compute_cmp08(*, financial_year: str, quarter: str,
     "turnover of taxable supplies"), so the levy is on the rest and the
     statement says so. For every other category it changes nothing.
 
+    `outward_operator_pays_paise` is the part an e-commerce operator pays the
+    tax on (CGST s.9(5)). From 1 November 2026 the form has a row for it and
+    takes no composition tax on it (`operator_row_on_the_form`, instruction
+    3C); before that the levy is on the whole of row 1 and the statement names
+    the point.
+
     The inward reverse-charge figures are the CALLER's — already summed and
     already split by head — because which of those bills are inter-State is a
     fact about each bill's own place of supply, a service-layer question this
@@ -290,6 +318,11 @@ def compute_cmp08(*, financial_year: str, quarter: str,
         base = outward_taxable_paise - outward_exempt_paise
         gaps.append(EXEMPT_NOT_CHARGED.format(exempt=rupee_text(outward_exempt_paise),
                                               taxable=rupee_text(base)))
+    if outward_operator_pays_paise and operator_row_on_the_form:
+        base -= outward_operator_pays_paise
+        gaps.append(OPERATOR_NOT_CHARGED.format(amount=rupee_text(outward_operator_pays_paise)))
+    elif outward_operator_pays_paise:
+        gaps.append(OPERATOR_BEFORE_THE_ROW.format(amount=rupee_text(outward_operator_pays_paise)))
 
     if rate_bps is None:
         outward = CmpLine(outward_taxable_paise, 0, 0, 0, 0)
@@ -315,4 +348,5 @@ def compute_cmp08(*, financial_year: str, quarter: str,
         tax_paid=outward.add(inward),
         interest_paise=interest_paise,
         gaps=gaps,
+        outward_not_charged_paise=outward_taxable_paise - base,
     )

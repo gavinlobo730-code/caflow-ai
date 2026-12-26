@@ -50,6 +50,7 @@ from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
 from services import income_ledger
+from services import operator_supply_service
 from services import draft_document_lines
 from core.permissions import rbac
 from services.audit_service import log_document_edit, log_event
@@ -508,9 +509,8 @@ def issue_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("accou
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.SALES_DEBIT_NOTE, sdn)
-        client_id = sdn.get("client_id", "")
-        sdn_total = int(sdn.get("total_paise") or 0)
-        inv_id = sdn.get("sales_invoice_id")
+        operator_supply_service.refuse_tax_the_operator_pays(db, sdn)
+        client_id, sdn_total, inv_id = sdn.get("client_id", ""), int(sdn.get("total_paise") or 0), sdn.get("sales_invoice_id")
 
         # ── Apply to the linked invoice's receivable sub-ledger (CGST Act §34(3)),
         # with rollback on failure. No ceiling check — increasing what's owed has

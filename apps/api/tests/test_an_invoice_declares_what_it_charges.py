@@ -94,7 +94,7 @@ def test_the_invoice_path_refuses_it():
     src = inspect.getsource(si)
     src = re.sub(r"#[^\n]*", "", src)
     src = re.sub(r'"""[\s\S]*?"""', "", src)
-    assert src.count("supply_classification.tax_conflict(") >= 2, (
+    assert src.count("_refuse_a_contradiction({") >= 2 and "supply_classification.tax_conflict(" in src, (
         "the classification check is missing from the create or the update "
         "path — an edit can reach the conflict from either side: reclassify a "
         "taxable invoice as exempt, or put taxed lines on one already exempt")

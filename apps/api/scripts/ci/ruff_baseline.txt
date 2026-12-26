@@ -60,13 +60,13 @@ routers/receipts.py :: C901 :: update_allocations :: 18
 routers/relationships.py :: C901 :: detect_cross_client_matches :: 24
 routers/sales_debit_notes.py :: C901 :: issue_sales_debit_note :: 20
 routers/sales_debit_notes.py :: C901 :: update_sales_debit_note :: 17
-routers/sales_debit_notes.py :: PLR0915 :: issue_sales_debit_note :: 79
-routers/sales_invoices.py :: C901 :: _create_invoice_core :: 24
+routers/sales_debit_notes.py :: PLR0915 :: issue_sales_debit_note :: 78
+routers/sales_invoices.py :: C901 :: _create_invoice_core :: 23
 routers/sales_invoices.py :: C901 :: bulk_create_invoices :: 18
 routers/sales_invoices.py :: C901 :: list_invoices :: 17
-routers/sales_invoices.py :: C901 :: update_invoice :: 26
-routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 145
-routers/sales_invoices.py :: PLR0915 :: update_invoice :: 138
+routers/sales_invoices.py :: C901 :: update_invoice :: 25
+routers/sales_invoices.py :: PLR0915 :: _create_invoice_core :: 143
+routers/sales_invoices.py :: PLR0915 :: update_invoice :: 135
 routers/search.py :: C901 :: global_search :: 26
 routers/service_catalogue.py :: C901 :: bulk_create_services :: 26
 routers/service_catalogue.py :: C901 :: update_service :: 18
@@ -83,7 +83,7 @@ services/bank_posting_service.py :: C901 :: BankPostingService.match_and_settle_
 services/bank_reconciliation_pdf_service.py :: PLR0915 :: build_reconciliation_pdf :: 79
 services/intelligence_service.py :: C901 :: compute_compliance_risk :: 17
 services/invoice_pdf_service.py :: C901 :: _render_tax_invoice :: 30
-services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 127
+services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 126
 services/irn_worklist_service.py :: C901 :: worklist :: 22
 services/manual_journal_service.py :: C901 :: ManualJournalService.update :: 18
 services/opening_balance_service.py :: C901 :: _plan_opening :: 18

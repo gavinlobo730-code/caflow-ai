@@ -49,9 +49,9 @@
 
 import {
   DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE,
-  INVOICE_TYPE_VALUES, SUPPLY_TYPE_VALUES,
-  parseInvoiceType, parseReverseCharge, parseSupplyType,
-  type InvoiceType, type SupplyType,
+  ECOMMERCE_SUPPLY_VALUES, INVOICE_TYPE_VALUES, SUPPLY_TYPE_VALUES,
+  parseEcommerceSupply, parseInvoiceType, parseReverseCharge, parseSupplyType,
+  type EcommerceSupply, type InvoiceType, type SupplyType,
 } from "./classification.ts";
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity } from "../money/rupeeInput.ts";
 import { gstRateCellProblem } from "../imports/gstRate.ts";
@@ -97,6 +97,9 @@ export interface BuiltInvoice {
   supply_type: SupplyType;
   invoice_type: InvoiceType;
   is_reverse_charge: boolean;
+  /** Only on a sale through an e-commerce platform (POST-B-094). */
+  ecommerce_supply?: EcommerceSupply;
+  ecommerce_gstin?: string;
   lines: BuiltLine[];
 }
 
@@ -156,6 +159,8 @@ export const SALES_INVOICE_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "supply_type", label: "Supply Type", required: false, hint: `How the supply is taxed — one of: ${SUPPLY_TYPE_VALUES}. Blank = ${DEFAULT_SUPPLY_TYPE}. Must match across rows sharing an invoice number.` },
   { key: "invoice_type", label: "Invoice Type", required: false, hint: `One of: ${INVOICE_TYPE_VALUES}. Blank = ${DEFAULT_INVOICE_TYPE}. Must match across rows sharing an invoice number.` },
   { key: "reverse_charge", label: "Reverse Charge", required: false, hint: "yes / no (blank = no) — CGST §9(3)/§9(4). Must match across rows sharing an invoice number." },
+  { key: "ecommerce_supply", label: "Through a Platform", required: false, hint: `Only for a sale through an e-commerce platform — one of: ${ECOMMERCE_SUPPLY_VALUES}. Blank = sold directly. Must match across rows sharing an invoice number.` },
+  { key: "ecommerce_gstin", label: "Platform GSTIN", required: false, hint: "The platform's GSTIN; where the client is the platform, the supplier's. Only with Through a Platform." },
 ];
 
 /**
@@ -216,6 +221,12 @@ export function buildSalesInvoices(
     if (parsedReverse === null) { errors.push(`Row ${rowNo}: reverse_charge must be yes or no, not "${reverseRaw}"`); return; }
     const isReverseCharge = parsedReverse;
 
+    const throughRaw = (r.ecommerce_supply ?? "").trim();
+    const through = throughRaw ? parseEcommerceSupply(throughRaw) : "";
+    if (through === null) { errors.push(`Row ${rowNo}: unknown ecommerce_supply "${throughRaw}" — use one of: ${ECOMMERCE_SUPPLY_VALUES}, or leave it blank`); return; }
+    const throughGstin = (r.ecommerce_gstin ?? "").trim().toUpperCase();
+    if (throughGstin && !through) { errors.push(`Row ${rowNo}: ecommerce_gstin is given but ecommerce_supply is blank — say who pays the tax, or clear both`); return; }
+
     const description = (r.description ?? "").trim() || (service.description?.trim() ?? "");
     if (!description) { errors.push(`Row ${rowNo}: description is required (or use a Product/Service that has its own description set)`); return; }
 
@@ -268,6 +279,9 @@ export function buildSalesInvoices(
       if (existing.is_reverse_charge !== isReverseCharge) {
         errors.push(`Row ${rowNo}: invoice_no "${invoiceNo}" is already used with a different reverse_charge`); return;
       }
+      if ((existing.ecommerce_supply ?? "") !== through || (existing.ecommerce_gstin ?? "") !== throughGstin) {
+        errors.push(`Row ${rowNo}: invoice_no "${invoiceNo}" is already used with a different ecommerce_supply or ecommerce_gstin`); return;
+      }
       existing.lines.push(line);
     } else {
       groups.set(invoiceNo, {
@@ -280,6 +294,7 @@ export function buildSalesInvoices(
         supply_type: supplyType,
         invoice_type: invoiceType,
         is_reverse_charge: isReverseCharge,
+        ...(through ? { ecommerce_supply: through, ecommerce_gstin: throughGstin || undefined } : {}),
         lines: [line],
       });
     }

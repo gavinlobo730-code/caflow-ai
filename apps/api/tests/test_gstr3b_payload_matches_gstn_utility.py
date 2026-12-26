@@ -198,8 +198,10 @@ def test_the_reverse_charge_liability_is_in_table_3_1_d_where_it_belongs():
 def test_eco_dtls_is_emitted_for_periods_from_july_2022():
     eco = _payload(period="072022")["eco_dtls"]
     assert set(eco) == {"eco_sup", "eco_reg_sup"}
-    for block in eco.values():
-        assert set(block) == {"txval", "iamt", "camt", "samt", "csamt"}
+    assert set(eco["eco_sup"]) == {"txval", "iamt", "camt", "samt", "csamt"}
+    # Row (ii) is a value and nothing else: the utility writes `reg_sup.txval` and no other key (Sheet1.bas, "sup_eco_reg"). It had all five
+    # until 27-12-2026 (POST-B-094).
+    assert set(eco["eco_reg_sup"]) == {"txval"}
 
 
 def test_eco_dtls_is_absent_before_the_row_existed():

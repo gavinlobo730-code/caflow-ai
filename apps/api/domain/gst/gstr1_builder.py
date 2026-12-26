@@ -23,7 +23,7 @@ from core.brand import PRODUCT_NAME
 from dataclasses import dataclass, field
 from typing import Optional, Sequence
 
-from . import document_series, goods_or_services, gstr1_items, hsn_digits, table_13_coverage as _table_13_coverage, uqc
+from . import document_series, ecommerce_operator, goods_or_services, gstr1_items, gstr1_operator_tables, hsn_digits, table_13_coverage as _table_13_coverage, uqc
 from .classifier import B2B_SECTION_CATEGORIES, GSTInvoiceCategory
 
 
@@ -91,6 +91,10 @@ class InvoiceForGSTR1:
     # A note to an unregistered person only: whether the invoice it adjusts is one GSTR-1 declares invoice by invoice in Table 5 (inter-State and
     # above the limit of its own date). None where the note names no invoice, so nobody can say.
     adjusts_a_table_5_invoice: bool | None = None
+    # A supply through an e-commerce operator and who pays its tax (`ecommerce_operator`), with the operator's GSTIN, or the supplier's where the
+    # client is the operator. A note carries its invoice's. None is an ordinary supply, and so is one of a period whose form had no such table.
+    ecommerce_supply: str | None = None
+    ecommerce_gstin: str | None = None
 
 
 @dataclass(frozen=True)
@@ -217,6 +221,9 @@ def build_gstr1(
     Returns:
         GSTR1Payload with GSTN-compatible JSON and human-readable summary.
     """
+    # A supply on which the e-commerce operator pays the tax is in Table 14 or 15 and in none of Tables 4 to 10 (POST-B-094).
+    every_document = invoices
+    invoices = gstr1_operator_tables.of_the_other_tables(every_document)
     # Tables 4A, 6B and 6C all live in the GSTN `b2b` section, distinguished by
     # inv_typ — see classifier.B2B_SECTION_CATEGORIES and _INV_TYP below.
     b2b_invoices = [i for i in invoices
@@ -271,15 +278,20 @@ def build_gstr1(
     if exp:
         payload["exp"] = exp
 
+    payload.update(gstr1_operator_tables.sections(every_document, items=_build_invoice_items, by_rate=_by_rate, is_inter_state=_is_inter_state,
+                                                  invoice_type=lambda i: _INV_TYP.get(i.gst_invoice_category, "R"), day=_format_date_gstn))
+
     # The digit requirement forked on 01-04-2021, so Table 12 needs the
     # PERIOD as well as the turnover — a belated GSTR-1 for an earlier period
     # is filed under the rule in force for that period.
+    # Table 12 is checked by the portal against Tables 4 to 9 and 15, and not 14 (GSTN's GSTR-1 FAQs), so the documents of Table 15 are in it.
+    in_table_15 = gstr1_operator_tables.invoices_of_table_15(every_document)
     hsn, hsn_uqc_gaps = _hsn_summary_and_gaps(
-        invoices, aggregate_turnover_paise, _period_start(period))
+        [*invoices, *in_table_15], aggregate_turnover_paise, _period_start(period))
     if hsn:
         payload["hsn"] = _table_12_block(hsn)
 
-    doc_issue = _build_doc_summary(invoices, cancelled_documents or (), other_documents)
+    doc_issue = _build_doc_summary(every_document, cancelled_documents or (), other_documents)
     if doc_issue:
         payload["doc_issue"] = {"doc_det": doc_issue}
 
@@ -334,8 +346,9 @@ def build_gstr1(
                 "Record the shipping bill number, its date and the port code."),
         })
     gaps.extend(_notes_that_name_no_invoice(cdnur_invoices))
+    gaps.extend(gstr1_operator_tables.gaps(every_document))
 
-    all_sales = [i for i in invoices if i.transaction_type == "sales_invoice"]
+    all_sales = [i for i in every_document if i.transaction_type == "sales_invoice"]
     taxable_total = sum(i.taxable_amount_paise for i in all_sales)
     tax_total = sum(i.cgst_paise + i.sgst_paise + i.igst_paise for i in all_sales)
 
@@ -361,6 +374,10 @@ def build_gstr1(
             # before, and absent from this summary too, so nothing on screen
             # revealed that it had been dropped.
             "nil_exempt": len(nil_invoices),
+            # Tables 14 and 15, by who pays the tax. The first of the three is ALSO in a table of its own above.
+            "operator_collects_tcs": len(gstr1_operator_tables.of_kind(every_document, ecommerce_operator.COLLECTS_TCS)),
+            "operator_pays_tax": len(gstr1_operator_tables.of_kind(every_document, ecommerce_operator.PAYS_TAX)),
+            "client_is_operator": len(in_table_15),
         },
         "totals_rupees": {
             "taxable": _paise_to_rupees(taxable_total),
@@ -443,22 +460,26 @@ def _is_inter_state(inv: InvoiceForGSTR1) -> bool:
             or inv.invoice_type in ("SEZ_with_payment", "SEZ_without_payment"))
 
 
-def _build_invoice_items(inv: InvoiceForGSTR1) -> list[dict]:
-    """The `itms` array: one row per GST rate, with the heads this supply is charged under (`gstr1_items.heads`)."""
+def _by_rate(inv: InvoiceForGSTR1) -> dict[float, list[int]]:
+    """A document's [taxable value, IGST, CGST, SGST, cess] in paise, for each GST rate on it."""
     if not inv.lines:
         # Header-level fallback when line items are not stored
-        by_rate = {_infer_rate(inv): [inv.taxable_amount_paise, inv.igst_paise, inv.cgst_paise, inv.sgst_paise, inv.cess_paise]}
-    else:
-        by_rate = {}
-        for line in inv.lines:
-            sums = by_rate.setdefault(line.gst_rate, [0, 0, 0, 0, 0])
-            for k, paise in enumerate((line.taxable_paise, line.igst_paise, line.cgst_paise, line.sgst_paise, line.cess_paise)):
-                sums[k] += paise
+        return {_infer_rate(inv): [inv.taxable_amount_paise, inv.igst_paise, inv.cgst_paise, inv.sgst_paise, inv.cess_paise]}
+    by_rate: dict[float, list[int]] = {}
+    for line in inv.lines:
+        sums = by_rate.setdefault(line.gst_rate, [0, 0, 0, 0, 0])
+        for k, paise in enumerate((line.taxable_paise, line.igst_paise, line.cgst_paise, line.sgst_paise, line.cess_paise)):
+            sums[k] += paise
+    return by_rate
+
+
+def _build_invoice_items(inv: InvoiceForGSTR1) -> list[dict]:
+    """The `itms` array: one row per GST rate, with the heads this supply is charged under (`gstr1_items.heads`)."""
     return [
         {"num": n, "itm_det": {
             "txval": _paise_to_rupees(txval), "rt": rate,
             **gstr1_items.heads(is_interstate=_is_inter_state(inv), igst_paise=igst, cgst_paise=cgst, sgst_paise=sgst, cess_paise=cess)}}
-        for n, (rate, (txval, igst, cgst, sgst, cess)) in enumerate(by_rate.items(), start=1)
+        for n, (rate, (txval, igst, cgst, sgst, cess)) in enumerate(_by_rate(inv).items(), start=1)
     ]
 
 
@@ -539,9 +560,8 @@ def _build_b2cs(invoices: list[InvoiceForGSTR1]) -> list[dict]:
             "rt": rate,
             # E-commerce indicator. The tool offers exactly one value, "OE" —
             # Other Than E-COMMERCE — because supplies through an operator
-            # moved to their own table (supeco). Nothing here is marked as made
-            # through an operator, so OE is the accurate answer, not a
-            # placeholder. The field was absent entirely.
+            # moved to their own table (supeco, Table 14, beside this one).
+            # The field was absent entirely.
             "typ": "OE",
             "pos": pos,
             "txval": _paise_to_rupees(totals["txval"]),
@@ -869,6 +889,7 @@ REPORTED_NOT_WITHHELD = frozenset({
     GAP_HSN_DESC_IS_THE_LINES,
     uqc.GAP_UQC_NOT_RECORDED,
     uqc.GAP_UQC_NOT_A_CODE,
+    gstr1_operator_tables.GAP_OPERATOR_TAX_NOT_HELD,
 })
 
 

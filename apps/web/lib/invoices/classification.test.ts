@@ -14,8 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE, INVOICE_TYPES, SUPPLY_TYPES, classificationQuestion,
-  classificationFrom, isNonStandard, toClassificationPayload,
+  DEFAULT_INVOICE_TYPE, DEFAULT_SUPPLY_TYPE, ECOMMERCE_SUPPLIES, INVOICE_TYPES, SUPPLY_TYPES, classificationQuestion,
+  classificationFrom, ecommerceFrom, isNonStandard, toClassificationPayload, toEcommercePayload,
 } from "./classification.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -152,4 +152,41 @@ test("the editor asks about these boxes only where they could disagree, and send
   const sez = new URLSearchParams(classificationQuestion({ ...plain, invoiceType: "SEZ_with_payment" }, "27", { cgst_paise: 0, sgst_paise: 1, cess_paise: 5 })!);
   assert.equal(sez.get("has_central_or_state_tax"), "true");
   assert.equal(sez.get("has_cess"), "true");
+});
+
+// ── A sale through an e-commerce platform (POST-B-094) ───────────────────────
+
+const PLATFORM_MIGRATION = path.join(path.dirname(MIGRATION), "920_an_invoice_says_it_was_supplied_through_an_ecommerce_operator_and_who_pays_its_tax.sql");
+
+test("the platform box offers exactly the three answers the column takes, and none", () => {
+  const sql = fs.readFileSync(PLATFORM_MIGRATION, "utf8");
+  const held = /ecommerce_supply IN \(([^)]*)\)/.exec(sql);
+  assert.ok(held);
+  assert.deepEqual(ECOMMERCE_SUPPLIES.map((o) => o.value).filter(Boolean).sort(), [...held[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort());
+  assert.equal(ECOMMERCE_SUPPLIES[0].value, "");
+  for (const o of ECOMMERCE_SUPPLIES) assert.ok(o.label.trim() && o.note.trim(), o.value);
+});
+
+test("both of its fields are always sent, so an answer taken back is cleared", () => {
+  assert.deepEqual(toEcommercePayload({ ecommerceSupply: "", ecommerceGstin: "27AABCU9603R1ZN" }), { ecommerce_supply: null, ecommerce_gstin: null });
+  assert.deepEqual(toEcommercePayload({ ecommerceSupply: "operator_pays_tax", ecommerceGstin: " 27aabcu9603r1zn " }),
+    { ecommerce_supply: "operator_pays_tax", ecommerce_gstin: "27AABCU9603R1ZN" });
+  assert.deepEqual(toEcommercePayload({ ecommerceSupply: "client_is_operator", ecommerceGstin: "" }), { ecommerce_supply: "client_is_operator", ecommerce_gstin: null });
+});
+
+test("a stored answer is read back, and a word this screen does not know is a direct sale", () => {
+  assert.deepEqual(ecommerceFrom({ ecommerce_supply: "client_is_operator", ecommerce_gstin: null }), { ecommerceSupply: "client_is_operator", ecommerceGstin: "" });
+  assert.deepEqual(ecommerceFrom({ ecommerce_supply: "someone", ecommerce_gstin: "27AABCU9603R1ZN" }), { ecommerceSupply: "", ecommerceGstin: "" });
+  assert.deepEqual(ecommerceFrom(null), { ecommerceSupply: "", ecommerceGstin: "" });
+});
+
+test("an ordinary sale through a platform is asked about, with the date and whether it carries tax", () => {
+  const plain = { supplyType: "taxable", invoiceType: "Regular", isReverseCharge: false } as const;
+  const q = new URLSearchParams(classificationQuestion(plain, "27", { cgst_paise: 0, sgst_paise: 0, cess_paise: 0, igst_paise: 5 },
+    { ecommerceSupply: "client_is_operator", ecommerceGstin: "", invoiceDate: "2026-12-27" })!);
+  assert.equal(q.get("ecommerce_supply"), "client_is_operator");
+  assert.equal(q.get("invoice_date"), "2026-12-27");
+  assert.equal(q.get("has_tax"), "true");
+  assert.equal(classificationQuestion(plain, "27", { cgst_paise: 0, sgst_paise: 0, cess_paise: 0 },
+    { ecommerceSupply: "", ecommerceGstin: "", invoiceDate: "2026-12-27" }), null);
 });
