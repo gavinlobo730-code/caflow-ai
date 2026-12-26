@@ -915,8 +915,8 @@ beside each records the original and the item it came from. India Code gives no 
 ### `income-tax/rules-2026-amendments/` — the Income-tax Rules 2026 as amended during 2026
 Fetched by Claude on 26-12-2026 (IST) from the e-filing portal (`www.incometax.gov.in`, its Latest News files): the third to the twelfth
 amendment (Notifications 97, 120, 121, 134, 137, 139, 155, 156, 161 and 167 of 2026) and the Second Removal of Difficulties Order
-(162/2026). `SHA256SUMS-2026-12-26.txt` records the PDFs. The first is 55/2026; the second is G.S.R. 646(E) of 21-07-2026
-(94/2026), not on that portal and not held. **What they settle:** the copy of the Rules stored on 14-12-2026 carries every change up to the
+(162/2026). `SHA256SUMS-2026-12-26.txt` records the PDFs. The first is 55/2026; the second, G.S.R. 646(E) of 21-07-2026
+(94/2026: which funds a non-resident investor may hold), came from the owner the same day. **What they settle:** the copy of the Rules stored on 14-12-2026 carries every change up to the
 seventh (rule 281A and Form 173A are in it, and the fifth's additions to rules 215, 218 and 219) and does NOT carry the eighth
 (rule 189A), the ninth (rule 288A), the tenth (rule 281B), the eleventh (4-12-2026: rule 75 substituted whole) or the twelfth (rules 281C and
 281D). Read against the product: rule 75
@@ -931,3 +931,15 @@ Fetched by Claude on 26-12-2026 (IST) from Indian Kanoon, which publishes the co
 `domain/gst/late_filing.py` shows two figures and chooses neither). The minutes of the 47th and 48th GST Council meetings
 (`gstcouncil.gov.in`, read the same day, 26 MB and 21 MB, not stored) record rule 88B, the substituted rule 37(1) and rule 37A, and say nothing of the
 day interest starts on either reversal, so that question stays open on every text found.
+
+### 26-12-2026 (IST), brought by the owner, and what the e-filing portal answered
+Sums of the files as received: `income-tax/treaties/SHA256SUMS-2026-12-26.txt`.
+- `income-tax/treaties/singapore.txt` and `united-arab-emirates-synthesised.txt`: the two tax treaties with their protocols (and, for the UAE, the
+  Multilateral Instrument), pasted from the Department's pages into Word. The page is a scrolling box, so printing it gives one screen. Rates and
+  articles are read out in POST-C-119. Both cover "income-tax including any surcharge thereon", which is what the product's treaty ceiling rests on.
+- `pmla/so-2036e-2023-05-03-professionals.txt`: the five activities that bring a practising chartered accountant within the money-laundering Act.
+- `income-tax/traces-e-tutorial-download-conso-file.txt`: a statement filed with TRACES is revised using its consolidated file, which exists from FY
+  2007-08, only once the statement is processed, zipped under the password TAN_request number.
+- `income-tax/cbdt-circular-03-2023-inoperative-pan.txt`: an inoperative PAN bears the higher rate from 1 July 2023.
+- `income-tax/challans/`: the portal's FAQs for ITNS 281N and 280N, the 2025 Act's challans: their heads, and what one challan may not mix.
+- `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.

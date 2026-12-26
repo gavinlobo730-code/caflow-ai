@@ -809,22 +809,27 @@ def certificates_for(db, *, firm_id: str, client_id: Optional[str],
         return []
 
 
+#: The day the Board gave rule 114AAA(3)'s consequences effect: CBDT Circular 3 of 2023, paragraph 2, "from 1st July, 2023".
+INOPERATIVE_PAN_EFFECT_FROM = "2023-07-01"
+
+
 def pan_inoperative_on(vendor: dict, on_date) -> bool:
     """Whether the CA has recorded this supplier's PAN as inoperative on or before `on_date` (POST-A-408, migration 845). A date not
-    recorded is never "inoperative"; one recorded after the document's date does not reach back to it."""
+    recorded is never "inoperative"; one recorded after the document's date does not reach back to it; and no document dated before
+    the Board gave the rule effect bears the higher rate for it."""
     raw = vendor.get("pan_inoperative_from")
     if not raw:
         return False
-    return str(raw)[:10] <= str(on_date or "")[:10]
+    day = str(on_date or "")[:10]
+    return day >= INOPERATIVE_PAN_EFFECT_FROM and str(raw)[:10] <= day
 
 
 def inoperative_pan_date_note(fy: Optional[str]) -> str:
-    """What the stored texts leave open about WHEN the higher rate starts. The 1961 Rules' Rule 114AAA(4) gives it effect from a date
-    the Board specifies, which is not held here; the 2026 Rules' rule 162(3) runs from the rule's own commencement."""
+    """What gives the higher rate effect. The 1962 Rules' Rule 114AAA(4) leaves the date to the Board, and Circular 3 of 2023 set 1 July
+    2023; the 2026 Rules' rule 162(3) runs from the rule's own commencement."""
     if fy and fy >= "2026-27":
         return "From FY 2026-27 rule 162(3) of the 2026 Rules applies from that rule's commencement."
-    return ("Rule 114AAA(4) gives this effect from a date the Board specifies, which is not held here: check that the higher rate "
-            "applies on this document's date.")
+    return "The Board gave this effect from 1 July 2023 (Rule 114AAA(4); CBDT Circular 3 of 2023)."
 
 
 def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:

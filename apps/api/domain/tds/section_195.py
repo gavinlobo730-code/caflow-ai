@@ -337,10 +337,10 @@ def resolve_section_195(
         # taxable in India without a permanent establishment. That is the SAME
         # question chargeability asked above, arriving by a different route, so
         # it needs the same evidence rather than being waved through as a zero
-        # rate. WHICH agreements is the CA's reading and is named nowhere: no treaty text is
-        # stored here, and Singapore, once named as one, has an Article 12 on
-        # royalties and fees for technical services (CBDT Notification 185/2005,
-        # seen only as a search's extract, [S]; POST-A-732).
+        # rate. WHICH agreements is the CA's reading and is named on no screen. Two are
+        # stored (docs/compliance/sources/income-tax/treaties, 26-12-2026): Singapore's
+        # Article 12 is on royalties and fees for technical services, at 10%; the
+        # UAE's is on royalties alone, and nothing else in it covers a technical fee.
         if treaty_has_no_article:
             if not no_pe_declaration_on_file:
                 return Section195Resolution(

@@ -355,9 +355,16 @@ _RULES: tuple[Rule, ...] = (
                       "has been closed, whichever is later (s. 12(4), the record of identity; "
                       "s. 12(3) keeps the record of a transaction five years from its date)"),
         confidence=SECONDARY,
-        note=("Reaches a CA in practice only for the activities in the Ministry "
-              "of Finance notification of 03-05-2023 (not held here, so its list is "
-              "not stated) — not every engagement. "
+        note=("Reaches a CA in practice only for a financial transaction carried "
+              "out for a client in one of the five activities of the Ministry of "
+              "Finance notification S.O. 2036(E) of 03-05-2023: buying and selling "
+              "immovable property; managing client money, securities or other "
+              "assets; managing bank, savings or securities accounts; organising "
+              "contributions for the creation, operation or management of "
+              "companies; and the creation, operation or management of companies, "
+              "LLPs or trusts, with buying and selling business entities. Keeping "
+              "books and preparing returns are not on that list. A second "
+              "notification, of 09-05-2023, adds other activities and is not held here. "
               "Whether a given client relationship is caught is a judgement for "
               "the firm, so this rule is never applied automatically."),
     ),

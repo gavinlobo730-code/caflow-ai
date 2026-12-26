@@ -2,12 +2,12 @@
 
 THE TEXTS, quoted from the stored copies: Rule 114AAA(3)(iii) of the 1962 Rules, "where tax is deductible under Chapter XVIIB in case
 of such person, such tax shall be deducted at higher rate, in accordance with provisions of section 206AA", with effect "from the date
-specified by the Board" (sub-rule (4)), which is not held; rule 162(3)(c) of the Income-tax Rules 2026, "at higher rate, in accordance
+specified by the Board" (sub-rule (4)), which CBDT Circular 3 of 2023 made 1 July 2023; rule 162(3)(c) of the Income-tax Rules 2026, "at higher rate, in accordance
 with provisions of section 397(2)", for the period from the rule's commencement.
 
 WHAT IS HELD: a PAN is inoperative only where the CA recorded it (`vendors.pan_inoperative_from`, migration 845), never guessed; a bill
-dated on or after that day is floored as for no PAN and says why; a bill dated before it is not; the sentence says what the 1961 Rules
-leave open about when the higher rate starts.
+dated on or after that day is floored as for no PAN and says why; a bill dated before it is not; and no bill dated before 1 July 2023
+bears the higher rate for it, whatever day was recorded.
 """
 from __future__ import annotations
 
@@ -64,6 +64,17 @@ def test_a_bill_before_the_day_is_not():
     assert before.rate_bps != 2000 and "inoperative" not in before.why
 
 
-def test_the_1961_rules_open_date_is_said_for_an_earlier_year():
-    assert "date the Board specifies" in vendor_tds.inoperative_pan_date_note("2025-26")
+def test_the_board_gave_it_effect_from_1_july_2023():
+    """Circular 3 of 2023, paragraph 2. Until 26-12-2026 the date was "not held here": the floor reached a bill of any earlier day the
+    CA's recorded date covered, and the sentence sent the CA to find the date."""
+    circular = _text("cbdt-circular-03-2023-inoperative-pan.txt")
+    assert "These consequences shall take effect from 1st July, 2023 and continue till the PAN becomes operative." in circular
+    assert "such tax shall be deducted at higher rate, in accordance with the provisions of section 206AA" in circular
+    early = {"pan_inoperative_from": "2022-04-01"}
+    assert not vendor_tds.pan_inoperative_on(early, "2023-06-30") and vendor_tds.pan_inoperative_on(early, "2023-07-01")
+
+
+def test_the_sentence_names_the_date_for_an_earlier_year():
+    assert "from 1 July 2023" in vendor_tds.inoperative_pan_date_note("2025-26")
+    assert "not held" not in vendor_tds.inoperative_pan_date_note("2025-26")
     assert "rule 162(3)" in vendor_tds.inoperative_pan_date_note("2026-27")

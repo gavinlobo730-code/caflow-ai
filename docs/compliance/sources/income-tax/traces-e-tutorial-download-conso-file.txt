@@ -1,0 +1,407 @@
+                                 E-Tutorial
+1. Important Information to Download Conso File.
+2. Brief steps to Download Conso File.
+3. Pictorial guide to Download Conso File.
+
+
+
+
+                              Copyright © 2016 Income Tax Department   1
+• Deductor can revise their filed TDS statements using the Conso File.
+• Conso file is available from Financial Year 2007-08 onwards.
+• In case of Paper Return, Conso file can’t be download from TRACES.
+• Conso File can only be downloaded if the statement has been processed.
+• The password for opening Conso file will be your TAN_Request Number in capital letter. For example:
+ABCD12345E_12345.
+• Downloaded file will be in ZIP format , it has to be extracted with the password and imported in the software for
+  making necessary corrections.
+
+Conso file (In case of Unmatched challan)
+
+a. For migrated statements: Deductor can download the Conso file even in case of unmatched challan.
+b. For Non migrated statements: Deductor will not be able to download the Conso file in case of unmatched
+   Challan. Therefore, the Deductor is advised to submit Online Challan Correction.
+
+Please Note:
+
+Migrated statements: Statement prior to October, 2012 which are not yet processed by CPC (TDS)
+Non-Migrated statements: Statements which are processed by CPC(TDS)
+
+
+                                           Copyright © 2016 Income Tax Department                                     2
+                          2. Brief Steps to Download of Conso file
+Please check statement status under “Statements/Payments” payment tab before raising the request for Conso File .
+• Step 1: Go to TRACES website (www.tdscpc.gov.in). Login as a Deductor to TRACES website with your “User ID”,
+  “Password”, “TAN of the Deductor” and the “Verification Code” .
+• Step 2: Click on “Request For Conso File” option available under Statements/ Payments tab. Enter Financial Year, Form
+  Type and Quarter for which the Consolidated file is required.
+• Step 3: Submit KYC details for the relevant TDS Statement.
+• Step 4: After validating KYC details, an Authentication Code will be generated, which will remain valid for same calendar
+  day for same Financial Year, Form Type and Quarter.
+• Step 5: On successful submission of the request, a unique Request number will be generated.
+• Step 6: The Consolidated File will be available in “Requested Download” under “Downloads” section, Deductor can
+  search for Conso file by using: a) Request Number b) Date c) View All.
+• Details of Requested Status:
+          a) Submitted: Successful submission, Request in processing
+          b) Available: Conso file available for Downloading
+          c) Disabled: Duplicate request submitted for downloading
+          d) Failed: User are advised to contact CPC(TDS)
+• Step 7: Deductor can download the Conso file by using “HTTP Downloads” once requested status is ‘Available’.
+
+
+
+                                              Copyright © 2016 Income Tax Department                                     3
+3. Pictorial Guide to Download Conso File
+   Step 1: Go to TRACES website (www.tdscpc.gov.in)
+
+
+
+
+               Copyright © 2016 Income Tax Department   4
+                             3. Pictorial Guide to Download Conso File
+Step 1 (Contd..): Login to TRACES website with “User ID”, “Password”, “TAN of the Deductor” and the “Verification Code”
+
+
+
+                                                                                                 For more
+                                                                                               details on any
+                                                                                                screen, click
+                                                                                                on Help icon
+
+                                 Select
+                                Deductor
+                                 option
+                                                                Enter user id
+                                                                and password
+
+
+                                                                   Click on ? icon
+                                                                   next for more
+                                      xxxxxxxxxx
+                                                                       details
+
+                                                                 Mention TAN of
+                                      xxxxxxxxxx                   Deductor
+
+
+
+                                                                          Enter the text as
+                                                                        displayed then click
+                                                                          on Login button
+
+
+
+
+                                                   Copyright © 2016 Income Tax Department                       5
+3. Pictorial Guide to Download Conso File
+            Landing Page will display
+
+
+
+
+                                   Landing page will
+                                     be displayed
+
+
+
+
+            Copyright © 2016 Income Tax Department     6
+               3. Pictorial Guide to Download Conso File
+Step 2: Click on “Request For Conso File” option available under “Statements/ Payments” tab
+
+
+
+
+                                                                          For more details on any
+                                                                           screen, click on Help
+                                                                                   icon
+                                       Under ‘Statement/
+                                        Payments tab’
+                                       select ‘” Request
+                                         for Conso file
+
+
+
+
+                                 Copyright © 2016 Income Tax Department                             7
+                  3. Pictorial Guide to Download Conso File
+Step 2 (Contd..) Select Financial Year, Form Type and Quarter for which consolidated file is required
+
+
+
+
+                                                                               Click on Help icon
+                                                                              for help text for this
+                                                                                     screen
+
+
+
+
+                                                                                  Select Financial Year,
+                                                                                Quarter and Form Type for
+                                                                                   which Conso File is
+                                                                                required and click on ‘Go’
+
+
+
+
+                                     Copyright © 2016 Income Tax Department                                  8
+                            3. Pictorial Guide to Download Conso File
+                   Step 3: After Clicking on ‘GO’ button KYC Validation Screen will appear
+
+
+
+
+                                               Select the option to
+            Click here to                     validate KYC through
+            validate DSC                         digital signature
+
+
+
+
+•   Digital Signature Support KYC validation screen will appear only if Digital Signature is registered. Deductor can
+    register/re-register their Digital Signature in Profile..
+•   Normal KYC Validation (without Digital Signature) – User can opt a normal KYC validation separately for each
+    functionality without digital signature.
+
+Note: While signing data with your DSC token, please enter password to validate the DSC
+
+                                               Copyright © 2016 Income Tax Department                                   9
+3. Pictorial Guide to Download Conso File
+Step 3 (Contd..): Digital Signature supported KYC Validation
+
+
+
+
+                 Copyright © 2016 Income Tax Department        10
+                           3. Pictorial Guide to Download Conso File
+                                              Notes for Normal KYC validation
+
+
+
+•   Authentication code is generated after KYC information details validation ,which remains valid for the same calendar day for
+    same form type, financial year and quarter.
+•   Token Number must be of the regular statement on the basis on F.Y, Quarter and Form Type displayed on the screen.
+•   CIN/BIN details must be entered for the challan/book entry mentioned in the statement corresponding to the FY, Quarter and
+    Form Type.
+•   Government Deductors can enter only Date of Deposit and Transfer Voucher amount mentioned in the relevant Statement.
+•   Only Valid PAN(s) reported in the TDS/TCS statement corresponding to the CIN /BIN details mentioned in Part1, must be
+    entered in Part 2 of the KYC. Guide available on the screen can be referred for valid combinations.
+•   Maximum of 3 distinct valid PANs and corresponding TDS deposited amount must be entered.
+•   If there are less than three such combinations in the challan ,user must enter all (either two or one).
+•   CD Record no. is mandatory if same challan is mentioned more than one time in the statement.
+
+
+
+
+                                                   Copyright © 2016 Income Tax Department                                          11
+                         3. Pictorial Guide to Download Conso File
+                                          Notes for Normal KYC validation
+
+
+Examples of Unique PAN and Amount combination:
+
+Condition 1 : -If statement contains 3 Deductee rows with same PAN i.e. AAAAA0000N and corresponding amount against
+Deductees are : 1000.00, 1000.00 and 2000.00, then Deductor need to fill details like :
+
+a)   AAAAA0000N 1000.00
+b)   AAAAA0000N 2000.00
+
+Condition 2: -If statement contains 4 Deductee rows with PAN i.e. AAAAA0000N and corresponding amount against Deductees
+are : 1000.00, 1000.00 , 1500.00 and 2000.00, then Deductor need to fill details like :
+
+a)   AAAAA0000N 1000.00
+b)   AAAAA0000N 1500.00
+c)   AAAAA0000N 2000.00
+
+Note: For Further guidance please refer Guide 1 and Guide 2 available on TRACES portal.
+
+
+
+
+                                              Copyright © 2016 Income Tax Department                                      12
+3. Pictorial Guide to Download Conso File
+       Step 3 (Contd..): Normal KYC Validation
+
+
+
+
+              Select the option to
+             validate KYC without
+               Digital Signature
+
+
+
+
+              Copyright © 2016 Income Tax Department   13
+3. Pictorial Guide to Download Conso File
+       Step 3 (Contd..): Normal KYC Validation
+
+
+
+
+                                                            Enter Authentication Code
+                                                             if the validation is done
+                                                             earlier and you have the
+                                                               Authentication Code
+
+
+
+
+                                               Enter Token Number of only
+                                              Regular (Original) Statement
+                                              “Manually”, corresponding to
+                                               the Financial Year, Quarter
+                                              and Form Type displayed .DO
+                                                     NOT COPY/PASTE
+
+
+
+
+             Copyright © 2016 Income Tax Department                                      14
+3. Pictorial Guide to Download Conso File
+       Step 3 (Contd..): Normal KYC Validation
+                                                                                                                 Tick in check box
+                                                                                                                  for nil challan or
+                                                                                                                 book adjustment
+
+                                                                                                         Government deductor
+          Click on the                                                                                    not having BIN details
+        Guide to select                                                                                  tick here and need not
+        suitable challan                         Enter CIN                                               provide BSR code and
+             option                             details for a                                             challan serial number
+                                              challan used in
+                                               the statement
+
+
+                                                                CD Record number is
+                                                                 not mandatory. This
+                                                                column is required to
+                                                                  be filled only when
+                                                                   same challan is
+                                                                mentioned more than
+              Tick here if you do                                 once in statement.
+              not have any valid
+              PAN corresponding
+               to above challan
+                    details
+                                    Click on the Guide
+                                     to select suitable
+                                       PAN amount
+                                                                                          Please enter TDS
+                                        combination
+                                                                                         deposited amount
+                                                                                        for respective PAN’s
+                                            Click here to
+                                           proceed further
+
+
+
+                 Copyright © 2016 Income Tax Department                                                                                15
+                             3. Pictorial Guide to Download Conso File
+Step 4: After validating KYC details, an Authentication Code will be generated, which will remain valid for same calendar
+                                   day for same Financial Year, Form Type and Quarter
+
+
+
+
+                                                                       Authentication
+                                                                        Code will be
+                                                                       available here
+
+
+
+
+                                               Copyright © 2016 Income Tax Department                            16
+              3. Pictorial Guide to Download Conso File
+Step 5: On successful submission of the request, a unique request number will be generated
+
+
+
+
+                                            Request Number
+                                            will generate after
+                                                 successful
+                                              submission of
+                                                  request
+
+
+
+
+                                Copyright © 2016 Income Tax Department                       17
+                  3. Pictorial Guide to Download Conso File
+Step 6: The Consolidated File will be available in “Requested Download” under ‘Downloads’ section
+
+
+
+
+                             Click on ‘Requested Downloads’
+                                under ‘Downloads’ menu to
+                                 download the Conso File
+
+
+
+
+                                       Copyright © 2016 Income Tax Department                       18
+                       3. Pictorial Guide to Download Conso File
+Step 6 (Contd..): Deductor can search status for Conso File by using: a) Request Number b) Date c) View All.
+
+
+                                                                                               Enter Request
+                                                                                                Number) or
+                                                                                               Request Date
+                                                                                               or View All to
+                                                                                                  view the
+                                                                                                 requested
+                                                                                                   status
+
+
+
+
+                                                                                                In case of
+                                                                                            Submitted status
+                                                                                            please wait for 24
+                                                                                                 – 48 hrs.
+
+
+
+
+                                         Copyright © 2016 Income Tax Department                                  19
+                       3. Pictorial Guide to Download Conso File
+Step 7: Deductor can download the Conso file by using “HTTP Downloads” once requested status is ‘Available’
+
+
+
+
+                                                                                            Click on a row to
+                                                                                            select it, file can
+                                                                                            be downloaded
+                                                                                            only if the status
+                                                                                              is ‘Available’
+
+
+
+
+                             Click here to
+                          download Conso file
+
+
+
+
+                                                Copyright © 2016 Income Tax Department                            20
+                                     THANK YOU
+
+
+
+Please Note:
+1) For Feedback : You can share your feedback on contactus@tdscpc.gov.in
+
+2) For any Query : You can raise your concern on “Request for Resolution” as Online Grievance on
+TRACES Website.
+
+3) For any query related to website: You can raise your concern on below mentioned numbers
+                                       Toll Free Number - 1800103 0344
+                                       Land Line Number - 0120 4814600
+
+                                    Copyright © 2016 Income Tax Department                         21
+

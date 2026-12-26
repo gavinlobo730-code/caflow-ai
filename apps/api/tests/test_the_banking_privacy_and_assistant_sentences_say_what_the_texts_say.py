@@ -54,7 +54,7 @@ def test_the_money_laundering_record_of_identity_runs_from_the_end_of_the_relati
     years after the business relationship between a client and the reporting entity has ended or the account has been closed,
     whichever is later". The rule for the identity record said "from the completion of the transaction or the end of the business
     relationship, whichever is later", which is neither. The notification of 03-05-2023 that names a chartered accountant's
-    activities is not held, and the note says so."""
+    five activities came on 26-12-2026; the note lists them, and says the second one, of 09-05-2023, is not held."""
     from domain.dpdp import retention as R
     act = text("pmla", "pmla-2002-s12.txt")
     assert ("(3) The records referred to in clause (a) of sub-section (1) shall be maintained for a period of five years from the date of "
@@ -67,8 +67,19 @@ def test_the_money_laundering_record_of_identity_runs_from_the_end_of_the_relati
                                         "whichever is later (s. 12(4), the record of identity;")
     assert "s. 12(3) keeps the record of a transaction five years from its date" in rule.period_words
     assert "completion of the transaction" not in rule.period_words
-    assert "notification of 03-05-2023 (not held here, so its list is not stated)" in rule.note
-    assert not list((SOURCES / "pmla").glob("*2023-05-03*"))
+    notice = text("pmla", "so-2036e-2023-05-03-professionals.txt")
+    for theirs, ours in (("buying and selling of any immovable property;", "buying and selling immovable property;"),
+                         ("managing of client money, securities or other assets;", "managing client money, securities or other assets;"),
+                         ("management of bank, savings or securities accounts;", "managing bank, savings or securities accounts;"),
+                         ("organisation of contributions for the creation, operation or management of companies;",
+                          "organising contributions for the creation, operation or management of companies;"),
+                         ("creation, operation or management of companies, limited liability partnerships or trusts, and buying and selling "
+                          "of business entities,",
+                          "the creation, operation or management of companies, LLPs or trusts, with buying and selling business entities.")):
+        assert theirs in notice and ours in rule.note, ours
+    assert "a certificate of practice under section 6 of the Chartered Accountants Act, 1949" in notice
+    assert "of 09-05-2023, adds other activities and is not held here" in rule.note
+    assert not list((SOURCES / "pmla").glob("*2023-05-09*"))
 
 
 def test_the_logs_of_access_are_kept_a_year_and_erased_and_rule_8_starts_on_13_may_2027():
