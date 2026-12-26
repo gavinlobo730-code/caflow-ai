@@ -41,12 +41,13 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from core.db_paging import fetch_all, fetch_all_in
+from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from domain.accounting import opening_documents as _opening
 from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
 from domain.money_sentence import rupee_text
+from services.bill_payments import iso_day, paid_by_bill
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
 
@@ -57,15 +58,6 @@ LIVE_STATUSES = ("received", "partially_paid", "paid")
 
 class MSME43BHError(Exception):
     """The working cannot be built."""
-
-
-def _iso(value) -> Optional[date]:
-    try:
-        return date.fromisoformat(str(value)[:10]) if value else None
-    except ValueError:
-        # Not a date. A DATE or timestamp column always reads back as ISO text, so a stored one never lands here: this is an absent value or text that
-        # was never a date, and None says there is none.
-        return None
 
 
 def _bills(db, firm_id: str, client_id: str) -> list[dict]:
@@ -97,76 +89,6 @@ def _vendors(db, firm_id: str, client_id: str) -> dict:
     return {str(r.get("id")): r for r in rows}
 
 
-def _payments(db, firm_id: str, bill_ids: list) -> dict:
-    """What was paid against each bill, with the DATE the money moved.
-
-    A PAYMENT SETTLES A BILL IN ONE OF TWO SHAPES AND THIS READS BOTH. The
-    multi-bill engine (`purchase_payment_service.create_payment_core`, migration
-    226) writes a `purchase_payment_allocations` row per bill and leaves
-    `purchase_payments.purchase_bill_id` NULL; the single-bill path
-    (`routers/purchase_payments.create_purchase_payment`, which is what the
-    Purchases screen and the bill drawer have always posted to) writes that
-    column and NO allocation row. Reading only the bridge table therefore saw
-    nothing at all for a bill paid the ordinary way — and §43B(h) disallows the
-    deduction for a sum payable to a micro or small enterprise that was not
-    ACTUALLY PAID within the MSMED §15 limit, so a bill paid on time was added
-    back to taxable income. Wrong in the direction that costs the client money,
-    and invisible, because "no payment found" and "paid late" produce the same
-    disallowance.
-
-    The date is on `purchase_payments`, not on the allocation, so the two are
-    read together. A VOIDED allocation is a reversed payment and did not settle
-    anything — counting it would show a bill as paid in time that was never
-    paid at all. The single-bill shape's twin of that is `is_reversed` on the
-    payment row itself (`reversal_service.reverse_payment` branches on exactly
-    the same column this function does), and both filters run in PYTHON: a row
-    lacking the key must read as NOT voided and NOT reversed, which
-    `.eq(..., False)` gets backwards.
-
-    A legacy single-bill payment settles the WHOLE of itself against its bill —
-    that is what the payment settled of the bill when it was recorded — so
-    `amount_paise` is its allocated figure.
-    """
-    if not bill_ids:
-        return {}
-    # Every id list below is CHUNKED: a client with hundreds of bills sends
-    # an IN list long enough that the gateway refuses the URL (fetch_all_in).
-    allocs = fetch_all_in(
-        lambda: (db.table("purchase_payment_allocations")
-                 .select("id, purchase_payment_id, purchase_bill_id, "
-                         "allocated_paise, is_voided")),
-        "purchase_bill_id", bill_ids,
-        label="msme_43bh.allocations")
-    allocs = [a for a in allocs if not a.get("is_voided")]
-    legacy = [p for p in fetch_all_in(
-        lambda: (db.table("purchase_payments")
-                 .select("id, purchase_bill_id, payment_date, amount_paise, is_reversed")
-                 .eq("firm_id", firm_id)),
-        "purchase_bill_id", bill_ids,
-        label="msme_43bh.single_bill_payments") if not p.get("is_reversed")]
-    pay_ids = sorted({str(a.get("purchase_payment_id")) for a in allocs
-                      if a.get("purchase_payment_id")})
-    dates: dict = {}
-    if pay_ids:
-        for p in fetch_all_in(
-                lambda: (db.table("purchase_payments")
-                         .select("id, payment_date")
-                         .eq("firm_id", firm_id)),
-                "id", pay_ids,
-                label="msme_43bh.payments"):
-            dates[str(p.get("id"))] = _iso(p.get("payment_date"))
-    out: dict = {}
-    for a in allocs:
-        out.setdefault(str(a.get("purchase_bill_id")), []).append(
-            rule.Payment(paid_on=dates.get(str(a.get("purchase_payment_id"))),
-                         amount_paise=int(a.get("allocated_paise") or 0)))
-    for p in legacy:
-        out.setdefault(str(p.get("purchase_bill_id")), []).append(
-            rule.Payment(paid_on=_iso(p.get("payment_date")),
-                         amount_paise=int(p.get("amount_paise") or 0)))
-    return out
-
-
 def _capitalised(db, firm_id: str, client_id: str) -> set:
     """Bills that became a fixed asset (migration 343's `purchase_bill_id`).
 
@@ -196,7 +118,7 @@ def _carried_over_bills(db, firm_id: str, client_id: str, vendors: dict) -> list
         label="msme_43bh.carried_over_bills")
     out = []
     for r in rows:
-        dated, vendor = _iso(r.get("bill_date")), vendors.get(str(r.get("vendor_id"))) or {}
+        dated, vendor = iso_day(r.get("bill_date")), vendors.get(str(r.get("vendor_id"))) or {}
         if not _opening.carried_over(r) or dated is None or rule.fy_of(dated) < rule.FIRST_FY:
             continue
         status, stated = vendor.get("msme_status"), r.get("disallowed_43b_h_paise")
@@ -244,7 +166,7 @@ def record_earlier_disallowance(db, *, firm_id: str, client_id: str, bill_id: st
         raise HTTPException(status_code=422, detail=(
             f"Bill {bill.get('bill_no')} is recorded in these books, so its disallowance is worked out from its own dates. This is stated only on a "
             "bill carried over from another system."))
-    dated, total = _iso(bill.get("bill_date")), int(bill.get("total_paise") or 0)
+    dated, total = iso_day(bill.get("bill_date")), int(bill.get("total_paise") or 0)
     if disallowed_paise and (dated is None or rule.fy_of(dated) < rule.FIRST_FY):
         raise HTTPException(status_code=422, detail=(
             f"Section 43B(h) begins with FY {rule.FIRST_FY}, so nothing on a bill dated before that year was disallowed under it."))
@@ -273,7 +195,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
     rows = _bills(db, firm_id, client_id)
     vendors = _vendors(db, firm_id, client_id)
     carried_over = _carried_over_bills(db, firm_id, client_id, vendors)
-    pays = _payments(db, firm_id, [*(str(r.get("id")) for r in rows), *(r["bill_id"] for r in carried_over if r["disallowed_paise"])])
+    pays = paid_by_bill(db, firm_id, [*(str(r.get("id")) for r in rows), *(r["bill_id"] for r in carried_over if r["disallowed_paise"])])
     capitalised = _capitalised(db, firm_id, client_id)
     # THE DAY MSMED §15 ACTUALLY RUNS FROM, where the books hold one (PUR-25,
     # migration 393). §2(b)'s Explanation makes the day of acceptance the day
@@ -300,7 +222,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
             vendor_id=r.get("vendor_id"),
             vendor_name=str(v.get("name") or r.get("vendor_id") or "—"),
             msme_status=v.get("msme_status"),
-            bill_date=_iso(r.get("bill_date")),
+            bill_date=iso_day(r.get("bill_date")),
             total_paise=int(r.get("total_paise") or 0),
             # What is CLAIMED: the taxable value, plus tax §17(5) blocked
             # (which is not credit and so is expensed or capitalised).
@@ -310,7 +232,7 @@ def for_financial_year(db, firm_id: str, client_id: str,
             agreed_days=v.get("msmed_agreement_days"),
             payments=tuple(pays.get(str(r.get("id"))) or ()),
             capitalised=str(r.get("id")) in capitalised,
-            acceptance_date=_iso(accepted.get(str(r.get("id")))),
+            acceptance_date=iso_day(accepted.get(str(r.get("id")))),
         ))
 
     # Oldest first — a reader following the year through wants them in order.

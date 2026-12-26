@@ -37,7 +37,6 @@
          "itm_det": {
           "camt": 900.0,
           "csamt": 0.0,
-          "iamt": 0.0,
           "rt": 0.0,
           "samt": 900.0,
           "txval": 10000.0
@@ -52,7 +51,6 @@
      ]
     }
    ],
-   "cur_gt": 10000.0,
    "doc_issue": {
     "doc_det": [
      {
@@ -72,8 +70,7 @@
     ]
    },
    "fp": "092026",
-   "gstin": "27AAACA1234A1ZK",
-   "gt": 0.0
+   "gstin": "27AAACA1234A1ZK"
   },
   "payload_gaps": [
    {
@@ -283,22 +280,15 @@
     }
    },
    "gstin": "27AAACA1234A1ZK",
-   "inter_sup": {
-    "comp_details": [],
-    "uin_details": [],
-    "unreg_details": []
-   },
    "intr_ltfee": {
-    "fee_details": {
+    "intr_details": {
      "camt": 0,
      "csamt": 0,
      "iamt": 0,
      "samt": 0
     },
-    "intr_details": {
+    "ltfee_details": {
      "camt": 0,
-     "csamt": 0,
-     "iamt": 0,
      "samt": 0
     }
    },
@@ -410,9 +400,17 @@
      "txval": 10000
     },
     "osup_nil_exmp": {
+     "camt": 0,
+     "csamt": 0,
+     "iamt": 0,
+     "samt": 0,
      "txval": 0
     },
     "osup_nongst": {
+     "camt": 0,
+     "csamt": 0,
+     "iamt": 0,
+     "samt": 0,
      "txval": 0
     },
     "osup_zero": {
@@ -473,6 +471,11 @@
    "reconciled": true
   },
   "registration_caveat": null,
+  "reverse_charge_timing": {
+   "due_earlier": [],
+   "due_here": [],
+   "not_seen": null
+  },
   "source": "posted_general_ledger",
   "table_4a_gaps": [
    {
@@ -611,7 +614,8 @@
    "rcm_inward": {
     "cgst_paise": 0,
     "igst_paise": 0,
-    "sgst_paise": 0
+    "sgst_paise": 0,
+    "taxable_value_paise": 0
    },
    "reverse_charge_by_supplier": {},
    "rule_36_4": {

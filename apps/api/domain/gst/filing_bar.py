@@ -44,6 +44,12 @@ BARRED_RETURNS: dict[str, tuple[str, str]] = {
     "GSTR1": ("GSTR-1", "section 37(5) of the CGST Act"),
     "GSTR3B": ("GSTR-3B", "section 39(11) of the CGST Act"),
     "GSTR9": ("GSTR-9", "section 44(2) of the CGST Act"),
+    # The other returns under s.39, and the operator's statement (POST-A-852). GSTN's advisory 607 lists all five by name.
+    "GSTR4": ("GSTR-4", "section 39(11) of the CGST Act"),
+    "GSTR5": ("GSTR-5", "section 39(11) of the CGST Act"),
+    "GSTR6": ("GSTR-6", "section 39(11) of the CGST Act"),
+    "GSTR7": ("GSTR-7", "section 39(11) of the CGST Act"),
+    "GSTR8": ("GSTR-8", "section 52(15) of the CGST Act"),
 }
 
 YEARS = 3
@@ -52,7 +58,7 @@ YEARS = 3
 WITHIN_DAYS = 90
 
 SOURCE = (
-    "Sections 37(5), 39(11) and 44(2) of the CGST Act, inserted by the Finance Act 2023: a return cannot be furnished after three "
+    "Sections 37(5), 39(11), 44(2) and 52(15) of the CGST Act, inserted by the Finance Act 2023: a return cannot be furnished after three "
     "years from its due date. GSTN's advisories put it on the portal in 2025 (the July 2025 tax period in its advisory of 7 June "
     "2025, the November 2025 tax period in its advisory of 29 October 2025). Each section lets the Government allow "
     "a later filing by notification; none is held here. GSTN's FAQs describe an application to the tax officer to unbar a return, "

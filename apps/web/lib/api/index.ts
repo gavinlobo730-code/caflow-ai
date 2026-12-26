@@ -1746,6 +1746,8 @@ export type GSTExceptionDoc = {
   delta?: GSTHeads;
   filed_section?: string;
   books_section?: string;
+  /** What else the return and the books declare differently about the document: "the place of supply", 27 as filed, 29 in the books. */
+  changed?: { what: string; filed: string; books: string }[];
 } & Partial<GSTHeads>;
 
 export type GSTR1ExceptionReport = {
@@ -1775,6 +1777,8 @@ export type GSTR1ExceptionReport = {
     /** Now belongs to a different GSTR-1 table. Amending the value alone
      *  would leave it in the wrong one. */
     reclassified: GSTExceptionDoc[];
+    /** The tax is as filed and something else declared about the document is not. Absent from a server older than this screen. */
+    particulars_changed?: GSTExceptionDoc[];
   };
   b2cs?: { changed: GSTExceptionDoc[]; note?: string };
   totals?: { filed: GSTHeads; books: GSTHeads; delta: GSTHeads };
@@ -1800,9 +1804,9 @@ export type GSTR1AmendmentsReport = {
   /** NOT amendments: raised after the period was filed, so never declared —
    *  they belong in this period's ordinary tables. */
   carry_forward: Array<Record<string, unknown>>;
-  /** NOT amendments either: cancelled after filing, which has no single right
-   *  answer (amend to nil, or raise a credit note). Surfaced for the CA. */
-  needs_decision: Array<Record<string, unknown>>;
+  /** NOT amendments either: a document cancelled after filing, one that now belongs in another table, or one whose change the portal does not
+   *  let an amendment carry. Each says its own question, and nothing is added to the return for any of them. */
+  needs_decision: Array<{ doc_no?: string; doc_date?: string; section?: string; question?: string } & Partial<GSTHeads>>;
   /** Periods whose correction window has already closed. Real drift that can
    *  no longer be declared — surfaced because a CA needs to know what is
    *  beyond repair. */
@@ -7407,6 +7411,9 @@ export const api = {
      *  and its words are shown. */
     gstFilingBar: (clientId?: string) =>
       request<ApiResp<GstFilingBar>>(`/api/compliance/obligations/gst-filing-bar${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`),
+    /** What one client's calendar does not list for the year, or assumes (POST-A-852). The server's sentences. */
+    obligationNotes: (clientId: string) =>
+      request<ApiResp<{ notes: string[] }>>(`/api/compliance/obligations/notes?client_id=${encodeURIComponent(clientId)}`),
     obligations: (params?: Record<string, string>) =>
       request(`/api/compliance/obligations${params ? "?" + new URLSearchParams(params) : ""}`),
     // The obligations bucketed upcoming / overdue / completed. `date_from` and

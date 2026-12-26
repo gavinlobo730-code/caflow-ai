@@ -83,6 +83,7 @@ import re
 from decimal import Decimal
 from typing import Any, Iterable, Optional
 from domain.gst.gstr1_builder import table_12_rows
+from domain.gst.gstr1_items import item_detail
 from domain.gst.late_filing import LateFee
 from domain.gst.money import paise_to_rupees_whole
 from domain.money_sentence import rupee_text
@@ -120,7 +121,7 @@ def _items_total(items: Iterable[dict]) -> dict[str, int]:
     """Sum one document's `itms` array into the five heads."""
     out = {"txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
     for it in items or []:
-        det = (it or {}).get("itm_det") or {}
+        det = item_detail(it)
         for k in out:
             out[k] += paise_of(det.get(k))
     return out

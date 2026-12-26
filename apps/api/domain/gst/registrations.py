@@ -108,6 +108,16 @@ OTHER_RETURN_FORMS = {
                    "with rule 63)"),
 }
 
+#: The monthly return of each of the four, by the calendar's own key (POST-A-852). A composition dealer's are quarterly and yearly and are
+#: generated beside these.
+MONTHLY_RETURN_OF = {ISD: "GSTR6", TDS_DEDUCTOR: "GSTR7", TCS_COLLECTOR: "GSTR8", NON_RESIDENT: "GSTR5"}
+
+#: CGST s.27(1): a casual or a non-resident taxable person's certificate "shall be valid for the period specified in the application for
+#: registration or ninety days from the effective date of registration, whichever is earlier", and the proper officer may extend it "by a
+#: further period not exceeding ninety days". So no such registration is live past 180 days from the day it took effect.
+SHORT_LIVED = frozenset({CASUAL, NON_RESIDENT})
+SHORT_LIVED_FOR_AT_MOST_DAYS = 180
+
 MONTHLY = "monthly"
 QUARTERLY = "quarterly"
 FILING_FREQUENCIES = (MONTHLY, QUARTERLY)

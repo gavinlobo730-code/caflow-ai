@@ -158,6 +158,8 @@ export interface GSTR3BWorking {
     uin: Record<string, { txval: number; iamt: number }>;
   };
   rcm_inward: {
+    /** The value of the supplies the tax is on, Table 3.1(d)'s first column (POST-A-803). Absent from an older server. */
+    taxable_value_paise?: number;
     igst_paise: number;
     cgst_paise: number;
     sgst_paise: number;
@@ -320,6 +322,7 @@ export interface GSTR3BComputeResult {
   /** GST-07 — this build against the GSTR-1 that was filed. Absent from an
    *  older backend, which is rendered as nothing rather than as a clean tie. */
   gstr1_tie_out?: Gstr1TieOutBlock | null;
+  reverse_charge_timing?: ReverseChargeTiming | null;
   /** WHAT THIS RETURN ACTUALLY COVERS (GST-11). A month for an ordinary
    *  registration; the whole QUARTER for a QRMP one (CGST Rule 61A), keyed on
    *  its first month. The frequency is a fact about the REGISTRATION and the
@@ -544,6 +547,25 @@ export interface UndeclarableRow {
   reason: string;
 }
 
+/** One reverse-charge bill whose tax fell due in another period than the one it is dated in (POST-A-887). Every word is the server's. */
+export interface ReverseChargeTimingRow {
+  bill_id: string;
+  bill_no: string;
+  supplier: string;
+  bill_date: string;
+  fell_due_on: string;
+  why: string;
+  section: string;
+  tax_paise: number;
+}
+export interface ReverseChargeTiming {
+  /** Declared in this return, due before it began. */
+  due_earlier: ReverseChargeTimingRow[];
+  /** Dated after this period, due inside it, and not in the figures. */
+  due_here: ReverseChargeTimingRow[];
+  not_seen: string | null;
+}
+
 /** GST-07 — the GSTR-3B build tied out against the GSTR-1 that was FILED.
  *
  *  From the July 2025 tax period the portal fills Table 3.1 from the period's
@@ -623,6 +645,7 @@ interface FromBooksGSTR3B {
   bank_line_caveats?: string[];
   registration_caveat?: string | null;
   gstr1_tie_out?: Gstr1TieOutBlock | null;
+  reverse_charge_timing?: ReverseChargeTiming | null;
   period_window?: ReturnPeriodWindow;
   months_without_gstr2b?: string[];
   credit_ledger?: CreditLedgerBlock;
@@ -1077,6 +1100,7 @@ export async function computeGSTR3B(
     bank_line_caveats: result.bank_line_caveats,
     registration_caveat: result.registration_caveat ?? null,
     gstr1_tie_out: result.gstr1_tie_out ?? null,
+    reverse_charge_timing: result.reverse_charge_timing ?? null,
     reconciliation: result.reconciliation,
     period_window: result.period_window,
     months_without_gstr2b: result.months_without_gstr2b,

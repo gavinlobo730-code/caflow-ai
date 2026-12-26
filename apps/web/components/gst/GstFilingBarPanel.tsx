@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Unfiled GST returns at or near the three-year bar (POST-B-095; CGST Act ss.37(5), 39(11) and 44(2), inserted by the Finance Act
+ * Unfiled GST returns at or near the three-year bar (POST-B-095; CGST Act ss.37(5), 39(11), 44(2) and 52(15), inserted by the Finance Act
  * 2023). Each section says a return "shall not be allowed" to be furnished three years after its due date, and GSTN enforces it on the
  * portal from the July 2025 tax period. The bar rolls forward every month, which no practice can follow by hand across its clients.
  *

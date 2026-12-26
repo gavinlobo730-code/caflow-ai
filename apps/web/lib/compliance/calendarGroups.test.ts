@@ -90,7 +90,7 @@ test("a form counted from a company's own AGM is a group with nothing to tick", 
 });
 
 for (const [type, category] of [
-  ["GSTR1", "GST"], ["GSTR3B", "GST"], ["GSTR9", "GST"], ["PMT06", "GST"],
+  ["GSTR1", "GST"], ["GSTR3B", "GST"], ["GSTR9", "GST"], ["PMT06", "GST"], ["CMP08", "GST"], ["GSTR7", "GST"],
   ["ITR", "IncomeTax"], ["ADVANCE_TAX", "IncomeTax"], ["TAX_AUDIT", "IncomeTax"],
   ["TDS24Q", "TDS"], ["TDS26Q", "TDS"], ["TDS27Q", "TDS"], ["TCS_RETURN", "TDS"],
   ["MCA_AOC4", "MCA"], ["MCA_MGT7", "MCA"],

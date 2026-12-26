@@ -26,7 +26,7 @@ import { formatPaise } from "@/lib/money/format";
 import type {
   BankLineTotals, GLReconciliation, Gstr1TieOutBlock, Gstr1TieOutCause,
   Gstr1TieOutDocuments, Gstr1TieOutRow, LateFilingBlock, ReturnPeriodWindow,
-  UndeclarableRow,
+  ReverseChargeTiming, ReverseChargeTimingRow, UndeclarableRow,
 } from "@/lib/data/gst";
 import { formatDate } from "@/lib/dates/format";
 
@@ -245,6 +245,50 @@ export function Gstr3bUndeclarableRows({ rows = [] }: { rows?: UndeclarableRow[]
   );
 }
 
+/** REVERSE-CHARGE TAX THAT FELL DUE IN ANOTHER PERIOD (POST-A-887). The return declares a bill in the month it is dated in; CGST Act s.12(3) and
+ *  s.13(3) put the tax on the day the client paid, or the goods came in, where that is earlier. Which bills, which day and why are the server's
+ *  (`rcm_timing_service`), and it moves none of them. Renders nothing where there is nothing to say. */
+export function Gstr3bReverseChargeTiming({ timing }: { timing?: ReverseChargeTiming | null }) {
+  const earlier = arrayOrEmpty<ReverseChargeTimingRow>(timing?.due_earlier);
+  const here = arrayOrEmpty<ReverseChargeTimingRow>(timing?.due_here);
+  if (earlier.length === 0 && here.length === 0) return null;
+  const list = (rows: ReverseChargeTimingRow[]) => (
+    <ul className="space-y-1.5">
+      {rows.map((b) => (
+        <li key={b.bill_id} className="border-t border-state-attention-border pt-1.5 text-2xs">
+          <span className="font-mono">{b.bill_no || "—"}</span>
+          {b.supplier ? ` from ${b.supplier}` : ""}, dated {formatDate(b.bill_date)}, tax {formatPaise(b.tax_paise)}: fell due
+          on {formatDate(b.fell_due_on)}, because {b.why} (CGST Act {b.section}).
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div role="alert" className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 text-sm space-y-2 text-state-attention">
+      <p className="font-medium">Reverse-charge tax that fell due in another period</p>
+      {earlier.length > 0 && (
+        <>
+          <p className="text-2xs">
+            {earlier.length} bill{earlier.length === 1 ? "" : "s"} declared in this return whose tax fell due before it began. The tax belonged in that
+            earlier return, and interest runs from the day that return was due (CGST Act s.50). This working does not add it.
+          </p>
+          {list(earlier)}
+        </>
+      )}
+      {here.length > 0 && (
+        <>
+          <p className="text-2xs">
+            {here.length} later bill{here.length === 1 ? "" : "s"} whose tax fell due inside this period. {here.length === 1 ? "It is" : "They are"} not
+            in this return&apos;s figures. Decide before you file: tax left to the bill&apos;s own month is paid late.
+          </p>
+          {list(here)}
+        </>
+      )}
+      {timing?.not_seen && <p className="text-2xs">{timing.not_seen}</p>}
+    </div>
+  );
+}
+
 /** The sign alone. The figure is `formatPaise`'s, so the grouping and the unit
  *  stay in the one formatter and this screen builds no money string of its own. */
 function signOf(paise: number): string {
@@ -421,7 +465,7 @@ export function Gstr3bGstr1TieOut({ tieOut }: { tieOut?: Gstr1TieOutBlock | null
  *  a figure for that window. */
 export function Gstr3bFindings({
   lateFiling, reconciliation, bankLineCaveats, undeclarableRows,
-  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut,
+  periodWindow, monthsWithout2b, registrationCaveat, gstr1TieOut, reverseChargeTiming,
 }: {
   lateFiling?: LateFilingBlock;
   reconciliation?: GLReconciliation;
@@ -431,6 +475,7 @@ export function Gstr3bFindings({
   monthsWithout2b?: string[];
   registrationCaveat?: string | null;
   gstr1TieOut?: Gstr1TieOutBlock | null;
+  reverseChargeTiming?: ReverseChargeTiming | null;
 }) {
   return (
     <>
@@ -438,6 +483,7 @@ export function Gstr3bFindings({
       <Gstr3bPeriodWindow periodWindow={periodWindow}
                           monthsWithout2b={monthsWithout2b} />
       <Gstr3bGstr1TieOut tieOut={gstr1TieOut} />
+      <Gstr3bReverseChargeTiming timing={reverseChargeTiming} />
       <Gstr3bLateFiling lateFiling={lateFiling} />
       <Gstr3bBankLines reconciliation={reconciliation} caveats={bankLineCaveats} />
       <Gstr3bUndeclarableRows rows={undeclarableRows} />

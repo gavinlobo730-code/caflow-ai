@@ -43,7 +43,7 @@ export function categoryOf(complianceType: string): CalendarCategory {
   // Asked before TDS because TDS_SALARY_DEPOSIT is the one that would otherwise match it.
   if (isPayrollDeposit(t)) return "Payroll";
   if (t.startsWith("TDS") || t === "TCS_RETURN") return "TDS";
-  if (t.startsWith("GSTR") || t.startsWith("GST") || t === "PMT06") return "GST";
+  if (t.startsWith("GSTR") || t.startsWith("GST") || t === "PMT06" || t === "CMP08") return "GST";
   if (t.startsWith("ITR") || t === "ADVANCE_TAX" || t === "TAX_AUDIT") return "IncomeTax";
   return "Other";
 }

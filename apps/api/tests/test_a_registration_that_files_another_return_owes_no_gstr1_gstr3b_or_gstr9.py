@@ -80,8 +80,11 @@ def _types_generated(kind):
 
 @pytest.mark.parametrize("kind", ANOTHER_RETURN)
 def test_a_registration_that_files_another_return_is_given_no_gstr1_gstr3b_or_gstr9(kind):
-    assert svc._gst_obligations("2026-27", registration_type=kind) == []
-    assert svc._gst_obligations("2026-27", frequency=svc.ce.QUARTERLY, registration_type=kind, owes_gstr9c=True) == []
+    # Its own monthly return and no other (POST-A-852), whatever frequency or turnover the client also carries.
+    own = reg.MONTHLY_RETURN_OF[kind]
+    assert _types_generated(kind) == [own]
+    assert {s["obligation_type"] for s in svc._gst_obligations("2026-27", frequency=svc.ce.QUARTERLY, registration_type=kind,
+                                                               owes_gstr9c=True)} == {own}
 
 
 def test_a_casual_taxable_person_owes_the_monthly_pair_and_no_annual_return():
@@ -105,13 +108,14 @@ def test_the_generation_says_what_is_not_on_the_calendar_and_why(monkeypatch, ki
     monkeypatch.setattr(svc.client_repo, "find_by_id", lambda cid, firm_id=None: {"gst_registration_type": kind})
     got_kind, owed, gap = svc.gst_return_profile("c-1", "f-1", "2026-27")
     assert (got_kind, owed) == (kind, None)
-    assert gap == svc.GST_TYPE_FILES_ANOTHER_RETURN.format(what=reg.OTHER_RETURN_FORMS[kind])
+    assert gap.startswith(svc.GST_TYPE_FILES_ANOTHER_RETURN.format(what=reg.OTHER_RETURN_FORMS[kind]))
     assert gap.startswith("GSTR-1, GSTR-3B and GSTR-9 are not on the calendar: ") and "sections 37(1), 39(1) and 44" in gap
-    assert "track that one yourself" in gap
+    # The return it does file is on the calendar for this year since POST-A-852, so nothing tells the CA to track it alone.
+    assert "track that" not in gap
 
 
 def test_a_casual_taxable_person_is_told_the_annual_return_is_not_owed(monkeypatch):
-    monkeypatch.setattr(svc.client_repo, "find_by_id", lambda cid, firm_id=None: {"gst_registration_type": reg.CASUAL})
+    monkeypatch.setattr(svc.client_repo, "find_by_id", lambda cid, firm_id=None: {"gst_registration_type": reg.CASUAL, "gst_registration_date": "2025-06-01"})
     assert svc.gst_return_profile("c-1", "f-1", "2025-26") == (
         reg.CASUAL, None, "GSTR-9 for FY 2025-26 is not on the calendar: section 44 of the CGST Act leaves a casual taxable "
                           "person out of the annual return.")

@@ -81,17 +81,17 @@ def test_a_credit_note_reduces_it_like_every_other_line():
 def test_the_payload_declares_it_rather_than_a_literal_zero():
     r = compute_gstr3b([_sale(supply_type="non_gst", taxable_amount_paise=1_00_000_00)], [], [])
     payload = r.as_gstn_payload("27ABCDE1234F1Z5", "042026")
-    assert payload["sup_details"]["osup_nongst"] == {"txval": 100000.0}, (
+    assert payload["sup_details"]["osup_nongst"]["txval"] == 100000, (
         "3.1(e) was hardcoded {'txval': 0}, so the return declared nothing "
         "however many such supplies the period held")
 
 
 def test_it_carries_no_tax_because_the_levy_does_not_reach_it():
-    """A supply outside the levy cannot bear tax, so the form gives 3.1(e) no
-    tax columns and neither does the payload."""
+    """A supply outside the levy cannot bear tax. The form gives 3.1(e) no tax columns; GSTN's utility writes the four heads as nil on the
+    row, and so does the file (POST-A-803)."""
     r = compute_gstr3b([_sale(supply_type="non_gst", taxable_amount_paise=1_00_000_00)], [], [])
     payload = r.as_gstn_payload("27ABCDE1234F1Z5", "042026")
-    assert set(payload["sup_details"]["osup_nongst"]) == {"txval"}
+    assert payload["sup_details"]["osup_nongst"] == {"txval": 100000, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
     assert r.outward_taxable_igst == r.outward_taxable_cgst == r.outward_taxable_sgst == 0
 
 

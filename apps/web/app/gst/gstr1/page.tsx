@@ -28,6 +28,7 @@ import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { Gstr1Findings, heldOutGaps } from "@/components/gst/Gstr1Findings";
 import { Gstr1Amendments } from "@/components/gst/Gstr1Amendments";
 import { IffPanel } from "@/components/gst/IffPanel";
+import { rateRows } from "@/lib/gst/gstr1Rows";
 import { IrnReturnCheck } from "@/components/gst/IrnReturnCheck";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
@@ -588,22 +589,21 @@ export default function GSTR1Page() {
                       </thead>
                       <tbody className="divide-y divide-ps-border">
                         {(b2b as { ctin: string; inv: Record<string, unknown>[] }[]).flatMap(g =>
-                          g.inv.map((inv, i) => {
-                            const itm = ((inv.itms as Record<string, unknown>[])?.[0]?.itm_det as Record<string, unknown>) ?? {};
-                            const taxTotal = ((itm.iamt as number) ?? 0) + ((itm.camt as number) ?? 0) + ((itm.samt as number) ?? 0);
+                          g.inv.flatMap((inv, i) => rateRows(inv).map((itm, k) => {
+                            const taxTotal = itm.iamt + itm.camt + itm.samt;
                             return (
-                              <tr key={`${g.ctin}-${i}`} className="hover:bg-ps-bg">
+                              <tr key={`${g.ctin}-${i}-${k}`} className="hover:bg-ps-bg">
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-label">{g.ctin}</td>
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-ink">{inv.inum as string}</td>
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{inv.idt as string}</td>
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{inv.pos as string}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval as number ?? 0)}</td>
-                                <td className="px-4 py-2.5 text-right text-xs text-ps-label">{itm.rt as number ?? 0}%</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval)}</td>
+                                <td className="px-4 py-2.5 text-right text-xs text-ps-label">{itm.rt}%</td>
                                 <td className="px-4 py-2.5 text-right font-mono text-xs">{r(taxTotal)}</td>
                                 <td className="px-4 py-2.5 text-center text-xs">{inv.rchrg as string}</td>
                               </tr>
                             );
-                          })
+                          }))
                         )}
                       </tbody>
                     </table>
@@ -648,9 +648,9 @@ export default function GSTR1Page() {
                             <td className="px-4 py-2.5 text-sm text-ps-label">{row.rt as number}%</td>
                             <td className="px-4 py-2.5 text-sm text-ps-label">{row.pos as string}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-sm">{r(row.txval as number)}</td>
-                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r(row.iamt as number)}</td>
-                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r(row.camt as number)}</td>
-                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r(row.samt as number)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r((row.iamt as number | undefined) ?? 0)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r((row.camt as number | undefined) ?? 0)}</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-sm">{r((row.samt as number | undefined) ?? 0)}</td>
                           </tr>
                           );
                         })}
@@ -686,20 +686,19 @@ export default function GSTR1Page() {
                       </thead>
                       <tbody className="divide-y divide-ps-border">
                         {(b2cl as { pos: string; inv: Record<string, unknown>[] }[]).flatMap(g =>
-                          g.inv.map((inv, i) => {
-                            const itm = ((inv.itms as Record<string, unknown>[])?.[0]?.itm_det as Record<string, unknown>) ?? {};
+                          g.inv.flatMap((inv, i) => rateRows(inv).map((itm, k) => {
                             return (
-                              <tr key={`${g.pos}-${i}`} className="hover:bg-ps-bg">
+                              <tr key={`${g.pos}-${i}-${k}`} className="hover:bg-ps-bg">
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{g.pos}</td>
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-ink">{inv.inum as string}</td>
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{inv.idt as string}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(inv.val as number)}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval as number ?? 0)}</td>
-                                <td className="px-4 py-2.5 text-right text-xs text-ps-label">{itm.rt as number ?? 0}%</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.iamt as number ?? 0)}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{k === 0 ? r(inv.val as number) : ""}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval)}</td>
+                                <td className="px-4 py-2.5 text-right text-xs text-ps-label">{itm.rt}%</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.iamt)}</td>
                               </tr>
                             );
-                          })
+                          }))
                         )}
                       </tbody>
                     </table>
@@ -726,10 +725,9 @@ export default function GSTR1Page() {
                       </thead>
                       <tbody className="divide-y divide-ps-border">
                         {(cdnr as { ctin: string; nt: Record<string, unknown>[] }[]).flatMap(g =>
-                          g.nt.map((nt, i) => {
-                            const itm = ((nt.itms as Record<string, unknown>[])?.[0]?.itm_det as Record<string, unknown>) ?? {};
+                          g.nt.flatMap((nt, i) => rateRows(nt).map((itm, k) => {
                             return (
-                              <tr key={`${g.ctin}-${i}`} className="hover:bg-ps-bg">
+                              <tr key={`${g.ctin}-${i}-${k}`} className="hover:bg-ps-bg">
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-label">{g.ctin}</td>
                                 <td className="px-4 py-2.5">
                                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
@@ -740,11 +738,11 @@ export default function GSTR1Page() {
                                 </td>
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-ink">{nt.nt_num as string}</td>
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{nt.nt_dt as string}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(nt.val as number)}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval as number ?? 0)}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{k === 0 ? r(nt.val as number) : ""}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval)}</td>
                               </tr>
                             );
-                          })
+                          }))
                         )}
                       </tbody>
                     </table>
@@ -771,10 +769,9 @@ export default function GSTR1Page() {
                       </thead>
                       <tbody className="divide-y divide-ps-border">
                         {(exp as { exp_typ: string; inv: Record<string, unknown>[] }[]).flatMap(g =>
-                          g.inv.map((inv, i) => {
-                            const itm = ((inv.itms as Record<string, unknown>[])?.[0]?.itm_det as Record<string, unknown>) ?? {};
+                          g.inv.flatMap((inv, i) => rateRows(inv).map((itm, k) => {
                             return (
-                              <tr key={`${g.exp_typ}-${i}`} className="hover:bg-ps-bg">
+                              <tr key={`${g.exp_typ}-${i}-${k}`} className="hover:bg-ps-bg">
                                 <td className="px-4 py-2.5">
                                   <span className="text-xs px-2 py-0.5 rounded-full bg-ps-muted text-ps-body font-medium">
                                     {g.exp_typ}
@@ -782,12 +779,12 @@ export default function GSTR1Page() {
                                 </td>
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-ink">{inv.inum as string}</td>
                                 <td className="px-4 py-2.5 text-xs text-ps-label">{inv.idt as string}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(inv.val as number)}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval as number ?? 0)}</td>
-                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.iamt as number ?? 0)}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{k === 0 ? r(inv.val as number) : ""}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.txval)}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs">{r(itm.iamt)}</td>
                               </tr>
                             );
-                          })
+                          }))
                         )}
                       </tbody>
                     </table>

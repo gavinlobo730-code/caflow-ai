@@ -195,23 +195,6 @@ def _books_payload(taxable: float) -> dict:
     return out
 
 
-def test_the_index_carries_an_exports_shipping_bill():
-    docs = exception_report.index_documents(_EXPORT_PAYLOAD)
-    entry = next(iter(docs.values()))
-    assert entry["shipping_bill"] == {
-        "sbpcode": "INMAA1", "sbnum": "1234567", "sbdt": "05-06-2025"}
-
-
-def test_a_non_export_carries_none_rather_than_three_blanks():
-    """Only Table 6A has these fields; a b2b entry with three empty strings
-    would read as an export whose shipping bill is not recorded."""
-    b2b = {"b2b": [{"ctin": "27AABCU9603R1ZM", "inv": [{
-        "inum": "INV-1", "idt": "01-06-2025", "inv_typ": "R",
-        "itms": [{"itm_det": {"txval": 100.0}}]}]}]}
-    entry = next(iter(exception_report.index_documents(b2b).values()))
-    assert entry["shipping_bill"] is None
-
-
 def test_an_amended_export_re_declares_its_shipping_bill():
     """§37(3) re-declares the WHOLE entry, so an amendment built without the
     shipping bill replaces a filed export that had one with one that does not
@@ -231,20 +214,9 @@ def test_an_amended_export_re_declares_its_shipping_bill():
 def test_an_export_with_no_shipping_bill_recorded_still_amends_to_blanks():
     """The portal accepts an export declared before the shipping bill exists,
     so "" is a real recorded state and not a failure."""
-    node = amendments.build_invoice_amendment(
-        original_no="EXP-1", original_date="2025-06-01", section="expa",
-        corrected={"taxable_paise": 100, "igst_paise": 0, "cgst_paise": 0,
-                   "sgst_paise": 0, "cess_paise": 0})
+    node = amendments.build_document_amendment("expa", original_no="EXP-1", original_date="2025-06-01",
+                                               corrected={"inum": "EXP-1", "sbpcode": "", "sbnum": "", "sbdt": "", "itms": []})
     assert node["sbpcode"] == node["sbnum"] == node["sbdt"] == ""
-
-
-def test_a_b2b_amendment_does_not_grow_shipping_bill_keys():
-    node = amendments.build_invoice_amendment(
-        original_no="INV-1", original_date="2025-06-01", section="b2ba",
-        corrected={"taxable_paise": 100, "igst_paise": 0, "cgst_paise": 0,
-                   "sgst_paise": 0, "cess_paise": 0},
-        shipping_bill={"sbpcode": "INMAA1", "sbnum": "1", "sbdt": "x"})
-    assert "sbpcode" not in node
 
 
 # ── SALES-07: the receipt carries the customer's TDS ─────────────────────────

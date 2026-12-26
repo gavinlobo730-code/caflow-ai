@@ -31,7 +31,7 @@ log = logging.getLogger("caflow.due_date_extensions")
 #: Every obligation type the compliance calendar generates (services/compliance_obligation_service), and so the types an
 #: extension may name. A test holds this to what the generator writes, so a new type cannot be generated and never be extendable.
 EXTENDABLE_OBLIGATION_TYPES: frozenset[str] = frozenset({
-    "GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C", "CMP08", "GSTR4",
+    "GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C", "CMP08", "GSTR4", "GSTR5", "GSTR6", "GSTR7", "GSTR8",
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT",
     "EPF_DEPOSIT", "ESI_DEPOSIT",
     "ITR", "TAX_AUDIT", "ADVANCE_TAX",

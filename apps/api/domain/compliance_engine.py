@@ -229,6 +229,30 @@ def gstr4_due_date(financial_year_end: int) -> date:
     return date(financial_year_end, 4, 30)
 
 
+# THE FOUR RETURNS OF A REGISTRATION THAT FILES NEITHER GSTR-1 NOR GSTR-3B (POST-A-852, read 26-12-2026 in the stored texts), each for a
+# calendar month and each counted from its end:
+#   GSTR-5  a non-resident taxable person: s.39(5), "within thirteen days after the end of a calendar month or within seven days after the
+#           last day of the period of registration specified under sub-section (1) of section 27, whichever is earlier" (rule 63 printed
+#           twenty days until Notification 05/2026-Central Tax, para 15; the section governs).
+#   GSTR-6  an Input Service Distributor: s.39(4), "within thirteen days after the end of such month".
+#   GSTR-7  a s.51 deductor: rule 66(1), "on or before the tenth day of the month succeeding the calendar month" (Notification
+#           20/2024-Central Tax, para 5), for every month "whether or not any deductions have been made" (the proviso to s.39(3), Finance
+#           (No. 2) Act 2024 s.124), both from 01-11-2024.
+#   GSTR-8  a s.52 operator: s.52(4), "within ten days after the end of such month".
+OTHER_GST_RETURN_DAY = {"GSTR5": 13, "GSTR6": 13, "GSTR7": 10, "GSTR8": 10}
+
+#: The first financial year whose months the calendar holds for these four. Before it the dates were moved by notifications that are not all
+#: held (the December 2024 month of each was extended; the States' own copies are what India Code has), and until November 2024 a deductor
+#: owed GSTR-7 only for a month in which it deducted, which this product cannot know.
+OTHER_GST_RETURNS_FROM_FY_START_YEAR = 2025
+
+
+def other_gst_return_due_date(form: str, period_year: int, period_month: int) -> date:
+    """The due date of GSTR-5, 6, 7 or 8 for one calendar month."""
+    ny, nm = next_month(period_year, period_month)
+    return nth_of_month(ny, nm, OTHER_GST_RETURN_DAY[form])
+
+
 # CGST Act §37(3) proviso and §39(9) proviso (rectifying GSTR-1 / GSTR-3B), and
 # §16(4) (taking input tax credit) — all three windows close on the SAME date,
 # amended to 30 November by the Finance Act 2022 (from the old "September

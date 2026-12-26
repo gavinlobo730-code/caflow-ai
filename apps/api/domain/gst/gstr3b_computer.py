@@ -369,7 +369,9 @@ class GSTR3BResult:
     inter_sup_comp: dict = field(default_factory=dict)
     inter_sup_uin: dict = field(default_factory=dict)
 
-    # Reverse-charge INWARD supplies (CGST Act Section 9(3), 9(4))
+    # Reverse-charge INWARD supplies (CGST Act Section 9(3), 9(4)): their value and their tax, both of which Table 3.1(d) asks for. The value was
+    # filed as nil beside the tax until 26-12-2026 (POST-A-803).
+    rcm_taxable_value: int = 0
     rcm_igst: int = 0
     rcm_cgst: int = 0
     rcm_sgst: int = 0
@@ -835,10 +837,9 @@ class GSTR3BResult:
         `filed_on` fills TABLE 5.1's interest (GST-21). Omit it and 5.1 stays
         zeros, exactly as before — a return being prepared has no filing date,
         and inventing today's would put a figure on the form that changes every
-        day it is not filed. The LATE FEE stays zero whatever is passed: §47's
-        notified rates are not held, and the refusal is reported beside the
-        payload rather than inside it, because a GSTN payload has nowhere to
-        carry a sentence. See domain/gst/late_filing.
+        day it is not filed. The LATE FEE stays nil whatever is passed: the
+        portal works it out itself from the filing date and the due date
+        (GSTR-3B manual, 5.1), and the screen shows what `late_filing` says of it.
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         """
         r = paise_to_rupees_whole
@@ -857,6 +858,14 @@ class GSTR3BResult:
                           "eco_reg_sup": dict(eco_zero)}}     # supplier through an ECO
             if _period_at_or_after(period, 7, 2022) else {}
         )
+        # TABLE 3.2 LEAVES THE FILE FROM THE NOVEMBER 2025 PERIOD. The portal fills it from GSTR-1, GSTR-1A and the IFF and it cannot be edited
+        # (GSTN advisory 640 of 05-12-2025), and the utility writes no `inter_sup` for those periods (`removeInterSupValidation`). The figures are
+        # still worked out and shown, for the CA to compare with the portal's.
+        inter_sup = {} if _period_at_or_after(period, 11, 2025) else {"inter_sup": {
+            "unreg_details": _inter_sup_rows(self.inter_sup_unreg, r),
+            "comp_details": _inter_sup_rows(self.inter_sup_comp, r),
+            "uin_details": _inter_sup_rows(self.inter_sup_uin, r),
+        }}
         return {
             "gstin": gstin,
             "ret_period": period,
@@ -899,19 +908,17 @@ class GSTR3BResult:
                     "iamt": r(self.outward_zero_rated_igst),
                     "camt": 0, "samt": 0, "csamt": 0,
                 },
-                "osup_nil_exmp": {
-                    "txval": r(self.outward_nil_exempt),
-                },
+                "osup_nil_exmp": {"txval": r(self.outward_nil_exempt), **_NO_TAX},
                 "isup_rev": {
-                    "txval": 0,
+                    "txval": r(self.rcm_taxable_value),
                     "iamt": r(self.rcm_igst),
                     "camt": r(self.rcm_cgst),
                     "samt": r(self.rcm_sgst),
                     "csamt": r(self.rcm_cess),
                 },
-                # 3.1(e). Value only — a supply outside the levy bears no tax,
-                # so the form has no tax columns here.
-                "osup_nongst": {"txval": r(self.outward_non_gst)},
+                # 3.1(e). Value only: a supply outside the levy bears no tax. The utility writes the four heads as nil on this row and on
+                # 3.1(c), so the file does.
+                "osup_nongst": {"txval": r(self.outward_non_gst), **_NO_TAX},
             },
             # Table 3.2 — of the supplies in 3.1(a), the inter-state ones made
             # to unregistered persons, composition taxable persons and UIN
@@ -924,11 +931,7 @@ class GSTR3BResult:
             # registered recipient — nothing records that a customer is one.
             # Emitting an empty array says "none to report", which is the
             # accurate statement; inventing a split would not be.
-            "inter_sup": {
-                "unreg_details": _inter_sup_rows(self.inter_sup_unreg, r),
-                "comp_details": _inter_sup_rows(self.inter_sup_comp, r),
-                "uin_details": _inter_sup_rows(self.inter_sup_uin, r),
-            },
+            **inter_sup,
             **eco_dtls,
             # ── Table 4, in the shape the portal has used since 01-09-2022 ──
             # Notification 14/2022-Central Tax and Circular 170/02/2022-GST:
@@ -1027,13 +1030,14 @@ class GSTR3BResult:
             # the gross output tax would demand several times what is due.
             # cash_payable_* is the same figure Table 6 pays the challan with.
             #
-            # The fee stays zero: §47's NOTIFIED rates are not held (see
-            # domain/gst/late_filing), and the statutory ₹200/day is four times
-            # what a registered person has actually paid since 2018, so it is
-            # not used as a fallback.
+            # The fee stays nil in the file: the portal auto-calculates it
+            # (GSTR-3B manual, 5.1), and domain/gst/late_filing works it out
+            # for the screen.
             "intr_ltfee": {
                 "intr_details": _interest_5_1(self, period, filed_on, interest_by_head),
-                "fee_details": {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0},
+                # `ltfee_details`, with the two heads s.47 charges: the utility's own block. It was written as `fee_details` with four heads,
+                # a name the utility does not have (POST-A-803).
+                "ltfee_details": {"camt": 0, "samt": 0},
             },
         }
 
@@ -1072,6 +1076,10 @@ def _apply_rule_36_4_cap(book: int, gstr2a: int,
     if book > cap:
         return cap, True
     return book, False
+
+
+#: The tax heads of a Table 3.1 row that carries a value and no tax.
+_NO_TAX = {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
 
 
 def _inter_sup_rows(by_pos: dict, r) -> list[dict]:
@@ -1194,6 +1202,7 @@ def _reverse_charge_inward(result: GSTR3BResult, purchases: Sequence[PurchaseTra
     # The recipient self-assesses and pays this tax; the supplier never does.
     for p in purchases:
         if p.is_reverse_charge:
+            result.rcm_taxable_value += p.taxable_amount_paise
             result.rcm_igst += p.igst_paise
             result.rcm_cgst += p.cgst_paise
             result.rcm_sgst += p.sgst_paise

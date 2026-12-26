@@ -42,10 +42,12 @@ function code(rel: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 
-test("the GST sub-tab catches PMT-06 rows as well as GSTR ones", () => {
-  const src = code(PAGE);
-  assert.match(src, /if \(subTab === "gst"\) return \/GSTR\|PMT\/i\.test\(c\.compliance_type\)/,
-    "the GST filter must also match PMT (PMT-06), not GSTR alone");
+test("the GST sub-tab catches PMT-06 and CMP-08 rows as well as GSTR ones", () => {
+  const filter = /if \(subTab === "gst"\) return \/([A-Z0-9|]+)\/i\.test\(c\.compliance_type\)/.exec(code(PAGE));
+  assert.ok(filter, "the GST filter tests the obligation's type");
+  const catches = new RegExp(filter[1], "i");
+  for (const type of ["GSTR1", "GSTR3B", "PMT06", "CMP08"]) assert.ok(catches.test(type), `${type} is a GST obligation`);
+  assert.ok(!catches.test("TDS_24Q"), "and a TDS one is not");
 });
 
 test("the MCA sub-tab pill is gated on the same offerMcaWorkspace check the MCA Workspace card uses", () => {
