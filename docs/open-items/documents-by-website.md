@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added and ten fetched 26-12-2026):** 39 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below; one added and eleven fetched 26-12-2026):** 38 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -23,7 +23,7 @@ once, with no limit of five uploads.
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
 | EPFO: epfo.gov.in | 6 | 1 |
 | ESIC: esic.gov.in | 4 | 1 |
-| MCA: mca.gov.in | 3 |  |
+| MCA: mca.gov.in | 2 |  |
 | CBIC: cbic.gov.in | 1 |  |
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 5 |  |
 | The e-filing portal: incometax.gov.in | 2 |  |
@@ -33,7 +33,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **61** | **6** |
+| **All** | **60** | **6** |
 
 ## Your own files (not a website) (17)
 
@@ -96,15 +96,14 @@ The same circulars page you used today, plus the revamped ECR page.
 |  | ESIC's current filing manual for the monthly contribution | POST-A-743 (69) |
 |  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
 
-## MCA: mca.gov.in (3)
+## MCA: mca.gov.in (2)
 
 This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Whether Form 8 or Form 11 of an LLP has changed since 2022, and if so the present form with its instructions (both are held as substituted in 2022, from India Code) | POST-A-743 (68) |
-|  | The current XBRL tool, validator and taxonomies | POST-C-170 |
-|  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
+|  | The current XBRL tool and taxonomies (`www.mca.gov.in/content/mca/global/en/xbrl.html`) | POST-C-170 |
+|  | MCA's instruction kit for MGT-7 (the link at the top right of the form) | POST-A-743 (35) |
 
 ## CBIC: cbic.gov.in (1)
 

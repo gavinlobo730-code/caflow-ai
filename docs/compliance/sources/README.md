@@ -956,3 +956,4 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - Not stored: ESIC's "Employers Booklet" (made in December 2014: 4.75%, Rs 15,000 and 21 days, all since changed).
 - `labour-codes/esi-general-regulations-2026-gazette-690-2026-11-21.txt`: the ESI Regulations in force from 21-11-2026, English text and forms.
 - `labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt`: September 2026's PF return and payment moved to 31 October 2026.
+- `mca-instruction-kits/`: MCA's own guides to LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).

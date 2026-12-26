@@ -1,0 +1,559 @@
+                                           Instruction Kit for webform LLP Form No. 11
+                                       (Annual Return of Limited Liability Partnership (LLP))
+
+
+
+
+Table of Contents
+1 PART I – LAW(S) GOVERNING THE WEBFORM ......................................................................... 3
+    1.1    Purpose of the webform ................................................................................................................ 3
+    1.2    Important Check Points while filling up the webform .................................................................. 3
+2     PART II – ACCESSING THE LLP Form No. 11 APPLICATION ..................................................... 4
+    2.1    Application Process for LLP Form No. 11 ................................................................................... 4
+3     PART III – INSTRUCTIONS TO FILL THE WEBFORM ................................................................. 6
+    3.1    Specific Instructions to fill ‘LLP Form No. 11’ at Field Level .................................................... 6
+    3.2    Other instructions to fill ‘LLP Form No. 11’ .............................................................................. 11
+4     PART IV – KEY POINTS FOR SUCCESSFUL SUBMISSION ...................................................... 12
+    4.1    Fee rules ...................................................................................................................................... 12
+    4.2    Processing Type .......................................................................................................................... 13
+    4.3    Useful links ................................................................................................................................. 13
+    4.4    Useful links ................................................................................. Error! Bookmark not defined.
+
+
+
+
+1|Page
+                                     Instruction Kit for webform LLP Form No. 11
+                                 (Annual Return of Limited Liability Partnership (LLP))
+
+
+ABOUT THIS DOCUMENT
+
+This Instruction Kit is designed as a step by step guide to assist the user in filling up the webform. This document
+provides references to law(s) governing the webform, guidelines to access the application, instructions to fill the
+webform at field level and important check points while filling up the webform along with other instructions to fill
+the webform.
+
+User is advised to refer to the respective instruction kit for filing of webform.
+
+This document is divided into following sections:
+
+          Part I – Law(s) governing the webform
+
+          Part II– Accessing the LLP Form No. 11 application
+
+          Part III – Instructions to fill the webform
+
+          Part IV – Key points for successful submission
+
+Click on any section link to refer to the particular section.
+
+
+
+
+2|Page
+                                       Instruction Kit for webform LLP Form No. 11
+                                   (Annual Return of Limited Liability Partnership (LLP))
+
+
+1      PART I – LAW(S) GOVERNING THE WEBFORM
+
+Pursuant to section 35 of The Limited Liability Partnership Act, 2008 read with rule 25(1) of The Limited Liability
+Partnership Rules, 2009.
+
+1.1       Purpose of the webform
+
+The webform LLP Form No. 11 aims to simplify the process of filing annual return by LLP to Registrar of
+companies (RoC). Every limited liability partnership shall file an annual return, along with all the documents which
+are required to be or attached to such annual return, duly authenticated with the Registrar in LLP Form No. 11
+within the prescribed time limit as per section 35 of The Limited Liability Partnership Act, 2008.
+
+1.2       Important Check Points while filling up the webform
+
+          Please read instructions and guidelines carefully before filling online application forms.
+          Please attach the required mandatory supporting documents in the specified format only.
+          Please ensure that applicant of the webform is registered as a business user at the MCA portal before filing
+           the webform.
+          Please note that the LLP for which the webform is being filed shall be registered with MCA and shall have
+           a valid and approved LLPIN.
+          Please note that every LLP is required to file annual return within 60 days of closure of its financial year.
+          Please note that filing of this form shall not be allowed in case there is any LLP Form No. 4 (Notice of
+           appointment, cessation, change in name/ address/designation of a Designated Partner or partner and
+           consent to become a partner/Designated Partner) pending for payment of fee or is under processing in
+           respect of the LLP.
+          Please ensure that the DSC attached in the webform is associated with the LLP for which the webform is
+           being filed. (This shall not be applicable for interim resolution professional/Resolution
+           professional/liquidators/LLP administrator/certificate by professional.)
+          Please ensure that the DSC attached in the webform is registered on MCA portal against the DIN/DPIN/PAN/
+           Membership number as provided in the webform.
+          Please note that the signing authority of the webform shall have valid and non-expired/non-revoked DSC or
+           valid DIN/DPIN/PAN.
+          If the space within any of the fields is not sufficient to provide all the information, then additional details can
+           be provided as an optional attachment to the webform.
+          Please note that the signing authority of the webform shall have an approved DPIN or valid
+           PAN/Membership Number, as applicable.
+          Please note that revised filing of annual return shall be allowed only once for a financial year.
+       Please check for any alerts that are generated using the “Notifications and alerts” function under the ‘My
+           Workspace’ page in the FO user dashboard on the MCA website.
+
+
+
+3|Page
+                                                 Instruction Kit for webform LLP Form No. 11
+                                             (Annual Return of Limited Liability Partnership (LLP))
+
+
+
+2      PART II – ACCESSING THE LLP Form No. 11 APPLICATION
+
+
+2.1       Application Process for LLP Form No. 11
+
+      2.1.1        Initial Submission
+       2.1.1.1        Option 1
+       STEP 1: Access MCA homepage
+       STEP 2: Login to MCA portal with valid credentials 1
+       STEP 3: Select “MCA services” and further select “E-Filing”
+       STEP 4: Select “LLP Forms Download”
+       STEP 5: Access “Annual Return of Limited Liability Partnership (LLP)”
+       STEP 6: Enter LLP Information 2
+       STEP 7: Search LLPIN using the search option (optional) 3
+       STEP 8: Select LLPIN form the dropdown option (optional) 4
+       STEP 9: Fill up the application
+       STEP 10: Save the webform as a draft (optional) 5
+       STEP 11: Submit the webform
+       STEP 12: SRN is generated upon submission of webform (The SRN can be used by the user for any future
+       correspondence with MCA.)
+       STEP 13: Affix the DSC
+       STEP 14: Upload the DSC affixed pdf document on MCA portal
+       STEP 15: Pay Fees (In case the user does not successfully upload the DSC affixed PDF within 15 days of SRN
+       generation and complete the payment within 7 days of successful upload of DSC affixed document or due date
+       of filing of the form + 2 days, whichever is earlier, the SRN will be cancelled.)
+       STEP 16: Acknowledgement is generated
+
+
+
+       2.1.1.2        Option 2
+       STEP 1: Access MCA homepage
+       STEP 2: Access LLP Form No. 11 through search bar on MCA homepage (website search) 6
+       STEP 3: Login to MCA portal with valid credentials
+       STEP 4: Enter LLP Information2
+       STEP 5: Search LLPIN using the search option (optional)3
+       STEP 6: Select LLPIN form the dropdown option (optional)4
+       STEP 7: Fill up the application
+
+
+1
+   In case Option 1 is selected, the user will have an option to either login immediately after accessing the MCA homepage, or login after selecting “Annual Return of
+Limited Liability Partnership (LLP)” in case the user is not already logged in.
+2
+  In case the user filling the webform is an LLP user then, LLPIN and LLP name will be auto-populated based on the user id from which the user logs in.
+3
+   In case the user filling the webform is a Professional user, a search option will be provided on the page allowing the user to search for LLPIN basis name of LLP.
+4
+   In case the user filing the webform is any other business user, a dropdown option containing a list of all the LLPINs’ and corresponding LLP name for LLP’s where
+the user is associated shall be displayed.
+5
+   The option to save the webform as a draft shall be enabled once the user enters “LLPIN”.
+6 In case Option 2 is selected, the user will have an option to either login immediately after accessing the MCA homepage or login after performing the website search.
+
+
+
+
+4|Page
+                                 Instruction Kit for webform LLP Form No. 11
+                             (Annual Return of Limited Liability Partnership (LLP))
+
+
+  STEP 8: Save the webform as a draft (optional) 5
+  STEP 9: Submit the webform
+  STEP 10: SRN is generated upon submission of webform (The SRN can be used by the user for any future
+  correspondence with MCA.)
+  STEP 11: Affix the DSC
+  STEP 12: Upload the DSC affixed pdf document on MCA portal
+  STEP 13: Pay Fees (In case the user does not successfully upload the DSC affixed PDF within 15 days of SRN
+  generation and complete the payment within 7 days of successful upload of DSC affixed document or due date
+  of filing of the form + 2 days, whichever is earlier, the SRN will be cancelled.)
+  STEP 14: Acknowledgement is generated
+
+
+
+
+5|Page
+                                      Instruction Kit for webform LLP Form No. 11
+                                  (Annual Return of Limited Liability Partnership (LLP))
+
+
+3         PART III – INSTRUCTIONS TO FILL THE WEBFORM
+
+
+3.1        Specific Instructions to fill ‘LLP Form No. 11’ at Field Level
+
+Instructions to fill ‘LLP Form No.11’ are tabulated below at field level. Only important fields that require detailed
+instructions are explained. Self-explanatory fields are not explained.
+
+    Field No.      Field Name                             Instructions
+
+      2            Limited      Liability Partnership     i.   Enter a valid and approved LLPIN.
+                   Identification Number (LLPIN)          ii.  The field to enter the LLPIN shall be prefilled on the LLP
+                                                               information entered by the user.
+                                                          iii. A search option shall also be provided to search the LLPIN
+                                                               basis the name of the LLP. Either the full name of the LLP
+                                                               or partial name can be used to search the LLPIN.
+                                                          iv. Please note that in case the field is being prefilled the user
+                                                               shall not be allowed to edit this field.
+      3 (a)        Name of the Limited Liability            i.     These fields shall be prefilled based on the LLPIN entered
+                   Partnership (LLP)                               in field number 2 i.e. ‘Limited Liability Partnership
+                                                                   Identification Number (LLPIN)’.
+      3 (b)        Address of the registered office of     ii.     Please note that the user shall not be allowed to edit these
+                   the LLP                                         fields.
+      3 (c)        Jurisdiction of Police Station for     iii.     Field number 3 (d) i.e. ‘Other address if declared under
+                   the registered office                           section 13(2) for service of documents’ and 3 (e) i.e.
+                                                                   ‘Jurisdiction of Police Station for the other address’ shall
+      3 (d)        Other address if declared under
+                                                                   be applicable only in case LLP Form No. 12 is filed by the
+                   section 13(2) for service of
+                                                                   LLP.
+                   documents
+                                                          iv.      In case field number 3 (c) i.e. ‘Jurisdiction of Police
+      3 (e)        Jurisdiction of Police Station for              Station for the registered office’ and field number 3 (e) i.e.
+                   the other address                               ‘Jurisdiction of Police Station for the other address’ is not
+      3 (f)        e-mail ID                                       being prefilled then the user shall have to manually enter
+                                                                   the details in these fields.
+
+      4            Business Classification                Please select the business classification of the LLP from the
+                                                          dropdown list provide under this field.
+      5            Principal business activities of the   i.     Principal business activities of the LLP shall be pre-filled
+                   LLP                                           based on the business activities to be carried on by LLP at
+                                                                 the time of incorporation or description of business
+                                                                 activities, after change as per LLP Form No. 3, whichever is
+                                                                 later.
+                                                          ii.    Please note that the user shall not be allowed to edit this
+                                                                 field.
+      6            Details as on 31st March of the        i.     Details displayed in field number 6 (a) i.e. 'Total number of
+                   period for which annual return is             Designated Partners' to field number 6 (c) i.e. 'Total
+                   being filed                                   obligation of contribution of partners of the LLP (in Rs.)'
+      6 (a)        Total number of Designated                    shall be as on 31st March of the period for which annual
+                   Partners                                      return is being filed, as specified in field number 1.
+
+
+
+6|Page
+                                 Instruction Kit for webform LLP Form No. 11
+                             (Annual Return of Limited Liability Partnership (LLP))
+
+
+ Field No.   Field Name                             Instructions
+
+                                                    ii.  Fields 6 (a) i.e. 'Total number of Designated Partners' to
+                                                         field number 6 (c) i.e. 'Total obligation of contribution of
+  6 (b)      Total number of partners                    partners of the LLP (in Rs.)' shall be pre-filled based on the
+  6 (c)      Total obligation of contribution of         LLPIN entered in field number 2 ‘Limited Liability
+             partners of the LLP (in Rs.)                Partnership Identification Number (LLPIN)’.
+                                                    iii. Please note that the user shall not be allowed to edit these
+                                                         fields.
+  6 (d)      Total contribution received from all   i.   Value entered in this field shall be greater than or equal to
+             the partners of the LLP (in Rs.)            zero.
+                                                    ii. Please ensure that the amount entered in this field is less than
+                                                         amount entered in field number 6 (c) i.e. ‘Total obligation
+                                                         of contribution of partners of the LLP (in Rs.)’.
+                                                    iii. Please note “Contribution received” should be same as
+                                                         amount of contribution received as entered in LLP Form No.
+                                                         8 (Statement of Account & Solvency and Charge filing) in
+                                                         respect of the corresponding financial year.
+  7          Detail of individual(s) as partners    i.   Block of fields from 7 (a) i.e. 'Designation' to 7 (q) i.e.
+                                                         'Name of Company/LLP' (sub fields of field 7) shall be
+                                                         regenerated and details of all individual Designated
+                                                         Partners/ individual partners (Fields 'Designation’ to
+                                                         ‘Obligation of contribution’) associated with the LLPIN at
+                                                         any time during the period mentioned in field number 1 shall
+                                                         be displayed/ prefilled.
+                                                    ii. Details of Designated Partners shall be displayed first.
+                                                    iii. In case of multiple associations of a partner, multiple blocks
+                                                         shall be displayed.
+                                                    iv. Please note that in case the fields are being prefilled the user
+                                                         shall not be allowed to edit these fields.
+  7 (i)      Obligation of contribution             This field shall be prefilled and non-editable based on value
+                                                    entered in field 7 (b) i.e. ‘Designated Partner Identification
+                                                    number (DPIN)/ Income tax permanent account number
+                                                    (Income-tax PAN)/ Passport number’.
+  7 (j)      Contribution      received       and   Please provide the amount of Contribution received and
+             accounted for                          accounted for in this field.
+
+  7 (k)      Whether resident in India              i.   Please select ‘whether he/ she is resident in India or not’.
+                                                         Resident of India means a person who has stayed in India
+                                                         not less than 182 days during immediately preceding 1 year.
+                                                    ii. This field shall be prefilled based on DPIN/ Income-tax
+                                                         PAN/ Passport number as provided in field number 7 (b) i.e.
+                                                         ‘Designated Partner Identification number (DPIN)/ Income
+                                                         tax permanent account number (Income-tax PAN)/ Passport
+                                                         number’.
+                                                    iii. User will not be allowed to edit this field.
+                                                    iv. This field shall be disabled in case Cessation is applicable.
+
+
+7|Page
+                                Instruction Kit for webform LLP Form No. 11
+                            (Annual Return of Limited Liability Partnership (LLP))
+
+
+ Field No.   Field Name                            Instructions
+
+                                                   v.    In case this detail does not exist in the MCA database with
+                                                         respect to the DPIN, filing of this form shall not be allowed.
+
+  7 (l)      Number of limited liability           i.   Please provide the number of LLPs in which user is partner
+             partnership(s) in which he/she is a        and number of companies in which user is director in respect
+             partner                                    of each partner in the respective fields.
+                                                   ii. This field shall be prefilled based on DPIN/ Income-tax
+  7 (m)      Number of company(s) in which              PAN/ Passport number as provided in field number 7 (b) i.e.
+             he/she is a director                       ‘Designated Partner Identification number (DPIN)/ Income
+                                                        tax permanent account number (Income-tax PAN)/ Passport
+                                                        number’.
+                                                   iii. This field shall be disabled in case Cessation is applicable.
+  8          Details of bodies corporate as        i.   Block of fields from field number 8 (a) i.e. ‘Type of body
+             partners                                   corporate’ to field number 8 (w) i.e. ‘Name of Company/
+                                                        LLP’ shall be regenerated and details of all bodies corporate
+                                                        as Designated Partners/ partners associated with the LLPIN
+                                                        at any time during the period mentioned in field number 1
+                                                        (a) i.e. ‘Financial year (From date)’ and field number 1 (b)
+                                                        ‘Financial year (To date)’ shall be displayed.
+                                                   ii. Details of Designated Partners shall be displayed first.
+                                                   iii. In case of multiple associations of a partner, multiple blocks
+                                                        shall be displayed.
+                                                   iv. Please note that in case the fields are being prefilled the user
+                                                        shall not be allowed to edit them.
+  8 (q)      Whether resident in India             i.   Please select ‘whether he/ she is resident in India or not’.
+                                                        Resident of India means a person who has stayed in India
+                                                        not less than 182 days during immediately preceding 1 year.
+                                                   ii. This field shall be pre-filled based on DPIN/ Income-tax
+                                                        PAN/ Passport number entered in field number 8 (j) i.e.
+                                                        ‘DPIN/ Income-tax PAN/ Passport number’.
+                                                   iii. User will not be allowed to edit this field.
+                                                   iv. This field shall be disabled in case Cessation is applicable.
+                                                   v. In case this detail does not exist in the MCA database with
+                                                        respect to the DPIN, filing of the webform shall not be
+                                                        allowed.
+  9          Summary         of       Designated   i.    Fields from 9 (a) i.e. ‘Individual’ to ‘Total’ shall be repeated
+             Partner(s)/partner(s) as on 31st            four times in the tabular format.
+             March of the period for which         ii.   Details of all Designated Partners/ partners associated with
+             annual return is being filed                the LLPIN entered in field number 2 i.e. ‘Limited Liability
+                                                         Partnership Identification Number (LLPIN)’ at any time
+                                                         during the period mentioned in field number 1 (a) i.e.
+                                                         ‘Financial year (From date)’ and field number 1 (b)
+                                                         ‘Financial year (To date)’ shall be displayed.
+
+
+
+
+8|Page
+                                 Instruction Kit for webform LLP Form No. 11
+                             (Annual Return of Limited Liability Partnership (LLP))
+
+
+ Field No.   Field Name                              Instructions
+
+  10 (A)     Particulars of penalties imposed on     Please provide details of penalties imposed on the LLP and its
+             the:                                    partners, designated partners, and other persons in the respective
+                                                     fields displayed under this label from field ‘Number of rows
+  10 (i)     Limited liability partnership           required’ to field ‘In case appeal has been filed then please state
+                                                     the status of final order’.
+  10 (ii)    Partners/ Designated        partners/
+             other persons
+  10 (B)     Particulars of prosecution imposed      Please provide details of prosecution imposed on the LLP and its
+             on the:                                 partners, designated partners, and other persons in the respective
+                                                     fields displayed under this label from field ‘Number of rows
+  10 (i)     Limited liability partnership           required’ to field ‘In case appeal/revision has been filed then
+                                                     please state complete details including present status of such
+  10 (ii)    Partners/ Designated        partners/   appeal/ revision’.
+             other persons
+  11         Particulars    of     compounding       Please provide the details of offences compounded by the LLP
+             offences                                and its partners, designated partners, and other persons in the
+                                                     respective fields displayed under this label from field ‘Number of
+  11 (i)     Limited liability partnership           row required’ to field ‘Amount of compounding fee paid (in
+                                                     Rs.)’.
+  11 (ii)    Partners/ Designated        partners/
+             other persons
+             Attachments                             All the attachments shall be either in pdf or .jpg format. The
+                                                     size of each individual attachment can be up to 2MB.
+
+             Optional attachment(s) - if any           i.   This field can be used to provide any other information.
+                                                      ii.   Please note that the user has an option to upload up to five
+                                                            optional attachments.
+
+             Verification                            Please select the checkbox under this field.
+
+             To be digitally signed by                 i.   Please provide the particulars of the person signing and
+                                                            submitting the form such as ‘Name’ and ‘Designation’
+             Particulars of the person signing              under this field.
+             and submitting the form                  ii.   Select the relevant designation from the options provided
+                                                            in the form of a dropdown under the field ‘Designation’.
+             Name                                    iii.   Please note that in case the status of the LLP is ‘Under
+                                                            CIRP’ or ‘Under Liquidation’, only Interim Resolution
+             Designation                                    Professional         (IRP)/Resolution         Professional
+                                                            (RP)/Liquidator/LLP Administrator can be selected in the
+                                                            field ‘Designation’.
+             DPIN of the Designated Partner/          i.     Enter a valid and approved DPIN in case ‘Designation’
+             Income-tax PAN in case of Interim               selected is ‘Designated Partner’.
+             Resolution          Professional        ii.     Enter a valid Income-tax PAN in case ‘Designation’
+             (IRP)/Resolution    Professional                selected is Interim Resolution Professional (IRP)/
+             (RP)/Liquidator/LLP                             Resolution      professional    (RP)/ Liquidator/LLP
+             Administrator                                   Administrator.
+
+
+
+9|Page
+                                   Instruction Kit for webform LLP Form No. 11
+                               (Annual Return of Limited Liability Partnership (LLP))
+
+
+  Field No.    Field Name                              Instructions
+
+               Certificate
+
+               I certify that Annual Return              i.   This field shall be enabled and mandatory in case total
+               contains     true  and    correct              obligation of contribution of partners of the LLP does not
+               information.                                   exceed Rs. 50 lakhs or turnover of LLP does not exceed
+               To be digitally signed by                      Rs. 5 crores.
+               Designated Partner                       ii.   Enter a valid DPIN of the DP.
+               DPIN of the Designated Partner
+               Certificate
+               It is hereby certified that I have       i.    This field shall be enabled and mandatory in case total
+               verified the above particulars                 obligation of contribution of partners of the LLP is greater
+               (including attachment(s)) from the             than or equal to Rs. 50 lakhs or turnover of LLP greater
+               records of <Name of the LLP> and               than or equal to Rs. 5 crores, then the webform needs to
+               found them to be true and correct. I           be certified by a Company Secretary in whole time
+               further certify that all the required          practice.
+               attachment(s)        have       been    ii.    Enter the certificate of practice number of the Company
+               completely attached to this form.              Secretary and select whether he/ she is associate or fellow.
+               Company Secretary in practice
+               Certificate of Practice Number
+               Whether associate or fellow
+
+
+
+
+10 | P a g e
+                                Instruction Kit for webform LLP Form No. 11
+                            (Annual Return of Limited Liability Partnership (LLP))
+
+
+3.2   Other instructions to fill ‘LLP Form No. 11’
+
+  Buttons                      Particulars
+
+                                 i.   Click the ‘Choose File’ button to browse and select a document that is
+                                      required to be attached as a supporting.
+                                ii.   This is an optional field.
+            Choose File        iii.   All the attachments should be uploaded in pdf or .jpg format. The total size
+                                      of the document being submitted can be up to 10 MB.
+                               iv.    The user has an option to attach multiple files as attachments within the
+                                      form.
+                               The user has an option to remove files from the attachment section using the
+             Remove            “Remove” option provided against each attachment.
+
+                               The user has an option to download the attached file(s) using the “Download”
+            Download
+                               option provided against each attachment.
+
+                                 i.   Click on Save button for saving the application in a draft form at any given
+                                      point in time prior to submitting the webform.
+                                ii.   This is an optional field and the ‘Save’ option will be enabled only after
+                                      entering the ‘LLPIN’.
+               Save
+                               iii.   On saving the webform, all the information filled in the webform will be
+                                      saved and can be edited/updated till the time webform is submitted.
+                               iv.    The previously saved drafts can also be accessed (at a later point in time)
+                                      using the application history functionality.
+                                 i.   This is a mandatory field.
+                                ii.   When the user clicks on the submit button the details filled in the webform
+               Submit
+                                      are auto saved and the system verifies all the webform, incase errors are
+                                      detected the user will be taken back to webform and all the relevant error
+                                      messages shall be displayed.
+                               iii.   In case at the submission of webform no errors are detected by the system
+                                      the submission will be successful.
+
+
+
+
+11 | P a g e
+                                        Instruction Kit for webform LLP Form No. 11
+                                    (Annual Return of Limited Liability Partnership (LLP))
+
+
+4         PART IV – KEY POINTS FOR SUCCESSFUL SUBMISSION
+
+
+4.1        Fee rules
+    S#       Purpose of            Normal Fee           Additional                     Logic for Additional Fees
+             webform                                    (Delay Fee)
+                                                                               Event Date             Time limit (days)
+                                                                                                      for filing
+     1     Form for filing        Refer Table 1        Refer Table 2           Financial year        T+60 days where T =
+           annual return of                                                   end date (31st         financial year end
+           LLP with the                                                       March).                date
+           Registrar
+
+
+Fee payable is subject to changes in pursuance of the Act, or any rule or regulation made, or notification issued
+thereunder.
+Table 1-Normal fees
+
+    S#     Contribution Amount (INR)                                                                 Normal Fee
+                                                                                                     applicable (INR)
+    1      Up to 1,00,000                                                                                      50
+    2      More than 1,00,000 up to 5,00,000                                                                  100
+    3      More than 5,00,000 up to 10,00,000                                                                 150
+    4      More than 10,00,000 up to 25,00,000                                                                200
+    5      More than 25,00,000 up to 100,00,000                                                               400
+    6      More than 100,00,000                                                                               600
+
+
+Table 2- Additional Fees in case of delay in filing of forms
+
+    S#       Period of delay                       Additional fee payable for       Additional fee payable for Other
+                                                   Small LLPs (INR)                 than Small LLPs (INR)
+
+
+     1     Up to 15 days                           1 times of normal filing fees    1 times of normal filing fees
+     2     More than 15 days and up to 30 days     2 times of normal filing fees    4 times of normal filing fees
+     3     More than 30 days and up to 60 days     4 times of normal filing fees    8 times of normal filing fees
+     4     More than 60 days and up to 90 days     6 times of normal filing fees    12 times of normal filing fees
+     5     More than 90 days and up to 180 days    10 times of normal filing fees   20 times of normal filing fees
+     6     More than 180 days and up to 360        15 times of normal filing fees   30 times of normal filing fees
+           days
+     7.    Beyond 360 days                         25 times of normal filing fees   50 times of normal filing fees
+
+
+
+
+Refer section 2(1)(ta) of The Limited Liability Partnership Act, 2008 for definition of Small LLP.
+
+
+12 | P a g e
+                                      Instruction Kit for webform LLP Form No. 11
+                                  (Annual Return of Limited Liability Partnership (LLP))
+
+
+4.2        Processing Type
+LLP Form No. 11 shall be processed in STP mode and shall be taken on record through electronic mode without any
+processing at the Registrar office. Ensure that all particulars in the form are correct. There is no provision for
+resubmission of this form. No attachment is allowed to be submitted through the addendum webform in respect of
+this form.
+
+
+4.3        Useful links
+
+
+      1.    Link to access LLP Form No. 11: https://www.mca.gov.in/MinistryV2/llpformsdownload.html
+
+      2.    FAQ’s related to e-filing: https://www.mca.gov.in/MinistryV2/efiling.html
+
+      3.    Payment and Fee related Services: https://www.mca.gov.in/MinistryV2/paymentservices.html
+
+
+
+
+13 | P a g e
+
