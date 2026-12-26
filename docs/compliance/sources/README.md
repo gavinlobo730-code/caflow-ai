@@ -911,3 +911,65 @@ beside each records the original and the item it came from. India Code gives no 
 ### Added to `income-tax/` on 25-12-2026, sent by the owner from incometaxindia.gov.in
 - `cii-notification-73-2021.txt` (S.O. 2336(E) of 15-06-2021): the cost inflation index for FY 2021-22 is 317, for AY 2022-23 and after. Its note
   names the notification before it, S.O. 1879(E) of 12-06-2020.
+
+### `income-tax/rules-2026-amendments/` — the Income-tax Rules 2026 as amended during 2026
+Fetched by Claude on 26-12-2026 (IST) from the e-filing portal (`www.incometax.gov.in`, its Latest News files): the third to the twelfth
+amendment (Notifications 97, 120, 121, 134, 137, 139, 155, 156, 161 and 167 of 2026) and the Second Removal of Difficulties Order
+(162/2026). `SHA256SUMS-2026-12-26.txt` records the PDFs. The first is 55/2026; the second, G.S.R. 646(E) of 21-07-2026
+(94/2026: which funds a non-resident investor may hold), came from the owner the same day. **What they settle:** the copy of the Rules stored on 14-12-2026 carries every change up to the
+seventh (rule 281A and Form 173A are in it, and the fifth's additions to rules 215, 218 and 219) and does NOT carry the eighth
+(rule 189A), the ninth (rule 288A), the tenth (rule 281B), the eleventh (4-12-2026: rule 75 substituted whole) or the twelfth (rules 281C and
+281D). Read against the product: rule 75
+still asks a non-resident for Form No. 41 with the certificate of residence, which is what the TDS screens say; what is new is Form No. 41A, for income from
+the transfer of an investment made before 1 April 2017 (POST-A-902). The others reach a block return, valuers, a penalty waiver, mergers of
+registered non-profits, and exemptions of foreign bodies, none of which the product does.
+
+### `court-judgments/` — two judgments the product rests on
+Fetched by Claude on 26-12-2026 (IST) from Indian Kanoon, which publishes the courts' own text: *GE India Technology Centre (P) Ltd v. CIT*
+(Supreme Court, 09-09-2010: section 195 reaches only a sum chargeable under the Act, the first question `domain/tds/section_195.py` asks) and
+*Om Shankar Metal v. Assistant Commissioner* (Delhi High Court, 09-10-2026: the interest on a rule 37 reversal sent back undecided, which is why
+`domain/gst/late_filing.py` shows two figures and chooses neither). The minutes of the 47th and 48th GST Council meetings
+(`gstcouncil.gov.in`, read the same day, 26 MB and 21 MB, not stored) record rule 88B, the substituted rule 37(1) and rule 37A, and say nothing of the
+day interest starts on either reversal, so that question stays open on every text found.
+
+### 26-12-2026 (IST), brought by the owner, and what the e-filing portal answered
+Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
+- `income-tax/treaties/singapore.txt` and `united-arab-emirates-synthesised.txt`: the two tax treaties with their protocols (and, for the UAE, the
+  Multilateral Instrument), pasted from the Department's pages into Word. The page is a scrolling box, so printing it gives one screen. Rates and
+  articles are read out in POST-C-119. Both cover "income-tax including any surcharge thereon", which is what the product's treaty ceiling rests on.
+- `pmla/so-2036e-2023-05-03-professionals.txt`: the five activities that bring a practising chartered accountant within the money-laundering Act.
+- `income-tax/traces-e-tutorial-download-conso-file.txt`: a statement filed with TRACES is revised using its consolidated file, which exists from FY
+  2007-08, only once the statement is processed, zipped under the password TAN_request number.
+- `income-tax/cbdt-circular-03-2023-inoperative-pan.txt`: an inoperative PAN bears the higher rate from 1 July 2023.
+- `income-tax/challans/`: the portal's FAQs for ITNS 281N and 280N, the 2025 Act's challans: their heads, and what one challan may not mix.
+- `income-tax/efiling-form-121-user-manual.txt`: the 26 characters of a Form 121 declaration's number.
+- `income-tax/faqs-on-permanent-account-number.txt`: how a PAN is made up; its four digits run from 0001 to 9999.
+- `income-tax/cbdt-circular-09-2025-inoperative-pan-relief.txt`: no liability at the higher rate where the PAN is made operative in time.
+- `income-tax/cpc-tds-notification-01-2026-form-121-number.txt`: the number of a Form 121 declaration. The scan's text layer prints the leading D as a
+  zero; the page shows D000000001.
+- `income-tax/cbdt-circular-17-2014-salary-tds.txt`: paragraph 4.8.1, no cess on salary tax taken at 20% for want of a PAN.
+- `pmla/so-2135e-2023-05-09-company-services.txt`: acting for others as a formation agent, director, trustee or nominee, and what is outside it.
+- `labour-codes/mole-additional-faqs-on-labour-codes-2026-12-22.txt` and `mole-press-release-pf-wage-ceiling-2026-09-16.txt`, fetched by Claude from
+  labour.gov.in: the first cites the Employees' State Insurance (General) Regulations, 2026 (POST-A-905) and EPFO's own FAQs on the Rs 25,000 limit.
+- `labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt`: EPFO's 48 questions on the Rs 25,000 limit; Q7 works September 2026 in two parts.
+- `labour-codes/epf-wage-ceiling-so-5109e-2026-09-17-with-epfo-circular.txt`: the notification itself, with EPFO's circular of 25-09-2026 that sends it on.
+- Not stored: ESIC's "Employers Booklet" (made in December 2014: 4.75%, Rs 15,000 and 21 days, all since changed).
+- `labour-codes/esi-general-regulations-2026-gazette-690-2026-11-21.txt`: the ESI Regulations in force from 21-11-2026, English text and forms.
+- `labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt`: September 2026's PF return and payment moved to 31 October 2026.
+- `e-invoice/irp-tool-format-e-rcm-self-invoice.txt`: the e-invoice portal's bulk tool for a reverse-charge self-invoice from 1 January 2027: its fields, rules and the file it writes.
+- `e-invoice/irp-tool-master-codes-2026-02-01.txt`: that tool's port, country, currency, unit and state codes.
+- `income-tax/cii-notification-63-2019.txt`, `income-tax/circular-7-2007-refund-of-s195-tds.txt`, `income-tax/tds-cpc-notification-9-2019-form-16-part-b.txt`: the 2019-20 index; when TDS paid on a non-resident comes back to the deductor; Form 16 Part B from TRACES.
+- `income-tax/circular-2-2011-refund-of-tds-on-residents.txt`: a refund of excess TDS on residents, for periods up to 31-03-2010 only.
+
+### `mca-instruction-kits/` — the Ministry of Corporate Affairs' own guides
+Downloaded by the owner from mca.gov.in on 26-12-2026 (IST): LLP Form 8 (file last changed May 2024), LLP Form 11 (March 2022) and AOC-4 (August 2025).
+
+### `mca-xbrl/` — the Ministry of Corporate Affairs' XBRL page
+Downloaded by the owner from mca.gov.in on 26-12-2026 (IST).
+- `mca-xbrl/c-and-i-taxonomy-2016-names.txt`: the names MCA's XBRL taxonomy gives the balance sheet, the profit and loss and the general information (the taxonomy is the ICAI's, so no more of it is kept).
+- `mca-xbrl/c-and-i-business-rules-v1.3.txt`: what MCA's tool checks in an XBRL file of an ordinary company's accounts.
+
+### `e-way-bill/` — NIC's e-way bill portal
+Downloaded by the owner from ewaybillgst.gov.in on 26-12-2026 (IST).
+- `e-way-bill/bulk-generation-format-1.1.1026.txt` and `vehicle-update-format-1.1.1026.txt`: the portal's own file formats for making e-way bills in
+  bulk and for changing the vehicle.

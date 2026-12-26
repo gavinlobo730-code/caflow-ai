@@ -1,0 +1,1430 @@
+The e-invoice portal's Excel tool "Format E [For RCMDOM and RCMIMP of e-invoice in one sheet]", version 1.01, for a self-invoice under reverse charge from
+1 January 2027 (JSON_preperation_FormEversion1.01.xlsm, downloaded by the owner from einvoice1.gst.gov.in on 26-12-2026 IST; its code carries comments dated 03-12-2026 and 04-12-2026).
+Three parts: the fields, the portal's own rules, and the code by which the tool writes its JSON file (macro text with comments and write calls left out; nothing here is run).
+In that code BuyerDtls is the taxpayer who fills the tool in and SellerDtls is the supplier typed on the row.
+
+=== Welcome A1:J201
+E-Invoice JSON ATTRIBUTES - Version (1.01)
+Available in Bulk Tool Form | Item Description | JSON Element | Data Type and Width | Data Format | Sample Data | Is Mandatory or Optional | Cardinality
+Header Details : This section has Tax Scheme, Version, Invoice Reference No. | Mandatory | 1..1
+Format A, B, C, D, E
+1 | Version | Version | String(6) | 1.01 | Mandatory
+Transaction Details :  This section has Transaction details | Mandatory | 1..1
+Format A, B, C, D, E | 2 | Tax Scheme | TranDtls.TaxSch | String(10) | GST | Mandatory
+3 | Transaction Category | TranDtls.SupTyp | String(10) | RCMDOM, RCMIMP | RCMDOM | Mandatory
+4 | Whether Reverse Charge | TranDtls.RegRev | String (1) | Y-Yes / N -No | Yes | Optional
+5 | GSTIN of E-Commerce operator | TranDtls.EcmGstin | String(15) | 37BZNPM1230M1KL | Optional
+6 | IGST on Intra | TranDtls.IgstOnIntra | String(1) | Y-Yes / N -No | Yes | Optional
+Document Details : This section has the Document details like Type, Number , Date etc | Mandatory | 1..1
+Format A, B, C, D, E | 6 | Document Type | DocDtls.Typ | String(3) | INV-Invoice ,CRN-Credit Note, DBN-Debit Note | INV | Mandatory
+7 | Document Number | DocDtls.No | String (16) | Alphanumeric, / , - | 455/1 | Mandatory
+8 | Document Date | DocDtls.Dt | String (10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+Seller Details : This section contains the Seller details like GSTIN, Tradename , Address etc | Mandatory | 1..1
+Format A, B, C, D, E | 9 | GSTIN | SellerDtls.Gstin | String(15) | URP | Mandatory
+10 | Legal Name | SellerDtls.LglNm | String(100) | XXXX | Mandatory
+11 | Tradename | SellerDtls.TrdNm | String(100) | XXXX | Optional
+12 | Address 1 | SellerDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+13 | Address 2 | SellerDtls.Addr2 | String(100) | BANGALORE | Optional
+14 | Location | SellerDtls.Loc | String(50) | BANGALORE | Mandatory
+15 | PIN | SellerDtls.Pin | Number(6) | 560002 | Mandatory
+16 | State code | SellerDtls.Stcd | String(2) | 29,96 | Mandatory
+17 | Phone no. | SellerDtls.Ph | String(12) | 1234567809 | Optional
+18 | email-id | SellerDtls.Em | String (100) | AH@GM.COM | Optional
+Buyer Details : This section contains the Buyer details like GSTIN, Tradename , Address etc | Mandatory | 1..1
+Format A, B, C, D, E | 19 | GSTIN | BuyerDtls.Gstin | String(15) | 29AZNPM8430M1KM | Mandatory
+20 | Legal Name | BuyerDtls.LglNm | String(100) | AISHWARYA ENTERPRISES | Mandatory
+21 | Tradename | BuyerDtls.TrdNm | String(100) | AISHWARYA ENTERPRISES | Optional
+22 | Pos | BuyerDtls.Pos | String(2) | 29 | Mandatory
+23 | Address 1 | BuyerDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+24 | Address 2 | BuyerDtls.Addr2 | String(100) | BANGALORE | Optional
+25 | Location | BuyerDtls.Loc | String(100) | M G ROAD | Mandatory
+26 | State code | BuyerDtls.Stcd | String(2) | Karnataka | Mandatory
+27 | PIN | BuyerDtls.Pin | Number(6) | 560045 | Optional
+28 | Phone no. | BuyerDtls.Ph | String(12) | 1234567809 | Optional
+29 | email-id | BuyerDtls.Em | String (100) | AMHJ@GM.COM | Optional
+Dispatch Details :  Contains Dispatch details such as GSTIN, Tradename, Address etc | Optional | 0..1
+Format A, B, C, D, E | 30 | Name | DispDtls.Nm | String (100) | AISHWARYA ENTERPRISES | Mandatory
+31 | Address 1 | DispDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+32 | Address 2 | DispDtls.Addr2 | String(100) | BANGALORE | Optional
+33 | Location | DispDtls.Loc | String(100) | M G ROAD | Mandatory
+34 | PIN | DispDtls.Pin | Number(6) | 560066 | Mandatory
+35 | State code | DispDtls.Stcd | String(2) | Refer State Master | 29 | Mandatory
+Ship To Details : Contains the Ship To details   such as GSTIN, Tradename, Address etc | Optional | 0..1
+Format A, B, C, D | 36 | GSTIN | ShipDtls.Gstin | String(15) | GSTIN or 'URP' | 29BZNPM1230M1KL | Optional
+37 | Legal Name | ShipDtls.LglNm | String(100) | AISHWARYA ENTERPRISES | Mandatory
+38 | Tradename | ShipDtls.TrdNm | String(100) | AISHWARYA ENTERPRISES | Optional
+39 | Address 1 | ShipDtls.Addr1 | String(100) | 1ST FLOOR | Mandatory
+40 | Address 2 | ShipDtls.Addr2 | String(100) | BANGALORE | Optional
+41 | Location | ShipDtls.Loc | String(100) | M G ROAD | Mandatory
+42 | PIN | ShipDtls.Pin | Number(6) | 560033 | Mandatory
+43 | State code | ShipDtls.Stcd | String(2) | Refer State Master | 29 | Mandatory
+Item Details : This section contains details of Line Items | Mandatory | 1..n
+Format A, B, C, D, E | 44 | SL no | ItemList.Item.SlNo | String (6) | 1 | Mandatory
+45 | Product Description | ItemList.Item.PrdDesc | String (300) | SS SQUARE TUBES - 2 INCH | Optional
+46 | Is Service | ItemList.Item.IsServc | String (1) | Y-Yes / N -No | Y | Mandatory
+47 | HSN Code | ItemList.Item.HsnCd | String(8) | 10011000 | Mandatory
+Batch Details | ItemList.Item.BchDtls | Optional | 0..n
+48 | Batch Name | ItemList.Item.BchDtls.Nm | String(20) | LOT11 | Mandatory
+49 | Batch  ExpiryDate | ItemList.Item.BchDtls.ExpDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+50 | Batch Warranty Date | ItemList.Item.BchDtls.WrDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+51 | Barcode | ItemList.Item.Barcde | String (30) | 4566666 | Optional
+Format A,B,C,D, E | 52 | Quantity | ItemList.Item.Qty | Number (10,3) | 50 | Optional
+Format A,B,C,D, E | 53 | Free Quantity | ItemList.Item.FreeQty | Number (10,3) | 2 | Optional
+Format A,B,C,D, E | 54 | UQC | ItemList.Item.Unit | String(8) | Refer Unit Master | NOS | Optional
+55 | Unit Price | ItemList.Item.UnitPrice | Number (12,3) | 1230 | Mandatory
+56 | Total Amount (Unit Price * Quantity) | ItemList.Item.TotAmt | Number (12,2) | 57250 | Mandatory
+57 | Discount (On the item) | ItemList.Item.Discount | Number (12,2) | 100 | Optional
+58 | PreTax Value | ItemList.Item.PreTaxVal | Number (12,2) | 9 | Optional
+59 | Assessable Amount = Total Amount - Discount | ItemList.Item.AssAmt | Number (12,2) | 1145 | Mandatory
+60 | GST Rate | ItemList.Item.GstRt | Number (3,3) | 9 | Mandatory
+61 | Igst Amount | ItemList.Item.IgstAmt | Number (12,2) | 0 | Optional
+62 | Cgst Amount | ItemList.Item.CgstAmt | Number (12,2) | 0 | Optional
+63 | Sgst Amount | ItemList.Item.SgstAmt | Number (12,2) | 0 | Optional
+64 | Cess Rate | ItemList.Item.CesRt | Number (3,3) | 0 | Optional
+65 | Cess  Amount | ItemList.Item.CesAmt | Number (12,2) | 0 | Optional
+66 | Cess Nonadvol Amount | ItemList.Item.CesNonAdvlAmt | Number (12,2) | 0 | Optional
+67 | State Cess Rate | ItemList.Item.StateCesRt | Number (3,3) | 0 | Optional
+68 | State Cess Amount | ItemList.Item.StateCesAmt | Number (12,2) | 0 | Optional
+69 | State Cess Non Advol Amount | ItemList.Item.StateCesNonAdvlAmt | Number (12,2) | 0 | Optional
+70 | Other charges (on the item) | ItemList.Item.OthChrg | Number (12,2) | 15 | Optional
+Format C, D | 71 | Order line Referencee | ItemList.Item.OrdLineRef | String(50) | 746/ABC/01 | Optional
+72 | Origin Country | ItemList.Item.OrgCntry | String(2) | DZ | Optional
+73 | SerialNumber | ItemList.Item.PrdSlNo | String(20) | 134 | Optional
+Format A, B, C,D | 74 | Total Item Value = Assessable Amount + Igst Amount + Cgst Amount + Sgst Amount + Cess Amount + Cess Nonadvol + State cess amount + State Cess Non advol +  Other charges | ItemList.Item.TotItemVal | Number (12,2) | 67555.85 | Mandatory
+Format C, D | 75 | Attribute Name | ItemList.Item.AttribDtls.Nm | String(100) | Color | Optional
+76 | Attribute value | ItemList.Item.AttribDtls.Val | String(100) | Red, green, etc | Optional
+Format A,B,C,D, E | Document Total: This section contains all totals of the document | Mandatory | 1..1
+77 | Total Assessable Value of all Items  (Total of Sl.No. 59 of all Items) | ValDtls.AssVal | Number(14,2) | 67555.85 | Mandatory
+78 | Total Cgst Value of all Items | ValDtls.CgstVal | Number(14,2) | 5152.5 | Optional
+79 | Total Sgst Value of all Items | ValDtls.SgstVal | Number(14,2) | 5152.5 | Optional
+80 | Total Igst Value of all Items | ValDtls.IgstVal | Number(14,2) | 0 | Optional
+81 | Total Cess Value of all Items | ValDtls.CesVal | Number(14,2) | 0 | Optional
+82 | Total State Cess Value of all Items | ValDtls.StCesVal | Number(14,2) | 0 | Optional
+83 | Invoice Discount | ValDtls.Discount | Number(14,2) | 0 | Optional
+84 | Invoice Other charges | ValDtls.OthChrg | Number(14,2) | 0 | Optional
+85 | RoundOff Amount | ValDtle.RndOffAmt | Number(2,2) | Optional
+86 | Total Invoice Value (Total of Sl.No  74 of all Items) | ValDtls.TotInvVal | Number(14,2) | 5200 | Mandatory
+87 | Final Invoice Value in Additional Currency | ValDtls.TotInvValFc | Number(14,2) | 100 | Optional
+Format C,D | Payment Details : This section contains Payment details | Optional | 0..1
+88 | Payee Name | PayDtls.Nm | String(100) | RAJESH | Optional
+89 | Mode of Payment | PayDtls.Mode | String(18) | CASH | Optional
+90 | Branch or IFSC Code | PayDtls.FinInsBr | String(11) | SBI018888 | Optional
+91 | Payment Term | PayDtls.PayTerm | String(100) | Optional
+92 | Payment Instruction | PayDtls.PayInstr | String(100) | Optional
+93 | Credit Transfer | PayDtls.CrTrn | String(100) | Optional
+94 | Direct Debit | PayDtls.DirDr | String(100) | Optional
+95 | Credit Days | PayDtls.CrDay | Number(4) | 999 | Optional
+96 | Paid Amout | PayDtls.PaidAmt | Number(14,2) | 10000 | Optional
+97 | Payment Due | PayDtls.PaymtDue | Number(14,2) | 1900-04-20 02:38:24 | Optional
+98 | Account Details | PayDtls.AccDet | String(18) | 34443434444 | Optional
+Format C,D | Reference Details : This section contains all Reference details | Optional | 0..1
+99 | Invoice Remarks | RefDtls.InvRm | String (100) | Optional
+Document Period Details | Optional | 0..1
+100 | Invoice Period Start Date | RefDtls.InvStDt | String (10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+101 | Invoice Period End Date | RefDtls.InvEndDt | String(10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+Preceding Document Reference | RefDtls.PrecDocDtls | Optional | 0..1
+102 | Preceding Invoice Number | RefDtls.PrecDocDtls.InvNo | String(16) | Mandatory
+103 | Preceding Invoice Date | RefDtls.PrecDocDtls.InvDt | String(10) | DD/MM/YYYY | 21/11/2019 | Mandatory
+104 | Other Reference | RefDtls.PrecDocDtls.OthRefNo | String(20) | Optional
+Contract Reference Number | RefDtls.ContrDtls | Optional | 0..1
+105 | Receipt Advice No | RefDtls.ContrDtls.RecAdvRefr | String(20) | Optional
+106 | Date of Receipt Advice | RefDtls.Contract.RecAdvDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+107 | Lot/Batch Reference No | RefDtls.ContrDtls.TendRefr | String(20) | Optional
+108 | Contract Reference Number | RefDtls.ContrDtls.ContrRefr | String(20) | Optional
+109 | Any Other Reference | RefDtls.ContrDtls.ExtRefr | String(20) | Optional
+110 | Project Reference | RefDtls..ContrDtls.ProjRefr | String(20) | Optional
+111 | PO Reference Number | RefDtls.ContrDtls.PORefr | String(16) | Optional
+112 | PO Reference date | RefDtls.Contract.PORefDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+Additional Supporting Document details | Optional | 0..1
+113 | Additional supporting documents URL | AddlDtls.AddlDocument.Url | String(100) | Optional
+114 | Additional supporting documents in base64 | AddlDtls.AddlDocument.Docs | String(1000) | Optional
+115 | Additional information | AddlDtls.AddlDocument.Info | string(1000) | Optional
+Export Details : Export details like currency, export category etc | Optional | 0..1
+113 | Shipping Bill No. | ExpDtls.ShipBNo | String(20) | 5666 | Optional
+Format A,B, C, D | 114 | Shipping Bill Date | ExpDtls.ShipBDt | String (10) | DD/MM/YYYY | 21/11/2019 | Optional
+115 | Port Code | ExpDtls.Port | String(10) | (Refer Port Master) | INMAA4 | Optional
+116 | Refund Claim | ExpDtls.RefClm | String(1) | Y-Yes / N -No | Optional
+117 | Foreign Currency | Expdtls.ForCur | String (16) | (Refer Currency Master) | USD | Optional
+118 | Country Code | ExpDtls.CntCode | String(2) | (Refer Country Master) | FR | Optional
+119 | Export duty | ExpDtls.ExpDuty | Number(12,2) | Optional
+Format A,B, C, D, E | Ewaybill Details : This section contains Ewaybill Details | Mandatory | 0..1
+119 | Transporter | EwbDtls.TransId | String(15) | 29AADFV7589C1ZO | Optional
+120 | Transporter Name | EwbDtls.TransName | String(100) | Indigo Transporter | Optional
+121 | Mode of transportation | EwbDtls.TransMode | String(1) | 1/2/3/4/6 | Optional
+122 | Distance of transportation | EwbDtls.Distance | Number(4) | 1333 | Mandatory
+123 | Transporter Doc No | EwbDtls.TransDocNo | String(15) | As/34/746 | Optional
+124 | Transporter Doc Date | EwbDtls.TransDocDt | String(10) | DD/MM/YYYY | 21/11/2019 | Optional
+125 | Vehicle No | EwbDtls.VehNo | String(20) | KA12KA1234 | Optional
+126 | Whether ODC or regular | EwbDtls.VehType | String(1) | O / R | Optional
+
+=== Validation A1:G122
+E-Invoice VALIDATIONS
+Validations in e-Invoicing System
+1. E-Invoice request JSON data has to be validated as per the e-Invoice JSON Schema given in the notification.
+2. ‘Version’ attribute in the Schema is mandatory and should be latest as per the latest notification. Presently it should be passed as ‘1.1’.
+3. IRN should not be passed as part of the request; it is generated by the e-Invoice system and sent as response.
+4. The attributes in the JSON schema have been defined with column length, format and data types. Where-ever the data format is not defined for the attribute having data type as string, then for these attributes, the alphanumeric and special characters are allowed except the special characters “ (double quote) and \ (back slash).
+5. IRN generation is allowed only for the active Supplier. If he is cancelled or suspended, he cannot generate IRN.
+6. The following fields should have one of the values given in the master codes.
+1. Supply Type of Transaction
+2. Document Type
+7. The category of transaction of "Business to Consumer (B2C)" invoices will not be considered and hence the API interface should not request for IRN for these transactions.
+8. Document number should not be starting with 0, / and -. If so, then request is rejected.
+9. IRN requests with Document Date from 01/04/2025 only will be accepted and processed for IRN generation. IRN requests belonging to previous dates will be rejected.
+10. Supplier should ensure that the unique invoice number is being generated for the financial year for each invoice, in his ERP/manual system. The financial year is derived from the date of invoice. The financial year starts from 1st April and ends on 31st March.
+11. Duplicate IRN requests are not considered. That is, if the IRN is already generated on particular type of document and document number of the supplier for the financial year, then one more IRN cannot be generated on the same combination.
+12. e-invoice(IRN) cannot be re-generated for the cancelled e-invoice(IRN) also.
+13. Request for the IRN/e-Invoice can be made only by the supplier of the goods or services.
+14. In case of e-commerce transactions, the e-Commerce Operator can request for the IRN/e-invoice on behalf of the supplier. In this case, the e-Commerce Operator should have been registered on the GST portal as e-Commerce Operator and pass eCom_GSTIN accordingly.
+15. In case the supplier is SEZ unit, then he cannot generate e-Invoice.
+16. "Reverse Charges" can be set as "Y" in case of B2B and SEZ invoices only and tax is being paid in reverse manner as per rule. Even in case of Reverse Charged invoices, the Supplier has to generate the IRN.
+17. SEZWP and SEZWOP supply type is allowed only if the taxpayer type of recipient GSTIN is ‘SEZ Unit’ or ‘SEZ Developer’.
+18. Recipient GSTIN should be registered and active or suspended, on the date of preparation of the document by the supplier.
+19. In case Recipient GSTIN is cancelled, then the document date should be between the date of registration and date of de-registration of the Recipient GSTIN.
+20. In case SEZ Developer is Supplier, then only IGST tax rates are applicable irrespective of Supplier state code and POS code.
+21. In case of transaction of direct export, recipient GSTIN has to be URP and state code has to be 96, PIN code should be 999999, POS should be 96.
+22. In case of GSTIN of supplier or recipient belonging to state of ‘OTHER TERRITORY’ (with state code as 97), then PIN code can be 999999.
+23. First two digits of the Supplier / Recipient GSTIN should match with the state code passed in the Supplier / Recipient details accordingly except if supply type is exports wherein Recipient state code will be 96.
+24. PIN Codes are validated against the States, they belong by matching the complete pincode against state master. If the PIN Code does not exist in the master database of the e-invoicing system, and the first 3 digits of the PIN code is matched with the State as per the pattern of PIN code-to-State mapping defined by postal department, then IRN gets generated.
+25. If "Shipping party" is provided, then the transaction is considered as "Bill To-Ship To".
+26. If "Dispatching party" is provided, then the transaction is considered as "Bill From " Dispatch From".
+27. If both Shipping and Dispatching parties are provided, then the transaction is considered as "Combination of Both" (Bill From - Dispatch From and Bill To- Ship To).
+28. In case of export transactions for goods, if e-way bill is required along with IRN, then the 'Ship-To' address should be of the place/port in India from where the goods are being exported. Otherwise E-way bill can be generated later based on IRN, by passing the 'Ship-To' address as the place/port address of India from where the goods are being exported .
+29. In case IGST on intrastate supply, tax rates and tax values related to IGST should be passed, and Supplier state code and POS state code should be same.
+30. In case IGST on intrastate supply, then Reverse charge is mandatory.
+31. The state code of the Supplier GSTIN and POS will decide whether the supply type is Interstate or Intrastate. That is, if the State code of Supplier and POS is same, then it is intra-state, otherwise it is inter-state. However, IGST on intrastate supply attribute will overrule this condition.
+32. In case of Exports and SEZ, the supply is always Interstate
+33. JSON payload size cannot exceed 2MB.
+34. Reverse charge is not applicable for transactions if recipient taxpayer type is ISD.
+35. Deemed exports is allowed for recipient taxpayers with taxpayer type as Regular or Casual.
+36. Tax rate 0.5% is withdrawn.
+37. The maximum date value for RefDtls.DocPerdDtls.InvEndDt is 31/12/2059.
+38. The Supplier GSTIN can be of taxpayer type REG or SED.
+39. The State code 25 of Daman and Diu is withdrawn under POS.
+40. For RCM domestic supply type is RCMDOM and for RCM import supply type is RCMIMP.
+41. RCM domestic and RCM import transactions are registered only by Recipient.
+42. Reverse charge must be set as "Y" for RCM domestic and RCM import transactions.
+43. Supplier GSTIN is always URP for RCM domestic and RCM import transactions.
+44. RCM invoices are registered by Regular and Casual taxpayers.
+45. Both Goods and services HSNs are allowed for RCM domestic transaction.
+46. Only service related HSNs are allowed for RCM Import transaction.
+47. Supplier state and POS will decide the inter/intra state transaction for RCM domestic. In case if "IgstOnIntra" flag is set as "Y", it will be treated as Inter state state transaction.
+48. For RCM import in all the items origin country code (ItemList.OrgCntry) has to be passed and it should be same in all the items and for RCM domestic this parameter is optional, if specified it should be India.
+49. SEZWP is bifurcated into SEZ with payment authorized(SEZWPA) and SEZ with payment not authorized(SEZWPNA).
+Validations for e-Invoices by e-Commerce operators:
+1. The e-Invoices may be generated by the e-Commerce operator (having tax payer type as ‘TCS’ ) on behalf of the Suppliers.
+2. The e-Commerce operator need not be enabled for e-Invoicing.
+3. The e-Invoices generated by e-Commerce operators should include “EcmGstin” attribute and should be the same as their GSTIN.
+4. For e-Invoices generated by Suppliers, the “EcmGstin” attribute should be blank.
+5. The e-Invoices generated by e-Commerce operators are also accessible to the Suppliers for all the operations such as Viewing of IRN, Cancellation of IRN and Generation of E-Waybill.
+6. E-Waybills generated by e-Commerce operators can be cancelled by Suppliers also.
+7. Only e-Commerce operators can generate e-Invoices pertaining to e-Commerce transactions.
+Validations on Items:
+1. Serial number of the item can be only numeric & is verified for duplicate values.
+2. Each item needs to have valid HSN code with at least 4 digits. HSN Code should be valid as per the GST master.
+3. If Is Service is selected, then the HSN codes must belong to services.
+4. Each item should have valid Unit Quantity Code (UQC) as per the master codes, in case of goods.
+5. Quantity and Unit Quantity Code are mandatory for Goods and optional for Services.
+6. Tax rates are being validated. Only the allowed tax rates will be accepted for all types of document including Credit Note and Debit Note. In case of intra-state transaction, the sum of SGST and CGST tax rates should be entered as GST Rate.
+7. In case of inter-state transaction, the IGST tax rate and value has to be passed.
+8. In case of export transaction, IGST tax rate and value has to be passed.
+9. In case the Recipient is SEZ unit or SEZ Developer, then IGST tax rate and value has to be passed irrespective of state of the Recipient.
+10. Maximum number of items in each invoice should not exceed more than 1000 items and a minimum of 1 item should be available.
+Calculation of Values:
+1. The following summation validations are to be done for items
+Taxable Value of Item = Gross Amount of Item - Discount
+SGST Value of Item = Taxable Value of Item X GST Rate / 2, if intra-state CGST Value of Item = Taxable Value of Item X GST Rate / 2, if intra-state
+IGST Value of Item = Taxable Value of Item X GST Rate, if inter-state
+Cess Value of Item = Taxable Value of Item X Cess Rate
+State Cess Value of Item = Taxable Value of Item X State Cess Rate
+Total Value of Item = Taxable Value of Item + SGST Value of Item + CGST Value of Item + IGST Value of Item + Cess Value of Item + State Cess Value of Item + Non-Advol Cess Value of Item + State Cess Non-advol value of Item + Other charges.
+However, in case of Reverse charge and Export transactions (EXPWP), Total value of Item can match with either with tax values or without tax values. That is, the total value of item can include or exclude the tax values as per the business requirements.
+(Note: Temporarily, the validation of 'Gross Amount of Item with Quantity and Selling Unit Price' has been withdrawn.
+In case of EXPWOP and SEZWOP, Passed IGST Value of Item will not be validated even if actual tax rate is passed, if the passed value of IGST for that is ZERO.)
+In case of Reverse Charge, the tax (SGST+CGST or IGST) may be included or excluded in the Total value of Item.
+2. The following summation validations are to be done on Invoice total
+Total Taxable Value = Taxable Value of all Items
+Total SGST Value = SGST Value of all Items
+Total CGST Value = CGST Value of all Items
+Total IGST Value = IGST Value of all Items
+Total Cess Value = Cess Value of all Items + Non-Advol Cess Value of all Items
+Total State Cess Value = State Cess Value of all Items + State Cess Non-advol Value of all Items
+In case of CREDIT NOTE AND DEBIT NOTE, the ‘IGST/CGST/SGST/CESS value of item’ is not validated with corresponding tax rates and taxable values.
+3. Tolerance limit for points 1 and 2 above: The passed value should be between minimum and maximum values as explained here. Minimum value is considered as the rupee part of the calculated value minus one rupee and maximum value is taken as the rounded up to next rupee value of the calculated value plus one rupee.
+Example 1: In Point 1 and 2, if calculated value for IGST of item A is 2345.04 then tolerance limit for passed value of that item is between 2344.00 and 2347.00.
+Example 2: In Point 1 and 2, if calculated value of IGST of all items is 10241.00 then tolerance limit for passed value of IGST of all items is between 10240.00and 10242.00
+4. The round-off value for 'Round_off_amount' attribute is to adjust final 'Total_Invoice_Value_INR' attribute and can be between -99.99 and +99.99
+5. The following summation validation is to be done on Invoice total
+Total Invoice Value = Sum of All Total Value of Items - Invoice Discount + Invoice Other charges + Round-off amount
+6. Tolerance limit for point 5 above: The passed value should be between minimum and maximum values as explained here. Minimum value is considered as the rupee part of the calculated value minus one rupee and maximum value is taken as the rounded up to next rupee value of the calculated value plus one rupee.
+Example : If ‘calculated total invoice value’ is 10241.61 then tolerance limit for ‘passed total invoice value’ is between 10240.00 and 10243.00
+Validations on e-waybill:
+1. E-waybill can be generated only if E-way Bill related details are passed where distance is mandatory.
+2. E-way Bill is not generated for document types of Debit Note and Credit Note and Services.
+3. E Way Bill can be generated provided at least HSN of one item belongs to goods.
+4. If only Transporter Id is provided, then only Part-A is generated. Transport Mode, Vehicle Type, Vehicle No, Transportation document number and date should be null or attributes should not have been passed.
+5. If mode of transportation is "Road", then the Vehicle number and vehicle type should be passed. If mode of transportation is Air, Rail, then the transport document number and date should be passed. Vehicle type and vehicle number should be null or attributes should not have been passed.
+6. If mode of transportation is “Ship/ Road cum Ship”, then either Vehicle number or transport document number and date or both can be passed. Vehicle type should be ODC.
+7. The Vehicle no. should match with specified format and exist in Vahan database.
+8. E-Waybill will not be generated if the Supplier or Recipient GSTIN is blocked due to non-filing of Returns.
+9. Pincode of Recipient GSTIN is mandatory if Ship-To details are not entered.
+10. The distance of transportation is validated against the auto-calculated PIN-PIN distance stored in the system. The allowed distance for transportation should be between +/- 10 % of auto-calculated PIN-PIN distance. If the auto-calculated distance is less than 100 KMs, then The allowed distance for transportation should be between 1 and +10 % of auto-calculated PIN-PIN distance.
+11. If the distance of transportation is passed as 0 (zero), then the system will consider it as request made by the tax payer, to consider the auto-calculated PIN-PIN distance for the generation of e-way bill and generate the e-way bill along with IRN. The actual distance is passed in “Info. Message” column for reference.
+12. If the PIN-PIN distance is not available in the system, the passed value of distance will be taken for generation of e-way bill and distance value can not be more than 4000.
+13. The actual distance has to be passed in case the source and destination PIN codes are same and the allowed range of value is from 1 to 100.
+14. In case of export of goods, if e-way bill has to be generated, then the address of port should have been passed as shipping address during generation of IRN.
+15. In case incomplete information has been passed for generation of E Way Bill, then IRN will be generated and returned but not E Way Bill number. However subsequently, based on IRN, E Way Bill can be generated.
+
+=== Calculations A1:T85
+Calculations
+ItemCalculations
+* Taxable Amt = TotAmt - Discount
+* IgstAmt = Taxable Amt * GST Rate
+* CgstAmt = Taxable Amt * GST Rate / 2
+* SgstAmt = Taxable Amt * GST Rate / 2
+* CessAmt = Taxable Amt * Cess Rate
+* StateCessAmt = Taxable Amt * State Cess Rate
+*TotaI Item Value = Taxable Amt + IgstAmt + SgstAmt + CgstAmt +  CesAmt + StateCesAmt + CesNonAdvlAmt + StateCesNonAdvlAmt + OthChrg
+Summation Calculations
+* Total TaxableValue = Addition of All AssAmt from items
+* TotalSgstValue = Addition of All totalSgstValue from items
+* TotalCgstVAlue = Addition of All totalCgstVAlue from items
+* TotalIgstVAlue = Addition of All totalIgstVAlue from items
+* TotalCessVAlue = Addition of All CesAmt from items a+ Addition of All CesNonAdvlAmt from items
+* TotalStateCessValue = Addition of All StateCesAmt from items + Addition of All StateCesNonAdvlAmt from items
+* Total Invoice Value  = Addition of All Total Item Value -Invoice Discount + Other charges on Invoice + Round-off amount
+Calculated value / amount in above points can be between actual calculated value / amount and calculated value / amount rounded up to next rupee.
+For example: If 2.55 * 35.65 = 90.9075 , then the system will accept all values from 89 to 92.00
+For example: If 2* 35 = 70, then the system will accept all values from 69 to 71
+
+== HOW THE TOOL WRITES THE FILE
+Set jsonfile = fs.CreateTextFile(ThisWorkbook.Path & "\E-INVOICE_RCMDCMIMP_V1_JSON.json", True)
+With cnx    'setup the connection
+    .Provider = "Microsoft.ACE.OLEDB.12.0"
+    .ConnectionString = "Data Source='" & ThisWorkbook.FullName & "'; " & "Extended Properties='Excel 8.0;HDR=Yes;IMEX=1'"
+    .Open
+End With
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Set cmd.ActiveConnection = cnx
+    cmd.CommandType = adCmdText
+    linedata = "["
+    flag = 0
+    cmd.CommandText = "SELECT DISTINCT [colSupType],[colRevCharge],[colEcomGstin],[colIgstIntra],[colDoctype],[colDocno],[colDocdate]," & _
+    "[colBgstin],[colBLegalname],[colBTradname],[colPos],[colBaddr1],[colBaddr2],[colBLoc],[colBPin],[colBState],[colBPhno],[colBEmail]," & _
+    "[colDName],[colDaddr1],[colDaddr2],[colDLoc],[colDPin],[colDState]," & _
+    "[colSgstin],[colSLegalname],[colSTradname],[colSaddr1],[colSaddr2],[colSLoc],[colSPin],[colSState]," & _
+    "[colTotTaxval],[colTcgstval],[colTsgstval],[colTigstval],[colTcessval],[colTstcessval],[colTDiscount],[colTOthChrgs],[colRoundOff],[colTinvoiceval]," & _
+    "[colShipBilNo],[colShipBilDt],[colPort],[colSupRefund],[colForCur],[colCntryCode],[colExpDty]," & _
+    "[colTid],[colTName],[colTMode],[colTDistance],[colTDocNo],[colTDocDt],[colTVehno],[colTVehTyp]" & _
+    "FROM [" & sheetName & "$A4:CI]"
+    rst.Open cmd, , adOpenKeyset
+    comma = rst.RecordCount
+    If Not (rst.EOF And rst.BOF) Then
+        rst.MoveFirst
+        Do Until rst.EOF = True
+        SubType = rst.Fields(0)
+        revchg = rst.Fields(1)
+        ecomgst = rst.Fields(2)
+        igstonintra = rst.Fields(3)
+        docTyp = rst.Fields(4)
+        docNo = rst.Fields(5)
+        docDate = rst.Fields(6)
+        buyGstin = rst.Fields(7)
+        buyLegName = rst.Fields(8)
+        buyTrdName = rst.Fields(9)
+        buyPos = rst.Fields(10)
+        buyAdd1 = rst.Fields(11)
+        buyAdd2 = rst.Fields(12)
+        buyLoc = rst.Fields(13)
+        buyPincode = rst.Fields(14)
+        buyState = rst.Fields(15)
+        buyphone = rst.Fields(16)
+        buyemail = rst.Fields(17)
+        DspName = rst.Fields(18)
+        DspAdd1 = rst.Fields(19)
+        DspAdd2 = rst.Fields(20)
+        DspLoc = rst.Fields(21)
+        DspPincode = rst.Fields(22)
+        DspState = rst.Fields(23)
+        shipGstin = rst.Fields(24)
+        shipLegName = rst.Fields(25)
+        shipTrdName = rst.Fields(26)
+        shipAdd1 = rst.Fields(27)
+        shipAdd2 = rst.Fields(28)
+        shipLoc = rst.Fields(29)
+        shipPincode = rst.Fields(30)
+        shipState = rst.Fields(31)
+        totTaxVal = rst.Fields(32)
+        totCgst = rst.Fields(33)
+        totSgst = rst.Fields(34)
+        totIgst = rst.Fields(35)
+        totCess = rst.Fields(36)
+        totStateCess = rst.Fields(37)
+        totDiscount = rst.Fields(38)
+        totOthcgs = rst.Fields(39)
+        totRound = rst.Fields(40)
+        totInvVal = rst.Fields(41)
+        ShipBilNo = rst.Fields(42)
+        ShipBilDt = rst.Fields(43)
+        port = rst.Fields(44)
+        supRefund = rst.Fields(45)
+        ForeignCur = rst.Fields(46)
+        countryCode = rst.Fields(47)
+        ExpDty = rst.Fields(48)
+        Transid = rst.Fields(49)
+        TransName = rst.Fields(50)
+        Transmode = rst.Fields(51)
+        TransDistance = rst.Fields(52)
+        TransDocno = rst.Fields(53)
+        TransDocdt = rst.Fields(54)
+        TransVehno = rst.Fields(55)
+        TransVehtype = rst.Fields(56)
+        docmttype = CStr(docTyp)
+        docmtno = CStr(docNo)
+        docmtdate = CStr(docDate)
+        linedata = "{"
+        linedata = Chr(34) & "Version" & Chr(34) & ":" & Chr(34) & "1.1" & Chr(34) & ","
+        linedata = Chr(34) & "TranDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "TaxSch" & Chr(34) & ":" & Chr(34) & "GST" & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "SupTyp" & Chr(34) & ":" & Chr(34) & Trim(SubType) & Chr(34) & ","
+        linedata = ""
+        If IsNull(igstonintra) Or igstonintra = "" Then
+            linedata = Space(15) & Chr(34) & "IgstOnIntra" & Chr(34) & ":" & Chr(34) & "N" & Chr(34) & ","
+        Else
+            igstonintra = Application.VLookup(igstonintra, Worksheets("Master Codes").Range("look_yn"), 2, False)
+            linedata = Space(15) & Chr(34) & "IgstOnIntra" & Chr(34) & ":" & Chr(34) & Trim(igstonintra) & Chr(34) & ","
+        End If
+        linedata = ""
+        If (Worksheets("Profile").ComboBox1.value = "Yes") Then
+            If IsNull(revchg) Or revchg = "" Then
+                linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & "null" & ","
+            Else
+                revchg = Application.VLookup(revchg, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & Chr(34) & Trim(revchg) & Chr(34) & ","
+            End If
+        Else 'ComboBox1 no
+            linedata = Space(15) & Chr(34) & "RegRev" & Chr(34) & ":" & "null" & ","
+        End If
+        linedata = ""
+        If (Worksheets("Profile").ComboBox2.value = "Yes") Then
+             If IsNull(ecomgst) Or ecomgst = "" Then
+                linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & "null"
+             Else
+                linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(ecomgst)) & Chr(34)
+             End If
+        Else 'ComboBox2 no
+            linedata = Space(15) & Chr(34) & "EcmGstin" & Chr(34) & ":" & "null"
+        End If
+        linedata = ""
+        linedata = "},"
+        linedata = Chr(34) & "DocDtls" & Chr(34) & ":{"
+        docTyp = Application.VLookup(docTyp, Worksheets("Master Codes").Range("look_type"), 2, False)
+        linedata = Space(15) & Chr(34) & "Typ" & Chr(34) & ":" & Chr(34) & Trim(docTyp) & Chr(34) & ","
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "No" & Chr(34) & ":" & Chr(34) & Trim(docNo) & Chr(34) & ","
+        linedata = ""
+        docDate = Replace(docDate, "-", "/")
+        linedata = Space(15) & Chr(34) & "Dt" & Chr(34) & ":" & Chr(34) & Trim(docDate) & Chr(34)
+        linedata = ""
+        linedata = "},"
+        linedata = Chr(34) & "BuyerDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtGstin.value & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtLegal.value & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtTrade.value) Or Worksheets("Profile").txtTrade.value = "" Then
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtTrade.value & Chr(34) & ","
+        End If
+        linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtAdd1.value & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtAdd2.value) Or Worksheets("Profile").txtAdd2.value = "" Then
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtAdd2.value & Chr(34) & ","
+        End If
+        linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtLoc.value & Chr(34) & ","
+        linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Worksheets("Profile").txtPin.value & ","
+        Selst = Application.VLookup(Trim(Worksheets("Profile").ddState.value), Worksheets("Master Codes").Range("look_state"), 2, False)
+        linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Selst & Chr(34) & ","
+        Selst = Application.VLookup(Trim(Worksheets("Profile").ddPOS.value), Worksheets("Master Codes").Range("look_state"), 2, False)
+        linedata = Space(15) & Chr(34) & "Pos" & Chr(34) & ":" & Chr(34) & Selst & Chr(34) & ","
+        If IsNull(Worksheets("Profile").txtPhone.value) Or Worksheets("Profile").txtPhone.value = "" Then
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").txtPhone.value & Chr(34) & ","
+        End If
+        If IsNull(Worksheets("Profile").TxtEmail.value) Or Worksheets("Profile").TxtEmail.value = "" Then
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & "null"
+        Else
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & Chr(34) & Worksheets("Profile").TxtEmail.value & Chr(34)
+        End If
+        linedata = "},"
+        linedata = Chr(34) & "SellerDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(buyGstin)) & Chr(34) & ","
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Trim(buyLegName) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyTrdName) Or buyTrdName = "" Then
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Trim(buyTrdName) & Chr(34) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(buyAdd1) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyAdd2) Or buyAdd2 = "" Then
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(buyAdd2) & Chr(34) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(buyLoc) & Chr(34) & ","
+        linedata = ""
+        If IsNull(buyPincode) Or buyPincode = "" Then
+            linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(buyPincode) & ","
+        End If
+        linedata = ""
+        If IsNull(buyState) Or buyState = "" Then
+            linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null" & ","
+        Else
+            buyState = Application.VLookup(Trim(buyState), Worksheets("Master Codes").Range("look_state"), 2, False)
+            linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & buyState & Chr(34) & ","
+        End If
+        linedata = ""
+        If IsNull(buyphone) Or buyphone = "" Then
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & "null" & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Ph" & Chr(34) & ":" & Chr(34) & Trim(buyphone) & Chr(34) & ","
+        End If
+        linedata = ""
+        If IsNull(buyemail) Or buyemail = "" Then
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & "null"
+        Else
+            linedata = Space(15) & Chr(34) & "Em" & Chr(34) & ":" & Chr(34) & Trim(buyemail) & Chr(34)
+        End If
+        linedata = ""
+        linedata = "},"
+        If Worksheets("Profile").ComboBox3.value = "Yes" Then
+            If DspName <> "" Or DspAdd1 <> "" Or DspAdd2 <> "" Or DspLoc <> "" Or DspPincode <> "" Or DspState <> "" Then
+                linedata = Chr(34) & "DispDtls" & Chr(34) & ":{"
+                If IsNull(DspName) Or DspName = "" Then
+                     linedata = Space(15) & Chr(34) & "Nm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Nm" & Chr(34) & ":" & Chr(34) & Trim(DspName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspAdd1) Or DspAdd1 = "" Then
+                     linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(DspAdd1) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspAdd2) Or DspAdd2 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(DspAdd2) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspLoc) Or DspLoc = "" Then
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(DspLoc) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(DspPincode) Or DspPincode = "" Then
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(DspPincode) & ","
+                End If
+                linedata = ""
+                If IsNull(DspState) Or DspState = "" Then
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null"
+                Else
+                    DspState = Application.VLookup(Trim(DspState), Worksheets("Master Codes").Range("look_state"), 2, False)
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Trim(DspState) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+            Else 'not data to all
+                linedata = Chr(34) & "DispDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else 'combobox 3 no
+        End If
+        If Worksheets("Profile").ComboBox4.value = "Yes" Then
+            If shipGstin <> "" Or shipLegName <> "" Or shipTrdName <> "" Or shipAdd1 <> "" Or shipAdd2 <> "" Or shipLoc <> "" Or shipPincode <> "" Or shipState <> "" Then
+                linedata = Chr(34) & "ShipDtls" & Chr(34) & ":{"
+                If IsNull(shipGstin) Or shipGstin = "" Then
+                    linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Gstin" & Chr(34) & ":" & Chr(34) & Trim(UCase(shipGstin)) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipLegName) Or shipLegName = "" Then
+                    linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "LglNm" & Chr(34) & ":" & Chr(34) & Trim(shipLegName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipTrdName) Or shipTrdName = "" Then
+                    linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TrdNm" & Chr(34) & ":" & Chr(34) & Trim(shipTrdName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipAdd1) Or shipAdd1 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr1" & Chr(34) & ":" & Chr(34) & Trim(shipAdd1) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipAdd2) Or shipAdd2 = "" Then
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Addr2" & Chr(34) & ":" & Chr(34) & Trim(shipAdd2) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipLoc) Or shipLoc = "" Then
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Loc" & Chr(34) & ":" & Chr(34) & Trim(shipLoc) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(shipPincode) Or shipPincode = "" Then
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Pin" & Chr(34) & ":" & Trim(shipPincode) & ","
+                End If
+                linedata = ""
+                If IsNull(shipState) Or shipState = "" Then
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & "null"
+                Else
+                    shipState = Application.VLookup(Trim(shipState), Worksheets("Master Codes").Range("look_state"), 2, False)
+                    linedata = Space(15) & Chr(34) & "Stcd" & Chr(34) & ":" & Chr(34) & Trim(shipState) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+            Else 'not data to all
+                linedata = Chr(34) & "ShipDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else 'combobox 4 no
+        End If
+        linedata = Chr(34) & "ValDtls" & Chr(34) & ":{"
+        linedata = Space(15) & Chr(34) & "AssVal" & Chr(34) & ":" & Trim(totTaxVal) & ","
+        linedata = ""
+        If IsNull(totIgst) Or totIgst = "" Then
+            linedata = Space(15) & Chr(34) & "IgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "IgstVal" & Chr(34) & ":" & Trim(totIgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totCgst) Or totCgst = "" Then
+            linedata = Space(15) & Chr(34) & "CgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "CgstVal" & Chr(34) & ":" & Trim(totCgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totSgst) Or totSgst = "" Then
+            linedata = Space(15) & Chr(34) & "SgstVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "SgstVal" & Chr(34) & ":" & Trim(totSgst) & ","
+        End If
+        linedata = ""
+        If IsNull(totCess) Or totCess = "" Then
+            linedata = Space(15) & Chr(34) & "CesVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "CesVal" & Chr(34) & ":" & Trim(totCess) & ","
+        End If
+        linedata = ""
+        If IsNull(totStateCess) Or totStateCess = "" Then
+            linedata = Space(15) & Chr(34) & "StCesVal" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "StCesVal" & Chr(34) & ":" & Trim(totStateCess) & ","
+        End If
+        linedata = ""
+        If IsNull(totDiscount) Or totDiscount = "" Then
+            linedata = Space(15) & Chr(34) & "Discount" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "Discount" & Chr(34) & ":" & Trim(totDiscount) & ","
+        End If
+        linedata = ""
+        If IsNull(totOthcgs) Or totOthcgs = "" Then
+            linedata = Space(15) & Chr(34) & "OthChrg" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "OthChrg" & Chr(34) & ":" & Trim(totOthcgs) & ","
+        End If
+        linedata = ""
+        If IsNull(totRound) Or totRound = "" Then
+            linedata = Space(15) & Chr(34) & "RndOffAmt" & Chr(34) & ":" & 0 & ","
+        Else
+            linedata = Space(15) & Chr(34) & "RndOffAmt" & Chr(34) & ":" & Trim(totRound) & ","
+        End If
+        linedata = ""
+        linedata = Space(15) & Chr(34) & "TotInvVal" & Chr(34) & ":" & Trim(totInvVal)
+        linedata = ""
+        linedata = "},"
+        If Worksheets("Profile").ComboBox9.value = "Yes" Then
+            linedata = Chr(34) & "ExpDtls" & Chr(34) & ":{"
+            If IsNull(ShipBilNo) Or ShipBilNo = "" Then
+                linedata = Space(15) & Chr(34) & "ShipBNo" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "ShipBNo" & Chr(34) & ":" & Chr(34) & Trim(ShipBilNo) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(ShipBilDt) Or ShipBilDt = "" Then
+                linedata = Space(15) & Chr(34) & "ShipBDt" & Chr(34) & ":" & "null" & ","
+            Else
+                ShipBilDt = Replace(ShipBilDt, "-", "/")
+                linedata = Space(15) & Chr(34) & "ShipBDt" & Chr(34) & ":" & Chr(34) & Trim(ShipBilDt) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(port) Or port = "" Then
+                linedata = Space(15) & Chr(34) & "Port" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "Port" & Chr(34) & ":" & Chr(34) & Trim(port) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(supRefund) Or supRefund = "" Then
+                linedata = Space(15) & Chr(34) & "RefClm" & Chr(34) & ":" & "null" & ","
+            Else
+                supRefund = Application.VLookup(supRefund, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(15) & Chr(34) & "RefClm" & Chr(34) & ":" & Chr(34) & Trim(supRefund) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(ForeignCur) Or ForeignCur = "" Then
+                linedata = Space(15) & Chr(34) & "ForCur" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "ForCur" & Chr(34) & ":" & Chr(34) & Trim(ForeignCur) & Chr(34) & ","
+            End If
+            linedata = ""
+            If IsNull(countryCode) Or countryCode = "" Then
+                linedata = Space(15) & Chr(34) & "CntCode" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(15) & Chr(34) & "CntCode" & Chr(34) & ":" & Chr(34) & Trim(UCase(countryCode)) & Chr(34) & ","
+            End If
+             linedata = ""
+            If IsNull(ExpDty) Or ExpDty = "" Then
+                linedata = Space(15) & Chr(34) & "ExpDuty" & Chr(34) & ":" & 0
+            Else
+                linedata = Space(15) & Chr(34) & "ExpDuty" & Chr(34) & ":" & Trim(ExpDty)
+            End If
+            linedata = ""
+            linedata = "},"
+        Else ' combobox 9 no
+        End If
+        If Worksheets("Profile").ComboBox10.value = "Yes" Then
+            If Transid <> "" Or TransName <> "" Or Transmode <> "" Or TransDistance <> "" Or TransDocno <> "" Or TransDocdt <> "" Or TransVehno <> "" Or TransVehtype <> "" Then
+                linedata = Chr(34) & "EwbDtls" & Chr(34) & ":{"
+                If IsNull(Transid) Or Transid = "" Then
+                    linedata = Space(15) & Chr(34) & "TransId" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransId" & Chr(34) & ":" & Chr(34) & Trim(UCase(Transid)) & Chr(34) & ","
+                End If
+                linedata = ""
+                 If IsNull(TransName) Or TransName = "" Then
+                    linedata = Space(15) & Chr(34) & "TransName" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransName" & Chr(34) & ":" & Chr(34) & Trim(TransName) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(Transmode) Or Transmode = "" Then
+                    linedata = Space(15) & Chr(34) & "TransMode" & Chr(34) & ":" & "null" & ","
+                Else
+                    tranmode = Application.VLookup(Transmode, Worksheets("Master Codes").Range("Look_Tmode"), 2, False)
+                    linedata = Space(15) & Chr(34) & "TransMode" & Chr(34) & ":" & Chr(34) & Trim(tranmode) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDistance) Or TransDistance = "" Then
+                    linedata = Space(15) & Chr(34) & "Distance" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "Distance" & Chr(34) & ":" & Trim(TransDistance) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDocno) Or TransDocno = "" Then
+                    linedata = Space(15) & Chr(34) & "TransDocNo" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "TransDocNo" & Chr(34) & ":" & Chr(34) & Trim(TransDocno) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransDocdt) Or TransDocdt = "" Then
+                    linedata = Space(15) & Chr(34) & "TransDocDt" & Chr(34) & ":" & "null" & ","
+                Else
+                    TransDocdt = Replace(TransDocdt, "-", "/")
+                    linedata = Space(15) & Chr(34) & "TransDocDt" & Chr(34) & ":" & Chr(34) & Trim(TransDocdt) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransVehno) Or TransVehno = "" Then
+                    linedata = Space(15) & Chr(34) & "VehNo" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(15) & Chr(34) & "VehNo" & Chr(34) & ":" & Chr(34) & Trim(TransVehno) & Chr(34) & ","
+                End If
+                linedata = ""
+                If IsNull(TransVehtype) Or TransVehtype = "" Then
+                    linedata = Space(15) & Chr(34) & "VehType" & Chr(34) & ":" & "null"
+                Else
+                    vehtype = Application.VLookup(TransVehtype, Worksheets("Master Codes").Range("look_Ttype"), 2, False)
+                    linedata = Space(15) & Chr(34) & "VehType" & Chr(34) & ":" & Chr(34) & Trim(vehtype) & Chr(34)
+                End If
+                linedata = ""
+                linedata = "},"
+             Else 'not data to all
+                linedata = Chr(34) & "EwbDtls" & Chr(34) & ":" & "null" & ","
+            End If
+        Else ' combobox 10 no
+        End If
+        linedata = Space(25) & Chr(34) & "ItemList" & Chr(34) & ":" & "[{"
+        linedata = ""
+        dualp = 1
+        dual3 = 0
+        cmd.CommandText = "SELECT [colProdSlno],[colProddesc],[colProdservice],[colHsn],[colBar],[colQuantity],[colFreeQuanty],[colUnit],[colUnitPrice], " & _
+        "[colTotal],[colDiscount],[colPreTaxValue],[colAssValue],[colGstrate],[colIgst],[colCgst],[colSgst],[colCessrate],[colCessadval]," & _
+        "[colCessnonad],[colStCessrate],[colStCessadval],[colStCessnonad],[colOthChrgs],[colTolitemval]," & _
+        "[colBchname],[colBchExpDt],[colBchWarDt],[colItemCountry]" & _
+        "FROM [" & sheetName & "$A4:CI]" & _
+        "WHERE [colDocno]='" & docmtno & "'" & "  AND [colDocdate]='" & docmtdate & "'" & "AND [colDoctype]='" & docmttype & "'"
+        rstProd.Open cmd, , adOpenKeyset
+        Dim count As Variant
+        count = rstProd.RecordCount
+        If Not (rstProd.EOF And rstProd.BOF) Then
+            rstProd.MoveFirst
+            Do Until rstProd.EOF = True
+            dual3 = dual3 + 1
+            prodSlno = rstProd.Fields(0)
+            prodDesc = rstProd.Fields(1)
+            prodservice = rstProd.Fields(2)
+            hsnCode = rstProd.Fields(3)
+            barCode = rstProd.Fields(4)
+            qty = rstProd.Fields(5)
+            freeQty = rstProd.Fields(6)
+            unit = rstProd.Fields(7)
+            unitPrc = rstProd.Fields(8)
+            totAmt = rstProd.Fields(9)
+            Pdiscnt = rstProd.Fields(10)
+            pretaxval = rstProd.Fields(11)
+            assamount = rstProd.Fields(12)
+            gstRate = rstProd.Fields(13)
+            Pigst = rstProd.Fields(14)
+            Pcgst = rstProd.Fields(15)
+            Psgst = rstProd.Fields(16)
+            Pcessrate = rstProd.Fields(17)
+            Pcessdaval = rstProd.Fields(18)
+            PcessNonAdvol = rstProd.Fields(19)
+            Pstcessrt = rstProd.Fields(20)
+            Pstcessadval = rstProd.Fields(21)
+            Pstcessnonadval = rstProd.Fields(22)
+            Potherchgs = rstProd.Fields(23)
+            totitmVal = rstProd.Fields(24)
+            BatchName = rstProd.Fields(25)
+            BatchExpdt = rstProd.Fields(26)
+            BatchWardt = rstProd.Fields(27)
+            ItemCountry = rstProd.Fields(28)
+            If dual3 > 1 Then
+                 linedata = Space(30) & "{"
+            Else 'dual3
+            End If
+            linedata = Space(32) & Chr(34) & "SlNo" & Chr(34) & ":" & Chr(34) & Trim(prodSlno) & Chr(34) & ","
+            linedata = ""
+            If IsNull(prodDesc) Or prodDesc = "" Then
+                linedata = Space(32) & Chr(34) & "PrdDesc" & Chr(34) & ":" & "null" & ","
+            Else
+                linedata = Space(32) & Chr(34) & "PrdDesc" & Chr(34) & ":" & Chr(34) & Trim(prodDesc) & Chr(34) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox5.value = "Yes" Then
+                prodservice = Application.VLookup(prodservice, Worksheets("Master Codes").Range("look_yn"), 2, False)
+                linedata = Space(32) & Chr(34) & "IsServc" & Chr(34) & ":" & Chr(34) & Trim(prodservice) & Chr(34) & ","
+            Else 'combo 5 no
+                linedata = Space(32) & Chr(34) & "IsServc" & Chr(34) & ":" & Chr(34) & "N" & Chr(34) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "HsnCd" & Chr(34) & ":" & Chr(34) & Trim(hsnCode) & Chr(34) & ","
+            linedata = ""
+            If Worksheets("Profile").ComboBox6.value = "Yes" Then
+                If IsNull(barCode) Or barCode = "" Then
+                    linedata = Space(32) & Chr(34) & "Barcde" & Chr(34) & ":" & "null" & ","
+                Else
+                    linedata = Space(32) & Chr(34) & "Barcde" & Chr(34) & ":" & Chr(34) & Trim(barCode) & Chr(34) & ","
+                End If
+                linedata = ""
+            Else ' combo 6 no
+            End If
+            If IsNull(qty) Or qty = "" Then
+                linedata = Space(32) & Chr(34) & "Qty" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "Qty" & Chr(34) & ":" & Trim(qty) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox7.value = "Yes" Then
+                If IsNull(freeQty) Or freeQty = "" Then
+                    linedata = Space(32) & Chr(34) & "FreeQty" & Chr(34) & ":" & 0 & ","
+                Else
+                    linedata = Space(32) & Chr(34) & "FreeQty" & Chr(34) & ":" & Trim(freeQty) & ","
+                End If
+                linedata = ""
+            Else 'combobox 7 no
+            End If
+            If IsNull(unit) Or unit = "" Then
+                linedata = Space(32) & Chr(34) & "Unit" & Chr(34) & ":" & "null" & ","
+            Else
+                unit = Application.VLookup(unit, Worksheets("Master Codes").Range("look_units"), 2, False)
+                linedata = Space(32) & Chr(34) & "Unit" & Chr(34) & ":" & Chr(34) & Trim(unit) & Chr(34) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "UnitPrice" & Chr(34) & ":" & Trim(unitPrc) & ","
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "TotAmt" & Chr(34) & ":" & Trim(totAmt) & ","
+            linedata = ""
+            If IsNull(Pdiscnt) Or Pdiscnt = "" Then
+                linedata = Space(32) & Chr(34) & "Discount" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "Discount" & Chr(34) & ":" & Trim(Pdiscnt) & ","
+            End If
+            linedata = ""
+            If IsNull(pretaxval) Or pretaxval = "" Then
+                linedata = Space(32) & Chr(34) & "PreTaxVal" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "PreTaxVal" & Chr(34) & ":" & Trim(pretaxval) & ","
+            End If
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "AssAmt" & Chr(34) & ":" & Trim(assamount) & ","
+            linedata = ""
+            linedata = Space(32) & Chr(34) & "GstRt" & Chr(34) & ":" & Trim(gstRate) & ","
+            linedata = ""
+            If IsNull(Pigst) Or Pigst = "" Then
+                linedata = Space(32) & Chr(34) & "IgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "IgstAmt" & Chr(34) & ":" & Trim(Pigst) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcgst) Or Pcgst = "" Then
+                linedata = Space(32) & Chr(34) & "CgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CgstAmt" & Chr(34) & ":" & Trim(Pcgst) & ","
+            End If
+            linedata = ""
+            If IsNull(Psgst) Or Psgst = "" Then
+                linedata = Space(32) & Chr(34) & "SgstAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "SgstAmt" & Chr(34) & ":" & Trim(Psgst) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcessrate) Or Pcessrate = "" Then
+                linedata = Space(32) & Chr(34) & "CesRt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesRt" & Chr(34) & ":" & Trim(Pcessrate) & ","
+            End If
+            linedata = ""
+            If IsNull(Pcessdaval) Or Pcessdaval = "" Then
+                linedata = Space(32) & Chr(34) & "CesAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesAmt" & Chr(34) & ":" & Trim(Pcessdaval) & ","
+            End If
+            linedata = ""
+            If IsNull(PcessNonAdvol) Or PcessNonAdvol = "" Then
+                linedata = Space(32) & Chr(34) & "CesNonAdvlAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "CesNonAdvlAmt" & Chr(34) & ":" & Trim(PcessNonAdvol) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessrt) Or Pstcessrt = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesRt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesRt" & Chr(34) & ":" & Trim(Pstcessrt) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessadval) Or Pstcessadval = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesAmt" & Chr(34) & ":" & Trim(Pstcessadval) & ","
+            End If
+            linedata = ""
+            If IsNull(Pstcessnonadval) Or Pstcessnonadval = "" Then
+                linedata = Space(32) & Chr(34) & "StateCesNonAdvlAmt" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "StateCesNonAdvlAmt" & Chr(34) & ":" & Trim(Pstcessnonadval) & ","
+            End If
+            linedata = ""
+            If IsNull(Potherchgs) Or Potherchgs = "" Then
+                linedata = Space(32) & Chr(34) & "OthChrg" & Chr(34) & ":" & 0 & ","
+            Else
+                linedata = Space(32) & Chr(34) & "OthChrg" & Chr(34) & ":" & Trim(Potherchgs) & ","
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox8.value = "Yes" Then
+                linedata = Space(32) & Chr(34) & "TotItemVal" & Chr(34) & ":" & Trim(totitmVal) & ","
+            Else
+                linedata = Space(32) & Chr(34) & "TotItemVal" & Chr(34) & ":" & Trim(totitmVal) & ","
+            End If
+            linedata = ""
+            If IsNull(ItemCountry) Or ItemCountry = "" Then
+                linedata = Space(32) & Chr(34) & "OrgCntry" & Chr(34) & ":" & "null"
+            Else
+                linedata = Space(32) & Chr(34) & "OrgCntry" & Chr(34) & ":" & Chr(34) & UCase(Trim(ItemCountry)) & Chr(34)
+            End If
+            linedata = ""
+            If Worksheets("Profile").ComboBox8.value = "Yes" Then
+                If BatchName <> "" Or BatchExpdt <> "" Or BatchWardt <> "" Then
+                    linedata = Space(32) & Chr(34) & "BchDtls" & Chr(34) & ":{"
+                    If IsNull(BatchName) Or BatchName = "" Then
+                        linedata = Space(35) & Chr(34) & "Nm" & Chr(34) & ":" & "null" & ","
+                    Else
+                        linedata = Space(35) & Chr(34) & "Nm" & Chr(34) & ":" & Chr(34) & Trim(BatchName) & Chr(34) & ","
+                    End If
+                    linedata = ""
+                    If IsNull(BatchExpdt) Or BatchExpdt = "" Then
+                        linedata = Space(35) & Chr(34) & "ExpDt" & Chr(34) & ":" & "null" & ","
+                    Else
+                        BatchExpdt = Replace(BatchExpdt, "-", "/")
+                        linedata = Space(35) & Chr(34) & "ExpDt" & Chr(34) & ":" & Chr(34) & Trim(BatchExpdt) & Chr(34) & ","
+                    End If
+                    linedata = ""
+                    If IsNull(BatchWardt) Or BatchWardt = "" Then
+                        linedata = Space(35) & Chr(34) & "WrDt" & Chr(34) & ":" & "null"
+                    Else
+                        BatchWardt = Replace(BatchWardt, "-", "/")
+                        linedata = Space(35) & Chr(34) & "WrDt" & Chr(34) & ":" & Chr(34) & Trim(BatchWardt) & Chr(34)
+                    End If
+                    linedata = ""
+                    linedata = Space(35) & "}"
+                Else ' to check all null
+                    linedata = Space(32) & Chr(34) & "BchDtls" & Chr(34) & ":" & "null"
+                End If
+            Else 'combobox 8 no
+            End If
+            rstProd.MoveNext
+            If rstProd.RecordCount = 1 Then
+                  linedata = Space(30) & "}"
+            ElseIf rstProd.RecordCount > 1 Then
+                If dualp = rstProd.RecordCount Then
+                     linedata = Space(30) & "}"
+                Else
+                     linedata = Space(30) & "},"
+                End If
+            End If
+            flag = 1
+            dualp = dualp + 1
+            Loop
+            linedata = Space(30) & "]"
+            dual2 = dual2 + 1
+            If rst.RecordCount > 1 And dual2 <> rst.RecordCount Then
+                linedata = "},"
+            Else
+                linedata = Space(15) & "}"
+            End If
+            rstProd.Close
+        End If
+        rst.MoveNext
+        Loop
+        linedata = "]"
+    End If
+    If oFile Is Nothing Then
+        Set oFile = fs.GetFile(FilePath:=sFile)
+        oFile.Attributes = 1
+    Else
+        oFile.Attributes = 1
+    End If
+    rst.Close
+jsonfile.Close
+Set oFile = Nothing
+Set fs = Nothing
+MsgBox "JSON created in.... " & ThisWorkbook.Path & "\E-Invoice_V1_JSON"
+Exit Function
+Err_Execute:
+End Function
+Public Function RecordSetForValidating(sheetName As String) As Boolean 'using
+Dim rst As New ADODB.Recordset
+Dim rstdis As New ADODB.Recordset
+Dim rstass As New ADODB.Recordset
+Dim compass As New ADODB.Recordset
+Dim rstTotVal As New ADODB.Recordset ' to check validation for total for single invoice
+Dim rstItemVal As New ADODB.Recordset ' to check validation for items for single invoice
+Dim checktype As New ADODB.Recordset ' to check type is same for same doc no.
+Dim checkdate As New ADODB.Recordset ' to check date is same for same doc no..
+Dim checkslno As New ADODB.Recordset ' to sl no is same for same doc no..
+Dim checkProslno As New ADODB.Recordset ' to sl no is same for same doc no..
+Dim cnx As New ADODB.Connection
+Dim cmd As New ADODB.Command
+Dim xlWs As Object
+Dim LSearchRow As Integer
+Dim chk As Variant
+Dim chkrange As Range
+Dim erchk1 As Variant
+Dim doctype As Variant
+Dim docNo As Variant
+Dim docDate As Variant
+Dim prodsl As Variant
+Dim uniq As Variant
+Dim passval As Variant
+Dim pigstval As Variant
+Dim pcgstval As Variant
+Dim psgstval As Variant
+Dim pcessval As Variant
+Dim pcessnonval As Variant
+Dim pstcessval As Variant
+Dim pstcessnonval As Variant
+Dim pothchgs As Variant
+Dim ptotval As Variant
+Dim sumValass As Variant
+Dim sumValigst As Variant
+Dim sumValcgst As Variant
+Dim sumValsgst As Variant
+Dim sumValcess As Variant
+Dim sumValcessnonadvol As Variant
+Dim sumValstcess As Variant
+Dim sumValstcessnonadvol As Variant
+Dim sumValother As Variant
+Dim sumcess As Variant
+Dim sumstcess As Variant
+Dim sumitmtot As Variant
+Dim valtottax As Variant
+Dim valtotcgst As Variant
+Dim valtotigst As Variant
+Dim valtotsgst As Variant
+Dim valtotcess As Variant
+Dim valtotstcess As Variant
+Dim valtotrndof As Variant
+Dim valtotinv As Variant
+Dim valtotothcgs As Variant
+Dim valtotdisc As Variant
+Dim maxsumValass As Variant
+Dim minsumValass As Variant
+Dim maxsumValigst As Variant
+Dim minsumValigst As Variant
+Dim maxsumValcgst As Variant
+Dim minsumValcgst As Variant
+Dim maxsumValsgst As Variant
+Dim minsumValsgst As Variant
+Dim maxsumcess As Variant
+Dim minsumcess As Variant
+Dim maxsumstcess As Variant
+Dim minsumstcess As Variant
+Dim maxsumitmtot As Variant
+Dim minsumitmtot As Variant
+Dim maxsumValother As Variant
+Dim minsumValother As Variant
+Dim finalsumtot As Variant
+Dim finaltotval As Variant
+Dim maxfinaltotval As Variant
+Dim minfinaltotval As Variant
+Dim maxsumwirnd As Variant
+Dim minsumwirnd As Variant
+With cnx    'setup the connection
+    .Provider = "Microsoft.ACE.OLEDB.12.0"
+    .ConnectionString = "Data Source='" & ThisWorkbook.FullName & "'; " & "Extended Properties='Excel 8.0;HDR=Yes;IMEX=1'"
+    .Open
+End With
+Application.ScreenUpdating = False
+Application.EnableEvents = False
+Set cmd.ActiveConnection = cnx
+cmd.CommandType = adCmdText
+erchk1 = 0
+Set chkrange = Worksheets("eInvoice").UsedRange.Rows
+If chkrange.Rows.count = 4 Then
+    MsgBox "Please enter the details and then Validate.."
+Exit Function
+Else
+End If
+cmd.CommandText = "SELECT DISTINCT [colDoctype],[colDocno],[colDocdate] FROM [" & sheetName & "$A4:CI]"
+rst.Open cmd, , adOpenKeyset
+If Not (rst.EOF And rst.BOF) Then
+    rst.MoveFirst
+    Do Until rst.EOF = True
+        doctype = rst.Fields(0).value
+        docNo = rst.Fields(1).value
+        docDate = rst.Fields(2).value
+        cmd.CommandText = "SELECT DISTINCT [colDocdate] FROM [" & sheetName & "$A4:CI] WHERE [colDocno]='" & docNo & "'" & "  AND [colDoctype]='" & doctype & "'"
+        checkdate.Open cmd, , adOpenKeyset
+        Dim unic As Variant
+        unic = checkdate.RecordCount
+        If unic = 1 Then
+        Else
+            MsgBox "Error:For same Doc number and doc type, the Doc Date should be same"
+            erchk1 = 1
+            RecordSetForValidating = False
+        Exit Function
+        End If
+        checkdate.Close
+        Dim prodsl1 As Variant
+        Dim rc As Variant
+        rc = ActiveSheet.UsedRange.Rows.count
+        For LSearchRow = 5 To rc
+        prodsl1 = Worksheets("eInvoice").Cells(LSearchRow, 33)
+        cmd.CommandText = "SELECT [colProdSlno] FROM [" & sheetName & "$A4:AK] " & _
+        "WHERE [colDocno]='" & docNo & "'" & "  AND [colDoctype]='" & doctype & "'" & " AND [colProdSlno]='" & prodsl1 & "'"
+        checkslno.Open cmd, , adOpenKeyset
+         Dim countslno As Variant
+         countslno = checkslno.RecordCount
+        If countslno = 1 Or countslno = 0 Then
+        Else
+            MsgBox "Error:For same Doc number and doc type, the serial number of products should not repeat"
+            erchk1 = 1
+            RecordSetForValidating = False
+        Exit Function
+        End If
+        checkslno.Close
+        Next LSearchRow
+        cmd.CommandText = "SELECT DISTINCT [colSupType],[colRevCharge],[colEcomGstin],[colDoctype],[colDocno],[colDocdate]," & _
+        "[colBgstin],[colBLegalname],[colBTradname],[colPos],[colBaddr1],[colBaddr2],[colBLoc],[colBPin],[colBState],[colBPhno],[colBEmail]," & _
+        "[colDName],[colDaddr1],[colDaddr2],[colDLoc],[colDPin],[colDState]," & _
+        "[colSgstin],[colSLegalname],[colSTradname],[colSaddr1],[colSaddr2],[colSLoc],[colSPin],[colSState]," & _
+        "[colTotTaxval],[colTcgstval],[colTsgstval],[colTigstval],[colTcessval],[colTstcessval],[colTDiscount],[colTOthChrgs],[colRoundOff],[colTinvoiceval]," & _
+        "[colShipBilNo],[colShipBilDt],[colPort],[colSupRefund],[colForCur],[colCntryCode],[colExpDty]," & _
+        "[colTid],[colTName],[colTMode],[colTDistance],[colTDocNo],[colTDocDt],[colTVehno],[colTVehTyp]" & _
+        "FROM [" & sheetName & "$A4:CI]" & _
+        "WHERE [colDocno]='" & docNo & "'" & " AND [colDoctype]='" & doctype & "'" & " AND [colDocdate]='" & docDate & "'"
+        rstdis.Open cmd, , adOpenKeyset
+        uniq = rstdis.RecordCount
+        rstdis.Close
+        If uniq = 1 Then
+                passval = 0
+                pigstval = 0
+                pcgstval = 0
+                psgstval = 0
+                pcessval = 0
+                pcessnonval = 0
+                pstcessval = 0
+                pstcessnonval = 0
+                pothchgs = 0
+                ptotval = 0
+                sumValass = 0
+                sumValigst = 0
+                sumValcgst = 0
+                sumValsgst = 0
+                sumValcess = 0
+                sumValcessnonadvol = 0
+                sumValstcess = 0
+                sumValstcessnonadvol = 0
+                sumValother = 0
+                sumcess = 0
+                sumstcess = 0
+                sumitmtot = 0
+                valtottax = 0
+                valtotcgst = 0
+                valtotigst = 0
+                valtotsgst = 0
+                valtotcess = 0
+                valtotstcess = 0
+                valtotrndof = 0
+                valtotinv = 0
+                valtotothcgs = 0
+                valtotdisc = 0
+            cmd.CommandText = "SELECT [colAssValue],[colIgst],[colCgst],[colSgst],[colCessadval],[colCessnonad],[colStCessadval],[colStCessnonad],[colOthChrgs],[colTolitemval]" & _
+            "FROM [" & sheetName & "$A4:CI]" & _
+            "WHERE [colDocno]='" & docNo & "'" & " AND [colDoctype]='" & doctype & "'" & " AND [colDocdate]='" & docDate & "'"
+            rstItemVal.Open cmd, , adOpenKeyset
+            If Not (rstItemVal.EOF And rstItemVal.BOF) Then
+                rstItemVal.MoveFirst
+                Do Until rstItemVal.EOF = True
+                passval = rstItemVal.Fields(0).value
+                pigstval = rstItemVal.Fields(1).value
+                pcgstval = rstItemVal.Fields(2).value
+                psgstval = rstItemVal.Fields(3).value
+                pcessval = rstItemVal.Fields(4).value
+                pcessnonval = rstItemVal.Fields(5).value
+                pstcessval = rstItemVal.Fields(6).value
+                pstcessnonval = rstItemVal.Fields(7).value
+                pothchgs = rstItemVal.Fields(8).value
+                ptotval = rstItemVal.Fields(9).value
+                rstItemVal.MoveNext
+                sumValass = WorksheetFunction.sum(sumValass, passval)
+                If pigstval = "" Then
+                Else
+                    sumValigst = WorksheetFunction.sum(sumValigst, pigstval)
+                End If
+                If pcgstval = "" Then
+                Else
+                    sumValcgst = WorksheetFunction.sum(sumValcgst, pcgstval)
+                End If
+                If psgstval = "" Then
+                Else
+                    sumValsgst = WorksheetFunction.sum(sumValsgst, psgstval)
+                End If
+                If pcessval = "" Then
+                Else
+                    sumValcess = WorksheetFunction.sum(sumValcess, pcessval)
+                End If
+                If pcessnonval = "" Then
+                Else
+                    sumValcessnonadvol = WorksheetFunction.sum(sumValcessnonadvol, pcessnonval)
+                End If
+                If pstcessval = "" Then
+                Else
+                    sumValstcess = WorksheetFunction.sum(sumValstcess, pstcessval)
+                End If
+                If pstcessnonval = "" Then
+                Else
+                    sumValstcessnonadvol = WorksheetFunction.sum(sumValstcessnonadvol, pstcessnonval)
+                End If
+                If pothchgs = "" Then
+                Else
+                    sumValother = WorksheetFunction.sum(sumValother, pothchgs)
+                End If
+                sumitmtot = WorksheetFunction.sum(sumitmtot, ptotval)
+                Loop
+                sumcess = WorksheetFunction.sum(sumValcess, sumValcessnonadvol)
+                sumstcess = WorksheetFunction.sum(sumValstcess, sumValstcessnonadvol)
+                maxsumValass = Int(sumValass) + 2
+                minsumValass = Int(sumValass) - 1
+                maxsumValigst = Int(sumValigst) + 2
+                minsumValigst = Int(sumValigst) - 1
+                maxsumValcgst = Int(sumValcgst) + 2
+                minsumValcgst = Int(sumValcgst) - 1
+                maxsumValsgst = Int(sumValsgst) + 2
+                minsumValsgst = Int(sumValsgst) - 1
+                maxsumcess = Int(sumcess) + 2
+                minsumcess = Int(sumcess) - 1
+                maxsumstcess = Int(sumstcess) + 2
+                minsumstcess = Int(sumstcess) - 1
+                maxsumitmtot = Int(sumitmtot) + 2
+                minsumitmtot = Int(sumitmtot) - 1
+            Else
+            End If
+            cmd.CommandText = "SELECT DISTINCT [colTotTaxval],[colTcgstval],[colTsgstval],[colTigstval],[colTcessval],[colTstcessval],[colTDiscount],[colTOthChrgs],[colRoundOff],[colTinvoiceval]" & _
+            "FROM [" & sheetName & "$A4:CI]" & _
+            "WHERE [colDocno]='" & docNo & "'" & " AND [colDoctype]='" & doctype & "'" & " AND [colDocdate]='" & docDate & "'"
+            rstTotVal.Open cmd, , adOpenKeyset
+            valtottax = rstTotVal.Fields(0).value
+            valtotcgst = rstTotVal.Fields(1).value
+            valtotsgst = rstTotVal.Fields(2).value
+            valtotigst = rstTotVal.Fields(3).value
+            valtotcess = rstTotVal.Fields(4).value
+            valtotstcess = rstTotVal.Fields(5).value
+            valtotdisc = rstTotVal.Fields(6).value
+            valtotothcgs = rstTotVal.Fields(7).value
+            valtotrndof = rstTotVal.Fields(8).value
+            valtotinv = rstTotVal.Fields(9).value
+            finalsumtot = (Val(sumitmtot) + Val(valtotothcgs) + Val(valtotrndof))
+            finaltotval = Val(finalsumtot) - Val(valtotdisc)
+            maxfinaltotval = Int(finaltotval) + 2
+            minfinaltotval = Int(finaltotval) - 1
+            If IsInteger(sumValass) Then
+                If (Val(valtottax) <= Val(sumValass + 1) And Val(valtottax) >= Val(sumValass - 1)) Then
+                Else
+                    MsgBox "Error: Sum of taxable value should be equal to total taxable value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtottax) <= Val(maxsumValass) And Val(valtottax) >= Val(minsumValass)) Then
+                Else
+                    MsgBox "Error: Sum of taxable value should be equal to total taxable value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(sumValcgst) Then
+                If (Val(valtotcgst) <= Val(sumValcgst + 1) And Val(valtotcgst) >= Val(sumValcgst - 1)) Then
+                Else
+                    MsgBox "Error: Sum of cgst value should be equal to total CGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotcgst) <= Val(maxsumValcgst) And Val(valtotcgst) >= Val(minsumValcgst)) Then
+                Else
+                    MsgBox "Error: Sum of cgst value should be equal to total CGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(sumValsgst) Then
+                If (Val(valtotsgst) <= Val(sumValsgst + 1) And Val(valtotsgst) >= Val(sumValsgst - 1)) Then
+                Else
+                    MsgBox "Error: Sum of sgst value should be equal to total SGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotsgst) <= Val(maxsumValsgst) And Val(valtotsgst) >= Val(minsumValsgst)) Then
+                Else
+                    MsgBox "Error: Sum of sgst value should be equal to total SGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(sumValigst) Then
+                If (Val(valtotigst) <= Val(sumValigst + 1) And Val(valtotigst) >= Val(sumValigst - 1)) Then
+                Else
+                    MsgBox "Error: Sum of igst value should be equal to total IGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotigst) <= Val(maxsumValigst) And Val(valtotigst) >= Val(minsumValigst)) Then
+                Else
+                    MsgBox "Error: Sum of igst value should be equal to total IGST value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(sumcess) Then
+                If (Val(valtotcess) <= Val(sumcess + 1) And Val(valtotcess) >= Val(sumcess - 1)) Then
+                Else
+                    MsgBox "Error: Sum of cess value should be equal to total cess value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotcess) <= Val(maxsumcess) And Val(valtotcess) >= Val(minsumcess)) Then
+                Else
+                    MsgBox "Error: Sum of cess value should be equal to total cess value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(sumstcess) Then
+                If (Val(valtotstcess) <= Val(sumstcess + 1) And Val(valtotstcess) >= Val(sumstcess - 1)) Then
+                Else
+                    MsgBox "Error: Sum of state cess value should be equal to total  state cess value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotstcess) <= Val(maxsumstcess) And Val(valtotstcess) >= Val(minsumstcess)) Then
+                Else
+                    MsgBox "Error: Sum of state cess value should be equal to total  state cess value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+            If IsInteger(finaltotval) Then
+                If (Val(valtotinv) <= Val(finaltotval + 1) And Val(valtotinv) >= Val(finaltotval - 1)) Then
+                Else
+                    MsgBox "Error: Sum of total item value,other charges, roundoff and minus the discount should be equal to total invoice value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            Else
+                If (Val(valtotinv) <= Val(maxfinaltotval) And Val(valtotinv) >= Val(minfinaltotval)) Then
+                Else
+                    MsgBox "Error: Sum of total item value,other charges, roundoff and minus the discount should be equal to total invoice value. For Doc No. " & docNo
+                    RecordSetForValidating = False
+                    erchk1 = 1
+                End If
+            End If
+        rstTotVal.Close 'total val
+        rstItemVal.Close 'items
+        Else
+            MsgBox Space(40) & "Error: Data is not Validated Successfully!! " & Space(40) & " Rows having same Doc No, Doc Date, Doc type .Then entred data should contain the same entries in all column except for item details and batch details."
+            erchk1 = 1
+            RecordSetForValidating = False
+        End If
+    rst.MoveNext
+    Loop
+End If
+If erchk1 = 1 And RecordSetForValidating = False Then
+Else
+    RecordSetForValidating = True
+End If
+rst.Close
+Exit Function
+Err_Execute:
+End Function
+-------------------------------------------------------------------------------
+VBA MACRO Sheet3.cls
+in file: xl/vbaProject.bin - OLE stream: 'VBA/Sheet3'
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Private Sub Worksheet_Activate()
+Worksheets("Master Codes").Protect Password:="g@s2t0e2i0n$v"
+End Sub

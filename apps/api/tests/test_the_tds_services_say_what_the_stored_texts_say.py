@@ -10,7 +10,7 @@ WHAT WAS WRONG, each against the text that settles it
       whichever is earlier" to s.194, which is dividends and says "before making any payment".
     * The residents' statement named Form 27Q and rule 31A for a year whose form is 144 under rule 219.
     * Several treaties, "including the UAE and Singapore", were said to have no article on fees for technical services. No treaty text
-      is stored, and the sentence is what a CA ticks a nil withholding on.
+      was stored (both are since 26-12-2026, and Singapore's has one), and the sentence is what a CA ticks a nil withholding on.
     * "16D" was refused as "not a TDS certificate". Rule 31(3C) of the 1962 Rules prescribes Form No. 16D.
     * Form 26AS was said to be read from "the TAB- or PIPE-separated text file TRACES exports"; no such file has been read here.
 """
@@ -130,17 +130,31 @@ def test_the_residents_statement_names_the_other_form_by_its_own_year(fy, form, 
 
 # ── a treaty's articles are read off the treaty ───────────────────────────────
 
-def test_no_country_is_named_as_having_no_article_on_technical_fees():
-    """No treaty text is stored, and Singapore, which was named, has an Article 12 headed "Royalties and Fees for Technical Services"
-    by CBDT Notification 185/2005 (seen as a search's extract, [S]). A CA ticks this box to withhold nothing."""
+def test_no_screen_names_a_country_as_having_no_article_on_technical_fees():
+    """A CA ticks this box to withhold nothing, so no screen, field or refusal names a country. Singapore, once named beside the UAE,
+    has an Article 12 on "Royalties and Fees for Technical Services"; the two texts are stored since 26-12-2026 (the next test)."""
     from domain.tds import section_195_rates
     from routers import tds as tds_router
     screen = " ".join((_ROOT / "apps" / "web" / "app/settings/treaty-rates/page.tsx").read_text(encoding="utf-8").split())
     assert "read the agreement and its protocols before you tick this" in screen
-    said = " ".join([screen, tds_router.TreatyRateIn.model_fields["no_article"].description,
-                     section_195_rates.__doc__ or "", inspect.getsource(treaty_rate_service)])
+    said = " ".join([screen, tds_router.TreatyRateIn.model_fields["no_article"].description, section_195_rates.__doc__ or ""])
     for country in ("UAE", "Singapore", "United Arab Emirates"):
-        assert country not in said, f"{country} is named as having no such article, and no treaty text is stored"
+        assert country not in said, f"{country} is named as having no such article"
+
+
+def test_what_the_two_stored_treaties_say_of_technical_fees_is_what_the_code_says_of_them():
+    """Singapore's Article 12 taxes royalties and technical fees at 10 per cent. at most; the UAE's Article 12 is on royalties alone and
+    no other article names technical fees. Both cover "income-tax including any surcharge thereon", which the treaty ceiling rests on."""
+    from domain.tds import section_195
+    singapore, uae = _flat("income-tax/treaties", "singapore.txt"), _flat("income-tax/treaties", "united-arab-emirates-synthesised.txt")
+    assert "ARTICLE 12 ROYALTIES AND FEES FOR TECHNICAL SERVICES 1." in singapore
+    assert "the royalties or fees for technical services, the tax so charged shall not exceed 10 per cent.]" in singapore
+    assert "ARTICLE 12 ROYALTIES 1. Royalties arising in a Contracting State" in uae
+    assert "technical services" not in uae.lower() and "technical fee" not in uae.lower()
+    for treaty in (singapore, uae):
+        assert "income-tax including any surcharge thereon" in treaty
+    assert "of the two stored here the UAE's has none and Singapore's has one" in " ".join((treaty_rate_service.__doc__ or "").split())
+    assert "the # UAE's is on royalties alone" in " ".join(inspect.getsource(section_195).split())
 
 
 # ── certificates and the 26AS file ────────────────────────────────────────────

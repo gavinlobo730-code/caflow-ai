@@ -49,6 +49,9 @@ WHAT IS HELD (POST-A-718, read 15-12-2026 IST from the circulars the owner downl
     21-11-2024 for a registration whose principal place of business is in Maharashtra and that files monthly (POST-A-882). The central
     one names Jharkhand too; Jharkhand's own half is not held, so no entry reaches it.
 
+  * EPFO's circular of 13-10-2026 moves September 2026's ECR and its payment from 15-10-2026 to 31-10-2026, "confined exclusively" to that
+    wage month (POST-A-906), because the wage ceiling changed inside it.
+
 THE READERS THAT KEEP THE RULE'S DATE, READ AGAINST CIRCULAR 07/2026's WORDS. The circular extends "the due date for
 furnishing Return of Income" and, "consequently", the audit report's specified date. It names nothing else. The GST record-keeping
 period is a GST date and is not touched by an income-tax circular. Form 10-IEA (s.115BAC(6), Rule 21AGA) and the capital-gains
@@ -154,6 +157,14 @@ EXTENSIONS: tuple[Extension, ...] = (
               extended_due_date=date(2026, 10, 21), notification=_CIRCULAR_07_2026, notification_date=date(2026, 9, 28),
               source=_CIRCULAR_07_2026_SOURCE, read_on=date(2026, 12, 15), also_moves=frozenset(),
               extends_from=date(2026, 9, 30)),
+    # September 2026's provident fund return and payment. The circular says the return may be filed and the contributions remitted "on or
+    # before 31.10.2026" and nothing of interest or damages, so no charged clock moves with it; nothing here charges either on a deposit.
+    Extension(obligation_type="EPF_DEPOSIT", covers_from=date(2026, 9, 1), covers_to=date(2026, 9, 1),
+              extended_due_date=date(2026, 10, 31),
+              notification="No. Compliance/AnnAcPlan/2022-23/RationalizationofECR-Part(1)/e-704368/624, dated 13-10-2026, EPFO",
+              notification_date=date(2026, 10, 13),
+              source="docs/compliance/sources/labour-codes/epfo-circular-2026-10-13-september-2026-due-date.txt",
+              read_on=date(2026, 12, 26), also_moves=frozenset(), extends_from=date(2026, 10, 15)),
 )
 
 #: What the database row records as who entered it, for every row this table writes.

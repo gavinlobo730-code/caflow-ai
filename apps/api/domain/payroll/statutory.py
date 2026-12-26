@@ -78,10 +78,8 @@ from __future__ import annotations
 
 import calendar
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 
-from domain.day_text import day_text
-from domain.money_sentence import rupee_whole_text
 
 
 @dataclass(frozen=True)
@@ -96,6 +94,22 @@ class PFRates:
     edli_ceiling_paise: int          # EDLI wages: the same notified ceiling (insurance scheme 2026 para 5(1))
     admin_rate_bps: int              # 0.5%
     admin_minimum_paise: int         # 500 per ESTABLISHMENT per month
+    #: ((ceiling, days), ...) of a wage month a change of the ceiling falls INSIDE (September 2026), else empty. The three ceilings above
+    #: are then the one in force on the month's first day, and nothing may cap a wage with them: `ceiling_for` is what caps.
+    ceiling_parts: tuple[tuple[int, int], ...] = ()
+
+    def ceiling_for(self, wages_paise: int) -> int:
+        """The most of THIS month's wage the ceiling lets a contribution be worked on (provident fund, pension and insurance alike).
+
+        An ordinary month: the notified ceiling. A month the ceiling changed inside: the wage held to each ceiling and taken for the
+        days it was in force, added up (EPFO's FAQs on S.O. 5109(E), questions 7 to 9): Rs 20,000 in September 2026 is 15,000 x 16/30 +
+        20,000 x 14/30 = Rs 17,333.33, to the paisa as EPFO prints it. A wage within the earlier ceiling is not cut by it, so the
+        earlier ceiling is the least this answers."""
+        if not self.ceiling_parts:
+            return self.wage_ceiling_paise
+        days = sum(d for _, d in self.ceiling_parts)
+        worked = sum(min(int(wages_paise), c) * d for c, d in self.ceiling_parts)
+        return max((2 * worked + days) // (2 * days), min(c for c, _ in self.ceiling_parts))
 
 
 @dataclass(frozen=True)
@@ -157,14 +171,15 @@ PF_WAGE_CEILINGS: tuple[WageCeilingNotification, ...] = (
 
 @dataclass(frozen=True)
 class CeilingForMonth:
-    """The ceiling a wage month is computed on, and whether a notification took effect INSIDE it."""
+    """The ceiling on a wage month's first day, and the parts of the month where a notification took effect INSIDE it.
+
+    EPFO's FAQs on S.O. 5109(E) (questions 7, 8 and 9; stored, labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt, read 26-12-2026)
+    work such a month in two periods, each under its own ceiling, in ONE return. Until they were read the month kept the ceiling at its
+    start and was named, because no text said which applied (POST-A-516, POST-A-906)."""
     ceiling_paise: int
-    #: A notification took effect after the month began and on or before its last day. The texts read give no rule for such a month
-    #: (the Schemes say contributions are on wages "actually drawn or payable during the month" and subject to the ceiling "notified
-    #: ... from time to time"), so the ceiling at the START of the month is used and the month is NAMED, never settled by a guess.
     straddles: bool
     effective_from: date | None
-    note: str | None
+    parts: tuple[tuple[int, int], ...] = ()       # ((ceiling, days in force), ...), empty for an ordinary month
 
 
 def _ceiling_in_force_on(day: date) -> WageCeilingNotification:
@@ -179,12 +194,11 @@ def wage_ceiling_for_month(year: int, month: int) -> CeilingForMonth:
     at_start = _ceiling_in_force_on(first)
     inside = [n for n in PF_WAGE_CEILINGS if first < n.effective_from <= last]
     if not inside:
-        return CeilingForMonth(at_start.ceiling_paise, False, None, None)
-    change = inside[-1]
-    note = (f"The wage ceiling was notified at {rupee_whole_text(change.ceiling_paise, 'Rs ')} from {day_text(change.effective_from)} "
-            f"(S.O. 5109(E)), in the middle of this wage month, and no text read says which ceiling applies to a month the change falls "
-            f"in. This month uses {rupee_whole_text(at_start.ceiling_paise, 'Rs ')}, the ceiling at its start; confirm the treatment before filing.")
-    return CeilingForMonth(at_start.ceiling_paise, True, change.effective_from, note)
+        return CeilingForMonth(at_start.ceiling_paise, False, None)
+    starts = [first] + [n.effective_from for n in inside] + [last + timedelta(days=1)]
+    ceilings = [at_start.ceiling_paise] + [n.ceiling_paise for n in inside]
+    parts = tuple((c, (b - a).days) for c, a, b in zip(ceilings, starts, starts[1:], strict=False))
+    return CeilingForMonth(at_start.ceiling_paise, True, inside[-1].effective_from, parts)
 
 
 def wage_month_of(fy: str | None, month: int | None) -> tuple[int, int] | None:
@@ -336,17 +350,21 @@ def pf_rates_for_month(fy: str | None, month: int | None) -> PFRates:
     ym = wage_month_of(fy, month)
     if ym is None:
         return base
-    c = wage_ceiling_for_month(*ym).ceiling_paise
-    return replace(base, wage_ceiling_paise=c, eps_ceiling_paise=c, edli_ceiling_paise=c)
+    m = wage_ceiling_for_month(*ym)
+    c = m.ceiling_paise
+    return replace(base, wage_ceiling_paise=c, eps_ceiling_paise=c, edli_ceiling_paise=c, ceiling_parts=m.parts)
 
 
 #: The day the Employees' Provident Funds Scheme, 1952, under whose paragraphs 30 and 39 S.O. 2011(E) of 21-05-2018 fixed the
 #: administrative charge, was superseded by the Employees' Provident Funds Scheme, 2026 (G.S.R. 525(E) of 29-06-2026, read).
 ADMIN_CHARGE_SCHEME_SUPERSEDED_ON = date(2026, 6, 29)
+#: The first wage month EPFO's own FAQs state the charge for after the supersession (POST-A-906; stored, read 26-12-2026): question 7
+#: works September 2026 at 0.50 per cent. and question 13 gives the minimum as Rs 500 a month, Rs 75 with no contributing member.
+ADMIN_CHARGE_STATED_FROM = (2026, 9)
 
 
 def admin_charge_caveat(wage_month: str | None) -> str | None:
-    """The sentence naming the open point about the EPF administrative charge, for a wage month from June 2026, or None.
+    """The sentence naming the open point about the EPF administrative charge, for the wage months June to August 2026, or None.
 
     POST-A-726 point 17 and POST-A-523. S.O. 2011(E) of 21-05-2018 (stored) fixed the charge "with effect from 1st June, 2018 at
     0.50 per cent ... of the pay ... subject to a minimum sum of seventy-five rupees per month for every non-functional establishment
@@ -355,7 +373,8 @@ def admin_charge_caveat(wage_month: str | None) -> str | None:
     28(2) and 29(1) leave the percentage to the Central Government; no notification under paragraph 29(1) has been read (the Gazette
     of India Extraordinary No. 3447 of 01-07-2026 is a lead that could not be opened). No source settles whether the 2018 figures
     still apply, so the run keeps computing them and the PF hand-off says so beside the figure, where the CA compares it with the
-    challan the portal raises. June 2026 is named because the supersession falls inside it.
+    challan the portal raises. June 2026 is named because the supersession falls inside it. From September 2026 EPFO's own FAQs give the
+    same figures (`ADMIN_CHARGE_STATED_FROM`), so nothing is said.
 
     A CAVEAT AND NOT A RUN GAP, deliberately. A run gap needs the CA's typed reason to finalise, and this one would sit on every run
     of every client from June 2026 until a notification is read, while the figure it qualifies reaches no return: the portal raises
@@ -368,20 +387,12 @@ def admin_charge_caveat(wage_month: str | None) -> str | None:
         # Not a "YYYY-MM" month: there is no month to name the point for.
         return None
     first_unsettled = (ADMIN_CHARGE_SCHEME_SUPERSEDED_ON.year, ADMIN_CHARGE_SCHEME_SUPERSEDED_ON.month)
-    if (y, m) < first_unsettled:
+    if not first_unsettled <= (y, m) < ADMIN_CHARGE_STATED_FROM:
         return None
     return ("The EPF administrative charge is computed at S.O. 2011(E) of 21-05-2018 (0.50% of pay, at least Rs 500 a month for the "
             "establishment). The 1952 Scheme it was made under was superseded on 29-06-2026, and no text read settles whether those "
             "figures still apply or a notification under paragraph 29(1) of the EPF Scheme 2026 has fixed others. EPFO's portal "
             "raises the charge on the challan: check its figure against this one.")
-
-
-def wage_ceiling_gap(fy: str | None, month: int | None) -> str | None:
-    """The sentence for a wage month a ceiling change falls inside, or None. Names the month; settles nothing."""
-    ym = wage_month_of(fy, month)
-    if ym is None:
-        return None
-    return wage_ceiling_for_month(*ym).note
 
 
 def admin_charge_for_establishment(per_member_total_paise: int,

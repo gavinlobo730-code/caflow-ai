@@ -1,0 +1,764 @@
+[भाग II—खण्ड 3(i)]                                  भारत का रािपत्र : असाधारण                                                                17
+
+                                                    MINISTRY OF FINANCE
+                                                    (Department of Revenue)
+                                      (CENTRAL BOARD OF DIRECT TAXES)
+                                                             NOTIFICATION
+                                                New Delhi, the 24th July, 2026
+
+        G.S.R. 656(E).—In exercise of the powers conferred by section 294 read with section 533
+of the Income-tax Act, 2025 (30 of 2025), the Central Board of Direct Taxes hereby makes the
+following rules further to amend the Income-tax Rules, 2026, namely:––
+
+1.           (1) These rules may be called the Income-tax (Third Amendment) Rules, 2026.
+
+             (2) They shall be deemed to have come into force on the 1st day of April, 2026.
+
+2.      Application. - These rules shall apply on any search initiated under section 247 or
+requisition made under section 248 of the Income-tax Act, 2025 on or after the 1st day of
+April, 2026.
+
+3.           In the Income-tax Rules, 2026,–
+
+          a) in rule 332, in sub-rule (1), for the word and figure “Appendix III”, the words and figures
+             “Appendix III and Appendix IV” shall be substituted;
+          b) after Appendix III, the following shall be inserted, namely:–
+                                                        “APPENDIX IV
+                                                        [see rule 332(1)]
+
+                                                             ITR-BN
+
+            Block period                                INCOME TAX RETURN FOR BLOCK ASSESSMENT
+ ITR-BN
+
+
+
+
+            (Derived by system                           [For search and seizure cases (Chapter XVI-B)]
+            based on A19-A20)
+                                      (See section 294(1)(a) of Income-tax Act, 2025 (30 of 2025) r.w. rule 180 of the Income-tax
+                                                                             Rules, 2026)
+
+
+PART A-GENERAL INFORMATION
+                                   (A2) First   (A4) Date of Birth/               (A5) Aadhaar Number (12 digits) (If applicable and eligible for
+                                   Name         Incorporation                     Aadhaar No.)
+                                                D   D    M   M   Y    Y   Y   Y
+                                   (A2a)
+(A1)                               Middle
+PAN
+                                   Name
+
+                                   (A3) Last
+                                   name
+(A6)                             (A7) Email Address
+Mobile
+No.
+Address: (A8) Flat/Door/Block No.    (A9) Name of                (A15) Nature of employment-
+Premises/Building/Village (A10) Road/Street/Post Office           Central Govt.  State Govt.         Public Sector Undertaking 
+Area/Locality (A11) Town/City/District      (A12) State          Pensioners-CG  Pensioners-SG  Pensioners-PSU  Pensioners-
+(A13) Country           (A14) PIN code                           Others  Others  Not Applicable (e.g. Family Pension etc.)
+(A16)                         (A17) Residential Status in         Resident              (A18) In case of (i)    Domestic    Company
+Status                        India                                                      a company                   
+                                                                 Resident but not      (Tick any one) (ii) Foreign Company
+                                                                 Ordinarily Resident                                
+18                               THE GAZETTE OF INDIA : EXTRAORDINARY                                                 [PART II—SEC. 3(i)]
+
+
+            I                                                   Non-resident                               I
+(A19) Date of initiation of            (DD/MM/YYYY)             (A20) Date on which last of the                  (DD/MM/YYYY)
+search u/s 247 / requisition                                    authorisations, as per section
+made u/s 248 of Income-tax                                      301(d) of Income-tax Act, 2025, was
+Act, 2025                                                       deemed to have been executed
+(A21)       I      From                      To                 (A22) Return filed in             294   of  294 in pursuance to section
+Block         (DD/MM/YYYY)             (DD/MM/YYYY)             response to notice u/s     Income-tax Act, 295 of Income-tax Act, 2025
+Period      I                                                                              2025              I
+(A23) Enter Unique Number/Document Identification Number (DIN) and Date of                                               (DD/MM/YYYY)
+Notice u/s 294 of Income-tax Act, 2025                                                           I     I  I    I I   111
+(A24) Due date for filing return of income in response to notice u/s 294 of Income-tax                      (DD/MM/YYYY)
+Act, 2025
+
+(A25) Details of return previously filed for the Tax Years falling within the block period (Refer Note 1)
+
+(A26) Tax Year Y6 (Earliest (i) Enter date of filing of last return                                            (DD/MM/YYYY)
+Tax Year comprising the
+                            (ii) Section under which filed                                  Income-tax Act, 1961:     Income-tax Act, 2025:
+block period)
+                                                                                             139(1)  139(4)         263(1)  263(4) 
+                                                                                            139(5)  139(8A) filed    263(5)  263(6) filed
+                                                                                            prior to the date of      prior to the date of
+                                                                                            initiation of search or   initiation of search or
+                                                                                            making of requisition     making of
+                                                                                             148  153A  153A       requisition  280 
+                                                                                            r.w.s. 153C  142(1)      268(1) (dropdown)
+                                                                                            (dropdown)
+                                (iii) Enter Acknowledgement or Receipt No.
+                                                                                               I I          I I I III I I I I
+                                                                                       Income-tax Act, 1961: Income-tax Act, 2025:
+                                                                                        Yes                  Yes
+                                (iv)Any assessment/reassessment or recomputation
+                                                                                       ( 143(3)  148  ( 270(10)  280 
+                                pending for the year under consideration as on date of
+                                                                                       153A  153A r.w.s. 294) (dropdown)
+                                initiation of search or making of requisition
+                                                                                       153C  158BC 
+                                                                                       245D) (dropdown)       No
+                                                                                       
+                                                                                        No
+(A27) Tax Year Y5               (i) Enter date of filing of last return                                 (DD/MM/YYYY)
+
+                                (ii) Section under which filed                              Income-tax Act, 1961:     Income-tax Act, 2025:
+                                                                                             139(1)  139(4)         263(1)  263(4) 
+                                                                                            139(5)  139(8A) filed    263(5)  263(6) filed
+                                                                                            prior to the date of      prior to the date of
+                                                                                            initiation of search or   initiation of search or
+                                                                                            making of requisition     making of
+                                                                                             148  153A  153A       requisition  280 
+                                                                                            r.w.s. 153C  142(1)      268(1) (dropdown)
+                                                                                            (dropdown)
+                                (iii) Enter Acknowledgement or Receipt No.
+                                                                                               I I          I I I III I I I I
+                                                                                       Income-tax Act, 1961: Income-tax Act, 2025:
+                                                                                        Yes                    Yes
+                                                                                       ( 143(3)  148  ( 270(10)
+                                (iv)Any assessment/reassessment or recomputation
+                                                                                       153A  153A r.w.s. 280 294)
+                                pending for the year under consideration as on date of
+                                                                                       153C        158BC (dropdown)
+                                initiation of search or making of requisition
+                                                                                       245D)(dropdown)
+                                                                                                               No
+                                                                                        No
+(A28) Tax Year Y4               (i) Enter date of filing of last return                                 (DD/MM/YYYY)
+                                (ii) Section under which filed                         Income-tax Act, 1961: Income-tax Act, 2025:
+                                                                                        139(1)  139(4)   263(1)  263(4) 
+                                                                                       139(5)  139(8A) filed 263(5)  263(6) filed
+                                                                                       prior to the date of prior to the date of
+                                                                                       initiation of search or initiation of search or
+                                                                                       making of requisition making of
+                                                                                        148  153A  153A requisition  280 
+                                                                                       r.w.s. 153C  142(1) 268(1) (drop down)
+                                                                                       (drop down)
+                                (iii) Enter Acknowledgement or Receipt No.
+                                                                                               I I          I I I III I I I I
+                                                                                       Income-tax Act, 1961:          Income-tax Act, 2025:
+                                                                                        Yes                           Yes
+                                                                                       ( 143(3)  148               ( 270(10)  280 
+                                (iv)Any assessment/reassessment or recomputation
+                                                                                       153A  153A r.w.s.             294)
+                                pending for the year under consideration as on date of
+                                                                                       153C 158BC                  (dropdown)
+                                initiation of search or making of requisition
+                                                                                       245D)(dropdown)
+                                                                                                                       No
+                                                                                             No
+(A29) Tax Year Y3               (i) Enter date of filing of last return                                       (DD/MM/YYYY)
+[भाग II—खण्ड 3(i)]                      भारत का रािपत्र : असाधारण                                                                19
+
+                     (ii) Section under which filed                                Income-tax Act, 1961:     Income-tax Act, 2025:
+                                                                                    139(1)  139(4)         263(1)  263(4) 
+                                                                                   139(5)  139(8A) filed    263(5) 263(6) filed
+                                                                                   prior to the date of      prior to the date of
+                                                                                   initiation of search or   initiation of search or
+                                                                                   making of requisition     making of
+                                                                                    148  153A  153A       requisition  280 
+                                                                                   r.w.s. 153C  142(1)      268(1) (dropdown)
+                                                                                   (dropdown)
+                     (iii) Enter Acknowledgement or Receipt No.
+                                                                                     I I 11        I I          I I I I I I
+                                                                            Income-tax Act, 1961:            Income-tax Act, 2025:
+                                                                             Yes                             Yes
+                                                                            ( 143(3)  148                 ( 270(10)  280 
+                     (iv)Any assessment/reassessment or recomputation
+                                                                            153A  153A r.w.s.               294)(dropdown)
+                     pending for the year under consideration as on date of
+                                                                            153C  158BC 
+                     initiation of search or making of requisition
+                                                                            245D) (dropdown)                  No
+
+                                                                                    No
+(A30) Tax Year Y2    (i) Enter date of filing of last return                                       (DD/MM/YYYY)
+                     (ii) Section under which filed                                Income-tax Act, 1961:     Income-tax Act, 2025:
+                                                                                    139(1)  139(4)         263(1) 263(4) 
+                                                                                   139(5)  139(8A) filed    263(5)  263(6) filed
+                                                                                   prior to the date of      prior to the date of
+                                                                                   initiation of search or   initiation of search or
+                                                                                   making of requisition     making               of
+                                                                                    148  153A  153A       requisition  280 
+                                                                                   r.w.s. 153C  142(1)      268(1) (dropdown)
+                                                                                   (drop down)
+                     (iii) Enter Acknowledgement or Receipt No.
+                                                                                     I I 11        I I          I I I I I I
+                                                                                   Income-tax Act, 1961: Income-tax Act, 2025:
+                                                                                    Yes                      Yes ( 270(10) 
+                                                                                   ( 143(3)  148  280  294)
+                     (iv)Any assessment/reassessment or recomputation
+                                                                                   153A  153A r.w.s. (dropdown)
+                     pending for the year under consideration as on date of
+                                                                                   153C  158BC 
+                     initiation of search or making of requisition
+                                                                                   245D)(dropdown)            No
+                                                                                   
+                                                                                    No
+(A31) Tax Year Y1    (i) Have you furnished return of income?                       Yes (please enter date            No
+                                                                                            of filing
+                                                                                       (DD/MM/YYYY)
+                     (ii) If the response to (i) above is Yes, section under which Income-tax Act, 1961:      Income-tax      Act,
+                     filed                                                          139(1)- On or Before 2025:
+                                                                                   due date  139(4)- After  263(1)  263(4) 
+                                                                                   due date  139(5)  263(5)  263(6) filed
+                                                                                   139(8A) filed prior to the prior to the date of
+                                                                                   date of initiation of initiation of search or
+                                                                                   search or making of making                   of
+                                                                                   requisition (dropdown) requisition  280 
+                                                                                                              268(1) (dropdown)
+                     (iii) Enter Type of ITR form filed
+
+                     (iv) Enter Acknowledgement or Receipt No.
+                                                                                     I I 11        I I          I I I I I I
+                                                                                                         Rs.
+                     (v) Enter total income declared in return
+                     (vi)Enter total income after processing u/s 143(1) of                               Rs.
+                     Income-tax Act, 1961 or section 270(1) of Income-tax
+                     Act, 2025 (as applicable)
+                     (vii)Aggregate value of international transactions (as per                          Rs.
+                     form 3CEB of Income-tax Rules, 1962 or form 48 of Income-
+                     tax Rules, 2026 where available, in any other case,
+                     provisional value thereof)
+                     (viii)Aggregate value of specified domestic transactions                            Rs.
+                     (as per form 3CEB of Income-tax Rules, 1962 or form 48 of
+                     Income-tax Rules, 2026 where available, in any other case,
+                     provisional value thereof)
+                     (ix) If the response to (i) above is No, whether the due                            Yes
+                     date to file the return of income u/s 139(1) of Income-tax                          No
+                     Act, 1961 or section 263(1) of Income-tax Act, 2025 has
+                     expired? (as applicable)
+                     (x) If the response to (ix) above is No, please choose the
+                     ITR form for filing details of your income
+                     (ITRs 1-7 to be selected from dropdown and filed as per
+                     the details made available by e-filing utility – Refer Note
+                     4)
+20                                                                 THE GAZETTE OF INDIA : EXTRAORDINARY                                                           [PART II—SEC. 3(i)]
+
+                                                                  Note: To be filled where tax year has ended and the due date
+                                                                  for furnishing the return for such year has not expired.
+
+   (A32) Tax Year Y0 (In case Y0 (i) Income pertaining to the period (specify details in Part                                                                Rs.
+   is a part year)               B) [Other than relating to (ii) and (iii) below in view of
+                                 section 293(5) of Income-tax Act, 2025]
+                                 (ii) Aggregate value of international transactions during                                                                   Rs.
+                                 the part period
+                                 (iii)Aggregate value of specified domestic transactions                                                                     Rs.
+                                 during the part period
+   (A33) Tax Year Y0 (In case Y0 (i) Have you furnished return of income?                                                           Yes (please enter date                   No
+   is a complete year)                                                                                                                     of filing
+                                                                                                                                      (DD/MM/YYYY)          I
+                                                                  (ii) If the response to (i) above is Yes, section of Income-
+                                                                  tax Act, 2025 under which filed                              � 263(1)- on or before due date � 263(4)- After
+                                                                                                                               due date � 263(5) � 263(6) filed prior to the date
+                                                                                                                               of initiation of search or making of requisition
+                                                                                                                               (dropdown)
+                                                                  (iii) Enter Type of ITR form filed
+                                                                  (iv) Enter Acknowledgement or Receipt No.
+                                                                                                                                       I   I   11   I   I     11     I   I   I   I   I   I
+                                                                  (v) Enter total income declared in return                                                  Rs.
+
+                            (vi) Enter total income after processing u/s 270(1) of                                                                           Rs.
+                            Income-tax Act, 2025 (if applicable)
+                            (vii)Aggregate value of international transactions (as per                                                                       Rs.
+                            form 48 of Income-tax Rules, 2026 where available, in any
+                            other case, provisional value thereof)
+                            (viii)Aggregate value of specified domestic transactions                                                                         Rs.
+                            (as per form 48 of Income-tax Rules, 2026 where available,
+                            in any other case, provisional value thereof)
+                            (ix) If the response to (i) above is No, whether the due                                                                         Yes
+                            date to file the return of income u/s 263(1) of Income-tax                                                                       No
+                            Act, 2025 has expired?
+                            (x) If the response to (ix) above is No, please choose the
+                            ITR form for filing details of your income
+                            (ITRs 1-7 to be selected from dropdown and filed as per
+                            the details made available by e-filing utility – Refer Note
+                            5)
+                            Note: To be filled where tax year has ended and the due date
+                            for furnishing the return for such year has not expired.
+   (A34) Tax Year Y+1 (part (i) Income pertaining to the period (specify details in Part                                                                     Rs.
+   year, if applicable)     B) [Other than relating to (ii) and (iii) below in view of
+                            section 293(5) of Income-tax Act, 2025]
+                            (ii)Aggregate value of international transactions during                                                                         Rs.
+                            the part period
+                                                                  (iii)Aggregate value of specified domestic transactions                                    Rs.
+                                                                  during the part period
+
+
+
+
+   Part B – Break-up of income as per section 293(2)(c)(ii) and 293(2)(c)(iii) of Income-tax Act, 2025 pertaining to
+   the Tax Year Y0 (part year) or Y+1 (part year, if applicable)
+                                       1 Salaries                                                                                                            1
+INCOME OF Y0 (PART YEAR) OR Y+1(PART
+
+
+
+
+                                       2 Income from house property (enter nil if loss)                                                                      2
+                                       3 Profits and gains from business or profession
+                                            i    Profits and gains from business other than speculative business and             3i
+                                                 specified business (enter nil if loss)
+                                            ii   Profits and gains from speculative business (enter nil if loss)                 3ii
+                                            iii Profits and gains from specified business (enter nil if loss)                3iii
+               YEAR)
+
+
+
+
+                                            iv   Income chargeable to tax at special rates                                   3iv
+                                            v    Total (3i + 3ii+3iii +3iv)                                                                                  3v
+                                       4 Capital gains
+                                            a    Short term
+                                                    i  IShort-term chargeable @ 20%                                              ai
+                                                    ii IShort-term chargeable @ 30%                                              aii
+[भाग II—खण्ड 3(i)]                                 भारत का रािपत्र : असाधारण                              21
+
+                iii Short-term chargeable at applicable rate                           aiii
+                   Short-term chargeable at special rates in India as per Double
+                iv Taxation Avoidance Agreement (DTAA)                                 aiv
+                 v   Total Short-term (ai + aii + aiii + aiv) (enter nil if loss)      4av
+           b   Long-term
+                 i   Long-term chargeable @ 12.5%                                       bi
+                    Long-term chargeable at special rates in India as per Double
+                 ii                                                                     bii
+                    Taxation Avoidance Agreement (DTAA)
+                 iii Total Long-term (bi + bii) (enter nil if loss)                    biii
+           c   Sum of Short-term/Long-term capital gains (4av + 4biii) (enter nil if loss)           4c
+           d   Capital gain chargeable @ 30% u/s 194(1)(Table : Sl. No. 4) of Income-tax Act, 2025   4d
+           e   Total capital gains (4c + 4d)                                                         4e
+      5 Income from other sources
+               Net income from other sources chargeable to tax at normal applicable
+           a                                                                        5a
+               rates (enter nil if loss)
+           b   Income chargeable to tax at special rate                              5b
+               Income from the activity of owning and maintaining race horses (enter
+           c                                                                         5c
+               nil if loss)
+           d   Total (5a + 5b + 5c)                                                                  5d
+      6 Total of head wise income (1 + 2+3v + 4e + 5d)                                               6
+22                                                                      THE GAZETTE OF INDIA : EXTRAORDINARY                                                                                [PART II—SEC. 3(i)]
+
+
+ PART C – TI COMPUTATION OF UNDISCLOSED INCOME (To be filled where search/requisition is concluded in the same year in which it was initiated)
+
+ Sl.     Tax      Year   Undisclosed         Total         income      Total income declared     Total income referred     Income of tax year which           Income         of     period        Income of period
+ No.     comprising      income              determined u/s 143(1)     in return of income       to in section 115A(5)     has ended and the due              commencing from 1st day of          commencing from the
+         the     block   declared for the    or assessed u/s 143/      filed u/s 139 or in       or section 115G or        date for furnishing the            April of the tax year in            date of initiation of the
+         period          year comprised      144/ 147/ 153A/           response to notice u/s    section 194P(1) of        return for such year has           which the search is initiated       search or requisition
+                         in the block        153C/     158BC(1)(c)/    142(1) of Income-tax      Income-tax Act, 1961      not expired prior to the           or requisition is made and          and ending on the date
+                         period              245D of Income-tax        Act, 1961                                           date of initiation of the          ending      on    the     day       of the execution of the
+                                                                                                 or                                                           immediately preceding the           last of the
+                                             Act, 1961                                                                     search or the date of
+                                                                       or                                                                                     date of initiation of search        authorisations for
+                                                                                                  Total income referred    requisition
+                                             or                                                                                                               or requisition                      search or requisition
+                                                                        Total          income    to in 207(8) or section   (on the basis of entries
+                                              Total         income     declared in return of     216 or 393(1) [Table:     relating to such income or         (on the basis of entries relating   (on the basis of entries
+                                                                       income filed u/s 263                                transactions as recorded in        to such income or transactions      relating to such income or
+                                             determined u/s 270(1)                               Sl.No.8(iii)] of
+                                                                                                                                                              as recorded in the books of         transactions as recorded in
+                                             or assessed u/s 270/      or in response to         Income-tax Act, 2025      the books of account and
+                                                                                                                           other documents maintained         account and other documents         the books of account and
+                                             271/ 279/ 294(1)(c) of    notice u/s 268(1) of      for       any      year                                      maintained in the normal course
+                                                                                                                           in the normal course before                                            other documents
+                                             Income-tax Act, 2025      Income-tax Act, 2025      comprised in the                                             on or before the day                maintained in the normal
+                                                                                                                           the date of initiation of search
+                                                                       prior to the date of                                                                   immediately preceding the date      course for such period on
+                                             prior to the date of                                block period              or requisition)
+                                                                       initiation of search or                                                                of initiation of search or          or before the date of the
+                                             search or requisition                                                                                            requisition)
+                                                                       requisition and not       (as applicable)                                                                                  execution of the last of the
+                                                                       covered in [B](as                                                                                                          authorisations)
+                                             (as applicable)
+                                                                       applicable)
+
+
+
+                               (Rs.)                  (Rs.)                     (Rs.)                     (Rs.)                         (Rs.)                              (Rs.)                             (Rs.)
+                         {Refer section      {Refer          section   {Refer          section   {Refer          section   {Refer              section        {Refer section 293(2)(c)(ii) of     {Refer section
+                         158BB(1)(a)         158BB(1A)(a)         of   158BB(1A)(b)         of   158BB(1A)(d)         of   158BB(1A)(c)(i) of Income-         Income-tax Act, 2025}               293(2)(c)(iii) of Income-
+                         r.w.s. 158B(b) of   Income-tax Act, 1961      Income-tax Act, 1961      Income-tax Act, 1961      tax Act, 1961 or section           (as applicable)                     tax Act, 2025}
+                         Income-tax Act,     or section 293(2)(a) of   or section 293(2)(b) of   or section 293(2)(d) of   293(2)(c)(i) of Income-tax                                             (as applicable)
+                         1961 or section     Income-tax Act, 2025}     Income-tax Act, 2025}     Income-tax Act, 2025}     Act, 2025}
+                         293(1)(a) r.w.s.    (as applicable)           (as applicable)           (as applicable)           (as applicable)
+                         301(e) of
+                         Income-tax Act,
+                         2025}
+                         (as applicable)
+                                 [A]                   [B]                       [C]                       [D]                           [E]                                [F]                               [G]
+                                              Amount         Section   Amount          Section
+                                               (Rs.)                    (Rs.)
+     1   Tax Year Y6
+[भाग II—खण्ड 3(i)]                                                                    भारत का रािपत्र : असाधारण                                                                                                      23
+
+
+  2     Tax Year Y5
+
+  3     Tax Year Y4
+
+  4     Tax Year Y3
+
+  5     Tax Year Y2
+
+  6     Tax Year Y1
+
+  7     Tax Year Y0 ((In
+        case Y0 is a part
+        year)                                                                                                                                                    Total of Column [F] and [G] (This              (Rs.)
+                                                                                                                                                                 should be equal to value from
+                                                                                                                                                                 row 6 of PART-B)
+  8     Undisclosed Income chargeable to tax for the block period as declared {Refer s. 293(7) of Income-tax Act, 2025} (Figure in Column [A])                                                                  (Rs.)
+
+
+                                                                                                        OR
+
+
+
+ PART C – TI COMPUTATION OF UNDISCLOSED INCOME (To be filled in case where the date of execution of the last of the authorisations for search or requisition falls in a Tax Year subsequent to the year in which
+ the search or requisition was initiated)
+ Sl.     Tax       Year Undisclosed Total              income Total income declared Total     income Income of tax year Income of period Income                            of     period Income of period
+ No.     comprising        income         determined        u/s in return of income referred to in which has ended commencing from 1st commencing from the commencing from 1st
+         the      block declared for 143(1) or assessed filed u/s 139 or in section 115A(5) and the due date day of April of the tax day on which search is day of April of the tax
+         period            the      year u/s 143/ 144/ 147/ response to notice or section 115G for furnishing the year in which the initiated or requisition year in which last of
+                           comprised      153A/          153C/ u/s 142(1) of Income- or       section return for such year search is initiated or is made and ending on the authorisations for
+                                                                                                                                                                     st
+                           in the block 158BC(1)(c)/ 245D of tax Act, 1961           194P(1)        of has not expired requisition is made the 31 day of March of search or requisition
+                                                                                                                                 and ending on the the tax year in which is                     executed     and
+                           period         Income-tax Act, 1961                       Income-tax Act, prior to the date of
+                                                                or                                                               day        immediately      the search   is initiated or ending  on the date  of
+                                                                                     1961                initiation of the
+                                          or                                                                                     preceding   the  date of    requisition   is made        the  execution  of the
+                                                                 Total        income or                  search or the date initiation of search or                                       last      of       the
+                                           Total       income declared in return of                      of requisition          requisition                                              authorisations      for
+                                         determined         u/s   income filed u/s 263       Total income                                                                                               search or requisition
+                                                                                                                  (on the basis of entries
+                                         270(1)              or   or in response to         referred to in                                   (on the basis of entries    (on the basis of entries
+                                                                                                                  relating    to     such
+                                                                                                                                             relating to such income     relating to such income or     (on the basis of entries
+                                         assessed u/s      270/   notice u/s 268(1) of      207(8)           or   income or transactions
+                                                                                                                                             or     transactions    as   transactions as recorded in    relating to such income
+                                         271/ 279/ 294(1)(c) of   Income-tax Act, 2025      section 216 or        as recorded in the
+                                                                                                                                             recorded in the books of    the books of account and       or     transactions    as
+                                                                                                                  books of account and
+                                         Income-tax Act, 2025     prior to the date of      393(1) [Table:        other       documents
+                                                                                                                                             account     and     other   other            documents     recorded in the books of
+                                         prior to the date of     initiation of search or   Sl.No.8(iii)] of                                 documents maintained        maintained in the normal       account     and     other
+                                                                                                                  maintained in the
+                                                                                                                                             in the normal course on     course for such period on or   documents maintained in
+                                         search or requisition                              Income-tax Act,       normal course before
+                                                                                                                                             or before the day           before the date of the         the normal course for
+                                                                                            2025 for any                                     immediately preceding                                      such period on or before
+24                                                                           THE GAZETTE OF INDIA : EXTRAORDINARY                                                                                    [PART II—SEC. 3(i)]
+
+
+                                                (as applicable)        requisition and not        year comprised       the date of initiation of   the date of initiation of   execution of the last of the   the date of the execution
+                                                                       covered in [B]             in the block         search or requisition)      search or requisition)      authorisations)                of the last of the
+                                                                                                                                                                                                              authorisations)
+                                                                                                  period
+                                                                       (as applicable)
+                                                                                                  (as applicable)
+
+
+                                  (Rs.)                  (Rs.)                  (Rs.)                   (Rs.)                   (Rs.)                       (Rs.)                         (Rs.)                        (Rs.)
+                              {Refer            {Refer section         {Refer          section    {Refer section       {Refer section              {Refer section              {Refer             section     {Refer section
+                              section           158BB(1A)(a) of        158BB(1A)(b)         of    158BB(1A)(d) of      158BB(1A)(c)(i) of          293(2)(c)(ii) of            293(2)(c)(iii) of Income-      293(2)(c)(iii) of
+                              158BB(1)(a)       Income-tax Act, 1961   Income-tax Act, 1961       Income-tax Act,      Income-tax Act,             Income-tax Act, 2025}       tax Act, 2025}                 Income-tax Act, 2025}
+                              r.w.s.            or section 293(2)(a)   or section 293(2)(b) of    1961 or section      1961 or section             (as applicable)             (as applicable)                (as applicable)
+                              158B(b) of        of Income-tax Act,     Income-tax Act, 2025}      293(2)(d)       of   293(2)(c)(i) of
+                              Income-tax        2025}                  (as applicable)            Income-tax Act,      Income-tax Act,
+                                                (as applicable)                                   2025}                2025}
+                              Act, 1961 or
+                                                                                                  (as applicable)      (as applicable)
+                              section
+                              293(1)(a)
+                              r.w.s. 301(e)
+                              of Income-
+                              tax       Act,
+                              2025}
+                              (as
+                              applicable)
+                                    [A]                 [B]                      [C]                     [D]                     [E]                         [F]                           [G]                          [H]
+                                               Amount (Rs.) Section     Amount          Section
+                                                                         (Rs.)
+     1   Tax Year Y6
+     2   Tax Year Y5
+     3   Tax Year Y4
+     4   Tax Year Y3
+     5   Tax Year Y2
+     6   Tax Year Y1
+     7   Tax Year Y0
+     8   Tax Year Y+1                                                                                                                                                                                         (This should be equal to
+         ((In case Y+1 is a                                                                                                                                                                                     value from row 6 of
+                                                                                                                                                                                                                      PART-B)
+         part year)
+
+
+     9   Undisclosed Income chargeable to tax for the block period as declared {Refer s. 293(7) of Income-tax Act, 2025} (Figure in Column [A])                                                                        (Rs.)
+[भाग II—खण्ड 3(i)]                                                    भारत का रािपत्र : असाधारण                                                                                               25
+
+
+
+
+ PART D I: Head-wise break-up of the undisclosed income for the block period declared in column [A] of Part C (Rs.)
+   S.              Head of income                                                                            Tax Year
+  no.                                             Y6       Y5                 Y4                 Y3                Y2            Y1                 Y0                Y+1 (If                  Total
+                                                                                                                                                                    applicable)
+ 1      Salaries                                                                                                                                                                        1i
+
+ 2      Income from house property                                                                                                                                                      2i
+
+ 3      Profits and gains from business or                                                                                                                                              3i
+        profession
+ 4      Capital gains                                                                                                                                                                   4i
+
+        4a    Short-term
+        4b    Long-term
+ 5      Income from other sources                                                                                                                                                       5i
+
+ 6      Total of head-wise undisclosed
+        income (1i+2i+3i+4i+5i)
+
+
+
+
+ Part D II: Item-wise break-up of the undisclosed income for the block period declared in Part D I
+   S.                      Particular of income                                                   Undisclosed income declared (Rs.)                                                          Remarks, if
+  no.                                                                                                                                                                                         any (up to
+                                                                                                                                                                                             100 words)
+                                                        Tax Year   Tax Year        Tax Year Y4    Tax Year      Tax Year   Tax Year   Tax Year Y0        Tax Year            Total
+                                                           Y6         Y5                             Y3            Y2         Y1      (Part         or    Y+1 (If
+                                                                                                                                      complete, as the   applicable)
+                                                                                                                                      case maybe)
+ 1      Money                                                                                                                                                           Ai      (Rs.)
+
+ 2      Bullion                                                                                                                                                         Bi      (Rs.)
+
+ 3      Jewellery                                                                                                                                                       Ci      (Rs.)
+
+ 4      Other valuable article or thing                                                                                                                                 Di      (Rs.)
+
+ 5      Virtual Digital Asset                                                                                                                                           Ei      (Rs.)
+
+ 6      Expenditure                                                                                                                                                     Fi      (Rs.)
+
+ 7      Incorrect claim on account of expense                                                                                                                           Gi      (Rs.)
+
+ 8      Incorrect claim on account of exemption                                                                                                                         Hi      (Rs.)
+
+ 9      Incorrect claim on account of deduction                                                                                                                         Ii      (Rs.)
+26                                                                 THE GAZETTE OF INDIA : EXTRAORDINARY                                [PART II—SEC. 3(i)]
+
+
+ 10   Incorrect claim on account of allowance                                                                                            Ji   (Rs.)
+
+ 11   International Transactions (Refer Note 6 in respect of the                                                  (to be filled only     Ki   (Rs.)
+      part tax year)                                                                                              in case Y0 is a
+                                                                                                                  complete year)
+ 12   Specified Domestic Transactions (Refer Note 6 in respect                                                    (to be filled only     Li   (Rs.)
+                                                                                                                  in case Y0 is a
+      of the part tax year)
+                                                                                                                  complete year)
+ 13   Income based on any entries in books of account or                                                                                 Mi   (Rs.)
+      other documents or transactions
+ 14   Any Other                                                                                                                          Ni   (Rs.)
+
+ 15   Total of item-wise undisclosed income                                                               (Rs.)
+      (Ai+Bi+Ci+Di+Ei+Fi+Gi+Hi+Ii+Ji+Ki+Li+Mi+Ni)
+      {This should be equal to row 6 of Part D I}
+[भाग II—खण्ड 3(i)]                                                  भारत का रािपत्र : असाधारण                                                               27
+
+
+ PART E – TAX PAYABLE
+
+ 1.                      Tax payable on the undisclosed income of the block period (60% of sl. no                   1a                Amount (Rs.)
+                         8 or 9 of Part C-TI)
+ 2.                      Surcharge on (1) above (if applicable)                                                     1b
+ 3.                      Health and Education cess @ 4% on (1+2) above                                              1c
+
+ 4.                      Total tax payable (1+2+3)                                                                  1d
+ 5.                      Interest payable under section 298(1) of Income-tax Act, 2025                              1e
+
+ 6.                      Gross tax and interest payable on the undisclosed income of the block                      2
+                         period
+ 7.                      Taxes paid                                                                                 3
+ 8.                      Balance payable/ refundable                                                                4
+
+
+PART F – DETAILS OF TAXES PAID ON UNDISCLOSED INCOME OF THE BLOCK PERIOD
+              A               Details of payments of tax on the undisclosed income of the block period
+                              Sl              BSR Code                  Date of Deposit (DD/MM/YYYY)               Serial Number of           Amount (Rs.)
+    SELF ASSESSMENT
+
+
+
+
+                              No                                                                                        Challan
+     TAX FOR BLOCK
+
+
+
+
+                              (1)                 (2)                                   (3)                               (4)                        (5)
+         PERIOD
+
+
+
+
+                                i
+                                ii
+                               iii
+                               iv
+                              NOTE ►       Enter the totals of Self-Assessment tax
+
+
+
+
+PART G –TAX PAYMENTS MADE WHICH ARE NOT INCLUDED IN PART F AND FOR WHICH CREDIT IS SOUGHT AGAINST
+UNDISCLOSED INCOME
+(Note: Claim of such credit and the allowability thereof is subject to the verification and satisfaction of the Assessing Officer)
+Details of payments of tax (advance tax/self-assessment tax) for which no credit has been claimed in the returns filed earlier
+         Sl.           BSR Code             Date of Deposit (DD/MM/YYYY) Serial Number of                 Amount (Rs.)                                 Tax Year
+         No                                                                        Challan
+  Advance tax/ self-
+   assessment tax
+
+
+
+
+          (1)              (2)                            (3)                         (4)                      (5)                                         (6)
+                         i
+                        ii
+                        iii
+                        iv
+
+LIIII                  NOTE ►          Enter the totals of Self-Assessment tax (advance tax/self-assessment tax)
+
+
+
+
+ PART H –TAX PAYMENTS MADE WHICH ARE NOT INCLUDED IN PART F AND FOR WHICH CREDIT IS SOUGHT AGAINST UNDISCLOSED INCOME
+ WHICH HAS NOT BEEN CLAIMED EARLIER
+ (Note: Claim of such credit and the allowability thereof is subject to the verification and satisfaction of the Assessing Officer)
+ Details of payments of tax (TDS/TCS) for which no credit has been claimed in the returns filed u/s 139 of Income-tax Act, 1961 or section 263 of
+ Income-tax Act, 2025 earlier or where no return has been filed (as applicable)
+  Sl. No      Tax Year forming           TAN/PAN of              Total TDS/TCS         Credit for TDS/TCS claimed       Amount of TDS/TCS credit claimed
+                part of block      deductor or collector        credit available       in all the return(s) filed u/s       in the current return (Rs.)
+               period where                                           (Rs.)               139 of Income-tax Act,
+             credit is available                                                          1961 or section 263 of
+                                                                                        Income-tax Act, 2025 (as
+                                                                                              applicable) (Rs.)
+    (1)              (2)                    (3)                        (4)                           (5)                                (6)
+     i
+                       NOTE ►             Enter the totals of TDS/TCS
+28                                    THE GAZETTE OF INDIA : EXTRAORDINARY                                                [PART II—SEC. 3(i)]
+
+
+                                                                   VERIFICATION
+
+ Stamp Receipt No.,       I,                        son/ daughter of                      solemnly declare that to the best of my knowledge and
+Seal, Date & Sign of      belief, the information given in this return for the block period is correct and complete and is in accordance with the
+ Receiving Official       provisions of the Income-tax Act, 2025. I further declare that I am making this return in my capacity as
+                          ___________(dropdown to be provided in e-filing utility) and I am also competent to make this return and verify it. I
+                          am holding permanent account number                      .
+                          Date:                                                                     Signature:
+If the return has been prepared by a Tax Return Preparer (TRP) give further details below:
+Identification No. of TRP                       Name of TRP                                                       Counter Signature of TRP
+
+If TRP is entitled for any reimbursement from the Government, amount thereof
+
+
+
+
+Note 1: Tax Year Y6 to Y1:
+Six tax years preceding the tax year in which search was initiated under section 247 or any requisition was made under section 248
+of Income-tax Act, 2025 (30 of 2025).
+
+
+
+
+Tax Year Y0:
+     Where search/requisition is concluded in the same year in which it was initiated: Y0 is the period from the 1st April
+         of the Tax Year in which search/requisition initiated up to the date of execution of the last of the authorisations for search
+         or requisition.
+
+          Where the date of execution of the last of the authorisations for search or requisition falls in a tax year subsequent
+           to the year in which the search or requisition was initiated: Y0 is the complete tax year from the 1st April of the year
+           in which search/requisition is initiated and up to 31st March of that year.
+
+
+
+
+Tax Year Y+1 (To be filled in case the date of execution of the last of the authorisations for search or requisition falls in a tax
+year subsequent to the year in which the search or requisition was initiated): Y+1 is the period in the tax year from the 1st April
+of the year in which last of authorisations of search/requisition was executed and ending with the date of last of authorisations of
+search/requisition.
+
+
+
+Note 2: Where the undisclosed income of the other person pertains only to the period commencing from the tax year (herein referred
+to as the specified year) immediately preceding the year of initiation of search or requisition; and ending on the date of initiation of
+search or making of requisition, then the block period in respect of such other person shall comprise of the specified year and the
+period starting from the 1st April of the tax year in which search was initiated or requisition was made and ending on the date of the
+execution of the last of the authorisations for such search or such requisition.
+
+Note 3: Where the undisclosed income of the other person pertains to a single tax year out of the five tax years preceding the specified
+year, then the block period in respect of such other person shall comprise of only that single tax year.
+
+Note 4: Refer section 293(2)(c)(i) of the Income-tax Act, 2025 (30 of 2025), for the purposes for filing details of the tax year Y1
+where the relevant tax year has ended and the due date for furnishing the return under section 139(1) of the Income-tax Act, 1961
+or section 263(1) of the Income-tax Act, 2025 for such year has not expired, where accounts are not audited (if they are required to
+be audited), provisional figures are required to be furnished based on the books of account maintained in normal course. This shall
+not be considered as a return under section 139(1) of the Income-tax Act, 1961 or section 263(1) of the Income-tax Act, 2025 for the
+relevant tax year. Further, this income is required to be included in the return of income furnished under section 139 of the Income-
+tax Act, 1961 or section 263 of the Income-tax Act, 2025 (30 of 2025) for the relevant tax year. (as applicable)
+
+Note 5: Refer section 293(2)(c)(i) of the Income-tax Act, 2025 (30 of 2025), for the purposes for filing details of the tax year Y0
+(where Y0 is a complete year) where the relevant tax year has ended and the due date for furnishing the return under section 263(1)
+of the Income-tax Act, 2025 (30 of 2025) for such year has not expired, provisional figures are required to be furnished based on the
+books of account maintained in normal course. This shall not be considered as a return under section 263(1) of the Income-tax Act,
+[भाग II—खण्ड 3(i)]                              भारत का रािपत्र : असाधारण                                                                                     29
+
+
+2025 (30 of 2025) for the relevant tax year. Further, this income is required to be included in the return of income furnished under
+section 263 of the Income-tax Act, 2025 (30 of 2025) for the relevant tax year.
+Note 6: Refer section 293(5) of the Income-tax Act, 2025 (30 of 2025), in terms of the provisions of this section, any undisclosed
+income in respect of any international transaction or specified domestic transaction pertaining to the part tax year comprising in the
+block period is required to be assessed under provisions other than the applicable provisions for block assessment. Accordingly, any
+undisclosed income on this account is not required to be submitted as part of the block return.
+
+Note 7: Where any reference is made in this return to any tax year commencing on 1st April of 2025 or any earlier tax year, the same
+shall be construed as a reference to the corresponding previous year under the Income-tax Act, 1961 (43 of 1961).”.
+
+
+                                                                      [Notification No. 97/2026/F. No. 370142/11/2026-TPL]
+
+                                                                PRADEEP SHARMA, Dy. Secy., Tax Policy and Legislation
+
+
+
+
+Note: The Income-tax Rules, 2026 were published vide notification 198(E), dated the 20th March, 2026 and last
+amended vide notification GSR 646(E), dated the 21st July, 2026.
+
+
+
+Explanatory Memorandum: It is certified that no person is being adversely affected by giving retrospective effect to
+this notification.
+
+
+
+
+            Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                                                                                          SARVESH KUMAR   Digitally signed by SARVESH KUMAR
+
+
+                              and Published by the Controller of Publications, Delhi-110054.              SRIVASTAVA
+                                                                                                                          SRIVASTAVA
+                                                                                                                          Date: 2026.07.25 16:58:22 +05'30'
+

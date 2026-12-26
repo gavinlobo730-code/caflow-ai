@@ -138,12 +138,17 @@ def work(choice: Optional[Choice], *, who: str, month: str, pf_applicable: bool,
     return Worked(contribution_paise=given, wages_paise=above if given else 0, said=tuple(said))
 
 
+def pf_wages_of(slip: dict) -> int:
+    """The provident fund wage of a computed slip: the month's own and what was paid once in it."""
+    return int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_pf_wages_paise") or 0)
+
+
 def of_slip(choice: Optional[Choice], slip: dict, *, who: str, month: str, pf_applicable: bool, ceiling_paise: int, statutory_rate_bps: int) -> Worked:
     """`work` on a computed slip's own figures, whether or not a voluntary contribution is already in them: the run adds what this answers, and the
     release asks it again of the stored slip."""
     if choice is None:
         return NOTHING
-    gross, wages = int(slip.get("gross_paise") or 0), int(slip.get("pf_wages_paise") or 0) + int(slip.get("one_time_pf_wages_paise") or 0)
+    gross, wages = int(slip.get("gross_paise") or 0), pf_wages_of(slip)
     others = sum(int(slip.get(k) or 0) for k in ("pf_employee_paise", "esi_employee_paise", "pt_paise", "tds_paise", "loan_recovery_paise")) \
         - int(slip.get("pf_voluntary_paise") or 0)
     return work(choice, who=who, month=month, pf_applicable=pf_applicable, pf_wages_paise=wages, ceiling_paise=ceiling_paise,

@@ -1,0 +1,207 @@
+E-way bill Part B (vehicle number) bulk update: attributes, JSON schema, validations, sample and master codes, version 1.1.1026. The cells of
+the workbook Veh_Updt_Attributes_new1.xlsx, from the same page on the same day.
+
+=== Vehicle_Updt_Attributes A1:F15
+Vehicle Updation  Attributes   - Version (1.1.1026)
+Column Name | Type | Description | Column Value | Mandatory Column
+ewbno | Number(12) | Ewaybill Number generated | 121212343234 | Yes
+transMode | Number(1) | Mode of Transportation | Refer Master code | Yes
+vehicleType | String(1) | Vehicle Type | Refer Master code | Conditional | Mandatory If Trans Mode is Road
+vehicleNo | String(15) | Vehicle Number | KA12KA1234          OR
+KA12K1234             OR   
+KA123456                OR
+KAR1234                  OR              KA123K1234           OR 
+KA12KAR1234        OR   DFXXXXXX               OR         TRXXXXXX               OR           BPXXXXXX               OR  NPXXXXXX               OR
+TMXXXXXXXXXXX | Conditional | Mandatory if Mode of transportation is Road and TransId is not entered ,Optional if mode of transportion is Ship/Road cum Ship
+docNo | String(16) | Transporter Document Number | ABC23 | Conditional | Mandatory if Trans Mode is Rail/Air/Ship/Metro Rail
+docDate | String(10) | Transporter Doc Date | 12/04/2018 | Conditional | Mandatory if Trans Mode is Rail/Air/Ship/Metro Rail
+fromPlace | String(50) | Start Place of  Vehicle movement | BANGALORE | Yes
+fromState | Number(2) | Start  State of Vehicle movement | Refer Master code | No
+reason | Number(1) | Reason for vehicle No. Updation | Refer Master code | Yes
+remark | String(25) | Remarks | Breakdown reason | Conditional | Mandatory if Reason for updation is Others
+=== Schema A1:A91
+Vehicle Update JSON Schema
+{
+"$schema": "http://json-schema.org/draft-04/schema#",
+"type": "object",
+"properties": {
+"version": {
+"type": "string",
+"description": "Version"
+},
+"userGstin": {
+"type": "string",
+"maxLength": 15,
+"minLength": 15,
+"pattern": "[0-9]{2}[0-9|A-Z]{13}",
+"description": "User GSTIN "
+},
+"vehicleUpdts": {
+"type": "array",
+"items": [
+{
+"type": "object",
+"properties": {
+"ewbno": {
+"type": "number",
+"maxLength": 12,
+"minLength": 12,
+"description": "Ewaybill Number"
+},
+"transMode": {
+"type": "number",
+"description": "Mode of transport (Road-1, Rail-2, Air-3, Ship/Road cum Ship-4, Metro Rail-6) "
+},
+"vehicleType": {
+"type": "string",
+"description": "Vehicle Type"
+},
+"vehicleNo": {
+"type": "string",
+"description": "Vehicle Number"
+},
+"docNo": {
+"type": "string",
+"maxLength": 16,
+"description": "Document Number (Alphanumeric with / and - are allowed)"
+},
+"docDate": {
+"type": "string",
+"pattern": "[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]",
+"description": "Document Date"
+},
+"fromPlace": {
+"type": "string",
+"maxLength": 50,
+"description": "From Place"
+},
+"fromState": {
+"type": "integer",
+"maximum": 99,
+"description": "From State Code"
+},
+"reason": {
+"type": "integer",
+"description": "Reason"
+},
+"remark": {
+"type": "string",
+"description": "Remark"
+}
+},
+"required": [
+"ewbno",
+"transMode",
+"vehicleType",
+"vehicleNo",
+"docNo",
+"docDate",
+"fromPlace",
+"fromState",
+"reason",
+"remark"
+]
+}
+]
+}
+},
+"required": [
+"version",
+"userGstin",
+"vehicleUpdts"
+]
+}
+=== Validation A1:S14
+Validations:
+1.    Part-B can be updated by the generator of the e-way bill, if there is no transporter, or by the assigned transporter
+2.    Part-B can be updated only if the e-way bill is active, that is, not cancelled
+3.    Part-B can be updated only if the e-way bill is within validity period, that is, validity is not expired if validity is already set
+4.    If only Part A is available, Validity will be set after Vehicle Updation or Part-B.
+5.    If vehicle is passed, the format of the vehicle number should be valid and as per the format
+6.    In case of road as a transportation mode , the vehicle number should be passed and transport document number is optional
+7.    In case of rail or air  as a transportation mode, the transport document number and transport document date is must
+8.    In case of ship/Road cum ship  as a transportation mode, either vehicle number or the transport document number  and transport document date has to be entered.
+9.    If validity has been calculated already for the E Way Bill, then vehicle type value will be ignored.
+10.    If validity has not been calculated and vehicle type value has not been passed, the system will take the vehicle type  ‘R’  as default and process the request
+=== Sample JSON A1:A36
+Sample JSON for bulk Vehicle Update
+{
+version:"1.0.0123",
+userGstin:"29AAACG0569P1Z3",
+vehicleUpdts:[{
+"ewbno":123212321232,
+"transMode":2,
+"vehicleType":"",
+"vehicleNo":"",
+"docNo":"breakdown",
+"docDate":"12/05/2018",
+"fromPlace":"bangalore",
+"fromState":29,
+"reason":3,
+"remark":""
+},
+{
+"ewbno":123212321232,
+"transMode":1,
+"vehicleType":"",
+"vehicleNo":"KA12KA1234",
+"docNo":"",
+"docDate":"",
+"fromPlace":"bangalore",
+"fromState":29,
+"reason":2,
+"remark":""
+}
+]
+}
+=== Master Codes A1:G54
+Column Name | Column Value | JSON Value
+State | ANDAMAN AND NICOBAR | 35
+ANDHRA PRADESH | 37
+ARUNACHAL PRADESH | 12
+ASSAM | 18
+BIHAR | 10
+CHANDIGARH | 4
+CHHATTISGARH | 22
+DADRA AND NAGAR HAVELI | 26
+DAMAN AND DIU | 25
+DELHI | 7
+GOA | 30
+GUJARAT | 24
+HARYANA | 6
+HIMACHAL PRADESH | 2
+JAMMU AND KASHMIR | 1
+JHARKHAND | 20
+KARNATAKA | 29
+KERALA | 32
+LAKSHADWEEP | 31
+MADHYA PRADESH | 23
+MAHARASHTRA | 27
+MANIPUR | 14
+MEGHALAYA | 17
+MIZORAM | 15
+NAGALAND | 13
+ODISHA | 21
+OTHER COUNTRIES | 99
+Other Territory | 97
+PUDUCHERRY | 34
+PUNJAB | 3
+RAJASTHAN | 8
+SIKKIM | 11
+TAMIL NADU | 33
+TELANGANA | 36
+TRIPURA | 16
+UTTAR PRADESH | 9
+UTTARAKHAND | 5
+WEST BENGAL | 19
+Transporation Mode | Road | 1
+Rail | 2
+Air | 3
+Ship/Road cum Ship | 4
+Metro Rail | 6
+Reason for Updation | Due To Break Down | 1
+Due To Transhipment | 2
+Others | 3
+First Time | 4
+vehicleType | Regular | R
+ODC | O

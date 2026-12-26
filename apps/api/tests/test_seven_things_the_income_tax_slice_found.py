@@ -158,13 +158,13 @@ def test_the_flag_is_a_different_fact_from_the_slab_estimate():
 
 
 def test_an_index_held_but_not_read_off_its_notification_says_so():
-    """2018-19 to 2020-21 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
+    """2018-19 and 2020-21 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
     read year says nothing; a not-yet-notified year keeps its own provisional note."""
-    unread = compute_capital_gains("property", date(2019, 5, 1), date(2025, 5, 1),
+    unread = compute_capital_gains("property", date(2018, 5, 1), date(2025, 5, 1),
                                    10_00_000_00, 30_00_000_00)
-    assert unread.index_source_note.startswith("The Cost Inflation Index for 2019-20 is in this")
+    assert unread.index_source_note.startswith("The Cost Inflation Index for 2018-19 is in this")
     assert "not been read off its CBDT notification" in unread.index_source_note
-    assert "except 2018-19, 2019-20, 2020-21." in unread.index_source_note
+    assert "except 2018-19, 2020-21." in unread.index_source_note
     read = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
                                  10_00_000_00, 30_00_000_00)
     assert read.index_source_note == ""
@@ -198,10 +198,10 @@ def test_the_provisional_note_says_a_first_notification_can_be_provisional_too()
 def test_the_api_answer_carries_the_unread_index_sentence():
     import routers.income_tax as it
     data = it.compute_capital_gains_endpoint(it.ComputeCapitalGainsRequest(
-        asset_type="property", purchase_date=date(2019, 5, 1), sale_date=date(2025, 5, 1),
+        asset_type="property", purchase_date=date(2018, 5, 1), sale_date=date(2025, 5, 1),
         purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),
         {"firm_id": "f", "id": "u"})["data"]
-    assert "2019-20" in data["index_source_note"]
+    assert "2018-19" in data["index_source_note"]
 
 
 def test_cii_is_notified_answers_what_cii_for_cannot():

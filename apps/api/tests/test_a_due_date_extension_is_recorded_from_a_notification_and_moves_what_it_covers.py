@@ -102,8 +102,8 @@ def test_the_table_holds_what_was_read_and_the_entry_check_refuses_an_entry_with
     of the Table in Explanation 2 to s.139(1), 31-10-2026 -> 21-11-2026, and the s.44AB audit report with it, 30-09-2026 ->
     21-10-2026. Each names the date it extends FROM, so a 31 July or 31 August return is not moved. Then the monthly GSTR-1 of April and
     May 2021, to the 26th (POST-A-763), from the monthly 11th only; and the monthly GSTR-3B of October 2024 for Maharashtra, 20-11-2024 ->
-    21-11-2024 (POST-A-882); and the annual returns of FY 2017-18 (by State), 2018-19 and 2019-20 (POST-A-888). The check above is
-    real."""
+    21-11-2024 (POST-A-882); and the annual returns of FY 2017-18 (by State), 2018-19 and 2019-20 (POST-A-888); and September 2026's
+    provident fund, 15-10-2026 -> 31-10-2026 (POST-A-906). The check above is real."""
     held = {(e.obligation_type, e.covers_from, e.extends_from, e.extended_due_date, e.also_moves) for e in R.EXTENSIONS}
     assert held == {("GSTR1", date(2021, 4, 1), date(2021, 5, 11), date(2021, 5, 26), frozenset({R.CLOCK_LATE_FEE})),
                     ("GSTR1", date(2021, 5, 1), date(2021, 6, 11), date(2021, 6, 26), frozenset({R.CLOCK_LATE_FEE})),
@@ -112,6 +112,7 @@ def test_the_table_holds_what_was_read_and_the_entry_check_refuses_an_entry_with
                     ("GSTR9", date(2018, 4, 1), date(2020, 3, 31), date(2020, 12, 31), frozenset({R.CLOCK_LATE_FEE})),
                     ("GSTR9", date(2019, 4, 1), date(2020, 12, 31), date(2021, 3, 31), frozenset({R.CLOCK_LATE_FEE})),
                     ("GSTR3B", date(2024, 10, 1), date(2024, 11, 20), date(2024, 11, 21), frozenset({R.CLOCK_LATE_FEE, R.CLOCK_INTEREST})),
+                    ("EPF_DEPOSIT", date(2026, 9, 1), date(2026, 10, 15), date(2026, 10, 31), frozenset()),
                     ("ITR", date(2025, 4, 1), date(2026, 10, 31), date(2026, 11, 21), frozenset()),
                     ("TAX_AUDIT", date(2025, 4, 1), date(2026, 9, 30), date(2026, 10, 21), frozenset())}, held
     with pytest.raises(AssertionError):

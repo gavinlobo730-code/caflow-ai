@@ -1,0 +1,220 @@
+[भाग II—खण्ड 3(i)]                             भारत का रािपत्र : असाधारण                                                 7
+                                              MINISTRY OF FINANCE
+                                               (Department of Revenue)
+                                      (CENTRAL BOARD OF DIRECT TAXES)
+                                                    NOTIFICATION
+                                         New Delhi, the 22nd September, 2026
+                                                      INCOME-TAX
+G.S.R. 830(E).— In exercise of the powers conferred by section 533 read with sections 395(4)(a) and 397(3)(a) and
+(b) of the Income-tax Act, 2025 (30 of 2025), the Central Board of Direct Taxes hereby makes the following rules
+further to amend the Income-tax Rules, 2026, namely: ––
+1.      (1) These rules may be called the Income-tax (Fifth Amendment) Rules, 2026.
+        (2) They shall come into force on the 1st day of October, 2026.
+2.      In the Income-tax Rules, 2026, ––
+        (a) in rule 215(1), in the Table, against serial number 3, for the entries in column B, the following shall be
+        substituted, namely:–
+                 “(i) Deduction under section 393(1)––
+                            (a) [Table: Sl. No. (2)(i)];
+                            (b) [Table: Sl. No. (3)(i)];
+                            (c) [Table: Sl. No. (6)(ii)]; and
+                            (d) [Table: Sl. No. (8)(vi)].
+
+        (ii) Deduction under section 393(2)[Table: Sl. No. 17] in respect of a transaction, where a resident individual
+        or Hindu undivided family is required to deduct tax at source on any consideration for the transfer of any
+        immovable property.”;
+        (b) in rule 218(3),–
+        (i) in the opening portion, after the words, figures and brackets “where any sum is deducted under section
+        393(1)”, the word, brackets and figure “and (2)” shall be inserted;
+        (ii) in clause (d), after the brackets, words, figures and letters “(section 393(1)[Table: Sl. No. (8)(vi)]);”, the
+        word “or” shall be inserted;
+        (iii) after clause (d), the following clause shall be inserted, namely:–
+        “(e) any consideration for transfer of any immovable property (being a sum of the nature specified in section
+        393(2)[Table: Sl. No. 17]) and where such consideration is paid or credited by a resident individual or Hindu
+        undivided family.”;
+        (c) in rule 219,–
+        (i) in sub-rule (5),–
+        (A)in clause (c), the word “and” shall be omitted;
+        (B) in clause (d), for the brackets, word, letters and figures “[Table Sl. No. (8)(vi)].”, the brackets, words,
+        letters and figures “[Table Sl. No. (8)(vi)]; and” shall be substituted;
+        (C) after clause (d), the following clause shall be inserted, namely:–
+        “(e) section 393(2) [Table Sl. No. 17], where a resident individual or Hindu undivided family is required to
+        deduct tax at source on any consideration on transfer of any immovable property.”;
+        (ii) in sub-rule (8), for the word, brackets and figure “sub-section (1)”, the word, brackets and figure “sub-
+        section (7)” shall be substituted;
+        (d) in Appendix III,–
+         (I) in Form No. 132,–
+        (i) for the brackets, words, figures and letters “[See rule 215(1) [Table: Sl.No.2]]”, the brackets, words, figures
+        and letters ”[See rule 215(1)[Table: Sl. No. 3]]” shall be substituted ;
+        (ii) in the Table, in PART A,–
+8                                      THE GAZETTE OF INDIA : EXTRAORDINARY                                          [PART II—SEC. 3(i)]
+
+            (A) against serial number 7, in the third column, after the entries “ □ Transfer of virtual digital asset”, the
+            following entries shall be inserted, namely:–
+            “ □ Transfer of immovable property by a non-resident to a resident individual or Hindu undivided family”;
+            (B) against serial number 10, in the third column, the brackets, words and figure “(refer Note 3)” shall be
+            inserted;
+            (iii) in the Table, in PART B, in the sub-heading, for the figures “132”, the figures “141” shall be substituted;
+            (iv) for Notes 3 and 4, the following Notes shall be substituted, namely:–
+“3. This field is mandatory, if the deductee is a resident.
+4. Some of the information in the Form would be pre-filled to the extent possible.
+5. Amounts to be filled in ₹ unless otherwise provided.”;
+(II) in Form No. 141,–
+            (i) in the heading, after the words, figures, brackets and letters “section 393(1)[Table Sl. Nos. 2(i), 3(i), 6(ii)
+            and 8(vi)]”, the words, figures, brackets and letters “and section 393(2) [Table Sl. No. 17]” shall be inserted;
+            (ii) in PART A, against serial number 6, in the third column, after the entries, “○ Transfer of virtual digital
+            asset”, the following entries shall be inserted, namely:–
+            “ ○ Transfer of any immovable property by a non-resident to a resident individual or Hindu undivided family”;
+            (iii) in PART B, after Schedule D, the following Schedule shall be inserted, namely:–
+    “ Schedule E: TDS on any consideration on transfer of any immovable property covered under section 393(2)[Table: Sl.
+                                                           No. 17]
+                                                                    Particulars
+    1.     Address of property transferred/to be                (refer Note 2)
+    (i)    transferred
+    (ii)   Type of immovable property                                o     Land (other than agricultural land)
+           (select one)                                              o     Building or part of a building
+                                                                     o     Both
+ (iii)     Details of all buyers
+
+           Sl.          Permanent Account Number                 Name         Proportion of total sale consideration to be paid/credited
+           No.                                                                                     by the buyer (%)
+           (i)                                                   (refer
+                                                                Note 1)
+           (ii)                                                  (refer
+                                                                Note 1)
+           …                                                                                           Total: 100%
+ (iv)      Details of all deductees (sellers): (refer Note 4)
+
+                                                                             (refer Note 6)
+           Sl.    Permanent        Name     Status   Contact    Email id    Address         Tax             Tax            Proportion of
+           No.     Account          (C)      (D)     Number       (F)         in the     residency      Identification       total sale
+           (A)     Number,                             (E)                   country     certificate       Number        consideration to
+                      if                                                        or        Number             (I)                 be
+                   available                                                specified       (H)                          received/debited
+                     (B)                                                    territory                                    by the seller (%)
+                                                                             outside                                            (J)
+                                                                             India of
+                                                                              which
+                                                                            deductee
+                                                                               is a
+                                                                             resident
+                                                                               (G)
+           (i)                     (refer   (refer                            (refer       (refer       (refer Note 9)
+                                    Note     Note                            Note 2)      Note 8)
+                                     1)       7)
+[भाग II—खण्ड 3(i)]                                    भारत का रािपत्र : असाधारण                                                   9
+       (ii)                    (refer   (refer                            (refer       (refer    (refer Note 9)
+                                Note     Note                            Note 2)      Note 8)
+                                 1)       7)
+       …                                                                                                            Total: 100%
+  2.   Date of agreement                                                                 (dd/mm/yyyy)
+  3.   Date of registration (if available)                                               (dd/mm/yyyy)
+  4.   Total Stamp Duty Value of the property
+  5.   Total sale consideration in respect of the
+       property
+  6.   Is the payment being made in lumpsum or                                      (Lumpsum / Instalments)
+       instalments?
+       (a) If in instalments, whether first, subsequent           o    First instalment
+       or last instalment                                         o    Subsequent instalment
+       (select one)                                               o    Last instalment
+
+
+       (b) In case of subsequent or last instalment,
+       please mention the previous acknowledgement
+       number
+       (c) In case of last instalment, total consideration
+       paid/credited (including payment in this
+       instalment)
+  7.   Transaction Details
+       (i)     PAN of the deductee (seller)
+       (ii)    Name of the deductee (seller)
+       (iii)   Whether deductee (seller) opting out of                                      Yes/No
+               taxation regime u/s 202(1) for the
+               relevant tax year? (if applicable)
+       (iv)    Type of capital gains in the hands of          (Long Term Capital Gains as referred to in section 197(1)/Short Term
+               deductee (seller)                                    Capital Gains excluding those referred to in section 196)
+       (v)                         Proportionate amount
+                                   of stamp duty value
+                                   Total amount
+                                   paid/credited in
+                                   previous instalments,
+                                   if any
+                                   Amount paid/credited
+                                   in present transaction
+                                   Date of credit /
+                                   payment
+                                   Amount on which tax
+               In respect of       is liable to be deducted
+               deductee            Rate at which tax
+               mentioned in        deducted at source
+               row (ii)            (refer Note 3)
+                                   Certificate Number u/s
+                                   395(1) of the Act, if
+                                   obtained by the
+                                   deductee
+                                   Certificate Number u/s
+                                   395(2) of the Act, if
+                                   obtained by the
+                                   deductor
+                                   Amount of tax
+                                   deducted at source
+                                   (refer Note 10)
+                                   Date of deduction
+10                                  THE GAZETTE OF INDIA : EXTRAORDINARY                                     [PART II—SEC. 3(i)]
+
+                                     Unique
+                                     acknowledgement
+                                     number of the
+                                     corresponding Form
+                                     No. 145, if applicable
+                  (Repeat rows (i) to (v) if required)”;
+
+
+      (iv) in Note 3, in clause (c), after the words “Assessing Officer”, the words, figures and brackets “or under section
+      395(6) issued by the prescribed income-tax authority, as the case may be” shall be inserted;
+      (v) for the Notes 6, 7 and 8, the following Notes shall be substituted, namely:–
+“6.        (a) Contact Number, Email id and Address in the country or specified territory outside India of which
+           deductee is a resident is to be mandatorily provided whether PAN of the non-resident is available or not.
+           (b) In case of non-availability of PAN of the non-resident, details as mentioned in column no. (H) and (I) of
+           Sl. No. 1(iv) of Schedule E are required to be furnished as per rule 217 for ensuring that tax is not deducted at
+           higher rate.
+7. Fill one of the following in column 1(iv)(D) of Schedule E:
+       Sl. No.                    Status                   Description
+                 1                  01                     Company, other than domestic company
+                 2                  02                     Individual
+                 3                  03                     Hindu undivided family
+                 4                  04                     Association of Persons (AOP) except in case of AOP consisting of only
+                                                           companies as its members
+                 5                   05                    Association of Persons (AOP) consisting of only companies as its
+                                                           members
+                  6                  06                    Co-operative society
+                  7                  07                    Firm
+                  8                  08                    Body of individuals
+                  9                  09                    Artificial juridical person
+                 10                  10                    Others
+
+8. Tax residency certificate is a certificate of being resident in any country or specified territory outside India from the
+Government of that country or specified territory if the law of that country or specified territory provides for issuance
+of such certificate.
+9. Tax identification number of the deductee in the country or specified territory of his residence and in case no such
+number is available, then a unique number on the basis of which the deductee is identified by the Government of that
+country or the specified territory of which he claims to be a resident.
+10. Amount of tax deducted at source shall include surcharge, if applicable, and cess.
+11. In case of more than one deductor, each deductor has to file separate form.
+12. Some of the information in the form would be pre-filled to the extent possible.
+13. Amounts to be filled in ₹ unless otherwise provided.”.
+
+
+                                                                                   [ No. 121/2026 / F. No. 370142/29/2026-TPL]
+                                                                                                UTKARSH GUPTA, Under Secy.
+
+
+Note: The Income-tax Rules, 2026 were published in the Gazette of India, Extraordinary, Part II, Section 3, sub-
+section(i) vide number G.S.R. 198(E), dated the 20th March, 2026 and was last amended vide notification G.S.R. 822(E),
+dated the 17th September, 2026.
+
+
+
+
+                  Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                    and Published by the Controller of Publications, Delhi-110054.
+

@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added 26-12-2026):** 49 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below; one added and seventeen fetched 26-12-2026):** 32 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -21,19 +21,19 @@ once, with no limit of five uploads.
 |---|---:|---:|
 | Your own files (not a website) | 17 | 2 |
 | State government websites: professional tax, Labour Welfare Fund, the State half of GST and social security rules | 8 | 2 |
-| EPFO: epfo.gov.in | 7 | 2 |
-| ESIC: esic.gov.in | 5 | 1 |
-| MCA: mca.gov.in | 3 |  |
+| EPFO: epfo.gov.in | 6 | 1 |
+| ESIC: esic.gov.in | 4 | 1 |
+| MCA: mca.gov.in | 1 |  |
 | CBIC: cbic.gov.in | 1 |  |
-| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 9 |  |
+| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 4 |  |
 | The e-filing portal: incometax.gov.in | 2 |  |
-| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 6 |  |
-| The GST portal: gst.gov.in | 2 |  |
-| Court judgments and GST Council papers | 2 |  |
-| India Code, the Enforcement Directorate and CERT-In | 1 |  |
+| NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 3 |  |
+| The GST portal: gst.gov.in | 0 |  |
+| Court judgments and GST Council papers | 0 |  |
+| India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **71** | **7** |
+| **All** | **54** | **6** |
 
 ## Your own files (not a website) (17)
 
@@ -74,39 +74,35 @@ Each state's own commercial-tax or labour department site. Start with Maharashtr
 |  | The same State's Social Security Rules under the Code on Social Security, 2020: the rule on registers and records, and how long they are kept | POST-C-139 |
 |  | Another State's notification fixing the State half of the GST TCS rate an e-commerce operator collects (GSTR-8), and its 2024 amendment: only when a client is registered there (Maharashtra's are held, 25-12-2026) | POST-C-042 |
 
-## EPFO: epfo.gov.in (7)
+## EPFO: epfo.gov.in (6)
 
 The same circulars page you used today, plus the revamped ECR page.
 
 | | What to fetch | Item |
 |---|---|---|
 | **First** | How arrears of wages are filed on the revamped portal: a screenshot of its "File Arrear Return" page or its Help page, from an employer login, or an EPFO note dated after September 2025. (The User Manual v3.0 was sent and read in full on 19-11-2026 and has no arrears section, so it is not needed again) | POST-A-522 |
-| **First** | EPFO's circular on the new wage ceiling of Rs 25,000 from 17-09-2026 and how the portal treats September's wage month | POST-A-656 |
 |  | EPFO's circular on the monthly EPF deposit's due date and any grace period under the Code | POST-A-267 |
 |  | Each portal's own steps for filing (EPFO, ESIC, MCA), to extend the hand-off screen beyond payroll: the user manuals | POST-B-253 |
 |  | Three documents that may settle open points: the Gazette of India Extraordinary No. 3447 of 01-07-2026 with S.O. 2060(E) and S.O. 5936(E) (an EPF administrative charge), CBDT's FAQ on Form 121, and CBDT Circular 2/2011 | POST-A-731 |
 |  | EPFO's Pension Manual | POST-A-743 (33) |
 |  | Only once a client pays PF at 10 per cent: the notification naming the establishments at 10 per cent (EPF Act s.6(1), first proviso; the files say 1997) and any under the Code's s.16(1)(a) | POST-A-743 (38) |
 
-## ESIC: esic.gov.in (5)
+## ESIC: esic.gov.in (4)
 
 | | What to fetch | Item |
 |---|---|---|
 | **First** | ESIC's numeric reason codes for a member leaving (the monthly contribution file), from esic.gov.in | POST-C-127 |
-|  | ESIC's notice on whether the half-yearly return of contributions is still taken (its regulation 26 is held), and S.O. 6339(E) and S.O. 6338(E) of 20-11-2026 from the e-Gazette, reported to re-state the Rs 21,000 and Rs 25,000 limits under the Code | POST-A-743 (7) |
+|  | S.O. 6339(E) and S.O. 6338(E) of 20-11-2026 from the e-Gazette, reported to re-state the Rs 21,000 and Rs 25,000 limits under the Code | POST-A-743 (7) |
 |  | ESIC's current filing manual for the monthly contribution | POST-A-743 (69) |
-|  | Any regulations ESIC has made under s.157 of the Code since 21-11-2025 (in particular any replacing regulation 31) | POST-A-743 (12) |
 |  | Any page or manual of ESIC, EPFO or Shram Suvidha that says how the ESIC number, the PF establishment code and the LIN are made up | POST-C-138 |
 
-## MCA: mca.gov.in (3)
+## MCA: mca.gov.in (1)
 
 This site refuses me completely, so every MCA item waits on you.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | Whether Form 8 or Form 11 of an LLP has changed since 2022, and if so the present form with its instructions (both are held as substituted in 2022, from India Code) | POST-A-743 (68) |
-|  | The current XBRL tool, validator and taxonomies | POST-C-170 |
-|  | MCA's instruction kits for AOC-4 and MGT-7 (rule 2(1)(t) is fetched) | POST-A-743 (35) |
+|  | MCA's instruction kit for MGT-7 (the link at the top right of the form) | POST-A-743 (35) |
 
 ## CBIC: cbic.gov.in (1)
 
@@ -127,21 +123,16 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 |---|---|---|
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 
-## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (9)
+## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (4)
 
 The site you used today (Acts, Communications, International Taxation). **Part done 19-12-2026 (IST)**: the e-verification notification 2/2024, Notification 31/2023 and the cost inflation index chain back to 2022-23 are stored; the Department publishes no instruction booklet for the AY 2026-27 returns and no e-verification notification for the 2025 Act yet, so those four rows are gone and their items are Claude's again.
 
 | | What to fetch | Item |
 |---|---|---|
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
-|  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
-|  | The challan minor heads (200 and 400), and how a PAN is made up (which well-formed PANs can never be a real person's) | POST-A-727, POST-A-078 |
-|  | The cost inflation index notifications for FY 2018-19 to 2020-21 (2021-22 came on 25-12-2026). Next: S.O. 1879(E) of 12-06-2020, then the ones of 2019 and 2018 | POST-A-743 (18) |
-|  | The amendments made in 2026 to the Income-tax Rules 2026, seen on the Department's list on 25-12-2026: Notifications 97, 120, 121, 134, 139, 155 and 161 of 2026 (the third, fourth, fifth, ninth and eleventh amendments among them), and the sixth, seventh, eighth and tenth | POST-A-743 (67) |
-|  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
-|  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
-|  | The TRACES page or user guide on filing a correction statement | POST-A-743 (53) |
-|  | Any notification naming a buyer that section 194Q does not reach, and the Department's format for the number of a Form 15G, 15H or 121 declaration | POST-A-743 (52) |
+|  | The cost inflation index notifications for FY 2020-21 (S.O. 1879(E) of 12-06-2020) and FY 2018-19 (S.O. 2413(E) of 13-06-2018) | POST-A-743 (18) |
+|  | The TRACES page that says which certificates are generated there (its guide on the Conso file came on 26-12-2026) | POST-A-743 (53) |
+|  | Any notification naming a buyer that section 194Q does not reach | POST-A-743 (52) |
 
 ## The e-filing portal: incometax.gov.in (2)
 
@@ -152,38 +143,28 @@ This one answers me, so I will try these myself first; you only step in if I can
 |  | Same ERI page as the line above | POST-C-177 |
 |  | Form 67 (foreign tax credit) and its instructions. I will try first | POST-C-103 |
 
-## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (6)
+## NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in (3)
 
 | | What to fetch | Item |
 |---|---|---|
-|  | The e-invoice JSON format for version 1.2 (from 1 January 2027), and the file or sample the bulk-generation tool takes | POST-B-115 |
-|  | The e-way bill portal's bulk-generation file format or sample, and the one for updating the vehicle (Part B) | POST-B-116 |
-|  | The IRP's port-code list | POST-C-068 |
 |  | The page or advisory setting the 24-hour window for cancelling an IRN | POST-A-743 (26) |
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |
 |  | The e-way bill portal's FAQ on how a day of validity is counted, and FORM GST EWB-01 | POST-A-743 (41) |
 
-## The GST portal: gst.gov.in (2)
+## The GST portal: gst.gov.in (0)
 
 I try these two first; the portal's help pages have answered this environment.
 
 | | What to fetch | Item |
 |---|---|---|
-|  | GSTN's GSTR-1 JSON schema for Table 6A, or the ICEGATE port-code directory (how long a port code is) | POST-A-743 (45) |
-|  | GSTN's GSTR-3B FAQ on what is received after filing | POST-A-743 (46) |
 
-## Court judgments and GST Council papers (2)
+## Court judgments and GST Council papers (0)
 
-| | What to fetch | Item |
-|---|---|---|
-|  | *Om Shankar Metal* (Delhi High Court, 09-10-2026); I try the agendas of the 47th and 48th GST Council meetings first | POST-A-743 (49) |
-|  | *GE India Technology Centre v. CIT* (Supreme Court, 2010) | POST-A-743 (51) |
+Done 26-12-2026 (IST): both judgments and both meetings' minutes were fetched and read by Claude.
 
-## India Code, the Enforcement Directorate and CERT-In (1)
+## India Code, the Enforcement Directorate and CERT-In (0)
 
-| | What to fetch | Item |
-|---|---|---|
-|  | The Ministry of Finance notification of 03-05-2023 that brings chartered accountants within the PMLA (the PML Rules are fetched; this notification is on neither India Code nor the Enforcement Directorate's site) | POST-A-743 (11) |
+Done 26-12-2026 (IST): both money-laundering notifications of 2023 came from the owner.
 
 ## RBI, NPCI and Sahamati (4)
 
@@ -192,7 +173,7 @@ The four Account Aggregator lines are part of your filing research, not urgent.
 | | What to fetch | Item |
 |---|---|---|
 |  | The customs exchange-rate notifications and FBIL's reference-rate publication (RBI's part is fetched: FBIL has published the reference rates since 10-07-2018) | POST-B-179 |
-|  | NPCI's NACH credit file format (salary paid by mandate) | POST-C-141 |
+|  | NPCI's NACH credit file format (salary paid by mandate): ask the client's bank for it, NPCI's own page is gone | POST-C-141 |
 |  | Account Aggregator: Sahamati's bank coverage lists (part of your filing research) | POST-C-163 |
 |  | Account Aggregator: the ecosystem, fair-use and cost facts (part of your filing research) | POST-C-166 |
 

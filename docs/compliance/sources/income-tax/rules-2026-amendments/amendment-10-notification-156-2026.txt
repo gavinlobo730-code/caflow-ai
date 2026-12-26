@@ -1,0 +1,211 @@
+[भाग II—खण्ड 3(i)]                            भारत का रािपत्र : असाधारण                                               5
+
+                                       आय को छोड़कर कु ल आय ₹15 लाख से अजधक है [धारा
+                                       6(13)(ग)]।
+            3.         अजनिासी         उन मामलों से जभन्न, िो सूची संख्या 1 और 2 में उजल्लजखत हैं।             9
+
+
+      5. भाग ख (क्रम संख्या 13) के संबंध में, जनम्नजलजखत जििरण उपाबंध के रूप में प्रिान दकए िाएंगे, अथाडत् :—
+
+
+         उपाबंध                                                जिजिजष्टयां
+                 क-1      इकाई को प्रिान की गई सेिाओं के संबंध में करार की प्रजत या दकसी अन्य िस्ट्तािे़ि की प्रजत।
+                 क-2      उस स्ट्कीम की अजधसूचना की प्रजत, जिसके संबंध में अजनिासी भारत में सेिाएं प्रिान करता
+                          है।
+                 क-3      कोई अन्य सुसंगत िानकारी।
+      6. प्ररूप में कु छ िानकारी पहले से भरी िाएगी, जितना संभि हो।
+      7. इस प्ररूप में उजल्लजखत रकम को रुपये में भरा िाना चाजहए िब तक दक अन्यथा न कहा गया हो।"।
+
+
+                                                       [अजधसूचना सं. 156/2026/फा. सं. 370142/36/2026-टीपीएल]
+                                                                                      रोजहत ससंह, अिर सजचि, टीपीएल-I
+
+
+ठटप्पण : आयकर जनयम, 2026, भारत के रािपत्र, असाधारण, भाग-II, खंड 3, उपखंड (i) में 20 माचड, 2026 को
+        संख्या सा.का.जन. 198(अ) द्वारा प्रकाजित दकए गए थे और अंजतम बार अजधसूचना संख्या सा.का.जन. 1011(अ),
+        तारीख 27 निंबर, 2026 द्वारा संिोजधत दकए गए थे ।
+
+
+
+
+                                              MINISTRY OF FINANCE
+                                               (Department of Revenue)
+                                      (CENTRAL BOARD OF DIRECT TAXES)
+                                                    NOTIFICATION
+                                          New Delhi, the 30th November, 2026
+                                                    (INCOME-TAX)
+         G.S.R. 1020(E).— In exercise of the powers conferred by section 533 read with section 11 and Schedule IV
+[Table: Sl. No. 13B] of the Income-tax Act, 2025 (30 of 2025), the Central Board of Direct Taxes hereby makes the
+following rules further to amend the Income-tax Rules, 2026, namely: ___
+1.   (1) These rules may be called the Income-tax (Tenth Amendment) Rules, 2026.
+     (2) They shall come into force on the date of their publication in the Official Gazette.
+2.   In the Income-tax Rules, 2026, ––
+     (a) after rule 281A, the following rule shall be inserted, namely : —
+              “281B. Conditions to be fulfilled by non-resident for purposes of claiming exemption under Schedule
+                IV [Table: Sl. No. 13B].— (1) For the purposes of Schedule IV [Table: Sl. No. 13B] to the Act, a non-
+6                             THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+              resident shall furnish information in Form No. 173B for every tax year on or before the due date
+              specified in section 263(1)(c) for furnishing the return of income for such tax year.
+           (2) The Form referred to in sub-rule (1) shall be furnished in electronic form along with digital signature,
+             duly verified by a Chartered Accountant or a person authorised in this behalf by the non-resident, as the
+             case may be, who shall be known as the authorised signatory.
+           (3) The Director General of Income-tax (Systems) shall, with the approval of the Board, lay down the
+             data structure, standards, format and procedure of furnishing and verification of such Form including
+             any modification, if required.”;
+
+
+       (b) in Appendix III, after Form No. 173A, the following Form shall be inserted, namely : —
+
+
+
+
+                                                 “FORM NO. 173B
+                                                   [See rule 281B]
+    Information by non-resident for purposes of claiming exemption under Schedule IV [Table: Sl. No. 13B]
+
+
+                                          Part A: Particulars of non-resident
+      1.   Name:                                                                              (refer Note 1)
+      2.   Address:                                                                           (refer Note 2)
+      3.   Permanent Account Number (PAN):
+      4.   Tax Identification Number (TIN):                                                   (refer Note 3)
+      5.   Country of residence:
+      6.   E-mail Id:
+      7.   Contact Number:                                                              Country        Number
+                                                                                         Code
+
+
+      8.   Tax Year (TY) in which the non-resident visited India for the first time
+           in connection with notified scheme:
+      9.   Tax Year for which exemption is claimed:
+                                                Part B: Other Details
+     10.   Details regarding five consecutive tax years, immediately preceding the tax year mentioned at Sl.
+           No. 8:
+           Sl.     Tax Year                                  Residential Status (refer Note     Total number of
+           No.                                                             4)                   days in India
+                                                             Resident/Resident        Code
+                                                             but Not Ordinarily
+                                                               Resident/Non-
+                                                                  resident
+            (1)                     (2)                              (3)              (4)              (5)
+            1.     First preceding tax year (TY-1)
+            2.     Second preceding tax year (TY-2)
+            3.     Third preceding tax year (TY-3)
+            4.     Fourth preceding tax year (TY-4)
+            5.     Fifth preceding tax year (TY-5)
+[भाग II—खण्ड 3(i)]                           भारत का रािपत्र : असाधारण                                               7
+
+      11.    Details of scheme notified by the Central Government:
+               Name of the scheme                      Notification Number                   Notification Date
+                          (1)                                  (2)                                  (3)
+
+
+      12.    Details of services rendered by the non-resident in India in connection with the scheme mentioned
+             at Sl. No. 11:
+             Sl.      Nature of service       Details of the entity to whom service rendered            Amount
+             No.     rendered (mention                                                                received or
+                                               Name                  Address               PAN
+                     activities in detail)                                                             receivable
+             (1)                (2)             (3)                    (4)                  (5)           (6)
+              1.
+              2.         (Repeat, if
+                          required)
+                                                      Total
+      13.    Other details to be provided as separate enclosure:                             (Refer Note 5)
+
+
+                                                      Verification
+     I, ____________, solemnly affirm that to the best of my knowledge and belief, the information provided
+     in this form is correct and complete and particulars shown therein are truly stated. I further declare that I
+     have not concealed any relevant fact or information.
+
+
+     I have participated under the scheme mentioned at Part B (Sl. No. 11) during the tax year as per Part A
+     (Sl. No. 9).
+
+
+     I further declare that I am furnishing this form in my capacity as __________ (designation) and that I am
+     holding PAN __________ and I am competent to verify and submit this form.
+
+
+
+
+    Place:                                                                   Signature:
+    Date:                                                                       Name:
+                                                                         Designation:
+8                              THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+    Notes:
+    1.   The name shall include full name of the non-resident.
+    2.   The address shall include flat/door/building, road/street/block/sector,            area/locality,   post   office,
+         town/city/district, state, country/specified territory and zip code/pin code.
+    3.   Tax Identification Number of the non-resident in the country or region of his residence and in case no such
+         number is available, then a unique number on the basis of which the non-resident is identified by the
+         Government of that country or the region of which he claims to be a resident for the purposes of taxation.
+    4.   Select only one of the codes mentioned below for the purposes of determination of residency of the person in
+         any tax year:—
+             Sl.     Residential                                    Case                                     Code
+             No.       Status
+             1.    Resident.        You were in India for 182 days or more during the tax year [section        1
+                                    6(2)(a)].
+                                    You were in India for 60 days or more during the tax year, and             2
+                                    have been in India for 365 days or more in the 4 preceding tax years
+                                    [section 6(2)(b)].
+                                    You are a citizen of India, who left India, for the purpose of             3
+                                    employment or as a member of the crew of an Indian ship, and
+                                    were in India for 182 days or more during the tax year [section
+                                    6(3)].
+                                    You are a citizen of India or a person of Indian origin, and visited       4
+                                    India during the tax year, and were in India for 120 days or more
+                                    during the tax year, and have been in India for 365 days or more in
+                                    the 4 preceding tax years if the total income, other than income
+                                    from foreign sources, exceeds ₹15 lakhs [sections 6(4) and (5)].
+             2.    Resident but     You have been a non-resident in India in 9 out of the 10 preceding         5
+                   Not Ordinarily   tax years [section 6(13)(a)(i)].
+                   Resident.
+                                    You have been in India for 729 days or less during the 7 preceding         6
+                                    tax years [section 6(13)(a)(ii)].
+                                    You are a citizen of India or a person of Indian origin, and visited       7
+                                    India during the tax year, having total income, other than income
+                                    from foreign sources, exceeding ₹15 lakhs, and have been in India
+                                    for 120 days or more but less than 182 days during the tax year
+                                    [section 6(13)(b)].
+                                    You are a citizen of India and not liable to tax in any other country      8
+                                    or territory by reason of your domicile or residence or any other
+                                    criteria of similar nature and having total income, other than the
+                                    income from foreign sources, exceeding ₹15 lakhs during the tax
+                                    year [section 6(13)(c)].
+             3.    Non-resident.    Other than the cases mentioned at Sl. No. 1 and 2.                         9
+[भाग II—खण्ड 3(i)]                          भारत का रािपत्र : असाधारण                                              9
+
+
+     5.   With respect to Part B (Sl. No. 13), the following details shall be provided as annexures, namely: —
+           Annexure                                            Particulars
+              A-1       Copy of agreement or any other document from the entity in respect of services rendered
+                        to the entity.
+              A-2       Copy of the notification of the scheme in connection with which the non-resident renders
+                        services in India.
+              A-3       Any other relevant information.
+
+
+     6.   Some of the information in the form would be pre-filled to the extent possible.
+     7.   The amount mentioned in this form is to be filled in rupees unless stated otherwise.”.
+
+
+                                                              [Notification No. 156/2026/F. No. 370142/36/2026-TPL]
+                                                                                   ROHIT SINGH, Under Secy., TPL-I
+
+
+
+
+Note: The Income-tax Rules, 2026 were published in the Gazette of India, Extraordinary, Part-II, section 3,
+     sub-section (i) vide number G.S.R. 198(E), dated the 20th March, 2026 and were last amended vide notification
+     number G.S.R. 1011(E), dated the 27th November, 2026.
+
+
+
+
+            Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                              and Published by the Controller of Publications, Delhi-110054.
+

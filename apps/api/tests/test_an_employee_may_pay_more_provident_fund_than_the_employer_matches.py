@@ -233,7 +233,7 @@ def test_the_statutory_position_reads_it_off_the_slip_and_projects_it_where_no_r
 def test_the_return_keeps_the_employers_share_the_employers_and_says_what_it_does_not_know(world):
     _seed(world)
     slips = list(_slips(world, _run()["id"]).values())
-    file = build_ecr(slips=slips, employees_by_id={e["id"]: e for e in world.rows("payroll_employees")}, days_in_month=31, wage_ceiling_paise=CEILING)
+    file = build_ecr(slips=slips, employees_by_id={e["id"]: e for e in world.rows("payroll_employees")}, days_in_month=31, wage_ceiling_for=lambda _wages: CEILING)
     assert file.problems == []
     lines = {p.split("#~#")[1]: p.split("#~#") for p in file.to_text().splitlines()}
     asha, bala = lines["ASHA"], lines["BALA"]

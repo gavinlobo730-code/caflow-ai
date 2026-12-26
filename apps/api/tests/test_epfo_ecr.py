@@ -70,7 +70,7 @@ def _build(slips=None, emps=None, days=30):
     slips = slips or [_slip()]
     emps = emps or [_emp()]
     return build_ecr(slips=slips, employees_by_id={e["id"]: e for e in emps},
-                     days_in_month=days, wage_ceiling_paise=CEILING)
+                     days_in_month=days, wage_ceiling_for=lambda _wages: CEILING)
 
 
 # ── the canonical line ───────────────────────────────────────────────────────
@@ -279,7 +279,7 @@ def _line_for(emp: dict, *, fy: str, month: int) -> list[str]:
     slip = _compute_slip(emp, fy=fy, pt_month=month)
     slip["employee_id"] = emp["id"]
     f = build_ecr(slips=[slip], employees_by_id={emp["id"]: emp},
-                  days_in_month=31, wage_ceiling_paise=CEILING)
+                  days_in_month=31, wage_ceiling_for=lambda _wages: CEILING)
     assert f.problems == []
     return f.to_text().split(DELIMITER)
 

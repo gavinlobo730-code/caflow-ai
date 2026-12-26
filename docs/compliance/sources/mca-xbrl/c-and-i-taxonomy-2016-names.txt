@@ -1,0 +1,179 @@
+The names in MCA's XBRL taxonomy for commercial and industrial companies (C and I Taxonomy 2016, dated 31-03-2016), read from the workbook
+Taxonomy-2016-03-31.xlsx inside the ZIP the owner downloaded from MCA's XBRL page (C&I Taxonomy, "Final C and I Taxonomy 2016 V1.2") on
+26-12-2026 (IST). The taxonomy is published by the ICAI and handed out by MCA for making these files, so it is NOT copied here: only the names of the balance sheet, the profit
+and loss and the general information are listed, each with its type, side and period. The rest is read from the ZIP when it is needed.
+Namespace of in-ca, read from in-ca-2016-03-31.xsd: http://www.icai.org/xbrl/taxonomy/2016-03-31/in-ca . Of in-gaap, read from
+IN-GAAP/in-gaap-2016-03-31.xsd: http://www.icai.org/xbrl/taxonomy/2016-03-31/in-gaap . Both are named by the entry-point schema at the top of the ZIP,
+in-ci-ent-2016-03-31.xsd (namespace http://www.icai.org/xbrl/taxonomy/2016-03-31/in-gaap/in-ci-ent), which is the file an XBRL file points at.
+in-ca-ent-2016-03-31.xsd beside it carries the in-ca part alone. The web address MCA's tool expects for the entry point is not in the ZIP.
+
+-- [100100] Balance sheet
+in-gaap:BalanceSheetAbstract
+  in-gaap:EquityAndLiabilitiesAbstract
+    in-gaap:ShareholdersFundsAbstract
+      in-gaap:ShareCapital | monetaryItemType | credit | instant
+      in-gaap:ReservesAndSurplus | monetaryItemType | credit | instant
+      in-gaap:MoneyReceivedAgainstShareWarrants | monetaryItemType | credit | instant
+      in-gaap:ShareholdersFunds | monetaryItemType | credit | instant
+    in-gaap:ShareApplicationMoneyPendingAllotment | monetaryItemType | credit | instant
+    in-gaap:DeferredGovernmentGrants | monetaryItemType | credit | instant
+    in-gaap:MinorityInterest | monetaryItemType | credit | instant
+    in-gaap:NoncurrentLiabilitiesAbstract
+      in-gaap:LongTermBorrowings | monetaryItemType | credit | instant
+      in-gaap:DeferredTaxLiabilitiesNet | monetaryItemType | credit | instant
+      in-gaap:ForeignCurrencyMonetaryItemTranslationDifferenceLiabilityAccount | monetaryItemType | credit | instant
+      in-gaap:OtherLongTermLiabilities | monetaryItemType | credit | instant
+      in-gaap:LongTermProvisions | monetaryItemType | credit | instant
+      in-gaap:NoncurrentLiabilities | monetaryItemType | credit | instant
+    in-gaap:CurrentLiabilitiesAbstract
+      in-gaap:ShortTermBorrowings | monetaryItemType | credit | instant
+      in-gaap:TradePayables | monetaryItemType | credit | instant
+      in-gaap:OtherCurrentLiabilities | monetaryItemType | credit | instant
+      in-gaap:ShortTermProvisions | monetaryItemType | credit | instant
+      in-gaap:CurrentLiabilities | monetaryItemType | credit | instant
+    in-gaap:EquityAndLiabilities | monetaryItemType | credit | instant
+  in-gaap:AssetsAbstract
+    in-gaap:NoncurrentAssetsAbstract
+      in-gaap:FixedAssetsAbstract
+        in-gaap:TangibleAssets | monetaryItemType | debit | instant
+        in-gaap:ProducingProperties | monetaryItemType | debit | instant
+        in-gaap:IntangibleAssets | monetaryItemType | debit | instant
+        in-gaap:PreproducingProperties | monetaryItemType | debit | instant
+        in-gaap:TangibleAssetsCapitalWorkInProgress | monetaryItemType | debit | instant
+        in-gaap:IntangibleAssetsUnderDevelopmentOrWorkInProgress | monetaryItemType | debit | instant
+        in-gaap:FixedAssets | monetaryItemType | debit | instant
+      in-gaap:NoncurrentInvestments | monetaryItemType | debit | instant
+      in-gaap:DeferredTaxAssetsNet | monetaryItemType | debit | instant
+      in-gaap:ForeignCurrencyMonetaryItemTranslationDifferenceAssetAccount | monetaryItemType | debit | instant
+      in-gaap:LongTermLoansAndAdvances | monetaryItemType | debit | instant
+      in-gaap:OtherNoncurrentAssets | monetaryItemType | debit | instant
+      in-gaap:NoncurrentAssets | monetaryItemType | debit | instant
+    in-gaap:CurrentAssetsAbstract
+      in-gaap:CurrentInvestments | monetaryItemType | debit | instant
+      in-gaap:Inventories | monetaryItemType | debit | instant
+      in-gaap:TradeReceivables | monetaryItemType | debit | instant
+      in-gaap:CashAndBankBalances | monetaryItemType | debit | instant
+      in-gaap:ShortTermLoansAndAdvances | monetaryItemType | debit | instant
+      in-gaap:OtherCurrentAssets | monetaryItemType | debit | instant
+      in-gaap:CurrentAssets | monetaryItemType | debit | instant
+    in-gaap:Assets | monetaryItemType | debit | instant
+
+-- [100200] Statement of profit and loss
+in-gaap:StatementOfProfitAndLossAbstract
+  in-gaap:DisclosureOfRevenueFromOperationsAbstract
+    in-gaap:DisclosureOfRevenueFromOperationsForOtherThanFinanceCompanyAbstract
+      in-gaap:RevenueFromSaleOfProducts | monetaryItemType | credit | duration
+      in-gaap:RevenueFromSaleOfServices | monetaryItemType | credit | duration
+      in-gaap:OtherOperatingRevenues | monetaryItemType | credit | duration
+      in-gaap:ExciseDuty | monetaryItemType | debit | duration
+      in-gaap:ServiceTaxCollected | monetaryItemType | debit | duration
+      in-gaap:OtherDutiesTaxesCollected | monetaryItemType | debit | duration
+      in-gaap:RevenueFromOperationsOtherThanFinanceCompany | monetaryItemType | credit | duration
+    in-gaap:DisclosureOfRevenueFromOperationsForFinanceCompanyAbstract
+      in-gaap:RevenueFromInterest | monetaryItemType | credit | duration
+      in-gaap:RevenueFromOtherFinancialServices | monetaryItemType | credit | duration
+      in-gaap:RevenueFromOperationsFinanceCompany | monetaryItemType | credit | duration
+    in-gaap:RevenueFromOperations | monetaryItemType | credit | duration
+    in-gaap:OtherIncome | monetaryItemType | credit | duration
+    in-gaap:Revenue | monetaryItemType | credit | duration
+  in-gaap:ExpensesAbstract
+    in-gaap:CostOfMaterialsConsumed | monetaryItemType | debit | duration
+    in-gaap:PurchasesOfStockInTrade | monetaryItemType | debit | duration
+    in-gaap:ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade | monetaryItemType | debit | duration
+    in-gaap:EmployeeBenefitExpense | monetaryItemType | debit | duration
+    in-gaap:FinanceCosts | monetaryItemType | debit | duration
+    in-gaap:DepreciationDepletionAndAmortisationExpenseAbstract
+      in-gaap:DepreciationExpense | monetaryItemType | debit | duration
+      in-gaap:AmortisationExpense | monetaryItemType | debit | duration
+      in-gaap:DepletionExpense | monetaryItemType | debit | duration
+      in-gaap:DepreciationDepletionAndAmortisationExpense | monetaryItemType | debit | duration
+    in-gaap:ExpenditureOnProductionTransportationAndOtherExpenditurePertainingToExplorationAndProductionActivities | monetaryItemType | debit | duration
+    in-gaap:CSRExpenditure | monetaryItemType | debit | duration
+    in-gaap:OtherExpenses | monetaryItemType | debit | duration
+    in-gaap:Expenses | monetaryItemType | debit | duration
+  in-gaap:ProfitBeforePriorPeriodItemsExceptionalItemsExtraordinaryItemsAndTax | monetaryItemType | credit | duration
+  in-gaap:PriorPeriodItemsBeforeTax | monetaryItemType | credit | duration
+  in-gaap:ExceptionalItemsBeforeTax | monetaryItemType | credit | duration
+  in-gaap:ProfitBeforeExtraordinaryItemsAndTax | monetaryItemType | credit | duration
+  in-gaap:ExtraordinaryItemsBeforeTax | monetaryItemType | credit | duration
+  in-gaap:ProfitBeforeTax | monetaryItemType | credit | duration
+  in-gaap:TaxExpenseAbstract
+    in-gaap:CurrentTax | monetaryItemType | debit | duration
+    in-gaap:DeferredTax | monetaryItemType | debit | duration
+    in-gaap:TaxExpense | monetaryItemType | debit | duration
+  in-gaap:ProfitLossForPeriodFromContinuingOperations | monetaryItemType | credit | duration
+  in-gaap:ProfitLossFromDiscontinuingOperationsBeforeTax | monetaryItemType | credit | duration
+  in-gaap:TaxExpenseOfDiscontinuingOperations | monetaryItemType | debit | duration
+  in-gaap:ProfitLossFromDiscontinuingOperationAfterTax | monetaryItemType | credit | duration
+  in-gaap:ProfitLossForPeriodBeforeMinorityInterest | monetaryItemType | credit | duration
+  in-gaap:ProfitLossOfMinorityInterest | monetaryItemType | credit | duration
+  in-gaap:ShareOfProfitLossOfAssociates | monetaryItemType | credit | duration
+  in-gaap:ProfitLossForPeriod | monetaryItemType | credit | duration
+  in-gaap:AdditionalDisclosureOnDiscontinuingOperationsAbstract
+    in-gaap:PreTaxGainOrLossRecognisedOnDisposalOfAssetsOrSettlementOfLiabilitiesAttributableToDiscontinuingOperations | monetaryItemType | credit | duration
+  in-gaap:EarningsPerEquityShareAbstract
+    in-gaap:BasicEarningPerEquityShare | perShareItemType | duration
+    in-gaap:DilutedEarningsPerEquityShare | perShareItemType | duration
+    in-gaap:BasicEarningPerEquityShareBeforeExtraordinaryItems | perShareItemType | duration
+    in-gaap:DilutedEarningsPerEquityShareBeforeExtraordinaryItems | perShareItemType | duration
+    in-gaap:NominalValueOfPerEquityShare | perShareItemType | duration
+
+-- [400100] Disclosure of general information about company
+in-ca:DisclosureOfGeneralInformationAboutCompanyAbstract
+  in-ca:DisclosureOfCompanyInformationAbstract
+    in-ca:NameOfCompany | stringItemType | duration
+    in-ca:CorporateIdentityNumber | duration
+    in-ca:PermanentAccountNumberOfEntity | stringItemType | duration
+    in-ca:AddressOfRegisteredOfficeOfCompany | stringItemType | duration
+    in-ca:TypeOfIndustry | duration
+    in-ca:RegistrationDate | dateItemType | duration
+    in-ca:CategoryOrSubcategoryOfCompany | stringItemType | duration
+    in-ca:WhetherCompanyIsListedCompany | booleanItemType | duration
+    in-ca:NumberOfEmployeesInTheCompanyAtTheEndOfTheFinancialYear | decimalItemType | duration
+    in-ca:WhetherCompanyHasPublishedSustainabilityReportForTheFinancialYear | booleanItemType | duration
+  in-ca:DisclosureOfDocumentInformationAbstract
+    in-ca:DateOfBoardMeetingWhenFinalAccountsWereApproved | dateItemType | duration
+    in-ca:PeriodCoveredByFinancialStatements | stringItemType | duration
+    in-ca:DateOfStartOfReportingPeriod | dateItemType | duration
+    in-ca:DateOfEndOfReportingPeriod | dateItemType | duration
+    in-ca:NatureOfReportStandaloneConsolidated | duration
+    in-ca:ContentOfReport | duration
+    in-ca:DescriptionOfPresentationCurrency | stringItemType | duration
+    in-ca:LevelOfRoundingUsedInFinancialStatements | duration
+    in-ca:TypeOfCashFlowStatement | duration
+    in-ca:DisclosureWebLinkOfCompanyAtWhichAnnualReportIsPlaced | stringItemType | duration
+  in-ca:DisclosureOfOtherGeneralInformationAbstract
+    in-ca:DateFromWhichRegisterOfMembersRemainedClosed | dateItemType | duration
+    in-ca:DateTillWhichRegisterOfMembersRemainedClosed | dateItemType | duration
+    in-ca:NameOfRegistrarAndTransferAgent | stringItemType | duration
+    in-ca:AddressAndContactDetailsOfRegistrarAndTransferAgent | stringItemType | duration
+    in-ca:WhetherCompanyIsMaintainingBooksOfAccountAndOtherRelevantBooksAndPapersInElectronicForm | booleanItemType | duration
+    in-ca:PostalAddressOfPlaceOfMaintenanceOfComputerServersStoringAccountingDataAbstract
+      in-ca:CompletePostalAddressOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:NameOfCityOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:NameOfStateUnionTerritoryOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:PinCodeOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:NameOfDistrictOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:ISOCountryCodeOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:NameOfCountryOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+      in-ca:PhoneWithSTDISDCodeOfPlaceOfMaintenanceOfComputerServersStoringAccountingData | stringItemType | duration
+    in-ca:ParticularsOfServiceProviderAbstract
+      in-ca:NameOfTheServiceProvider | stringItemType | duration
+      in-ca:InternetProtocolAddressOfServiceProvider | stringItemType | duration
+      in-ca:LocationOfTheServiceProvider | stringItemType | duration
+      in-ca:WhetherBooksOfAccountAndOtherBooksAndPapersAreMaintainedOnCloud | booleanItemType | duration
+      in-ca:AddressAsProvidedByTheServiceProvider | stringItemType | duration
+  in-ca:DisclosureOfPrincipalProductOrServicesAbstract
+    in-ca:TotalNumberOfProductOrServiceCategory | stringItemType | duration
+    in-ca:DescriptionOfPrincipalProductOrServicesCategory | stringItemType | duration
+    in-ca:DisclosureOfPrincipalProductOrServicesTable
+      in-ca:TypesOfPrincipalProductOrServicesAxis
+    in-ca:DisclosureOfPrincipalProductOrServicesLineItems
+      in-ca:ProductOrServiceCategoryITC4DigitCode | duration
+      in-ca:DescriptionOfProductOrServiceCategory | stringItemType | duration
+      in-ca:TurnoverOfProductOrServiceCategory | monetaryItemType | credit | duration
+      in-ca:HighestTurnoverContributingProductOrServiceITC8DigitCode | duration
+      in-ca:DescriptionOfProductOrService | stringItemType | duration
+      in-ca:UnitOfMeasurementOfHighestContributingProductOrService | stringItemType | duration
+      in-ca:TurnoverOfHighestContributingProductOrService | monetaryItemType | credit | duration
+      in-ca:QuantityOfHighestContributingProductOrServiceInUom | decimalItemType | duration

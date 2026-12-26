@@ -1,0 +1,1529 @@
+The codes the e-invoice portal's own Excel tools carry (Master Codes sheet of JSON_preperation_FormEversion1.01.xlsm, "Last Updated: 01/02/2026" on the page,
+downloaded by the owner from einvoice1.gst.gov.in, Help > Tools > Bulk Generation Tools, on 26-12-2026 IST; the Format A tool's sheet has the same port list).
+
+== PORT CODES (1005)
+INNRP6 | AA LTD.
+INAPI6 | AAP-SEZ AHMEDABAD
+INACH1 | Achra
+INQRP6 | ADANI ICD KILARAIPUR
+INJSM6 | ADANI POWER SEZ
+INGGE6 | AEPL SEZ GURGAON
+INBSW6 | AFS KAPASHERA
+INAGTB | Agartala
+INIXA4 | Agartala
+INAGX4 | Agatti Island
+INAGI1 | Agatti Island
+INAGR4 | Agra
+INAGR6 | Agra
+INBLJ6 | Agra
+INAMD4 | Ahmedabad
+INAMD5 | Ahmedabad
+INAMD6 | Ahmedabad
+INADA6 | Ahmedabad Adalaj
+INPUA6 | AIGP SEZ WAGHOLI
+INAJL4 | Aizawl
+INAKD4 | Akola
+INALA1 | ALANG SBY
+INABG1 | Alibag
+INIXD4 | Allahabad
+INALF1 | Allepey
+INAMG6 | Amingaon (Gauhati)
+INAMI1 | Amini Island
+INASR6 | Amritsar
+INATQ4 | Amritsar
+INATQ6 | Amritsar
+INASR2 | Amritsar Railway Stn
+INNNN6 | AMRL SEZ NANGUNERI
+INBUL6 | AN FTWZ BULANDSHAHR
+INAPT6 | Anaparti
+INADI1 | Androth Island
+INANG1 | Anijengo
+INAKV6 | Ankleshwar ICD
+INDIT6 | ANSAL IT/SEZ/NOIDA
+INGAS6 | ANSAL SEZ GURGAON
+INSNA6 | ANSAL SEZ SONEPAT
+INVSA6 | APIIC (HALL NO.3)
+INSNN6 | APIIC LTD.
+INNYP6 | APIIC LTD.
+INGLY6 | APIIC MAHABOOBNAGAR
+INBMA6 | APIIC PRAKASHAM
+INMDE6 | APIIC SEZ MEDAK
+INVSK6 | APIIC- (HALL NO. 2)
+INMEA6 | APIIC-SEZ/ViII-LALGA
+INFMA6 | APIICL MEDAK
+INAKP6 | APIICL SEZ
+INDLH6 | APLLP SEZ BENGALURU
+INGRW6 | APM ICD BHAMBOLIKHED
+INKJA6 | APP/SEZ/DODAKANAHALI
+INGNA6 | APPL, SEZ
+INBPS5 | APSO MUMBAI
+INAJJ6 | Arakkonam Melpakkam
+INSNR6 | ARI LTD.
+INANL1 | Arnala
+INARR6 | Aroor
+INDAR6 | ARTHA SEZ GR. NOIDA
+INDEA6 | AS PVT. LTD.
+INSPE6 | ASDI SEZ NELLORE
+INGHC6 | ASF INSIGNIA  SEZ
+INATT2 | Attari  Railway Stat
+INATRB | Attari Road
+INIXU4 | AURANGABAD
+INAZK1 | Azhikkal
+INPNP6 | Babarpur
+INBDG1 | Badagara
+INIXB4 | Bagdogra
+INBGMB | Baghmara
+INKJB6 | BAGMAN/SEZ/BANGALORE
+INBBP1 | Bahabal Pur
+INBDR1 | Baindur
+INBGUB | Bairgania
+INBLTB | Balet
+INRGH4 | Balurghat
+INBSAB | Banbasa
+INBND1 | Bandra
+INBLR4 | Bangalore
+INBLR5 | Bangalore
+INBLR6 | Bangalore
+INBKT1 | Bankot
+INBEK4 | Bareilly
+INBBM6 | Bari Brahamna ICD
+INBMR2 | Barmer Railway Stati
+INBRC6 | Baroda
+INBRAB | Barsora
+INJUX6 | Basni Jodhpur ICD
+INBSN1 | Bassein
+INLPB6 | BBLLP NANAKRAMGUDA
+INKJR6 | BBREL KUNDALAHALLI
+INKJM6 | BD SEZ BENGALURU
+INBED1 | Bedi
+INBLP1 | Belapur
+INBLK1 | Belekeri
+INBKR1 | Belekeri
+INIXG4 | Belgaum
+INDRU6 | Belgaum Desur
+INBEP4 | Bellary
+INBNYB | Berhni
+INBET1 | Betul
+INBEY1 | Beypore
+INBYT1 | Beyt
+INBGK6 | Bhagat ki Kothi Jodh
+INBGW1 | Bhagwa
+INBUP4 | Bhatinda
+INBUP6 | Bhatinda
+INBTK1 | Bhatkal
+INBHU1 | Bhavanagar
+INBHU4 | Bhavanagar
+INBHM1 | Bheemunipatnam
+INBNP1 | Bheemunipatnam
+INBHL6 | Bhilwara
+INBNRB | Bhimnagar
+INBTMB | Bhithamore(Sursnad)
+INBWD6 | Bhiwadi
+INBWN1 | Bhiwandi
+INVGR6 | BHOJVA ICD VIRAMGAM
+INBHO4 | Bhopal
+INBPL5 | BHOPAL FPO
+INBBI4 | Bhubaneswar
+INBHJ4 | Bhuj
+INBSL6 | Bhusaval ICD
+INAKB6 | BIACPL SEZ
+INBKB4 | Bikaner
+INPAB4 | Bilaspur
+INBLM1 | Bilimora
+INSBC6 | BIOCON SEZ BANGALORE
+INDLOB | BIRPARA LCS
+INBTR1 | Bitra Island
+INKLB6 | BLUE/SEZ/ERNAKULAM
+INBOLB | Bolanganj
+INBOK6 | BORKHEDI ICD NAGPUR
+INBRM1 | Borlai ¿ Mandla
+INBRY1 | Borya
+INMAB6 | BRIGADE/SEZ/KANNADA
+INBRH1 | Broach
+INPNB6 | BTSL SEZ PUNE
+INBUD1 | Budge-Budge
+INBSR1 | Bulsar
+INNGB6 | BUTIBORI ICD NAGPUR
+INCCU1 | Calcutta
+INCCU4 | Calcutta
+INCCU5 | Calcutta
+INCAP1 | Calingapatam
+INCAM1 | Cambay
+INCMB1 | Cambay
+INBNX6 | CANDOR ONE HTSPL,SEZ
+INCNN1 | Cannanore
+INCBD4 | Car Nicobar
+INCNB1 | Car-Nicobar
+INKLC6 | CARB/SEZ/ERNAKULAM
+INCAR1 | Carijam
+INTNC6 | CCCL SEZ TUTICORIN
+INSPC6 | CCLPIL SEZ VIZAG
+INBLC6 | CESSNA/SEZ/BANGALORE
+INCHPB | Champai
+INCHMB | Chamurchi
+INCBL1 | Chandbali
+INIXC4 | Chandigarh
+INCBDB | Changrabandh
+INCHR1 | Chapora
+INMAA1 | Chennai (Ex Madras)
+INMAA4 | Chennai (Ex Madras)
+INMAA5 | Chennai (Ex Madras)
+INMAA6 | Chennai(EPZ/SEZ)
+INCTI1 | Chetlat Island
+INKTY6 | CHEYYAR POCHAMPALLI
+INVTC6 | CHEYYAR VELLORE
+INCCH6 | Chinchwad ICD
+INCBC6 | CHIPL SEZ/ COIMBATOR
+INCLX6 | Chirala
+INLPC6 | CMC LTD.
+INCOK1 | Cochin
+INCOK4 | Cochin
+INCOK6 | Cochin(EPZ/SEZ)
+INCJB4 | Coimbatore
+INCJB6 | Coimbatore
+INCBE6 | COIMBATORE
+INIGU6 | Coimbatore Irugur IC
+INCHL1 | Colachel
+INCOL1 | Colochel
+INBLE6 | CONCOR ICD BALASORE
+INKPK6 | CONCOR ICD MIHAN
+INRTM6 | CONCOR ICD RATLAM
+INRML6 | CONCOR ICDNAYARAIPUR
+INJSG6 | CONCOR JHARSUGUDA
+INBVC6 | CONCR-ICD/BALLABGARH
+INCOH4 | Cooch Behar
+INCOO1 | Coondapur (Ganguly)
+INCDP1 | Coondapur (Ganguly)
+INCRN1 | Cornwallis
+ININB6 | CRYSTAL IT PARK, SEZ
+INTBC6 | CTS PVT. LTD.
+INCDL1 | Cuddalore
+INCDP4 | Cuddapah
+INCUM1 | Cutch Mandvi
+INLPS6 | D NSL IP LTD.
+INDHP1 | Dabhol Port
+INDRL1 | Dabolim
+INDER6 | Dadri
+INAPL6 | Dadri ACPL CFS
+INCPL6 | Dadri CGML
+INSTT6 | Dadri STTPL CFS
+INTTP6 | Dadri TTPL
+INDHU1 | Dahanu
+INDHN1 | Dahanu
+INDAH1 | Dahej
+INBHD6 | DAHEZ SEZ
+INDLUB | Dalu
+INDAM1 | Daman
+INDAM4 | Daman
+INDTW1 | Dantiwara
+INDAE4 | Daparizo
+INDPR6 | DAPPER
+INDAI4 | Darjeeling
+INDRGB | Darranga
+INDWKB | Dawki
+INDED4 | Dehra Dun
+INKML6 | DEIPL KURUBARAPALLI
+INDEL4 | Delhi
+INDEL5 | Delhi
+INDLI2 | Delhi Railway Statio
+INDMRB | Demagir
+INDEG1 | Deogad
+INDEP4 | Deparizo
+INDHLB | Dhalaighat
+INDMA1 | DHAMRA
+INDBD4 | Dhanbad
+INDSK1 | Dhanu-shkodi
+INDHM4 | Dharamsala
+INDMT1 | Dharamtar
+INDLAB | Dharchula
+INDHR1 | Dholera
+INDHBB | Dhubri Steamerghat
+INDIB4 | Dibrugarh
+INDIG6 | Dighi (Pune)
+INDIG1 | Dighi Port
+INDMU4 | Dimapur
+INVLD6 | DISH/SEZ/KALYANGADH
+INDIU1 | Diu
+INDIU4 | Diu
+INDIV1 | Div
+INKJD6 | DIVYA/SEZ/BANGALORE
+INGDL6 | DLF CYBERCITY SEZ,
+INCJD6 | DLF INFOCITY DEV.
+INGGD6 | DLF LTD.
+INBXR6 | DLF LTD., SEZ
+INVZM6 | DLL SEZ
+INDPC4 | DPC BKC Mumbai
+INDWA1 | Dwarka
+INDRK1 | Dwarka (Rupen)
+INKZT6 | E PARK-II/SEZ/TPURAM
+INKZP6 | E PARK-III/SEZ/T'RAM
+INKZE6 | E TECH-I/SEZ/THPURAM
+INJBL6 | E-COMPLEX SEZ/Amreli
+INMAE6 | EC OF TAMIL NADU
+INMEC6 | EC OF TAMIL NADU
+INCJE6 | ECTN KANCHEEPURAM
+INTPJ6 | ECTN SEZ TRICHY
+INPEK6 | EKIPL/SEZ/PUNE
+INSXE6 | ELCOT AMMAPALAYAM
+INESH1 | Elphinstone Harbour
+INPUE6 | EON KHARADI SEZ
+INFBE6 | ESPIRE SEZ FARIDABAD
+INCGE6 | ETA TECH. PVT. LTD.
+INCJI6 | ETL IS LTD.
+INUKL6 | ETLISL SEZ ERODE
+INBCO6 | EURO MULTIVISION SEZ
+INURF6 | FAB CITY SPV-SEZ/SRI
+INFLT6 | Falta(SEZ)
+INTUI6 | FCPL SEZ KESAVARAM
+INGDP6 | FLLPL SEZ THIRUVALUR
+INAGR5 | FPO AGRA
+INGAU5 | FPO GUWAHATI
+INHYD5 | FPO HYDERABAD
+INKNU5 | FPO KANPUR
+INIXL5 | FPO LEH
+INLUH5 | FPO LUDHIANA
+INSXR5 | FPO SRINAGAR
+INVNS5 | FPO VARANASI
+INVGA5 | FPO VIJAYAWADA
+INFCH5 | FPO(SEA) CHENNAI
+INGGF6 | FRESH SEZ GURGAON
+INCJF6 | FTIL SRIPERUMBUDUR
+INFBRB | Fulbari LCS
+INGALB | Galgalia
+INDGI6 | GALLANT SEZ NOIDA
+INGIN6 | Gandhidham
+INGGV1 | GANGAVARAM PORT
+INGHR6 | Garhi Harsaru Gurgao
+INGAU1 | Gauhati (Panidi)
+INGAU2 | Gauhati (Panidi)
+INGAU4 | Gauhati (Panidi)
+INGHWB | Gauhati Steamerghat
+INGAIB | Gauriphanta
+INGAY4 | Gaya
+INLPG6 | GCPL SEZ KOKAPET
+INAIG6 | GE PVT. LTD.
+INGED2 | Gede Railway Station
+INBAG6 | GEM&JEWEL-SEZ/ULWE
+INJGI6 | GENPACT SEZ JAIPUR
+INGTZB | Getandah
+INGHPB | Ghasuapara
+INUDN6 | GHB-SEZ SURAT
+INGGG6 | GHI SEZ GURGAON
+INGHA1 | Ghogha
+INGJXB | Ghojadanga
+INGNG6 | GIDC, SEZ
+INGNC6 | GIFT SEZ LTD
+INGGI6 | GIL SEZ, GURGAON
+INGTGB | Gitaldah road
+INKGG6 | GLOBAL/SEZ/BANGALORE
+INURG6 | GMR HYDTABAD AVIATIO
+INGOI4 | Goa
+INHEB6 | GOCL SEZ BENGALURU
+INGGA1 | Gogha
+INGKJB | Golakganj LCS
+INGKJ2 | Golakganj Railway St
+INDGT6 | GOLDEN SEZ NOIDA
+INKJG6 | GOPALAN/SEZ/BANGALOR
+INGPR1 | Gopalpur
+INGOP4 | Gorakhpur
+INGRL6 | GPRL SEZ GURGAON
+INGNP6 | GPRPL SEZ GURGAON
+INSGF6 | GRFL ICD SAHNEWAL
+INGUX4 | Guna
+INGJIB | Gunji
+INGTR2 | Guntur
+INGGN2 | Gurgaon
+INGAW2 | Guwahati
+INGWL4 | Gwalior
+INHAL1 | Haldia
+INHLD2 | Haldibari Railway St
+INHGT1 | Hangarkatta
+INBCH6 | HARI SEZ VARANASI
+INHRN1 | Harnai
+INHAS6 | HASSAN ICD
+INHTSB | Hatisar
+INHZA6 | Hazira SEZ, Surat
+INHZA1 | HAZIRA, SURAT
+INPAO6 | HBS SEZ PANOLI
+INLCH6 | HCL IT SEZ LUCKNOW
+INDEH6 | HCL TECH. LTD. DEV.
+INKJH6 | HCL/SEZ/BANGALORE
+INHND1 | HEMNAGAR PORT
+INTBS6 | HEXAWARE TECH. LTD.
+INFMH6 | HGSEZL RANGA REDDY
+INHLIB | Hilli
+INHAN6 | HINDAUN ICD KARAULI
+INHGLB | Hingalganj
+INTNI6 | HIPL SEZ
+INVKH6 | HIRANANDANI BUIL.
+INHSS4 | Hissar
+INHON1 | Honavar
+INHWR1 | Honawar
+INHBX4 | Hubli
+INTSI6 | HVCPL SEZ KADAYAM
+INHYD4 | Hyderabad
+INHYD6 | Hyderabad
+INAIK6 | IBRAHIMPURICD KHURJA
+INBDI6 | ICD BADDI,
+INBDH6 | ICD BADOHI
+INWFD6 | ICD Bangalore
+INBAW6 | ICD BAWAL
+INCPR6 | ICD CHAWAPAYAL
+INDUR6 | ICD Durgapur
+INFBD6 | ICD Faridabad
+INKBC6 | ICD HAZIRA
+INHSU6 | ICD HOSUR
+INJJK6 | ICD JSL JAJPUR
+INSKD6 | ICD KALINGANAGAR
+INKHD6 | ICD Kheda-Dhar
+INLON6 | ICD Loni
+INMWA6 | ICD Maliwada
+INPKR6 | ICD PALI, REWARI
+INPNV6 | ICD Panvel
+ININD6 | ICD Pithampur
+INPRK6 | ICD POWARKHEDA
+INPNY6 | ICD PULICHAPALLAM
+INSBI6 | ICD Sabarmati
+INDWN6 | ICD SAMALKHA PANIPAT
+INAHD6 | ICD SANAND
+INTRL6 | ICD Tiruvallur
+INTVT6 | ICD TONDIARPET CHENN
+INCJH6 | ICD WARDHA
+INCHJ6 | ICD WARDHA
+INSNF6 | ICD, Hyderabad
+INBDM6 | ICD, PANCHI, SONIPAT
+INTMX6 | ICD, THIMMAPUR,
+INPKD6 | IGEL SEZ SETTIPALI
+ININI6 | IMPETUS INFOTECH SEZ
+INIMF4 | Imphal
+INNKI6 | INDIABULLS NASHIK
+INIDR4 | Indore
+INIDR6 | Indore(EPZ/SEZ)
+INDHA6 | Indore-Dhannad
+INURI6 | INDU TECHZONE PVT.
+INKMI6 | INFO SEZ ERNAKULAM
+INWFI6 | INFO/SEZ/BANGALORE
+INKNK6 | INFOPARK SEZ KORATTY
+INKLI6 | INFOPARK/SEZ/EKM
+INDEF6 | INFOSYS SEZ DADRI
+INDWR6 | INFOSYS SEZ HUBLI
+ININN6 | INFOSYS SEZ INDORE
+INSAS6 | INFOSYS SEZ MOHALI
+INGTI6 | INFOSYS TECH. LTD.
+INSBL6 | INFOSYS/SEZ/BANGLORE
+INMAI6 | INFOSYS/SEZ/MANGALOR
+INHEI6 | INFOSYS/SEZ/MYSORE
+INHLE6 | INFY SEZ BEGURHOBLI
+INBAU6 | IT/ITES-A-SEZ/ULWE
+INBAI6 | IT/ITES-B-SEZ/ULWE
+INBAT6 | IT/ITES-C SEZ/UIWE
+INKLN6 | IT/ITES/SEZ/KALAMBOL
+INPIT6 | ITL/SEZ/PUNE
+INWFT6 | ITPL SEZ II BENGALUR
+INDEI6 | IVR SEZ NOIDA
+INCJJ6 | J M FTZ/SEZ/MANNUR
+INJLR4 | Jabalpur
+INJBD1 | Jafrabad
+INJGB4 | Jagdalpur
+INJGD1 | Jaigad
+INJIGB | Jaigaon
+INJAI4 | Jaipur
+INJAI5 | Jaipur
+INJAI6 | Jaipur
+INJSZ6 | JAIPUR SEZ
+INJSA4 | Jaisalmer
+INJTP1 | Jaitapur
+INJAK1 | Jakhau
+INJUC6 | Jalandhar
+INJAL6 | Jalgaon
+INJPGB | Jalpaiguri
+INIXJ4 | Jammu
+INJGA4 | Jamnagar
+INIXW4 | Jamshedpur
+INIXW6 | Jamshedpur ICD
+INJWAB | Jarwa
+INNSA1 | Jawaharlal Nehru (Nh
+INJAYB | Jayanagar
+INPYB4 | Jeypore
+INJHOB | Jhulaghat (Pithoraga
+INJDH4 | Jodhpur
+INJDH6 | Jodhpur
+INJDA1 | Jodia
+INJBNB | JOGBANI
+INJRH4 | Jorhat
+INDEJ6 | JUBILANT SEZ NOIDA
+INBHC6 | JUBILANT/SEZ/VILAYAT
+INKDI1 | Kadmat Island
+INIXH4 | Kailashahar
+INKAK1 | Kakinada
+INKAK6 | Kakinada
+INCOA6 | KAKINADA SEZ KAKINAD
+INKWHB | KAKRAHAWA LCS
+INKAL1 | Kallai
+INKLY1 | Kalyan
+INIXQ4 | Kamalpur
+INENR1 | KAMARAJAR PORT LTD
+INPBLB | KAMARDWISA LCS
+INKKU6 | Kanakpura Jaipur ICD
+INIXY1 | Kandla
+INIXY4 | Kandla
+INIXY6 | Kandla SEZ
+INKDL6 | KANDLA SEZ
+INSNI6 | KANECH, ICD SAHNEWAL
+INKND1 | Kankudy
+INKNU4 | Kanpur
+INKNU6 | Kanpur
+INCPC6 | Kanpur Chakeri
+INKAP6 | Kapadra (Surat)
+INKRK1 | Karaikal
+INKRN1 | Karanja
+INKDD6 | Karedu
+INKXJ2 | Karimganj Railway St
+INKGJ1 | KARIMGANJ STEAMERGHA
+INKAR6 | Karur ICD
+INKRW1 | Karwar
+INKSG1 | Kasargod
+INKTGB | Katarniyaghat
+INKTRB | Kathihar
+INCML6 | KATHUWAS ICD ALWAR
+INKAT1 | KATTUPALLI PORT
+INKVT1 | Kavaratti Island
+INKVI1 | Kavi
+INBNC6 | KBITS SEZ BANGALORE
+INTGN6 | KEIPL/ PUNE
+INKELB | Kel Sahar Subdivisio
+INKSH1 | Kelshi
+INKIW1 | Kelwa
+INSMK6 | KEONICS/SEZ/SHIMOGA
+INMDU6 | KERN ICD MADURAI
+INIXK4 | Keshod
+INHJR4 | Khajuraho
+INKBT1 | Khambhat
+INIXN4 | Khowai
+INKWGB | Khowaighat
+INKWAB | Khunwa
+INSBK6 | KIADB/SEZ/BANGALORE
+INMQK6 | KIADB/SEZ/MANGALORE
+INHSF6 | KIADBFP SEZ HASSAN
+INHSP6 | KIADBP SEZ HASSAN
+INHST6 | KIADBT SEZ HASSAN
+INKKR1 | Kilakari
+INKTI1 | Kiltan Island
+INKLK6 | KINFRA KANAYANNOOR
+INTVC6 | KINFRAA SEZ
+INCCT6 | KINFRAFP SEZ
+INYNK6 | KIP/SEZ/N BANGALORE
+INPUI6 | KIPPLGDPLSEZ KHARADI
+INKRP1 | Kiranpani
+INPNK6 | KLPPL PANKI
+INKOC5 | Kochi
+INKOD1 | Kodinar
+INKDN1 | Kodinar(Muldwarka)
+INKLH4 | Kohlapur
+INKOI1 | Koilthottum
+INKOK1 | Koka
+INBNK6 | KOLKATA IT PARK
+INKUK1 | KOLLAM PORT
+INKON1 | Konarak
+INKDP1 | Kondiapetnam
+INKTT6 | Kota
+INKTU4 | Kota
+INKTU6 | Kota
+INMHDB | Kotawalighat (Mohedi
+INKTD1 | Kotda
+INKTW1 | Koteshwar
+INKYM6 | KOTTAYAM
+INKVL1 | Kovalam
+INCCJ1 | Kozhikode (ex Calicu
+INCCJ4 | Kozhikode (ex Calicu
+INKRI1 | Krishnapatnam
+INAMK6 | KSITIL/SEZ/ALAPPUZHA
+INKUK6 | KSITIL/SEZ/KOLLAM
+INCLK6 | KSITIL/SEZ/KOZHIKODE
+INPAK6 | KSITIL/SEZ/PAYYANOOR
+INSRK6 | KSITILA/SEZ/PALI/ALZ
+INKSP1 | Kulasekarapatnam
+INKMAB | KULKULI LCS
+INKUU4 | Kulu
+INKMB1 | Kumbharu
+INKNLB | Kunauli
+INNUR6 | Kundli
+INBRL6 | L & T/SEZ/VADODARA
+INMYL6 | L AND T/SEZ/MYSORE
+INCJA6 | L&T AE IT SEZ
+INCEC6 | L&T AE IT SEZ PVT.
+INYNT6 | L&T CEL SEZ I
+INYNL6 | L&T CEL SEZ II
+INTLT6 | L&T SBL L&T CHENNAI
+INLGLB | Lalgola Town
+INLTBB | Latu Bazar
+INLKQB | LAUKAHA LCS
+INLPR1 | Leapuram
+INIXL4 | Leh
+INHYB6 | LHT PARK PVT. LTD.
+INIXI4 | Lilabari
+INGNR6 | LIPL/MARRIPLEMGUNTUR
+INCRXB | LOKSAN LCS
+INGNL6 | LOMA ITPARK GHANSOLI
+INRJN6 | LS PVT. LTD.
+INLKO4 | Lucknow
+INLUD6 | LUDHIANA
+INLUH4 | Ludhiana
+INLUH6 | Ludhiana
+INLDH6 | Ludhiana
+INGGL6 | LUXOR SEZ GURGAON
+INCDP6 | M/S APIIC LTD SEZ.
+INLPD6 | M/S DLF, SEZ
+INVZR6 | M/S DR. REDDY SEZ
+INBFR6 | M/S GRFL, ICD, BALLA
+INTMI6 | M/S IFFCO KISAN, SEZ
+INAII6 | M/S IGATE GS LTD.
+INFMJ6 | M/S J.T. SEZ, RANGAR
+INPUN6 | M/S KBTV PVT., PUNE
+INDEN6 | M/S NIIT TECH. LTD.
+INCCQ6 | M/S QB PARK LTD.
+INHUR6 | M/S RASSI, SEZ
+INDES6 | M/S SEAVIEW DEV. LTD
+INFMS6 | M/S STARGAZE, SEZ
+INLPI6 | M/S SUNDEW, SEZ
+INTCR6 | M/S TICS, ICD MATHIL
+INDEW6 | M/S WIPRO LTD.
+INKRM6 | MADC LTD.
+INMBS6 | Madhosingh ICD
+INIXM4 | Madurai
+INIXM6 | MaduraiICD
+INMDA1 | Magdalla
+INBNG6 | MAHAGAON ICD, THANE
+INMAH1 | Mahe
+INMHE1 | Mahe
+INMGHB | Mahendraganj
+INMHN2 | Mahisashan Railway S
+INMHGB | Mahurighat
+INMHA1 | Mahuva
+INMPR6 | Malanpur ICD
+INGWL6 | Malanpuri (Gwalior)
+INLDA4 | Malda
+INMLP1 | Mallipuram
+INMAL1 | Malpe
+INMLW1 | Malwan
+INMDP1 | Mandapam
+INMDD6 | Mandideep ICD
+INMDV1 | Mandvi
+INMNW1 | Mandwa
+INIXE1 | Mangalore
+INIXE4 | Mangalore
+INMAQ6 | MANGALORE SEZ
+INMGR1 | Mangrol
+INMKCB | Manikarchar
+INMNR1 | Manori
+INMNUB | Manu
+INMRG4 | Margao
+INMDG6 | Margao
+INMRM1 | Marmagoa
+INMLI1 | Maroli
+INMAP1 | Masulipatnam
+INMYB1 | Mayabandar
+INLPM6 | MDL NANAKRAMGUDA
+INMDW1 | Meadows
+INHEM6 | MEBP/SEZ/BANGALORE
+INFBM6 | METRO SEZ GURGAON
+INMTW1 | Metwad
+INGDM6 | MF PARK PVT. LTD.
+INGID6 | MID PLTD SEZ GURGAON
+INGMI6 | MID PVT LTD.
+INSTM6 | MIDC PHALTAN SEZ
+INPUM6 | MIDC PUNE
+INSTU6 | MIDC SEZ SATARA
+INMKD6 | MIKADO SEZ GURGAON
+INYNM6 | MILESTONE/SEZ/BLR
+INMCI1 | Minicoi I
+INGGM6 | MIPPL SEZ GURGAON
+INMRJ6 | Miraj
+INPNI6 | MITTAL SEZ PANIPAT
+INYMA6 | MODERN ASSET SEZ II
+INMUZ6 | MODINAGAR ICD
+INMOH4 | Mohanbari
+INMRA1 | Mora
+INMOR2 | Moradabad
+INMBC6 | Moradabad(EPZ/SEZ)
+INMREB | Moreh
+INDEM6 | MOSERBAER/SEZ/NOIDA
+INYNA6 | MOSERN ASSET SEZ I
+INPMT6 | MTDCCL/SEZ/PUNE
+INMDK1 | Muldwarka
+INBAM6 | MULTISERVCE-SEZ/ULWE
+INKLM6 | MULTISERVCEKALAMBOLI
+INBAP6 | MULTISERVICEDRONAGIR
+INMUL6 | Mulund ICD
+INBOM1 | Mumbai (Ex Bombay)
+INBOM4 | Mumbai (Ex Bombay)
+INBOM5 | Mumbai (Ex Bombay)
+INGRR6 | Mumbai DP-I
+INGRD6 | Mumbai DP-II
+INBOM6 | Mumbai(EPZ/SEZ)
+INMNB2 | Munabao Railway Stat
+INMUN1 | Mundra
+INAJM6 | MUNDRA PORT SEZ
+INMUR1 | Murad
+INMRD1 | Murad
+INMZA4 | Muzaffarnagar
+INMZU4 | Muzaffarpur
+INJPW6 | MWC JAIPUR LTD.
+INCGA6 | MWCD APARELS CHENGPA
+INCGL6 | MWCD AUTO ANCILARIES
+INCGI6 | MWCD SEZ CHENGALPATU
+INMYQ4 | Mysore
+INNPT1 | Nagapattinam
+INNGKB | NAGARKATA LCS
+INNGP6 | Nagpur
+INNAG4 | Nagpur
+INNAG6 | Nagpur
+INNKNB | Namkhana
+INNPGB | Nampong
+INNAN1 | Nancowrie
+INNDC4 | Nanded
+INNDG1 | Nandgaon
+INJNR4 | Nashik-Janori ACC
+INJNR6 | Nashik-Janori ICD
+INISK4 | Nasik
+INISK6 | Nasik
+INNSK6 | Nasik
+INNVB1 | Navabunder(with its
+INNVP1 | Navaspur
+INSAJ6 | NAVKAR ICD UMBERGAON
+INNAV1 | Navlakhi
+INCNC6 | NCT PVT. LTD. SEZ
+INCJC6 | NCTL (ENGG.) SEZ/ KA
+INNMTB | Neamati steamer Ghat
+INNEE1 | Neendakara
+INNEL1 | Nellore
+INNGRB | Nepalgunj Road
+INNML1 | New Mangalore
+INNWP1 | Newapur
+INJNJ6 | NEWFOUND SEZ THANE
+INNVY4 | Neyveli
+INVLN6 | NG REALTY-SEZ/TALUKA
+INCJN6 | NIPL SEZ SRIPERUMBUD
+INNVT1 | Nivti
+INSNS6 | NLE PVT. LTD.
+INNDA6 | Noida(EPZ/SEZ)
+INKCG6 | NSL SEZ PVT. LTD.
+INPSP6 | NSPL SEZ HINJEWADI
+INPNE6 | NT PVT. LTD.
+INKUR6 | OIIDC SEZ KHURDA
+INOKH1 | Okha
+INOMU1 | Old Mundra Port
+INRGBB | Old Raghna Bazar
+INONJ1 | Onjal
+INGAO6 | OPGS POWER GUJARAT
+INHAO6 | OPTOINFRA/SEZ/HASSAN
+INMYO6 | OPTOINFRA/SEZ/MYSORE
+INGGC6 | ORIENT SEZ GURGAON
+INGGO6 | ORIENTCRAFT SEZ GGN
+INNGO6 | OSE SEZ NOIDA
+INOMN4 | Osmanabad
+INPDD1 | Padubidri Minor Port
+INMBD6 | Pakwara (Moradabad)
+INPSH1 | Palshet
+INPWL6 | PALWAL ICD
+INPMB1 | Pamban
+INPAN1 | Panaji Port
+INPNM1 | Panambur
+INPAP2 | Panipat
+INPNTB | Panitanki(Naxalbari)
+INPNJ1 | Panjim
+INPGH4 | Pantnagar
+INPVL6 | Panvel ICD
+INPRT1 | Paradeep
+INCOP6 | PARRY SEZ KAKINADA
+INIXT4 | Pasighat
+INIXP4 | Pathankot
+INPTL6 | Patli ICD
+INPAT4 | Patna
+INPNF5 | PATNA FPO
+INPPG6 | Patparganj ICD,DELHI
+INPPJ1 | Pellet Plant Jetty a
+INCCP6 | PEPPL SEZ, CHINCHWAD
+INPSN6 | PERFECT SEZ NOIDA
+INFBP6 | PERPETUAL FARIDABAD
+INPNL6 | PERSIPINA SEZ RAIGAD
+INPTPB | Petrapole LCS
+INTBM6 | PHPL SEZ KANCHEPURAM
+INPHBB | Phulbari
+INPMP6 | Pimpri
+INPIN1 | Pindhara
+INPAV1 | Pipavav (Victor) Por
+INPAV2 | Pipavav (Victor) Por
+INKJIB | PIPRAUN LCS
+INPNY1 | Pondicherry
+INPNY4 | Pondicherry
+INPNN1 | Ponnani
+INPBD1 | Porbandar
+INPBD4 | Porbandar
+INIXZ1 | Port Blair
+INIXZ4 | Port Blair
+INPID1 | Port Indai
+INPTN1 | Portonovo
+INBDB6 | PRECIOUSCARGOCUSTOMS
+INPRD6 | PREPL SEZ PERUNGUDI
+INBCP6 | PRITECH/SEZ/BANGLORE
+INGPB6 | PROGRESSIVE GURGAON
+INDDL6 | PSWC ICD DHANDARIKAL
+INPUL1 | Pulicat
+INPNQ2 | Pune
+INPNQ4 | Pune
+INTLG6 | Pune-Talegoan ICD
+INPRG1 | Purangad
+INPUR1 | Puri
+INERP6 | PUTHUVYPEEN SEZ
+INPUT4 | Puttaparthi
+INCDQ6 | QUARKCITY/SEZ/MOHALI
+INBGQ6 | QUEST SEZ BELGAUM
+INQUI1 | Quilon
+INRPL6 | Raddipalam
+INRDP2 | Radhikapur Railway S
+INGRS6 | RAHEJA SEZ GURGAON
+INRGJ2 | RAIGANJ LCS RLY
+INRRI1 | Raili
+INRPR4 | Raipur
+INRPR6 | Raipur
+INRAI6 | Raipur
+INRPU5 | RAIPUR FPO
+INRJA4 | Rajahmundry
+INRKG1 | Rajakkamangalam
+INRAJ4 | Rajkot
+INRAJ6 | Rajkot
+INRJI4 | Rajouri
+INRJP1 | Rajpara
+INRJR1 | Rajpuri
+INRMD4 | Ramagundam
+INRAM1 | Rameshwaram
+INRWR1 | Rameshwaram
+INRNG2 | Ranaghat Railway Sta
+INIXR4 | Ranchi
+INRNC5 | RANCHI FPO
+INRGT1 | Ranghat Bay
+INRNR1 | Ranpar
+INRTC1 | Ratnagiri
+INRTC4 | Ratnagiri
+INRXLB | Raxaul
+INDRC6 | RCIPL SEZ NOIDA
+INRED1 | Redi
+INLPJ6 | RELIANCE SEZ
+INGRN6 | RELIANCE SEZ GURGAON
+INMSR6 | RENAIS/SEZ/BANGALORE
+INRVD1 | Revdanda
+INREW4 | Rewa
+INREA6 | Rewari
+INCRL6 | RGA SEZ CHIKKANKANNE
+INCDD6 | RGT PARK (PHASE-I)
+INCDC6 | RGT PARK (PHASE-II)
+INJPI6 | RIICO SEZ 1 SITAPUR
+INBRI6 | RNBIPL SEZ BIKANER
+INRRK4 | Rourkela
+INAKR6 | RPCIPL SEZ
+INRUP4 | Rupsi
+INRGUB | Ryngku
+INBRS6 | S E & C/SEZ/WAGHODIA
+INSABB | Sabroom
+INJKA6 | SACHANA ICD VIRAMGAM
+INSAC6 | Sachin (Surat)
+INSRE6 | Saharanpur
+INSAL1 | Salaya
+INSXV4 | Salem
+INSXV6 | Salem
+INSLT6 | SALT LAKE (EPZ/SEZ)
+INHPI6 | SANDKHERA ICD KASHIP
+INDBS6 | SANTA-SEZ/ViII-MUPPI
+INSCH6 | SAP-SEZ SURAT
+INCAS6 | SAPL SEZ/ GANJAM
+INSTP1 | Satpati
+INGGB6 | SBPL SEZ GURGAON
+INMUC6 | SCPL/SEZ/MULUND
+INHBB6 | SDPL SEZ BENGALURU
+INCBS6 | SE&C COIMBATORE
+INFBS6 | SELECTOSEZ FARIDABAD
+INPNQ6 | SERUM BIO/SEZ/PUNE
+INDID6 | SEZ, MIDC, NANDED
+INBBS6 | SEZ, OIIDC, BHUBANES
+INAWM6 | SEZ, SHENDRA
+INKLG6 | SGS/SEZ/ERNAKULAM
+INHIR6 | SHB ICD SURAT
+INSBZ1 | SHELLA BAZAR
+INNTLB | SHERATHANG LCS
+INSHL4 | Shillong
+INSHI1 | Shirola
+INSSE4 | Sholapur
+INSWD1 | Shriwardhan
+INCSP6 | SI PVT. LTD.
+INHDD6 | SIDCUL ICD PANTNAGAR
+INSIK1 | Sikka
+INSTFB | SIKTA LCS
+INIXS4 | Silchar
+INSLR2 | Silcher R.M.S. Offic
+INSLRB | Silcher Steamerghat
+INSLV4 | Simla
+INSMR1 | Simor
+INSBH1 | Sinbhour
+INSHP1 | Sinbhour Port
+INSNG2 | Singabad Railway Sta
+INSLL6 | Singanallur
+INTEN6 | SIPCOT GANGAKONDAN
+INVLR6 | SIPCOT LTD.
+INCJO6 | SIPCOT ORAGADAM SRIP
+INPYS6 | SIPCOT SEZ ERODE
+INCJS6 | SIPCOT SRIPERUMBUDUR
+INPSI6 | SIPL/SEZ/PUNE
+INSTIB | Sitai
+INKLS6 | SMART CITY SEZ KOCHI
+INDSM6 | SMRTPL SEZ NOIDA
+INPVS6 | SNPIP SEZ TAMBARAM
+INAWS6 | SOMANI SEZ BHIWADI
+INSNBB | Sonabarsa
+INSNLB | Sonauli
+INAIR6 | SP PVT. LTD.
+INGTS6 | SP PVT. LTD.
+INTBP6 | SPIPL SEZ, PERUGULTH
+INCSV6 | SPVL SEZ COIMBATORE
+INTAS6 | SRICITYPVTLTD-SEZ
+INSMPB | Srimantapur
+INSXR4 | Srinagar
+INTNS6 | SSL SEZ TUTICORIN
+INBHS6 | STERLING BHARUCH
+INSKPB | Sukhia Pokhari
+INCDR6 | SUN PHARMACEUTICALS
+INGGS6 | SUNCITY SEZ GURGAON
+INGGP6 | SUNWISE SEZ GURGAON
+INSJR6 | Surajpur
+INSRV1 | Surasani-Yanam
+INSTV1 | Surat
+INSTV4 | Surat
+INSTV6 | Surat(EPZ/SEZ)
+INSTRB | Sutarkandi
+INUDI6 | SYNEFRA-SEZ/UDUPI
+INTTS1 | T.T. SHED (KIDDERPOR
+INTAD1 | Tadri
+INTJA1 | Talaja
+INTPN1 | Talpona
+INTNK1 | Tankari
+INTRP1 | Tarapur
+INCAG6 | TATA STEEL SEZGANJAM
+INBNT6 | TCS
+INTBT6 | TCS LTD.
+INURT6 | TCS LTD. ADIBATLA
+ININT6 | TCS SEZ INDORE
+INGNT6 | TCSL, SEZ
+INTEL1 | Tellicherry
+INMPC1 | TEST
+INTEZ4 | Tezpur
+INTJPB | Tezpur Steamerghat
+INTEI4 | Tezu
+INTHL1 | Thal
+INTNA1 | Thana
+INTJV4 | Thanjavur
+INSAU6 | THAR DRY PORT
+INTHA6 | Thar Dry Port Jodhpu
+INTRV4 | Thiruvananthapuram (
+INNTVB | THOOTHIBARI LCS
+INTPH1 | Thopputhurai
+INTKNB | Tikonia
+INTRZ4 | Tiruchirapalli
+INTYR1 | Tirukkadayyur
+INTIR4 | Tirupati
+INCHE6 | Tiruppur-Chettipalay
+INTHO6 | Tiruppur-Thottiplaya
+INTUP6 | Tirupur
+INILP6 | Tiruvallur-ILP ICD
+INTIV1 | Tiviri
+INPNU6 | TMSF PVT. LTD.
+INTND1 | Tondi
+INTRA1 | Tranquebar
+INMAS6 | TRIL INFOPARK LTD.
+INTMP1 | Trombay
+INTDE6 | Tudiyalur-Coimbatore
+INTKD2 | Tuglakabad
+INTKD6 | Tuglakabad
+INNDP1 | Tuglakabad
+INTUN1 | Tuna
+INTNGB | Tungi
+INTUT1 | Tuticorin
+INTUT6 | Tuticorin ICD
+INUDR4 | Udaipur
+INUDR6 | Udaipur
+INUDZ6 | Udaipur
+INCLU6 | ULCCS/SEZ/KOZHIKODE
+INULPB | Ultapani
+INULW1 | Ulwa
+INUMR1 | Umarsadi
+INUMB1 | Umbergoan
+INDET6 | UNITECH HITECH NOIDA
+INDEU6 | UNITECHINFRA NOIDA
+INGGU6 | URP LTD.
+INUTN1 | Uttan
+INVRU1 | Vadarevu
+INVAD1 | Vadinar
+INBDQ1 | Vadodara
+INCHN6 | Vadodara Chhani CFS
+INVKM1 | Valinokkam
+INERV6 | VALLARPADOM SEZ
+INVAL6 | Valvada ICD
+INVSI1 | Vansi-Borsi
+INVPI6 | Vapi
+INVAP1 | Vapi
+INVNS6 | Varanasi
+INVNS4 | Varanasi
+INBSB6 | Varanasi
+INVRD1 | Varavda
+INVSV1 | Varsova
+INJPV6 | VATIKA SEZ JAIPUR
+INVZJ1 | Vazhinjam
+INJHA6 | VEDANTA ALU. LTD.
+INJHV6 | VEDANTASEZJHARSUGUDA
+INVNG1 | Vengurla
+INVEN1 | Vengurla
+INVEP1 | Veppalodai
+INVVA1 | Veraval
+INVGA4 | Vijayawada
+INGWM4 | VIJAYAWADA AIRPORT
+INVYD1 | Vijaydurg
+INNGSB | Village Namgaya Ship
+INVTZ1 | Visakhapatnam
+INVTZ4 | Visakhapatnam
+INVTZ6 | Visakhapatnam SEZ
+INBLV6 | VTV/SEZ/BANGALORE
+INWAL6 | Waluj (Aurangabad)
+INWRR6 | WARDHA POWER CO LTD
+INWGC4 | Warrangal
+INKVR6 | WFPML SEZ KOVVUR
+INAWW6 | WIDL AEZ, AURANGABAD
+INSBW6 | WIPRO ELEC/SEZ/BLR
+INLWG6 | WIPRO LTD.
+INCCW6 | WIPRO LTD.
+INLPW6 | WIPRO LTD. HYDERABAD
+INBNW6 | WIPRO SEZ
+INCCI6 | WIPRO SEZ HINJEWADI
+INVSP6 | WIPRO SEZRESPUVANIPA
+INCRW6 | WIPRO/SEZ/BANGALORE
+INAJE6 | WLSPUN ANJAR SEZ
+INZIP6 | ZIPL-SEZ AHMEDABAD
+INQRH6 | HTPL ICD KILARAIPUR
+
+== COUNTRIES (249)
+AD | Andorra
+AE | United Arab Emirates
+AF | Afghanistan
+AG | Antigua and Barbuda
+AI | Anguilla
+AL | Albania
+AM | Armenia
+AO | Angola
+AQ | Antarctica
+AR | Argentina
+AS | American Samoa
+AT | Austria
+AU | Australia
+AW | Aruba
+AX | Åland Islands
+AZ | Azerbaijan
+BA | Bosnia and Herzegovina
+BB | Barbados
+BD | Bangladesh
+BE | Belgium
+BF | Burkina Faso
+BG | Bulgaria
+BH | Bahrain
+BI | Burundi
+BJ | Benin
+BL | Saint Barthélemy
+BM | Bermuda
+BN | Brunei Darussalam
+BO | Bolivia (Plurinational State of)
+BQ | Bonaire, Sint Eustatius and Saba
+BR | Brazil
+BS | Bahamas
+BT | Bhutan
+BV | Bouvet Island
+BW | Botswana
+BY | Belarus
+BZ | Belize
+CA | Canada
+CC | Cocos (Keeling) Islands
+CD | Congo, Democratic Republic of the
+CF | Central African Republic
+CG | Congo
+CH | Switzerland
+CI | Côte dIvoire
+CK | Cook Islands
+CL | Chile
+CM | Cameroon
+CN | China
+CO | Colombia
+CR | Costa Rica
+CU | Cuba
+CV | Cabo Verde
+CW | Curaçao
+CX | Christmas Island
+CY | Cyprus
+CZ | Czechia
+DE | Germany
+DJ | Djibouti
+DK | Denmark
+DM | Dominica
+DO | Dominican Republic
+DZ | Algeria
+EC | Ecuador
+EE | Estonia
+EG | Egypt
+EH | Western Sahara
+ER | Eritrea
+ES | Spain
+ET | Ethiopia
+FI | Finland
+FJ | Fiji
+FK | Falkland Islands (Malvinas)
+FM | Micronesia (Federated States of)
+FO | Faroe Islands
+FR | France
+GA | Gabon
+GB | United Kingdom of Great Britain and Northern Ireland
+GD | Grenada
+GE | Georgia
+GF | French Guiana
+GG | Guernsey
+GH | Ghana
+GI | Gibraltar
+GL | Greenland
+GM | Gambia
+GN | Guinea
+GP | Guadeloupe
+GQ | Equatorial Guinea
+GR | Greece
+GS | South Georgia and the South Sandwich Islands
+GT | Guatemala
+GU | Guam
+GW | Guinea-Bissau
+GY | Guyana
+HK | Hong Kong
+HM | Heard Island and McDonald Islands
+HN | Honduras
+HR | Croatia
+HT | Haiti
+HU | Hungary
+ID | Indonesia
+IE | Ireland
+IL | Israel
+IM | Isle of Man
+IN | India
+IO | British Indian Ocean Territory
+IQ | Iraq
+IR | Iran (Islamic Republic of)
+IS | Iceland
+IT | Italy
+JE | Jersey
+JM | Jamaica
+JO | Jordan
+JP | Japan
+KE | Kenya
+KG | Kyrgyzstan
+KH | Cambodia
+KI | Kiribati
+KM | Comoros
+KN | Saint Kitts and Nevis
+KP | Korea (Democratic Peoples Republic of)
+KR | Korea, Republic of
+KW | Kuwait
+KY | Cayman Islands
+KZ | Kazakhstan
+LA | Lao Peoples Democratic Republic
+LB | Lebanon
+LC | Saint Lucia
+LI | Liechtenstein
+LK | Sri Lanka
+LR | Liberia
+LS | Lesotho
+LT | Lithuania
+LU | Luxembourg
+LV | Latvia
+LY | Libya
+MA | Morocco
+MC | Monaco
+MD | Moldova, Republic of
+ME | Montenegro
+MF | Saint Martin (French part)
+MG | Madagascar
+MH | Marshall Islands
+MK | North Macedonia
+ML | Mali
+MM | Myanmar
+MN | Mongolia
+MO | Macao
+MP | Northern Mariana Islands
+MQ | Martinique
+MR | Mauritania
+MS | Montserrat
+MT | Malta
+MU | Mauritius
+MV | Maldives
+MW | Malawi
+MX | Mexico
+MY | Malaysia
+MZ | Mozambique
+NA | Namibia
+NC | New Caledonia
+NE | Niger
+NF | Norfolk Island
+NG | Nigeria
+NI | Nicaragua
+NL | Netherlands
+NO | Norway
+NP | Nepal
+NR | Nauru
+NU | Niue
+NZ | New Zealand
+OM | Oman
+PA | Panama
+PE | Peru
+PF | French Polynesia
+PG | Papua New Guinea
+PH | Philippines
+PK | Pakistan
+PL | Poland
+PM | Saint Pierre and Miquelon
+PN | Pitcairn
+PR | Puerto Rico
+PS | Palestine, State of
+PT | Portugal
+PW | Palau
+PY | Paraguay
+QA | Qatar
+RE | Réunion
+RO | Romania
+RS | Serbia
+RU | Russian Federation
+RW | Rwanda
+SA | Saudi Arabia
+SB | Solomon Islands
+SC | Seychelles
+SD | Sudan
+SE | Sweden
+SG | Singapore
+SH | Saint Helena, Ascension and Tristan da Cunha
+SI | Slovenia
+SJ | Svalbard and Jan Mayen
+SK | Slovakia
+SL | Sierra Leone
+SM | San Marino
+SN | Senegal
+SO | Somalia
+SR | Suriname
+SS | South Sudan
+ST | Sao Tome and Principe
+SV | El Salvador
+SX | Sint Maarten (Dutch part)
+SY | Syrian Arab Republic
+SZ | Eswatini
+TC | Turks and Caicos Islands
+TD | Chad
+TF | French Southern Territories
+TG | Togo
+TH | Thailand
+TJ | Tajikistan
+TK | Tokelau
+TL | Timor-Leste
+TM | Turkmenistan
+TN | Tunisia
+TO | Tonga
+TR | Turkey
+TT | Trinidad and Tobago
+TV | Tuvalu
+TW | Taiwan, Province of China
+TZ | Tanzania, United Republic of
+UA | Ukraine
+UG | Uganda
+UM | United States Minor Outlying Islands
+US | United States of America
+UY | Uruguay
+UZ | Uzbekistan
+VA | Holy See
+VC | Saint Vincent and the Grenadines
+VE | Venezuela (Bolivarian Republic of)
+VG | Virgin Islands (British)
+VI | Virgin Islands (U.S.)
+VN | Viet Nam
+VU | Vanuatu
+WF | Wallis and Futuna
+WS | Samoa
+YE | Yemen
+YT | Mayotte
+ZA | South Africa
+ZM | Zambia
+ZW | Zimbabwe
+
+== CURRENCIES (180)
+AED | United Arab Emirates dirham
+AFN | Afghan afghani
+ALL | Albanian lek
+AMD | Armenian dram
+ANG | Netherlands Antillean guilder
+AOA | Angolan kwanza
+ARS | Argentine peso
+AUD | Australian dollar
+AWG | Aruban florin
+AZN | Azerbaijani manat
+BAM | Bosnia and Herzegovina convertible mark
+BBD | Barbados dollar
+BDT | BANGLADESH TAKA
+BDT | Bangladeshi taka
+BGN | Bulgarian lev
+BHD | Bahraini dinar
+BIF | Burundian franc
+BMD | Bermudian dollar
+BND | Brunei dollar
+BOB | Boliviano
+BOV | Bolivian Mvdol (funds code)
+BRL | Brazilian real
+BSD | Bahamian dollar
+BTN | Bhutanese ngultrum
+BWP | Botswana pula
+BYN | Belarusian ruble
+BZD | Belize dollar
+CAD | Canadian dollar
+CDF | Congolese franc
+CHE | WIR Euro (complementary currency)
+CHF | Swiss franc
+CHW | WIR Franc (complementary currency)
+CLF | Unidad de Fomento (funds code)
+CLP | Chilean peso
+CNY | Renminbi (Chinese) yuan
+COP | Colombian peso
+COU | Unidad de Valor Real (UVR) (funds code)
+CRC | Costa Rican colon
+CUC | Cuban convertible peso
+CUP | Cuban peso
+CVE | Cape Verdean escudo
+CZK | Czech koruna
+DJF | Djiboutian franc
+DKK | Danish krone
+DOP | Dominican peso
+DZD | Algerian dinar
+EGP | Egyptian pound
+ERN | Eritrean nakfa
+ETB | Ethiopian birr
+EUR | Euro
+FJD | Fiji dollar
+FKP | Falkland Islands pound
+GBP | Pound sterling
+GEL | Georgian lari
+GHS | Ghanaian cedi
+GIP | Gibraltar pound
+GMD | Gambian dalasi
+GNF | Guinean franc
+GTQ | Guatemalan quetzal
+GYD | Guyanese dollar
+HKD | Hong Kong dollar
+HNL | Honduran lempira
+HRK | Croatian kuna
+HTG | Haitian gourde
+HUF | Hungarian forint
+IDR | Indonesian rupiah
+ILS | Israeli new shekel
+INR | Indian rupee
+IQD | Iraqi dinar
+IRR | Iranian rial
+ISK | Icelandic króna
+JMD | Jamaican dollar
+JOD | Jordanian dinar
+JPY | Japanese yen
+KES | Kenyan shilling
+KGS | Kyrgyzstani som
+KHR | Cambodian riel
+KMF | Comoro franc
+KPW | North Korean won
+KRW | South Korean won
+KWD | Kuwaiti dinar
+KYD | Cayman Islands dollar
+KZT | Kazakhstani tenge
+LAK | Lao kip
+LBP | Lebanese pound
+LKR | Sri Lankan rupee
+LRD | Liberian dollar
+LSL | Lesotho loti
+LYD | Libyan dinar
+MAD | Moroccan dirham
+MDL | Moldovan leu
+MGA | Malagasy ariary
+MKD | Macedonian denar
+MMK | Myanmar kyat
+MNT | Mongolian tögrög
+MOP | Macanese pataca
+MRU | Mauritanian ouguiya
+MUR | Mauritian rupee
+MVR | Maldivian rufiyaa
+MWK | Malawian kwacha
+MXN | Mexican peso
+MXV | Mexican Unidad de Inversion (UDI) (funds code)
+MYR | Malaysian ringgit
+MZN | Mozambican metical
+NAD | Namibian dollar
+NGN | Nigerian naira
+NIO | Nicaraguan córdoba
+NOK | Norwegian krone
+NPR | Nepalese rupee
+NZD | New Zealand dollar
+OMR | Omani rial
+PAB | Panamanian balboa
+PEN | Peruvian sol
+PGK | Papua New Guinean kina
+PHP | Philippine peso
+PKR | Pakistani rupee
+PLN | Polish zloty
+PYG | Paraguayan guaraní
+QAR | Qatari riyal
+RON | Romanian leu
+RSD | Serbian dinar
+RUB | Russian ruble
+RWF | Rwandan franc
+SAR | Saudi riyal
+SBD | Solomon Islands dollar
+SCR | Seychelles rupee
+SDG | Sudanese pound
+SEK | Swedish krona/kronor
+SGD | Singapore dollar
+SHP | Saint Helena pound
+SLL | Sierra Leonean leone
+SOS | Somali shilling
+SRD | Surinamese dollar
+SSP | South Sudanese pound
+STN | São Tomé and Príncipe dobra
+SVC | Salvadoran colón
+SYP | Syrian pound
+SZL | Swazi lilangeni
+THB | Thai baht
+TJS | Tajikistani somoni
+TMT | Turkmenistan manat
+TND | Tunisian dinar
+TOP | Tongan pa?anga
+TRY | Turkish lira
+TTD | Trinidad and Tobago dollar
+TWD | New Taiwan dollar
+TZS | Tanzanian shilling
+UAH | Ukrainian hryvnia
+UGX | Ugandan shilling
+USD | United States dollar
+USN | United States dollar (next day) (funds code)
+UYI | Uruguay Peso en Unidades Indexadas (URUIURUI) (funds code)
+UYU | Uruguayan peso
+UYW | Unidad previsional
+UZS | Uzbekistan som
+VES | Venezuelan bolívar soberano
+VND | Vietnamese d?ng
+VUV | Vanuatu vatu
+WST | Samoan tala
+XAF | CFA franc BEAC
+XAG | Silver (one troy ounce)
+XAU | Gold (one troy ounce)
+XBA | European Composite Unit (EURCO) (bond market unit)
+XBB | European Monetary Unit (E.M.U.-6) (bond market unit)
+XBC | European Unit of Account 9 (E.U.A.-9) (bond market unit)
+XBD | European Unit of Account 17 (E.U.A.-17) (bond market unit)
+XCD | East Caribbean dollar
+XDR | Special drawing rights
+XOF | CFA franc BCEAO
+XPD | Palladium (one troy ounce)
+XPF | CFP franc (franc Pacifique)
+XPT | Platinum (one troy ounce)
+XSU | SUCRE
+XTS | Code reserved for testing
+XUA | ADB Unit of Account
+XXX | No currency
+YER | Yemeni rial
+ZAR | South African rand
+ZMW | Zambian kwacha
+ZWL | Zimbabwean dollar
+
+== UNITS (45)
+BAG | BAGS
+BAL | BALE
+BDL | BUNDLES
+BKL | BUCKLES
+BOU | BILLION OF UNITS
+BOX | BOX
+BTL | BOTTLES
+BUN | BUNCHES
+CAN | CANS
+CBM | CUBIC METERS
+CCM | CUBIC CENTIMETERS
+CMS | CENTIMETERS
+CTN | CARTONS
+DOZ | DOZENS
+DRM | DRUMS
+GGK | GREAT GROSS
+GMS | GRAMMES
+GRS | GROSS
+GYD | GROSS YARDS
+KGS | KILOGRAMS
+KLR | KILOLITRE
+KME | KILOMETRE
+LTR | LITRES
+MLT | MILILITRE
+MTR | METERS
+MTS | METRIC TON
+NOS | NUMBERS
+OTH | OTHERS
+PAC | PACKS
+PCS | PIECES
+PRS | PAIRS
+QTL | QUINTAL
+ROL | ROLLS
+SET | SETS
+SQF | SQUARE FEET
+SQM | SQUARE METERS
+SQY | SQUARE YARDS
+TBS | TABLETS
+TGM | TEN GROSS
+THD | THOUSANDS
+TON | TONNES
+TUB | TUBES
+UGS | US GALLONS
+UNT | UNITS
+YDS | YARDS
+
+== STATES (38)
+1 | JAMMU AND KASMIR
+2 | HIMACHAL PRADESH
+3 | PUNJAB
+4 | CHANDIGARH
+5 | UTTARAKHAND
+6 | HARYANA
+7 | DELHI
+8 | RAJASTHAN
+9 | UTTAR PRADESH
+10 | BIHAR
+11 | SIKKIM
+12 | ARUNACHAL PRADESH
+13 | NAGALAND
+14 | MANIPUR
+15 | MIZORAM
+16 | TRIPURA
+17 | MEGHALAYA
+18 | ASSAM
+19 | WEST BENGAL
+20 | JHARKHAND
+21 | ORISSA
+22 | CHHATTISGARH
+23 | MADHYA PRADESH
+24 | GUJARAT
+26 | DADAR AND NAGAR HAVELI
+27 | MAHARASTRA
+29 | KARNATAKA
+30 | GOA
+31 | LAKSHADWEEP
+32 | KERALA
+33 | TAMIL NADU
+34 | PONDICHERRY
+35 | ANDAMAN AND NICOBAR
+36 | TELENGANA
+37 | ANDHRA PRADESH
+38 | LADAKH
+97 | OTHER TERRITORY
+96 | OTHER COUNTRIES

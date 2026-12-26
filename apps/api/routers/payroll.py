@@ -114,7 +114,7 @@ from domain.payroll.form24q import (
     build_24q_from_payroll, months_in_quarter, QUARTER_MONTHS, months_before as form24q_months_before)
 from domain.tds.tds_computer import TDSDeducteeRecord
 from domain.payroll.statutory import esi_contribution_period
-from domain.payroll.statutory import rates_for as payroll_rates_for, pf_rates_for_month, wage_ceiling_gap
+from domain.payroll.statutory import rates_for as payroll_rates_for, pf_rates_for_month
 from domain.payroll.statutory import admin_charge_for_establishment as payroll_admin_charge
 from domain.payroll import declarations as decl_domain
 from domain.payroll import gratuity as gratuity_domain
@@ -1323,9 +1323,10 @@ def _voluntary_pf_chosen(db, firm_id: str, client_id: str, month: str) -> tuple[
 def _with_voluntary_pf(slip: dict, choice, *, who: str, month: str, fy: str, pf_applicable: bool) -> tuple[dict, list[str]]:
     """The slip with the employee's voluntary contribution in it, and what the run says about it (POST-A-806; the rule is `domain/payroll/voluntary_pf`)."""
     r = pf_rates_for_month(fy, int(month[5:7]))
-    worked = voluntary_pf_domain.of_slip(choice, slip, who=who, month=month, pf_applicable=pf_applicable, ceiling_paise=r.wage_ceiling_paise,
+    ceiling = r.ceiling_for(voluntary_pf_domain.pf_wages_of(slip))
+    worked = voluntary_pf_domain.of_slip(choice, slip, who=who, month=month, pf_applicable=pf_applicable, ceiling_paise=ceiling,
                                          statutory_rate_bps=r.employee_rate_bps)
-    return voluntary_pf_domain.added_to(slip, worked, ceiling_paise=r.wage_ceiling_paise, admin_rate_bps=r.admin_rate_bps), list(worked.said)
+    return voluntary_pf_domain.added_to(slip, worked, ceiling_paise=ceiling, admin_rate_bps=r.admin_rate_bps), list(worked.said)
 
 
 def _voluntary_pf_to_project(db, firm_id: str, client_id: str, month: str, gaps: list[str]) -> dict:
@@ -1358,7 +1359,7 @@ def _voluntary_pf_gaps(slips: list[dict], by_id: dict, month: str, fy: str, chos
         emp = by_id.get(i) or {}
         out.extend(voluntary_pf_domain.release_gaps(
             chosen.get(i), slip, who=emp.get("name") or "An employee", month=month, pf_applicable=bool(emp.get("pf_applicable")),
-            ceiling_paise=r.wage_ceiling_paise, statutory_rate_bps=r.employee_rate_bps))
+            ceiling_paise=r.ceiling_for(voluntary_pf_domain.pf_wages_of(slip)), statutory_rate_bps=r.employee_rate_bps))
     return out
 
 
@@ -1394,7 +1395,8 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
     that same PF wage, not to Basic alone — task #229 fixed a caller that passed basic_paise only and silently under-computed both
     halves for anyone with a nonzero da_percent. THE CEILING IS THE NOTIFIED ONE, FOR THE WAGE MONTH (POST-A-516): Rs 15,000 up to
     August 2026 and Rs 25,000 from October 2026, resolved by domain/payroll/statutory.pf_rates_for_month from `month`; the month the
-    change falls inside (September 2026) keeps the ceiling at its start and is named in the run's gaps. No retaining allowance is
+    change falls inside (September 2026) is worked in two parts, each under its own ceiling (`PFRates.ceiling_for`, EPFO's FAQs
+    questions 7 to 9, POST-A-906). No retaining allowance is
     modelled here (it is not on the employee master), so pf_wages_paise is the wage base wage_base.py works out.
 
     WHAT CHANGED, AND WHY IT MATTERS BEYOND THE LEDGER
@@ -1440,18 +1442,16 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
     # The wage the EPF contributions and the administrative charge are computed
     # on. Everything that follows reads this and not `capped`, so the election
     # cannot reach EPS or EDLI by a stray use of the uncapped figure.
-    capped = (pf_wages_paise if on_actual_wages
-              else min(pf_wages_paise, r.wage_ceiling_paise))
+    at_ceiling = min(pf_wages_paise, r.ceiling_for(pf_wages_paise))
+    capped = pf_wages_paise if on_actual_wages else at_ceiling
 
     # Employee's whole share is EPF.
     employee = _to_nearest_rupee(capped * r.employee_rate_bps // 10000)
 
-    # Employer's share splits. EPS is computed on its OWN ceiling, which is why
-    # it is not simply 8.33% of `capped` — the two ceilings are separate figures
-    # in the statute even though both follow the one notified ceiling today.
+    # Employer's share splits. EPS is computed on the ceiling whatever the election,
+    # which is why it is not simply 8.33% of `capped`.
     employer_total = _to_nearest_rupee(capped * r.employer_rate_bps // 10000)
-    eps_wages = min(pf_wages_paise, r.eps_ceiling_paise)
-    employer_eps = _to_nearest_rupee(eps_wages * r.eps_rate_bps // 10000)
+    employer_eps = _to_nearest_rupee(at_ceiling * r.eps_rate_bps // 10000)
     # Never let the pension half exceed the employer's total: if a future
     # notification moved the ceilings apart, the subtraction below must not go
     # negative and quietly credit EPF with a negative contribution.
@@ -1465,7 +1465,7 @@ def _compute_pf(pf_wages_paise: int, fy: Optional[str] = None,
         employer_eps = 0
     employer_epf = employer_total - employer_eps
 
-    edli = _to_nearest_rupee(min(pf_wages_paise, r.edli_ceiling_paise) * r.edli_rate_bps // 10000)
+    edli = _to_nearest_rupee(at_ceiling * r.edli_rate_bps // 10000)
     admin = _to_nearest_rupee(capped * r.admin_rate_bps // 10000)
 
     return {
@@ -3229,8 +3229,6 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     statutory_gaps.extend(_withholding_rate_gap(fy))
     # The contribution rates, when the year is not one the registry holds (POST-A-732): named, never silently another year's.
     statutory_gaps.extend(_contribution_rate_gap(fy))
-    # A wage month a notified change of the wage ceiling falls inside (September 2026): named, never settled by a guess.
-    statutory_gaps.extend(_wage_ceiling_gap(month))
     # A member whose 58th (or, deferring, 60th) birthday falls in this wage month: the month's pension share is not settled by any text.
     statutory_gaps.extend(_pension_age_gaps(emps, month))
     # An employee whose three years of rule 19(2) ESI relief have just ended: a longer period is not held (POST-A-746).
@@ -3312,6 +3310,7 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         totals["one_time"] += slip.get("one_time_earnings_paise", 0)
 
     statutory_gaps.extend(_built_in_pt_gaps(slips, {str(e["id"]): e for e in emps}, pt_on))
+    statutory_gaps.extend(_wage_ceiling_gap(slips, {str(e["id"]): e for e in emps}, month))
     statutory_gaps.extend(_half_test_gap(slips, {str(e["id"]): e.get("name") for e in emps}, employer_pf_reading))
     statutory_gaps.extend(_other_employer_gaps(slips, {str(e["id"]): e.get("name") for e in emps}, month, fy, other_reported))
 
@@ -4027,12 +4026,12 @@ def _contribution_rate_gap(fy: str) -> list[str]:
     return [gap] if gap else []
 
 
-def _wage_ceiling_gap(month: str) -> list[str]:
-    """The wage month a ceiling change falls INSIDE (September 2026), named in the run's gaps (POST-A-516).
+def _wage_ceiling_gap(slips: list[dict], by_id: dict[str, dict], month: str) -> list[str]:
+    """What the change of the wage ceiling on 17-09-2026 leaves to a person, for a run of September 2026 or later (POST-A-906).
 
-    The sentence is the registry's (`statutory.wage_ceiling_gap`): no text read says which ceiling applies to a month in which a
-    notification took effect, so the run says so instead of settling it, and finalising needs the typed reason the gap list demands.
-    A month the change does not fall inside adds nothing.
+    The month itself is worked in two parts by EPFO's own FAQs. The people its examples do not reach, or whose case turns on a fact not
+    recorded here, are named by `domain/payroll/ceiling_change` off the SLIPS, so the draft and the release ask one question. An earlier
+    month adds nothing.
     """
     try:
         m = int(month[5:7])
@@ -4041,8 +4040,8 @@ def _wage_ceiling_gap(month: str) -> list[str]:
         from core.observability import capture_soft_failure
         capture_soft_failure(unreadable, operation="payroll.wage_ceiling_gap_month_unreadable", month=str(month)[:20])
         return []
-    note = wage_ceiling_gap(_fy_for_month(month), m)
-    return [f"Provident fund, pension and insurance wages for {month}: {note}"] if note else []
+    from domain.payroll import ceiling_change
+    return ceiling_change.gaps(slips, by_id, _fy_for_month(month), m)
 
 
 # ── The defensible release ───────────────────────────────────────────────────
@@ -4074,7 +4073,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     month = str(run.get("month") or "")
 
     emps = (db.table("payroll_employees")
-            .select("id, name, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
+            .select("id, name, joining_date, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60, "
                     "esi_applicable, esi_disability_relief_from, person_with_disability")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
@@ -4096,7 +4095,6 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # computed against, so the gap a CA saw on the draft is the gap asked again.
     gaps.extend(_withholding_rate_gap(current_fy(on)))
     gaps.extend(_contribution_rate_gap(current_fy(on)))
-    gaps.extend(_wage_ceiling_gap(month))
     gaps.extend(_pension_age_gaps(emps, month))
     gaps.extend(_esi_disability_gaps(emps, month))
     gaps.extend(identity_domain.pt_registration_gaps(
@@ -4113,7 +4111,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # reported rather than assumed in either direction.
     slips = (db.table("payroll_slips").select("employee_id, gross_paise, perquisites_in_tds_estimate_paise, "
                                               "pf_employee_paise, pf_voluntary_paise, pf_on_actual_wages, one_time_pf_wages_paise, "
-                                              "pt_paise, tds_paise, loan_recovery_paise, "
+                                              "pt_paise, tds_paise, loan_recovery_paise, lop_days, "
                                               "attendance_entered, esi_employee_paise, pf_wages_paise, "
                                               "pf_wages_rule_applied, one_time_esi_wages_paise, "
                                               "pf_wages_employer_pf_counted, pf_wages_other_reading_paise, "
@@ -4121,6 +4119,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
              .eq("run_id", run.get("id")).execute().data) or []
     by_id = {str(e["id"]): e for e in emps}
     gaps.extend(_built_in_pt_gaps(slips, by_id, on))
+    gaps.extend(_wage_ceiling_gap(slips, by_id, month))
     gaps.extend(_half_test_gap(slips, {i: e.get("name") for i, e in by_id.items()}, _employer_pf_reading(db, firm_id, client_id)))
     # Salary reported from another employer, read NOW and not through the draft's forgiving reader: a read that does not come
     # back raises, because the release door does not let a run through on a read it could not make.
@@ -7189,12 +7188,12 @@ def _build_run_ecr(db, current_user: dict, run_id: str, inputs=None):
     run, month, days_in_month, slips, by_id = (
         inputs or _finalised_run_inputs(db, current_user, run_id, what="ECR"))
 
-    # The ceiling of the wage month the run is FOR (a run for August keeps Rs 15,000, one for October takes Rs 25,000), the same figure
-    # the slips were computed on, so the file's wage columns and its contributions agree (POST-A-516).
+    # The ceiling of the wage month the run is FOR (a run for August keeps Rs 15,000, one for October takes Rs 25,000, and September 2026
+    # works each wage in two parts), the same rule the slips were computed on, so the file's wage columns and its contributions agree.
     pf_rates = pf_rates_for_month(_fy_for_month(month), int(month[5:7]))
     return run, month, build_ecr(slips=slips, employees_by_id=by_id,
                                  days_in_month=days_in_month,
-                                 wage_ceiling_paise=pf_rates.wage_ceiling_paise,
+                                 wage_ceiling_for=pf_rates.ceiling_for,
                                  employee_rate_bps=pf_rates.employee_rate_bps)
 
 
