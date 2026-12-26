@@ -53,6 +53,7 @@ import domain.gst.iff as iff
 from domain.gst.classifier import b2cl_threshold_paise, classify_transaction, EXPORT_PLACE_OF_SUPPLY, TransactionForClassification
 from domain.gst.validator import GSTValidator, InvoiceToValidate, ValidationError
 from domain.gst import cess_in_force, gstn_offline_rules, gstr3b_utility_rules, other_charges
+from domain.currency.lines_in_rupees import in_rupees
 from domain.gst.inward_untaxed import Table5
 from core.db_provider import privileged_for
 from domain.money_sentence import rupee_text
@@ -345,7 +346,7 @@ def _issued_sales_debit_notes_unscoped(db, firm_id, client_id, start, end) -> li
     return gst_read_memo.window_rows("sales.debit_notes", firm_id, client_id, start, end, "debit_note_date", read)
 
 
-def _document_lines(db, table: str, fk: str, doc_ids: list[str]) -> dict[str, list]:
+def _document_lines(db, table: str, fk: str, doc_ids: list[str], headers: Sequence[dict] = ()) -> dict[str, list]:
     """{document_id: [InvoiceLine, ...]} for GSTR-1 table 12.
 
     Serves sales invoices and both note types — client_sales_invoice_lines,
@@ -371,7 +372,10 @@ def _document_lines(db, table: str, fk: str, doc_ids: list[str]) -> dict[str, li
     too, so a note's cess reaches table 12's `csamt`. A note recorded before
     615 holds 0; `_note_cess_not_carried` in `gstr1_from_books` names a note
     with no cess against a cess-bearing invoice rather than leaving the reader
-    to infer it from a nil."""
+    to infer it from a nil.
+
+    `headers` are the documents themselves, given where one may be billed in a foreign currency: its lines are then in that currency and
+    the return is in rupees (`domain/currency/lines_in_rupees`). A note cannot be raised in one, so its lines are always rupees."""
     if not doc_ids:
         return {}
     from domain.gst.gstr1_builder import InvoiceLine
@@ -383,6 +387,9 @@ def _document_lines(db, table: str, fk: str, doc_ids: list[str]) -> dict[str, li
     for r in sorted(rows or [], key=lambda x: (x.get(fk) or "", x.get("sort_order") or 0)):
         if r.get(fk):
             held.setdefault(r[fk], []).append(r)
+    for header in headers:
+        if header.get("id") in held:
+            held[header["id"]] = in_rupees(header, held[header["id"]])
     # A charge for freight or packing is value in its goods' row and not a quantity of anything (POST-B-199).
     for doc_id, r in ((d, ln) for d, lns in held.items() for ln in other_charges.for_a_quantity_summary(lns)):
         by_doc.setdefault(doc_id, []).append(InvoiceLine(
@@ -1726,7 +1733,7 @@ def _cmp08_outward_classified(db, firm_id: str, client_id: str, start: str, end:
         for r in rows or []:
             by_doc.setdefault(r.get(fk), []).append(r)
         for d in docs:
-            lines = by_doc.get(d.get("id")) or []
+            lines = in_rupees(d, by_doc.get(d.get("id")) or [])
             if not lines:
                 out.append((None, sign * int(d.get("taxable_amount_paise") or 0)))
                 continue
@@ -2975,7 +2982,7 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
     lines_by_doc = {
         "sales_invoice": _document_lines(
             db, "client_sales_invoice_lines", "sales_invoice_id",
-            [r["id"] for r in invoices_raw if r.get("id")]),
+            [r["id"] for r in invoices_raw if r.get("id")], invoices_raw),
         "credit_note": _document_lines(
             db, "credit_note_lines", "credit_note_id",
             [r["id"] for r in cns_raw if r.get("id")]),

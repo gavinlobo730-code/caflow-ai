@@ -78,6 +78,9 @@ from services import pdf_style
 from services.pdf_style import Paragraph, Table
 
 from domain.branding.invoice_layout import DEFAULT_LAYOUT, InvoiceLayout, layout_from_row
+from domain.currency.document_currency import document_currency_from_row
+from domain.currency.lines_in_rupees import in_rupees, is_foreign
+from domain.money_text import minor_units_text
 
 logger = logging.getLogger("caflow.services")
 
@@ -873,7 +876,7 @@ def _render_tax_invoice(
     table.setStyle(TableStyle(style))
     story.append(table)
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph(f"<b>Amount in words:</b> {amount_in_words(total_paise)}", styles["Normal"]))
+    story.append(Paragraph(_total_in_words(invoice, total_paise), styles["Normal"]))
     story.append(Spacer(1, 10 * mm))
     # Rule 46(p): the reverse-charge statement is a fact about THIS supply
     # (CGST §9(3)/(4)), not a constant. client_sales_invoices.is_reverse_charge
@@ -1147,6 +1150,21 @@ def _einvoice_record_for(db, firm_id: str, invoice_id: str) -> Optional[dict]:
         return None
 
 
+def _total_in_words(invoice: dict, total_paise: int) -> str:
+    """The line under the figures, and under it, where the invoice is billed in another currency, what is payable in that currency."""
+    words = f"<b>Amount in words:</b> {amount_in_words(total_paise)}"
+    return f"{words}<br/>{escape(str(invoice['billed_in']))}" if invoice.get("billed_in") else words
+
+
+def _billed_in(db, invoice: dict) -> Optional[str]:
+    """What an invoice billed in another currency asks for, since every figure above it is in rupees, or None for one billed in rupees."""
+    if not is_foreign(invoice):
+        return None
+    currency = document_currency_from_row(db, invoice)
+    return (f"Billed in {currency.currency}: {minor_units_text(int(invoice.get('txn_total') or 0), currency.minor_unit)} {currency.currency} is payable. "
+            f"The figures above are in rupees, at Rs. {currency.rate.normalize():f} to 1 {currency.currency}.")
+
+
 def _supplier_under_registration(db, firm_id: str, client: dict, registration_gstin: Optional[str]) -> dict:
     """The supplier's particulars as the registration the invoice was issued under has them (POST-B-091). None stored is the main
     registration, and the client row is returned as it is. An ADDITIONAL registration prints ITS GSTIN, state and address (the
@@ -1257,6 +1275,11 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         "cgst_paise":   data.get("cgst_paise", 0),
         "sgst_paise":   data.get("sgst_paise", 0),
         "igst_paise":   data.get("igst_paise", 0),
+        # Rule 46(m) and s.15(3)(a): the cess charged and the discount given are on the document (`summary_lines` prints both), and
+        # without the cess the figures printed did not come to the total under them.
+        "cess_paise":   data.get("cess_paise", 0),
+        "discount_paise": data.get("discount_paise", 0),
+        "discount_percent_bps": data.get("discount_percent_bps"),
         "round_off_paise": data.get("round_off_paise", 0),
         "total_paise":  data.get("total_paise", 0),
         # Rule 46(n) and 46(p) — all three are facts stored on the invoice
@@ -1264,7 +1287,9 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
         "supply_state_code": data.get("supply_state_code"),
         "is_interstate": data.get("is_interstate"),
         "is_reverse_charge": data.get("is_reverse_charge"),
-        "lines":        lines_resp.data or [],
+        # In rupees, like the totals. An invoice billed in another currency keeps its lines in that currency.
+        "lines":        in_rupees(data, lines_resp.data or []),
+        "billed_in":    _billed_in(rest, data),
         # Rule 46(r) — the IRN and the IRP's own signed QR, where the CA has
         # recorded one. einvoice_records is read here rather than joined above
         # because a missing record is the normal case (e-invoicing applies by

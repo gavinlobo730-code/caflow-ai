@@ -22,6 +22,7 @@ from domain.day_text import day_text
 from services import income_ledger
 from services.ledger_door import ledger_rpc
 from core.observability import capture_posting_failure
+from domain.currency.lines_in_rupees import in_rupees
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
 from domain.accounting import journal_figures, journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
@@ -831,11 +832,11 @@ class Phase2JournalService:
             # expense_account_id so purchases hit the right ledger (schedule-wise P&L,
             # §40(a)(ia) mapping). Lines with no account fall back to the resolved
             # Purchases/Expense account. Grouping keeps one debit per distinct account.
-            line_rows = (db.table("purchase_bill_lines")
+            line_rows = in_rupees(bill, (db.table("purchase_bill_lines")
                          .select("expense_account_id, taxable_amount_paise, "
                                  "itc_eligible, cgst_paise, sgst_paise, igst_paise, "
                                  "cess_paise")
-                         .eq("bill_id", bill.get("id")).execute().data) or []
+                         .eq("bill_id", bill.get("id")).execute().data) or [])
             by_account: dict = {}
             for lr in line_rows:
                 acc = lr.get("expense_account_id") or purchases_id
