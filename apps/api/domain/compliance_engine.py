@@ -451,10 +451,16 @@ def tds_return_due_dates_for_fy(financial_year_end: int) -> list[dict]:
 # 21-11-2025, and no current rate is held here (POST-A-525).
 EPF_DEPOSIT_DAY: int = 15
 
-# ESI (General) Regulations 1950, regulation 31: within FIFTEEN DAYS of the last
-# day of the calendar month. It was the 21st until the amendment of 2017, so a
-# figure copied from older material is a week late.
+# Within FIFTEEN DAYS of the last day of the calendar month: regulation 31 of the ESI (General) Regulations 1950, and regulation 19
+# of the ESI (General) Regulations, 2026, which superseded them on 21-11-2026. It was the 21st until the amendment of 2017, so a figure
+# copied from older material is a week late.
 ESI_DEPOSIT_DAY: int = 15
+
+#: The Employees' State Insurance (General) Regulations, 2026 were published on this day (Gazette of India Extraordinary No. 690; stored,
+#: labour-codes/, read 26-12-2026) "in supersession of" those of 1950, "except as respects things done or omitted to be done before such
+#: supersession". They name no other day of commencement. A wage month that had ended by then keeps the 1950 text; one that ends on or
+#: after it is under the new one (POST-A-905).
+ESI_REGULATIONS_2026_FROM = date(2026, 11, 21)
 
 # IT Act §192 with Rule 30(2): tax deducted is deposited by the SEVENTH of the
 # following month — except tax deducted in MARCH, which is due by 30 APRIL.
@@ -472,28 +478,80 @@ def epf_deposit_due_date(period_year: int, period_month: int) -> date:
 
 
 def esi_deposit_due_date(period_year: int, period_month: int) -> date:
-    """ESI contributions for a wage month — regulation 31, ESI (General)
-    Regulations 1950. Fifteen days, not the pre-2017 twenty-one."""
+    """ESI contributions for a wage month: fifteen days, by the regulations of its own time (`esi_deposit_statute`)."""
     y, m = next_month(period_year, period_month)
     return nth_of_month(y, m, ESI_DEPOSIT_DAY)
+
+
+def esi_under_2026_regulations(period_year: int, period_month: int) -> bool:
+    """Whether a wage month ended on or after the day the 2026 Regulations replaced those of 1950: November 2026 is the first."""
+    return last_day_of_month(period_year, period_month) >= ESI_REGULATIONS_2026_FROM
+
+
+def esi_deposit_statute(period_year: int, period_month: int) -> str:
+    """What a wage month's ESI date rests on. From November 2026 the month's return falls on the same day as the payment."""
+    return ("ESI (General) Regulations, 2026, regs. 16 (the month's return) and 19 (the payment)"
+            if esi_under_2026_regulations(period_year, period_month) else "ESI (General) Regulations 1950, reg. 31")
 
 
 #: Regulation 26(1)(a) of the ESI (General) Regulations 1950: the return of contributions reaches ESIC "within 42 days of the termination
 #: of contribution period to which it relates"; regulation 4 ends the two periods on 30 September and 31 March.
 ESI_RETURN_DAYS = 42
 
-#: Said on each of its rows: the regulation is read, and whether the return is still taken is not settled by any text held.
+#: The first proviso to regulation 16 of the 2026 Regulations: each month's return is due within fifteen days of the month, and "in any
+#: case ... all the monthly returns for a contribution period within 45 days of the termination of the contribution period".
+ESI_MONTHLY_RETURNS_LAST_DAYS = 45
+
+#: Said on each half-yearly row of the 1950 text: the regulation is read, and whether the return was still taken is settled by no text held.
 ESI_RETURN_STANDING = (
-    "Regulation 26 of the ESI (General) Regulations 1950 asks for this return within 42 days of the end of each contribution period. No "
-    "text held here says whether ESIC still takes it now that each month's contribution is filed on its portal, so check there.")
+    "Regulation 26 of the ESI (General) Regulations 1950 asked for this return within 42 days of the end of each contribution period. No "
+    "text held here says whether ESIC still took it once each month's contribution was filed on its portal, so check there. The "
+    "Regulations of 2026 replaced it with a return every month from 21 November 2026.")
+
+ESI_MONTHLY_RETURNS_NOTE = (
+    "Each month's ESI return is due within 15 days of the month's end, with the payment (regulations 16 and 19 of the ESI (General) "
+    "Regulations, 2026). This is the last day the Regulations leave for any of the half-year's returns, 45 days after it ends.")
+
+#: The return in Form 8B: regulation 38(3), "at such intervals as he may choose but at least once in every month", stating the insured
+#: persons certified unfit for work or on benefit, "and where there is no such insured person, a nil return shall be furnished".
+ESI_FORM_8B_TYPE = "ESI_FORM_8B"
+#: The first whole month the Regulations cover. They were published on 21-11-2026, and whether the nine days left of November owed a
+#: return is not stated, so no row is made for it and the note says so.
+ESI_FORM_8B_FROM = (2026, 12)
+ESI_FORM_8B_NOTE = (
+    "A return in Form 8B is owed at least once in every month through ESIC's employers' portal, for insured persons certified unfit for "
+    "work or on benefit, and a nil return where there are none (regulation 38(3) of the ESI (General) Regulations, 2026). The Regulations "
+    "give no day, so the last day of the month is shown. They were published on 21 November 2026 and do not say whether November owed one.")
+
+
+def esi_form_8b_due_date(period_year: int, period_month: int) -> Optional[date]:
+    """The last day a month's Form 8B can still be "at least once in every month", or None for a month before the first whole one."""
+    return last_day_of_month(period_year, period_month) if (period_year, period_month) >= ESI_FORM_8B_FROM else None
 
 
 def esi_returns_of_contributions(financial_year_end: int) -> list[dict]:
-    """The half-yearly ESI returns that fall due from the first day of the financial year ending in `financial_year_end`, soonest first:
-    the one for the October to March just ended, then the year's own two. 42 days from 31 March is 12 May, and from 30 September 11 November."""
+    """The half-yearly ESI rows that fall due from the first day of the financial year ending in `financial_year_end`, soonest first: the
+    one for the October to March just ended, then the year's own two. For a period that ended before 21-11-2026 it is the return of
+    regulation 26 (42 days: 12 May and 11 November); for a later one, the last day for the half-year's monthly returns (45 days: 15 May
+    and 14 November)."""
     ends = (date(financial_year_end - 1, 3, 31), date(financial_year_end - 1, 9, 30), date(financial_year_end, 3, 31))
-    return [{"label": "ESI return of contributions", "authority": "ESIC", "period_start": date(e.year, 4, 1) if e.month == 9 else date(e.year - 1, 10, 1),
-             "period_end": e, "due_date": e + timedelta(days=ESI_RETURN_DAYS), "statute": "ESI (General) Regulations 1950, reg. 26"} for e in ends]
+    out = []
+    for e in ends:
+        new = e >= ESI_REGULATIONS_2026_FROM
+        out.append({"kind": "half_year", "label": "ESI monthly returns, last day for the half-year" if new else "ESI return of contributions",
+                    "authority": "ESIC", "period_start": date(e.year, 4, 1) if e.month == 9 else date(e.year - 1, 10, 1), "period_end": e,
+                    "due_date": e + timedelta(days=ESI_MONTHLY_RETURNS_LAST_DAYS if new else ESI_RETURN_DAYS),
+                    "statute": "ESI (General) Regulations, 2026, reg. 16, first proviso" if new else "ESI (General) Regulations 1950, reg. 26",
+                    "note": ESI_MONTHLY_RETURNS_NOTE if new else ESI_RETURN_STANDING})
+    return out
+
+
+def esi_form_8b_returns(financial_year_end: int) -> list[dict]:
+    """One row for each month of the financial year that owes a Form 8B (`esi_form_8b_due_date`)."""
+    months = [(financial_year_end - 1, m) for m in range(4, 13)] + [(financial_year_end, m) for m in range(1, 4)]
+    return [{"kind": "form_8b", "label": "ESI Form 8B", "authority": "ESIC", "period_start": date(y, m, 1), "period_end": due, "due_date": due,
+             "statute": "ESI (General) Regulations, 2026, reg. 38(3)", "note": ESI_FORM_8B_NOTE}
+            for y, m in months if (due := esi_form_8b_due_date(y, m)) is not None]
 
 
 def tds_deposit_due_date(period_year: int, period_month: int) -> date:
@@ -576,18 +634,12 @@ def tcs_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, TDS_DEPOSIT_DAY)
 
 
-#: Said beside every ESI due date the product shows (POST-A-747). The date is regulation 31 of the ESI (General) Regulations 1950, made
-#: under the ESI Act 1948, which the Code on Social Security repealed from 21-11-2025. Section 164(2)(b) of the Code keeps the rules,
-#: regulations and schemes made under that Act in force "to the extent they are not inconsistent with the provisions of this Code for a
-#: period of one year from the date of commencement of this Code", while section 164(2)(a) keeps anything made under a repealed
-#: enactment in force "till they are repealed" under the Code. Read 18-12-2026 (IST) from the stored Code. The text does not settle
-#: which governs after 20-11-2026, so the date stays as the regulation sets it and this says so; no regulation under section 157 of
-#: the Code replacing it is held.
-ESI_REGULATIONS_STANDING = (
-    "The ESI date is regulation 31 of the ESI (General) Regulations 1950. Section 164(2)(b) of the Code on Social Security keeps "
-    "the regulations made under the ESI Act in force \"for a period of one year from the date of commencement\" of the Code "
-    "(21 November 2025), while section 164(2)(a) keeps what was made under a repealed Act in force \"till they are repealed\". "
-    "Which of the two governs after 20 November 2026 is not settled by the text, so the date is shown as the regulation sets it.")
+#: Said beside the ESI date on the payroll hand-off for a wage month under the 2026 Regulations (POST-A-905): what falls on that day, and
+#: the return that has no day of its own.
+ESI_MONTH_NOTE = (
+    "The month's ESI return and its payment are both due within 15 days of the month's end (regulations 16 and 19 of the ESI (General) "
+    "Regulations, 2026, in force from 21 November 2026). A return in Form 8B is owed as well, at least once in every month, nil where "
+    "nobody was certified unfit for work or on benefit (regulation 38(3)). It is filed on ESIC's portal and is not prepared here.")
 
 
 def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]:
@@ -606,7 +658,7 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
              "statute": "Employees' Provident Funds Scheme, 2026, paras 24(2)(ix) and 28(3)"},
             {"label": "ESI contribution", "authority": "ESIC",
              "due_date": esi_deposit_due_date(period_year, period_month),
-             "statute": "ESI (General) Regulations 1950, reg. 31"},
+             "statute": esi_deposit_statute(period_year, period_month)},
             {"label": "TDS on salary", "authority": "Income Tax Department",
              "due_date": tds_deposit_due_date(period_year, period_month),
              "statute": f"{provision('salary_tax', event_date=wage_month)} with {provision('deposit_date', event_date=wage_month)}"},

@@ -38,7 +38,7 @@ import { SectionPlaceholder, PagePlaceholder } from "@/components/ui/page-frame"
  * relevant for the current month/quarter.
  *
  * PF ECR: monthly, due 15th of following month (Employees' Provident Funds Scheme, 2026 para 28(3))
- * ESI return of contributions: half-yearly, from the server (regulation 26: 42 days after 30 September and 31 March)
+ * ESI returns: from the server (the half-year's last day, and Form 8B for each month from December 2026)
  * PT: monthly challan (Maharashtra example)
  * TDS 24Q: quarterly (IT Act Section 192)
  *   Q1 Apr-Jun → 31 Jul | Q2 Jul-Sep → 31 Oct | Q3 Oct-Dec → 31 Jan | Q4 Jan-Mar → 31 May
@@ -519,14 +519,14 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
             portal: "e-filing portal (incometax.gov.in)",
           }] : [];
         });
-        // The half-yearly ESI return next due: the server gives the one for the half-year just ended and the year's own two.
+        // The ESI return of each kind next due: the half-year's, and the month's Form 8B. The server sends the year's, soonest first.
         const esiReturn = (res.data.esi_returns ?? []).flatMap((r) => {
           const due = fromLocalISO(r.due_date);
           return due && toLocalISO(due) >= toLocalISO(today) ? [{
-            id: "esi-return", label: `${r.label}: ${formatDate(r.period_start)} to ${formatDate(r.period_end)}`,
+            id: `esi-return-${r.kind}`, label: `${r.label}: ${formatDate(r.period_start)} to ${formatDate(r.period_end)}`,
             description: r.note, dueDate: due, status: getDueDateStatus(due, today), portal: "ESIC Portal",
           }] : [];
-        }).slice(0, 1);
+        }).filter((row, i, all) => all.findIndex((x) => x.id === row.id) === i);
         setEngineDeadlines([...rows, ...returns, ...esiReturn]);
         setDeadlineGaps(res.data.gaps ?? []);
       } catch {

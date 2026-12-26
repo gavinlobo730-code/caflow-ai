@@ -154,8 +154,8 @@ TODO(compliance): docs/compliance/06-data-protection-dpdp.md
     EPF and ESI hold payroll records under periods that are NOT established
     here, so every payroll erasure is refused on that ground whatever the dates
     say. Closing it needs each State's rules under section 123(a) of the Code on
-    Social Security (the record-keeping rule), and for records from before the
-    Code the 1952 Scheme and the ESI (General) Regulations 1950. Until then the
+    Social Security (the record-keeping rule), and for provident fund records
+    from before the Code the 1952 Scheme. Until then the
     refusal names the gap — which is the point, but it is a gap. See §5b.
 """
 from __future__ import annotations
@@ -405,10 +405,12 @@ _RULES: tuple[Rule, ...] = (
               "from the last entry under rule 53(1)(e) of the Social Security "
               "(Central) Rules 2026 where the Central Government is the "
               "appropriate Government, the State's own rules (not read) for any "
-              "other private employer. For records from before those Rules, "
-              "regulation 66 of the ESI (General) Regulations 1950 gives five "
-              "years for the ACCIDENT BOOK specifically, and whether the same "
-              "governs the register of employees has not been confirmed."),
+              "other private employer. The ESI Regulations set five years from "
+              "the last entry for their own register of employees, the accident "
+              "book and the inspection book, for every employer: regulations "
+              "24(2), 53 and 120(3) of 2026, and 32(2), 66 and 102-A of 1950 for "
+              "one closed before 21-11-2026. Whether section 123(a) asks a "
+              "State's employer to keep it longer is what is not established."),
     ),
     Rule(
         key="dpdp_access_logs",

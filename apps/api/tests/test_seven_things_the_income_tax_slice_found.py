@@ -157,14 +157,24 @@ def test_the_flag_is_a_different_fact_from_the_slab_estimate():
     assert r.is_slab_rate_estimate is False and r.indexation_is_estimated is False
 
 
-def test_an_index_held_but_not_read_off_its_notification_says_so():
-    """2018-19 and 2020-21 rest on secondary publishers, and an answer indexed on one of them says which (POST-A-732). A held,
+def _with_2018_19_unread(monkeypatch):
+    """Every year held has been read since 26-12-2026, so the rule is held on a year put back among the unread."""
+    from domain.income_tax import capital_gains_engine as cg
+    assert cg.CII_NOT_READ == frozenset() and cg.CII_READ_FROM_NOTIFICATION == frozenset(CII_BY_FY)
+    monkeypatch.setattr(cg, "CII_READ_FROM_NOTIFICATION", cg.CII_READ_FROM_NOTIFICATION - {"2018-19"})
+
+
+def test_an_index_held_but_not_read_off_its_notification_says_so(monkeypatch):
+    """An answer indexed on a year entered before its own notification was read says which (POST-A-732). A held,
     read year says nothing; a not-yet-notified year keeps its own provisional note."""
+    bought_in_2018_19 = ("property", date(2018, 5, 1), date(2025, 5, 1), 10_00_000_00, 30_00_000_00)
+    assert compute_capital_gains(*bought_in_2018_19).index_source_note == ""
+    _with_2018_19_unread(monkeypatch)
     unread = compute_capital_gains("property", date(2018, 5, 1), date(2025, 5, 1),
                                    10_00_000_00, 30_00_000_00)
     assert unread.index_source_note.startswith("The Cost Inflation Index for 2018-19 is in this")
     assert "not been read off its CBDT notification" in unread.index_source_note
-    assert "except 2018-19, 2020-21." in unread.index_source_note
+    assert "Every other year's has been." in unread.index_source_note
     read = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
                                  10_00_000_00, 30_00_000_00)
     assert read.index_source_note == ""
@@ -195,8 +205,9 @@ def test_the_provisional_note_says_a_first_notification_can_be_provisional_too()
     assert "can itself be provisional" in note and "use the final one" in note
 
 
-def test_the_api_answer_carries_the_unread_index_sentence():
+def test_the_api_answer_carries_the_unread_index_sentence(monkeypatch):
     import routers.income_tax as it
+    _with_2018_19_unread(monkeypatch)
     data = it.compute_capital_gains_endpoint(it.ComputeCapitalGainsRequest(
         asset_type="property", purchase_date=date(2018, 5, 1), sale_date=date(2025, 5, 1),
         purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),

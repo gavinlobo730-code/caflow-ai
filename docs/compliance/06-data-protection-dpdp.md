@@ -512,9 +512,13 @@ State**, and the **State Government** for any other private employer.
   registers kept since 08-05-2026. That is shorter than the income-tax and company
   duties the same payroll record is already held under.
 - **State:** each State's own rules under the Code. None has been read.
-- **Records from before the Central Rules:** the 1952 Scheme, and regulation 66 of
-  the ESI (General) Regulations 1950, which gives five years for the **Accident
-  Book specifically**. Neither has been read for the register of employees.
+- **The ESI Regulations' own books**, for every employer: the register of
+  employees, the accident book and the inspection book are each kept five years
+  from the last entry (regulations 24(2), 53 and 120(3) of the ESI (General)
+  Regulations, 2026; regulations 32(2), 66 and 102-A of those of 1950 for a book
+  closed before 21-11-2026). Read 26-12-2026.
+- **Provident fund records from before the Central Rules:** the 1952 Scheme, whose
+  period has not been read.
 
 The product does not know which Government a client is under, so the Central five
 years is **named in the note and never applied**: a period read off the wrong

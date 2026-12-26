@@ -103,12 +103,12 @@ const FILING_STATUS_COLORS: Record<string, string> = {
 // "TDS" group filter above already catches it by prefix, so a firm that has
 // none never sees the option and never sees an empty row for it either.
 // EPF/ESI/TDS_SALARY are the monthly payroll DEPOSITS (Employees' Provident Funds Scheme, 2026
-// paras 24(2)(ix) and 28(3), ESI Regulations reg. 31, IT Act Rule 30(2)). They were computed by
+// paras 24(2)(ix) and 28(3), ESI Regulations reg. 19 (31 before 21-11-2026), IT Act Rule 30(2)). They were computed by
 // services/compliance_engine.payroll_deposit_due_dates from the day the payroll
 // module was built and reached no calendar until the generator started emitting
 // them — three authorities owed money every month, on two different dates,
 // nowhere on this screen.
-const ALL_TYPES = ["GSTR1", "GSTR3B", "GSTR9", "ITR", "TDS24Q", "TDS26Q", "TDS27Q", "ADVANCE_TAX", "MCA_AOC4", "MCA_MGT7", "EPF_DEPOSIT", "ESI_DEPOSIT", "TDS_SALARY_DEPOSIT",
+const ALL_TYPES = ["GSTR1", "GSTR3B", "GSTR9", "ITR", "TDS24Q", "TDS26Q", "TDS27Q", "ADVANCE_TAX", "MCA_AOC4", "MCA_MGT7", "EPF_DEPOSIT", "ESI_DEPOSIT", "ESI_FORM_8B", "TDS_SALARY_DEPOSIT",
   // Professional tax, each state under its own key (POST-B-152): the states whose own dates have been read.
   "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN"];
 // "overdue" is deliberately NOT a Status option: the stored status is a

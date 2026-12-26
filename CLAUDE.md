@@ -237,7 +237,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE RUNBOOKS' DASHBOARD STEPS ARE THE VENDORS' OWN WORDS, READ ON A DATE THEY GIVE
 - THE PRODUCT TAKES EITHER KIND OF SUPABASE KEY IN THE SAME SETTINGS
 
-### `docs/design-record/filing-and-compliance.md` (12 entries): Filing to government portals, trackers and the period lock
+### `docs/design-record/filing-and-compliance.md` (13 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
 
 - AND THE PRODUCT WORDS THAT POSITION ONCE
@@ -251,6 +251,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A NEW MCA FILING NAMES THE CLIENT'S COMPANY AND A YEAR THE CALENDAR HOLDS OPEN, AND BOTH COME FROM THE SERVER
 - THE FIRM'S OWN PAYROLL HAS ITS DATES ON THE PRACTICE'S OWN RECORD, AND NO LIST ACROSS THE FIRM'S CLIENTS CARRIES THEM
 - THE CALENDAR HOLDS THE MONTHLY RETURN OF A REGISTRATION THAT FILES NEITHER GSTR-1 NOR GSTR-3B
+- THE ESI DATES ARE THE REGULATIONS OF THEIR OWN MONTH, AND FORM 8B HAS A ROW FOR A CLIENT IN ESI
 
 ### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
@@ -335,7 +336,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE UPLOAD SCREENS WERE DRIVEN IN A BROWSER ONCE, AND AN EXCEL DATE CELL IS A SERIAL NUMBER
 - A TRIAL-BALANCE IMPORT MATCHES ONLY ITS OWN CLIENT'S ACCOUNTS AND CHECKS ITS NEW NAMES
 
-### `docs/design-record/payroll.md` (22 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (23 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -359,6 +360,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - PROFESSIONAL TAX DATES ARE EACH STATE'S OWN, ADDED ONE STATE AT A TIME
 - AN EMPLOYEE MAY PUT IN MORE PROVIDENT FUND THAN THE EMPLOYER MATCHES
 - A PAYROLL SENTENCE NAMES THE PROVISION OF ITS OWN YEAR'S ACT
+- THE EXEMPTED EMPLOYEE OF ESI IS BACK FROM 21-11-2026
 
 ### `docs/design-record/reporting.md` (14 entries): Reporting: Schedule III captions, report performance, paging, exports
 

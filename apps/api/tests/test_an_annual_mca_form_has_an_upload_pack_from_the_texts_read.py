@@ -45,10 +45,28 @@ def test_what_the_texts_held_do_not_settle_is_said():
     assert any("XBRL" in n and "are cut off in the copy held" in n and "confirm the class before filing" in n for n in p["notes"])
     assert "certified by a chartered accountant, a company secretary or a cost accountant in whole-time practice" in p["who"]
     assert "except for a One Person Company or a small company (rule 8(12)(b)(iv))" in p["who"]
-    assert "not confirmed by any text read" in p["not_confirmed"] and "this form's kit is not held" in p["not_confirmed"]
+    assert "not confirmed by any text read" in p["not_confirmed"] and "kit is not held" not in p["not_confirmed"]
+    assert "this form's kit is not held" in pack(form="MGT-7A", financial_year="2025-26")["not_confirmed"]
     assert "credit card, internet banking or at the counter of an authorised bank" in p["payment"] and "rule 13" in p["payment"]
     assert "fifteen days" in p["registrar"] and "thirty days of the notice" in p["registrar"] and "rule 10(6)" in p["registrar"]
     assert p["steps"][-1]["text"].startswith("Record the filing here") and all(s["source"] for s in p["steps"])
+
+
+@pytest.mark.parametrize("form, kit", [("AOC-4", "aoc-4-kit-2025-08.txt"), ("MGT-7", "mgt-7-kit-2025-08.txt")])
+def test_the_windows_for_uploading_and_paying_are_the_forms_own_kits(form, kit):
+    """The owner brought both kits on 26-12-2026; the pack had said none was held."""
+    from pathlib import Path
+    text = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/mca-instruction-kits" / kit).read_text().split())
+    for said in ("does not successfully upload the DSC affixed PDF within 15 days of SRN generation and complete the payment within 7 days of "
+                 "successful upload of DSC affixed document or due date of filing of the", "+ 2 days, whichever is earlier, the SRN will be "
+                 "cancelled", "There is no provision for resubmission of this webform"):
+        assert said in text, said
+    note = pack(form=form, financial_year="2025-26")["notes"][0]
+    assert "within fifteen days" in note and "within seven days of that upload" in note and "cannot be sent in again" in note
+    if form == "MGT-7":
+        assert "MGT-8 attachment got removed and required fields got added within the form" in text and "no longer a separate attachment" in note
+    else:
+        assert "Revised Financial statements u/s 130" in text and "Filing leads to reduction in paid up share capital" in text
 
 
 def test_who_certifies_aoc_4_is_the_rules_own_words():

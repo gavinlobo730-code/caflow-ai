@@ -34,6 +34,7 @@ import calendar
 from datetime import date, timedelta
 from typing import Optional
 
+from domain import compliance_engine as ce
 from domain.payroll import ledger_accounts as L
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
@@ -181,6 +182,7 @@ class Payroll:
         if d == last_working_day(d.year, d.month):
             self.run_month(d)
             self.interest(d)
+            self.form_8b(d)
         prev = date(*previous_month(d), 1)
         if prev < date(co.START.year, co.START.month, 1):
             # The month before the company's first: nothing was paid, deducted or contributed.
@@ -327,7 +329,7 @@ class Payroll:
             self.api.doing = f"recording {month}'s PF return as filed (nothing is sent to EPFO) on {d}"
             self.api.post(f"/api/payroll/runs/{run_id}/ecr/filed", {
                 "status": "approved", "submitted_on": on, "approved_on": on, "return_file_id": reference})
-            self._close_the_pf_deadline(month, reference, on)
+            self._close_the_deadline("EPF_DEPOSIT", "PF deposit", month, reference, on)
             run["pf_recorded"] = on
             self.done["pf_returns"] += 1
         if not run.get("esi_recorded") and int(run.get("total_esi_paise") or 0) > 0:
@@ -341,16 +343,25 @@ class Payroll:
             run["esi_recorded"] = on
             self.done["esi_payments"] += 1
 
-    def _close_the_pf_deadline(self, month: str, reference: str, on: str) -> None:
-        """A recorded ECR closes no deadline by itself (the PF deposit is closed by hand, as a CA closes it), so the month's PF
-        deposit deadline is closed through the calendar's own mark-filed, when the calendar holds one that is still open."""
-        self.api.doing = f"reading {month}'s PF deposit deadline"
+    def form_8b(self, d: date) -> None:
+        """The month's return to ESIC in Form 8B, owed at least once in every month from December 2026 and nil here: nobody in this company
+        is certified unfit for work or on benefit. The product prepares no such form, so only its deadline is closed, under a
+        reference that says nothing was filed."""
+        if ce.esi_form_8b_due_date(d.year, d.month) is None:
+            return
+        month = month_of(d)
+        self._close_the_deadline(ce.ESI_FORM_8B_TYPE, "ESI Form 8B", month, honest_reference("esi8b", month), d.isoformat())
+
+    def _close_the_deadline(self, kind: str, called: str, month: str, reference: str, on: str) -> None:
+        """A recorded ECR closes no deadline by itself (the PF deposit is closed by hand, as a CA closes it), so the month's deadline is
+        closed through the calendar's own mark-filed, when the calendar holds one that is still open."""
+        self.api.doing = f"reading {month}'s {called} deadline"
         open_ones = [o for o in rows(self.api.get("/api/compliance/obligations", {
             "client_id": self.client, "compliance_type": "Payroll"}), "obligations")
-            if o.get("obligation_type") == "EPF_DEPOSIT" and str(o.get("period_start"))[:10] == f"{month}-01"
+            if o.get("obligation_type") == kind and str(o.get("period_start"))[:10] == f"{month}-01"
             and not is_settled(o.get("status"))]
         for o in open_ones[:1]:
-            self.api.doing = f"closing {month}'s PF deposit deadline"
+            self.api.doing = f"closing {month}'s {called} deadline"
             self.api.post(f"/api/compliance/obligations/{id_of(o)}/mark-filed",
                           {"acknowledgement_no": reference, "filed_date": on})
 

@@ -212,11 +212,12 @@ _PT_NOT_IN_THIS_LIST = _pt_not_in_this_list()
 
 
 def _esi_returns(fy_end: int) -> list[dict]:
-    """The half-yearly ESI returns as the two payroll calendars show them, each with the sentence on whether it is still taken."""
+    """The ESI returns that are not on a month's deposit row, as the two payroll calendars show them: the half-yearly ones and Form 8B
+    for each month that owes one, soonest first, each with its own sentence."""
     from services import compliance_engine as ce
-    return [{"label": r["label"], "authority": r["authority"], "statute": r["statute"], "note": ce.ESI_RETURN_STANDING,
-             "period_start": r["period_start"].isoformat(), "period_end": r["period_end"].isoformat(), "due_date": r["due_date"].isoformat()}
-            for r in ce.esi_returns_of_contributions(fy_end)]
+    rows = sorted(ce.esi_returns_of_contributions(fy_end) + ce.esi_form_8b_returns(fy_end), key=lambda r: r["due_date"])
+    return [{**r, "period_start": r["period_start"].isoformat(), "period_end": r["period_end"].isoformat(),
+             "due_date": r["due_date"].isoformat()} for r in rows]
 
 
 @router.get("/payroll-deposit-due-dates/fy")
@@ -268,7 +269,6 @@ def payroll_deposit_due_dates_for_fy(
         "gaps": [
             _PT_NOT_IN_THIS_LIST,
             SALARY_PAID_LATER,
-            ce.ESI_REGULATIONS_STANDING,
         ],
     })
 
@@ -347,7 +347,6 @@ def payroll_deposit_due_dates(
         "gaps": [
             _PT_NOT_IN_THIS_LIST,
             SALARY_PAID_LATER,
-            ce.ESI_REGULATIONS_STANDING,
         ],
     })
 

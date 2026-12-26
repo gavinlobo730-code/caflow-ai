@@ -1594,8 +1594,10 @@ export interface MSME43BHWorking {
   msmed_interest: MSMEDInterest;
 }
 
-/** One half-yearly ESI return of contributions (regulation 26), with the server's sentence on whether it is still taken. */
+/** One ESI return that is not on a month's deposit row: the half-year's (`half_year`) or a month's Form 8B (`form_8b`), with the server's
+ *  sentence on it. */
 export type EsiReturnDue = {
+  kind: "half_year" | "form_8b";
   label: string; authority: string; statute: string; note: string; period_start: string; period_end: string; due_date: string;
 };
 

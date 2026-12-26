@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from domain.compliance_engine import (
-    ESI_REGULATIONS_STANDING, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
+    ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
 )
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
@@ -491,6 +491,7 @@ def esic_obligation(
     rather than shown as "2026-H1", which means nothing to anyone who has not
     read Rule 50.
     """
+    year, month = int(wage_month[:4]), int(wage_month[5:7])
     identity = [IdentityField(
         "ESIC employer code", employer_code,
         "esic.gov.in takes the employer from your portal login — the "
@@ -520,9 +521,8 @@ def esic_obligation(
         period_label=f"{month_label(wage_month)} · "
                      f"{contribution_period_label(contribution_period)}",
         due_date=due_date,
-        # Whether that regulation still stands after 20-11-2026 is open under s.164(2) of the Code (POST-A-747): said, not decided.
-        due_note=ESI_REGULATIONS_STANDING,
-        statute="ESI (General) Regulations 1950, reg. 31",
+        due_note=ESI_MONTH_NOTE if esi_under_2026_regulations(year, month) else None,
+        statute=esi_deposit_statute(year, month),
         identity=identity,
         confirm=confirm,
         artefact=Artefact(
