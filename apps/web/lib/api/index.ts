@@ -11,7 +11,7 @@ import { doingOf, errorPageSentence, fetchPlain, LONG_REQUEST_BOUND_MS, REQUEST_
 import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 import { recordsUrl, type RecordsOf } from "@/lib/einvoice/invoiceRecords";
-import { movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
+import { completionBody, movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
 // What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
 export { refusalData } from "@/lib/api/refusal";
 
@@ -3090,6 +3090,23 @@ export type EwayBillRecordRow = {
   taxable_value_paise: number | null;
   ship_to: string | null;
   created_at: string | null;
+  /** What a draft says of the movement, as stored: a row of the list carries every column. */
+  dispatch_from?: string | null; goods_description?: string | null; hsn_code?: string | null; vehicle_type?: string | null;
+  transporter_id?: string | null; transporter_name?: string | null; transport_doc_no?: string | null; transport_doc_date?: string | null;
+  sub_supply_type?: number | null; sub_supply_desc?: string | null;
+  dispatch_address?: string | null; dispatch_place?: string | null; dispatch_pincode?: string | null;
+  ship_to_address?: string | null; ship_to_place?: string | null; ship_to_pincode?: string | null;
+};
+/** The e-way bill portal's bulk file, one for each GSTIN of the client, and every bill asked for with whether it is in one (POST-B-116). */
+export type EwayPortalFiles = {
+  ready: number; left_out: number; not_proven: string;
+  documents: { id: string; number: string | null; ewb_number: string | null; party: string | null; ready: boolean; problems: string[] }[];
+  files: { name: string; gstin: string; documents: number; content: string }[];
+};
+/** One vehicle, for the bills whose goods go on in it. */
+export type EwayVehicleChange = {
+  reason: number; from_place: string; from_state?: string; transport_mode: string; vehicle_number?: string; vehicle_type?: string;
+  transport_doc_no?: string; transport_doc_date?: string; remark?: string;
 };
 export type EwayBillRecordWindow = {
   records: EwayBillRecordRow[]; returned: number; has_more: boolean; limit: number; max_limit: number;
@@ -6992,6 +7009,17 @@ export const api = {
         body: JSON.stringify({ client_id: clientId, delivery_challan_id: challan.id, invoice_number: challan.document_no,
                                taxable_value_paise: challan.taxable_paise, ...movementBody(f, "Goods per challan") }),
       }),
+    /** A draft completed or corrected; the server refuses a bill the portal has numbered. */
+    complete: (recordId: string, f: EwayMovement, goodsIfBlank: string) =>
+      request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}`, {
+        method: "PATCH", body: JSON.stringify(completionBody(f, goodsIfBlank)),
+      }),
+    /** The portal's file for the drafts ticked (# CA REVIEW REQUIRED — the CA loads it on the portal). */
+    uploadFile: (clientId: string, recordIds: string[]) =>
+      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/upload-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds }) }),
+    /** The portal's file that puts the bills ticked on another vehicle. */
+    vehicleFile: (clientId: string, recordIds: string[], change: EwayVehicleChange) =>
+      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/vehicle-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds, ...change }) }),
     /** Records the number the NIC portal gave (# CA REVIEW REQUIRED — recorded, not submitted). */
     recordGenerated: (recordId: string, f: { ewb_number: string; ewb_date: string; ewb_valid_upto: string }) =>
       request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}/generated`, {

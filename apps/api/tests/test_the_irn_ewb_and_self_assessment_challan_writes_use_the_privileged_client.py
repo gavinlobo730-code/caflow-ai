@@ -38,7 +38,7 @@ TABLES = frozenset({"einvoice_records", "eway_bill_records", "self_assessment_ch
 WRITE_VERBS = frozenset({"insert", "update", "upsert", "delete"})
 
 #: How many write sites each table has today. A change that adds or removes one updates this, so the rule is read against the real count.
-WRITE_SITES = {"einvoice_records": 3, "eway_bill_records": 4, "self_assessment_challans": 2}
+WRITE_SITES = {"einvoice_records": 3, "eway_bill_records": 5, "self_assessment_challans": 2}
 
 
 def _table_call_of(verb_call: ast.Call) -> ast.Call | None:

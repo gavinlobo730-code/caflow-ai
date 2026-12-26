@@ -16,7 +16,7 @@ import path from "node:path";
 const WEB = path.resolve(import.meta.dirname, "..");
 const code = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
-const FILE = code("components/gst/IrpUploadFile.tsx");
+const FILE = code("components/gst/IrpUploadFile.tsx") + code("components/gst/PortalFiles.tsx");
 const PANEL = code("components/gst/MissingIrnPanel.tsx");
 
 test("the file is offered for one client and never for the whole firm", () => {

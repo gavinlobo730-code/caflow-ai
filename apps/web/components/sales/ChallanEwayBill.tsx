@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { CancelModal, PrepareEwayModal, RecordEwayModal } from "@/components/invoices/ComplianceForms";
 import { EWAY_VERDICT, ewayRecordLine } from "@/lib/einvoice/challanEway";
+import { movementFrom } from "@/lib/einvoice/ewayMovement";
 
 /** A write, and what it answers. */
 type Send = () => Promise<{ success: boolean; error?: string | null }>;
@@ -105,7 +106,7 @@ export function ChallanEwayBill({ clientId, challan, hsn, verdict }: {
         <p className="mt-2 text-2xs text-ps-label">Preparing a record needs permission to compute GST returns, so the button is not shown to you.</p>
       )}
       {open?.form === "prepare" && (
-        <PrepareEwayModal busy={busy} what="challan" taxablePaise={challan.taxable_paise} from="" hsn={hsn} onClose={() => setOpen(null)}
+        <PrepareEwayModal busy={busy} what="challan" taxablePaise={challan.taxable_paise} start={movementFrom({ hsn_code: hsn })} onClose={() => setOpen(null)}
           onSubmit={(f) => write(() => api.ewayBill.prepareForChallan(clientId, challan, f), "Couldn't prepare the e-way bill record.")} />
       )}
       {open?.form === "record" && (

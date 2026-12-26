@@ -157,7 +157,7 @@ the time; the cost; what continues after it is granted; where it stands today; t
   stored IRP documents to confirm before the build.
 - **Time / cost:** not published.
 - **Where it stands:** not started. **Source:** `sources/e-invoice/eway-bill-api-prerequisites-and-onboarding.txt`.
-  **Ledger:** POST-B-113, POST-B-116.
+  **Ledger:** POST-B-113.
 
 ---
 

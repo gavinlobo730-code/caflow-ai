@@ -69,7 +69,12 @@ class _Client:
             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").order("created_at").execute().data or [])}
 
     def under(self, stored: Optional[str]) -> tuple[rule.Party, bool]:
-        """The client's particulars under the registration a document names, and whether that registration is in a Special Economic Zone. None named is
+        """The client's particulars under the registration a document names, and whether that registration is in a Special Economic Zone."""
+        party, kind = self.registration(stored)
+        return party, kind in (reg.SEZ_UNIT, reg.SEZ_DEVELOPER)
+
+    def registration(self, stored: Optional[str]) -> tuple[rule.Party, Optional[str]]:
+        """The client's particulars under the registration a document names, and what kind of registration it is. None named is
         the main one, and for a client with no main GSTIN the first other. The legal name is the person's whichever it is; the address is the
         registration's own, and a blank one is a gap and never the main office's."""
         main = str(self.row.get("gstin") or "").strip().upper()
@@ -79,7 +84,7 @@ class _Client:
         kind = at.get("gst_registration_type") if at is self.row else at.get("registration_type")
         address = ", ".join(str(at[k]).strip() for k in ("address_line1", "address_line2") if str(at.get(k) or "").strip())
         return rule.Party(name=name, gstin=gstin or None, address=address, place=at.get("city"), pincode=at.get("pincode"),
-                          state_code=(at.get("state_code") or gstin[:2] or None), trade_name=at.get("trade_name")), kind in (reg.SEZ_UNIT, reg.SEZ_DEVELOPER)
+                          state_code=(at.get("state_code") or gstin[:2] or None), trade_name=at.get("trade_name")), kind
 
 
 def _party(row: Optional[dict]) -> rule.Party:

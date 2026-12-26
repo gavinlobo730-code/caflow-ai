@@ -15,7 +15,7 @@ import {
 } from "@/components/invoices/ComplianceForms";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { apiCall, getAuthToken, type InvoiceDetail } from "@/lib/invoices/shared";
-import { movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
+import { ewayStart, movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import {
@@ -307,7 +307,7 @@ export function CompliancePanel({
       )}
       {modal === "recordIrn" && <RecordIrnModal busy={busy} onClose={() => setModal(null)} onSubmit={recordIrn} />}
       {modal === "cancelIrn" && <CancelModal title="Cancel IRN" busy={busy} onClose={() => setModal(null)} onSubmit={cancelIrn} note="Cancel the IRN on the IRP portal first, then record it here." />}
-      {modal === "prepEway" && <PrepareEwayModal busy={busy} what="invoice" taxablePaise={invoice.taxable_amount_paise} from={invoice.supply_state_code ?? ""} hsn={invoice.lines[0]?.hsn_sac ?? ""} onClose={() => setModal(null)} onSubmit={prepareEway} />}
+      {modal === "prepEway" && <PrepareEwayModal busy={busy} what="invoice" taxablePaise={invoice.taxable_amount_paise} start={ewayStart(invoice)} onClose={() => setModal(null)} onSubmit={prepareEway} />}
       {modal === "recordEway" && <RecordEwayModal busy={busy} recordId={eway.record?.id ?? ""} onClose={() => setModal(null)} onSubmit={recordEway} />}
       {modal === "cancelEway" && <CancelModal title="Cancel E-Way Bill" busy={busy} onClose={() => setModal(null)} onSubmit={cancelEway} note="Cancel the E-Way Bill on the NIC portal first, then record it here." />}
     </section>

@@ -2037,6 +2037,16 @@ async function openRecordEway(env) {
   await modal.getByRole("button", { name: "Record E-Way Bill", exact: true }).waitFor();
   await modal.getByPlaceholder("EWB no. (12 digits; 14 from 1 Jan 2027)").fill("141000000001");
 }
+/** The e-way bill form over an issued invoice that has no record yet (POST-B-116 put the transport date in it). */
+async function openPrepareEway(env) {
+  env.stub.route({ method: "POST", re: /eway-bill\/records$/, reply: () => ok({ id: "ew-2" }) });
+  const drawer = await openInvoiceDrawer(env, "issued");
+  await drawer.getByRole("button", { name: "Prepare E-Way Bill", exact: true }).click();
+  const modal = modalOf(env.page);
+  await modal.getByRole("button", { name: "Prepare record", exact: true }).waitFor();
+  await modal.getByLabel("Dispatch from (state)").fill("27");
+  await modal.getByLabel("Ship to (state)").fill("29");
+}
 /** A "Create … Note" modal over an issued invoice (sales) or a received bill (purchase). */
 function openNoteModal(side, opener) {
   return async (env) => {
@@ -2396,6 +2406,11 @@ const EDITORS = [
     id: "record-irn", shortForm: "15/01/2026", title: "Record IRN on an issued invoice", open: openRecordIrn,
     fields: [{ box: (p) => modalOf(p).locator('input[aria-label="Acknowledgement date"]'), label: "Acknowledgement date", key: "ack_date", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => modalOf(p).getByRole("button", { name: "Record IRN", exact: true }), write: /einvoice\/records\/ei-1\/irn-generated$/,
+  },
+  {
+    id: "prepare-eway-bill", shortForm: "15/01/2026", title: "Prepare E-Way Bill on an issued invoice: the transport date", open: openPrepareEway,
+    fields: [{ box: (p) => modalOf(p).locator('input[aria-label="Transport date"]'), label: "Transport date", key: "transport_doc_date", full: "15/07/2026", iso: "2026-07-15" }],
+    save: (p) => modalOf(p).getByRole("button", { name: "Prepare record", exact: true }), write: /eway-bill\/records$/,
   },
   {
     id: "record-eway-bill", shortForm: "15/01/2026", title: "Record E-Way Bill on an issued invoice", open: openRecordEway,

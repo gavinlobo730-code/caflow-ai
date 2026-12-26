@@ -1,0 +1,163 @@
+The e-way bill portal's Excel tool for changing the vehicle of e-way bills in bulk ("Vehicle No. Updation JSON Preparation", VehicleNo_UpdationTool_05102026.xlsm, downloaded by the
+owner from the same page on the same day). Three parts: every message with which the tool refuses a row, the patterns it tests a value with, and the code by which it writes its JSON
+file (macro text with comments and write calls left out; nothing here is run). The fields and the schema are in vehicle-update-format-1.1.1026.txt.
+
+== WHAT IT REFUSES A ROW WITH
+Please enter valid GSTIN
+Special Characters/Numbers are not allowed in Legal Name
+Special Characters(except # / , - &) are not allowed in Address
+Special Characters(except # / , - &) are not allowed in Place
+Please enter mandatory fields in TextBoxes given at row 2
+Please enter valid E-Way Bill No.
+Please enter valid E-WayBill No. of 10 or 12 digits.
+Please enter valid Trans Mode.(Select From the pick list)
+Please enter valid Vehicle No.
+Please enter valid Vehicle No. of length Min 5 and Max 20
+If Trans Mode is Road, then Please enter Vehicle Number
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date, if vehicle number is entered
+If Trans Mode is Ship/Road cum ship or road then, Please enter Trans Date, if trans doc number is entered
+Special Characters are not allowed in Doc No.
+If Trans Mode is Rail  or Air or Metro Rail, then Please enter Doc No
+If Trans Mode is ship/road cum Ship then, Please enter TransDocNo. and TransDate  or vehicle number
+Please enter valid Date
+Please enter valid Date in DD/MM/YYYY Format
+If Trans Mode is Rail or Air or Metro Rail, then Please enter Doc Date
+Special Characters(except # / , - &) are not allowed in From Place
+Please select valid State
+Please enter valid Reason for Updation(Select From the pick list)
+Special Characters(except # / , - &) are not allowed in Remarks
+If Reason for Updation is Others , Then Please enter Remarks in Trans Doc No
+Enter Valid 10 digit Mobile No for Closing EWB.
+
+== THE PATTERNS IT TESTS A VALUE WITH
+"^[0-9]{2}[a-zA-Z]{5}[0-9]{4}[a-zA-Z]{1}[0-9A-Za-z]{3}"
+"^[u|U]{1}[r|R]{1}[p|P]{1}"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{2}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{1}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{6}"
+"^[a-zA-Z]{3}[0-9]{4}"
+"^[a-zA-Z]{2}[0-9]{3}[a-zA-Z]{1}[0-9]{4}"
+"^[DF|df]{1}[0-9a-zA-Z]*"
+"^[T|t][M|m][0-9a-zA-Z]*"
+"^[a-zA-Z]{2}[0-9]{2}[a-zA-Z]{3}[0-9]{4}"
+"^[BP|bp]{1}[0-9a-zA-Z]*"
+"^[NP|np]{1}[0-9a-zA-Z]*"
+"^[0-9]{2}[a-zA-Z]{4}[0-9]{5}[a-zA-Z]{1}[0-9A-Za-z]{3}"
+"^[0-9]{4}[a-zA-Z]{3}[0-9]{5}[0-9A-Za-z]{3}"
+"^(3[01]|[12][0-9]|0[1-9])/(1[0-2]|0[1-9])/[0-9]{4}$"
+"^[6-9]\d{9}$"
+"^[TM|tm]{1}[0-9a-zA-Z]*"
+
+== HOW THE TOOL WRITES THE FILE
+Set jsonfile = fs.CreateTextFile(ThisWorkbook.Path & "\VehicleUpdate_JSON.json", True)
+With cnx 'setup the connection
+ .Provider = "Microsoft.ACE.OLEDB.12.0"
+ .ConnectionString = "Data Source='" & ThisWorkbook.FullName & "'; " & "Extended Properties='Excel 8.0;HDR=Yes;IMEX=1'"
+ .Open
+ End With
+ Application.ScreenUpdating = False
+ Application.EnableEvents = False
+ Set cmd.ActiveConnection = cnx
+ cmd.CommandType = adCmdText
+ linedata = "{"
+ linedata = Chr(34) & "version" & Chr(34) & ":" & Chr(34) & "1.1.1026" & Chr(34) & ","
+ linedata = Chr(34) & "userGstin" & Chr(34) & ":" & Chr(34) & Trim(txtMainGSTIN.Text) & Chr(34) & ","
+ flag = 0
+ linedata = Chr(34) & "vehicleUpdts" & Chr(34) & ":" & "[{"
+ itemno = 0
+ dualp = 1
+ dual3 = 0
+ cmd.CommandText = "SELECT Distinct [E-Way Bill No *],[Trans Mode *],[Vehicle No],[Trans Doc No],[Trans Doc Date],[From Place *],[From State],[Reason for Updation *],[Remarks],[Vehicle Type (Ignore only if Part:B has already entered)] FROM [" & sheetName & "$A3:J]"
+ rstProd.Open cmd, , adOpenKeyset
+ If Not (rstProd.EOF And rstProd.BOF) Then
+ rstProd.MoveFirst
+ Do Until rstProd.EOF = True
+ dual3 = dual3 + 1
+ ewbNo = rstProd.Fields(0)
+ trnMd = rstProd.Fields(1)
+ vehNo = rstProd.Fields(2)
+ docNo = rstProd.Fields(3)
+ docDt = rstProd.Fields(4)
+ frmPlc = rstProd.Fields(5)
+ frmSt = rstProd.Fields(6)
+ reason = rstProd.Fields(7)
+ remark = rstProd.Fields(8)
+ vehTyp = rstProd.Fields(9)
+ prodNo = prodNo + 1
+ If dual3 > 1 Then
+ linedata = Space(20) & "{"
+ Else
+ End If
+ linedata = Space(20) & Chr(34) & "ewbno" & Chr(34) & ":" & Trim(ewbNo) & ","
+ trnmd2 = Application.VLookup(Trim(trnMd), Worksheets("Master Codes").Range("look_trmd"), 2, False)
+ linedata = Space(20) & Chr(34) & "transMode" & Chr(34) & ":" & trnmd2 & ","
+ If vehTyp <> "" And (trnMd = "Road" Or trnMd = "Ship/Road cum Ship") Then
+ vehTyp = Application.VLookup(Trim(vehTyp), Worksheets("Master Codes").Range("vehTyp_list"), 2, False)
+ linedata = Space(20) & Chr(34) & "vehicleType" & Chr(34) & ":" & Chr(34) & vehTyp & Chr(34) & ","
+ Else
+ linedata = Space(20) & Chr(34) & "vehicleType" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ If vehNo <> "" Then
+ linedata = Space(20) & Chr(34) & "vehicleNo" & Chr(34) & ":" & Chr(34) & Trim(vehNo) & Chr(34) & ","
+ Else
+ linedata = Space(20) & Chr(34) & "vehicleNo" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ If docNo <> "" Then
+ linedata = Space(20) & Chr(34) & "docNo" & Chr(34) & ":" & Chr(34) & docNo & Chr(34) & ","
+ Else
+ linedata = Space(20) & Chr(34) & "docNo" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ If docDt <> "" Then
+ docDt = Replace(docDt, "-", "/")
+ If Len(Split(docDt, "/")(0)) = 1 Then
+ d1 = "0" & Split(docDt, "/")(0)
+ Else
+ d1 = Split(docDt, "/")(0)
+ End If
+ If Len(Split(docDt, "/")(1)) = 1 Then
+ m1 = "0" & Split(docDt, "/")(1)
+ Else
+ m1 = Split(docDt, "/")(1)
+ End If
+ fmtdt1 = d1 & "/" & m1 & "/" & Year(docDt)
+ linedata = Space(20) & Chr(34) & "docDate" & Chr(34) & ":" & Chr(34) & fmtdt1 & Chr(34) & ","
+ Else
+ linedata = Space(20) & Chr(34) & "docDate" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ linedata = Space(20) & Chr(34) & "fromPlace" & Chr(34) & ":" & Chr(34) & frmPlc & Chr(34) & ","
+ If frmSt <> "" Then
+ stcd = Application.VLookup(Trim(frmSt), Worksheets("Master Codes").Range("look_st"), 2, False)
+ linedata = Space(20) & Chr(34) & "fromState" & Chr(34) & ":" & stcd & ","
+ Else
+ linedata = Space(20) & Chr(34) & "fromState" & Chr(34) & ":" & 0 & ","
+ End If
+ reasonCd = Application.VLookup(Trim(reason), Worksheets("Master Codes").Range("look_reason"), 2, False)
+ linedata = Space(20) & Chr(34) & "reason" & Chr(34) & ":" & reasonCd & ","
+ If remark <> "" Then
+ linedata = Space(20) & Chr(34) & "remark" & Chr(34) & ":" & Chr(34) & remark & Chr(34) & ","
+ Else
+ linedata = Space(20) & Chr(34) & "remark" & Chr(34) & ":" & Chr(34) & Null & Chr(34) & ","
+ End If
+ rstProd.MoveNext
+ If rstProd.RecordCount = 1 Then
+ linedata = Space(20) & "}"
+ ElseIf rstProd.RecordCount > 1 Then
+ If dualp = rstProd.RecordCount Then
+ linedata = Space(20) & "}"
+ Else
+ linedata = Space(20) & "},"
+ End If
+ End If
+ flag = 1
+ dualp = dualp + 1
+ Loop
+ linedata = Space(20) & "]"
+dual2 = dual2 + 1
+rstProd.Close
+End If
+ linedata = "}"
+jsonfile.Close
+Set fs = Nothing
+MsgBox "JSON created in.... " & ThisWorkbook.Path & "\VehicleUpdate_JSON"
+Exit Function
+End Function
