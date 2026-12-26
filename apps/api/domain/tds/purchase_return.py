@@ -36,14 +36,14 @@ There are two lawful answers and the statute does not pick between them:
   • Once deposited, the tax is the deductee's: §199 gives them credit for tax
     deducted and paid on their behalf, and §200 required the deductor to pay
     it over. On that reading the deduction stands and the deductor carries an
-    EXCESS DEPOSIT, refundable to the deductor in Form 26B only where no certificate went to the deductee and the deductee has
-    not used the credit (`REFUND_ONLY_WHERE`, POST-A-726 (4)).
+    EXCESS DEPOSIT, refundable to the deductor in Form 26B on the conditions the circulars set
+    (`REFUND_ONLY_WHERE`, POST-A-726 (4)).
 
 ONLY ONE OF THOSE FACTS ACTUALLY DECIDES, AND IT IS NOT THE NOTE'S DATE. The
 question is whether the tax has been PAID OVER. Until it has, the deductor can
 still deposit the smaller figure the smaller aggregate calls for. Once it has,
 §200 discharged the duty and §199 vested the credit in the deductee, and the
-deductor's remedy, where no certificate has gone and the credit is unused, is a refund of the excess in Form 26B
+deductor's remedy is a refund of the excess in Form 26B, on conditions
 (`REFUND_ONLY_WHERE`).
 
 Whether the note PREDATES the challan is a hindsight observation about what the
@@ -108,19 +108,20 @@ def _rupees(paise: int) -> str:
     return rupee_text(p) if p % 100 else rupee_whole_text(p)
 
 
-#: When tax already paid over may come back to the deductor (POST-A-726 (4)): CBDT Circular 7/2007, read in full as reproduced in
-#: the Delhi High Court's Sun Pharmaceutical Industries Ltd v. ITO (W.P.(C) 8444/2018, 31-01-2025), refunds an amount deposited
-#: that is no longer tax only after an undertaking that no s.203 certificate was issued and where the deductee has not used the
-#: credit; the e-filing portal's help (Tax payments, Q30) names Form 26B, "within stipulated time of 2 years from the end of the
+#: When tax already paid over may come back to the deductor (POST-A-726 (4)): CBDT Circular 7/2007 (stored, read 26-12-2026)
+#: covers s.195 alone. Para 7 asks for an undertaking that no s.203 certificate was issued, OR, where one was, that it is obtained
+#: back or the department is indemnified, and refunds only where the deductee has filed no return and the time for one has expired;
+#: para 9 allows two years from the end of the financial year in which the tax is deducted. Until that day this sentence said the
+#: refund was lost once a certificate had gone, which is stricter than the circular. The e-filing portal's help (Tax payments, Q30) names Form 26B, "within stipulated time of 2 years from the end of the
 #: financial year in which tax was deductible", and rule 219(6) of the Income-tax Rules 2026 puts the claim for a 2025-Act tax year
-#: in Form No. 139 (read 18-12-2026). The circular covers s.195; the residents' one (2/2011) is not read.
+#: in Form No. 139 (read 18-12-2026). The residents' circular (2/2011) is not read.
 REFUND_ONLY_WHERE = (
-    "it is refundable to the deductor only where no TDS certificate has gone to the deductee for it and the deductee has not "
-    "used the credit: the claim is in Form 26B for a year under the 1961 Act, which the e-filing portal says is made within two "
+    "it is refundable to the deductor only on conditions. The claim is in Form 26B for a year under the 1961 Act, which the e-filing portal says is made within two "
     "years from the end of the financial year in which the tax was deductible, and in Form No. 139 for a tax year from 2026-27 "
-    "(rule 219(6) of the Income-tax Rules 2026, whose time limit is not read here) (CBDT Circular 7/2007, as the Delhi High "
-    "Court read it in Sun Pharmaceutical Industries v. ITO, 31-01-2025, sets those conditions for payments to non-residents; the "
-    "residents' circular, 2/2011, is not read here). Whether a certificate went or the credit was used is not recorded here"
+    "(rule 219(6) of the Income-tax Rules 2026, whose time limit is not read here). For a payment to a non-resident CBDT Circular "
+    "7/2007 asks for an undertaking that no TDS certificate was issued for it (one already issued is taken back, or the department "
+    "is indemnified), and refunds only where the deductee has filed no return and the time for filing one has passed; the "
+    "residents' circular, 2/2011, is not read here. Whether a certificate went or a return was filed is not recorded here"
 )
 
 

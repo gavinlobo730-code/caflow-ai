@@ -95,8 +95,8 @@ def test_no_challan_recorded_means_the_deduction_may_still_be_recomputed():
 
 def test_a_recorded_challan_date_means_the_deduction_STANDS():
     """s.200 discharged the duty and s.199 vested the credit in the deductee.
-    The deduction is not reduced; the tax on the returned value is an excess deposit refundable in Form 26B only where no
-    certificate went and the credit was not used (CBDT Circular 7/2007 as read in Sun Pharmaceutical, POST-A-726 (4)), and the
+    The deduction is not reduced; the tax on the returned value is an excess deposit refundable in Form 26B on conditions
+    (CBDT Circular 7/2007, paras 7 and 9, for a non-resident; the residents' 2/2011 is not read, POST-A-726 (4)), and the
     old "set against a later liability" is not said, because no reading supports it."""
     m = _moved(position=PAID_IN_FULL)
     assert m.deposit_state == pr.DEPOSIT_MADE
@@ -105,7 +105,18 @@ def test_a_recorded_challan_date_means_the_deduction_STANDS():
     assert "The tax on ₹2,00,000 is an excess deposit" in m.sentence
     assert pr.REFUND_ONLY_WHERE in m.sentence and "Form 26B" in m.sentence
     assert "Form No. 139 for a tax year from 2026-27" in m.sentence and "rule 219(6)" in m.sentence
-    assert "no TDS certificate has gone to the deductee" in m.sentence and "has not used the credit" in m.sentence
+    # Para 7: a certificate already issued does not lose the refund, it is obtained back or the department is indemnified. The
+    # sentence said "only where no TDS certificate has gone" until 26-12-2026, which is stricter than the circular.
+    from pathlib import Path
+    circular = " ".join((Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax"
+                         / "circular-7-2007-refund-of-s195-tds.txt").read_text(encoding="utf-8").split())
+    assert "should either obtain it or should indemnify the Income-tax Department" in circular
+    assert "only if the deductee has not filed return of income and the time for filing of return of income has expired" in circular
+    assert "two years from the end of the financial year in which tax is deducted at source" in circular
+    assert "one already issued is taken back, or the department is indemnified" in m.sentence
+    assert "only where no TDS certificate has gone" not in m.sentence
+    assert "the deductee has filed no return and the time for filing one has passed" in m.sentence
+    assert "For a payment to a non-resident" in m.sentence and "2/2011, is not read here" in m.sentence
     assert "later liability" not in m.sentence
     assert "RECOMPUTED" not in m.sentence, (
         "telling a CA to reduce a challan already with the department is the "

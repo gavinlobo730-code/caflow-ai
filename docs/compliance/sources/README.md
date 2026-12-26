@@ -963,3 +963,4 @@ Sums of the files as received: `SHA256SUMS-2026-12-26.txt`, in this folder.
 - `mca-xbrl/c-and-i-business-rules-v1.3.txt`: what MCA's tool checks in an XBRL file of an ordinary company's accounts.
 - `e-invoice/irp-tool-format-e-rcm-self-invoice.txt`: the e-invoice portal's bulk tool for a reverse-charge self-invoice from 1 January 2027: its fields, rules and the file it writes.
 - `e-invoice/irp-tool-master-codes-2026-02-01.txt`: that tool's port, country, currency, unit and state codes.
+- `income-tax/cii-notification-63-2019.txt`, `income-tax/circular-7-2007-refund-of-s195-tds.txt`, `income-tax/tds-cpc-notification-9-2019-form-16-part-b.txt`: the 2019-20 index; when TDS paid on a non-resident comes back to the deductor; Form 16 Part B from TRACES.

@@ -131,8 +131,8 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 | | What to fetch | Item |
 |---|---|---|
 |  | The Form 16 / Form 130 and Annexure II layouts for the year (I may already hold these in the 2026 Rules: I check first) | POST-A-082 |
-|  | The cost inflation index notifications for FY 2018-19 to 2020-21 (2021-22 came on 25-12-2026). Next: S.O. 1879(E) of 12-06-2020, then the ones of 2019 and 2018 | POST-A-743 (18) |
-|  | CBDT Circular 7/2007 (low, supporting) | POST-A-743 (30) |
+|  | The cost inflation index notifications for FY 2020-21 (S.O. 1879(E) of 12-06-2020) and FY 2018-19 (S.O. 2413(E) of 13-06-2018) | POST-A-743 (18) |
+|  | CBDT Circular 2/2011 of 27-04-2011, on a refund of TDS deducted from a resident (7/2007 came on 26-12-2026) | POST-A-743 (30) |
 |  | The TRACES page that says which certificates are generated there (its guide on the Conso file came on 26-12-2026) | POST-A-743 (53) |
 |  | Any notification naming a buyer that section 194Q does not reach | POST-A-743 (52) |
 
@@ -175,7 +175,7 @@ The four Account Aggregator lines are part of your filing research, not urgent.
 | | What to fetch | Item |
 |---|---|---|
 |  | The customs exchange-rate notifications and FBIL's reference-rate publication (RBI's part is fetched: FBIL has published the reference rates since 10-07-2018) | POST-B-179 |
-|  | NPCI's NACH credit file format (salary paid by mandate) | POST-C-141 |
+|  | NPCI's NACH credit file format (salary paid by mandate): ask the client's bank for it, NPCI's own page is gone | POST-C-141 |
 |  | Account Aggregator: Sahamati's bank coverage lists (part of your filing research) | POST-C-163 |
 |  | Account Aggregator: the ecosystem, fair-use and cost facts (part of your filing research) | POST-C-166 |
 
