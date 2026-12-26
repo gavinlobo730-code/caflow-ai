@@ -1,0 +1,230 @@
+6                               THE GAZETTE OF INDIA : EXTRAORDINARY                                  [PART II—SEC. 3(i)]
+
+
+     5.    भाग ख (क्रमांक 8) के संबंध में, जनम्नजलजखत जििरण सनलग्नकों के रूप में रखे िाएंग,े अथाडत्:
+              संलग्नक                                          जििरण
+                 अ-1       एसडीसी का संचालन करने िाली भारतीय कं पनी और एसडीसी से डेटा सेंटर सेिाओं की
+                           खरीि करने िाली और भारत में जस्ट्थत उपयोगकताडओं को सेिाएं प्रिान करने िाली जििेिी
+                           कं पनी के बीच करार की प्रजत।
+                 अ-2       कोई अन्य सुसंगत िानकारी।
+     6. प्ररूप में कु छ िानकारी यथासंभि पहले से भरी हुई होगी।
+     7. इस प्ररुपमें उजल्लजखत राजि को रुपये में भरा िाना है िब तक दक अन्यथा उल्लेख न हो।
+
+                                                        [अजधसूचना सं. 167/2026/ फा. सं. 370142/38/2026-टीपीएल]
+
+                                                                                                  रोजहत ससंह, अिर सजचि
+
+
+ठटप्पण: आयकर जनयम, 2026 को भारत के रािपत्र, असाधारण, भाग II, खंड 3, उप-खंड (i) में संख्या सा.का.जन. 198(अ),
+          तारीख 20 माचड, 2026 द्वारा प्रकाजित दकया गया और अंजतम बार अजधसूचना संख्या सा.का.जन. 1032(अ)
+          तारीख 4 दिसम्बर 2026 द्वारा संिोजधत दकया गया ।
+
+
+
+
+                                                MINISTRY OF FINANCE
+                                                (Department of Revenue)
+                                       (CENTRAL BOARD OF DIRECT TAXES)
+                                                     NOTIFICATION
+                                           New Delhi, the 14th December, 2026
+                                                     (INCOME-TAX)
+         G.S.R. 1064(E).— In exercise of the powers conferred by section 533 read with section 11 and Schedule IV
+[Table: Sl. No. 13C] of the Income-tax Act, 2025 (30 of 2025), the Central Board of Direct Taxes hereby makes the
+following rules further to amend the Income-tax Rules, 2026, namely: ___
+1.   (1) These rules may be called the Income-tax (Twelfth Amendment) Rules, 2026.
+     (2) They shall come into force on the date of their publication in the Official Gazette.
+2.   In the Income-tax Rules, 2026 (hereinafter referred to as the said rules), after rule 281B, the following rules shall
+     be inserted, namely: —
+               “281C. Furnishing of information by a foreign company for the purposes of claiming exemption
+               under Schedule IV [Table: Sl. No. 13C].— (1) For the purposes of Schedule IV [Table: Sl. No. 13C] to
+               the Act, a foreign company shall furnish information in Form No. 173C for every tax year on or before the
+               due date specified in section 263(1)(c) for furnishing the return of income for such tax year.
+           (2) The form referred to in sub-rule (1) shall be furnished in electronic form along with digital signature, duly
+               verified by the chartered accountant or the person authorised in this behalf by the foreign company, as the
+               case may be, who shall be known as the authorised signatory.
+           (3) The Director General of Income-tax (Systems) shall, with the approval of the Board, lay down the data
+               structure, standards, format and procedure of furnishing and verification of such Form including any
+               modification, if required.
+[भाग II—खण्ड 3(i)]                            भारत का रािपत्र : असाधारण                                                  7
+
+              281D. Conditions to be satisfied by the specified data centre for the purposes of Schedule IV
+              [Note 3(c)(ii)].— (1) For the purposes of Schedule IV [Note 3(c)(ii)] to the Act, a specified data centre
+              shall furnish information in Form No. 173D for every tax year on or before the due date specified in section
+              263(1)(c) for furnishing the return of income for such tax year.
+         (2) The form referred to in sub-rule (1) shall be furnished in electronic form along with digital signature, duly
+              verified by the chartered accountant or the person authorised in this behalf by the specified data centre, as
+              the case may be, who shall be known as the authorised signatory.
+         (3) The Director General of Income-tax (Systems) shall, with the approval of the Board, lay down the data
+             structure, standards, format and procedure of furnishing and verification of such Form including any
+             modification, if required.”.
+3.   In the said rules, in Appendix III, after Form No. 173B, the following Forms shall be inserted, namely: —
+
+
+                                                  ‘FORM NO. 173C
+                                                    [See rule 281C]
+     Information by the foreign company for the purposes of claiming exemption under Schedule IV [Table: Sl.
+                                                    No. 13C]
+                                   Part A: Particulars of the foreign company
+        1.   Name:                                                                            (refer Note 1)
+        2.   Address:                                                                         (refer Note 2)
+        3.   Permanent Account Number (PAN):
+        4.   Tax Identification Number (TIN):                                                 (refer Note 3)
+        5.   Country of Incorporation:
+        6.   E-mail Id:
+        7.   Contact Number:                                                             Country         Number
+                                                                                          Code
+
+        8.   Tax Year:
+                                                  Part B: Other Details
+        9.    Details of Specified Data Centre (SDC):
+               (i) Name:                                                                      (refer Note 1)
+              (ii) Address:                                                                   (refer Note 2)
+              (iii) Date of commencement of procurement of data centre services
+                     from SDC:
+       10. Details of services procured:
+               Sl.            Particulars of service procured               Amount paid/payable to the SDC
+              No.
+               (1)                           (2)                                            (3)
+                1.
+                2.                 (Repeat, if required)
+                                           Total
+       11. Details of Indian company operating the SDC:
+               (i) Name:                                                                      (refer Note 1)
+              (ii) Address:                                                                   (refer Note 2)
+              (iii) PAN:
+              (iv) E-mail Id:
+               (v) Whether the Indian company operating the SDC is an                             Yes/No
+                     associated enterprise of the foreign company:
+       Repeat, if required (Data in Sl. Nos. 9 to 11 is to be furnished SDC wise, multiple sets can be filled based
+       on the number of SDCs)
+       12. Details of the reseller Indian company:
+               (i) Name:                                                                      (refer Note 1)
+              (ii) Address:                                                                   (refer Note 2)
+              (iii) PAN:
+              (iv) E-mail Id:
+               (v) Whether the reseller entity is an associated enterprise of the                 Yes/No
+                     foreign company:
+8                             THE GAZETTE OF INDIA : EXTRAORDINARY                                  [PART II—SEC. 3(i)]
+
+      13.     Total revenue earned from India through the Indian reseller entity:
+      14.     Other details to be provided as separate enclosure:                             (refer Note 5)
+
+
+                                                     Verification
+      I, ____________, solemnly affirm that to the best of my knowledge and belief, the information provided
+      in this form is correct and complete and particulars shown therein are truly stated. I further declare that I
+      have not concealed any relevant fact or information.
+
+      I also declare that _____________________ (Name of the foreign company) does not own or operate any
+      of the physical infrastructure or any resources of the SDC.
+
+      I further declare that I am furnishing this form in my capacity as __________ (designation) and that I am
+      holding PAN __________ and I am competent to verify and submit this form.
+
+
+
+     Place:                                                                Signature:
+     Date:                                                                     Name:
+                                                                          Designation:
+
+
+     Notes:
+     1. The name shall include full name of the foreign company, SDC, Indian company operating the SDC or the
+         Indian reseller entity.
+     2. The address shall include flat/door/building, road/street/block/sector, area/locality, post office,
+         town/city/district, state, country/specified territory and zip code/pin code.
+     3. Tax Identification Number of the foreign company in the country or region of its residence and in case no
+         such number is available, then a unique number on the basis of which the foreign company is identified by
+         the Government of that country or the region of which it claims to be a resident for the purposes of taxation.
+     4. The expression “associated enterprise” shall have the meaning assigned to it in section 162.
+     5. With respect to Part B (Sl. No. 14), following details shall be provided as annexures, namely: —
+            Annexure                                               Particulars
+              A-1        Copy of the agreement between the foreign company and operator of the SDC for the
+                         procurement of the data centre services.
+              A-2        Copy of the agreement between the foreign company and the Indian reseller entity.
+              A-3        GST registration of the Indian reseller entity, if available.
+              A-4        Group structure of the foreign company, including group parent entity and also
+                         subsidiary entities having operations in India.
+              A-5        Any other relevant information.
+     6. Some of the information in the Form would be pre-filled to the extent possible.
+     7. The amount mentioned in this Form is to be filled in rupees unless stated otherwise.
+
+
+
+
+                                                FORM NO. 173D
+                                                [See rule 281D]
+             Information by the specified data centre for the purposes of Schedule IV [Note 3(c)(ii)]
+             Part A: Particulars of the Indian company operating the specified data centre (SDC)
+1.   Name:                                                                             (refer Note 1)
+2.   Address:                                                                          (refer Note 2)
+3.   Permanent Account Number (PAN):
+4.   E-mail Id:
+5.   Contact Number:                                                           Country            Number
+                                                                                 Code
+
+6.   Whether the SDC is leased or owned:
+                                              Part B: Other Details
+7.   Details of the foreign company(ies) to whom the data centre services are provided:
+[भाग II—खण्ड 3(i)]                              भारत का रािपत्र : असाधारण                                                 9
+
+      Sl.         Name        Address      PAN, if          Tax           Whether the        Details          Amount
+      No.      (refer Note     (refer     available    Identification       foreign            of       received/receivable
+                    1)        Note 2)                     Number         company is an      services      from the foreign
+                                                        (TIN) (refer       associated       provided         company
+                                                          Note 3)          enterprise
+                                                                           (Yes/No)
+       (1)         (2)           (3)          (4)           (5)                (6)             (7)                 (8)
+        1.
+        2.   (Repeat, if
+              required)
+ 8.   Other details to be provided as separate enclosure:                                      (attach as per Note 5)
+
+                                                         Verification
+
+ I, ____________, hereby affirm that the information provided in this form is true and correct to the best of my
+ knowledge. I have not concealed any relevant fact.
+
+ I also declare that _____________________ (Name of the foreign company(ies)) does not own or operate any of the
+ physical infrastructure or any resources of the SDC.
+
+ I am submitting this form in my capacity as __________ (designation), holding PAN __________ and I am
+ competent to verify and submit this form.
+
+
+
+      Place:                                                                  Signature:
+      Date:                                                                       Name:
+                                                                             Designation:
+
+      Notes:
+      1. The name shall include full name of the foreign company, SDC or the Indian company operating the SDC.
+      2. The address shall include flat/door/building, road/street/block/sector, area/locality, post office,
+          town/city/district, state, country/specified territory and zip code/pin code.
+      3. Tax Identification Number of the foreign company in the country or region of its residence and in case no
+          such number is available, then a unique number on the basis of which the foreign company is identified by
+          the Government of that country or the region of which it claims to be a resident for the purposes of taxation.
+      4. The expression “associated enterprise” shall have the meaning assigned to it in section 162.
+      5. With respect to Part B (Sl. No. 8), following details shall be provided as annexures, namely: —
+               Annexure                                          Particulars
+                 A-1       Copy of the agreement between the Indian company operating the SDC and the foreign
+                           company procuring data centre services from the SDC and providing services to users
+                           located in India.
+                 A-2       Any other relevant information.
+      6.     Some of the information in the Form would be pre-filled to the extent possible.
+      7.     The amount mentioned in this Form is to be filled in rupees unless stated otherwise.’.
+
+
+                                                                  [Notification No. 167/2026/F. No.370142/38/2026-TPL]
+                                                                                               ROHIT SINGH, Under Secy.
+
+
+Note: The Income-tax Rules, 2026 were published in the Gazette of India, Extraordinary, Part II, section 3,
+     sub-section (i) vide number G.S.R. 198(E), dated the 20th March, 2026 and were last amended vide notification
+     number G.S.R. 1032(E), dated the 4th December, 2026.
+
+
+
+                Uploaded by Dte. of Printing at Government of India Press, Ring Road, Mayapuri, New Delhi-110064
+                                  and Published by the Controller of Publications, Delhi-110054.
+

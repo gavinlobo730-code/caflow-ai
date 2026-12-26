@@ -911,3 +911,23 @@ beside each records the original and the item it came from. India Code gives no 
 ### Added to `income-tax/` on 25-12-2026, sent by the owner from incometaxindia.gov.in
 - `cii-notification-73-2021.txt` (S.O. 2336(E) of 15-06-2021): the cost inflation index for FY 2021-22 is 317, for AY 2022-23 and after. Its note
   names the notification before it, S.O. 1879(E) of 12-06-2020.
+
+### `income-tax/rules-2026-amendments/` — the Income-tax Rules 2026 as amended during 2026
+Fetched by Claude on 26-12-2026 (IST) from the e-filing portal (`www.incometax.gov.in`, its Latest News files): the third to the twelfth
+amendment (Notifications 97, 120, 121, 134, 137, 139, 155, 156, 161 and 167 of 2026) and the Second Removal of Difficulties Order
+(162/2026). `SHA256SUMS-2026-12-26.txt` records the PDFs. The first is 55/2026; the second is G.S.R. 646(E) of 21-07-2026
+(94/2026), not on that portal and not held. **What they settle:** the copy of the Rules stored on 14-12-2026 carries every change up to the
+seventh (rule 281A and Form 173A are in it, and the fifth's additions to rules 215, 218 and 219) and does NOT carry the eighth
+(rule 189A), the ninth (rule 288A), the tenth (rule 281B), the eleventh (4-12-2026: rule 75 substituted whole) or the twelfth (rules 281C and
+281D). Read against the product: rule 75
+still asks a non-resident for Form No. 41 with the certificate of residence, which is what the TDS screens say; what is new is Form No. 41A, for income from
+the transfer of an investment made before 1 April 2017 (POST-A-902). The others reach a block return, valuers, a penalty waiver, mergers of
+registered non-profits, and exemptions of foreign bodies, none of which the product does.
+
+### `court-judgments/` — two judgments the product rests on
+Fetched by Claude on 26-12-2026 (IST) from Indian Kanoon, which publishes the courts' own text: *GE India Technology Centre (P) Ltd v. CIT*
+(Supreme Court, 09-09-2010: section 195 reaches only a sum chargeable under the Act, the first question `domain/tds/section_195.py` asks) and
+*Om Shankar Metal v. Assistant Commissioner* (Delhi High Court, 09-10-2026: the interest on a rule 37 reversal sent back undecided, which is why
+`domain/gst/late_filing.py` shows two figures and chooses neither). The minutes of the 47th and 48th GST Council meetings
+(`gstcouncil.gov.in`, read the same day, 26 MB and 21 MB, not stored) record rule 88B, the substituted rule 37(1) and rule 37A, and say nothing of the
+day interest starts on either reversal, so that question stays open on every text found.

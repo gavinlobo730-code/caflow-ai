@@ -8,7 +8,7 @@ A row is one thing to fetch, and a few are a set (each state's notification, the
 download as another row; rows that say "I will try" are on a site that answered this container on 19-12-2026, so I fetch them
 first and hand them to you only if I cannot.
 
-**What it comes to (25-12-2026 IST, counted from the rows below; one added 26-12-2026):** 49 rows to fetch from websites, in them a few I try myself first, two Account
+**What it comes to (25-12-2026 IST, counted from the rows below; one added and three fetched 26-12-2026):** 46 rows to fetch from websites, in them a few I try myself first, two Account
 Aggregator lines and one customs row that waits, and some that repeat another download; 17 files of your own; and 5 that are an enquiry, a login, a test or a
 contract rather than a download. The rows that needed no document were moved out that evening.
 What I fetched myself is listed in its own section near the end and needs nothing from you. India Code (`indiacode.gov.in`) answers this
@@ -28,12 +28,12 @@ once, with no limit of five uploads.
 | Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 9 |  |
 | The e-filing portal: incometax.gov.in | 2 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 6 |  |
-| The GST portal: gst.gov.in | 2 |  |
-| Court judgments and GST Council papers | 2 |  |
+| The GST portal: gst.gov.in | 1 |  |
+| Court judgments and GST Council papers | 0 |  |
 | India Code, the Enforcement Directorate and CERT-In | 1 |  |
 | RBI, NPCI and Sahamati | 4 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **71** | **7** |
+| **All** | **68** | **7** |
 
 ## Your own files (not a website) (17)
 
@@ -137,7 +137,7 @@ The site you used today (Acts, Communications, International Taxation). **Part d
 |  | The tax treaties (DTAA) for the countries your clients deal with: International Taxation > DTAA. Singapore and the UAE first, each with its protocols (Singapore's includes Notification 185/2005) | POST-C-119 |
 |  | The challan minor heads (200 and 400), and how a PAN is made up (which well-formed PANs can never be a real person's) | POST-A-727, POST-A-078 |
 |  | The cost inflation index notifications for FY 2018-19 to 2020-21 (2021-22 came on 25-12-2026). Next: S.O. 1879(E) of 12-06-2020, then the ones of 2019 and 2018 | POST-A-743 (18) |
-|  | The amendments made in 2026 to the Income-tax Rules 2026, seen on the Department's list on 25-12-2026: Notifications 97, 120, 121, 134, 139, 155 and 161 of 2026 (the third, fourth, fifth, ninth and eleventh amendments among them), and the sixth, seventh, eighth and tenth | POST-A-743 (67) |
+|  | The second amendment of 2026 to the Income-tax Rules 2026: Notification 94/2026, G.S.R. 646(E) of 21-07-2026 (the third to the twelfth are held, 26-12-2026) | POST-A-743 (67) |
 |  | The CBDT notification fixing the date under Rule 114AAA(4) (an inoperative PAN; low) | POST-A-743 (29) |
 |  | CBDT Circulars 7/2007 and 17/2014 (para 4.8.1; low, supporting) | POST-A-743 (30), (31) |
 |  | The TRACES page or user guide on filing a correction statement | POST-A-743 (53) |
@@ -163,21 +163,17 @@ This one answers me, so I will try these myself first; you only step in if I can
 |  | The IRIS portal's page for software makers (einvoice6.gst.gov.in, API integration), saved as a PDF | POST-C-066 |
 |  | The e-way bill portal's FAQ on how a day of validity is counted, and FORM GST EWB-01 | POST-A-743 (41) |
 
-## The GST portal: gst.gov.in (2)
+## The GST portal: gst.gov.in (1)
 
 I try these two first; the portal's help pages have answered this environment.
 
 | | What to fetch | Item |
 |---|---|---|
 |  | GSTN's GSTR-1 JSON schema for Table 6A, or the ICEGATE port-code directory (how long a port code is) | POST-A-743 (45) |
-|  | GSTN's GSTR-3B FAQ on what is received after filing | POST-A-743 (46) |
 
-## Court judgments and GST Council papers (2)
+## Court judgments and GST Council papers (0)
 
-| | What to fetch | Item |
-|---|---|---|
-|  | *Om Shankar Metal* (Delhi High Court, 09-10-2026); I try the agendas of the 47th and 48th GST Council meetings first | POST-A-743 (49) |
-|  | *GE India Technology Centre v. CIT* (Supreme Court, 2010) | POST-A-743 (51) |
+Done 26-12-2026 (IST): both judgments and both meetings' minutes were fetched and read by Claude.
 
 ## India Code, the Enforcement Directorate and CERT-In (1)
 
