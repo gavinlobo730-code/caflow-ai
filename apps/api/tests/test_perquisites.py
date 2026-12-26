@@ -48,8 +48,8 @@ def test_the_transition_year_is_flagged_rather_than_guessed():
 
 def test_the_table_held_is_the_one_from_1_september_2023_and_an_earlier_years_rates_say_they_were_not_read():
     """The stored rule 3(1) carries Table I as substituted "by the IT (Eighteenth Amdt.) Rules, 2023, w.e.f. 1-9-2023": 10%, 7.5% and
-    5% by the 2011 census. The Table before it is not held, so a year valued on 15%, 10% and 7.5% says those were not read, and the
-    transition year's sentence names the amending Rules the stored text names (it named a notification number nobody had read)."""
+    5% by the 2011 census. The rule before it is held only as CBDT's Circular 17/2014 states it for FY 2014-15, so an earlier year's
+    answer says that, and the transition year's sentence names the amending Rules the stored text names (it named a notification number nobody had read)."""
     rules = re.sub(r"\s+", " ", " ".join(
         f.read_text(encoding="utf-8") for f in sorted((SOURCES / "income-tax").glob("income-tax-rules-1962-part-*.txt"))))
     table = rules[rules.index("(1) The value of residential accommodation provided by the employer"):][:2600]
@@ -59,15 +59,19 @@ def test_the_table_held_is_the_one_from_1_september_2023_and_an_earlier_years_ra
     assert "15% of salary" not in table and "2001 census" not in table
 
     _, old = P.value_accommodation(fy="2022-23", salary_for_rule_3_paise=SALARY, population_lakh=50)
-    assert any("are not read from a text held here" in g and "2001 census" in g for g in old)
+    assert any("as CBDT's Circular 17/2014 states the rule for FY 2014-15" in g and "2001 census" in g for g in old)
     _, mid = P.value_accommodation(fy="2023-24", salary_for_rule_3_paise=SALARY, population_lakh=50)
     assert any("The Income-tax (Eighteenth Amendment) Rules, 2023 substituted" in g for g in mid)
     assert not any("Notification 65/2023" in g for g in mid)
     _, now = P.value_accommodation(fy="2025-26", salary_for_rule_3_paise=SALARY, population_lakh=50)
-    assert not any("not read from a text held here" in g for g in now)
-    _, leased = P.value_accommodation(fy="2022-23", salary_for_rule_3_paise=SALARY, population_lakh=50,
+    assert not any("Circular 17/2014" in g for g in now)
+    dear, leased = P.value_accommodation(fy="2022-23", salary_for_rule_3_paise=SALARY, population_lakh=50,
                                       employer_owns=False, actual_lease_rent_paise=60_000 * 100)
-    assert any("The 10% of salary used for a leased house is the rate of the rule in force from 01-09-2023" in g for g in leased)
+    assert any("The 15% of salary used for a leased house for a year before 01-09-2023" in g for g in leased)
+    assert dear.value_paise == min(60_000 * 100, SALARY * 1500 // 10000)
+    circular = re.sub(r"\s+", " ", (SOURCES / "income-tax/cbdt-circular-17-2014-salary-tds.txt").read_text(encoding="utf-8"))
+    assert "The prescribed rate is 15% of the salary or the actual amount of lease rental payable by the employer, whichever is lower" in circular
+    assert "1 Exceeds 25 lakh 15% of salary 2 Exceeds 10 lakhs but does not exceed 25 lakhs 10% of salary 3 For other places 7.5 % of salary" in circular
     lease = rules[rules.index("(b) where the accommodation is taken"):][:420]
     assert "Actual amount of lease rental paid or" in lease and "payable by the employer or 10% of" in lease and "salary, whichever is lower" in lease
 

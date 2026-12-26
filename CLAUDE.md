@@ -215,7 +215,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A MAIL TO A CLIENT NAMES WHOEVER IS ACTUALLY THE SENDER, AND THE FINDING'S TEXT WOULD HAVE UNDONE SALES-13
 - EVERY PDF COLOUR IS DECIDED IN ONE MODULE, FROM THE PRODUCT'S OWN PALETTE
 
-### `docs/design-record/engineering-and-ci.md` (22 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (23 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -239,6 +239,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE RUNBOOKS' DASHBOARD STEPS ARE THE VENDORS' OWN WORDS, READ ON A DATE THEY GIVE
 - THE PRODUCT TAKES EITHER KIND OF SUPABASE KEY IN THE SAME SETTINGS
 - A WORKFLOW HOLDS THE LEAST PERMISSION ITS TOKEN NEEDS AND NAMES AN OUTSIDE ACTION BY ITS COMMIT
+- AN ENGINE IS HELD TO THE PUBLISHER'S OWN WORKED EXAMPLE, AND A RULE WITH NONE IS LISTED AS UNCHECKED
 
 ### `docs/design-record/filing-and-compliance.md` (13 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT

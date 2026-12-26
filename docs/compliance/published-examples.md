@@ -1,0 +1,75 @@
+# Worked examples the government published, and what they check
+
+An engine and its test are usually written by the same hand, so both can hold the same misreading of a rule. A worked example printed by the
+publisher of the rule cannot. This page lists every such example found in the texts stored under `sources/`, the test that holds an engine to it,
+and the rules for which none was found. The tests are in `test_the_engines_give_the_figures_the_government_published.py` unless a row names
+another file. (POST-C-012, 27-12-2026 IST.)
+
+**A disagreement is a finding, never a changed expectation.** The first run found one: a house the employer takes on lease was valued at 10 per
+cent. of salary for a year before 1 September 2023, where CBDT's own Example 5 takes 15. It is corrected. No payroll of such a year is on the live
+database, and the figure is right for every year since.
+
+## Held to a published example
+
+| Rule | Where the example is printed | What it settles | Test |
+|---|---|---|---|
+| The order in which GST credit is used (section 49, rule 88A) | CBIC Circular 98/17/2019, paragraph 5, `gst-notifications/circular-98-17-2019-gst.txt` | integrated tax credit is used up first; nothing to pay in cash; 100 of credit left | `test_the_credit_pays_the_liability_as_circular_98_works_it` |
+| Table 4 of GSTR-3B | CBIC Circular 170/02/2022, Annexure, `gst-notifications/circular-170-02-2022-gst.txt` | each row of 4(A), 4(B), 4(C) and 4(D), except the credit from an input service distributor, which this product does not take in | `test_table_4_is_filled_as_circular_170_fills_it` |
+| Useful life left in capital goods (rule 44(1)(b)) | the rule's own illustration, `gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` | a part month is ignored in what is left | `test_four_years_six_months_and_fifteen_days_leave_five_months` |
+| Cash flow statement (AS 3) | Illustration I, `accounting-standards/as-3-15-18-23-from-the-2021-rules.txt` | operating 1,870, investing 30, financing (1,150), tax paid 860, the exchange difference apart, from the ledger entries of that year | `test_the_cash_flow_statement_is_the_standards_own` |
+| Earnings per share after a bonus issue (AS 20) | Illustration III, `accounting-standards/as-20-from-the-2021-rules.txt` | Re 1.00, and Re 0.30 for the year before restated | `test_a_bonus_issue_restates_the_year_before_as_illustration_iii_does` |
+| Earnings per share after a rights issue (AS 20) | Illustration IV | Rs 2.20, 2.10 and 2.55 | `test_a_rights_issue_is_illustration_ivs_three_figures` |
+| Diluted earnings per share (AS 20) | Illustrations V, VI and VII | Rs 1.81, 2.29 and 3.06 | `test_the_diluted_figure_is_the_standards` |
+| Shares that would raise the figure are ignored (AS 20) | Illustration VII | the preference shares are anti-dilutive | `test_the_preference_shares_of_illustration_vii_are_found_anti_dilutive` |
+| House rent allowance (section 10(13A), rule 2A) | CBDT Circular 17/2014, Examples 4 and 6, `income-tax/cbdt-circular-17-2014-salary-tds.txt` | Rs 89,000 and Rs 70,000 exempt | `test_the_rent_allowance_exempt_is_the_circulars` |
+| A house the employer leases (rule 3(1), before 01-09-2023) | the same circular, Example 5 | 15 per cent. of ten months' salary, less the rent recovered | `test_a_leased_flat_is_valued_as_example_5_values_it` |
+| Provident fund shares from October 2026 | EPFO's answers, question 13, `labour-codes/epfo-faqs-wage-ceiling-25000-2026-09.txt` | five columns at Rs 10,000, 20,000, 25,000 and 35,000 | `test_the_provident_fund_shares_are_epfos_table` |
+| Provident fund for September 2026, in two parts | the same answers, questions 7 to 9 | 16 days at one limit and 14 at the other | in `test_pf_follows_the_notified_wage_ceiling_by_wage_month.py` |
+| Wages under the labour codes (the one-half test) | the Labour Ministry's answers of 25-10-2026, question 9, `labour-codes/mole-compilation-of-faqs-four-labour-codes-and-central-rules-2026-10-25.txt` | Rs 10,000 added back, wages Rs 30,000 | `test_ten_thousand_is_added_back_to_wages_as_the_ministry_works_it` |
+| Which Act governs a TDS deduction; the deposit for March | the Income Tax Department's answers, `income-tax/efiling-tds-compliance-faqs.txt` | the earlier of credit and payment; 30 April; 1.5 per cent. a month from the deduction | `test_the_departments_answers_on_the_change_of_act_and_on_march` |
+| Maharashtra's professional tax return | rule 11(3), Illustration, `state-professional-tax/maharashtra-pt-rules-1975-india-code.txt` | April's salary is on May's return | `test_aprils_salary_is_on_the_return_for_may` |
+
+## Published, and nothing here to hold to it
+
+- **The 20, 10 and 5 per cent. limits on credit a supplier had not reported** (CBIC Circulars 123/42/2019 and 142/12/2020,
+  `gst-notifications/circular-123-42-2019-gst.txt` and `gst-notifications/circular-142-12-2020-gst.txt`): the limits ended on 1 January 2022, and
+  this product asks each document whether it was reported. It does not work out a month before that date by the old limits.
+- **Compensation cess on the retail price** (Notification 2/2023-Compensation Cess (Rate), `gst-notifications/02-2023-compensation-cess-rate.txt`,
+  0.32 of a retail price of Rs 10 is Rs 3.20 a pouch): the rate is typed on the line here, as an amount for each unit, and is not worked out from
+  a retail price.
+- **The weighted average number of shares** (AS 20, Illustrations I and II): the CA states it, and it is never worked out from the ledger.
+- **A hotel stay (24 per cent. of salary) and furniture (10 per cent. of its cost)** (CBDT Circular 17/2014, Example 5): neither perquisite is
+  valued here.
+- **Tax, cess, surcharge and rebate in the eight examples of CBDT Circular 17/2014**: they are at the rates of 2014-15, a year the product holds
+  no rates for.
+- **30 per cent. of a sum paid without deducting tax** (the Income Tax Department's answers, question 17): the CA enters the disallowance.
+- **The Labour Ministry's first answers (30-12-2025), question 7**, count Rs 16,000 of gratuity and retrenchment compensation in all remuneration,
+  which lifts the half and leaves Rs 2,000 to add back. A month's payroll here carries no gratuity, so its total never has one. The Ministry's
+  later compilation gives the example without it, and that is the one above.
+- **The arm's length range** (income-tax rule 10CA): transfer pricing is not worked out here.
+
+## Rules with no published example
+
+Each of these was looked for in the texts stored here and none was found. Nothing outside this repository has checked these engines: they rest on
+the reading of the rule's words, which the `no-assumption-sweep/` pages record.
+
+| Rule | What was looked at |
+|---|---|
+| Income-tax slabs, surcharge, marginal relief and the section 87A rebate, for the years held (2023-24 onwards) | the Finance Acts and section 87A; the Department's ITR-2 workbooks show how they fill the rebate and give no example. CBDT's yearly circular on tax from salaries has worked examples (24/2022, 3/2025) and is not held: asked for in the ledger's documents list |
+| Capital gains, indexed cost and the two rates of 2024-25 | the Act, the index notifications |
+| Minimum alternate tax and alternate minimum tax | sections 115JB and 115JC |
+| Presumptive income (sections 44AD, 44ADA, 44AE) and the audit limits (section 44AB) | the sections and the Finance Acts |
+| Interest under sections 234A, 234B and 234C | the sections, rule 119A |
+| Set-off and carry forward of losses | the Act |
+| Depreciation under the Income-tax Rules and additional depreciation | Appendix I (its one example is of extra shift working, which is not worked out) |
+| TDS rates, yearly limits and the tax on a payment to a non-resident | the sections, the Finance Acts, the treaties |
+| Late fee and interest on a GST return (sections 47 and 50(1)) | the notifications, the portal's manuals |
+| Common credit under rules 42 and 43, and the reversal under rule 37 | the CGST Rules, Circular 170/02/2022 (it states the amounts and not how they come) |
+| Composition tax and Form GSTR-4 | the rules and the portal's manuals |
+| How long an e-way bill is valid | rule 138(10) |
+| Stock valued at cost (AS 2), foreign exchange (AS 11) | the standards |
+| Ageing of receivables and payables (Schedule III) | the Schedule |
+| Depreciation under Schedule II of the Companies Act | the Schedule |
+| Gratuity, statutory bonus and leave encashment | the Codes, the central rules, the Labour Ministry's answers |
+| Employees' State Insurance contributions | the regulations, ESIC's pages |
+| Professional tax slabs of Maharashtra, Karnataka and West Bengal | the schedules |

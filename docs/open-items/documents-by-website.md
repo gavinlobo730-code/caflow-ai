@@ -25,7 +25,7 @@ once, with no limit of five uploads.
 | ESIC: esic.gov.in | 3 | 1 |
 | MCA: mca.gov.in | 0 |  |
 | CBIC: cbic.gov.in | 1 |  |
-| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 2 |  |
+| Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in | 3 |  |
 | The e-filing portal: incometax.gov.in | 1 |  |
 | NIC, IRIS and e-way bill portals: einvoice1.gst.gov.in, einvoice6.gst.gov.in, ewaybillgst.gov.in | 2 |  |
 | The GST portal: gst.gov.in | 0 |  |
@@ -33,7 +33,7 @@ once, with no limit of five uploads.
 | India Code, the Enforcement Directorate and CERT-In | 0 |  |
 | RBI, NPCI and Sahamati | 2 |  |
 | Not a download: an enquiry, a login, a test or a contract | 5 |  |
-| **All** | **43** | **6** |
+| **All** | **44** | **6** |
 
 ## Your own files (not a website) (15)
 
@@ -115,12 +115,13 @@ Added on 24-12-2026 (IST), from the re-check of the owner's list and from readin
 |---|---|---|
 |  | The Bill of Entry format and its line detail (customs, ICEGATE) | POST-B-197 |
 
-## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (2)
+## Income Tax Department: incometaxindia.gov.in, and TRACES: tdscpc.gov.in (3)
 
 The site you used today (Acts, Communications, International Taxation). **Part done 19-12-2026 (IST)**: the e-verification notification 2/2024, Notification 31/2023 and the cost inflation index chain back to 2022-23 are stored; the Department publishes no instruction booklet for the AY 2026-27 returns and no e-verification notification for the 2025 Act yet, so those four rows are gone and their items are Claude's again.
 
 | | What to fetch | Item |
 |---|---|---|
+|  | CBDT's circular on tax from salaries, with its worked examples: [24/2022](https://www.incometaxindia.gov.in/w/circular-no.-24/2022-income-tax-deduction-from-salaries-during-the-financial-year-2022-23-under-section-192-of-the-income-tax-act-1961) | POST-A-743 (72) |
 |  | The TRACES page that says which certificates are generated there (its guide on the Conso file came on 26-12-2026) | POST-A-743 (53) |
 |  | Any notification naming a buyer that section 194Q does not reach | POST-A-743 (52) |
 
