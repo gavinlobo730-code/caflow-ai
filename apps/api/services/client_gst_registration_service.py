@@ -31,7 +31,7 @@ _logger = logging.getLogger("caflow.client_gst_registrations")
 #: module against.
 CLIENT_COLUMNS = (
     "id, firm_id, client_name, legal_name, gstin, state_code, "
-    "gst_filing_frequency, gst_registration_date, gst_registration_type, "
+    "gst_filing_frequency, gst_registration_date, gst_registration_end_date, gst_registration_type, "
     "composition_category"
 )
 
@@ -58,7 +58,7 @@ def _client(db, firm_id: str, client_id: str) -> dict:
     # Remembered for the length of one amendment build (POST-A-265): it is the same client for every earlier period it rebuilds.
     row = gst_read_memo.remember(("registration.client", firm_id, client_id), lambda: _first(db.table("clients").select(
         "id, firm_id, client_name, legal_name, gstin, state_code, "
-        "gst_filing_frequency, gst_registration_date, gst_registration_type, "
+        "gst_filing_frequency, gst_registration_date, gst_registration_end_date, gst_registration_type, "
         "composition_category")
         .eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data))
     if not row:

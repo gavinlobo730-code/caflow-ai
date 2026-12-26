@@ -133,6 +133,10 @@ NO_TAX_ON_A_NON_SUPPLY = (
     "This movement is not a supply to the consignee, so CGST Rule 55(1)(vii) "
     "asks for no tax rate or amount on the challan and none is charged."
 )
+#: Said beside the sentence above for goods sent for job work: the rate typed is not a charge.
+JOB_WORK_KEEPS_THE_RATE = (
+    "The GST rate typed on each line is kept, because FORM GST ITC-04 asks for it. It charges nothing."
+)
 
 #: Which reasons describe a movement that IS a supply to the consignee. The
 #: distinction is load-bearing twice over: Rule 55(1)(vii) requires the tax

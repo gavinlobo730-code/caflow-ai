@@ -134,6 +134,9 @@ class ClientCreate(BaseModel):
     # GSTR-1, GSTR-3B or PMT-06 for a month that ended before it (POST-A-663); None is not recorded, and the calendar then
     # generates the whole year as it always did.
     gst_registration_date: OptionalIsoDate = None
+    # The day it ended, where it has (POST-A-851, migration 911). No return is owed for a period that began after it, and a final return may then be
+    # recorded as filed before its period ends. None is not recorded as ended.
+    gst_registration_end_date: OptionalIsoDate = None
     gst_registration_type: Optional[str] = None
     # Which s.10 rate a COMPOSITION primary pays — meaningless otherwise, and
     # None means unrecorded rather than any particular rate (domain/gst/
@@ -227,6 +230,7 @@ class ClientUpdate(BaseModel):
     gst_registration_type: Optional[str] = None
     # See ClientCreate. An edit records the date or changes it; it cannot be cleared here (None is "not sent").
     gst_registration_date: OptionalIsoDate = None
+    gst_registration_end_date: OptionalIsoDate = None
     composition_category: Optional[str] = None
     # Whether this client's ADVANCES bear tax — GSTR-1 Tables 11A and 11B.
     #

@@ -206,8 +206,8 @@ def test_the_pure_function_asks_for_job_work_itself_and_does_not_lean_on_the_que
 def test_the_sentence_sits_before_the_closing_line_that_nothing_is_filed(db):
     _line(db, _challan(db, "JW/001", "2026-05-10"))
     gaps = _statement(db)["gaps"]
-    assert gaps[-1] == itc.NOTHING_IS_FILED and len(_named({"gaps": gaps[:-1]})) == 1 and gaps[:5] == itc.statement_gaps()[:5]
-    assert itc.statement_gaps() == [*itc.statement_gaps()[:-1], itc.NOTHING_IS_FILED] and len(itc.statement_gaps()) == 6
+    assert gaps[-1] == itc.NOTHING_IS_FILED and len(_named({"gaps": gaps[:-1]})) == 1 and gaps[:4] == itc.statement_gaps()[:4]
+    assert itc.statement_gaps() == [*itc.statement_gaps()[:-1], itc.NOTHING_IS_FILED] and len(itc.statement_gaps()) == 5
 
 
 def test_a_challan_whose_lots_are_all_dated_in_a_later_year_is_not_named_in_the_year_it_was_sent(db):

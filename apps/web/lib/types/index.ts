@@ -33,6 +33,9 @@ export interface Client {
   state_code?: string;
   gst_filing_frequency: GSTFilingFrequency;
   gst_registration_date?: string | null;
+  gst_registration_end_date?: string | null;
+  gst_registration_type?: string | null;
+  composition_category?: string | null;
   status: ClientStatus;
   assigned_to?: string;
   notes?: string;

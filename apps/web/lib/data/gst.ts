@@ -26,7 +26,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { api, errorMessage } from "@/lib/api";
 import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
 import { obligationNote } from "@/lib/compliance/obligationNote";
-import type { CreditLedgerBlock } from "@/lib/api";
+import type { CreditLedgerBlock, PortalStatementBlock } from "@/lib/api";
 import { getFirmId } from "./getFirmId";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -339,6 +339,8 @@ export interface GSTR3BComputeResult {
    *  nothing rather than as a ledger nobody consulted. Stored on the saved row
    *  so the NEXT return's opening can be this one's closing. */
   credit_ledger?: CreditLedgerBlock;
+  /** The portal's reclaim and reverse-charge statements this return is checked against (POST-C-031). */
+  portal_statements?: PortalStatementBlock[];
 }
 
 /** One GSTR-1 or GSTR-3B period, as the server resolved it. */
@@ -649,6 +651,7 @@ interface FromBooksGSTR3B {
   period_window?: ReturnPeriodWindow;
   months_without_gstr2b?: string[];
   credit_ledger?: CreditLedgerBlock;
+  portal_statements?: PortalStatementBlock[];
 }
 
 export interface ClassifyResult {
@@ -1105,6 +1108,7 @@ export async function computeGSTR3B(
     period_window: result.period_window,
     months_without_gstr2b: result.months_without_gstr2b,
     credit_ledger: result.credit_ledger,
+    portal_statements: result.portal_statements,
   };
 
   // The server keeps it under `result.period`, NEVER the month that was asked

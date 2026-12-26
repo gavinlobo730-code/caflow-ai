@@ -222,7 +222,8 @@ def _gst_obligations(financial_year: str,
                      state_code: Optional[str] = None,
                      registered_from: Optional[date] = None,
                      registration_type: Optional[str] = None,
-                     owes_gstr9c: Optional[bool] = None) -> list[dict]:
+                     owes_gstr9c: Optional[bool] = None,
+                     registered_until: Optional[date] = None) -> list[dict]:
     """The GST obligations one client owes for one FY.
 
     A QRMP (quarterly) client owes a DIFFERENT SET, not the same set less
@@ -246,9 +247,7 @@ def _gst_obligations(financial_year: str,
                              ce.cmp08_due_date(ey, em)))
         out.append(_spec("GSTR4", "GST", f"GSTR-4 FY {financial_year}", date(fye - 1, 4, 1), date(fye, 3, 31),
                          ce.gstr4_due_date(fye)))
-        if registered_from is not None:
-            out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
-        return out
+        return _while_registered(out, registered_from, registered_until)
 
     # A REGISTRATION THAT FILES ANOTHER RETURN OWES NONE OF THESE (POST-A-732, 24-12-2026). CGST s.37(1) and s.39(1) each begin
     # "Every registered person, other than an Input Service Distributor", "a non-resident taxable person" and a person paying
@@ -257,7 +256,7 @@ def _gst_obligations(financial_year: str,
     # (GSTR-5, 6, 7 or 8) since POST-A-852.
     kind = (registration_type or "").strip().lower()
     if kind in _gst_types.OTHER_RETURN_FORMS:
-        return _other_monthly_returns(financial_year, kind, registered_from)
+        return _other_monthly_returns(financial_year, kind, registered_from, registered_until)
 
     if frequency == ce.QUARTERLY:
         for (sy, sm, ey, em) in fy_quarters(financial_year):
@@ -297,16 +296,17 @@ def _gst_obligations(financial_year: str,
     if owes_gstr9c and owes_annual:
         out.append(_spec("GSTR9C", "GST", f"GSTR-9C FY {financial_year}",
                          date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
-    # A registered person owes a return for every month or part of one it is registered in, and none before (POST-A-663):
-    # a period that ENDED before the registration took effect is dropped, and the month it took effect in is kept. With no
-    # date recorded nothing is dropped, which is what this did before.
-    if registered_from is not None:
-        out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
     # And none after a registration that cannot last: a casual taxable person's (POST-A-852).
-    until = _short_lived_until(kind, registered_from)
-    if until is not None:
-        out = [s for s in out if s["period_start"] <= until.isoformat()]
-    return out
+    ends = [d for d in (registered_until, _short_lived_until(kind, registered_from)) if d is not None]
+    return _while_registered(out, registered_from, min(ends) if ends else None)
+
+
+def _while_registered(specs: list[dict], live_from: Optional[date], live_to: Optional[date]) -> list[dict]:
+    """A registered person owes a return for every month or part of one it is registered in, none before (POST-A-663) and none after (POST-A-851):
+    a period that ENDED before the registration took effect is dropped, and so is one that BEGAN after it ended; the months it began and ended in are
+    kept. With no day recorded nothing is dropped on that side."""
+    return [s for s in specs if (live_from is None or s["period_end"] >= live_from.isoformat())
+            and (live_to is None or s["period_start"] <= live_to.isoformat())]
 
 
 def gst_profile_for(client_id: str, firm_id: Optional[str] = None) -> tuple[str, Optional[str]]:
@@ -406,13 +406,34 @@ def gst_registered_from(client_id: str, firm_id: Optional[str] = None) -> Option
     """The day the client's primary GST registration took effect, or None where it is not recorded or cannot be read.
 
     None generates the whole year, as before: an unreadable date must not drop a deadline the client may owe."""
+    return _client_day(client_id, firm_id, "gst_registration_date")
+
+
+def gst_registered_until(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
+    """The day the client's primary GST registration ended (migration 911), or None where none is recorded or it cannot be read: the year is then
+    generated whole, for the same reason."""
+    return _client_day(client_id, firm_id, "gst_registration_end_date")
+
+
+def _client_day(client_id: str, firm_id: Optional[str], column: str) -> Optional[date]:
     try:
         c = client_repo.find_by_id(client_id, firm_id=firm_id) or {}
-        raw = c.get("gst_registration_date")
+        raw = c.get(column)
         return date.fromisoformat(str(raw)[:10]) if raw else None
     except Exception:  # noqa: BLE001 - a missing or malformed date must not stop generation
-        _logger.warning("gst_registered_from: could not read client %s", client_id)
+        _logger.warning("%s: could not read client %s", column, client_id)
         return None
+
+
+def final_gst_return_note(financial_year: str, registered_until: Optional[date]) -> Optional[str]:
+    """What the calendar does not hold for a registration that ended: its final return, FORM GSTR-10. CGST s.45 gives it "within three months of the
+    date of cancellation or date of order of cancellation, whichever is later" (docs/compliance/sources/gst-acts/), and the order's date is not held."""
+    first, last = fy_bounds(financial_year)
+    if registered_until is None or not (first <= registered_until.isoformat() <= last):
+        return None
+    return (f"The client's GST registration is recorded as ended on {day_text(registered_until.isoformat())}. Its final return, FORM GSTR-10, is not on "
+            "this calendar: CGST Act s.45 asks for it within three months of that day or of the cancellation order, whichever is later, and the order's "
+            "date is not recorded here.")
 
 
 def client_began_on(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
@@ -1464,6 +1485,7 @@ def obligations_for_service(service_type: str, financial_year: str,
                             client_has_tax_audit_engagement: bool = False,
                             client_has_gstin: bool = True,
                             gst_registered_from: Optional[date] = None,
+                            gst_registered_until: Optional[date] = None,
                             salary_paid_on: Optional[dict] = None,
                             gst_registration_type: Optional[str] = None,
                             gst_owes_9c: Optional[bool] = None,
@@ -1509,7 +1531,8 @@ def obligations_for_service(service_type: str, financial_year: str,
     specs: list[dict] = []
     if _names(s, "gst") and client_has_gstin:
         specs += _with_the_other_registrations(
-            _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from, gst_registration_type, gst_owes_9c),
+            _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from, gst_registration_type, gst_owes_9c,
+                             gst_registered_until),
             financial_year, other_gst_registrations)
     if _names(s, "tds"):
         specs += _tds_obligations(financial_year, client_has_non_resident_vendors)
@@ -1813,6 +1836,7 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
     gstin_recorded = has_gstin(client_id, firm_id)
     gst_leg = _names((engagement.get("service_type") or "").lower(), "gst") and gstin_recorded
     reg_type, owes_9c, gstr9c_gap = (gst_return_profile(client_id, firm_id, financial_year) if gst_leg else (None, None, None))
+    registered_until = gst_registered_until(client_id, firm_id)
     specs = obligations_for_service(engagement.get("service_type", ""), financial_year,
                                     agm_date or agm_date_for(client_id, firm_id, financial_year),
                                     freq, state_code, non_resident,
@@ -1820,6 +1844,7 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,
                                     gst_registered_from=gst_registered_from(client_id, firm_id),
+                                    gst_registered_until=registered_until,
                                     salary_paid_on=_salary_paid_on_for(engagement.get("service_type", ""), client_id,
                                                                        firm_id, financial_year),
                                     gst_registration_type=reg_type, gst_owes_9c=owes_9c,
@@ -1830,7 +1855,8 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
         financial_year, professional_tax_states_for(engagement.get("service_type", ""), client_id, firm_id))
     specs = owed_since(specs + pt_specs, client_began_on(client_id, firm_id))
     said = {g for spec in specs for g in spec.get("statutory_gaps", ())} | set(pt_gaps) | ({gstr9c_gap} if gstr9c_gap else set())
-    return specs, pt_specs, said
+    final_return = final_gst_return_note(financial_year, registered_until) if gst_leg else None
+    return specs, pt_specs, said | ({final_return} if final_return else set())
 
 
 def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
@@ -1915,10 +1941,11 @@ def _owed_with_no_engagement(firm_id: Optional[str], client_id: str, financial_y
     """The GST baseline of a client with a GSTIN and no live engagement, read and never written: (the obligations, the sentences)."""
     freq, state_code = gst_profile_for(client_id, firm_id)
     reg_type, owes_9c, gst_note = gst_return_profile(client_id, firm_id, financial_year)
+    registered_until = gst_registered_until(client_id, firm_id)
     specs = _with_the_other_registrations(
-        _gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id), reg_type, owes_9c),
+        _gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id), reg_type, owes_9c, registered_until),
         financial_year, other_gst_registrations(client_id, firm_id))
-    return owed_since(specs, client_began_on(client_id, firm_id)), ({gst_note} if gst_note else set())
+    return owed_since(specs, client_began_on(client_id, firm_id)), {n for n in (gst_note, final_gst_return_note(financial_year, registered_until)) if n}
 
 
 def calendar_notes(firm_id: str, client_id: str, financial_year: Optional[str] = None) -> list[str]:

@@ -43,6 +43,7 @@ import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import { returnDateLabel } from "@/lib/gst/gstr1Rows";
+import { IffLeftOut } from "@/components/gst/IffFurnishedRecord";
 
 function money(paise?: number | null) {
   const p = Number(paise ?? 0);
@@ -453,10 +454,11 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
               an amendment the law no longer allows. Documents needing a decision and
               invoices never declared stay OUT of the payload — neither is an amendment.
             </p>
+            <IffLeftOut file={built.iff_furnished} />
             <div className="flex items-center gap-2 pt-1 flex-wrap">
               <button
                 onClick={() => {
-                  const blob = new Blob([JSON.stringify(built.payload ?? {}, null, 2)],
+                  const blob = new Blob([JSON.stringify(built.file_payload ?? built.payload ?? {}, null, 2)],
                                         { type: "application/json" });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");

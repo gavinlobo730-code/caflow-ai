@@ -1,0 +1,2 @@
+# SHA-256 and size of the PDF as the GST portal's tutorial site served it (26-12-2026, IST); the text beside it was extracted from it
+0bdf87e63baa82a7025a3098b2722a6422d0e790b53ffdf956ceff61e5f5680a      256193  advisory-pdf-electronic-credit-reversal-and-re-claimed-statement.txt  (tutorial.gst.gov.in/downloads/news/itc_pending_ledger.pdf, fetched by Claude on 26-12-2026)

@@ -64,9 +64,29 @@ test("a lot becomes a body with quantities as numbers", () => {
       client_id: "CLI", challan_line_id: "LINE", returned_on: "2026-08-20",
       quantity_returned: 4, quantity_lost_or_wasted: 0.5,
       job_worker_challan_no: "JW/22", job_worker_challan_date: null,
-      nature_of_job_work: "Machining",
+      nature_of_job_work: "Machining", lot_kind: "back_from_the_same_worker",
+      other_worker_name: null, other_worker_gstin: null, other_worker_state_code: null,
+      supply_invoice_no: null, supply_invoice_date: null,
     });
   }
+});
+
+test("a lot sends the particulars of its own kind and none a switched-away-from kind left in a box", () => {
+  const typed = { other_worker_name: "Second Works", other_worker_gstin: "27AAPFU0939F1ZV", supply_invoice_no: "INV/7",
+                  supply_invoice_date: "2026-08-20", job_worker_challan_no: "W/1" };
+  const sold = lotBody("C", "L", lot({ ...typed, lot_kind: "supplied_from_the_premises" }));
+  assert.ok(sold.ok);
+  assert.deepEqual([sold.body.supply_invoice_no, sold.body.job_worker_challan_no, sold.body.other_worker_gstin], ["INV/7", null, null]);
+  const other = lotBody("C", "L", lot({ ...typed, lot_kind: "back_from_another_worker" }));
+  assert.ok(other.ok);
+  assert.deepEqual([other.body.supply_invoice_no, other.body.job_worker_challan_no, other.body.other_worker_gstin], [null, "W/1", "27AAPFU0939F1ZV"]);
+});
+
+test("a missing day or quantity is asked for in the words of what happened to the goods", () => {
+  const noDay = lotBody("C", "L", lot({ lot_kind: "supplied_from_the_premises", returned_on: "" }));
+  assert.ok(!noDay.ok && /goods were sold/.test(noDay.error));
+  const nothing = lotBody("C", "L", lot({ lot_kind: "supplied_from_the_premises", returned: "" }));
+  assert.ok(!nothing.ok && /that was sold/.test(nothing.error));
 });
 
 test("a lot may be goods alone or waste alone", () => {

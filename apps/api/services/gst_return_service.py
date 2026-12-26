@@ -35,6 +35,7 @@ import services.gst_registration_scope as gst_registration_scope
 import services.gstr3b_tie_out_service as gstr3b_tie_out_service
 import services.rcm_timing_service as rcm_timing_service
 import services.gst_credit_ledger_service as gst_credit_ledger_service
+import services.gst_portal_statement_service as gst_portal_statement_service
 import domain.gst.credit_ledger as credit_ledger
 from domain.gst.gstr3b_computer import (
     SalesTransaction, PurchaseTransaction, ITCReversal, GSTR2ARecord,
@@ -2567,6 +2568,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None)
     # What the GST department's own Excel utility would refuse in this file (POST-A-803): a warning each, the figure being right as computed.
     gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in gstr3b_utility_rules.findings(payload)]
+    # The portal's reclaim and reverse-charge statements, which this return is refused or warned against (GSTN advisory 643, POST-C-031).
+    portal_statements, statement_findings = gst_portal_statement_service.block(db, firm_id, client_id, gstin, window, payload)
+    gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in statement_findings]
     return {
         "period": period,
         # WHAT THIS RETURN ACTUALLY COVERS (GST-11). A monthly registration
@@ -2625,6 +2629,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
                 result.closing_igst, result.closing_cgst,
                 result.closing_sgst, result.closing_cess),
             window_end=end),
+        # The portal's two running statements: what each holds as this period opens, what this return adds and uses, and whether that is known.
+        "portal_statements": portal_statements,
         "payload": payload,
         # WHAT BEING LATE COSTS (GST-21). Absent until a filing date is given —
         # a return being prepared has none, and computing interest against

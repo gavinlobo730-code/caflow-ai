@@ -256,8 +256,15 @@ def _filed_date_for(record: dict, data: dict) -> Optional[str]:
         raise ValidationError(
             "filed_date",
             f"A return cannot have been filed on {day_text(filed)}, before the "
-            f"period it declares ended on {day_text(period_end)}.")
+            f"period it declares ended on {day_text(period_end)}.{_earlier_only_for(record)}")
     return str(filed)[:10]
+
+
+def _earlier_only_for(record: dict) -> str:
+    """GSTN's exceptions beside the refusal of a GST return's date, in the workspace door's words; nothing for any other return."""
+    gst = _gst_filings()
+    filing_type = gst.FILING_TYPE_FOR_RETURN.get(str(record.get("obligation_type") or ""))
+    return gst.earlier_only_for(filing_type, str(record.get("period_start") or "")[:10], str(record.get("period_end") or "")[:10]) if filing_type else ""
 
 
 # The handle the `filings` row is written through, or None where there is

@@ -35,7 +35,7 @@ from domain.gst.gstr1_builder import (
     build_gstr1,
 )
 from domain.gst.validator import GSTValidator, InvoiceToValidate
-from services import gst_return_service
+from services import gst_iff_service, gst_return_service
 
 router = APIRouter(prefix="/api/gst", tags=["gst"])
 _logger = logging.getLogger("caflow.gst")
@@ -584,7 +584,8 @@ def gstr1_from_books_endpoint(req: GSTR1FromBooksRequest, current_user: dict = D
     if not req.include_amendments:
         # Nothing is computed for an excluded build: it must keep working when
         # the amendment walk cannot, and `included: false` is the whole claim.
-        return api_response(True, {**data, "amendments": {"included": False}})
+        return api_response(True, {**data, "amendments": {"included": False},
+                                   **gst_iff_service.quarter_file(db, firm_id, req.client_id, data, data["payload"])})
 
     try:
         payload, block = _with_outstanding_amendments(
@@ -597,7 +598,8 @@ def gstr1_from_books_endpoint(req: GSTR1FromBooksRequest, current_user: dict = D
             "so the return was NOT built — a file that silently left them out "
             "would look complete. Build it again with amendments switched off "
             "to get the return without them, and check the Amendments tab.")) from _cause
-    return api_response(True, {**data, "payload": payload, "amendments": block})
+    return api_response(True, {**data, "payload": payload, "amendments": block,
+                               **gst_iff_service.quarter_file(db, firm_id, req.client_id, data, payload)})
 
 
 @router.post("/gstr1/with-amendments")
@@ -647,6 +649,8 @@ def gstr1_with_amendments_endpoint(req: FromBooksRequest, current_user: dict = D
         **base,
         "payload": payload,
         "amendments": block,
+        # What a quarterly filer uploads: the quarter less what it furnished early (CGST Rule 59(3), POST-A-850).
+        **gst_iff_service.quarter_file(db, firm_id, req.client_id, base, payload),
         "ca_review_required": True,   # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     })
 

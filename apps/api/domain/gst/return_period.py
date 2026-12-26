@@ -316,10 +316,10 @@ IFF_AVAILABLE = (
     "not used, but without it the recipient's input tax credit waits for this "
     "quarterly return. Prepare it per month from the IFF panel. What was "
     "furnished through the facility is not furnished again in the quarterly "
-    "return (Rule 59(3)). This return carries every document of the three "
-    "months, because what was furnished through the facility is not recorded "
-    "here, so if the facility was used, leave those documents out of what is "
-    "uploaded."
+    "return (Rule 59(3)): once a month is furnished on the portal, record it in "
+    "that panel, and the file to upload leaves its documents out. The figures "
+    "shown here stay the whole quarter's, because the portal fills the GSTR-3B "
+    "from the facility and this return together."
 )
 
 # `IFF_NOT_BUILT` stood here and said the facility "is not produced by this

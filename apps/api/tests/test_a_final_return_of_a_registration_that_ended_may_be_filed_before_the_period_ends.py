@@ -10,8 +10,8 @@ WHAT WAS WRONG
     which is the date the period lock quotes and the s.37(3)/39(9)/16(4) correction window is measured from.
 
 WHAT IS HELD HERE
-    The stored words of both FAQs, the rule (`earliest_filing_day`) case by case, and each of the three doors. The refusal's
-    own sentence is unchanged: the nightly browser drive speaks it.
+    The stored words of both FAQs, the rule (`earliest_filing_day`) case by case, and each of the three doors. The refusal
+    names the two exceptions, and what to record for one, since POST-A-851; the nightly browser drive speaks it.
 """
 from __future__ import annotations
 
@@ -109,7 +109,9 @@ def test_a_live_registration_is_refused_in_the_sentence_the_drive_speaks():
     for registrations in ((), (_registration(),)):
         with pytest.raises(FiledDateRefused) as e:
             checked_filed_date(FILING_TYPE_GSTR1, "2026-09-15", period="092026", registrations=registrations)
-        assert e.value.sentence == "A return cannot have been filed on 15 Sep 2026, before the period it declares ended on 30 Sep 2026."
+        assert e.value.sentence == ("A return cannot have been filed on 15 Sep 2026, before the period it declares ended on 30 Sep 2026. The portal allows it "
+                                    "earlier only for a casual taxable person and for a registration being cancelled. If this is one, record it first: the "
+                                    "registration's type on GST > Registrations, or the day the registration ended.")
 
 
 def test_no_return_was_filed_before_its_period_began_whatever_the_registration():

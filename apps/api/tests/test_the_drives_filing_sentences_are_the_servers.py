@@ -47,6 +47,8 @@ def test_the_before_the_period_sentence_is_what_the_door_raises(form):
     with pytest.raises(FiledDateRefused) as caught:
         checked_filed_date(form, "2026-09-15", period="092026")
     drive = _literal("GSTR_BEFORE_PERIOD_SENTENCE", "filed, end").replace("${inWords(filed)}", "15 Sep 2026").replace("${inWords(end)}", "30 Sep 2026")
+    if form == FILING_TYPE_GSTR1:
+        drive += _literal("GSTR1_EARLIER_ONLY_FOR")
     assert drive == caught.value.sentence
 
 

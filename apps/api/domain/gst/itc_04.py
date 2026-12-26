@@ -27,6 +27,8 @@ WHAT THIS DOES
 
         Table 4   goods sent to a job worker: one row per challan line
         Table 5A  goods received back from a job worker: one row per return
+        Table 5B  goods received back from another job worker (POST-C-043)
+        Table 5C  goods supplied from a job worker's premises (POST-C-043)
         balance   per challan line: sent, returned, still outstanding, and the
                   s.143 date the outstanding part is running towards
 
@@ -58,9 +60,9 @@ WHICH PERIOD APPLIES IS THE SERVICE'S, FROM THE RULE AND THE TURNOVER RECORDED
 
 WHAT IS REFUSED, AND NAMED ON THE ANSWER
     * Which cadence applies (above).
-    * Tables 5B (goods received back from a job worker other than the one they
-      were first sent to) and 5C (goods supplied from a job worker's premises): this product records neither
-      movement. A nil there would declare that none happened.
+    * Goods passing from one job worker to the next. A lot says which worker the
+      goods came back from (Table 5B), and the form has no table for the passage
+      itself; the product records none and says so.
     * Moulds, dies, jigs, fixtures and tools. §143(1)(a) and (b) and §143(4)
       take them out of the capital goods' three years ("other than moulds and
       dies, jigs and fixtures, or tools"; read 30-11-2026; the second proviso is
@@ -69,10 +71,10 @@ WHAT IS REFUSED, AND NAMED ON THE ANSWER
     * Whether goods lost or wasted count as "received back" for §143. They are
       recorded, shown and NEVER subtracted from the balance — the larger balance
       is the direction that cannot hide a deemed supply.
-    * The TAX on a deemed supply. §143(3) fixes the DAY it is deemed made; its
-      value is a §15 / Rule 28 question this product does not answer. The
-      challan's taxable value is shown as the figure at stake, not as the value
-      of the supply.
+    * The VALUE of a deemed supply. §143(3) and (4) fix the DAY it is deemed
+      made; its value is a §15 question. The tax is worked (POST-C-043) on the
+      challan's own taxable value and rate, and the answer says that is what it
+      is. Which month's GSTR-1 declares it is not in Rule 45(4) and is not chosen.
 """
 from __future__ import annotations
 
@@ -81,9 +83,13 @@ from datetime import date
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from typing import Iterable, Optional
 
+from domain.compliance import dates_in_force
+from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.day_text import day_text
 from domain.gst import delivery_challan as dc
+from domain.gst import late_filing
 from domain.gst import uqc as _uqc
+from domain.sales.line_tax import compute_line_gst
 
 #: The form, its instructions and GSTN's own offline tool are read, and so are the cadences and due date (Rule 45(3)); see the
 #: module docstring for what was read and how the parts of Table 5 are lettered.
@@ -117,16 +123,25 @@ CADENCES = (
 TABLE_4 = "Table 4 — goods sent to a job worker"
 TABLE_5A = "Table 5A — goods received back from a job worker"
 
-TABLE_5B_NOT_DERIVED = (
-    "Table 5B (goods received back from a job worker other than the one they "
-    "were first sent to) is not derived: this "
-    "product records a movement between job workers nowhere, so a nil here "
-    "would declare that none happened."
+TABLE_5B = "Table 5B — goods received back from another job worker"
+TABLE_5C = "Table 5C — goods supplied from a job worker's premises"
+
+#: What a lot records about goods sent for job work (migration 914), and the table of the form it belongs in.
+LOT_SAME_WORKER = "back_from_the_same_worker"
+LOT_OTHER_WORKER = "back_from_another_worker"
+LOT_SUPPLIED = "supplied_from_the_premises"
+LOT_KINDS = (LOT_SAME_WORKER, LOT_OTHER_WORKER, LOT_SUPPLIED)
+
+BETWEEN_JOB_WORKERS = (
+    "Goods passing from one job worker to another are not recorded here, and the "
+    "form has no table for them. Table 5B has a row only where a lot says the "
+    "goods came back from another job worker."
 )
-TABLE_5C_NOT_DERIVED = (
-    "Table 5C (goods supplied from a job worker's premises) is not derived: a "
-    "supply made from the job worker's premises is recorded nowhere here, and a "
-    "nil would declare that none was made."
+#: CGST s.143(1), first proviso, read 26-12-2026 in the stored Act.
+SUPPLY_FROM_AN_UNREGISTERED_WORKERS_PREMISES = (
+    "The job worker has no GSTIN recorded. CGST s.143(1) lets goods be supplied from a job worker's place of business only where "
+    "the principal has declared that place as an additional place of business, unless the job worker is registered or the goods are "
+    "ones the Commissioner has notified. Check the client's registration."
 )
 FORM_NUMBERING = (
     "The tables are named as the GST portal and its ITC-04 offline tool name "
@@ -141,11 +156,16 @@ WASTE_IS_NOT_SUBTRACTED = (
     "judgement this product does not take, and the larger balance is the "
     "direction that cannot hide a deemed supply."
 )
-TAX_ON_DEEMED_SUPPLY_NOT_COMPUTED = (
-    "The tax on a deemed supply is not computed. s.143(3) fixes the DAY it is "
-    "deemed made; its value is a question for s.15 and the valuation rules. The challan's "
-    "taxable value is shown as the figure at stake, rounded UP, and is not the "
-    "value of the supply."
+#: CGST s.143(3) and (4) with Rule 45(4), read 26-12-2026 in the stored Act and Rules.
+TAX_ON_DEEMED_SUPPLY_BASIS = (
+    "Goods not back, and not supplied, within the period are treated as supplied to the job worker on the day they were sent out "
+    "(CGST s.143(3) and (4)), and Rule 45(4) has that supply declared in GSTR-1 and the tax paid with interest. The tax here is "
+    "worked on the challan's own taxable value and GST rate. The value of the supply is a question for s.15 and may differ. The "
+    "rule does not say which month's GSTR-1 declares it, so that is not chosen, and the GSTR-1 and GSTR-3B built here do not carry it."
+)
+RATE_NOT_HELD = (
+    "The challan holds no GST rate for {what}. Table 4 asks for one, so type the rate in when the statement is keyed. "
+    "A challan entered before the product kept the rate shows none, whatever was typed on it."
 )
 MOULDS_NOT_NAMED_BY_THE_FORM = (
     "Moulds, dies, jigs, fixtures and tools are outside the three-year period "
@@ -360,6 +380,9 @@ def table_4(challans: list[dict], lines: list[dict], window: Window) -> dict:
             if problem:
                 gaps.append({"challan_no": ch.get("document_no"), "kind": "uqc",
                              "reason": problem})
+            if _d(ln.get("gst_rate_percent")) <= 0:
+                gaps.append({"challan_no": ch.get("document_no"), "kind": "tax_rate",
+                             "reason": RATE_NOT_HELD.format(what=ln.get("description") or "a line")})
             rows.append({
                 "challan_id": ch.get("id"),
                 "challan_line_id": ln.get("id"),
@@ -379,41 +402,58 @@ def table_4(challans: list[dict], lines: list[dict], window: Window) -> dict:
             "gaps": gaps}
 
 
-# ── Table 5A ─────────────────────────────────────────────────────────────────
+# ── Table 5 ──────────────────────────────────────────────────────────────────
 
-def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
-             window: Window) -> dict:
-    """Goods received back in the window, one row per return — against the
-    ORIGINAL challan, which may belong to an earlier period."""
+def lot_kind(r: dict) -> str:
+    """Which way the lot accounts for the goods. A row with no word (a mock double, or one from before migration 914) is what every lot was then."""
+    return str(r.get("lot_kind") or LOT_SAME_WORKER)
+
+
+def _worker_of_the_lot(ch: dict, r: dict) -> dict:
+    """The job worker a Table 5 row names: the one the lot names where it names another, and otherwise the one the goods were sent to."""
+    gstin = (r.get("other_worker_gstin") or "").strip().upper() or None
+    state = (r.get("other_worker_state_code") or "").strip() or None
+    if not gstin and not state:
+        return _job_worker(ch)
+    return {"name": r.get("other_worker_name"), "gstin": gstin, "state_code": None if gstin else state, "identified": True}
+
+
+def _lot_gaps(ch: dict, ln: dict, r: dict, worker: dict) -> list[dict]:
+    """What the form asks of this lot and the record does not hold."""
+    out: list[tuple[str, str]] = []
+    state_gap = _state_the_form_does_not_offer(worker)
+    if state_gap:
+        out.append(("job_worker_state_not_on_the_form", state_gap))
+    if lot_kind(r) == LOT_SUPPLIED:
+        if not worker["gstin"]:
+            out.append(("supplied_from_an_unregistered_worker", SUPPLY_FROM_AN_UNREGISTERED_WORKERS_PREMISES))
+    elif not r.get("job_worker_challan_no"):
+        out.append(("job_worker_challan", "The challan the job worker issued when the goods came "
+                                          "back is not recorded. The form asks for its number "
+                                          "and date where the job worker had to issue a fresh "
+                                          "challan; otherwise the original challan's is enough."))
+    if not (r.get("nature_of_job_work") or "").strip():
+        out.append(("nature_of_job_work", "The nature of the job work done is not recorded."))
+    problem = _uqc_gap(ln.get("unit"))
+    if problem:
+        out.append(("uqc", problem))
+    return [{"challan_no": ch.get("document_no"), "kind": kind, "reason": reason} for kind, reason in out]
+
+
+def _lot_rows(kind: str, challans: list[dict], lines: list[dict], returns: list[dict], window: Window) -> tuple[list[dict], list[dict]]:
+    """The rows of one part of Table 5 and what they are missing: one row per lot of `kind` whose day falls in the window, against
+    the ORIGINAL challan, which may belong to an earlier period."""
     ch_by_id = {str(c.get("id")): c for c in challans if is_job_work_sent(c)}
-    ln_by_id = {str(l.get("id")): l for l in lines}
-    by_challan = _lines_by_challan(lines)
-    returns_by_line = _returns_by_line(returns)
+    ln_by_id = {str(ln.get("id")): ln for ln in lines}
     rows: list[dict] = []
     gaps: list[dict] = []
-
     for r in sorted(returns, key=lambda x: (str(x.get("returned_on")), str(x.get("id")))):
         ch = ch_by_id.get(str(r.get("challan_id")))
         ln = ln_by_id.get(str(r.get("challan_line_id")))
-        if ch is None or ln is None or not window.contains(r.get("returned_on")):
+        if lot_kind(r) != kind or ch is None or ln is None or not window.contains(r.get("returned_on")):
             continue
-        worker = _job_worker(ch)
-        state_gap = _state_the_form_does_not_offer(worker)
-        if state_gap:
-            gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_state_not_on_the_form",
-                         "reason": state_gap})
-        if not r.get("job_worker_challan_no"):
-            gaps.append({"challan_no": ch.get("document_no"), "kind": "job_worker_challan",
-                         "reason": ("The challan the job worker issued when the goods came "
-                                    "back is not recorded. The form asks for its number "
-                                    "and date where the job worker had to issue a fresh "
-                                    "challan; otherwise the original challan's is enough.")})
-        if not (r.get("nature_of_job_work") or "").strip():
-            gaps.append({"challan_no": ch.get("document_no"), "kind": "nature_of_job_work",
-                         "reason": "The nature of the job work done is not recorded."})
-        problem = _uqc_gap(ln.get("unit"))
-        if problem:
-            gaps.append({"challan_no": ch.get("document_no"), "kind": "uqc", "reason": problem})
+        worker = _worker_of_the_lot(ch, r)
+        gaps += _lot_gaps(ch, ln, r, worker)
         rows.append({
             "challan_id": ch.get("id"), "challan_line_id": ln.get("id"),
             # The lot's own id: the one thing a retraction names (POST-A-418). A row derived from a whole-challan return below has none.
@@ -422,8 +462,9 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
             "original_challan_no": ch.get("document_no"),
             "original_challan_date": str(ch.get("document_date"))[:10],
             "job_worker_challan_no": r.get("job_worker_challan_no"),
-            "job_worker_challan_date": (str(r.get("job_worker_challan_date"))[:10]
-                                        if r.get("job_worker_challan_date") else None),
+            "job_worker_challan_date": _day_or_none(r.get("job_worker_challan_date")),
+            "supply_invoice_no": r.get("supply_invoice_no"),
+            "supply_invoice_date": _day_or_none(r.get("supply_invoice_date")),
             "nature_of_job_work": r.get("nature_of_job_work"),
             "returned_on": str(r.get("returned_on"))[:10],
             "description": ln.get("description"),
@@ -432,6 +473,49 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
             "lost_or_wasted_quantity": _qty(_d(r.get("quantity_lost_or_wasted"))),
             "derived_from_whole_challan_return": False,
         })
+    return rows, gaps
+
+
+def _day_or_none(value) -> Optional[str]:
+    return str(value)[:10] if value else None
+
+
+def table_5b(challans: list[dict], lines: list[dict], returns: list[dict], window: Window) -> dict:
+    """Goods received back in the window from a job worker other than the one they were sent to. The row names THAT worker."""
+    rows, gaps = _lot_rows(LOT_OTHER_WORKER, challans, lines, returns, window)
+    return {"title": TABLE_5B, "rows": rows, "count": len(rows), "gaps": gaps}
+
+
+def table_5c(challans: list[dict], lines: list[dict], returns: list[dict], window: Window,
+             invoices: Optional[Iterable[dict]] = None) -> dict:
+    """Goods supplied in the window from a job worker's premises, on the principal's own invoice.
+
+    `invoices` are the client's sales invoices carrying the numbers the lots name (`invoice_no`, `invoice_date`), or None where they
+    were not read. The supply is the principal's and has to be on their GSTR-1, so a number the books do not hold is named."""
+    rows, gaps = _lot_rows(LOT_SUPPLIED, challans, lines, returns, window)
+    if invoices is not None:
+        held = {str(i.get("invoice_no") or "").strip().upper(): _day_or_none(i.get("invoice_date")) for i in invoices}
+        for r in rows:
+            number = str(r["supply_invoice_no"] or "").strip()
+            on = held.get(number.upper())
+            if number.upper() not in held:
+                gaps.append({"challan_no": r["original_challan_no"], "kind": "supply_invoice_not_in_the_books",
+                             "reason": (f"No issued sales invoice numbered {number} is in this client's books. A supply from a job worker's premises is "
+                                        "the client's own sale, so its invoice has to be there for GSTR-1 to carry it.")})
+            elif on and r["supply_invoice_date"] and on != r["supply_invoice_date"]:
+                gaps.append({"challan_no": r["original_challan_no"], "kind": "supply_invoice_date",
+                             "reason": (f"Invoice {number} is dated {day_text(_iso(on))} in the books and {day_text(_iso(r['supply_invoice_date']))} on this lot.")})
+    return {"title": TABLE_5C, "rows": rows, "count": len(rows), "gaps": gaps}
+
+
+def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
+             window: Window) -> dict:
+    """Goods received back in the window from the job worker they were sent to, one row per return — against the
+    ORIGINAL challan, which may belong to an earlier period."""
+    ch_by_id = {str(c.get("id")): c for c in challans if is_job_work_sent(c)}
+    by_challan = _lines_by_challan(lines)
+    returns_by_line = _returns_by_line(returns)
+    rows, gaps = _lot_rows(LOT_SAME_WORKER, challans, lines, returns, window)
 
     # A challan the CA marked as wholly back with `received_back_on` and no (or
     # fewer) per-line returns: the date and the fact are stated, the particulars
@@ -458,6 +542,7 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
                 "original_challan_no": ch.get("document_no"),
                 "original_challan_date": str(ch.get("document_date"))[:10],
                 "job_worker_challan_no": None, "job_worker_challan_date": None,
+                "supply_invoice_no": None, "supply_invoice_date": None,
                 "nature_of_job_work": None,
                 "returned_on": str(back_on)[:10],
                 "description": ln.get("description"),
@@ -472,10 +557,21 @@ def table_5a(challans: list[dict], lines: list[dict], returns: list[dict],
 
 # ── What is still with the job worker, and the s.143 date for it ─────────────
 
+def _share_of_the_value(ln: dict, quantity: Decimal) -> int:
+    """The part of the line's taxable value that belongs to `quantity` of it, rounded UP: a figure at stake is never understated."""
+    sent = _d(ln.get("quantity"))
+    if sent <= 0:
+        return 0
+    return int((Decimal(int(ln.get("taxable_amount_paise") or 0)) * quantity / sent).to_integral_value(rounding=ROUND_CEILING))
+
+
 def balances(challans: list[dict], lines: list[dict], returns: list[dict],
              as_at: str) -> list[dict]:
-    """Per challan line: sent, returned, still outstanding — and the §143 clock
-    that outstanding part is running against.
+    """Per challan line: sent, returned, supplied from the job worker's premises, still
+    outstanding — and the §143 clock that outstanding part is running against.
+
+    Goods supplied from the premises are accounted for as goods back are (s.143(1)(b)
+    beside (a)), so both come off the balance.
 
     THE CLOCK IS THE CHALLAN'S AND THE AMOUNT AT STAKE IS THE BALANCE'S. A part
     return does not move the day the goods were sent out, which is the day
@@ -498,20 +594,19 @@ def balances(challans: list[dict], lines: list[dict], returns: list[dict],
             sent = _d(ln.get("quantity"))
             got = [x for x in returns_by_line.get(str(ln.get("id")), [])
                    if not x.get("returned_on") or str(x.get("returned_on"))[:10] <= as_at]
-            returned = sum((_d(x.get("quantity_returned")) for x in got), Decimal(0))
+            returned = sum((_d(x.get("quantity_returned")) for x in got if lot_kind(x) != LOT_SUPPLIED), Decimal(0))
+            supplied = sum((_d(x.get("quantity_returned")) for x in got if lot_kind(x) == LOT_SUPPLIED), Decimal(0))
             wasted = sum((_d(x.get("quantity_lost_or_wasted")) for x in got), Decimal(0))
-            balance = sent - returned
+            balance = sent - returned - supplied
             if balance <= 0:
                 continue
             outstanding_any = True
-            taxable = int(ln.get("taxable_amount_paise") or 0)
-            at_stake = int((Decimal(taxable) * balance / sent)
-                           .to_integral_value(rounding=ROUND_CEILING)) if sent > 0 else 0
+            at_stake = _share_of_the_value(ln, balance)
             challan_lines.append({
                 "challan_line_id": ln.get("id"),
                 "description": ln.get("description"),
                 "uqc": _uqc.normalise(ln.get("unit")),
-                "sent": _qty(sent), "returned": _qty(returned),
+                "sent": _qty(sent), "returned": _qty(returned), "supplied": _qty(supplied),
                 "lost_or_wasted": _qty(wasted), "outstanding": _qty(balance),
                 "taxable_value_at_stake_paise": at_stake,
             })
@@ -535,6 +630,84 @@ def balances(challans: list[dict], lines: list[dict], returns: list[dict],
     return out
 
 
+# ── Goods that did not come back in time ─────────────────────────────────────
+
+def ran_out(ch: dict, as_at: str) -> Optional[dc.Clock]:
+    """The challan's s.143 clock where its period has ended before `as_at`, or None: goods with no period (moulds, dies, jigs, fixtures,
+    tools), a kind nobody recorded, a challan that is no job-work movement, and a period still running all answer None."""
+    if not is_job_work_sent(ch) or is_received_back_without_a_day(ch):
+        return None
+    clock = dc.deemed_supply_clock(
+        reason=str(ch.get("reason")), challan_date=ch.get("document_date"), as_at=as_at,
+        goods_kind=ch.get("goods_kind"), received_back_on=None, extended_to=ch.get("extended_to"))
+    return clock if clock.applies and clock.due_back_by and clock.due_back_by < as_at else None
+
+
+def deemed_supplies(challans: list[dict], lines: list[dict], returns: list[dict], as_at: str) -> list[dict]:
+    """The goods CGST s.143(3) and (4) treat as supplied on the day they were sent out, with the tax and interest Rule 45(4) asks for.
+
+    WHAT WAS NOT IN TIME, NOT WHAT IS STILL OUT. Goods that came back the day after the period ended were deemed supplied all the same,
+    so a lot counts only where its day is on or before the last day of the period. Goods supplied from the premises in time count as
+    goods back in time do (s.143(1)(b)). A challan marked wholly back puts what no lot accounts for on the day it was marked with.
+
+    LOSSES AND WASTES ARE NOT TAKEN OFF (`WASTE_IS_NOT_SUBTRACTED`), so the tax is the most it can be.
+
+    `returns` must hold EVERY lot of a challan whose period has ended, whatever year it is dated in.
+    """
+    by_challan = _lines_by_challan(lines)
+    returns_by_line = _returns_by_line(returns)
+    out: list[dict] = []
+    for ch in sorted(challans, key=lambda c: (str(c.get("document_date")), str(c.get("document_no")))):
+        clock = ran_out(ch, as_at)
+        if clock is None or not clock.due_back_by:
+            continue
+        last_day = clock.due_back_by
+        back_on = _day_or_none(ch.get("received_back_on"))
+        rows = []
+        for ln in by_challan.get(str(ch.get("id")), []):
+            row = _late_part_of_a_line(ch, ln, returns_by_line.get(str(ln.get("id")), []), last_day, back_on)
+            if row:
+                rows.append(row)
+        if not rows:
+            continue
+        sent_on = _iso(ch.get("document_date"))
+        assert sent_on is not None                 # a clock with a last day has a day to count from
+        tax = sum(r["cgst_paise"] + r["sgst_paise"] + r["igst_paise"] for r in rows)
+        tax_due_on = dates_in_force.gstr3b(sent_on.year, sent_on.month, clock=CLOCK_INTEREST)
+        interest = late_filing.interest_on_undeclared_tax(due_date=tax_due_on, paid_on=date.fromisoformat(as_at), tax_paise=tax)
+        no_rate = [str(r["description"] or "a line") for r in rows if r["rate_not_held"]]
+        out.append({
+            "challan_id": ch.get("id"), "challan_no": ch.get("document_no"), "supplied_on": sent_on.isoformat(),
+            "last_day_of_the_period": last_day, "job_worker": _job_worker(ch), "goods_kind": ch.get("goods_kind"),
+            "lines": rows,
+            "taxable_value_paise": sum(r["taxable_value_paise"] for r in rows),
+            "cgst_paise": sum(r["cgst_paise"] for r in rows), "sgst_paise": sum(r["sgst_paise"] for r in rows),
+            "igst_paise": sum(r["igst_paise"] for r in rows), "tax_paise": tax,
+            "interest_paise": interest.interest_paise, "interest_days": interest.days, "interest_from_due_date": tax_due_on.isoformat(),
+            "interest_note": (f"{interest.basis} Counted to {day_text(date.fromisoformat(as_at))} from {day_text(tax_due_on)}, the "
+                              "GSTR-3B date of the month the goods were sent, for a client that files monthly."),
+            "gaps": [f"No GST rate is held for {', '.join(no_rate)}, so no tax is worked out on it."] if no_rate else [],
+        })
+    return out
+
+
+def _late_part_of_a_line(ch: dict, ln: dict, lots: list[dict], last_day: str, back_on: Optional[str]) -> Optional[dict]:
+    """The quantity of the line that was neither back nor supplied by `last_day`, with the tax on its share of the value, or None."""
+    sent = _d(ln.get("quantity"))
+    in_time = sum((_d(x.get("quantity_returned")) for x in lots if str(x.get("returned_on"))[:10] <= last_day), Decimal(0))
+    if back_on and back_on <= last_day:
+        in_time = sent                              # the challan says all of it was back by then
+    late = sent - in_time
+    if late <= 0:
+        return None
+    value = _share_of_the_value(ln, late)
+    rate = _d(ln.get("gst_rate_percent"))
+    cgst, sgst, igst = compute_line_gst(value, int((rate * 100).to_integral_value()), bool(ch.get("is_inter_state")))
+    return {"challan_line_id": ln.get("id"), "description": ln.get("description"), "uqc": _uqc.normalise(ln.get("unit")),
+            "quantity": _qty(late), "taxable_value_paise": value, "gst_rate": _rate_text(rate), "rate_not_held": rate <= 0,
+            "cgst_paise": cgst, "sgst_paise": sgst, "igst_paise": igst}
+
+
 # ── The statement ────────────────────────────────────────────────────────────
 
 def window_counts(challans: list[dict], lines: list[dict], returns: list[dict],
@@ -551,10 +724,11 @@ def window_counts(challans: list[dict], lines: list[dict], returns: list[dict],
         for w in all_windows[cadence]:
             sent = sum(line_count.get(cid, 0) for cid, c in ch_by_id.items()
                        if w.contains(c.get("document_date")))
-            back = sum(1 for r in returns
-                       if str(r.get("challan_id")) in ch_by_id
-                       and w.contains(r.get("returned_on")))
-            wins.append({**w.as_dict(), "table_4_rows": sent, "table_5a_rows": back})
+            lots = [lot_kind(r) for r in returns
+                    if str(r.get("challan_id")) in ch_by_id
+                    and w.contains(r.get("returned_on"))]
+            wins.append({**w.as_dict(), "table_4_rows": sent, "table_5a_rows": lots.count(LOT_SAME_WORKER),
+                         "table_5b_rows": lots.count(LOT_OTHER_WORKER), "table_5c_rows": lots.count(LOT_SUPPLIED)})
         out.append({"cadence": cadence, "label": label, "chosen": cadence == chosen,
                     "windows": wins})
     return out
@@ -613,8 +787,8 @@ def received_back_without_a_day_gap(rows: list[dict], *, named: int = 5) -> Opti
 
 def statement_gaps(extra: Iterable[str] = ()) -> list[str]:
     """What the statement cannot say, on every answer, with the sentences about the books in hand (`extra`) before the closing line that nothing is filed."""
-    return [FORM_NUMBERING, TABLE_5B_NOT_DERIVED, TABLE_5C_NOT_DERIVED,
-            WASTE_IS_NOT_SUBTRACTED, TAX_ON_DEEMED_SUPPLY_NOT_COMPUTED,
+    return [FORM_NUMBERING, BETWEEN_JOB_WORKERS,
+            WASTE_IS_NOT_SUBTRACTED, TAX_ON_DEEMED_SUPPLY_BASIS,
             *extra, NOTHING_IS_FILED]
 
 

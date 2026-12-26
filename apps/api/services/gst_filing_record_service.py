@@ -234,8 +234,20 @@ def checked_filed_date(
     if filed < str(end)[:10] and filed < earliest_filing_day(filing_type, _start, end, registrations):
         raise FiledDateRefused(
             f"A return cannot have been filed on {day_text(filed)}, before the period it "
-            f"declares ended on {day_text(end)}.")
+            f"declares ended on {day_text(end)}.{earlier_only_for(filing_type, str(_start)[:10], str(end)[:10])}")
     return filed
+
+
+def earlier_only_for(filing_type: str, start: str, end: str) -> str:
+    """GSTN's two exceptions, for whoever is refused (POST-A-851): `earliest_filing_day` applies them where the registration is recorded as one, so what
+    is missing is the record. A monthly GSTR-3B has neither."""
+    if filing_type == FILING_TYPE_GSTR1:
+        return (" The portal allows it earlier only for a casual taxable person and for a registration being cancelled. If this is one, record it first: "
+                "the registration's type on GST > Registrations, or the day the registration ended.")
+    if filing_type == FILING_TYPE_GSTR3B and start and start[5:7] != end[5:7]:
+        return (" A registration cancelled inside the quarter files earlier, for the month it ended in. If this is one, record the day the registration "
+                "ended first.")
+    return ""
 
 
 def record_obligation_filing(

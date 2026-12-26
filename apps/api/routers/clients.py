@@ -17,6 +17,7 @@ from services.audit_service import log_event
 from services.internal_client_service import assert_can_view_client
 from core.authz import effective_client_ids, can_access_client
 from core.ist_clock import ist_today
+from domain.day_text import day_text
 from domain.practice.compliance_overdue import is_filed, is_settled, overdue_records
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
@@ -264,8 +265,23 @@ _OMITTED_WHEN_NOT_STATED = ("gst_registration_type", "gst_advance_tax_applicable
 # The fields an edit may empty (POST-A-619): sent as null or "", the stored value is taken away. Every other field
 # keeps its value when an edit sends nothing for it, because its column may not be empty.
 _CLEARABLE = frozenset({"gstin", "state_code", "address_line1", "mobile", "email", "city", "state", "pincode",
-                        "gst_registration_date", "composition_category", "notes"})
+                        "gst_registration_date", "gst_registration_end_date", "composition_category", "notes"})
 _PRACTICE_IDENTITY = ("pan", "gstin", "state_code")
+
+
+def _gst_profile(row: dict) -> tuple[str, ...]:
+    """What of the client's main GST registration decides which returns it owes: how often it files, what kind it is, and the days it began and ended.
+    A frequency may be the enum member or a plain string: the member is a real `str`, so .strip().lower() gives "quarterly" for either, where str() of the
+    member would give "GSTFilingFrequency.QUARTERLY"."""
+    return ((row.get("gst_filing_frequency") or "monthly").strip().lower(), (row.get("gst_registration_type") or "regular").strip().lower(),
+            str(row.get("gst_registration_date") or "")[:10], str(row.get("gst_registration_end_date") or "")[:10])
+
+
+def _refuse_a_registration_that_ends_before_it_begins(row: dict) -> None:
+    began, ended = (str(row.get(c) or "")[:10] for c in ("gst_registration_date", "gst_registration_end_date"))
+    if began and ended and ended < began:
+        raise HTTPException(status_code=422, detail=(
+            f"The GST registration cannot have ended on {day_text(ended)}, before it took effect on {day_text(began)}."))
 
 
 def _new_client_row(body: ClientCreate, firm_id: str) -> dict:
@@ -291,6 +307,7 @@ def _new_client_row(body: ClientCreate, firm_id: str) -> dict:
 def create_client(body: ClientCreate, current_user: dict = Depends(rbac("client", "write"))):
     firm_id = current_user.get("firm_id")
     data = _new_client_row(body, firm_id)
+    _refuse_a_registration_that_ends_before_it_begins(data)
     client = client_repo.create(data)
     log_event(firm_id, "client", client.get("id",""), "create",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
@@ -312,6 +329,7 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
         )
     sent = body.model_dump(exclude_unset=True)
     updates = {k: v for k, v in sent.items() if v is not None or k in _CLEARABLE}
+    _refuse_a_registration_that_ends_before_it_begins({**existing, **updates})
     # The firm's own practice client keeps its tax identity on its own Partner-only door (PracticeIdentityUpdate).
     if existing.get("is_internal") and any(k in updates and updates[k] != existing.get(k) for k in _PRACTICE_IDENTITY):
         raise HTTPException(
@@ -320,12 +338,12 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
     # Read BEFORE client_repo.update(): in mock mode CLIENT_INDEX hands back
     # the SAME mutable dict from both find_by_id and update, so capturing the
     # pre-change frequency after the write would silently read the value the
-    # write just set (old_freq == new_freq always, every switch a no-op).
-    old_gst_filing_frequency = existing.get("gst_filing_frequency")
+    # write just set (old == new always, every switch a no-op).
+    before = dict(existing)
     updated = client_repo.update(client_id, updates, firm_id=firm_id)
     log_event(firm_id, "client", client_id, "update",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              old_data={k: existing.get(k) for k in updates}, new_data=updates)
+              old_data={k: before.get(k) for k in updates}, new_data=updates)
 
     # apex-overview-practice-01: a GST filing-frequency switch (Rule 61A) was
     # written straight to clients.gst_filing_frequency with no reconciliation
@@ -340,22 +358,16 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
     # than waiting on an unrelated run. Best-effort: a failure here must not
     # fail the client update itself (the same posture as the audit/timeline
     # hooks above and generate_for_engagement's own _audit_timeline_generate).
-    if "gst_filing_frequency" in updates:
-        # NOT str(v): GSTFilingFrequency(str, Enum)'s __str__ is Enum's own
-        # "GSTFilingFrequency.QUARTERLY", not the plain value — but the member
-        # IS a real str subclass, so .strip().lower() called directly on it
-        # (enum member or a plain string already, either way) gives "quarterly".
-        old_freq = (old_gst_filing_frequency or "monthly").strip().lower()
-        new_freq = updates["gst_filing_frequency"].strip().lower()
-        if old_freq != new_freq:
-            try:
-                from services.compliance_obligation_service import generate_due
-                generate_due(firm_id, client_id=client_id, actor=current_user)
-            except Exception:
-                _logger.exception(
-                    "GST filing frequency changed for client %s but the compliance "
-                    "calendar could not be reconciled — run POST "
-                    "/api/compliance/obligations/generate for this client.", client_id)
+    old_gst_profile, new_gst_profile = _gst_profile(before), _gst_profile({**before, **updates})
+    if old_gst_profile != new_gst_profile:
+        try:
+            from services.compliance_obligation_service import generate_due
+            generate_due(firm_id, client_id=client_id, actor=current_user)
+        except Exception:
+            _logger.exception(
+                "GST registration details changed for client %s but the compliance "
+                "calendar could not be reconciled — run POST "
+                "/api/compliance/obligations/generate for this client.", client_id)
     return api_response(True, {"client": updated})
 
 

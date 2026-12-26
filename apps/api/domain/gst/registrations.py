@@ -221,6 +221,9 @@ def primary_of(client: dict[str, Any]) -> Optional[Registration]:
         trade_name=(client.get("legal_name") or client.get("client_name") or None),
         effective_from=(str(client.get("gst_registration_date"))
                         if client.get("gst_registration_date") else None),
+        # The day it ended (migration 911, POST-A-851): None is "not recorded as ended".
+        effective_to=(str(client.get("gst_registration_end_date"))
+                      if client.get("gst_registration_end_date") else None),
         composition_category=(client.get("composition_category") or None),
     )
 
@@ -315,7 +318,9 @@ def for_document(client: dict[str, Any], rows: list[dict[str, Any]],
     it is refused in words. The MAIN registration is not asked: nothing has
     asked it before, a migrated client's opening documents predate whatever
     registration date was typed, and refusing every such document now would
-    be a new rule this change was not asked to make.
+    be a new rule this change was not asked to make. Nor is the day it ended
+    asked, now that one can be recorded (POST-A-851): a client whose only GSTIN
+    was cancelled still has bills and notes of its own to enter.
 
     An unregistered client (no GSTIN anywhere) answers None when nothing is
     chosen, and refuses a chosen GSTIN, because it holds none to choose.

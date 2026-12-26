@@ -97,7 +97,8 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
         lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
             "id, challan_id, challan_line_id, returned_on, quantity_returned, "
             "quantity_lost_or_wasted, job_worker_challan_no, job_worker_challan_date, "
-            "nature_of_job_work")
+            "nature_of_job_work, lot_kind, other_worker_name, other_worker_gstin, "
+            "other_worker_state_code, supply_invoice_no, supply_invoice_date")
         .eq("firm_id", firm_id).eq("client_id", client_id), live)
         .gte("returned_on", fy_start).lte("returned_on", fy_end),
         key="id", label="itc_04.returns"))
@@ -136,22 +137,26 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
             lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
                 "id, challan_id, challan_line_id, returned_on, quantity_returned, "
                 "quantity_lost_or_wasted, job_worker_challan_no, "
-                "job_worker_challan_date, nature_of_job_work")
+                "job_worker_challan_date, nature_of_job_work, lot_kind, other_worker_name, "
+                "other_worker_gstin, other_worker_state_code, supply_invoice_no, supply_invoice_date")
             .eq("firm_id", firm_id).eq("client_id", client_id), live),
             "challan_id", owed, key="id", label="itc_04.outstanding_returns")))
 
     # A challan whose status says the goods are back and which records no day is judged on EVERY lot recorded against it (POST-A-422): the year's read above would miss the lots dated in another
-    # year and name a challan that is fully itemised. Nothing is read unless there is one.
+    # year and name a challan that is fully itemised. One whose s.143 period has ended is judged on every lot too (POST-C-043): what came back in time may have done so in another year. Nothing is
+    # read unless there is one.
     no_day = {str(c["id"]) for c in challans if itc.is_received_back_without_a_day(c)}
-    no_day_returns = returns
-    if no_day:
-        no_day_returns = _dedupe(returns + challan_writes.read_live_lots(lambda live: fetch_all_in(
+    judged_whole = no_day | {str(c["id"]) for c in challans if itc.ran_out(c, as_at.isoformat())} - owed
+    every_lot = returns
+    if judged_whole:
+        every_lot = _dedupe(returns + challan_writes.read_live_lots(lambda live: fetch_all_in(
             lambda: challan_writes.live_only(db.table("delivery_challan_returns").select(
                 "id, challan_id, challan_line_id, returned_on, quantity_returned, "
                 "quantity_lost_or_wasted, job_worker_challan_no, "
-                "job_worker_challan_date, nature_of_job_work")
+                "job_worker_challan_date, nature_of_job_work, lot_kind, other_worker_name, "
+                "other_worker_gstin, other_worker_state_code, supply_invoice_no, supply_invoice_date")
             .eq("firm_id", firm_id).eq("client_id", client_id), live),
-            "challan_id", no_day, key="id", label="itc_04.no_day_returns")))
+            "challan_id", judged_whole, key="id", label="itc_04.every_lot")))
 
     aato = _preceding_year_turnover(db, firm_id, client_id, fy_start)
     period = dc.itc_04_period(aato, financial_year)
@@ -180,12 +185,14 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
         "selected_window": chosen.as_dict() if chosen else None,
         "table_4": None,
         "table_5a": None,
-        "table_5b": {"derived": False, "reason": itc.TABLE_5B_NOT_DERIVED},
-        "table_5c": {"derived": False, "reason": itc.TABLE_5C_NOT_DERIVED},
+        "table_5b": None,
+        "table_5c": None,
         # Still with the job worker TODAY, with the s.143 date for the balance.
         "outstanding": itc.balances(challans, lines, returns, as_at.isoformat()),
+        # s.143(3)/(4) with Rule 45(4): the goods on these challans that were not back, and not supplied, in time.
+        "deemed_supplies": itc.deemed_supplies(challans, lines, every_lot, as_at.isoformat()),
         "gaps": itc.statement_gaps([g for g in [itc.received_back_without_a_day_gap(
-            itc.received_back_without_a_day(challans, lines, no_day_returns))] if g]),
+            itc.received_back_without_a_day(challans, lines, every_lot))] if g]),
         "nothing_is_filed": True,
         "verified": itc.VERIFIED,
         "ca_review_required": True,   # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
@@ -193,12 +200,35 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
     if chosen is not None:
         out["table_4"] = itc.table_4(challans, lines, chosen)
         out["table_5a"] = itc.table_5a(challans, lines, returns, chosen)
+        out["table_5b"] = itc.table_5b(challans, lines, returns, chosen)
+        out["table_5c"] = itc.table_5c(challans, lines, returns, chosen, _supply_invoices(db, firm_id, client_id, returns, chosen))
     return out
+
+
+def _supply_invoices(db, firm_id: str, client_id: str, returns: list[dict], window: itc.Window) -> Optional[list[dict]]:
+    """The client's issued sales invoices carrying the numbers the window's Table 5C lots name, or None where no lot names one."""
+    numbers = {str(r.get("supply_invoice_no") or "").strip() for r in returns
+               if itc.lot_kind(r) == itc.LOT_SUPPLIED and window.contains(r.get("returned_on"))} - {""}
+    if not numbers:
+        return None
+    return fetch_all_in(
+        lambda: db.table("client_sales_invoices").select("id, invoice_no, invoice_date")
+        .eq("firm_id", firm_id).eq("client_id", client_id).neq("status", "draft").neq("status", "cancelled"),
+        "invoice_no", numbers, key="id", label="itc_04.supply_invoices")
+
+
+def _another_worker_problem(challan: dict, payload: dict) -> Optional[str]:
+    """Why a lot said to be back from another job worker is not: the worker it names is the one the goods were sent to."""
+    named = payload.get("other_worker_gstin")
+    if payload.get("lot_kind") == itc.LOT_OTHER_WORKER and named and named == str(challan.get("consignee_gstin") or "").strip().upper():
+        return (f"{named} is the job worker the goods were sent to on challan {challan.get('document_no')}, so this is not another job worker. "
+                "Record it as goods back from the same job worker.")
+    return None
 
 
 def record_return(db, firm_id: str, client_id: str, challan_id: str, payload: dict,
                   actor_id: Optional[str] = None) -> dict:
-    """Record one return of goods sent for job work.
+    """Record one lot of goods sent for job work: back from the job worker, back from another one, or supplied from a job worker's premises.
 
     REFUSED, each in its own words and never clamped:
       * a line this client's challans do not hold (one fixed message — the
@@ -228,7 +258,7 @@ def record_return(db, firm_id: str, client_id: str, challan_id: str, payload: di
         raise not_found
     line = ln[0]
     ch = (db.table("delivery_challans").select(
-        "id, client_id, document_no, document_date, reason, status, received_back_on, order_id")
+        "id, client_id, document_no, document_date, reason, status, received_back_on, order_id, consignee_gstin")
         .eq("firm_id", firm_id).eq("client_id", client_id)
         .eq("id", line["challan_id"]).limit(1).execute().data) or []
     if not ch:
@@ -259,6 +289,10 @@ def record_return(db, firm_id: str, client_id: str, challan_id: str, payload: di
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
+    problem = _another_worker_problem(challan, payload)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
     already = challan_writes.read_live_lots(lambda live: (challan_writes.live_only(db.table("delivery_challan_returns").select(
         "id, quantity_returned, quantity_lost_or_wasted")
         .eq("firm_id", firm_id).eq("client_id", client_id), live)
@@ -286,6 +320,12 @@ def record_return(db, firm_id: str, client_id: str, challan_id: str, payload: di
         "job_worker_challan_no": payload.get("job_worker_challan_no"),
         "job_worker_challan_date": payload.get("job_worker_challan_date"),
         "nature_of_job_work": payload.get("nature_of_job_work"),
+        "lot_kind": payload.get("lot_kind") or itc.LOT_SAME_WORKER,
+        "other_worker_name": payload.get("other_worker_name"),
+        "other_worker_gstin": payload.get("other_worker_gstin"),
+        "other_worker_state_code": payload.get("other_worker_state_code"),
+        "supply_invoice_no": payload.get("supply_invoice_no"),
+        "supply_invoice_date": payload.get("supply_invoice_date"),
         "notes": payload.get("notes"),
         "created_by": actor_id,
         "challan_line_id": line["id"],

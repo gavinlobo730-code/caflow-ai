@@ -398,12 +398,12 @@ def test_a_quantity_stays_text_with_three_decimals_never_a_float(db):
 
 def test_the_named_refusals_travel_on_every_answer(db):
     gaps = _statement(db)["gaps"]
-    for must in (itc.FORM_NUMBERING, itc.TABLE_5B_NOT_DERIVED, itc.TABLE_5C_NOT_DERIVED,
-                 itc.WASTE_IS_NOT_SUBTRACTED, itc.TAX_ON_DEEMED_SUPPLY_NOT_COMPUTED,
+    for must in (itc.FORM_NUMBERING, itc.BETWEEN_JOB_WORKERS,
+                 itc.WASTE_IS_NOT_SUBTRACTED, itc.TAX_ON_DEEMED_SUPPLY_BASIS,
                  itc.NOTHING_IS_FILED):
         assert must in gaps
     out = _statement(db)
-    assert out["table_5b"]["derived"] is False and out["table_5c"]["derived"] is False
+    assert out["table_5b"] is None and out["table_5c"] is None, "no window is open"
     assert out["nothing_is_filed"] is True and out["ca_review_required"] is True
     assert out["verified"] is True
 
@@ -757,7 +757,7 @@ def test_the_form_is_read_and_the_answer_says_how_its_parts_are_lettered(db):
     assert out["period"]["verified"] is True and out["verified"] is True
     tool = _TOOL.read_text()
     assert "5(B) Details of inputs / capital goods received back from job worker other than the job worker" in tool
-    assert "received back from a job worker other than the one they" in itc.TABLE_5B_NOT_DERIVED
+    assert "5(C) Details of inputs/ Capital goods sent to job worker and subsequently supplied from premises of job worker" in tool
     form = " ".join((_TOOL.parents[1] / "gst-notifications" / "FORM-GST-ITC-04-cbic-forms-page-copy.txt").read_text().split())
     assert "(A) Details of inputs / capital goods received back from job worker other than the job worker" in form
     assert "Table (A), Table (B) and Table (C)" in form

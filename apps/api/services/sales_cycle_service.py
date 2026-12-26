@@ -873,7 +873,8 @@ def create_challan(db, firm_id: str, payload: dict,
     it would put an output liability on a movement that creates none. The rate
     is taken from the line, and zeroed where the reason says there is no
     supply — rather than asking the caller to remember, which is a rule a
-    caller will get wrong.
+    caller will get wrong. A job-work line keeps the rate it was given beside
+    its nil tax, because ITC-04 asks for it.
     """
     client_id = str(payload["client_id"])
     reason = str(payload["reason"])
@@ -893,6 +894,11 @@ def create_challan(db, firm_id: str, payload: dict,
                   "cess_specific_paise_per_unit": 0} for ln in lines]
     priced, totals = compute_lines(
         lines, is_inter_state=bool(payload.get("is_inter_state")))
+    if reason == dc.REASON_JOB_WORK:
+        # The RATE is kept and no tax is charged (POST-C-043): FORM GST ITC-04 Table 4 asks for the rate of the goods sent, and the tax on
+        # goods that do not come back in time is worked on it. It was zeroed with the tax, so the statement showed nil for every challan.
+        priced = [{**p, "gst_rate_percent": float(typed.get("gst_rate_percent") or 0)}
+                  for p, typed in zip(priced, payload.get("lines") or [], strict=True)]
 
     over = _refuse_over_delivery(db, firm_id, payload.get("order_id"), priced)
     if over:

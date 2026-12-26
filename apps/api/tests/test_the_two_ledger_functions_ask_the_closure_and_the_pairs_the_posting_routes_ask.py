@@ -157,6 +157,8 @@ REVIEWED_NOT_POSTING: dict[str, str] = {
     "customer_statements": "e-mails a statement; posts nothing",
     "einvoice": "IRN records and the missing-IRN list; prepare-only",
     "gst": "GST return preparation; posts nothing",
+    "gst_iff": "what was furnished early on the portal, recorded for the quarter's file (POST-A-850); it reaches a posting module only through the "
+               "return build it reads, and posts nothing",
     "gst_workspace": "GST return preparation and the filing record; posts nothing",
     "gstr4_annual": "the composition annual return; prepares only",
     "income_tax": "income-tax computations, the Form 3CD register and its working paper; the working paper reads the client's letterhead "

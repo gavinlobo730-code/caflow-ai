@@ -1786,15 +1786,14 @@ def compute_iff(
         return api_response(True, {"period": period, "available": True,
                                    "payload": {}, "summary": {}, "notes": [],
                                    "not_carried": [], "document_count": 0,
-                                   "cap_exceeded": False})
+                                   "cap_exceeded": False, "documents": [], "furnished": None})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
-    from services import gst_return_service
+    from services import gst_iff_service
     db = get_supabase()
     firm_id = current_user.get("firm_id")
     registration = regs.resolve(db, firm_id, client_id, gstin)
-    return api_response(True, gst_return_service.iff_from_books(
-        db, firm_id, client_id, period, registration.gstin))
+    return api_response(True, gst_iff_service.month(db, firm_id, client_id, period, registration.gstin))
 
 
 @router.get("/cmp08/compute")
